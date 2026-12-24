@@ -20,7 +20,7 @@ import {
     protectedAuthMiddleware,
     publicAuthMiddleware
 } from '../middlewares/authorization';
-import { enforceListingAccess } from '../middlewares/listing-access';
+import { enforceListingAccess, recordForeignContentEdits } from '../middlewares/listing-access';
 import { ownershipMiddleware } from '../middlewares/ownership';
 import { describeListingAccessOnGate } from '../middlewares/route-gate-descriptor';
 import type { ListingAccessConfig, OwnershipConfig } from '../types/authorization';
@@ -323,7 +323,10 @@ export const createProtectedRoute = (options: ProtectedRouteOptions) => {
                       tier: 'protected',
                       body
                   });
-                  return routeOptions.handler(ctx, params, body, query);
+                  return recordForeignContentEdits({
+                      ctx,
+                      run: async () => routeOptions.handler(ctx, params, body, query)
+                  });
               }
             : routeOptions.handler,
         options: {

@@ -6,6 +6,7 @@
 
 import {
     accommodationVideoCleanupJob,
+    accountWriteAuditRetentionJob,
     aiListingQuestionsRetentionJob,
     aiQuestionsWeeklyDigestJob,
     alertsDigestJob,
@@ -165,6 +166,8 @@ export const cronJobs: CronJobDefinition[] = [
     aiQuestionsWeeklyDigestJob,
     // HOS-2335 D-13: 12-month retention of the assistant activity (mcp.tool.call only).
     mcpAuditRetentionJob,
+    // HOS-354: 12-month retention of the account write register.
+    accountWriteAuditRetentionJob,
     // HOS-2347: Umami replays and heatmaps are purged after the configured retention.
     sessionRecordingRetentionJob,
     // HOS-2267: hourly "Avisame" reminder of venue events.

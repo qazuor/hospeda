@@ -1,6 +1,7 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { Context, MiddlewareHandler, Schema } from 'hono';
 import { requestId } from 'hono/request-id';
+import { accountWriteAudit } from '../middlewares/account-write-audit';
 import { actAsGuard } from '../middlewares/act-as-guard';
 import { actorMiddleware } from '../middlewares/actor';
 import { authMiddleware } from '../middlewares/auth';
@@ -173,7 +174,8 @@ export function createApp() {
         .use(wrapMiddleware(actorMiddleware()))
         .use(wrapMiddleware(sandboxAccountGuard()))
         // HOS-354: inside a customer's account every undeclared write is refused.
-        .use(wrapMiddleware(actAsGuard()));
+        .use(wrapMiddleware(actAsGuard()))
+        .use(wrapMiddleware(accountWriteAudit()));
 
     app.notFound(notFound);
 

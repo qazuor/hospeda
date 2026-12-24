@@ -398,6 +398,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Hard-delete mcp.tool.call audit rows older than 12 months; every other audit and security row is untouched (HOS-2335 D-13 owner retention decision).'
     },
     {
+        name: 'account-write-audit-retention',
+        displayName: 'Purga del registro de cambios en cuentas',
+        category: 'system',
+        schedule: '50 4 * * *',
+        description:
+            'Hard-delete account.write audit rows older than 12 months; every other family is untouched (HOS-354).'
+    },
+    {
         name: 'session-recording-retention',
         displayName: 'Purga de grabaciones de sesion de Umami',
         category: 'system',

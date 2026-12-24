@@ -17,6 +17,7 @@
 
 import { WEB_AUTH_BASE_PATH } from '@repo/config';
 import { ServiceErrorCode } from '@repo/schemas';
+import { runWithDelegatedActor } from '@repo/service-core';
 import type { MiddlewareHandler } from 'hono';
 import { matchedRoutes } from 'hono/route';
 import { apiLogger } from '../utils/logger';
@@ -91,13 +92,22 @@ export const actAsGuard = (): MiddlewareHandler => {
             path: c.req.path,
             handlers: matchedRoutes(c).map((route) => route.handler)
         });
+        // The registers name the operator, not the customer, for whatever runs below.
+        const proceed = (): Promise<void> =>
+            runWithDelegatedActor({
+                delegatedActor: {
+                    operatorId: access.operatorId,
+                    subjectId: access.subjectId
+                },
+                run: next
+            });
         if (actAs === 'ALLOW') {
-            await next();
+            await proceed();
             return;
         }
         if (actAs === 'CONFIRM') {
             if (c.req.header(ACT_AS_CONFIRM_HEADER) === 'true') {
-                await next();
+                await proceed();
                 return;
             }
             return c.json(
