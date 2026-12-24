@@ -16,6 +16,7 @@ import { ServiceErrorCode, SetPasswordBodySchema, SetPasswordResponseSchema } fr
 import { ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getAuth } from '../../../lib/auth';
+import { operatorOf } from '../../../lib/auth-act-as-plugin';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import type { z } from '../../../utils/zod';
@@ -37,6 +38,10 @@ export interface SetPasswordUserService {
 
 /** Better Auth `setPassword` adapter — injected for testing. */
 export interface BetterAuthSetPassword {
+    getSession: (opts: {
+        headers: Headers;
+        query: { disableCookieCache: true };
+    }) => Promise<{ readonly user: { readonly id: string }; readonly session: object } | null>;
     setPassword: (opts: { body: { newPassword: string }; headers: Headers }) => Promise<unknown>;
 }
 
@@ -71,6 +76,20 @@ export const setPasswordHandler = async (
     // 1. Invoke Better Auth's setPassword server-side — this creates the
     //    `credential` account row linked to the user.
     const authApi = deps.authApi ?? (getAuth().api as BetterAuthSetPassword);
+
+    // Better Auth resolves the WEB cookie on its own, which is not always the session this
+    // request was authorized with: the surface header can select the admin one. Without
+    // this check an operator could set the password of the account they are in (HOS-354).
+    const cookieOwner = await authApi.getSession({
+        headers: ctx.req.raw.headers,
+        query: { disableCookieCache: true }
+    });
+    if (cookieOwner?.user.id !== actor.id || operatorOf(cookieOwner.session)) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'This action is only available from your own web session.'
+        );
+    }
 
     try {
         await authApi.setPassword({

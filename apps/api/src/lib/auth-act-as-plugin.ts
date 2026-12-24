@@ -98,7 +98,7 @@ export function createActAsPlugin() {
                     await setSessionCookie(ctx, { session, user: subject }, true, {
                         maxAge: ACT_AS_SESSION_MINUTES * 60
                     });
-                    return ctx.json({ sessionId: session.id });
+                    return ctx.json({ sessionId: session.id, operatorSessionId: own.session.id });
                 }
             ),
             /**
@@ -135,6 +135,25 @@ export function createActAsPlugin() {
                         endedSessionId: operatorId ? (current?.session.id ?? null) : null
                     });
                 }
+            ),
+            /**
+             * Forgets the operator's kept session and ends it. For an ordinary sign-out:
+             * without it the next person at a shared computer could restore it.
+             */
+            actAsForget: createAuthEndpoint.serverOnly(
+                { method: 'POST', requireHeaders: true },
+                async (ctx) => {
+                    const { authCookies, internalAdapter, secret } = ctx.context;
+                    const operatorCookie = ctx.context.createAuthCookie(ACT_AS_OPERATOR_COOKIE);
+                    const kept = await ctx.getSignedCookie(operatorCookie.name, secret);
+                    const [token = ''] = (kept || '').split(':');
+                    if (token) await internalAdapter.deleteSession(token);
+                    ctx.setCookie(operatorCookie.name, '', {
+                        ...authCookies.sessionToken.attributes,
+                        maxAge: 0
+                    });
+                    return ctx.json({ forgotten: token.length > 0 });
+                }
             )
         },
         hooks: {
@@ -142,9 +161,11 @@ export function createActAsPlugin() {
                 {
                     matcher: () => true,
                     handler: createAuthMiddleware(async (ctx) => {
-                        if (!ctx.request) return; // our own server-side call
+                        // A server-side call is checked too when it carries the cookies of a
+                        // request. Our server-only endpoints (enter, exit) report no path.
+                        if (!ctx.request && (!ctx.headers || ctx.path === '/')) return;
                         if (SESSION_INDEPENDENT_PATHS.some((path) => path.test(ctx.path))) return;
-                        const current = await getSessionFromCtx(ctx);
+                        const current = await getSessionFromCtx(ctx, { disableCookieCache: true });
                         if (!current || !operatorOf(current.session)) return;
                         throw new APIError('FORBIDDEN', {
                             code: 'ACT_AS_FORBIDDEN',

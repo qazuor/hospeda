@@ -68,6 +68,7 @@ export async function enterAccount(input: {
     });
     await access.openStay({
         sessionId: response.sessionId,
+        operatorSessionId: response.operatorSessionId,
         operatorId,
         subjectId: subject.id,
         grantId,
@@ -102,4 +103,19 @@ export async function exitAccount(input: {
     }
     forwardCookies(c, headers);
     return { restored: response.restored };
+}
+
+/**
+ * Ends the operator's kept session on an ordinary sign-out, when the request carries it.
+ *
+ * @param input.c - The sign-out request; the cookie is expired on its response.
+ */
+export async function forgetOperatorSession(input: { readonly c: Context }): Promise<void> {
+    const { c } = input;
+    if (!hasOperatorCookie(c)) return;
+    const { headers } = await getAuth().api.actAsForget({
+        headers: c.req.raw.headers,
+        returnHeaders: true
+    });
+    forwardCookies(c, headers);
 }

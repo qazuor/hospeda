@@ -15,6 +15,7 @@
  */
 
 import type { AuthSurface } from '@repo/config';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { operatorOf } from '../../lib/auth-act-as-plugin';
 import { getAuthForSurface } from '../../lib/auth-instance';
 import { withSignupNewsletterIp } from '../../lib/auth-newsletter';
@@ -27,7 +28,7 @@ import {
     resetLockout
 } from '../../middlewares/auth-lockout';
 import { getClientIp } from '../../middlewares/rate-limit';
-import { exitAccount } from '../../services/account-access/account-access';
+import { exitAccount, forgetOperatorSession } from '../../services/account-access/account-access';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
 import { createRouter } from '../../utils/create-app';
 import { apiLogger } from '../../utils/logger';
@@ -738,7 +739,17 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
     if (surface === 'web') {
         /** Signing out inside a customer's account only leaves that account (HOS-354 §6.4). */
         app.post('/sign-out', async (c) => {
-            if (!c.get('actAs')) return getAuthForSurface({ surface }).handler(c.req.raw);
+            if (!c.get('actAs')) {
+                const response = await getAuthForSurface({ surface }).handler(c.req.raw);
+                // `c.body` keeps the cookies set on the context next to Better Auth's own.
+                await forgetOperatorSession({ c });
+                for (const cookie of response.headers.getSetCookie()) {
+                    c.header('Set-Cookie', cookie, { append: true });
+                }
+                return c.body(await response.text(), response.status as ContentfulStatusCode, {
+                    'content-type': response.headers.get('content-type') ?? 'application/json'
+                });
+            }
             await exitAccount({ c });
             return c.json({ success: true });
         });

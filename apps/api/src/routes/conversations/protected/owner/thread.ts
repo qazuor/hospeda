@@ -98,7 +98,9 @@ router.get('/:id', async (c) => {
                 conversationId,
                 actorSide: 'OWNER',
                 cursor,
-                limit: query.limit
+                limit: query.limit,
+                // HOS-354: an operator reading it must not clear the customer's unread mark.
+                markAsRead: !c.get('actAs')
             },
             'allVerticals'
         );

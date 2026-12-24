@@ -44,7 +44,8 @@ export const authSignOutRoute = createSimpleRoute({
 
                 auditLog({
                     auditEvent: AuditEventType.SESSION_SIGNOUT,
-                    actorId: userId,
+                    // HOS-354: inside a customer's account it is the operator who leaves.
+                    actorId: c.get('actAs')?.operatorId ?? userId,
                     ip
                 });
             }

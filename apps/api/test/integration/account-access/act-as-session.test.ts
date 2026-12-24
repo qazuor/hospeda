@@ -59,7 +59,7 @@ interface Person {
 async function call(
     jar: Jar,
     path: string,
-    method: 'GET' | 'POST' | 'DELETE' = 'GET',
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET',
     body?: unknown
 ) {
     const response = await app.request(path, {
@@ -70,7 +70,7 @@ async function call(
             origin: originOf({ surface: 'web' }),
             cookie: jar.header()
         },
-        ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {})
+        ...(method === 'POST' || method === 'PATCH' ? { body: JSON.stringify(body ?? {}) } : {})
     });
     jar.absorb({ response });
     const text = await response.text();
@@ -401,6 +401,9 @@ describe('requests, decisions and history', () => {
         const jar = new Jar();
         await harness.signIn({ jar, surface: 'web', email: client.email });
         const stranger = await person('stranger');
+        await call(op.jar, `/api/v1/protected/users/${client.userId}`, 'PATCH', {
+            firstName: 'Ana'
+        });
 
         const history = await call(jar, `${BASE}/history`);
         const foreign = await call(stranger.jar, `${BASE}/history/grants/${grantId}`, 'DELETE');
@@ -409,6 +412,7 @@ describe('requests, decisions and history', () => {
 
         expect(history.data.grants).toHaveLength(1);
         expect(history.data.sessions).toHaveLength(1);
+        expect(history.data.sessions[0].areas).toEqual(['PROFILE']);
         const text = JSON.stringify(history.body);
         expect(text).not.toContain(op.userId);
         expect(text).not.toContain(op.email);
