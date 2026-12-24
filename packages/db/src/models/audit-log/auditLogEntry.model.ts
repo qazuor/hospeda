@@ -221,6 +221,33 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
             .where(this.purgeCondition(input));
         return row?.total ?? 0;
     }
+
+    /**
+     * The distinct routes that changed something during some stays (HOS-354). A write
+     * that was refused, or whose result was never stamped, changed nothing we can claim.
+     *
+     * @param input.accessSessionIds - Stays to look at.
+     * @param tx - Optional transaction client.
+     * @returns One entry per stay and message (`METHOD route`).
+     */
+    async listWritesByStay(
+        input: { readonly accessSessionIds: readonly string[] },
+        tx?: DrizzleClient
+    ): Promise<readonly { readonly accessSessionId: string | null; readonly message: string }[]> {
+        if (input.accessSessionIds.length === 0) return [];
+        return this.getClient(tx)
+            .selectDistinct({
+                accessSessionId: auditLogEntries.accessSessionId,
+                message: auditLogEntries.message
+            })
+            .from(auditLogEntries)
+            .where(
+                and(
+                    inArray(auditLogEntries.accessSessionId, [...input.accessSessionIds]),
+                    lt(auditLogEntries.statusCode, 400)
+                )
+            );
+    }
 }
 
 /** Singleton instance of AuditLogEntryModel for use across the application. */

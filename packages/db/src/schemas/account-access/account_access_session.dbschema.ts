@@ -28,6 +28,8 @@ export const accountAccessSessions = pgTable(
         id: uuid('id').primaryKey().defaultRandom(),
         /** Better Auth session id. No FK: this record outlives the session row. */
         sessionId: text('session_id').notNull(),
+        /** The operator's own session. When it ends, so does the stay. No FK, like `sessionId`. */
+        operatorSessionId: text('operator_session_id').notNull(),
         /** Who is really at the keyboard. */
         actorUserId: uuid('actor_user_id')
             .notNull()

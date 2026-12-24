@@ -2,7 +2,8 @@
  * Reads and writes of `account_access_session` (HOS-354 §6.3): each stay of an operator
  * inside a customer's account. The row, and not the cookie, is what keeps the stay alive.
  */
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { getDb } from '../../client.ts';
 import {
     type AccountAccessEndReason,
@@ -22,6 +23,7 @@ export const accountAccessSessionModel = {
     async open(
         input: {
             readonly sessionId: string;
+            readonly operatorSessionId: string;
             readonly actorUserId: string;
             readonly subjectUserId: string;
             readonly grantId: string | null;
@@ -37,20 +39,35 @@ export const accountAccessSessionModel = {
     },
 
     /**
-     * The stay of a session, only while the session row still exists: a session deleted by
-     * the customer ("close every session") must not survive in the cookie cache.
+     * The stay of a session, and whether both sessions it depends on are still there. The
+     * customer closing every session, or the operator closing theirs, ends it even if the
+     * cookie cache still answers.
      */
     async findBySessionId(
         input: { readonly sessionId: string },
         tx?: DrizzleClient
-    ): Promise<AccountAccessSessionRow | null> {
+    ): Promise<{ readonly stay: AccountAccessSessionRow; readonly sessionsAlive: boolean } | null> {
+        const operatorSessions = alias(sessions, 'operator_session');
         const [row] = await clientOf(tx)
-            .select({ stay: accountAccessSessions })
+            .select({
+                stay: accountAccessSessions,
+                ownId: sessions.id,
+                operatorId: operatorSessions.id
+            })
             .from(accountAccessSessions)
-            .innerJoin(sessions, eq(sessions.id, accountAccessSessions.sessionId))
+            .leftJoin(sessions, eq(sessions.id, accountAccessSessions.sessionId))
+            .leftJoin(
+                operatorSessions,
+                and(
+                    eq(operatorSessions.id, accountAccessSessions.operatorSessionId),
+                    eq(operatorSessions.userId, accountAccessSessions.actorUserId),
+                    gt(operatorSessions.expiresAt, sql`now()`)
+                )
+            )
             .where(eq(accountAccessSessions.sessionId, input.sessionId))
             .limit(1);
-        return row?.stay ?? null;
+        if (!row) return null;
+        return { stay: row.stay, sessionsAlive: Boolean(row.ownId && row.operatorId) };
     },
 
     /** Closes a stay once and deletes its Better Auth session, which ends the access. */
@@ -110,7 +127,11 @@ export const accountAccessSessionModel = {
         },
         tx?: DrizzleClient
     ): Promise<{
-        readonly items: readonly { readonly startedAt: Date; readonly endedAt: Date }[];
+        readonly items: readonly {
+            readonly id: string;
+            readonly startedAt: Date;
+            readonly endedAt: Date;
+        }[];
         readonly total: number;
     }> {
         const db = clientOf(tx);
@@ -118,6 +139,7 @@ export const accountAccessSessionModel = {
         const [items, [totals]] = await Promise.all([
             db
                 .select({
+                    id: accountAccessSessions.id,
                     startedAt: accountAccessSessions.startedAt,
                     // A stay nobody closed ended, at the latest, when it expired.
                     endedAt:

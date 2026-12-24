@@ -1,0 +1,1 @@
+ALTER TABLE "account_access_session" ADD COLUMN "operator_session_id" text NOT NULL;
