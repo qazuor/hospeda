@@ -713,7 +713,7 @@ const isThinContent = resolveDestinationNoindex({
 	<PlaceJsonLd
 		slot="head-extra"
 		name={name}
-		description={summary || description}
+		description={seoDescription}
 		url={placeUrl}
 		dateModified={readJsonLdDate({ value: dest.updatedAt })}
 		image={placeImage}
