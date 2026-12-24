@@ -57,3 +57,34 @@ The code is defensive about each one; confirm them on staging:
 4. Series shape (`pageviews` + `sessions`) and that the bucket labels match the range.
 5. That `/presentacion/<vertical>/` pages do not inflate the vertical visitor counts.
 6. A manual run of the cron writes 28 rows; a forced Umami failure writes none.
+
+## Detailed mode: personal links (HOS-3217 F2)
+
+An admin with `ANALYTICS_TRACKING_MODE_MANAGE` issues a personal link per prospective
+client from **Platform > Stats links** (`/platform/public-stats/links`).
+
+- **Issuing.** Label (the client), validity 7, 30 (default), 90 or 180 days, and the page
+  language. The full link is shown once, with a copy button. Only the SHA-256 of the token
+  and its last 4 characters are stored, so a lost link cannot be recovered: issue a new one.
+- **The link** is `/{lang}/estadisticas/#acceso=<token>`. The token rides in the URL
+  **fragment**, not the query: a fragment is never sent to the server, Cloudflare or a
+  Referer, so it stays out of access logs. A `?acceso=` query is not a link and is ignored.
+- **Opening.** A synchronous script in the page head takes the token out of the address bar
+  and hands it to the island, which exchanges it for a session with
+  `POST /api/v1/public/stats-access/session`. The token is stored nowhere (no
+  `sessionStorage`, no cookie): reloading the tab needs the link again.
+- **Detailed mode** shows exact values (no minimums, no rounding), extra breakdowns and a free
+  date range of up to 366 days. Each query is `POST /api/v1/public/stats-access/query` and is
+  computed live from Umami and the DB, with `Cache-Control: private, no-store`. A 60 s
+  in-process cache and a concurrency limit of 2 protect Umami.
+- **Refusals.** An unknown, expired or revoked token answers one identical 404 with the same
+  work behind it. A bad body is 400, Umami down is 503, more than 20 requests a minute is 429.
+- **Revoking** is immediate (`POST /api/v1/admin/public-stats/links/{id}/revoke`). The list
+  shows the state, the first and last opening and the number of openings (counted at most
+  once every 10 minutes).
+- **The token never reaches** logs (the logger redacts `hst_...`), Sentry (breadcrumbs, spans
+  and request URLs are scrubbed, and replay is off on this page) or Umami (the page loads no
+  tag and the sanitizer drops `acceso`).
+- **Pages list** in detailed mode only shows public sections (allowlist in
+  `public-stats-paths.ts`); private routes, token-like segments and queries are dropped before
+  ranking.
