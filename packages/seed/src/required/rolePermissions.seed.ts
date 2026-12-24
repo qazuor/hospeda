@@ -176,7 +176,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.USER_BLOCK_PRIVILEGED,
         // HOS-354: entering customer accounts from the web. SUPER_ADMIN-only by role
         // grant; ACT_AS and ACT_AS_CREATE can be assigned to any user by hand.
-        // Live envs get the three from data-migration 0252.
+        // Live envs get the three from data-migration 0254.
         PermissionEnum.ACCOUNT_ACT_AS,
         PermissionEnum.ACCOUNT_ACT_AS_CREATE,
         PermissionEnum.ACCOUNT_ACT_AS_MANAGE,

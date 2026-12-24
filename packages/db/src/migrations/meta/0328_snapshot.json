@@ -1,5 +1,5 @@
 {
-  "id": "56fa862d-0699-4580-a126-1d9742ebb0fe",
+  "id": "787330ce-984e-43fa-addf-87923aa21719",
   "prevId": "fe3da313-70d1-4b53-8da6-6ccd3c2c5e1a",
   "version": "7",
   "dialect": "postgresql",
@@ -4282,6 +4282,12 @@
         "user_id": {
           "name": "user_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },

@@ -276,6 +276,14 @@ export const accountClosureModel = {
             SET declared_payer_email = NULL
             WHERE user_id = ${userId} AND declared_payer_email IS NOT NULL`);
 
+        // HOS-354: the accesses to the account outlive it, without its mailbox; its claim links do
+        // not. A request may name the mailbox before anybody has an account with it.
+        await tx.execute(sql`
+            UPDATE account_access_grant
+            SET requested_email = ${buildAccountEmailPseudonym({ userId }).email}
+            WHERE subject_user_id = ${userId}`);
+        await tx.execute(sql`DELETE FROM account_claim_invite WHERE user_id = ${userId}`);
+
         // HOS-2266: the account is closed, so its follows and "Avisame" rows are closed with it
         // (soft: `deleted_at`). A notice to a pseudonymised mailbox would only bounce.
         await tx.execute(sql`

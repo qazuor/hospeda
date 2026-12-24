@@ -5,7 +5,20 @@
  * It decides nothing. Every state change is conditional on the state it leaves, so two
  * submits of the same link cannot both win.
  */
-import { and, asc, desc, eq, exists, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    desc,
+    eq,
+    exists,
+    gt,
+    inArray,
+    isNotNull,
+    isNull,
+    lte,
+    ne,
+    sql
+} from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accountAccessGrants } from '../../schemas/account-access/account_access_grant.dbschema.ts';
@@ -70,6 +83,9 @@ const isLiveInvite = (now: Date) =>
         gt(accountClaimInvites.expiresAt, now)
     );
 
+/** Condition of an invite sent to the email its account has now. */
+const wentToCurrentEmail = sql`lower(${accountClaimInvites.email}) = lower(${users.email})`;
+
 /** Unclaimed accounts, their invites and what they publish. */
 export const accountClaimModel = {
     /** Creates an account with no password, an unverified email and no claim. */
@@ -119,23 +135,28 @@ export const accountClaimModel = {
             );
     },
 
-    /** Whether the account has a usable link created after an instant. */
-    async hasLiveInviteSince(
-        input: { readonly userId: string; readonly since: Date; readonly now: Date },
+    /** The usable link of an account, or `null`. */
+    async findLiveInviteOf(
+        input: { readonly userId: string; readonly now: Date },
         tx: DrizzleClient
-    ): Promise<boolean> {
+    ): Promise<{ readonly id: string; readonly createdAt: Date; readonly expiresAt: Date } | null> {
         const [row] = await tx
-            .select({ id: accountClaimInvites.id })
+            .select({
+                id: accountClaimInvites.id,
+                createdAt: accountClaimInvites.createdAt,
+                expiresAt: accountClaimInvites.expiresAt
+            })
             .from(accountClaimInvites)
+            .innerJoin(users, eq(users.id, accountClaimInvites.userId))
             .where(
                 and(
                     eq(accountClaimInvites.userId, input.userId),
-                    gt(accountClaimInvites.createdAt, input.since),
-                    isLiveInvite(input.now)
+                    isLiveInvite(input.now),
+                    wentToCurrentEmail
                 )
             )
             .limit(1);
-        return row !== undefined;
+        return row ?? null;
     },
 
     /** Stores an invite. The caller cancels the previous one first. */
@@ -143,6 +164,7 @@ export const accountClaimModel = {
         input: {
             readonly id: string;
             readonly userId: string;
+            readonly email: string;
             readonly tokenDigest: string;
             readonly createdById: string | null;
             readonly now: Date;
@@ -173,6 +195,7 @@ export const accountClaimModel = {
                 and(
                     eq(accountClaimInvites.tokenDigest, input.tokenDigest),
                     isLiveInvite(input.now),
+                    wentToCurrentEmail,
                     isUnclaimed
                 )
             )
@@ -200,12 +223,19 @@ export const accountClaimModel = {
             .update(accountClaimInvites)
             .set({ consumedAt: now })
             .where(and(eq(accountClaimInvites.tokenDigest, input.tokenDigest), isLiveInvite(now)))
-            .returning({ userId: accountClaimInvites.userId });
+            .returning({ userId: accountClaimInvites.userId, email: accountClaimInvites.email });
         if (!invite) return null;
         const [account] = await tx
             .update(users)
             .set({ claimedAt: now, emailVerified: true, updatedAt: now })
-            .where(and(eq(users.id, invite.userId), isUnclaimed))
+            .where(
+                and(
+                    eq(users.id, invite.userId),
+                    // Only the mailbox the link went to was proven.
+                    sql`lower(${users.email}) = lower(${invite.email})`,
+                    isUnclaimed
+                )
+            )
             .returning({ userId: users.id, email: users.email });
         if (!account) return null;
         // Whatever credential the account had was not chosen by its customer.
@@ -220,7 +250,10 @@ export const accountClaimModel = {
         return account;
     },
 
-    /** Corrects the email of an unclaimed account and of the accesses that name it. */
+    /**
+     * Corrects the email of an unclaimed account and of the accesses that name it. The request
+     * of somebody else keeps the email they typed.
+     */
     async changeEmail(
         input: { readonly userId: string; readonly email: string; readonly now: Date },
         tx: DrizzleClient
@@ -234,7 +267,12 @@ export const accountClaimModel = {
         await tx
             .update(accountAccessGrants)
             .set({ requestedEmail: input.email })
-            .where(eq(accountAccessGrants.subjectUserId, input.userId));
+            .where(
+                and(
+                    eq(accountAccessGrants.subjectUserId, input.userId),
+                    ne(accountAccessGrants.status, 'PENDING')
+                )
+            );
         return true;
     },
 
@@ -257,6 +295,17 @@ export const accountClaimModel = {
         await tx
             .insert(accountClaimListings)
             .values(listings.map((listing) => ({ ...listing, userId, preparedById })));
+    },
+
+    /** Replaces the preview token of a chosen listing, when its link is replaced. */
+    async rekeyListing(
+        input: { readonly id: string; readonly previewTokenDigest: string },
+        tx: DrizzleClient
+    ): Promise<void> {
+        await tx
+            .update(accountClaimListings)
+            .set({ previewTokenDigest: input.previewTokenDigest })
+            .where(eq(accountClaimListings.id, input.id));
     },
 
     /** What the claim of an account publishes, in the order it was chosen. */
@@ -345,10 +394,12 @@ export const accountClaimModel = {
                         db
                             .select({ id: accountClaimInvites.id })
                             .from(accountClaimInvites)
+                            .innerJoin(users, eq(users.id, accountClaimInvites.userId))
                             .where(
                                 and(
                                     eq(accountClaimInvites.userId, accountClaimListings.userId),
-                                    isLiveInvite(input.now)
+                                    isLiveInvite(input.now),
+                                    wentToCurrentEmail
                                 )
                             )
                     )
@@ -441,6 +492,7 @@ export const accountClaimModel = {
         const rows = await db
             .select({
                 userId: users.id,
+                email: users.email,
                 provisionedAt: users.provisionedAt,
                 provisionedById: users.provisionedById
             })
@@ -459,19 +511,22 @@ export const accountClaimModel = {
                 )
             )
             .orderBy(desc(accountClaimInvites.createdAt));
-        return rows.flatMap(({ provisionedAt, ...row }) => {
+        return rows.flatMap(({ provisionedAt, email, ...row }) => {
             if (!provisionedAt) return [];
-            const own = invites.filter(({ userId }) => userId === row.userId);
+            // A cancelled invite, or one sent to a corrected email, told this customer nothing.
+            const own = invites.filter(
+                (invite) =>
+                    invite.userId === row.userId &&
+                    !invite.cancelledAt &&
+                    invite.email.toLowerCase() === email.toLowerCase()
+            );
             return [
                 {
                     ...row,
                     provisionedAt,
                     lastInvitedAt: own[0]?.createdAt ?? null,
                     hasLiveInvite: own.some(
-                        (invite) =>
-                            !invite.consumedAt &&
-                            !invite.cancelledAt &&
-                            invite.expiresAt > input.now
+                        (invite) => !invite.consumedAt && invite.expiresAt > input.now
                     )
                 }
             ];

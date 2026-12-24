@@ -14,6 +14,11 @@ export const accountClaimInvites = pgTable(
         userId: uuid('user_id')
             .notNull()
             .references(() => users.id, { onDelete: 'cascade' }),
+        /**
+         * Mailbox the link was sent to. The link proves this one and no other, so it is worth
+         * nothing once the account has a different email.
+         */
+        email: text('email').notNull(),
         tokenDigest: text('token_digest').notNull(),
         createdById: uuid('created_by_id').references(() => users.id, { onDelete: 'set null' }),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
