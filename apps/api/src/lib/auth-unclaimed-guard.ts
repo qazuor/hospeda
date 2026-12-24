@@ -27,6 +27,7 @@ const refusal = () =>
  * @throws When the account cannot be read.
  */
 export async function sendClaimLinkInstead(input: { readonly userId: string }): Promise<boolean> {
+    if (!(await accountClaimModel.isUnclaimed(input))) return false;
     // Lazy: the service graph must not load with the auth instance.
     const { resendClaimLink } = await import('../services/account-claim/client-account.service');
     return resendClaimLink(input);
@@ -42,6 +43,28 @@ export async function assertAccountClaimed(input: { readonly userId: string }): 
     if (await accountClaimModel.isUnclaimed(input)) {
         apiLogger.warn({ userId: input.userId }, '[account-claim] Refused a session');
         throw refusal();
+    }
+}
+
+/**
+ * Completes a claim that was interrupted before publishing, on the next sign-in. It never
+ * throws: a listing left in draft must not stop its owner from entering.
+ */
+export async function resumeInterruptedClaim(input: { readonly userId: string }): Promise<void> {
+    try {
+        if (!(await accountClaimModel.hasPendingPublication(input))) return;
+        const { resumeClaimPublication } = await import(
+            '../services/account-claim/account-claim-publication'
+        );
+        await resumeClaimPublication(input);
+    } catch (error) {
+        apiLogger.error(
+            {
+                userId: input.userId,
+                error: error instanceof Error ? error.message : String(error)
+            },
+            '[account-claim] Could not check for an interrupted claim'
+        );
     }
 }
 

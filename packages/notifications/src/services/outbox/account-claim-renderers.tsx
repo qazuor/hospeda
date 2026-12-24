@@ -61,7 +61,7 @@ export function createAccountClaimRenderers(input: {
                 ...parsed.data
             });
             const linkTo = (page: string) =>
-                `${baseUrl}/${locale}/cuenta/${page}/?t=${input.claimTokenOf({ inviteId })}`;
+                `${baseUrl}/${locale}/cuenta/${page}/#t=${input.claimTokenOf({ inviteId })}`;
             return {
                 subject,
                 react: (

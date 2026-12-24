@@ -395,7 +395,7 @@ export const accountClaimModel = {
             const table = TABLES[vertical];
             await tx
                 .update(table)
-                .set({ deletedAt: now, updatedAt: now })
+                .set({ deletedAt: now, deletedById: userId, updatedAt: now })
                 .where(and(eq(table.ownerId, userId), isNull(table.deletedAt)));
         }
         await tx.delete(accountClaimListings).where(eq(accountClaimListings.userId, userId));

@@ -52,7 +52,8 @@ import {
 // HOS-2277 / HOS-2278: +2 (venue/protected/getBirthdayBenefit.ts, owner-scoped READ_OWN via listingAccess, no permission; venue-reservation/protected/group.ts, the caller's own group memberships, auth-only, no permission).
 // HOS-354: +1 (listing-preview/protected/preview-link.ts, status of a listing's preview link, owner-scoped READ_OWN via listingAccess, no permission, never returns the token; mounted once per vertical).
 // HOS-354: +3 (account-access/protected/{operator,manager,history}.ts: an operator's own accesses, the managers' list gated by ACCOUNT_ACT_AS_MANAGE, and the caller's own access history; no write path).
-const EXPECTED_GET_PROTECTED_COUNT = 145;
+// HOS-354: +1 (account-access/protected/accounts.ts, the draft listings of an account the caller created, only while they hold its access; no write path).
+const EXPECTED_GET_PROTECTED_COUNT = 146;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

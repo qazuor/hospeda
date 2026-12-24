@@ -15,7 +15,7 @@ import { APIError } from 'better-auth/api';
 import { captureServerAnalyticsEvent } from './analytics-client';
 import { isUserSoftDeleted } from './auth-deleted-user-guard';
 import { resolveSignInVisitor, type SignupContextLike } from './auth-signup-analytics';
-import { assertAccountClaimed } from './auth-unclaimed-guard';
+import { assertAccountClaimed, resumeInterruptedClaim } from './auth-unclaimed-guard';
 import { resolveSessionAuthMethod } from './session-auth-method';
 
 const logger = createLogger('auth');
@@ -171,11 +171,7 @@ export async function sessionCreateAfter(
 ): Promise<void> {
     // The customer did not sign in: an operator entered their account (HOS-354).
     if (session.impersonatedBy) return;
-    // A claim interrupted before publishing is completed now.
-    const { resumeClaimPublication } = await import(
-        '../services/account-claim/account-claim-publication'
-    );
-    void resumeClaimPublication({ userId: session.userId });
+    void resumeInterruptedClaim({ userId: session.userId });
     try {
         const visitor = resolveSignInVisitor({ session, context });
         const db = getDb();

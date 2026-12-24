@@ -16,11 +16,17 @@ const ACCESS: ActAsContext = {
 };
 
 /** App with the guard mounted globally and one route per case. */
-function buildApp({ inside }: { readonly inside: boolean }) {
+function buildApp({
+    inside,
+    unclaimed = false
+}: {
+    readonly inside: boolean;
+    readonly unclaimed?: boolean;
+}) {
     const ran: string[] = [];
     const app = new Hono<{ Variables: { actAs?: ActAsContext } }>();
     app.use(async (c, next) => {
-        if (inside) c.set('actAs', ACCESS);
+        if (inside) c.set('actAs', { ...ACCESS, unclaimed });
         await next();
     });
     app.use(actAsGuard());
@@ -47,6 +53,24 @@ function buildApp({ inside }: { readonly inside: boolean }) {
     app.route('/nested', nested);
     return { app, ran };
 }
+
+describe('actAsGuard inside an account nobody claimed (§6.7)', () => {
+    it('publishes nothing, not even confirmed, and still lets the operator prepare it', async () => {
+        const { app, ran } = buildApp({ inside: true, unclaimed: true });
+        const headers = { [ACT_AS_CONFIRM_HEADER]: 'true' };
+
+        const publish = await app.request('/api/v1/protected/things/1/publish', {
+            method: 'POST',
+            headers
+        });
+        const edit = await app.request('/api/v1/protected/things/1', { method: 'PATCH' });
+
+        expect(publish.status).toBe(403);
+        expect(await publish.json()).toMatchObject({ error: { reason: 'ACCOUNT_UNCLAIMED' } });
+        expect(edit.status).toBe(200);
+        expect(ran).toEqual(['PATCH /api/v1/protected/things/:id']);
+    });
+});
 
 describe('actAsGuard inside a customer account', () => {
     it.each([

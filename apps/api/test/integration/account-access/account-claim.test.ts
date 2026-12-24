@@ -1,0 +1,647 @@
+/**
+ * HOS-354 §6.7: accounts an operator creates and their customer claims. Real Better Auth, real
+ * cookies and real rows; only the coverage answer of the publication is controlled.
+ */
+import {
+    accommodations,
+    accountAccessGrants,
+    accountClaimInvites,
+    accountClaimListings,
+    accounts,
+    emailOutbox,
+    eq,
+    getDb,
+    rolePermission,
+    userPermission,
+    users
+} from '@repo/db';
+import { PermissionEnum, PublicationStatusEnum, RoleEnum } from '@repo/schemas';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { initApp } from '../../../src/app';
+import { getAuth } from '../../../src/lib/auth';
+import {
+    claimPreviewTokenOf,
+    claimTokenOf
+} from '../../../src/services/account-claim/account-claim-token';
+import { sweepUnclaimedAccounts } from '../../../src/services/account-claim/unclaimed-account-sweep';
+import { validateApiEnv } from '../../../src/utils/env';
+import { testDb } from '../../e2e/setup/test-database';
+import {
+    createDualInstanceHarness,
+    type DualInstanceHarness,
+    grantRole,
+    Jar,
+    originOf,
+    rebuildAuthInstances
+} from '../auth/dual-instance.helpers';
+import { seededPermissionsFor } from '../helpers/seeded-role-permissions';
+import {
+    createListing,
+    createVerticalDestination,
+    ensureAccommodationCatalog,
+    publicationControls,
+    resetPublicationControls
+} from '../listing-publication/publication-routes.helpers';
+
+vi.mock('../../../src/utils/listing-publication/ports', async (importOriginal) => {
+    const { buildMatrixPublicationPorts } = await import(
+        '../listing-publication/publication-routes.helpers'
+    );
+    return buildMatrixPublicationPorts(await importOriginal());
+});
+
+const ACCESS = '/api/v1/protected/account-access';
+const CLAIM = '/api/v1/public/account-claim';
+const PASSWORD = ['Mi-clave-propia', '1!'].join('-');
+const DAY = 86_400_000;
+let app: ReturnType<typeof initApp>;
+let harness: DualInstanceHarness;
+let counter = 0;
+const ORIGINAL_DISABLE_AUTH = process.env.HOSPEDA_DISABLE_AUTH;
+
+beforeAll(async () => {
+    process.env.HOSPEDA_DISABLE_AUTH = 'false';
+    validateApiEnv();
+    app = initApp();
+    harness = createDualInstanceHarness({ app });
+    await testDb.setup();
+    await ensureAccommodationCatalog();
+    // What the first draft gives its owner, read from the production seed.
+    await getDb()
+        .insert(rolePermission)
+        .values(
+            seededPermissionsFor({ role: RoleEnum.HOST }).map((permission) => ({
+                role: RoleEnum.HOST,
+                permission
+            }))
+        )
+        .onConflictDoNothing();
+});
+beforeEach(() => {
+    resetPublicationControls();
+    publicationControls.covered = true;
+    publicationControls.limit = 5;
+});
+afterAll(async () => {
+    rebuildAuthInstances({ useSecureCookies: false });
+    await testDb.teardown();
+    process.env.HOSPEDA_DISABLE_AUTH = ORIGINAL_DISABLE_AUTH;
+});
+
+async function call(input: {
+    readonly jar?: Jar;
+    readonly path: string;
+    readonly method?: string;
+    readonly body?: unknown;
+    readonly headers?: Record<string, string>;
+}) {
+    const { jar = new Jar(), path, method = 'POST', body, headers } = input;
+    const response = await app.request(path, {
+        method,
+        headers: {
+            'content-type': 'application/json',
+            'user-agent': 'vitest',
+            cookie: jar.header(),
+            origin: originOf({ surface: 'web' }),
+            ...headers
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+    jar.absorb({ response });
+    const text = await response.text();
+    return { status: response.status, body: text ? JSON.parse(text) : null, response };
+}
+
+const newEmail = () => {
+    counter += 1;
+    return `claim-${Date.now()}-${counter}@example.com`;
+};
+const accountOf = async (id: string) =>
+    (await getDb().select().from(users).where(eq(users.id, id)))[0];
+const credentialsOf = async (id: string) =>
+    getDb().select().from(accounts).where(eq(accounts.userId, id));
+const mailsOf = async (userId: string) =>
+    getDb().select().from(emailOutbox).where(eq(emailOutbox.recipientUserId, userId));
+const templatesOf = async (userId: string) =>
+    (await mailsOf(userId)).map(({ template }) => template);
+const invitesOf = async (userId: string) =>
+    getDb().select().from(accountClaimInvites).where(eq(accountClaimInvites.userId, userId));
+const liveTokenOf = async (userId: string) => {
+    const live = (await invitesOf(userId)).find((row) => !row.cancelledAt && !row.consumedAt);
+    if (!live) throw new Error('No live invite');
+    return claimTokenOf({ inviteId: live.id });
+};
+const listingOf = async (id: string) =>
+    (await getDb().select().from(accommodations).where(eq(accommodations.id, id)))[0];
+
+async function operator() {
+    const op = await harness.createVerifiedUser({ label: 'op' });
+    await grantRole({ userId: op.userId, role: RoleEnum.SUPER_ADMIN });
+    const jar = new Jar();
+    expect((await harness.signIn({ jar, surface: 'web', email: op.email })).status).toBe(200);
+    return { op, jar };
+}
+
+/** An account just created, with one draft. */
+async function prepared(options: { readonly complete?: boolean } = {}) {
+    const { op, jar } = await operator();
+    const email = newEmail();
+    const created = await call({
+        jar,
+        path: `${ACCESS}/accounts`,
+        body: { email, name: 'Marta Gómez', customerAsked: true }
+    });
+    expect(created.body?.error).toBeUndefined();
+    expect(created.status).toBe(201);
+    const accountId: string = created.body.data.accountId;
+    const destinationId = await createVerticalDestination();
+    const listingId = await createListing({
+        ownerId: accountId,
+        destinationId,
+        status: PublicationStatusEnum.DRAFT,
+        ...options
+    });
+    return { op, jar, email, accountId, listingId, destinationId };
+}
+
+type Prepared = Awaited<ReturnType<typeof prepared>>;
+const invite = (input: Prepared, listingIds: readonly string[] = [input.listingId]) =>
+    call({
+        jar: input.jar,
+        path: `${ACCESS}/accounts/${input.accountId}/invite`,
+        body: { listings: listingIds.map((id) => ({ vertical: 'accommodation', id })) }
+    });
+
+/** An account whose customer already got the link. */
+async function invited() {
+    const account = await prepared();
+    expect((await invite(account)).status).toBe(200);
+    return { ...account, token: await liveTokenOf(account.accountId) };
+}
+
+const claim = (token: string, jar = new Jar()) =>
+    call({ jar, path: CLAIM, body: { token, password: PASSWORD, acceptTerms: true } });
+
+describe('creating the account', () => {
+    it('AC-23 has no password, no verified email, no claim and no mail', async () => {
+        const { op, accountId } = await prepared();
+
+        const row = await accountOf(accountId);
+        expect(row).toMatchObject({
+            emailVerified: false,
+            claimedAt: null,
+            provisionedById: op.userId
+        });
+        expect(row?.provisionedAt).toBeInstanceOf(Date);
+        expect(await credentialsOf(accountId)).toEqual([]);
+        expect(await mailsOf(accountId)).toEqual([]);
+        const [grant] = await getDb()
+            .select()
+            .from(accountAccessGrants)
+            .where(eq(accountAccessGrants.subjectUserId, accountId));
+        expect(grant).toMatchObject({
+            granteeUserId: op.userId,
+            status: 'APPROVED',
+            origin: 'CREATED'
+        });
+    });
+
+    it('AC-28 a taken email answers 409 and changes nothing', async () => {
+        const { jar } = await operator();
+        const client = await harness.createVerifiedUser({ label: 'taken' });
+        const before = await accountOf(client.userId);
+
+        const response = await call({
+            jar,
+            path: `${ACCESS}/accounts`,
+            body: { email: client.email.toUpperCase(), name: 'Otro', customerAsked: true }
+        });
+
+        expect(response.status).toBe(409);
+        expect(response.body.error.reason).toBe('ACCOUNT_EXISTS');
+        expect(await accountOf(client.userId)).toEqual(before);
+    });
+
+    it('needs the permission and the declaration', async () => {
+        const { jar } = await operator();
+        const plain = await harness.createVerifiedUser({ label: 'plain' });
+        const plainJar = new Jar();
+        await harness.signIn({ jar: plainJar, surface: 'web', email: plain.email });
+        const body = { email: newEmail(), name: 'Marta', customerAsked: true };
+
+        const denied = await call({ jar: plainJar, path: `${ACCESS}/accounts`, body });
+        const undeclared = await call({
+            jar,
+            path: `${ACCESS}/accounts`,
+            body: { ...body, customerAsked: false }
+        });
+
+        expect(denied.status).toBe(403);
+        expect(undeclared.status).toBe(400);
+    });
+
+    it('is listed as unclaimed, with when the link was sent', async () => {
+        const account = await prepared();
+        const mine = async () =>
+            (await call({ jar: account.jar, path: `${ACCESS}/mine`, method: 'GET' })).body.data
+                .items[0].unclaimed;
+
+        expect(await mine()).toEqual({ accountId: account.accountId, invitedAt: null });
+        await invite(account);
+        expect((await mine()).invitedAt).not.toBeNull();
+        await claim(await liveTokenOf(account.accountId));
+        expect(await mine()).toBeNull();
+    });
+});
+
+describe('preparing it', () => {
+    it('AC-24 the operator edits a draft but cannot publish it, even confirming', async () => {
+        const { jar, email, accountId, destinationId } = await prepared();
+        const entered = await call({
+            jar,
+            path: `${ACCESS}/sessions`,
+            body: { email, reason: 'Pidió que le carguemos la ficha' }
+        });
+        expect(entered.status).toBe(201);
+
+        // The first draft is what makes the customer a host, whoever types it.
+        const draft = await call({
+            jar,
+            path: '/api/v1/protected/host-onboarding/start',
+            body: {
+                name: 'Cabañas del Arroyo',
+                summary: 'Cuatro cabañas frente al arroyo',
+                type: 'CABIN',
+                destinationId
+            }
+        });
+        expect(draft.body?.error).toBeUndefined();
+        const listingId: string = draft.body.data.accommodationId;
+        const edit = await call({
+            jar,
+            path: `/api/v1/protected/accommodations/${listingId}`,
+            method: 'PATCH',
+            body: { name: 'Cabañas del Río' }
+        });
+        const publish = await call({
+            jar,
+            path: `/api/v1/protected/accommodations/${listingId}/publish`,
+            body: {},
+            headers: { 'x-act-as-confirm': 'true' }
+        });
+
+        expect(edit.body?.error).toBeUndefined();
+        expect(edit.status).toBe(200);
+        expect(publish.status).toBe(403);
+        expect(publish.body.error.reason).toBe('ACCOUNT_UNCLAIMED');
+        const listing = await listingOf(listingId);
+        expect(listing).toMatchObject({ publicationStatus: 'DRAFT', ownerId: accountId });
+        expect((await accountOf(accountId))?.claimedAt).toBeNull();
+    });
+
+    it('AC-32 an incomplete listing cannot be chosen, and a foreign one does not exist', async () => {
+        const account = await prepared({ complete: false });
+        const other = await prepared();
+
+        const listed = await call({
+            jar: account.jar,
+            path: `${ACCESS}/accounts/${account.accountId}/listings`,
+            method: 'GET'
+        });
+        const incomplete = await invite(account);
+        const foreign = await invite(account, [other.listingId]);
+
+        expect(listed.body.data.listings).toMatchObject([
+            { id: account.listingId, ready: false, chosen: false }
+        ]);
+        expect(incomplete.status).toBe(400);
+        expect(incomplete.body.error.reason).toBe('LISTING_INCOMPLETE');
+        expect(foreign.status).toBe(404);
+        expect(await invitesOf(account.accountId)).toEqual([]);
+    });
+
+    it('an operator without access to the account gets 404', async () => {
+        const account = await prepared();
+        const stranger = await harness.createVerifiedUser({ label: 'stranger' });
+        await getDb()
+            .insert(userPermission)
+            .values(
+                [PermissionEnum.ACCOUNT_ACT_AS, PermissionEnum.ACCOUNT_ACT_AS_CREATE].map(
+                    (permission) => ({ userId: stranger.userId, permission })
+                )
+            );
+        const jar = new Jar();
+        await harness.signIn({ jar, surface: 'web', email: stranger.email });
+
+        expect((await invite({ ...account, jar })).status).toBe(404);
+    });
+
+    it('the mail queue stores no link', async () => {
+        const { accountId, token } = await invited();
+
+        expect(await templatesOf(accountId)).toEqual(['account.claim-invite']);
+        expect(JSON.stringify(await mailsOf(accountId))).not.toContain(token);
+    });
+
+    it('fixing the email cancels the link, and a taken one is refused', async () => {
+        const account = await invited();
+        const email = newEmail();
+        const path = `${ACCESS}/accounts/${account.accountId}/email`;
+        const taken = await call({
+            jar: account.jar,
+            path,
+            method: 'PATCH',
+            body: { email: account.op.email }
+        });
+        const fixed = await call({ jar: account.jar, path, method: 'PATCH', body: { email } });
+
+        expect(taken.status).toBe(409);
+        expect(fixed.status).toBe(200);
+        expect((await accountOf(account.accountId))?.email).toBe(email);
+        expect((await claim(account.token)).status).toBe(404);
+    });
+});
+
+describe('claiming it', () => {
+    it('AC-25 AC-27 AC-30 opening does not use the link; accepting once does everything', async () => {
+        const { email, accountId, listingId, token } = await invited();
+        const view = () => call({ path: `${CLAIM}/view`, body: { token } });
+        await view();
+        const seen = await view();
+        expect(seen.status).toBe(200);
+        expect(seen.response.headers.get('cache-control')).toContain('no-store');
+        expect(seen.body.data).toMatchObject({ email, name: 'Marta Gómez' });
+        const { previewToken } = seen.body.data.listings[0];
+        expect(previewToken).toBe(claimPreviewTokenOf({ userId: accountId, listingId }));
+        expect(seen.body.data.trials[0].days).toBeGreaterThan(0);
+        const opened = await call({
+            path: '/api/v1/public/listing-preview/view',
+            body: { token: previewToken }
+        });
+        expect(opened.status).toBe(200);
+        // The preview token gives nothing else.
+        expect((await claim(previewToken)).status).toBe(404);
+
+        const [first, second] = await Promise.all([claim(token), claim(token)]);
+
+        const [won, lost] = first.status === 200 ? [first, second] : [second, first];
+        expect([won.status, lost.status]).toEqual([200, 404]);
+        expect(won.body.data).toMatchObject({
+            signedIn: true,
+            listings: [{ id: listingId, state: 'PUBLISHED', reason: null }]
+        });
+        expect((await listingOf(listingId))?.publicationStatus).toBe('PUBLISHED');
+        const row = await accountOf(accountId);
+        expect(row?.emailVerified).toBe(true);
+        expect(row?.claimedAt).toBeInstanceOf(Date);
+        expect(await credentialsOf(accountId)).toHaveLength(1);
+    });
+
+    it('the answer of the claim carries the session, and the password is the chosen one', async () => {
+        const { email, accountId, token } = await invited();
+        const jar = new Jar();
+
+        expect((await claim(token, jar)).status).toBe(200);
+
+        expect((await harness.me({ jar, surface: 'web' })).actorId).toBe(accountId);
+        const later = new Jar();
+        const signedIn = await harness.signIn({
+            jar: later,
+            surface: 'web',
+            email,
+            password: PASSWORD
+        });
+        expect(signedIn.status).toBe(200);
+    });
+
+    it('needs the terms and a strong password, and neither attempt uses the link', async () => {
+        const { token } = await invited();
+
+        for (const body of [
+            { token, password: PASSWORD, acceptTerms: false },
+            { token, password: 'corta', acceptTerms: true }
+        ]) {
+            expect((await call({ path: CLAIM, body })).status).toBe(400);
+        }
+        expect((await claim(token)).status).toBe(200);
+    });
+
+    it('AC-26 every link that is worth nothing answers the same', async () => {
+        const replaced = await invited();
+        await invite(replaced);
+        const expired = await invited();
+        await getDb()
+            .update(accountClaimInvites)
+            .set({
+                createdAt: new Date(Date.now() - 2 * DAY),
+                expiresAt: new Date(Date.now() - DAY)
+            })
+            .where(eq(accountClaimInvites.userId, expired.accountId));
+        const used = await invited();
+        await claim(used.token);
+        const unknown = claimTokenOf({ inviteId: 'nope' });
+
+        for (const path of [`${CLAIM}/view`, CLAIM, `${CLAIM}/reject`]) {
+            const answers: string[] = [];
+            for (const token of [replaced.token, expired.token, used.token, unknown]) {
+                const { status, body } = await call({
+                    path,
+                    body: { token, password: PASSWORD, acceptTerms: true }
+                });
+                expect(status).toBe(404);
+                answers.push(JSON.stringify(body.error));
+            }
+            expect(new Set(answers).size).toBe(1);
+        }
+    });
+
+    it('AC-31 a refused listing does not undo the claim, and the operator is told', async () => {
+        const account = await prepared();
+        const second = await createListing({
+            ownerId: account.accountId,
+            destinationId: account.destinationId,
+            status: PublicationStatusEnum.DRAFT
+        });
+        await invite(account, [account.listingId, second]);
+        const token = await liveTokenOf(account.accountId);
+        // The operator emptied one between the invite and the claim.
+        await getDb()
+            .update(accommodations)
+            .set({ extraInfo: null })
+            .where(eq(accommodations.id, second));
+
+        const response = await claim(token);
+
+        expect(response.status).toBe(200);
+        const states = Object.fromEntries(
+            response.body.data.listings.map((item: { id: string; state: string }) => [
+                item.id,
+                item.state
+            ])
+        );
+        expect(states).toEqual({ [account.listingId]: 'PUBLISHED', [second]: 'FAILED' });
+        expect(await templatesOf(account.op.userId)).toContain('account.claim-operator');
+        expect((await accountOf(account.accountId))?.claimedAt).toBeInstanceOf(Date);
+    });
+
+    it('AC-33 signing in completes a claim that was cut before publishing', async () => {
+        const { email, accountId, listingId, token } = await invited();
+        await claim(token);
+        await getDb()
+            .update(accommodations)
+            .set({ publicationStatus: PublicationStatusEnum.DRAFT })
+            .where(eq(accommodations.id, listingId));
+        await getDb()
+            .update(accountClaimListings)
+            .set({ publishedAt: null })
+            .where(eq(accountClaimListings.userId, accountId));
+
+        await harness.signIn({ jar: new Jar(), surface: 'web', email, password: PASSWORD });
+
+        await vi.waitFor(
+            async () => expect((await listingOf(listingId))?.publicationStatus).toBe('PUBLISHED'),
+            10_000
+        );
+    });
+
+    it('AC-34 the access of the operator survives the claim', async () => {
+        const { jar, email, token } = await invited();
+        await claim(token);
+
+        const entered = await call({
+            jar,
+            path: `${ACCESS}/sessions`,
+            body: { email, reason: 'Sumar unas fotos' }
+        });
+
+        expect(entered.status).toBe(201);
+    });
+});
+
+describe('AC-29 every other way to prove the mailbox ends in the claim', () => {
+    const sendsClaim = (accountId: string) =>
+        vi.waitFor(
+            async () => expect(await templatesOf(accountId)).toEqual(['account.claim-invite']),
+            10_000
+        );
+
+    it('recovering the password sends the claim link', async () => {
+        const { email, accountId } = await prepared();
+
+        const response = await call({
+            path: '/api/auth/request-password-reset',
+            body: { email, redirectTo: 'http://localhost:4321/es/auth/reset-password' }
+        });
+
+        expect(response.status).toBe(200);
+        await sendsClaim(accountId);
+    });
+
+    it('signing up sends the claim link and opens nothing', async () => {
+        const { email, accountId } = await prepared();
+
+        const response = await call({
+            path: '/api/auth/sign-up/email',
+            body: { email, password: PASSWORD, name: 'Marta' }
+        });
+
+        expect(response.status).toBeLessThan(500);
+        await sendsClaim(accountId);
+        expect((await accountOf(accountId))?.claimedAt).toBeNull();
+        expect(await credentialsOf(accountId)).toEqual([]);
+    });
+
+    it('Google is not linked, and no session opens', async () => {
+        const { accountId } = await prepared();
+        const { internalAdapter } = await getAuth().$context;
+
+        await expect(
+            internalAdapter.linkAccount({
+                userId: accountId,
+                providerId: 'google',
+                accountId: `google-${accountId}`
+            })
+        ).rejects.toMatchObject({ body: { code: 'ACCOUNT_UNCLAIMED' } });
+        await expect(internalAdapter.createSession(accountId)).rejects.toMatchObject({
+            body: { code: 'ACCOUNT_UNCLAIMED' }
+        });
+
+        await sendsClaim(accountId);
+        expect(await credentialsOf(accountId)).toEqual([]);
+    });
+});
+
+describe('nobody claims it', () => {
+    it('«I did not ask for this» removes the account and what was prepared', async () => {
+        const { jar, email, accountId, listingId, token } = await invited();
+
+        const rejected = await call({ path: `${CLAIM}/reject`, body: { token } });
+
+        expect(rejected.status).toBe(200);
+        const row = await accountOf(accountId);
+        expect(row?.deletedAt).toBeInstanceOf(Date);
+        expect(row?.email).not.toBe(email);
+        expect((await listingOf(listingId))?.deletedAt).toBeInstanceOf(Date);
+        const [grant] = await getDb()
+            .select()
+            .from(accountAccessGrants)
+            .where(eq(accountAccessGrants.subjectUserId, accountId));
+        expect(grant?.status).toBe('REVOKED');
+        expect(grant?.requestedEmail).not.toBe(email);
+        expect((await claim(token)).status).toBe(404);
+        // The mailbox is free again.
+        const again = await call({
+            jar,
+            path: `${ACCESS}/accounts`,
+            body: { email, name: 'Marta', customerAsked: true }
+        });
+        expect(again.status).toBe(201);
+    });
+
+    it('reminds at 30 days, removes at 60, and spares a live link', async () => {
+        const told = await invited();
+        const untold = await prepared();
+        const old = await prepared();
+        const oldInvited = await invited();
+        const claimed = await invited();
+        await claim(claimed.token);
+        const now = new Date();
+        const age = (userId: string, days: number) =>
+            getDb()
+                .update(users)
+                .set({ provisionedAt: new Date(now.getTime() - days * DAY) })
+                .where(eq(users.id, userId));
+        await age(told.accountId, 31);
+        await age(untold.accountId, 31);
+        await age(old.accountId, 61);
+        await age(oldInvited.accountId, 61);
+        await age(claimed.accountId, 61);
+        await getDb()
+            .update(accountClaimInvites)
+            .set({
+                createdAt: new Date(now.getTime() - 20 * DAY),
+                expiresAt: new Date(now.getTime() - 6 * DAY)
+            })
+            .where(eq(accountClaimInvites.userId, told.accountId));
+
+        const planned = await sweepUnclaimedAccounts({ now, dryRun: true });
+        expect(planned).toEqual({ reminded: 1, removed: 1, failed: 0 });
+        expect((await accountOf(old.accountId))?.deletedAt).toBeNull();
+        await sweepUnclaimedAccounts({ now, dryRun: false });
+        const repeated = await sweepUnclaimedAccounts({ now, dryRun: false });
+
+        expect(repeated).toEqual({ reminded: 0, removed: 0, failed: 0 });
+        expect((await accountOf(old.accountId))?.deletedAt).toBeInstanceOf(Date);
+        for (const { accountId } of [told, untold, oldInvited, claimed]) {
+            expect((await accountOf(accountId))?.deletedAt).toBeNull();
+        }
+        const reminders = (await mailsOf(told.accountId)).map(
+            ({ payload }) => (payload as { reminder?: boolean }).reminder
+        );
+        expect(reminders.sort()).toEqual([false, true]);
+        expect(await mailsOf(untold.accountId)).toEqual([]);
+        for (const { op } of [told, untold]) {
+            expect(await templatesOf(op.userId)).toEqual(['account.claim-operator']);
+        }
+    });
+});

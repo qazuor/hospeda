@@ -13,6 +13,8 @@ const calls = vi.hoisted(() => ({
     existing: [] as { id: string; createdAt: Date }[],
     deleted: [] as unknown[],
     sessionWhere: [] as unknown[],
+    assertAccountClaimed: vi.fn(),
+    resumeInterruptedClaim: vi.fn(),
     select: vi.fn(),
     captureServerAnalyticsEvent: vi.fn(),
     roleRows: [] as { role: string }[]
@@ -66,6 +68,10 @@ vi.mock('../../src/lib/auth-deleted-user-guard', () => ({
         return calls.isUserSoftDeleted(...args);
     }
 }));
+vi.mock('../../src/lib/auth-unclaimed-guard', () => ({
+    assertAccountClaimed: (...args: unknown[]) => calls.assertAccountClaimed(...args),
+    resumeInterruptedClaim: (...args: unknown[]) => calls.resumeInterruptedClaim(...args)
+}));
 vi.mock('../../src/lib/analytics-client', () => ({
     captureServerAnalyticsEvent: (...args: unknown[]) => calls.captureServerAnalyticsEvent(...args)
 }));
@@ -102,6 +108,17 @@ describe('createSessionCreateBefore', () => {
 
         // Assert
         await expect(result).rejects.toMatchObject({ body: { code: 'ACCOUNT_DELETED' } });
+        expect(calls.order).toEqual(['deleted-guard']);
+    });
+
+    it('HOS-354 AC-29: refuses an account nobody claimed before touching any session', async () => {
+        calls.existing = makeSessions(MAX_SESSIONS_PER_USER);
+        calls.assertAccountClaimed.mockRejectedValueOnce(new Error('ACCOUNT_UNCLAIMED'));
+
+        const result = createSessionCreateBefore({ surface: 'web' })({ userId: 'u-1' }, null);
+
+        await expect(result).rejects.toThrow('ACCOUNT_UNCLAIMED');
+        expect(calls.assertAccountClaimed).toHaveBeenCalledWith({ userId: 'u-1' });
         expect(calls.order).toEqual(['deleted-guard']);
     });
 
@@ -198,6 +215,7 @@ describe('createSessionCreateBefore', () => {
 
 describe('sessionCreateAfter', () => {
     beforeEach(() => {
+        calls.resumeInterruptedClaim.mockClear();
         calls.captureServerAnalyticsEvent.mockReset();
         calls.roleRows = [{ role: 'HOST' }];
     });
@@ -207,6 +225,7 @@ describe('sessionCreateAfter', () => {
         await sessionCreateAfter({ userId: 'u-1' }, { path: '/sign-in/email' });
 
         // Assert
+        expect(calls.resumeInterruptedClaim).toHaveBeenCalledExactlyOnceWith({ userId: 'u-1' });
         expect(calls.captureServerAnalyticsEvent).toHaveBeenCalledTimes(1);
         expect(calls.captureServerAnalyticsEvent.mock.calls[0]?.[0]).toMatchObject({
             distinctId: 'u-1',
@@ -221,6 +240,7 @@ describe('sessionCreateAfter', () => {
         );
 
         expect(calls.captureServerAnalyticsEvent).not.toHaveBeenCalled();
+        expect(calls.resumeInterruptedClaim).not.toHaveBeenCalled();
     });
 
     it('never throws when analytics fails', async () => {

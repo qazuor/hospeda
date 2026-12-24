@@ -70,6 +70,8 @@ import { claimTokenOf } from '../account-claim/account-claim-token.js';
 export interface BuildOutboxRendererRegistryInput {
     /** Site base URL used in the mails' links. */
     readonly siteUrl: string;
+    /** Derives the token of a claim link; defaults to the one signed with the server secret. */
+    readonly claimTokenOf?: typeof claimTokenOf;
     /** Resolves listing names; defaults to the database reader. */
     readonly readListingNames?: ListingNamesReader;
     /** Resolves the reconciliation summary's subjects; defaults to the database reader. */
@@ -174,7 +176,7 @@ export function buildOutboxRendererRegistry(
         ...createAccountClaimRenderers({
             siteUrl: input.siteUrl,
             resolveCopy: resolveAccountClaimMailCopy,
-            claimTokenOf
+            claimTokenOf: input.claimTokenOf ?? claimTokenOf
         }),
         ...createBillingRedundantAddonsRenderers({
             siteUrl: input.siteUrl,
