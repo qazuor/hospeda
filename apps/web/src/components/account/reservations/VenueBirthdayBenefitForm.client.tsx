@@ -39,6 +39,7 @@ import {
     type BirthdayBenefitDraft,
     EMPTY_BENEFIT_DRAFT,
     toBenefitBody,
+    toBenefitDraft,
     toggleWeekday,
     validateBenefitDraft
 } from '@/lib/venue-reservations/birthday-form';
@@ -95,7 +96,9 @@ export function VenueBirthdayBenefitForm({
                 setStatus('error');
                 return;
             }
-            if (result.data.benefit) setDraft(result.data.benefit);
+            if (result.data.benefit) {
+                setDraft(toBenefitDraft({ benefit: result.data.benefit }));
+            }
             setStatus('ready');
         })();
         return () => {
@@ -140,7 +143,9 @@ export function VenueBirthdayBenefitForm({
         setStatus('saving');
         const result = await putBirthdayBenefit({ venueId, benefit: toBenefitBody({ draft }) });
         if (result.ok) {
-            if (result.data.benefit) setDraft(result.data.benefit);
+            if (result.data.benefit) {
+                setDraft(toBenefitDraft({ benefit: result.data.benefit }));
+            }
             setStatus('saved');
             setMessage(t('venue.birthday.editor.saved'), 'success');
             return;

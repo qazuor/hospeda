@@ -164,6 +164,116 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5443
+    {
+        id: '2026-12-23-notify-me-only-when-it-can-arrive',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: '«Avisame» aparece solo cuando el aviso te puede llegar',
+            en: '«Notify me» only appears when the reminder can reach you',
+            pt: '«Me avise» só aparece quando o aviso pode chegar'
+        },
+        body: {
+            es: 'Si ya es muy tarde para recordarte un evento, la ficha del local te lo dice en lugar de ofrecerte «Avisame», y un aviso que ya no se va a poder enviar deja de mostrarse como «Te avisamos». Tampoco aparece en los locales que no envían avisos.',
+            en: "If it is too late to remind you about an event, the venue's page tells you so instead of offering «Notify me», and a reminder that can no longer be sent stops showing as «We'll notify you». It does not appear for venues that do not send reminders either.",
+            pt: 'Se já for tarde demais para lembrar você de um evento, a página do local avisa em vez de oferecer «Me avise», e um aviso que não poderá mais ser enviado deixa de aparecer como «Vamos te avisar». Ele também não aparece nos locais que não enviam avisos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5464
+    {
+        id: '2026-12-24-addons-you-no-longer-need',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Te mostramos los complementos que ya no te sirven',
+            en: 'We show you the add-ons you no longer need',
+            pt: 'Mostramos os complementos que você não precisa mais'
+        },
+        body: {
+            es: 'En Mi cuenta → Complementos aparece «Complementos que ya no te sirven»: los packs que tu plan ya incluye o que tu rubro no usa, cada uno con su motivo y un botón para darlo de baja. No cancelamos nada solos: vos decidís.',
+            en: 'In My account → Add-ons you now see «Add-ons that no longer help you»: the packs your plan already includes or your business type does not use, each with its reason and a button to withdraw it. We never cancel anything on our own: it is your call.',
+            pt: 'Em Minha conta → Complementos aparece «Complementos que você não precisa mais»: os pacotes que seu plano já inclui ou que seu ramo não usa, cada um com o motivo e um botão para cancelá-lo. Não cancelamos nada sozinhos: a decisão é sua.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5460
+    {
+        id: '2026-12-24-destination-hard-delete-ok',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Borrar un destino definitivamente ya responde bien',
+            en: 'Permanently deleting a destination now responds correctly',
+            pt: 'Excluir um destino definitivamente agora responde corretamente'
+        },
+        body: {
+            es: 'Al borrar un destino de forma permanente desde el admin, ahora te avisa que salió bien. Antes mostraba un error aunque el destino sí se borraba. También se arreglaron restaurar y el borrado normal.',
+            en: 'When you permanently delete a destination from the admin, it now confirms success. Before, it showed an error even though the destination was deleted. Restoring and regular deletion were fixed too.',
+            pt: 'Ao excluir um destino definitivamente pelo admin, agora ele confirma que deu certo. Antes mostrava um erro mesmo com o destino excluído. Restaurar e a exclusão normal também foram corrigidos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5462
+    {
+        id: '2026-12-24-admin-translation-cost-tracked',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'El costo de traducir contenido ahora se ve',
+            en: 'The cost of translating content is now visible',
+            pt: 'O custo de traduzir conteúdo agora fica visível'
+        },
+        body: {
+            es: '«Traducir ahora» y el lote de traducción con IA desde el admin registran su uso de IA y el costo estimado, así que se ven en las estadísticas de uso de IA. Las traducciones del staff no consumen la cuota de los dueños.',
+            en: '"Translate now" and the AI translation batch from the admin now record their AI usage and estimated cost, so they show up in the AI usage stats. Staff translations do not use owners\' quota.',
+            pt: '«Traduzir agora» e o lote de tradução com IA pelo admin agora registram seu uso de IA e o custo estimado, aparecendo nas estatísticas de uso de IA. As traduções da equipe não consomem a cota dos donos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5461
+    {
+        id: '2026-12-24-seo-description-in-page-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Las descripciones para buscadores ahora van en tu idioma',
+            en: 'Search engine descriptions now match your language',
+            pt: 'As descrições para buscadores agora vêm no seu idioma'
+        },
+        body: {
+            es: 'En las páginas en inglés y portugués de alojamientos, destinos, eventos y notas que todavía no están traducidos, la descripción que ven los buscadores y que aparece al compartir un link ahora está en el idioma de la página y no en español.',
+            en: 'On English and Portuguese pages of listings, destinations, events and articles that are not translated yet, the description shown in search engines and when sharing links is now in the page language instead of Spanish.',
+            pt: 'Nas páginas em inglês e português de hospedagens, destinos, eventos e artigos ainda não traduzidos, a descrição exibida nos buscadores e ao compartilhar links agora está no idioma da página, e não em espanhol.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5463
+    {
+        id: '2026-12-24-curated-content-wording-fixes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Ajustamos la redacción de notas y de Concepción del Uruguay',
+            en: 'We fixed the wording of articles and Concepción del Uruguay',
+            pt: 'Ajustamos a redação de artigos e de Concepción del Uruguay'
+        },
+        body: {
+            es: 'Las notas de viaje ya no llaman «pueblos» a las localidades de la región. Y la página de Concepción del Uruguay ahora cuenta que fue capital de Entre Ríos entre 1860 y 1883, en lugar de decir que fue la «primera capital».',
+            en: 'Travel articles no longer call the region\'s localities "villages". The Concepción del Uruguay page now says it was capital of Entre Ríos between 1860 and 1883, instead of calling it the "first capital".',
+            pt: 'Os artigos de viagem não chamam mais as localidades da região de «povoados». A página de Concepción del Uruguay agora diz que foi capital de Entre Ríos entre 1860 e 1883, em vez de «primeira capital».'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5393
     {
         id: '2026-12-21-guest-list-mail-says-reservation',

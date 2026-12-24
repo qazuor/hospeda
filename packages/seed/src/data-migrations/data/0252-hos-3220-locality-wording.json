@@ -1,0 +1,89 @@
+{
+    "pointsOfInterest": [
+        {
+            "slug": "antigua_estacion_ferrocarril",
+            "field": "description",
+            "from": "desarrollo del pueblo industrial",
+            "to": "desarrollo de la localidad industrial"
+        },
+        {
+            "slug": "arroyo_martinez_localidad",
+            "field": "keywords",
+            "from": "pueblo isleño",
+            "to": "localidad isleña"
+        },
+        {
+            "slug": "biblioteca_fabrica_colon",
+            "field": "description",
+            "from": "historia del pueblo industrial",
+            "to": "historia de la localidad industrial"
+        },
+        {
+            "slug": "capilla_sagrado_corazon",
+            "field": "description",
+            "from": "construcción inglesa del pueblo",
+            "to": "construcción inglesa de la localidad"
+        },
+        {
+            "slug": "chimeneas_frigorifico",
+            "field": "description",
+            "from": "actividad productiva del pueblo",
+            "to": "actividad productiva de la localidad"
+        },
+        {
+            "slug": "colegio_nicolas_mugherli",
+            "field": "description",
+            "from": "identidad fundacional del pueblo",
+            "to": "identidad fundacional de la localidad"
+        },
+        {
+            "slug": "cooperativa_agua_villa_udine",
+            "field": "description",
+            "from": "servicios del pueblo",
+            "to": "servicios de la localidad"
+        },
+        {
+            "slug": "gruta_santa_rita",
+            "field": "description",
+            "from": "ingreso al pueblo",
+            "to": "ingreso a la localidad"
+        },
+        {
+            "slug": "parroquia",
+            "field": "description",
+            "from": "templo católico del pueblo",
+            "to": "templo católico de la localidad"
+        },
+        {
+            "slug": "paseo_la_manga",
+            "field": "description",
+            "from": "social del pueblo",
+            "to": "social de la localidad"
+        },
+        {
+            "slug": "plaza_general_san_martin",
+            "field": "description",
+            "from": "Plaza principal del pueblo",
+            "to": "Plaza principal de la localidad"
+        },
+        {
+            "slug": "puerto_antiguos_muelles",
+            "field": "description",
+            "from": "relación productiva del pueblo con",
+            "to": "relación productiva de la localidad con"
+        },
+        {
+            "slug": "sendero_ubajay_palmar",
+            "field": "description",
+            "from": "conecta el pueblo con",
+            "to": "conecta la localidad con"
+        }
+    ],
+    "features": [
+        {
+            "slug": "central_area",
+            "from": "centro de la ciudad o pueblo",
+            "to": "centro de la ciudad o la localidad"
+        }
+    ]
+}
