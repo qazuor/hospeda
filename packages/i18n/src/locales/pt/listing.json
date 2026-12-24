@@ -922,7 +922,8 @@
         },
         "link": {
             "title": "Mostre o anúncio antes de publicar",
-            "hint": "Crie um link para ver o anúncio como se já estivesse publicado. Qualquer pessoa com o link pode abri-lo, sem conta, e ele expira em {{days}} dias.",
+            "hint_one": "Crie um link para ver o anúncio como se já estivesse publicado. Qualquer pessoa com o link pode abri-lo, sem conta, e ele expira em {{count}} dia.",
+            "hint_other": "Crie um link para ver o anúncio como se já estivesse publicado. Qualquer pessoa com o link pode abri-lo, sem conta, e ele expira em {{count}} dias.",
             "create": "Copiar link de prévia",
             "replace": "Criar um link novo",
             "replaceHint": "Há um link ativo até {{date}}. Se você criar um novo, o anterior deixa de funcionar.",
