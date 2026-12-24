@@ -199,6 +199,7 @@ import { publicPlanCatalogRoutes } from './plan-catalog/public/index.js';
 import { adminPlatformSettingsRoutes } from './platform-settings/admin/index.js';
 import { publicPlatformSettingsRoutes } from './platform-settings/public/index.js';
 import { publicSessionRecordingRoutes } from './platform-settings/public/session-recording.js';
+import { publicTrackingModeRoutes } from './platform-settings/public/tracking-mode.js';
 // POI category catalog: admin list/search (HOS-144 NG-1) + public catalog (HOS-147)
 import { adminPoiCategoryRoutes, publicPoiCategoryRoutes } from './poi-category';
 // Points of interest: seed-originated editorial catalog; admin CRUD added HOS-143
@@ -489,6 +490,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public/announcements', publicPlatformSettingsRoutes);
         // Web session recording switch (HOS-2347): `{ enabled }` only, 30 s cache.
         app.route('/api/v1/public/session-recording', publicSessionRecordingRoutes);
+        // Web analytics tracking mode (HOS-3216): `{ mode }` only, 30 s cache.
+        app.route('/api/v1/public/tracking-mode', publicTrackingModeRoutes);
 
         // Conversations (guest-owner messaging — SPEC-085)
         // Public:    /api/v1/public/conversations/*
