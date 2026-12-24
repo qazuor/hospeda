@@ -29,7 +29,7 @@
         "province": "Provincia",
         "department": "Departamento",
         "city": "Ciudad",
-        "town": "Pueblo",
+        "town": "Localidad",
         "neighborhood": "Barrio"
     },
     "destination": {

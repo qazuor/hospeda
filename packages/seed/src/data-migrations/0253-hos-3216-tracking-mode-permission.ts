@@ -15,7 +15,7 @@ import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from 
 
 /** Required additive migration metadata. */
 export const meta = {
-    name: '0252-hos-3216-tracking-mode-permission',
+    name: '0253-hos-3216-tracking-mode-permission',
     group: 'required',
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];
