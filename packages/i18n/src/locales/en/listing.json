@@ -914,5 +914,24 @@
             "label": "Cancellation policy",
             "placeholder": "If there is a weather alert or the river drops, we notify you 12 hours in advance and reschedule at no cost."
         }
+    },
+    "preview": {
+        "band": {
+            "title": "Preview.",
+            "text": "This listing is not published yet."
+        },
+        "link": {
+            "title": "Show the listing before publishing",
+            "hint": "Create a link to see the listing as if it were already published. Anyone with the link can open it without an account, and it expires after 14 days.",
+            "create": "Copy preview link",
+            "replace": "Create a new link",
+            "replaceHint": "There is an active link until {{date}}. If you create a new one, the previous link stops working.",
+            "revoke": "Revoke link",
+            "copied": "Link copied. Save it: we will not show it again.",
+            "copyManual": "Copy this link. We will not show it again.",
+            "linkLabel": "Preview link",
+            "revoked": "Link revoked. It can no longer be opened.",
+            "error": "We could not complete the action. Please try again."
+        }
     }
 }

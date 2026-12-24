@@ -914,5 +914,24 @@
             "label": "Política de cancelamento",
             "placeholder": "Se houver alerta meteorológico ou o rio baixar, avisamos com 12 horas de antecedência e remarcamos sem custo."
         }
+    },
+    "preview": {
+        "band": {
+            "title": "Prévia.",
+            "text": "Este anúncio ainda não foi publicado."
+        },
+        "link": {
+            "title": "Mostre o anúncio antes de publicar",
+            "hint": "Crie um link para ver o anúncio como se já estivesse publicado. Qualquer pessoa com o link pode abri-lo, sem conta, e ele expira em 14 dias.",
+            "create": "Copiar link de prévia",
+            "replace": "Criar um link novo",
+            "replaceHint": "Há um link ativo até {{date}}. Se você criar um novo, o anterior deixa de funcionar.",
+            "revoke": "Anular link",
+            "copied": "Link copiado. Guarde-o: não vamos mostrá-lo de novo.",
+            "copyManual": "Copie este link. Não vamos mostrá-lo de novo.",
+            "linkLabel": "Link de prévia",
+            "revoked": "Link anulado. Não é mais possível abri-lo.",
+            "error": "Não foi possível concluir a ação. Tente novamente."
+        }
     }
 }
