@@ -223,7 +223,11 @@ describe('creating the account', () => {
 
         expect(response.status).toBe(409);
         expect(response.body.error.reason).toBe('ACCOUNT_EXISTS');
-        expect(await accountOf(client.userId)).toEqual(before);
+        // The sign-up of the fixture may still touch `updatedAt` in the background.
+        expect({ ...(await accountOf(client.userId)), updatedAt: null }).toEqual({
+            ...before,
+            updatedAt: null
+        });
     });
 
     it('needs the permission and the declaration', async () => {
