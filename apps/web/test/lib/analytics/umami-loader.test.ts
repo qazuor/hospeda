@@ -80,6 +80,21 @@ describe('startUmamiLoader', () => {
         expect(scripts[0]?.getAttribute('data-auto-pageview')).toBe('false');
     });
 
+    it('routes every tracker request through the URL sanitizer (data-before-send)', () => {
+        setConsent({ analytics: true });
+        stoppers.push(startUmamiLoader().stop);
+
+        const name = trackerScripts()[0]?.getAttribute('data-before-send');
+        expect(name).toBe('hospedaUmamiBeforeSend');
+        const hook = Reflect.get(window, name ?? '') as (
+            t: string,
+            p: { url: string }
+        ) => {
+            url: string;
+        };
+        expect(hook('event', { url: '/es/x/?token=SECRET' }).url).toBe('/es/x/');
+    });
+
     it('should inject the tracker without a reload when the banner is accepted', () => {
         stoppers.push(startUmamiLoader().stop);
         expect(trackerScripts()).toHaveLength(0);

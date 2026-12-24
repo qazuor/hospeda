@@ -35,6 +35,10 @@ import {
     isAnalyticsAllowed,
     TRACKING_MODE_CHANGED_EVENT
 } from '@/lib/analytics/tracking-mode';
+import {
+    installUmamiBeforeSend,
+    UMAMI_BEFORE_SEND_GLOBAL
+} from '@/lib/analytics/umami-before-send';
 import { readUmamiConfig, setUmamiTrackerLoading } from '@/lib/analytics/umami-tracker';
 import { CONSENT_CHANGED_EVENT } from '@/lib/cookie-consent';
 
@@ -73,6 +77,9 @@ function injectTracker(): void {
     script.defer = true;
     script.setAttribute('data-website-id', config.websiteId);
     script.setAttribute('data-auto-pageview', 'false');
+    // Every request the tracker makes passes through the URL sanitizer (HOS-3216).
+    installUmamiBeforeSend();
+    script.setAttribute('data-before-send', UMAMI_BEFORE_SEND_GLOBAL);
     // While it downloads, waits for the tracker keep going past their usual budget.
     const settled = (): void => setUmamiTrackerLoading(false);
     script.addEventListener('load', settled);

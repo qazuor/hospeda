@@ -169,8 +169,8 @@ describe('startUmamiPageviews with ClientRouter', () => {
         firstLoad();
         softNavigate({ path: '/es/destinos/', tag: null });
 
-        expect(payloads(umami)[0]?.url).toBe(`${ORIGIN}${path}?source=email#confirm`);
-        expect(payloads(umami)[1]?.referrer).toBe(`${path}?source=email#confirm`);
+        expect(payloads(umami)[0]?.url).toBe(`${ORIGIN}${path}?source=email`);
+        expect(payloads(umami)[1]?.referrer).toBe(`${path}?source=email`);
     });
     it('sends the tag of the first page on the initial load', () => {
         renderHead({ clientRouter: true });

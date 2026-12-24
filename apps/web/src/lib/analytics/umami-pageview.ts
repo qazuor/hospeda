@@ -82,6 +82,7 @@
  */
 
 import type { UmamiTracker } from '@repo/analytics';
+import { sanitizeTrackedUrl } from '@/lib/analytics/sanitize-tracked-url';
 import {
     ensureTrackingModeLoaded,
     hasOwnAnalyticsConsent,
@@ -191,24 +192,6 @@ export function buildPageviewPayload({
     };
 }
 
-/**
- * Removes the `t` query param from receipt page URLs (HOS-2765): it is a credential
- * and must never reach an analytics payload.
- */
-export function stripReceiptToken({ url }: { readonly url: string }): string {
-    try {
-        const parsed = new URL(url, 'https://hospeda.invalid');
-        if (!/\/mi-cuenta\/recibos\//.test(parsed.pathname) || !parsed.searchParams.has('t'))
-            return url;
-        parsed.searchParams.delete('t');
-        return url.startsWith('http')
-            ? parsed.toString()
-            : `${parsed.pathname}${parsed.search}${parsed.hash}`;
-    } catch {
-        return url;
-    }
-}
-
 /** Same-origin URLs become a path, like the tracker does for its referrers. */
 function stripOrigin(url: string): string {
     const { origin } = window.location;
@@ -220,7 +203,7 @@ function stripOrigin(url: string): string {
  * time, then sends one pageview once the tracker is present (bounded wait).
  */
 function countCurrentPage(): void {
-    const url = stripReceiptToken({ url: window.location.href });
+    const url = sanitizeTrackedUrl({ url: window.location.href });
     const title = document.title;
     const tag = readPageTag({ doc: document });
     // A synthetic page-load (ListingLayout's own fetch-and-swap) changes the
@@ -229,7 +212,10 @@ function countCurrentPage(): void {
     if (lastPageUrl !== null && url !== lastPageUrl) softNavFromUrl = lastPageUrl;
     // After a soft navigation the tracker's own referrer is stale (back/forward
     // never reaches its pushState hook), so send the page we came from.
-    const referrer = softNavFromUrl === null ? undefined : stripOrigin(softNavFromUrl);
+    const referrer =
+        softNavFromUrl === null
+            ? undefined
+            : sanitizeTrackedUrl({ url: stripOrigin(softNavFromUrl) });
     lastPageUrl = url;
 
     // Without analytics consent the page is counted only when the tracking mode
@@ -322,7 +308,7 @@ function countCurrentPageOnce(): void {
         if (
             started &&
             lastPageUrl !== null &&
-            stripReceiptToken({ url: window.location.href }) !== lastSentUrl
+            sanitizeTrackedUrl({ url: window.location.href }) !== lastSentUrl
         ) {
             countCurrentPage();
         }
@@ -348,7 +334,7 @@ function holdFirstPageview(send: () => void): void {
 function rememberPageBeingLeft(): void {
     // Back/forward has already changed `location` when this fires, so the page
     // being left is the one the last pageview counted.
-    softNavFromUrl = lastPageUrl ?? stripReceiptToken({ url: window.location.href });
+    softNavFromUrl = lastPageUrl ?? sanitizeTrackedUrl({ url: window.location.href });
 }
 
 /** Result of {@link startUmamiPageviews}. */
