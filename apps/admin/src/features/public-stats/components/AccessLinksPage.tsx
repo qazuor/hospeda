@@ -36,6 +36,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { ACCESS_LINK_LOCALES, type AccessLinkLocale, buildAccessLinkUrl } from '../access-link-url';
 import { useAccessLinks, useCreateAccessLink, useRevokeAccessLink } from '../use-access-links';
+import { expiryLabel } from './access-link-expiry-label';
 
 const COPY_BY_LOCALE = { es, en, pt } as const;
 type Copy = (typeof COPY_BY_LOCALE)['es']['publicStats']['links'];
@@ -49,19 +50,6 @@ function formatDate({ value, locale }: { readonly value: string | null; readonly
         new Date(value)
     );
 }
-
-/**
- * Picks the singular or plural expiry label for a day count.
- *
- * @param input.copy - The links screen copy
- * @param input.count - Days until the link expires
- * @returns The label with the count filled in
- */
-const expiryLabel = (input: { readonly copy: Copy; readonly count: number }): string =>
-    (input.count === 1 ? input.copy.expiryOption_one : input.copy.expiryOption_other).replace(
-        '{{count}}',
-        String(input.count)
-    );
 
 /**
  * Personal access links of the public stats page (HOS-3217 F2 §6.12): issue a
