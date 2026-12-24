@@ -20,6 +20,7 @@
  */
 import { createRouter } from '../../../utils/create-app';
 import { ownerVenueLocationRoutes } from '../../listing-location/index';
+import { ownerVenuePreviewLinkRoutes } from '../../listing-preview/protected/index';
 import { ownerVenueTranslationRoutes } from '../../listing-translations/index';
 import { protectedAddVenueFaqRoute } from './addFaq';
 import { protectedAddVenueFeaturedMediaRoute } from './addFeaturedMedia';
@@ -145,6 +146,9 @@ app.route('/', protectedGetVenueBrochureRoute);
 // defensive ordering rationale as the brochure.
 app.route('/', protectedGetVenueQrSheetRoute);
 app.route('/', protectedGetVenueQrCodeRoute);
+
+// GET/POST/DELETE /:id/preview-link - secret link to an unpublished listing (HOS-354)
+app.route('/', ownerVenuePreviewLinkRoutes);
 
 // Menu (HOS-895) — the carta and its photo/PDF alternative. Registered
 // before /{id} for the same DEFENSIVE reason as the media and brochure

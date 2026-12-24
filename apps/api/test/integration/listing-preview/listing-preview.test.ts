@@ -1,0 +1,265 @@
+/**
+ * HOS-354 §6.8: the preview link over the real HTTP stack and real rows, for the
+ * three verticals (AC-35 to AC-41, API side).
+ */
+import { createHash } from 'node:crypto';
+import { accommodations, eq, experiences, getDb, listingPreviewLinks, venues } from '@repo/db';
+import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { initApp } from '../../../src/app';
+import {
+    issueListingPreviewLink,
+    LISTING_PREVIEW_TTL_DAYS,
+    readListingPreview
+} from '../../../src/services/listing-preview/listing-preview.service';
+import { validateApiEnv } from '../../../src/utils/env';
+import { testDb } from '../../e2e/setup/test-database';
+import {
+    actorHeaders,
+    createListing,
+    createOwner,
+    createTrial,
+    createVerticalDestination,
+    createVerticalListing,
+    ensurePublicationCatalog
+} from '../listing-publication/publication-routes.helpers';
+
+const app = initApp();
+const VERTICALS = [
+    VerticalEnum.ACCOMMODATION,
+    VerticalEnum.VENUE,
+    VerticalEnum.EXPERIENCE
+] as const;
+type Vertical = (typeof VERTICALS)[number];
+
+const RESOURCE = {
+    [VerticalEnum.ACCOMMODATION]: 'accommodations',
+    [VerticalEnum.VENUE]: 'venues',
+    [VerticalEnum.EXPERIENCE]: 'experiences'
+} as const;
+const TABLE = {
+    [VerticalEnum.ACCOMMODATION]: accommodations,
+    [VerticalEnum.VENUE]: venues,
+    [VerticalEnum.EXPERIENCE]: experiences
+} as const;
+const JSON_HEADERS = { 'content-type': 'application/json', 'user-agent': 'vitest' };
+const DAY = 86_400_000;
+
+async function createDraft(vertical: Vertical) {
+    const owner = await createOwner();
+    const base = {
+        ownerId: owner.id,
+        destinationId: await createVerticalDestination(),
+        status: PublicationStatusEnum.DRAFT
+    };
+    const listingId =
+        vertical === VerticalEnum.ACCOMMODATION
+            ? await createListing(base)
+            : await createVerticalListing({ ...base, vertical });
+    return { ownerId: owner.id, listingId };
+}
+
+const linkRequest = (args: {
+    readonly vertical: Vertical;
+    readonly listingId: string;
+    readonly method: 'GET' | 'POST' | 'DELETE';
+    readonly actorId?: string;
+}) =>
+    app.request(`/api/v1/protected/${RESOURCE[args.vertical]}/${args.listingId}/preview-link`, {
+        method: args.method,
+        headers: args.actorId ? actorHeaders({ id: args.actorId }) : JSON_HEADERS
+    });
+
+const view = (token: string) =>
+    app.request('/api/v1/public/listing-preview/view', {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ token })
+    });
+
+async function issue(vertical: Vertical, listing: { ownerId: string; listingId: string }) {
+    const response = await linkRequest({
+        vertical,
+        listingId: listing.listingId,
+        method: 'POST',
+        actorId: listing.ownerId
+    });
+    expect(response.status).toBe(201);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    return (await response.json()).data as { token: string; slug: string; expiresAt: string };
+}
+
+async function setListing(
+    vertical: Vertical,
+    listingId: string,
+    values: { publicationStatus?: PublicationStatusEnum; deletedAt?: Date }
+) {
+    const table = TABLE[vertical];
+    await getDb().update(table).set(values).where(eq(table.id, listingId));
+}
+
+beforeAll(async () => {
+    process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
+    await testDb.setup();
+    await testDb.clean();
+    validateApiEnv();
+});
+afterAll(async () => {
+    await getDb().delete(listingPreviewLinks);
+    await testDb.clean();
+    await testDb.teardown();
+});
+
+describe.each(VERTICALS)('listing preview link: %s', (vertical) => {
+    beforeEach(async () => ensurePublicationCatalog(vertical));
+
+    it('shows a draft to anyone with the link, and the public page stays closed', async () => {
+        const listing = await createDraft(vertical);
+        const { token, slug } = await issue(vertical, listing);
+
+        const response = await view(token);
+        const body = await response.json();
+
+        expect(response.status).toBe(200);
+        expect(response.headers.get('cache-control')).toBe('private, no-store');
+        expect(body.data).toMatchObject({ status: 'preview', vertical, slug });
+        expect(body.data.listing).toMatchObject({ id: listing.listingId, name: 'Matrix listing' });
+        const publicRead = await app.request(`/api/v1/public/${RESOURCE[vertical]}/slug/${slug}`, {
+            headers: JSON_HEADERS
+        });
+        expect(publicRead.status).toBe(404);
+    });
+
+    it('returns only what the public listing exposes', async () => {
+        const listing = await createDraft(vertical);
+        const { token } = await issue(vertical, listing);
+        const preview = (await (await view(token)).json()).data.listing;
+
+        await setListing(vertical, listing.listingId, {
+            publicationStatus: PublicationStatusEnum.PUBLISHED
+        });
+        const response = await app.request(
+            `/api/v1/public/${RESOURCE[vertical]}/slug/${preview.slug}`,
+            { headers: JSON_HEADERS }
+        );
+        const published = (await response.json()).data;
+
+        const publicKeys = new Set(Object.keys(published));
+        expect(publicKeys.size).toBeGreaterThan(5);
+        expect(Object.keys(preview).filter((key) => !publicKeys.has(key))).toEqual([]);
+    });
+
+    it('stores only the digest and keeps one row: a new link voids the old', async () => {
+        const listing = await createDraft(vertical);
+        const first = await issue(vertical, listing);
+        const second = await issue(vertical, listing);
+
+        expect((await view(first.token)).status).toBe(404);
+        expect((await view(second.token)).status).toBe(200);
+        const rows = await getDb()
+            .select()
+            .from(listingPreviewLinks)
+            .where(eq(listingPreviewLinks.entityId, listing.listingId));
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.tokenDigest).toBe(createHash('sha256').update(second.token).digest('hex'));
+        expect(JSON.stringify(rows)).not.toContain(second.token);
+    });
+
+    it('revokes the link, idempotently, and reports the status without the token', async () => {
+        const listing = await createDraft(vertical);
+        const { token } = await issue(vertical, listing);
+        const request = { vertical, listingId: listing.listingId, actorId: listing.ownerId };
+
+        const before = await (await linkRequest({ ...request, method: 'GET' })).text();
+        const revoked = await (await linkRequest({ ...request, method: 'DELETE' })).json();
+        const again = await (await linkRequest({ ...request, method: 'DELETE' })).json();
+        const after = await (await linkRequest({ ...request, method: 'GET' })).json();
+
+        expect(JSON.parse(before).data.active).toBe(true);
+        expect(before).not.toContain(token);
+        expect(revoked.data).toEqual({ revoked: true });
+        expect(again.data).toEqual({ revoked: false });
+        expect(after.data.active).toBe(false);
+        expect((await view(token)).status).toBe(404);
+    });
+
+    it('expires after 14 days', async () => {
+        const listing = await createDraft(vertical);
+        const now = new Date();
+        const { token } = await issueListingPreviewLink({
+            vertical,
+            listingId: listing.listingId,
+            actorId: listing.ownerId,
+            now
+        });
+        const at = (offset: number) => new Date(now.getTime() + 14 * DAY + offset);
+
+        expect(LISTING_PREVIEW_TTL_DAYS).toBe(14);
+        expect((await readListingPreview({ token, now: at(-1000) }))?.status).toBe('preview');
+        expect(await readListingPreview({ token, now: at(0) })).toBeNull();
+    });
+
+    it('answers only the address once the listing is published', async () => {
+        const listing = await createDraft(vertical);
+        const { token, slug } = await issue(vertical, listing);
+        await setListing(vertical, listing.listingId, {
+            publicationStatus: PublicationStatusEnum.PUBLISHED
+        });
+
+        const body = await (await view(token)).json();
+
+        expect(body.data).toEqual({ status: 'published', vertical, slug });
+    });
+
+    it.each([
+        ['moderated', { publicationStatus: PublicationStatusEnum.MODERATED }],
+        ['purged', { publicationStatus: PublicationStatusEnum.PURGED }],
+        ['deleted', { deletedAt: new Date() }]
+    ])('answers the same 404 as an unknown token when the listing is %s', async (_name, change) => {
+        const listing = await createDraft(vertical);
+        const { token } = await issue(vertical, listing);
+        await setListing(vertical, listing.listingId, change);
+
+        const dead = await view(token);
+        const unknown = await view('A'.repeat(43));
+
+        expect(dead.status).toBe(404);
+        expect(unknown.status).toBe(404);
+        expect((await dead.json()).error).toEqual((await unknown.json()).error);
+    });
+
+    it('lets only who may edit the listing manage its link', async () => {
+        const listing = await createDraft(vertical);
+        const stranger = await createOwner();
+        const { token } = await issue(vertical, listing);
+
+        for (const method of ['GET', 'POST', 'DELETE'] as const) {
+            const request = { vertical, listingId: listing.listingId, method };
+            expect((await linkRequest(request)).status).toBe(401);
+            expect((await linkRequest({ ...request, actorId: stranger.id })).status).toBe(404);
+        }
+        // None of the refused calls replaced or revoked the link.
+        expect((await view(token)).status).toBe(200);
+    });
+
+    it('issues no link for a published listing', async () => {
+        const listing = await createDraft(vertical);
+        await createTrial({ userId: listing.ownerId, vertical, status: 'TRIAL_ACTIVE' });
+        await setListing(vertical, listing.listingId, {
+            publicationStatus: PublicationStatusEnum.PUBLISHED
+        });
+
+        const response = await linkRequest({
+            vertical,
+            listingId: listing.listingId,
+            method: 'POST',
+            actorId: listing.ownerId
+        });
+
+        expect(response.status).toBe(404);
+    });
+});
+
+it('refuses a malformed token without saying why', async () => {
+    expect((await view('x')).status).toBe(404);
+});

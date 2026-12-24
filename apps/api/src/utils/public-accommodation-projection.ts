@@ -125,6 +125,8 @@ function applyNonRemovalSteps(args: {
 export async function projectPublicAccommodationPage<T extends PublicAccommodationRecord>(args: {
     readonly listings: readonly T[];
     readonly onEffectiveSetFailure?: () => void;
+    /** Only the preview of a DRAFT passes it; see `trimPublicGallery`. */
+    readonly draftGalleryCap?: number;
 }): Promise<{ readonly items: T[]; readonly aiChatByOwner: ReadonlyMap<string, boolean> }> {
     const ownerIds = args.listings
         .map(ownerIdOf)
@@ -167,7 +169,8 @@ export async function projectPublicAccommodationPage<T extends PublicAccommodati
             vertical: 'accommodation',
             listing: applyNonRemovalSteps({ projected, original, states: resolved.sections }),
             ownerId: userId,
-            effective
+            effective,
+            draftGalleryCap: args.draftGalleryCap
         }) as T;
     });
     return { items, aiChatByOwner };
@@ -183,6 +186,8 @@ export async function projectPublicAccommodationPage<T extends PublicAccommodati
 export async function projectPublicAccommodations<T extends PublicAccommodationRecord>(args: {
     readonly listings: readonly T[];
     readonly onEffectiveSetFailure?: () => void;
+    /** Only the preview of a DRAFT passes it; see `trimPublicGallery`. */
+    readonly draftGalleryCap?: number;
 }): Promise<T[]> {
     return (await projectPublicAccommodationPage(args)).items;
 }

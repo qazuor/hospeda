@@ -117,7 +117,18 @@ describe('every public accommodation reader answers no-store on a failed lookup'
         const source = readFileSync(path, 'utf8');
         const calls = source.split(/projectPublicAccommodation(?:s|Page)\(\{/).slice(1);
         expect(calls.length).toBeGreaterThan(0);
-        for (const call of calls) {
+        // HOS-354: the detail payload has a builder that forwards its (required)
+        // callback, so there the calls to the builder are the ones that must pass it.
+        const forwards = source.includes('onEffectiveSetFailure: args.onEffectiveSetFailure');
+        const deciding = forwards
+            ? source.split(/return buildPublicAccommodationDetail\(\{/).slice(1)
+            : calls;
+        expect(deciding.length).toBeGreaterThan(0);
+        if (forwards) {
+            expect(calls).toHaveLength(1);
+            expect(source).toContain('readonly onEffectiveSetFailure: () => void;');
+        }
+        for (const call of deciding) {
             const args = call.slice(0, call.indexOf('});'));
             expect(args).toMatch(
                 /onEffectiveSetFailure: \(\) => \w+\.header\('Cache-Control', 'no-store'\)/

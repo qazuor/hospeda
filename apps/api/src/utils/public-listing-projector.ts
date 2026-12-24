@@ -221,6 +221,8 @@ export function projectPublicListing<T extends Record<string, unknown>>(args: {
  * @param args.vertical - The listing vertical.
  * @param args.listing - The projected public listing.
  * @param args.effective - The owner's effective set, already read for the page.
+ * @param args.draftGalleryCap - Only the preview of a DRAFT passes it (HOS-354): the
+ *   cap the trial will grant, used when the set carries no photo cap yet.
  * @returns The listing with `media.gallery` trimmed, or unchanged when it has none.
  */
 export function trimPublicGallery<T extends Record<string, unknown>>(args: {
@@ -228,6 +230,7 @@ export function trimPublicGallery<T extends Record<string, unknown>>(args: {
     readonly listing: T;
     readonly ownerId: string;
     readonly effective: RehydratedEffectiveSet;
+    readonly draftGalleryCap?: number;
 }): T {
     const media = args.listing.media;
     if (media === null || typeof media !== 'object' || Array.isArray(media)) return args.listing;
@@ -238,7 +241,9 @@ export function trimPublicGallery<T extends Record<string, unknown>>(args: {
             key: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[args.vertical],
             userId: args.ownerId,
             vertical: VERTICALS[args.vertical]
-        }) ?? 0;
+        }) ??
+        args.draftGalleryCap ??
+        0;
     return {
         ...args.listing,
         media: { ...media, gallery: partitionGalleryByCap({ items: gallery, cap }).shown }
@@ -297,6 +302,8 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
     readonly vertical: Exclude<PublicVertical, 'accommodation'>;
     readonly listings: readonly T[];
     readonly onEffectiveSetFailure?: () => void;
+    /** See {@link trimPublicGallery}. Public reads never pass it. */
+    readonly draftGalleryCap?: number;
 }): Promise<T[]> {
     const effectiveByOwner = await readOwnerEffectiveSets({
         vertical: args.vertical,
@@ -332,7 +339,8 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
                 states: resolved.sections
             }),
             ownerId: listing.ownerId,
-            effective
+            effective,
+            draftGalleryCap: args.draftGalleryCap
         });
         if (args.vertical === 'experience') {
             const meetingPoint = resolved.sections.get('meetingPoint');
