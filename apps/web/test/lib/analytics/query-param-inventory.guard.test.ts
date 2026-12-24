@@ -13,6 +13,16 @@ import { sanitizeTrackedUrl } from '@/lib/analytics/sanitize-tracked-url';
 
 /** Params that may reach Umami, each with why that is fine. */
 const ALLOWED: Readonly<Record<string, string>> = {
+    f: 'image proxy: output format enum',
+    h: 'image proxy: height number',
+    w: 'image proxy: width number',
+    includeReads: 'list flag written by an account filter',
+    locale: 'public locale code',
+    outcome: 'enum: result of a finished flow',
+    poiId: 'public point-of-interest id',
+    poiSlug: 'public point-of-interest slug',
+    radius: 'map search radius number',
+    source: 'enum: where a link or widget came from',
     adults: 'search filter: party size',
     amenities: 'listing filter: catalog slugs',
     attractions: 'listing filter: catalog slugs',
@@ -25,7 +35,6 @@ const ALLOWED: Readonly<Record<string, string>> = {
     children: 'search filter: party size',
     create: 'flag `1` that opens the create flow',
     cursor: 'pagination cursor, opaque list position',
-    description: 'og-image generator input (server endpoint, not a navigated page)',
     destinationId: 'listing filter: public destination id',
     destinationIds: 'listing filter: public destination ids',
     entityType: 'enum of the reviewed entity kind',
@@ -64,7 +73,6 @@ const ALLOWED: Readonly<Record<string, string>> = {
     subtitle: 'og-image generator input (server endpoint, not a navigated page)',
     tab: 'enum: active tab',
     tagline: 'og-image generator input (server endpoint, not a navigated page)',
-    title: 'og-image generator input (server endpoint, not a navigated page)',
     type: 'listing filter: enum type',
     types: 'listing filter: enum types',
     v: 'video id read from a third-party URL, never from ours',
@@ -85,9 +93,10 @@ function readParams(): readonly string[] {
             '-h',
             '-o',
             '-E',
-            `\\b(searchParams|params|urlParams|sp|usp)\\??\\.(get|has|getAll)\\(\\s*['"][^'"]+['"]`,
+            `\\b(searchParams|params|urlParams|sp|usp|raw|query)\\??\\.(get|has|getAll|set|append)\\(\\s*['"][^'"]+['"]`,
             '--',
-            'src'
+            'src',
+            '../../packages/feedback/src'
         ],
         { cwd: WEB_ROOT, encoding: 'utf8' }
     );

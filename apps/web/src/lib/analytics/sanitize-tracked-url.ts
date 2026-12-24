@@ -64,6 +64,18 @@ export const DENIED_QUERY_PARAMS: readonly string[] = [
     'email',
     'phone',
     'referral',
+    // Visitor location.
+    'latitude',
+    'longitude',
+    'lat',
+    'lng',
+    'long',
+    'lon',
+    // Feedback widget / error reports: free text, stacks and the reported URL.
+    'url',
+    'description',
+    'title',
+    'stack',
     // Free text typed by a person or prefilled from an owner/contact flow.
     'pregunta',
     'respuesta',
@@ -102,6 +114,23 @@ export const DENIED_QUERY_PARAM_FRAGMENTS: readonly string[] = [
 ];
 
 /** Replacement for a credential path segment. */
+/**
+ * Defence in depth for a param nobody listed: drop it when its DECODED value
+ * is an absolute http(s) URL (it can carry anything) or looks like a query
+ * string that names a denied param (`a=1&token=x`).
+ */
+function hasRiskyValue(value: string): boolean {
+    if (/^https?:\/\//i.test(value.trim())) return true;
+    if (!value.includes('=')) return false;
+    return value.split(/[&?;]/).some((pair) => {
+        const name = pair.split('=')[0]?.trim().toLowerCase() ?? '';
+        return (
+            pair.includes('=') &&
+            (DENIED.has(name) || DENIED_QUERY_PARAM_FRAGMENTS.some((f) => name.includes(f)))
+        );
+    });
+}
+
 export const REDACTED_PATH_SEGMENT = ':token';
 
 /**
@@ -149,9 +178,13 @@ export function sanitizeTrackedUrl({ url }: { readonly url: string }): string {
     if (url === '') return url;
     try {
         const parsed = new URL(url, PLACEHOLDER_ORIGIN);
-        for (const name of [...parsed.searchParams.keys()]) {
+        for (const [name, value] of [...parsed.searchParams.entries()]) {
             const lower = name.toLowerCase();
-            if (DENIED.has(lower) || DENIED_QUERY_PARAM_FRAGMENTS.some((f) => lower.includes(f))) {
+            if (
+                DENIED.has(lower) ||
+                DENIED_QUERY_PARAM_FRAGMENTS.some((f) => lower.includes(f)) ||
+                hasRiskyValue(value)
+            ) {
                 parsed.searchParams.delete(name);
             }
         }
