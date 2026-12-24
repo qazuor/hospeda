@@ -5,14 +5,15 @@
  * personal link. The server render is identical for everybody (session-blind): it
  * is the public dashboard held in its loading state.
  *
- * Token handling, in this order, as the very first effect:
- * 1. read `?acceso=` and REMOVE it from the address bar (`history.replaceState`),
- *    keeping the other params;
- * 2. keep it in `sessionStorage` (this tab only) so a reload still works;
- * 3. only then `POST /session` with the token in the body.
+ * The link is `/{lang}/estadisticas/#acceso=<token>`. A fragment never reaches the
+ * server, the CDN or a Referer, so the token stays out of access logs. An inline
+ * script in the page head strips it synchronously and leaves it in a global; this
+ * island takes it from there (or from the hash itself if that script did not run)
+ * as its very first effect, BEFORE any request, then `POST /session` with the token
+ * in the body. The token is not stored anywhere: reloading the tab needs the link.
  *
  * An unknown, expired or revoked token (404) falls back to the public view with a
- * neutral notice and forgets the token.
+ * neutral notice.
  */
 
 import {
@@ -27,10 +28,13 @@ import {
 } from './PublicStatsDashboard.client';
 import styles from './PublicStatsDashboard.module.css';
 
-/** Query parameter that carries the personal token. */
+/** Fragment parameter that carries the personal token: `#acceso=<token>`. */
 export const ACCESS_PARAM = 'acceso';
-/** `sessionStorage` key of the token (this tab only). */
-export const ACCESS_STORAGE_KEY = 'hospeda:stats-access';
+/**
+ * Global the inline script in the page head leaves the token in. Read once and
+ * deleted. Not a storage: a reload of the tab needs the link again, on purpose.
+ */
+export const ACCESS_HANDOFF_KEY = '__hospedaStatsAccess';
 
 /** Props of {@link PublicStatsAccessGate}. */
 export interface PublicStatsAccessGateProps extends Omit<PublicStatsDashboardProps, 'paused'> {
@@ -47,38 +51,30 @@ type Phase =
           readonly session: PublicStatsAccessSessionResponse;
       };
 
-function readStored(): string | null {
-    try {
-        return window.sessionStorage.getItem(ACCESS_STORAGE_KEY);
-    } catch {
-        return null;
-    }
-}
-
-function writeStored(token: string | null): void {
-    try {
-        if (token === null) window.sessionStorage.removeItem(ACCESS_STORAGE_KEY);
-        else window.sessionStorage.setItem(ACCESS_STORAGE_KEY, token);
-    } catch {
-        // Storage can be blocked; the link then works until the tab reloads.
-    }
-}
-
 /**
- * Takes the token out of the address bar before anything else can read it.
+ * Takes the token out of the address bar, once. The inline script in the page
+ * head normally did it already and left the token in {@link ACCESS_HANDOFF_KEY};
+ * this is the fallback for when that script did not run, and it strips the
+ * fragment itself, keeping any other fragment params. Only the fragment form is
+ * accepted: a `?acceso=` query is NOT a link (the server would have logged it).
  *
- * @returns The token from the URL, else the one kept for this tab, else null
+ * @returns The token, or null when there is none
  */
 export function takeAccessToken(): string | null {
-    const url = new URL(window.location.href);
-    const fromUrl = url.searchParams.get(ACCESS_PARAM);
-    if (fromUrl !== null) {
-        url.searchParams.delete(ACCESS_PARAM);
-        const search = url.searchParams.toString();
-        window.history.replaceState(null, '', `${url.pathname}${search ? `?${search}` : ''}`);
-        if (fromUrl !== '') writeStored(fromUrl);
+    const handed = (window as unknown as Record<string, unknown>)[ACCESS_HANDOFF_KEY];
+    if (typeof handed === 'string') {
+        // biome-ignore lint/performance/noDelete: the handoff must not stay readable.
+        delete (window as unknown as Record<string, unknown>)[ACCESS_HANDOFF_KEY];
+        return handed === '' ? null : handed;
     }
-    return fromUrl !== null && fromUrl !== '' ? fromUrl : readStored();
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const fromHash = params.get(ACCESS_PARAM);
+    if (fromHash === null) return null;
+    params.delete(ACCESS_PARAM);
+    const rest = params.toString();
+    const { pathname, search } = window.location;
+    window.history.replaceState(null, '', `${pathname}${search}${rest ? `#${rest}` : ''}`);
+    return fromHash === '' ? null : fromHash;
 }
 
 /** The page body: public view, or the detailed mode when a valid link is present. */
@@ -114,7 +110,6 @@ export function PublicStatsAccessGate({ detail, ...dashboard }: PublicStatsAcces
                     signal: controller.signal
                 });
                 if (response.status === 404) {
-                    writeStored(null);
                     setPhase({ kind: 'public', invalid: true });
                     return;
                 }

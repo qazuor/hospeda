@@ -1,6 +1,8 @@
 /**
- * Builds the link a prospective client opens (HOS-3217 F2). The token is the
- * only query parameter; the web island strips it from the address bar on load.
+ * Builds the link a prospective client opens (HOS-3217 F2). The token rides in
+ * the URL FRAGMENT (`#acceso=`), never the query: a fragment is not sent to the
+ * server, the CDN or any Referer, so it stays out of access logs. The page strips
+ * it from the address bar on load.
  */
 
 /** Page languages the link can open in. */
@@ -25,5 +27,5 @@ export function buildAccessLinkUrl({
     readonly token: string;
 }): string {
     const origin = siteUrl.replace(/\/+$/, '');
-    return `${origin}/${locale}/estadisticas/?acceso=${encodeURIComponent(token)}`;
+    return `${origin}/${locale}/estadisticas/#acceso=${encodeURIComponent(token)}`;
 }

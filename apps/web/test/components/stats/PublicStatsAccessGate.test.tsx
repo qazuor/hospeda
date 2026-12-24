@@ -7,7 +7,7 @@ import es from '@repo/i18n/locales/es/public-stats.json';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-    ACCESS_STORAGE_KEY,
+    ACCESS_HANDOFF_KEY,
     PublicStatsAccessGate
 } from '../../../src/components/stats/PublicStatsAccessGate.client';
 import type { PublicStatsCopy } from '../../../src/components/stats/StatsScopeView';
@@ -84,36 +84,54 @@ const renderGate = () =>
 beforeEach(() => {
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
-    window.sessionStorage.clear();
+    delete (window as unknown as Record<string, unknown>)[ACCESS_HANDOFF_KEY];
     window.history.replaceState(null, '', '/es/estadisticas/');
 });
 
 describe('PublicStatsAccessGate', () => {
-    it('strips ?acceso= from the address bar before the first request, keeping the other params', async () => {
+    it('strips #acceso= from the address bar before the first request, keeping the rest', async () => {
         const seenAtFirstFetch: string[] = [];
         fetchMock.mockImplementation(async (url: string) => {
-            seenAtFirstFetch.push(window.location.search);
+            seenAtFirstFetch.push(window.location.href);
             return url.endsWith('/session') ? reply(200, session) : reply(200, detailView);
         });
-        window.history.replaceState(
-            null,
-            '',
-            `/es/estadisticas/?rango=last7d&acceso=${TOKEN}&vertical=venue`
-        );
+        window.history.replaceState(null, '', `/es/estadisticas/?rango=last7d#acceso=${TOKEN}&x=1`);
 
         renderGate();
         await screen.findByTestId('detail-banner');
 
-        expect(seenAtFirstFetch[0]).toBe('?rango=last7d&vertical=venue');
+        expect(new URL(seenAtFirstFetch[0] ?? '').hash).toBe('#x=1');
+        expect(seenAtFirstFetch[0]).not.toContain(TOKEN);
+        expect(window.location.search).toBe('?rango=last7d');
         expect(window.location.href).not.toContain(TOKEN);
-        expect(window.location.search).not.toContain('acceso');
+    });
+
+    it('takes the token from the handoff the head script left, once, and deletes it', async () => {
+        serve();
+        (window as unknown as Record<string, unknown>)[ACCESS_HANDOFF_KEY] = TOKEN;
+        renderGate();
+
+        expect(await screen.findByTestId('detail-banner')).toBeInTheDocument();
+        expect((window as unknown as Record<string, unknown>)[ACCESS_HANDOFF_KEY]).toBeUndefined();
+    });
+
+    it('does not accept the query form: ?acceso= is no link', async () => {
+        serve();
+        window.history.replaceState(null, '', `/es/estadisticas/?acceso=${TOKEN}`);
+        renderGate();
+
+        expect(await screen.findByTestId('stats-cta')).toBeInTheDocument();
+        expect(screen.queryByTestId('detail-banner')).not.toBeInTheDocument();
+        expect(fetchMock.mock.calls.every(([u]) => String(u).includes('stats-snapshot'))).toBe(
+            true
+        );
     });
 
     it('sends the token only in a POST body: never in a URL, a header or the Referer', async () => {
         serve();
-        window.history.replaceState(null, '', `/es/estadisticas/?acceso=${TOKEN}`);
+        window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
         renderGate();
-        await screen.findByTestId('detail-banner');
+        await screen.findByTestId('stats-value-visitors');
 
         expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2);
         for (const [url, init] of fetchMock.mock.calls as [string, RequestInit][]) {
@@ -132,7 +150,7 @@ describe('PublicStatsAccessGate', () => {
 
     it('opens the detailed mode: banner, exact values, extra cards, no CTA', async () => {
         serve();
-        window.history.replaceState(null, '', `/es/estadisticas/?acceso=${TOKEN}`);
+        window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
         renderGate();
 
         expect(await screen.findByTestId('detail-banner')).toHaveTextContent('Hotel Sol');
@@ -143,17 +161,22 @@ describe('PublicStatsAccessGate', () => {
         expect(screen.queryByTestId('stats-cta')).not.toBeInTheDocument();
     });
 
-    it('keeps the token for a reload of the same tab and uses it without the URL', async () => {
+    it('keeps the token nowhere: a reload of the tab needs the link again', async () => {
         serve();
-        window.sessionStorage.setItem(ACCESS_STORAGE_KEY, TOKEN);
-        renderGate();
+        window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
+        const { unmount } = renderGate();
+        await screen.findByTestId('detail-banner');
+        unmount();
 
-        expect(await screen.findByTestId('detail-banner')).toBeInTheDocument();
+        expect(window.sessionStorage.length).toBe(0);
+        expect(window.localStorage.length).toBe(0);
+        renderGate();
+        expect(await screen.findByTestId('stats-cta')).toBeInTheDocument();
     });
 
     it('queries a free range from the calendar, and never past today', async () => {
         serve();
-        window.history.replaceState(null, '', `/es/estadisticas/?acceso=${TOKEN}`);
+        window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
         renderGate();
         await screen.findByTestId('detail-banner');
 
@@ -175,18 +198,17 @@ describe('PublicStatsAccessGate', () => {
 
     it('falls back to the public view with a neutral notice on a refused token and forgets it', async () => {
         serve({ sessionStatus: 404 });
-        window.history.replaceState(null, '', `/es/estadisticas/?acceso=${TOKEN}`);
+        window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
         renderGate();
 
         expect(await screen.findByTestId('detail-invalid')).toHaveTextContent(es.detail.invalid);
         expect(await screen.findByTestId('stats-cta')).toBeInTheDocument();
-        expect(window.sessionStorage.getItem(ACCESS_STORAGE_KEY)).toBeNull();
         expect(document.body.textContent).not.toMatch(/vencid|revocad|expired|revoked/i);
     });
 
     it('shows a retry, not the public view, when the session call fails with a server error', async () => {
         serve({ sessionStatus: 503 });
-        window.history.replaceState(null, '', `/es/estadisticas/?acceso=${TOKEN}`);
+        window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
         renderGate();
 
         expect(await screen.findByRole('alert')).toHaveTextContent(es.detail.sessionError);

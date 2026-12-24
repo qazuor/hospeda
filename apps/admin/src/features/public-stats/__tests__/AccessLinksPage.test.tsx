@@ -67,7 +67,7 @@ describe('buildAccessLinkUrl', () => {
     it('joins origin, locale and the encoded token', () => {
         expect(
             buildAccessLinkUrl({ siteUrl: 'https://x.test//', locale: 'pt', token: 'hst_a+b' })
-        ).toBe('https://x.test/pt/estadisticas/?acceso=hst_a%2Bb');
+        ).toBe('https://x.test/pt/estadisticas/#acceso=hst_a%2Bb');
     });
 });
 
@@ -114,7 +114,7 @@ describe('AccessLinksPage (HOS-3217 F2)', () => {
 
         const input = await screen.findByLabelText(copy.linkField);
         expect((input as HTMLInputElement).value).toBe(
-            `https://hospeda.test/es/estadisticas/?acceso=${TOKEN}`
+            `https://hospeda.test/es/estadisticas/#acceso=${TOKEN}`
         );
         const post = fetchApi.mock.calls.find(([c]) => c.method === 'POST')?.[0];
         expect(post?.body).toEqual({ label: 'Hotel Sol', expiresInDays: 90 });
