@@ -21,8 +21,10 @@
 
 import {
     EntityInteractionKindEnum,
+    EntityTypeEnum,
     LifecycleStatusEnum,
-    ModerationStatusEnum
+    ModerationStatusEnum,
+    TRACKABLE_ENTITY_TYPES
 } from '@repo/schemas';
 import { getUtcInstantForLocalEndOfDay, getUtcInstantForLocalMidnight } from '@repo/utils';
 import { type SQL, sql } from 'drizzle-orm';
@@ -73,7 +75,13 @@ const CONTACT_KINDS = ['PHONE_CLICK', 'WHATSAPP_CLICK'] as const;
 export const PUBLIC_STATS_ALL_INTERACTION_KINDS: readonly string[] = Object.values(
     EntityInteractionKindEnum
 ).filter((kind) => kind !== EntityInteractionKindEnum.EVENT_IMPRESSION);
-const LISTING_TYPES = ['ACCOMMODATION', 'VENUE', 'EXPERIENCE'] as const;
+/** The listing verticals the stats page covers, taken from the canonical trackable list (HOS-1188). */
+const LISTING_TYPES: readonly string[] = TRACKABLE_ENTITY_TYPES.filter(
+    (type) =>
+        type !== EntityTypeEnum.POST &&
+        type !== EntityTypeEnum.EVENT &&
+        type !== EntityTypeEnum.PARTNER
+);
 const TOP_ROWS = 10;
 
 const BUCKET_FORMAT: Readonly<Record<PublicStatsReaderUnit, string>> = {
