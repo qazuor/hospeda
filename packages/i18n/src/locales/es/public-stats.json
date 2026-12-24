@@ -153,6 +153,8 @@
         "PROVIDER_CONTACT_CLICK": "Contacto a proveedor"
     },
     "detail": {
+        "lede": "Así se mueve Hospeda: cuánta gente nos visita, de dónde viene y qué busca. Son cifras reales de la plataforma, sin redondear.",
+        "footerNote": "Cifras exactas, sin redondear.",
         "banner": "Vista detallada para {{label}}",
         "expires": "El enlace vence el {{date}}.",
         "invalid": "Este enlace no está disponible. Mostramos la vista pública.",

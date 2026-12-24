@@ -153,6 +153,8 @@
         "PROVIDER_CONTACT_CLICK": "Provider contact"
     },
     "detail": {
+        "lede": "How Hospeda moves: how many people visit us, where they come from and what they look for. Real platform figures, not rounded.",
+        "footerNote": "Exact figures, not rounded.",
         "banner": "Detailed view for {{label}}",
         "expires": "This link expires on {{date}}.",
         "invalid": "This link is not available. Showing the public view.",
