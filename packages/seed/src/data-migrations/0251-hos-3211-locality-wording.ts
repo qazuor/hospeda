@@ -10,11 +10,13 @@
  *    part of a proper name (Pueblo Liebig) or means «people» (pueblos originarios). Only
  *    the offending phrases change; each is replaced by «localidad(es)», «localidad chica»
  *    or «ciudad chica» with the surrounding agreement fixed.
- * 2. The summary of Concepción del Uruguay opened with «Primera capital histórica de Entre
- *    Ríos», a claim with no source (HOS-3193 already removed it from the posts). It now
- *    says «Capital de Entre Ríos entre 1860 y 1883», the wording the issue proposed and
- *    0249 already uses. The en/pt summary translations follow, and their
- *    `translation_meta` source hash moves with the Spanish summary.
+ * 2. Concepción del Uruguay claimed to be the «primera capital histórica de Entre Ríos» with
+ *    no source (HOS-3193 already removed it from the posts). The claim goes from every place
+ *    of the page: the summary and the description now say «capital de Entre Ríos entre 1860
+ *    y 1883» (the wording the issue proposed, already used by 0249), and the SEO title says
+ *    «Capital Histórica» (the page states it was declared so in 2014). The en/pt translations
+ *    follow, and their `translation_meta` source hashes (`summary`, `description`, `seoTitle`)
+ *    move with the Spanish text, only for a locale that was still in sync with it.
  *
  * The 22 curated posts carry no en/pt translation of these phrases: only five posts have
  * translations (0239) and none of them uses «pueblo». The frozen before/after fragments live
@@ -33,14 +35,15 @@
  * written once, only while every patched column still holds the value that was read.
  * A fragment an editor already rewrote is simply not found.
  */
-import { posts } from '@repo/db/schemas';
+import { destinations, posts } from '@repo/db/schemas';
+import type { I18nText, Seo, SeoI18n, TranslationMeta } from '@repo/schemas';
+import { computeTranslationSourceHash } from '@repo/service-core';
 import { and, eq, isNull, type SQL } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
+import { deterministicFixtureId } from '../utils/deterministicFixtureId.js';
 import {
     applyFragmentFixesToJson,
-    type DestinationSummaryFix,
     groupBy,
-    patchDestinationSummary,
     unchanged
 } from './0249-hos-3193-example-post-facts.js';
 import payload from './data/0251-hos-3211-locality-wording.json';
@@ -67,8 +70,16 @@ export interface LocalityPostFix extends FragmentFix {
 /** Frozen fragment replacements in the curated posts. */
 export const localityPostFixes = payload.posts as readonly LocalityPostFix[];
 
-/** Frozen fragment replacements in destination summaries (es, en and pt). */
-export const localityDestinationFixes = payload.destinations as readonly DestinationSummaryFix[];
+/** A frozen fragment replacement in a destination's summary, description or SEO title. */
+export interface LocalityDestinationFix extends FragmentFix {
+    /** Seed key of the destination fixture (its id is derived from it). */
+    readonly seedKey: string;
+    /** Which translated text the fragment belongs to (selects the `translation_meta` entry). */
+    readonly field: 'summary' | 'description' | 'seoTitle';
+}
+
+/** Frozen fragment replacements in destination texts (es, en and pt). */
+export const localityDestinationFixes = payload.destinations as readonly LocalityDestinationFix[];
 
 const POST_COLUMNS: Readonly<Record<LocalityPostField, PgColumn>> = {
     title: posts.title,
@@ -136,6 +147,159 @@ async function patchPost({
     return written.length > 0 ? applied : 0;
 }
 
+interface DestinationRow {
+    readonly summary: string;
+    readonly summaryI18n: I18nText | null;
+    readonly description: string;
+    readonly descriptionI18n: I18nText | null;
+    readonly seo: Seo | null;
+    readonly seoI18n: SeoI18n | null;
+    readonly translationMeta: TranslationMeta | null;
+}
+
+/**
+ * Moves the source hash of every locale that was in sync with the old Spanish text.
+ *
+ * @param input - The metadata, its key, the old and the new Spanish text.
+ * @returns The new metadata (the same object when nothing moved).
+ */
+function refreshHashes({
+    translationMeta: current,
+    key,
+    before,
+    after
+}: {
+    readonly translationMeta: TranslationMeta | null;
+    readonly key: 'summary' | 'description' | 'seoTitle';
+    readonly before: string;
+    readonly after: string;
+}): TranslationMeta | null {
+    const entries = current?.[key];
+    if (!current || !entries || before === after) return current;
+    const oldHash = computeTranslationSourceHash({ text: before }).hash;
+    const newHash = computeTranslationSourceHash({ text: after }).hash;
+    let moved = false;
+    const next = Object.fromEntries(
+        Object.entries(entries).map(([locale, entry]) => {
+            if (entry.sourceHash !== oldHash) return [locale, entry];
+            moved = true;
+            return [locale, { ...entry, sourceHash: newHash }];
+        })
+    );
+    return moved ? { ...current, [key]: next } : current;
+}
+
+/**
+ * Patches one destination's summary, description and SEO title (es, en, pt) in a single
+ * guarded write, moving the in-sync source hashes with the Spanish text.
+ *
+ * @param input - Migration context, destination seed key, its fixes and the audit timestamp.
+ * @returns Whether the row was written.
+ */
+async function patchDestination({
+    ctx,
+    seedKey,
+    fixes,
+    now
+}: {
+    readonly ctx: SeedMigrationCtx;
+    readonly seedKey: string;
+    readonly fixes: readonly LocalityDestinationFix[];
+    readonly now: Date;
+}): Promise<boolean> {
+    const id = deterministicFixtureId({ seedKey: `destination:${seedKey}` });
+    const [row] = (await ctx.db
+        .select({
+            summary: destinations.summary,
+            summaryI18n: destinations.summaryI18n,
+            description: destinations.description,
+            descriptionI18n: destinations.descriptionI18n,
+            seo: destinations.seo,
+            seoI18n: destinations.seoI18n,
+            translationMeta: destinations.translationMeta
+        })
+        .from(destinations)
+        .where(eq(destinations.id, id))
+        .limit(1)) as unknown as DestinationRow[];
+    if (!row) return false;
+
+    const summary = applyFragmentFixes({ value: row.summary, fixes });
+    const summaryI18n = applyFragmentFixesToJson({ value: row.summaryI18n, fixes });
+    const description = applyFragmentFixes({ value: row.description, fixes });
+    const descriptionI18n = applyFragmentFixesToJson({ value: row.descriptionI18n, fixes });
+    const seo = applyFragmentFixesToJson({ value: row.seo, fixes });
+    const seoI18n = applyFragmentFixesToJson({ value: row.seoI18n, fixes });
+    const applied =
+        summary.applied +
+        summaryI18n.applied +
+        description.applied +
+        descriptionI18n.applied +
+        seo.applied +
+        seoI18n.applied;
+    if (applied === 0) return false;
+
+    const oldTitle = row.seo?.title ?? '';
+    const newTitle = (seo.value as Seo | null)?.title ?? '';
+    let translationMeta = refreshHashes({
+        translationMeta: row.translationMeta,
+        key: 'summary',
+        before: row.summary,
+        after: summary.value
+    });
+    translationMeta = refreshHashes({
+        translationMeta,
+        key: 'description',
+        before: row.description,
+        after: description.value
+    });
+    translationMeta = refreshHashes({
+        translationMeta,
+        key: 'seoTitle',
+        before: oldTitle,
+        after: newTitle
+    });
+
+    const written = await ctx.db
+        .update(destinations)
+        .set({
+            summary: summary.value,
+            summaryI18n: summaryI18n.value as I18nText | null,
+            description: description.value,
+            descriptionI18n: descriptionI18n.value as I18nText | null,
+            seo: seo.value as Seo | null,
+            seoI18n: seoI18n.value as SeoI18n | null,
+            translationMeta,
+            updatedAt: now,
+            updatedById: ctx.actor.id
+        })
+        .where(
+            and(
+                eq(destinations.id, id),
+                unchanged({ column: destinations.summary, value: row.summary, json: false }),
+                unchanged({ column: destinations.summaryI18n, value: row.summaryI18n, json: true }),
+                unchanged({
+                    column: destinations.description,
+                    value: row.description,
+                    json: false
+                }),
+                unchanged({
+                    column: destinations.descriptionI18n,
+                    value: row.descriptionI18n,
+                    json: true
+                }),
+                unchanged({ column: destinations.seo, value: row.seo, json: true }),
+                unchanged({ column: destinations.seoI18n, value: row.seoI18n, json: true }),
+                unchanged({
+                    column: destinations.translationMeta,
+                    value: row.translationMeta,
+                    json: true
+                })
+            )
+        )
+        .returning({ id: destinations.id });
+    return written.length > 0;
+}
+
 /**
  * Replaces «pueblo» wording for a locality in the curated posts and drops the unsourced
  * «primera capital» claim from Concepción del Uruguay's summary, skipping anything an
@@ -154,7 +318,7 @@ export async function up(ctx: SeedMigrationCtx): Promise<SeedMigrationResult> {
 
     let destinationSummariesUpdated = 0;
     for (const [seedKey, fixes] of groupBy(localityDestinationFixes, (fix) => fix.seedKey)) {
-        if (await patchDestinationSummary({ ctx, seedKey, fixes, now })) {
+        if (await patchDestination({ ctx, seedKey, fixes, now })) {
             destinationSummariesUpdated += 1;
         }
     }
