@@ -7,16 +7,18 @@ every rule must respect.
 
 Dashboard path: **hospeda.com.ar → Rules → Redirect Rules**.
 
-Current state: **2 active rules** — the staging rule below (HOS-369 W1-4) and
-its production twin, activated 2026-08-12 (see [Production twin](#production-twin)
-at the end).
+Current state: **2 active rules**, `HOS-3079 - www to apex (301)` and the
+production root rule (see [Production twin](#production-twin) at the end). The
+staging root rule below was **disabled on 2026-12-24** with owner approval
+(HOS-3226), so `/` reaches the app and can answer in the visitor's language. It
+was not deleted: re-enable it in the dashboard to roll back.
 
 ---
 
 ## `HOS-369 W1-4 - staging root to default locale`
 
 - **Rule id**: `076a40a5214d4249aa324e24d5452b19`
-- **Order**: 1 · **Status**: active
+- **Order**: 2 · **Status**: disabled since 2026-12-24 (HOS-3226)
 - **Created**: 2026-08-04 (HOS-369 W1-4)
 
 ### Expression
