@@ -38,6 +38,7 @@ import { type Actor, type ServiceContext, ServiceError } from '../../types';
 import { resolveServiceActionReason } from '../../utils/action-reason';
 import {
     isAction15AuthorizedFor,
+    isForeignEditRecorded,
     resolveAdministrativeAuthorization
 } from '../../utils/administrative-authorization';
 import { resolveServiceCorrelationId } from '../../utils/correlation';
@@ -303,7 +304,9 @@ export interface RecordListingSupportEditInput {
  * Records one action-15 write: the auditable event and the owner's email, both
  * inside `ctx.tx`.
  *
- * A no-op unless {@link isForeignContentEdit} holds. Without a transaction it
+ * Outside an action-15 scope it writes nothing, except for a web route that opened
+ * `runWithForeignEditRecord` (HOS-354), which leaves the event and no email. Inside the
+ * scope and without a transaction it
  * throws: the event and the email must commit or roll back with the edit.
  *
  * @param input - The act, the listing, the actor, the context and the changes.
@@ -315,7 +318,23 @@ export async function recordListingSupportEdit(
 ): Promise<{ readonly recorded: boolean }> {
     const { listing, actor, ctx } = input;
     if (!isForeignContentEdit({ actor, ownerId: listing.ownerId })) {
-        return { recorded: false };
+        if (!isForeignEditRecorded({ actor, ownerId: listing.ownerId })) {
+            return { recorded: false };
+        }
+        // Action 15 through a web route: the event only. The owner sees it in the
+        // listing's support-edits notice; the email belongs to the admin routes.
+        await domainEventModel.insert({
+            eventType: input.eventType,
+            entityType: input.entityType,
+            entityId: listing.id,
+            actorId: actor.id,
+            actorType: 'admin',
+            reason: resolveServiceActionReason({ ctx }).reason,
+            correlationId: resolveServiceCorrelationId({ ctx }).correlationId,
+            changes: input.changes,
+            ...(ctx?.tx ? { tx: ctx.tx } : {})
+        });
+        return { recorded: true };
     }
     const tx = ctx?.tx;
     const ownerId = listing.ownerId;
