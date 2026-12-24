@@ -221,8 +221,6 @@ export function projectPublicListing<T extends Record<string, unknown>>(args: {
  * @param args.vertical - The listing vertical.
  * @param args.listing - The projected public listing.
  * @param args.effective - The owner's effective set, already read for the page.
- * @param args.draftGalleryCap - Only the preview of a DRAFT passes it (HOS-354): the
- *   cap the trial will grant, used when the set carries no photo cap yet.
  * @returns The listing with `media.gallery` trimmed, or unchanged when it has none.
  */
 export function trimPublicGallery<T extends Record<string, unknown>>(args: {
@@ -230,7 +228,6 @@ export function trimPublicGallery<T extends Record<string, unknown>>(args: {
     readonly listing: T;
     readonly ownerId: string;
     readonly effective: RehydratedEffectiveSet;
-    readonly draftGalleryCap?: number;
 }): T {
     const media = args.listing.media;
     if (media === null || typeof media !== 'object' || Array.isArray(media)) return args.listing;
@@ -241,9 +238,7 @@ export function trimPublicGallery<T extends Record<string, unknown>>(args: {
             key: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[args.vertical],
             userId: args.ownerId,
             vertical: VERTICALS[args.vertical]
-        }) ??
-        args.draftGalleryCap ??
-        0;
+        }) ?? 0;
     return {
         ...args.listing,
         media: { ...media, gallery: partitionGalleryByCap({ items: gallery, cap }).shown }
@@ -266,8 +261,12 @@ export function deniedSet(userId: string, vertical: PublicVertical): RehydratedE
  * Reads one effective set per distinct owner (the N+1 guard of every public page).
  * A lookup that fails is logged and answered with {@link deniedSet}, so a failure
  * hides paid content instead of leaking it.
+ *
+ * @param args.previewSet - Only the preview of a DRAFT passes it (HOS-354): the set its
+ *   owner will hold once the trial starts, used instead of the current one.
  */
 export async function readOwnerEffectiveSets(args: {
+    readonly previewSet?: RehydratedEffectiveSet;
     readonly vertical: PublicVertical;
     readonly ownerIds: readonly string[];
     readonly onEffectiveSetFailure?: () => void;
@@ -276,6 +275,10 @@ export async function readOwnerEffectiveSets(args: {
     const effectiveByOwner = new Map<string, RehydratedEffectiveSet>();
     await Promise.all(
         owners.map(async (userId) => {
+            if (args.previewSet?.userId === userId) {
+                effectiveByOwner.set(userId, args.previewSet);
+                return;
+            }
             try {
                 effectiveByOwner.set(
                     userId,
@@ -302,11 +305,12 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
     readonly vertical: Exclude<PublicVertical, 'accommodation'>;
     readonly listings: readonly T[];
     readonly onEffectiveSetFailure?: () => void;
-    /** See {@link trimPublicGallery}. Public reads never pass it. */
-    readonly draftGalleryCap?: number;
+    /** See {@link readOwnerEffectiveSets}. Public reads never pass it. */
+    readonly previewSet?: RehydratedEffectiveSet;
 }): Promise<T[]> {
     const effectiveByOwner = await readOwnerEffectiveSets({
         vertical: args.vertical,
+        previewSet: args.previewSet,
         ownerIds: args.listings.map((listing) => listing.ownerId),
         onEffectiveSetFailure: args.onEffectiveSetFailure
     });
@@ -339,8 +343,7 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
                 states: resolved.sections
             }),
             ownerId: listing.ownerId,
-            effective,
-            draftGalleryCap: args.draftGalleryCap
+            effective
         });
         if (args.vertical === 'experience') {
             const meetingPoint = resolved.sections.get('meetingPoint');

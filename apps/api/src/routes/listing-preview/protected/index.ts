@@ -13,18 +13,18 @@ const createPreviewLinkRouter = (args: Parameters<typeof createListingPreviewLin
 
 /** Preview link of an accommodation (HOS-354). */
 export const ownerAccommodationPreviewLinkRoutes = createPreviewLinkRouter({
-    vertical: VerticalEnum.ACCOMMODATION,
+    listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'READ_OWN', idParam: 'id' },
     tag: 'Accommodations'
 });
 
 /** Preview link of a venue (HOS-354). */
 export const ownerVenuePreviewLinkRoutes = createPreviewLinkRouter({
-    vertical: VerticalEnum.VENUE,
+    listingAccess: { vertical: VerticalEnum.VENUE, operation: 'READ_OWN', idParam: 'id' },
     tag: 'Venues'
 });
 
 /** Preview link of an experience (HOS-354). */
 export const ownerExperiencePreviewLinkRoutes = createPreviewLinkRouter({
-    vertical: VerticalEnum.EXPERIENCE,
+    listingAccess: { vertical: VerticalEnum.EXPERIENCE, operation: 'READ_OWN', idParam: 'id' },
     tag: 'Experiences'
 });

@@ -38,6 +38,12 @@ export type ListingPreviewLinkRevoke = z.infer<typeof ListingPreviewLinkRevokeSc
  */
 export const ListingPreviewViewInputSchema = z.object({ token: z.string().max(200) });
 
+/** A draft may have an unfinished text, which the public schemas refuse. */
+const UnfinishedTextFields = {
+    summary: z.string(),
+    description: z.string()
+} as const;
+
 /**
  * What a live preview link answers. A listing published meanwhile answers only
  * its address, so the page redirects; otherwise it carries exactly the public
@@ -60,14 +66,14 @@ export const ListingPreviewViewSchema = z.union([
         status: z.literal('preview'),
         vertical: z.literal(VerticalEnum.VENUE),
         slug: z.string(),
-        listing: VenuePublicSchema,
+        listing: VenuePublicSchema.extend(UnfinishedTextFields),
         nearbyPois: z.array(NearbyPoiSchema)
     }),
     z.object({
         status: z.literal('preview'),
         vertical: z.literal(VerticalEnum.EXPERIENCE),
         slug: z.string(),
-        listing: ExperiencePublicSchema,
+        listing: ExperiencePublicSchema.extend(UnfinishedTextFields),
         nearbyPois: z.array(NearbyPoiSchema),
         departures: z.array(PublicExperienceDepartureSchema)
     })

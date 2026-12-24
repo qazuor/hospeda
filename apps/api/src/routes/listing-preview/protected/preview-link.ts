@@ -7,8 +7,9 @@
  * DELETE /api/v1/protected/{accommodations|venues|experiences}/{id}/preview-link   idempotent revoke
  * ```
  *
- * All three need the same access as editing the listing (a foreign listing
- * answers 404). Responses are `private, no-store`: the POST body carries the
+ * All three are for the listing's owner (a foreign listing answers 404). They use
+ * `READ_OWN`, not `EDIT`: showing or revoking a preview writes nothing on the listing, and
+ * `EDIT` refuses an ARCHIVED listing and one whose plan ended, both previewable. Responses are `private, no-store`: the POST body carries the
  * secret token.
  *
  * @module routes/listing-preview/protected/preview-link
@@ -33,19 +34,27 @@ import { createProtectedRoute } from '../../../utils/route-factory';
 const NO_STORE = 'private, no-store';
 const PATH = '/{id}/preview-link';
 
-/** Builds the three preview-link routes of one vertical. */
+/**
+ * Builds the three preview-link routes of one vertical. Each mount passes the literal
+ * `listingAccess`, so the access guards read the vertical at the call site.
+ */
 export function createListingPreviewLinkRoutes({
-    vertical,
+    listingAccess,
     tag
 }: {
-    readonly vertical: ListingPreviewVertical;
+    readonly listingAccess: {
+        readonly vertical: ListingPreviewVertical;
+        readonly operation: 'READ_OWN';
+        readonly idParam: 'id';
+    };
     readonly tag: string;
 }) {
+    const { vertical } = listingAccess;
     const shared = {
         path: PATH,
         tags: [tag],
         requestParams: { id: z.string().uuid() },
-        listingAccess: { vertical, operation: 'EDIT', idParam: 'id' }
+        listingAccess
     } as const;
     return {
         status: createProtectedRoute({
@@ -55,6 +64,8 @@ export function createListingPreviewLinkRoutes({
             summary: 'Get the preview link status of a listing',
             description:
                 'Tells whether a live preview link exists and when it expires. Never returns the link.',
+            // Only the read: issuing a public link still needs a verified email.
+            emailUnverifiedOperation: 'READ_OWN',
             responseSchema: ListingPreviewLinkStatusSchema,
             handler: async (ctx: Context, params: Record<string, unknown>) => {
                 ctx.header('Cache-Control', NO_STORE);

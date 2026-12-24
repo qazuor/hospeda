@@ -92,7 +92,12 @@ async function issue(vertical: Vertical, listing: { ownerId: string; listingId: 
 async function setListing(
     vertical: Vertical,
     listingId: string,
-    values: { publicationStatus?: PublicationStatusEnum; deletedAt?: Date }
+    values: {
+        publicationStatus?: PublicationStatusEnum;
+        deletedAt?: Date;
+        summary?: string;
+        description?: string;
+    }
 ) {
     const table = TABLE[vertical];
     await getDb().update(table).set(values).where(eq(table.id, listingId));
@@ -130,11 +135,13 @@ describe.each(VERTICALS)('listing preview link: %s', (vertical) => {
         expect(publicRead.status).toBe(404);
     });
 
-    it('returns only what the public listing exposes', async () => {
+    it('returns exactly what the listing will expose once published', async () => {
         const listing = await createDraft(vertical);
         const { token } = await issue(vertical, listing);
         const preview = (await (await view(token)).json()).data.listing;
 
+        // The first publish starts the trial, so the public page is read with it running.
+        await createTrial({ userId: listing.ownerId, vertical, status: 'TRIAL_ACTIVE' });
         await setListing(vertical, listing.listingId, {
             publicationStatus: PublicationStatusEnum.PUBLISHED
         });
@@ -146,7 +153,7 @@ describe.each(VERTICALS)('listing preview link: %s', (vertical) => {
 
         const publicKeys = new Set(Object.keys(published));
         expect(publicKeys.size).toBeGreaterThan(5);
-        expect(Object.keys(preview).filter((key) => !publicKeys.has(key))).toEqual([]);
+        expect(new Set(Object.keys(preview))).toEqual(publicKeys);
     });
 
     it('stores only the digest and keeps one row: a new link voids the old', async () => {
@@ -240,6 +247,39 @@ describe.each(VERTICALS)('listing preview link: %s', (vertical) => {
         }
         // None of the refused calls replaced or revoked the link.
         expect((await view(token)).status).toBe(200);
+    });
+
+    it('shows a draft whose texts are still unfinished', async () => {
+        const listing = await createDraft(vertical);
+        await setListing(vertical, listing.listingId, { summary: '', description: '' });
+        const { token } = await issue(vertical, listing);
+
+        const response = await view(token);
+
+        expect(response.status).toBe(200);
+        expect((await response.json()).data.listing).toMatchObject({
+            summary: '',
+            description: ''
+        });
+    });
+
+    it.each([
+        PublicationStatusEnum.ARCHIVED,
+        PublicationStatusEnum.UNPUBLISHED_BY_BILLING
+    ])('issues, shows and revokes the link of a listing in %s', async (publicationStatus) => {
+        const listing = await createDraft(vertical);
+        await setListing(vertical, listing.listingId, { publicationStatus });
+        const { token } = await issue(vertical, listing);
+
+        expect((await view(token)).status).toBe(200);
+        const revoked = await linkRequest({
+            vertical,
+            listingId: listing.listingId,
+            method: 'DELETE',
+            actorId: listing.ownerId
+        });
+        expect(revoked.status).toBe(200);
+        expect((await view(token)).status).toBe(404);
     });
 
     it('issues no link for a published listing', async () => {

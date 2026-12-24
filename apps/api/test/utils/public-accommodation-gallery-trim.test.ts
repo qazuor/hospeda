@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import { UNLIMITED_LIMIT_VALUE, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -55,6 +55,29 @@ describe('accommodation public gallery trim', () => {
 
         // Assert
         expect(item?.media).toEqual({ featuredImage: COVER, gallery: photos(30), videos: [] });
+    });
+
+    it('uses the preview set instead of the current one (HOS-354)', async () => {
+        // Arrange
+        setWith(undefined);
+        const previewSet = rehydrateEffectiveSet({
+            version: 1,
+            userId: 'owner',
+            vertical: VerticalEnum.ACCOMMODATION,
+            hasLiveNonTrialTitle: false,
+            inheritsTouristVip: false,
+            entries: [{ key: 'max_photos_per_accommodation', value: 3, strategy: 'SUM' }]
+        });
+
+        // Act
+        const [item] = await projectPublicAccommodations({
+            listings: [accommodation(5)],
+            previewSet
+        });
+
+        // Assert
+        expect(item?.media.gallery).toHaveLength(3);
+        expect(mocks.effectiveSet).not.toHaveBeenCalled();
     });
 
     it('shows every photo when the cap is unlimited', async () => {

@@ -197,7 +197,10 @@ const EMBED_ALLOWED = new Set([
     'accommodation/accommodation.batch.schema.ts',
     'accommodation/accommodation.crud.schema.ts',
     'accommodation/accommodation.query.schema.ts',
-    'accommodation/accommodation.relations.schema.ts'
+    'accommodation/accommodation.relations.schema.ts',
+    // HOS-354: not a nested card. It IS the public detail payload, built by the same
+    // function as the public route, so the rich-description gate does reach it.
+    'listing-preview/listing-preview.http.schema.ts'
 ]);
 
 /** Every schema exported by the accommodation module, read off disk. */

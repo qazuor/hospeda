@@ -13,7 +13,6 @@ import { and, eq, getDb, gt, isNull, listingPreviewLinks } from '@repo/db';
 import {
     type Accommodation,
     type Experience,
-    LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL,
     type ListingPreviewLinkStatus,
     ListingPreviewTokenSchema,
     type ListingPreviewView,
@@ -174,28 +173,6 @@ export async function revokeListingPreviewLink(
 }
 
 /**
- * The gallery cap a DRAFT will have once its trial starts. Without it, an owner
- * who never published would see a preview with the cover photo only.
- */
-async function readDraftGalleryCap(args: {
-    readonly vertical: ListingPreviewVertical;
-    readonly ownerId: string;
-    readonly publicationStatus: unknown;
-}): Promise<number | undefined> {
-    if (args.publicationStatus !== PublicationStatusEnum.DRAFT) return undefined;
-    const limits = await getListingAccessPorts().preTrialDraftLimits({
-        userId: args.ownerId,
-        vertical: args.vertical
-    });
-    const keyByVertical = {
-        [VerticalEnum.ACCOMMODATION]: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL.accommodation,
-        [VerticalEnum.VENUE]: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL.venue,
-        [VerticalEnum.EXPERIENCE]: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL.experience
-    };
-    return limits.get(keyByVertical[args.vertical]);
-}
-
-/**
  * Resolves a raw token to what its page must show.
  *
  * @param input.token - The raw token as it came in the link.
@@ -233,14 +210,21 @@ export async function readListingPreview(input: {
         return { status: 'published', vertical: row.vertical, slug };
     if (!PREVIEWABLE_STATUSES.has(String(publicationStatus))) return null;
 
-    const draftGalleryCap = await readDraftGalleryCap({
-        vertical: row.vertical,
-        ownerId,
-        publicationStatus
-    });
+    // A DRAFT whose owner never published holds almost nothing yet: show it with what
+    // the trial will grant at the first publish, or the preview would hide sections.
+    const previewSet =
+        publicationStatus === PublicationStatusEnum.DRAFT
+            ? await getListingAccessPorts().preTrialEffectiveSet({
+                  userId: ownerId,
+                  vertical: row.vertical
+              })
+            : null;
     const actor = createPreviewActor(row.vertical);
     // Both preview routes already answer `no-store`, whatever the owner's grants say.
-    const detail = { draftGalleryCap, onEffectiveSetFailure: () => undefined };
+    const detail = {
+        previewSet: previewSet ?? undefined,
+        onEffectiveSetFailure: () => undefined
+    };
     // The route's response schema strips each listing to its vertical's public
     // schema and refuses the whole answer when it does not match.
     const base = { status: 'preview', vertical: row.vertical, slug } as const;

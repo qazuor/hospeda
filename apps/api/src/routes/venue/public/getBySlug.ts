@@ -13,6 +13,7 @@ import {
     ServiceError,
     VenueService
 } from '@repo/service-core';
+import type { RehydratedEffectiveSet } from '@repo/verticals';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getTodayInMarketTimezone } from '../../../services/calendar-sync/date-range';
@@ -30,6 +31,47 @@ import { withReservationsSwitch } from '../../../utils/venue-reservations-switch
 const venueService = new VenueService({ logger: apiLogger });
 
 /**
+ * GET /api/v1/public/venues/slug/:slug
+ * Get venue listing by slug — Public endpoint.
+ *
+ * Delegates to VenueService.getBySlug (inherited from BaseCrudService
+ * via getByField('slug', ...)). Returns null when the slug resolves to no
+ * visible listing.
+ */
+export const publicGetVenueBySlugRoute = createPublicRoute({
+    method: 'get',
+    path: '/slug/{slug}',
+    summary: 'Get venue listing by slug',
+    description: 'Retrieves a venue listing by its URL-friendly slug',
+    tags: ['Venue'],
+    requestParams: {
+        slug: z.string().min(1).max(255)
+    },
+    responseSchema: VenuePublicSchema.nullable(),
+    handler: async (ctx: Context, params: Record<string, unknown>) => {
+        const actor = getActorFromContext(ctx);
+        const result = await venueService.getBySlug(actor, params.slug as string);
+
+        if (result.error) {
+            throw new ServiceError(result.error.code, result.error.message);
+        }
+
+        const venue = result.data;
+        if (!venue) {
+            return null;
+        }
+
+        return buildPublicVenueDetail({
+            venue,
+            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
+        });
+    },
+    options: {
+        customRateLimit: { requests: 100, windowMs: 60000 }
+    }
+});
+
+/**
  * Builds the public detail payload of one venue: relations, owner-effective
  * gating and derived fields. The caller has already decided the listing may be
  * read. Shared by this public route and the preview link read (HOS-354), so both
@@ -37,12 +79,12 @@ const venueService = new VenueService({ logger: apiLogger });
  *
  * @param args.venue - The listing row as the service returned it.
  * @param args.onEffectiveSetFailure - Called when the owner's grants cannot be read.
- * @param args.draftGalleryCap - Only the preview of a DRAFT passes it.
+ * @param args.previewSet - Only the preview of a DRAFT passes it; see `readOwnerEffectiveSets`.
  */
 export async function buildPublicVenueDetail(args: {
     readonly venue: Venue;
     readonly onEffectiveSetFailure: () => void;
-    readonly draftGalleryCap?: number;
+    readonly previewSet?: RehydratedEffectiveSet;
 }) {
     const { venue } = args;
     // HOS-1072: the amenities and features the owner ticked. The service
@@ -139,7 +181,7 @@ export async function buildPublicVenueDetail(args: {
         items: await projectPublicListings({
             vertical: 'venue',
             onEffectiveSetFailure: args.onEffectiveSetFailure,
-            draftGalleryCap: args.draftGalleryCap,
+            previewSet: args.previewSet,
             listings: [
                 {
                     ...withPublicVisibleFaqs(venue),
@@ -169,44 +211,3 @@ export async function buildPublicVenueDetail(args: {
     if (!projected) return projected;
     return hostedVideo ? { ...projected, hostedVideo } : projected;
 }
-
-/**
- * GET /api/v1/public/venues/slug/:slug
- * Get venue listing by slug — Public endpoint.
- *
- * Delegates to VenueService.getBySlug (inherited from BaseCrudService
- * via getByField('slug', ...)). Returns null when the slug resolves to no
- * visible listing.
- */
-export const publicGetVenueBySlugRoute = createPublicRoute({
-    method: 'get',
-    path: '/slug/{slug}',
-    summary: 'Get venue listing by slug',
-    description: 'Retrieves a venue listing by its URL-friendly slug',
-    tags: ['Venue'],
-    requestParams: {
-        slug: z.string().min(1).max(255)
-    },
-    responseSchema: VenuePublicSchema.nullable(),
-    handler: async (ctx: Context, params: Record<string, unknown>) => {
-        const actor = getActorFromContext(ctx);
-        const result = await venueService.getBySlug(actor, params.slug as string);
-
-        if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
-        }
-
-        const venue = result.data;
-        if (!venue) {
-            return null;
-        }
-
-        return buildPublicVenueDetail({
-            venue,
-            onEffectiveSetFailure: () => ctx.header('Cache-Control', 'no-store')
-        });
-    },
-    options: {
-        customRateLimit: { requests: 100, windowMs: 60000 }
-    }
-});

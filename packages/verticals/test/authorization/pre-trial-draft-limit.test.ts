@@ -14,7 +14,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     isPreTrialCoverage,
     PRE_TRIAL_DRAFT_LIMIT_KEYS_BY_VERTICAL,
-    resolvePreTrialDraftLimits
+    resolvePreTrialDraftLimits,
+    resolvePreTrialEffectiveSet
 } from '../../src/authorization/pre-trial-draft-limit';
 import { resolveListingAccess } from '../../src/authorization/resolve-listing-access';
 import { rehydrateEffectiveSet } from '../../src/effective-set-cache/snapshot';
@@ -486,5 +487,77 @@ describe('resolvePreTrialDraftLimits', () => {
         });
         // Assert
         expect(limits.size).toBe(0);
+    });
+});
+
+describe('resolvePreTrialEffectiveSet (HOS-354)', () => {
+    const RICH = 'can_use_rich_description';
+
+    function setup() {
+        const catalog = createInMemoryCatalog();
+        catalog.addPlanVersion(
+            planVersionRow({
+                rank: 10,
+                vertical: VERTICAL,
+                limits: [{ key: PHOTOS, value: 15, aggregationStrategy: 'SUM' }]
+            })
+        );
+        catalog.addPlanVersion(
+            planVersionRow({
+                rank: 30,
+                vertical: VERTICAL,
+                entitlements: [
+                    { key: RICH, planQuota: null, trialQuota: null, aggregationStrategy: 'MAX' }
+                ],
+                limits: [{ key: PHOTOS, value: 40, aggregationStrategy: 'SUM' }]
+            })
+        );
+        const planVersionId = catalog.addPlanVersion(
+            planVersionRow({ planId: 'trial-plan', vertical: VERTICAL, sellable: false })
+        );
+        return {
+            reader: catalog.reader,
+            trialPlans: {
+                findTrialPlan: async () => ({ planId: 'trial-plan', planVersionId, trialDays: 14 })
+            },
+            trials: { findTrial: async () => null },
+            userId: OWNER,
+            vertical: VERTICAL
+        };
+    }
+
+    it('holds what the trial will grant: top entitlements, lowest limits', async () => {
+        const coverage = { covered: false, sources: [{ ...preTrialSource }] };
+        const input = setup();
+        const own = input.reader.findPlanVersionSummary;
+        const set = await resolvePreTrialEffectiveSet({
+            ...input,
+            // The current set's own source grants nothing here.
+            reader: {
+                ...input.reader,
+                findPlanVersionSummary: async (args) =>
+                    (await own(args)) ?? ({ id: args.id } as never),
+                findPlanVersionEffects: async (args) => {
+                    try {
+                        return await input.reader.findPlanVersionEffects(args);
+                    } catch {
+                        return { entitlements: [], limits: [] };
+                    }
+                }
+            },
+            billing: { coverage: async () => coverage }
+        });
+        const scope = { userId: OWNER, vertical: VERTICAL };
+        expect(set?.entitlements.get({ key: RICH, ...scope })).toBe(Number.POSITIVE_INFINITY);
+        expect(set?.limits.get({ key: PHOTOS, ...scope })).toBe(15);
+        expect(set?.hasLiveNonTrialTitle).toBe(false);
+    });
+
+    it('is null for an account that is not pre-trial', async () => {
+        const set = await resolvePreTrialEffectiveSet({
+            ...setup(),
+            billing: { coverage: async () => ({ covered: true, sources: [subscriptionSource] }) }
+        });
+        expect(set).toBeNull();
     });
 });

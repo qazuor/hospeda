@@ -13,6 +13,7 @@ import {
 } from '@repo/db';
 import { type Accommodation, AccommodationPublicSchema } from '@repo/schemas';
 import { AccommodationService, ServiceError } from '@repo/service-core';
+import type { RehydratedEffectiveSet } from '@repo/verticals';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { z } from 'zod';
@@ -183,12 +184,12 @@ async function fetchFaqs(accommodationId: string) {
  *
  * @param args.accommodation - The listing row as the service returned it.
  * @param args.onEffectiveSetFailure - Called when the owner's grants cannot be read.
- * @param args.draftGalleryCap - Only the preview of a DRAFT passes it.
+ * @param args.previewSet - Only the preview of a DRAFT passes it; see `readOwnerEffectiveSets`.
  */
 export async function buildPublicAccommodationDetail(args: {
     readonly accommodation: Accommodation;
     readonly onEffectiveSetFailure: () => void;
-    readonly draftGalleryCap?: number;
+    readonly previewSet?: RehydratedEffectiveSet;
 }) {
     // HOS-929: the public `isFeatured` is derived from `featuredByEntitlement`
     // (the only featuring source since HOS-1419); the raw column itself is
@@ -200,7 +201,7 @@ export async function buildPublicAccommodationDetail(args: {
     const [gated] = await projectPublicAccommodations({
         listings: [accommodation],
         onEffectiveSetFailure: args.onEffectiveSetFailure,
-        draftGalleryCap: args.draftGalleryCap
+        previewSet: args.previewSet
     });
     const filteredAccommodation = gated as typeof accommodation;
 
