@@ -117,6 +117,21 @@ export const AccountAccessListQuerySchema = z.object({
     pageSize: z.coerce.number().int().min(1).max(100).default(20)
 });
 
+/** The parts of an account a stay can have changed, as its owner reads them. */
+export const AccountAccessAreaSchema = z.enum([
+    'LISTINGS',
+    'PHOTOS',
+    'MESSAGES',
+    'REVIEWS',
+    'RESERVATIONS',
+    'PROMOTIONS',
+    'CONTENT',
+    'PROFILE',
+    'OTHER'
+]);
+/** TypeScript type for {@link AccountAccessAreaSchema}. */
+export type AccountAccessArea = z.infer<typeof AccountAccessAreaSchema>;
+
 /** `GET /history`: who can enter my account now, and when somebody did. */
 export const AccountAccessHistorySchema = z.object({
     grants: z.array(
@@ -126,7 +141,14 @@ export const AccountAccessHistorySchema = z.object({
             expiresAt: z.coerce.date().nullable()
         })
     ),
-    sessions: z.array(z.object({ startedAt: z.coerce.date(), endedAt: z.coerce.date() })),
+    sessions: z.array(
+        z.object({
+            startedAt: z.coerce.date(),
+            endedAt: z.coerce.date(),
+            /** What was changed; empty when the stay only looked. */
+            areas: z.array(AccountAccessAreaSchema)
+        })
+    ),
     totalSessions: z.number().int()
 });
 /** TypeScript type for {@link AccountAccessHistorySchema}. */
