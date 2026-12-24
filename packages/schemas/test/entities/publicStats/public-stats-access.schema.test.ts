@@ -11,6 +11,7 @@ import {
     PublicStatsAccessLinkCreateSchema,
     PublicStatsAccessQueryRequestSchema,
     PublicStatsAccessSessionRequestSchema,
+    PublicStatsDateSchema,
     PublicStatsDetailMetricSchema,
     PublicStatsDetailResponseSchema
 } from '../../../src/index.js';
@@ -124,5 +125,33 @@ describe('detail response contract', () => {
             }
         });
         expect(parsed.success).toBe(true);
+    });
+});
+
+describe('PublicStatsDateSchema (real calendar dates only)', () => {
+    it.each([
+        '2026-02-30',
+        '2026-13-01',
+        '2026-00-10',
+        '2026-04-31',
+        '2026-01-32',
+        '2025-02-29'
+    ])('rejects %s, which Date.parse would roll over or reject', (value) => {
+        expect(PublicStatsDateSchema.safeParse(value).success).toBe(false);
+    });
+
+    it.each(['2026-02-28', '2024-02-29', '2026-12-31', '2026-01-01'])('accepts %s', (value) => {
+        expect(PublicStatsDateSchema.safeParse(value).success).toBe(true);
+    });
+
+    it('is enforced by the detailed query request', () => {
+        const base = { token: 'hst_x', scope: 'all', from: '2026-02-01', to: '2026-02-10' };
+        expect(PublicStatsAccessQueryRequestSchema.safeParse(base).success).toBe(true);
+        expect(
+            PublicStatsAccessQueryRequestSchema.safeParse({ ...base, to: '2026-02-30' }).success
+        ).toBe(false);
+        expect(
+            PublicStatsAccessQueryRequestSchema.safeParse({ ...base, from: '2026-13-01' }).success
+        ).toBe(false);
     });
 });
