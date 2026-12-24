@@ -283,7 +283,8 @@ ficha sin publicar de alojamiento, comer y salir o experiencia.
 - **Quién lo crea:** quien puede editar la ficha, o sea el dueño o un operador que entró en su cuenta.
   Desde el editor: «Copiar link de vista previa».
 - **Qué se ve:** la ficha con el mismo diseño que tendría publicada y los datos guardados al momento de
-  abrirla. Arriba, una franja fija: «Vista previa. Esta ficha todavía no está publicada».
+  abrirla. Si el dueño todavía no arrancó su prueba gratis, se muestra con lo que la prueba le va a dar
+  al publicar. Arriba, una franja fija: «Vista previa. Esta ficha todavía no está publicada».
 - **Quién lo ve:** cualquiera que tenga el link, sin cuenta. Es sólo lectura.
 - **Qué no funciona:** consultas, reservas, chat, reseñas, favoritos y alertas se muestran
   desactivados. No suma visitas ni estadísticas.
