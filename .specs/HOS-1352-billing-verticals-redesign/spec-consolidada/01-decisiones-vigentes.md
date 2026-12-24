@@ -3768,7 +3768,7 @@ Origen: .specs/HOS-1352-billing-verticals-redesign/docs/01-decision-log.md:6856
 Dueña del AC: [V8a](10-corte/V8a.md#pieza-v8a).
 Tests mínimos: ≥1 de cualquier tipo de la lista cerrada.
 
-- **Fecha**: 2026-09-26 · **Estado**: ACCEPTED — **precisada el 2026-09-27** (FASE 9 vuelta 2, `F-8V2A1-004`: la acción 15 no es capacidad del actor; ver su 📌) — **y precisada el 2026-09-28, con OK del owner** (revisión del owner, C7; ver su último 📌) — **y precisada el 2026-09-29, con OK del owner** (revisión del owner, casos vecinos, caso F-C; ver su penúltimo 📌) — **y precisada el 2026-09-30, con OK del owner** (FASE 5, lote 3, letra C, y lotes 4 a 6, letra C: salen la impersonación del código y las puertas de borrado y restauración fuera del diseño; ver su último 📌); **y precisada otra vez el 2026-09-30, con OK del owner** (FASE 5, lote de la aplicación, letra L: `fullAdminRole` queda sin ninguna acción; ver su último 📌) · **Decide**: owner
+- **Fecha**: 2026-09-26 · **Estado**: ACCEPTED — **precisada el 2026-12-23, con OK del owner** (HOS-354: se diseña el «entrar como» en la web; ver su 📌6) — **precisada el 2026-09-27** (FASE 9 vuelta 2, `F-8V2A1-004`: la acción 15 no es capacidad del actor; ver su 📌) — **y precisada el 2026-09-28, con OK del owner** (revisión del owner, C7; ver su último 📌) — **y precisada el 2026-09-29, con OK del owner** (revisión del owner, casos vecinos, caso F-C; ver su penúltimo 📌) — **y precisada el 2026-09-30, con OK del owner** (FASE 5, lote 3, letra C, y lotes 4 a 6, letra C: salen la impersonación del código y las puertas de borrado y restauración fuera del diseño; ver su último 📌); **y precisada otra vez el 2026-09-30, con OK del owner** (FASE 5, lote de la aplicación, letra L: `fullAdminRole` queda sin ninguna acción; ver su último 📌) · **Decide**: owner
 - **Problema** (`G5-2`, `F-8V1A1-003`): ¿el admin tiene escrituras sobre fichas ajenas fuera de las
   catorce? Sin ninguna, soporte pierde la herramienta de hoy (crear a nombre de un dueño, corregir,
   restaurar), y la presión empuja a pedirle la contraseña al cliente —la impersonación que `V/17`
@@ -3786,6 +3786,7 @@ Tests mínimos: ≥1 de cualquier tipo de la lista cerrada.
 - → ver [📌3](#dec-auth-003-p3).
 - → ver [📌4](#dec-auth-003-p4).
 - → ver [📌5](#dec-auth-003-p5).
+- → ver [📌6](#dec-auth-003-p6).
 
 <a id="dec-auth-003-p1"></a>
 
@@ -3864,6 +3865,21 @@ rol. La recomendación inicial era la 1 (sacar sólo `delete`); tras pedir más 
 coordinador corrigió el riesgo de la 2 —hoy toda ruta del plugin ya contesta `403`, así que
 vaciar el rol no rompe nada que funcione— y recomendó la 2, que el owner eligió (FASE 5, lote de
 la aplicación, owner 2026-09-30, L).
+
+<a id="dec-auth-003-p6"></a>
+
+#### 📌6 de DEC-AUTH-003
+
+Origen: .specs/HOS-354-act-as-account/spec.md
+
+Cobertura: **sólo citable**; sus AC viven en HOS-354.
+
+📌 **Precisada el 2026-12-23, con OK del owner (HOS-354)**: se diseña el «entrar como» que 📌2 había
+dejado para una versión posterior. Vive sólo en la web, con permisos propios (`ACCOUNT_ACT_AS`,
+`ACCOUNT_ACT_AS_CREATE`, `ACCOUNT_ACT_AS_MANAGE`) y sin el plugin `admin` ni `USER_IMPERSONATE`, que
+siguen afuera (📌4 y 📌5). Cada escritura queda a nombre de quien entró y en la cuenta del cliente.
+Publicar desde este modo vale como acto del dueño y puede arrancar su prueba gratis; pagar, borrar una
+ficha y cerrar la cuenta quedan prohibidos en este modo, también para `SUPER_ADMIN`.
 
 <a id="dec-auth-004"></a>
 

@@ -316,12 +316,13 @@ Migraciones estructurales; los nombres se ajustan al generar.
   `end_reason`.
 - **`account_claim_invite`**: `user_id`, `token_hash`, `created_by`, `expires_at`, `consumed_at`,
   `cancelled_at`.
-- **`account_claim_listing`**: `invite_id`, `vertical`, `listing_id`, `published_at`,
+- **`account_claim_listing`**: `user_id` (no la invitación, así reenviarla no pierde la elección), `vertical`, `listing_id`, `published_at`,
   `failure_reason`. Son las fichas a publicar al reclamar.
 - **`listing_preview_link`**: `entity_type`, `entity_id`, `token_digest`, `issued_by_id`, `issued_at`,
   `expires_at`, `revoked_at`. Una sola fila por ficha, así que hay un solo link vigente.
-- **`users`**: `provisioned_by` y `claimed_at`. Sin reclamar es `provisioned_by` con valor y
-  `claimed_at` nulo; las cuentas actuales no cambian.
+- **`users`**: `provisioned_at`, `provisioned_by_id` y `claimed_at`. Sin reclamar es `provisioned_at` con
+  valor y `claimed_at` nulo; las cuentas actuales no cambian. Se mira la fecha y no el operador porque
+  borrar al operador vacía su columna y dejaría la cuenta como reclamada.
 - **`audit_log_entries`**: `subject_id` y `access_session_id`, con índice por sujeto y fecha.
 - **`domain_event`**: valor `delegate` en el CHECK de `actor_type`.
 - **Seed (dual-write)**: los permisos nuevos para `SUPER_ADMIN`, en el baseline y en una
