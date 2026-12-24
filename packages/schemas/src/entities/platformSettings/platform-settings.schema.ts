@@ -32,7 +32,8 @@ export const PlatformSettingsKeySchema = z.enum([
     'billing.paidSignupsFreeze',
     'billing.addonPurchasesFreeze',
     'billing.providerWatchAuthorization',
-    'analytics.sessionRecording'
+    'analytics.sessionRecording',
+    'analytics.trackingMode'
 ]);
 
 /** TypeScript type for the supported key set. */
@@ -332,6 +333,51 @@ export const PublicSessionRecordingResponseSchema = z
 export type PublicSessionRecordingResponse = z.infer<typeof PublicSessionRecordingResponseSchema>;
 
 // ---------------------------------------------------------------------------
+// `analytics.trackingMode` value (HOS-3216)
+// ---------------------------------------------------------------------------
+
+/**
+ * Who the web measures with Umami: `consent` (only visitors who accepted the
+ * `analytics` cookie category) or `all` (every visitor, no opt-out).
+ */
+export const TRACKING_MODES = ['consent', 'all'] as const;
+
+/** Zod enum of the tracking modes. */
+export const TrackingModeSchema = z.enum(TRACKING_MODES);
+
+/** Inferred type of a tracking mode. */
+export type TrackingMode = z.infer<typeof TrackingModeSchema>;
+
+/** Mode applied when the setting row is absent or invalid (fail closed). */
+export const DEFAULT_TRACKING_MODE: TrackingMode = 'consent';
+
+/**
+ * Value shape for `analytics.trackingMode` (HOS-3216). A plain switch: no
+ * other field. An absent row means `consent`.
+ */
+export const TrackingModeValueSchema = z.object({
+    /** Who the web measures. */
+    mode: TrackingModeSchema
+});
+
+/** Inferred type for the `analytics.trackingMode` value. */
+export type TrackingModeValue = z.infer<typeof TrackingModeValueSchema>;
+
+/**
+ * Body of `GET /api/v1/public/tracking-mode` (HOS-3216 §6.3). Strict: the
+ * public read never exposes `updatedAt` or `updatedBy`.
+ */
+export const PublicTrackingModeResponseSchema = z
+    .object({
+        /** Who the web measures. */
+        mode: TrackingModeSchema
+    })
+    .strict();
+
+/** Inferred type for the public tracking mode response. */
+export type PublicTrackingModeResponse = z.infer<typeof PublicTrackingModeResponseSchema>;
+
+// ---------------------------------------------------------------------------
 // Discriminated union response
 // ---------------------------------------------------------------------------
 
@@ -381,6 +427,12 @@ export const PlatformSettingsResponseSchema = z.discriminatedUnion('key', [
     z.object({
         key: z.literal('analytics.sessionRecording'),
         value: SessionRecordingValueSchema,
+        updatedAt: z.string().datetime({ offset: true }),
+        updatedBy: z.string().uuid()
+    }),
+    z.object({
+        key: z.literal('analytics.trackingMode'),
+        value: TrackingModeValueSchema,
         updatedAt: z.string().datetime({ offset: true }),
         updatedBy: z.string().uuid()
     })
