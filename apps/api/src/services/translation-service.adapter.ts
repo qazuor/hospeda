@@ -10,7 +10,10 @@
  * HOS-2658: when the input carries `billing` (a listing save), the run goes
  * through `runMeteredTranslation` — gated by the owner's `ai_translate` plan,
  * metered, and skipping MANUAL pairs before any provider call. Without
- * `billing` (destination, event, post) the legacy unmetered run is kept.
+ * `billing` (destination, event, post: staff-managed content) the run is not
+ * gated, but its spend is metered (HOS-3219) as one `translate` row with
+ * `userId: null` (no acting user reaches the adapter) and
+ * `countsTowardQuota: false` (staff work is not owner quota, HOS-2658 AC-31).
  *
  * @module services/translation-service.adapter
  */
@@ -22,6 +25,7 @@ import type { TranslatableEntityType } from './ai-translate.service';
 import { persistTranslations, translateEntity } from './ai-translate.service';
 import { LISTING_TRANSLATION_QUOTA_VERTICAL } from './translation/listing-translation-state';
 import { runMeteredTranslation } from './translation/metered-translation';
+import { meterTranslationSpend } from './translation/translation-spend-metering';
 
 /** Entity types that can be translated. */
 const VALID_ENTITY_TYPES: ReadonlySet<string> = new Set([
@@ -125,21 +129,29 @@ export function createTranslationServiceAdapter(): TranslationService {
                 return;
             }
 
+            const startedAtMs = Date.now();
+            let result: Awaited<ReturnType<typeof translateEntity>> | undefined;
+            let persistenceFailed = false;
             try {
-                const result = await translateEntity({
+                result = await translateEntity({
                     entityType: entityType as TranslatableEntityType,
                     entityId,
                     fields
                 });
 
-                await persistTranslations(
-                    entityType as TranslatableEntityType,
-                    entityId,
-                    fields,
-                    result.translations,
-                    result.provider,
-                    result.model
-                );
+                try {
+                    await persistTranslations(
+                        entityType as TranslatableEntityType,
+                        entityId,
+                        fields,
+                        result.translations,
+                        result.provider,
+                        result.model
+                    );
+                } catch (persistError) {
+                    persistenceFailed = true;
+                    throw persistError;
+                }
 
                 apiLogger.info(
                     { entityType, entityId, translationsCount: result.translations.length },
@@ -155,6 +167,19 @@ export function createTranslationServiceAdapter(): TranslationService {
                     },
                     'translation-service.adapter: auto-translation failed (non-blocking)'
                 );
+            }
+
+            // The provider spend is real even when persisting failed afterwards.
+            // `translateEntity` throwing before any answer leaves `result` unset:
+            // nothing to meter. Never throws (meterAiUsage swallows write failures).
+            if (result) {
+                await meterTranslationSpend({
+                    userId: null,
+                    result,
+                    startedAtMs,
+                    persistenceFailed,
+                    logContext: { entityType, entityId, trigger: 'auto-translate' }
+                });
             }
         }
     };
