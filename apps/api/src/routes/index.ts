@@ -210,6 +210,8 @@ import { adminPostSponsorRoutes } from './postSponsor';
 import { protectedPriceAlertRoutes } from './price-alert';
 import { protectedProfileRoutes } from './profile';
 import { adminProviderWatchRoutes } from './provider-watch/admin/index.js';
+import { adminPublicStatsRoutes } from './public-stats/admin/index.js';
+import { publicStatsSnapshotRoutes } from './public-stats/public/index.js';
 import { protectedPublishRoutes } from './publish';
 // Redirectable QR codes (HOS-981): public resolution + admin CRUD
 import { adminQrCodeRoutes, adminQrCodeTagRoutes, publicQrCodeRoutes } from './qr-code';
@@ -492,6 +494,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/public/session-recording', publicSessionRecordingRoutes);
         // Web analytics tracking mode (HOS-3216): `{ mode }` only, 30 s cache.
         app.route('/api/v1/public/tracking-mode', publicTrackingModeRoutes);
+        // Public sales stats snapshot (HOS-3217): read from the DB only, 30 s cache.
+        app.route('/api/v1/public/stats-snapshot', publicStatsSnapshotRoutes);
 
         // Conversations (guest-owner messaging — SPEC-085)
         // Public:    /api/v1/public/conversations/*
@@ -830,6 +834,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         // Platform settings admin (SPEC-156 PR-1: SEO defaults, maintenance mode, announcements)
         app.route('/api/v1/admin/platform-settings', adminPlatformSettingsRoutes);
+        // HOS-3217: raw snapshot and config preview of the public sales stats page.
+        app.route('/api/v1/admin/public-stats', adminPublicStatsRoutes);
         // HOS-1512: provider watch battery (account confirmation, authorization, shape acceptance)
         app.route('/api/v1/admin/provider-watch', adminProviderWatchRoutes);
         // HOS-2347: manual purge of expired Umami recordings

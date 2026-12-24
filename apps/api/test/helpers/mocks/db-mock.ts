@@ -1537,6 +1537,23 @@ export function createDbMock() {
             }
         },
 
+        // HOS-3217: instantiated at module scope by PublicStatsService when the
+        // public stats routes load. Empty reads: the endpoint shows its empty state.
+        PublicStatsSnapshotModel: class MockPublicStatsSnapshotModel {
+            async findLatestByRange(_input: unknown) {
+                return [];
+            }
+            async findLatestRow() {
+                return undefined;
+            }
+            async upsertDay(_input: unknown) {
+                return 0;
+            }
+            async purgeBefore(_input: unknown) {
+                return 0;
+            }
+        },
+
         // SPEC-156 T-001 platform_settings table stub.
         platformSettings: {
             key: 'key',
