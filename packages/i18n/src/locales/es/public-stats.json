@@ -1,0 +1,122 @@
+{
+    "pageTitle": "Hospeda en números",
+    "pageDescription": "Cifras de Hospeda en Concepción del Uruguay y el Litoral.",
+    "brandBar": "Hospeda",
+    "heading": "Hospeda en números",
+    "lede": "Así se mueve Hospeda: cuánta gente nos visita, de dónde viene y qué busca. Son cifras reales de la plataforma, redondeadas.",
+    "filtersLabel": "Filtros",
+    "rangeLabel": "Período",
+    "verticalLabel": "Qué mirar",
+    "ranges": {
+        "yesterday": "Ayer",
+        "last7d": "Últimos 7 días",
+        "last30d": "Últimos 30 días",
+        "thisMonth": "Este mes",
+        "lastMonth": "Mes pasado",
+        "last12m": "Últimos 12 meses",
+        "thisYear": "Este año"
+    },
+    "verticals": {
+        "all": "Todo Hospeda",
+        "accommodation": "Alojamientos",
+        "venue": "Gastronomía y vida nocturna",
+        "experience": "Experiencias"
+    },
+    "cards": {
+        "visitors": {
+            "title": "Personas que nos visitaron",
+            "help": "Visitantes distintos en el período."
+        },
+        "pageviews": {
+            "title": "Páginas vistas",
+            "help": "Cuántas páginas se abrieron en total."
+        },
+        "countries": {
+            "title": "Países de origen",
+            "help": "Desde qué países nos visitan."
+        },
+        "regions": {
+            "title": "Provincias de origen",
+            "help": "Desde qué provincias argentinas nos visitan."
+        },
+        "devices": {
+            "title": "Desde qué dispositivo",
+            "help": "Celular, computadora o tablet."
+        },
+        "channels": {
+            "title": "Cómo llegan",
+            "help": "Buscadores, redes sociales, otras webs o entrando directo."
+        },
+        "seasonality": {
+            "title": "Estacionalidad",
+            "help": "Visitas mes a mes en el último año."
+        },
+        "publishedListings": {
+            "title": "Anuncios publicados",
+            "help": "Negocios que hoy se muestran en Hospeda."
+        },
+        "inquiries": {
+            "title": "Consultas a los anfitriones",
+            "help": "Mensajes que los visitantes enviaron."
+        },
+        "contactClicks": {
+            "title": "Contactos con los negocios",
+            "help": "Veces que alguien tocó WhatsApp, teléfono o email de un negocio."
+        },
+        "publishedReviews": {
+            "title": "Reseñas publicadas",
+            "help": "Opiniones de huéspedes visibles hoy."
+        },
+        "topDestinations": {
+            "title": "Destinos más vistos",
+            "help": "Los lugares que más interesan."
+        },
+        "topCategories": {
+            "title": "Categorías más vistas",
+            "help": "Los tipos de negocio que más se miran."
+        }
+    },
+    "channelNames": {
+        "search": "Buscadores",
+        "social": "Redes sociales",
+        "referral": "Otras webs",
+        "direct": "Entrada directa"
+    },
+    "deviceNames": {
+        "desktop": "Computadora",
+        "laptop": "Notebook",
+        "mobile": "Celular",
+        "tablet": "Tablet"
+    },
+    "approximate": "aprox.",
+    "share": "{{value}} % del total",
+    "cutoff": "Datos al {{date}}",
+    "generated": "Generado el {{date}}",
+    "period": "Del {{from}} al {{to}}",
+    "monthlyNote": "Para períodos largos los datos se agrupan por mes.",
+    "seasonalityMonth": "Mes",
+    "trackingMarker": "Cambio de medición",
+    "trackingConsent": "Desde {{date}} se mide solo a quienes aceptaron cookies de análisis.",
+    "trackingAll": "Desde {{date}} se mide a todos los visitantes.",
+    "trackingSince": "Las cifras cambian de criterio el {{date}}: antes y después no son del todo comparables.",
+    "empty": "Todavía no hay estadísticas para mostrar. Volvé en un día.",
+    "emptyScope": "No hay cifras publicadas para esta selección.",
+    "loading": "Cargando estadísticas…",
+    "error": "No pudimos cargar las estadísticas.",
+    "retry": "Reintentar",
+    "cta": "Ver el panel completo",
+    "ctaMessage": "Hola, quiero ver el panel completo de estadísticas de Hospeda.",
+    "print": "Descargar PDF",
+    "printAllScopes": "Todas las secciones",
+    "footer": "Hospeda · Concepción del Uruguay y el Litoral",
+    "footerNote": "Cifras redondeadas a dos cifras significativas.",
+    "contactNames": {
+        "PHONE_CLICK": "Llamada",
+        "MAP_CLICK": "Cómo llegar",
+        "WEBSITE_CLICK": "Sitio web",
+        "INSTAGRAM_CLICK": "Instagram",
+        "TICKET_CLICK": "Entradas",
+        "WHATSAPP_CLICK": "WhatsApp",
+        "PROVIDER_CONTACT_CLICK": "Contacto a proveedor"
+    }
+}
