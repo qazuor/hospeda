@@ -204,7 +204,11 @@
         "BIRTHDAY_MIN_PARTY": "The birthday benefit needs a bigger group. Untick “It's my birthday” or add people.",
         "BIRTHDAY_DAY_NOT_VALID": "The birthday benefit does not apply that day.",
         "ACT_AS_FORBIDDEN": "This action is not available while you are in someone else's account.",
-        "ACT_AS_CONFIRMATION_REQUIRED": "Confirm the action to do it on the client's behalf."
+        "ACT_AS_CONFIRMATION_REQUIRED": "Confirm the action to do it on the client's behalf.",
+        "ACCOUNT_UNCLAIMED": "The customer has not activated the account yet.",
+        "ACCOUNT_EXISTS": "That email already has an account. Request access instead of creating it.",
+        "ACCOUNT_ALREADY_CLAIMED": "The customer already activated the account.",
+        "LISTING_INCOMPLETE": "One listing is incomplete. Complete it or take it off the list."
     },
     "filters": "Filters",
     "filterChips": {

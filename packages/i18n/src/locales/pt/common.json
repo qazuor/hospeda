@@ -204,7 +204,11 @@
         "BIRTHDAY_MIN_PARTY": "O benefício de aniversário precisa de um grupo maior. Desmarque «É meu aniversário» ou some pessoas.",
         "BIRTHDAY_DAY_NOT_VALID": "O benefício de aniversário não vale nesse dia.",
         "ACT_AS_FORBIDDEN": "Esta ação não está disponível enquanto você está na conta de outra pessoa.",
-        "ACT_AS_CONFIRMATION_REQUIRED": "Confirme a ação para realizá-la em nome do cliente."
+        "ACT_AS_CONFIRMATION_REQUIRED": "Confirme a ação para realizá-la em nome do cliente.",
+        "ACCOUNT_UNCLAIMED": "O cliente ainda não ativou a conta.",
+        "ACCOUNT_EXISTS": "Esse email já tem uma conta. Peça acesso em vez de criá-la.",
+        "ACCOUNT_ALREADY_CLAIMED": "O cliente já ativou a conta.",
+        "LISTING_INCOMPLETE": "Há um anúncio incompleto. Complete-o ou tire-o da lista."
     },
     "filters": "Filtros",
     "filterChips": {

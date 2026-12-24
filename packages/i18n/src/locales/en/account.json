@@ -3166,7 +3166,8 @@
         "blocked": {
             "reason": "Only the client can do this.",
             "section": "You are in someone else's account. You can look at this section, but the client has to make the changes."
-        }
+        },
+        "unclaimed": "The customer has not activated the account yet. You can leave everything ready, and it is published when they do."
     },
     "clientAccounts": {
         "title": "Client accounts",
@@ -3248,6 +3249,44 @@
             "description": "The person will be able to enter without requesting it.",
             "submit": "Give access",
             "done": "Access given."
+        },
+        "created": {
+            "title": "Accounts you created",
+            "description": "They are waiting for the customer to activate them. Meanwhile you can prepare their draft listings.",
+            "empty": "You have no accounts waiting for a customer",
+            "preparing": "Being prepared",
+            "invited": "Customer notified"
+        },
+        "create": {
+            "action": "Create account",
+            "title": "Create a customer's account",
+            "description": "They get no email until you notify them. Then you enter their account and add the listing.",
+            "name": "Customer's name",
+            "email": "Customer's email",
+            "emailHint": "Check it carefully: the link to activate the account goes there.",
+            "asked": "The customer asked me to create the account",
+            "submit": "Create account",
+            "done": "Account created. You can now enter and prepare it.",
+            "enterReason": "Prepare the account I created for the customer"
+        },
+        "invite": {
+            "action": "Notify the customer",
+            "title": "Notify the customer",
+            "description": "We send {{email}} a link to activate the account. What you choose goes live when they accept.",
+            "descriptionResend": "We send {{email}} a new link. The previous one stops working.",
+            "listings": "Listings published on acceptance",
+            "incomplete": "It is missing information to be published",
+            "empty": "You have not added any listing yet. You can notify them anyway and add it later.",
+            "submit": "Send link",
+            "done": "Link sent.",
+            "sentOn": "Link sent on {{date}}"
+        },
+        "fixEmail": {
+            "action": "Fix email",
+            "title": "Fix the email",
+            "description": "If you already sent the link, it stops working and you have to notify them again.",
+            "submit": "Save",
+            "done": "Email fixed."
         }
     },
     "supportAccess": {
@@ -3278,6 +3317,60 @@
             "title": "Remove the access?",
             "description": "Nobody from Hospeda will be able to enter your account with this access. If someone is inside, they are out right away.",
             "done": "Done, we removed the access."
+        }
+    },
+    "claim": {
+        "seoTitle": "Activate my account",
+        "loading": "Looking for your account…",
+        "title": "Your account is ready",
+        "titleNamed": "{{name}}, your account is ready",
+        "intro": "The Hospeda team set it up, as you asked. Choose your password to start using it.",
+        "introListings": "The Hospeda team set it up, as you asked. See how it looks. When you accept, it goes live right away.",
+        "preview": "See how it looks",
+        "previewOf": "See how {{name}} looks",
+        "email": "You will sign in with {{email}}",
+        "password": "Choose your password",
+        "accept": "I accept the",
+        "termsMissing": "To continue, accept the terms.",
+        "access": "The team member who set up the account still has access to help you. You can remove it whenever you want in “Support access”, inside your account.",
+        "submit": "Accept and activate my account",
+        "submitListings": "Accept and publish my listing",
+        "submitting": "Activating your account…",
+        "expires": "This link works until {{date}}.",
+        "contact": "Contact us",
+        "trial": {
+            "accommodation_one": "Publishing your accommodation starts your free trial of {{count}} day. We do not ask for any payment method.",
+            "accommodation_other": "Publishing your accommodation starts your free trial of {{count}} days. We do not ask for any payment method.",
+            "venue_one": "Publishing your venue starts your free trial of {{count}} day. We do not ask for any payment method.",
+            "venue_other": "Publishing your venue starts your free trial of {{count}} days. We do not ask for any payment method.",
+            "experience_one": "Publishing your experience starts your free trial of {{count}} day. We do not ask for any payment method.",
+            "experience_other": "Publishing your experience starts your free trial of {{count}} days. We do not ask for any payment method."
+        },
+        "invalid": {
+            "title": "This link no longer works",
+            "text": "It may have expired, been used or been replaced by a newer one. Look for the latest email from Hospeda or contact us."
+        },
+        "failed": {
+            "title": "We could not open your account",
+            "text": "Something failed on our side. Try again in a few minutes."
+        },
+        "done": {
+            "title": "Done! The account is yours",
+            "account": "You can now add your listing and use Hospeda.",
+            "published": "Your listing is live.",
+            "someMissing": "Your account is active, but something was left unpublished. Open it to see what is missing.",
+            "see": "See it live",
+            "fix": "See what is missing",
+            "toAccount": "Go to my account",
+            "signIn": "Sign in"
+        },
+        "reject": {
+            "title": "Should we delete this account?",
+            "text": "Someone from the Hospeda team created an account with your email. If you did not ask for it, we delete it along with everything prepared in it. This cannot be undone.",
+            "action": "Yes, delete the account",
+            "invalid": "The link expired or the account was already deleted. If you keep getting emails, contact us.",
+            "doneTitle": "We deleted the account",
+            "doneText": "Nothing is stored under your email anymore. Sorry for the trouble."
         }
     }
 }

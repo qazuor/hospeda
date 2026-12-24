@@ -3166,7 +3166,8 @@
         "blocked": {
             "reason": "Sólo el cliente puede hacer esto.",
             "section": "Estás en la cuenta de otra persona. Podés mirar esta sección, pero los cambios los tiene que hacer el cliente."
-        }
+        },
+        "unclaimed": "El cliente todavía no activó la cuenta. Podés dejar todo listo, y se publica cuando la active."
     },
     "clientAccounts": {
         "title": "Cuentas de clientes",
@@ -3248,6 +3249,44 @@
             "description": "La persona va a poder entrar sin pedirlo.",
             "submit": "Dar acceso",
             "done": "Acceso asignado."
+        },
+        "created": {
+            "title": "Cuentas que creaste",
+            "description": "Esperan que el cliente las active. Mientras tanto podés preparar sus fichas en borrador.",
+            "empty": "No tenés cuentas esperando a un cliente",
+            "preparing": "En preparación",
+            "invited": "Cliente avisado"
+        },
+        "create": {
+            "action": "Crear cuenta",
+            "title": "Crear la cuenta de un cliente",
+            "description": "No le llega ningún email hasta que le avises. Después entrás a su cuenta y cargás la ficha.",
+            "name": "Nombre del cliente",
+            "email": "Email del cliente",
+            "emailHint": "Revisalo bien: ahí va a llegar el link para activar la cuenta.",
+            "asked": "El cliente me pidió que le cree la cuenta",
+            "submit": "Crear cuenta",
+            "done": "Cuenta creada. Ya podés entrar a prepararla.",
+            "enterReason": "Preparar la cuenta que creé para el cliente"
+        },
+        "invite": {
+            "action": "Avisar al cliente",
+            "title": "Avisar al cliente",
+            "description": "Le mandamos a {{email}} un link para activar la cuenta. Lo que elijas se publica cuando acepte.",
+            "descriptionResend": "Le mandamos a {{email}} un link nuevo. El anterior deja de funcionar.",
+            "listings": "Fichas que se publican al aceptar",
+            "incomplete": "Le faltan datos para poder publicarse",
+            "empty": "Todavía no cargaste ninguna ficha. Podés avisarle igual y la carga después.",
+            "submit": "Enviar link",
+            "done": "Link enviado.",
+            "sentOn": "Link enviado el {{date}}"
+        },
+        "fixEmail": {
+            "action": "Corregir email",
+            "title": "Corregir el email",
+            "description": "Si ya le mandaste el link, deja de funcionar y tenés que avisarle de nuevo.",
+            "submit": "Guardar",
+            "done": "Email corregido."
         }
     },
     "supportAccess": {
@@ -3278,6 +3317,60 @@
             "title": "¿Quitar el acceso?",
             "description": "Nadie de Hospeda va a poder entrar a tu cuenta con este acceso. Si hay alguien adentro, sale en el momento.",
             "done": "Listo, quitamos el acceso."
+        }
+    },
+    "claim": {
+        "seoTitle": "Activar mi cuenta",
+        "loading": "Buscando tu cuenta…",
+        "title": "Tu cuenta está lista",
+        "titleNamed": "{{name}}, tu cuenta está lista",
+        "intro": "La armó el equipo de Hospeda, como pediste. Elegí tu contraseña para empezar a usarla.",
+        "introListings": "La armó el equipo de Hospeda, como pediste. Mirá cómo quedó. Cuando aceptes, se publica en el momento.",
+        "preview": "Ver cómo queda",
+        "previewOf": "Ver cómo queda {{name}}",
+        "email": "Vas a entrar con {{email}}",
+        "password": "Elegí tu contraseña",
+        "accept": "Acepto los",
+        "termsMissing": "Para seguir, aceptá los términos.",
+        "access": "La persona del equipo que armó la cuenta sigue teniendo acceso para ayudarte. Podés quitárselo cuando quieras en «Accesos de soporte», dentro de tu cuenta.",
+        "submit": "Aceptar y activar mi cuenta",
+        "submitListings": "Aceptar y publicar mi ficha",
+        "submitting": "Activando tu cuenta…",
+        "expires": "Este link funciona hasta el {{date}}.",
+        "contact": "Escribirnos",
+        "trial": {
+            "accommodation_one": "Al publicar tu alojamiento empieza tu prueba gratis de {{count}} día. No te pedimos ningún medio de pago.",
+            "accommodation_other": "Al publicar tu alojamiento empieza tu prueba gratis de {{count}} días. No te pedimos ningún medio de pago.",
+            "venue_one": "Al publicar tu local empieza tu prueba gratis de {{count}} día. No te pedimos ningún medio de pago.",
+            "venue_other": "Al publicar tu local empieza tu prueba gratis de {{count}} días. No te pedimos ningún medio de pago.",
+            "experience_one": "Al publicar tu experiencia empieza tu prueba gratis de {{count}} día. No te pedimos ningún medio de pago.",
+            "experience_other": "Al publicar tu experiencia empieza tu prueba gratis de {{count}} días. No te pedimos ningún medio de pago."
+        },
+        "invalid": {
+            "title": "Este link ya no sirve",
+            "text": "Puede haber vencido, haberse usado o haber sido reemplazado por uno más nuevo. Buscá el último email de Hospeda o escribinos."
+        },
+        "failed": {
+            "title": "No pudimos abrir tu cuenta",
+            "text": "Algo falló de nuestro lado. Probá de nuevo en unos minutos."
+        },
+        "done": {
+            "title": "¡Listo! La cuenta es tuya",
+            "account": "Ya podés cargar tu ficha y usar Hospeda.",
+            "published": "Tu ficha ya está publicada.",
+            "someMissing": "Tu cuenta está activa, pero algo quedó sin publicar. Entrá para ver qué falta.",
+            "see": "Ver publicada",
+            "fix": "Ver qué falta",
+            "toAccount": "Ir a mi cuenta",
+            "signIn": "Ingresar"
+        },
+        "reject": {
+            "title": "¿Borramos esta cuenta?",
+            "text": "Alguien del equipo de Hospeda creó una cuenta con tu email. Si no la pediste, la borramos con todo lo que se preparó. No se puede deshacer.",
+            "action": "Sí, borrar la cuenta",
+            "invalid": "El link venció o la cuenta ya se borró. Si seguís recibiendo emails, escribinos.",
+            "doneTitle": "Borramos la cuenta",
+            "doneText": "No quedó nada guardado con tu email. Perdón por la molestia."
         }
     }
 }

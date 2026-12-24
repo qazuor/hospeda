@@ -204,7 +204,11 @@
         "BIRTHDAY_MIN_PARTY": "El beneficio de cumpleaños necesita un grupo más grande. Desmarcá «Es mi cumpleaños» o sumá personas.",
         "BIRTHDAY_DAY_NOT_VALID": "El beneficio de cumpleaños no aplica ese día.",
         "ACT_AS_FORBIDDEN": "Esta acción no está disponible mientras estás en la cuenta de otra persona.",
-        "ACT_AS_CONFIRMATION_REQUIRED": "Confirmá la acción para hacerla en nombre del cliente."
+        "ACT_AS_CONFIRMATION_REQUIRED": "Confirmá la acción para hacerla en nombre del cliente.",
+        "ACCOUNT_UNCLAIMED": "El cliente todavía no activó la cuenta.",
+        "ACCOUNT_EXISTS": "Ese email ya tiene una cuenta. Pedí acceso en lugar de crearla.",
+        "ACCOUNT_ALREADY_CLAIMED": "El cliente ya activó la cuenta.",
+        "LISTING_INCOMPLETE": "Hay una ficha incompleta. Completala o sacala de la lista."
     },
     "filters": "Filtros",
     "filterChips": {
