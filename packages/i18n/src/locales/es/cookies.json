@@ -41,6 +41,10 @@
         "calendarState": {
             "purpose": "Verificar el regreso a Hospeda al conectar Google Calendar con una publicación.",
             "duration": "5 minutos"
+        },
+        "preferredLocale": {
+            "purpose": "Recordar el último idioma que elegiste o el de tu cuenta.",
+            "duration": "1 año"
         }
     },
     "recording": {
@@ -56,7 +60,7 @@
         },
         "cookiesWeUse": {
             "title": "Qué cookies utilizamos",
-            "body": "Usamos cookies para funciones como iniciar sesión y recordar tus preferencias de privacidad. El idioma, el tema y otras preferencias de la interfaz (por ejemplo, el comparador de alojamientos) se guardan en el almacenamiento local de tu navegador. La analítica de uso con Umami y las grabaciones de sesión dependen de tu consentimiento. Sin ese consentimiento, desde tu navegador solo medimos el rendimiento de las páginas con Cloudflare Web Analytics, de forma agregada y sin cookies. Algunas acciones que hacés en Hospeda se registran también desde nuestros servidores, sin pasar por esta decisión: lo explicamos en la Política de Privacidad. Actualmente no usamos cookies de marketing ni publicidad."
+            "body": "Usamos cookies para funciones como iniciar sesión y recordar tus preferencias de idioma y de privacidad. El tema, el idioma de tu cuenta mientras tenés la sesión iniciada y otras preferencias de la interfaz (por ejemplo, el comparador de alojamientos) se guardan en el almacenamiento local de tu navegador. La analítica de uso con Umami y las grabaciones de sesión dependen de tu consentimiento. Sin ese consentimiento, desde tu navegador solo medimos el rendimiento de las páginas con Cloudflare Web Analytics, de forma agregada y sin cookies. Algunas acciones que hacés en Hospeda se registran también desde nuestros servidores, sin pasar por esta decisión: lo explicamos en la Política de Privacidad. Actualmente no usamos cookies de marketing ni publicidad."
         },
         "sessionRecording": {
             "title": "Grabaciones de sesión y mapas de calor",

@@ -297,5 +297,14 @@
         "report": "Reportar problema",
         "retry": "Recargar página",
         "subtitle": "Puede ser un problema temporal. Si el error persiste, ayudanos reportándolo."
+    },
+    "languageNotice": {
+        "message": "Esta página está disponible en español",
+        "accept": "Ver en español",
+        "dismiss": "Cerrar el aviso de idioma"
+    },
+    "preferenceErrors": {
+        "languageNotSaved": "No pudimos guardar el idioma en tu cuenta. Intentá de nuevo.",
+        "themeNotSaved": "No pudimos guardar el tema en tu cuenta. Intentá de nuevo."
     }
 }
