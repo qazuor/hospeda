@@ -78,6 +78,16 @@ describe('renderListingPreview', () => {
         expect(context.rewrite).not.toHaveBeenCalled();
         expect(context.locals.listingPreview).toBeUndefined();
     });
+
+    it.each([
+        0, 429, 500, 503
+    ])('answers 503, not a dead link, when the API fails with %s', async (status) => {
+        view.mockResolvedValue({ ok: false, error: { status, message: '' } });
+        const context = createContext('?t=x');
+
+        expect((await render(context)).status).toBe(503);
+        expect(context.rewrite).not.toHaveBeenCalled();
+    });
 });
 
 describe('readDetailOrPreview', () => {

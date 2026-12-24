@@ -921,7 +921,7 @@
             "text": "Esta ficha todavía no está publicada."
         },
         "link": {
-            "title": "Mostrale la ficha al cliente",
+            "title": "Mostrá la ficha antes de publicarla",
             "hint": "Creá un link para ver la ficha como si ya estuviera publicada. Lo puede abrir cualquiera que lo tenga, sin cuenta, y vence a los 14 días.",
             "create": "Copiar link de vista previa",
             "replace": "Crear un link nuevo",

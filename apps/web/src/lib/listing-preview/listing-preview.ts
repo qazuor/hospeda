@@ -27,7 +27,8 @@ export type ListingPreviewData = Extract<ListingPreviewView, { status: 'preview'
  * @param args.context - The `Astro` global of the route.
  * @param args.vertical - The vertical the route belongs to.
  * @returns The real detail page in preview mode, a redirect to the public page when the
- *   listing was already published, or one body-less 404 for every kind of dead link.
+ *   listing was already published, one body-less 404 for every kind of dead link,
+ *   or 503 when the API could not answer.
  */
 export async function renderListingPreview(args: {
     readonly context: Pick<APIContext, 'locals' | 'url' | 'rewrite' | 'redirect'>;
@@ -38,7 +39,13 @@ export async function renderListingPreview(args: {
     const token = context.url.searchParams.get(LISTING_PREVIEW_TOKEN_PARAM);
     if (!token) return new Response(null, { status: 404 });
     const result = await listingPreviewApi.view({ token });
-    if (!result.ok || result.data.vertical !== vertical) return new Response(null, { status: 404 });
+    if (!result.ok) {
+        // Only the API's own refusal means a dead link. Any other failure is temporary:
+        // calling it dead would make the reader ask for a new link, which voids this one.
+        const isDead = result.error.status === 404 || result.error.status === 400;
+        return new Response(null, { status: isDead ? 404 : 503 });
+    }
+    if (result.data.vertical !== vertical) return new Response(null, { status: 404 });
     // The listing's own slug, not the one in the URL: it may have been renamed since.
     const path = buildListingPath({ vertical, locale, slug: result.data.slug });
     if (result.data.status === 'published') return context.redirect(path, 302);

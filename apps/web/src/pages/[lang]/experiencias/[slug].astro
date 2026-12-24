@@ -419,7 +419,7 @@ const headerProps = {
 
     <!-- Hero (rendered inside the wave band, like destinos/alojamientos) -->
     <Fragment slot="page-header">
-        <PreviewInert><ListingHeader {...headerProps} /></PreviewInert>
+        <ListingHeader {...headerProps} />
     </Fragment>
 
     <!-- Body: the 13 canonical slots in LISTING_DETAIL_SLOTS order (HOS-2579
@@ -528,7 +528,7 @@ const headerProps = {
              browser; the cached page carries none and an experience without any
              active promotion renders nothing. -->
         <ListingDetailSlot name="promotions">
-            <ExperiencePromotions experienceId={experience.id} locale={locale} />
+            <PreviewInert><ExperiencePromotions experienceId={experience.id} locale={locale} /></PreviewInert>
         </ListingDetailSlot>
 
         <!-- Slot 7: where the experience starts (HOS-1048). Renders nothing when

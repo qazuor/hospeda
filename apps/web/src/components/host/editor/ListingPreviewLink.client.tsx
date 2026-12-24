@@ -47,12 +47,18 @@ export function ListingPreviewLink({
     useEffect(() => {
         let cancelled = false;
         listingPreviewLinkApi.status({ vertical, id: listingId }).then((result) => {
-            if (!cancelled && result.ok && result.data.active) setExpiresAt(result.data.expiresAt);
+            // A link created meanwhile wins over this older answer.
+            if (!cancelled && result.ok && result.data.active)
+                setExpiresAt((current) => current ?? result.data.expiresAt);
         });
         return () => {
             cancelled = true;
         };
     }, [listingId, vertical]);
+
+    useEffect(() => {
+        if (url && feedback?.kind === 'info') inputRef.current?.select();
+    }, [url, feedback]);
 
     const showError = useCallback(() => {
         setFeedback({
@@ -89,8 +95,7 @@ export function ListingPreviewLink({
                 )
             });
         } catch {
-            // No clipboard permission: the field below holds the link, ready to copy by hand.
-            inputRef.current?.select();
+            // No clipboard permission: the field below holds the link, selected for a manual copy.
             setFeedback({
                 kind: 'info',
                 message: t(
@@ -116,7 +121,7 @@ export function ListingPreviewLink({
     };
 
     const isActive = expiresAt !== null;
-    const title = t('listing.preview.link.title', 'Mostrale la ficha al cliente');
+    const title = t('listing.preview.link.title', 'Mostrá la ficha antes de publicarla');
 
     return (
         <section

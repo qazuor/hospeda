@@ -628,7 +628,7 @@ const headerProps = {
 
     <!-- Header (rendered inside the wave band, like destinos/alojamientos) -->
     <Fragment slot="page-header">
-        <PreviewInert><ListingHeader {...headerProps} /></PreviewInert>
+        <ListingHeader {...headerProps} />
     </Fragment>
 
     <!-- Body: the 13 canonical slots in LISTING_DETAIL_SLOTS order (HOS-2579
@@ -758,7 +758,11 @@ const headerProps = {
              the agenda with its CTA and the night info (owner decision D-3). -->
         {hasOffersSection && (
             <ListingDetailSlot name="offers" anchorId={LISTING_SECTION_IDS.amenities}>
-                {offersBlocks.map(({ Component, props }) => <Component {...props} />)}
+                {offersBlocks.map(({ Component, props }) =>
+                    Component === VenueEvents
+                        ? <PreviewInert><Component {...props} /></PreviewInert>
+                        : <Component {...props} />
+                )}
             </ListingDetailSlot>
         )}
 
@@ -773,7 +777,7 @@ const headerProps = {
         <!-- Slot 6: promotions (never the agenda, D-3). -->
         {promotionsBlocks.length > 0 && (
             <ListingDetailSlot name="promotions">
-                {promotionsBlocks.map(({ Component, props }) => <Component {...props} />)}
+                <PreviewInert>{promotionsBlocks.map(({ Component, props }) => <Component {...props} />)}</PreviewInert>
             </ListingDetailSlot>
         )}
 
