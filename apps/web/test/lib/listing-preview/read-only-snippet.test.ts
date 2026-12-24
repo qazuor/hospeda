@@ -9,10 +9,12 @@ import { LISTING_PREVIEW_READ_ONLY_SNIPPET } from '@/lib/listing-preview/read-on
 describe('read-only guard', () => {
     const realFetch = vi.fn(async () => new Response('ok'));
     const realBeacon = vi.fn(() => true);
+    let assign = vi.fn();
 
     beforeEach(() => {
         realFetch.mockClear();
         realBeacon.mockClear();
+        assign = vi.fn();
         document.body.innerHTML = '';
         (window as { __listingPreviewReadOnly?: boolean }).__listingPreviewReadOnly = false;
         window.fetch = realFetch as never;
@@ -22,7 +24,7 @@ describe('read-only guard', () => {
             writable: true
         });
         // Runs the inline script the way the browser does. The body is a constant of ours.
-        new Function(LISTING_PREVIEW_READ_ONLY_SNIPPET)();
+        new Function('location', LISTING_PREVIEW_READ_ONLY_SNIPPET)({ assign });
     });
 
     it('refuses writes while the document is a preview, and lets reads through', async () => {
@@ -45,5 +47,25 @@ describe('read-only guard', () => {
         await window.fetch('/x', { method: 'POST' });
         expect(navigator.sendBeacon('/x')).toBe(true);
         expect(realFetch).toHaveBeenCalledTimes(1);
+    });
+
+    /** Fires the router event that precedes a client-side navigation. */
+    function startNavigation(): Event {
+        const event = new Event('astro:before-preparation', { cancelable: true });
+        Reflect.set(event, 'to', new URL('https://hospeda.test/es/destinos/'));
+        document.dispatchEvent(event);
+        return event;
+    }
+
+    it('leaves a preview with a full page load, so Back never restores it softly', () => {
+        document.body.innerHTML = '<p data-listing-preview></p>';
+
+        expect(startNavigation().defaultPrevented).toBe(true);
+        expect(assign).toHaveBeenCalledExactlyOnceWith('https://hospeda.test/es/destinos/');
+    });
+
+    it('does not touch navigations between other pages', () => {
+        expect(startNavigation().defaultPrevented).toBe(false);
+        expect(assign).not.toHaveBeenCalled();
     });
 });

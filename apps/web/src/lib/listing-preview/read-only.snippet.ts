@@ -7,8 +7,9 @@
  * that is not a read is refused in the browser, so nothing is written and nothing is
  * counted, whatever island is added to the page later.
  *
- * It asks the document on EVERY call instead of once: a client-side navigation out of the
- * preview keeps this window, and the next page must work normally.
+ * Leaving the preview is always a full page load. With a client-side navigation, Back would
+ * bring the preview into a window where Sentry and the session recorder already run, and
+ * both record the URL, which carries the secret token.
  */
 
 /** Attribute of the preview band, which marks a document as a preview. */
@@ -31,4 +32,8 @@ var realOpen=XMLHttpRequest.prototype.open;
 XMLHttpRequest.prototype.open=function(method){
 if(!isRead(method)&&on())throw new TypeError('Listing preview is read-only');
 return realOpen.apply(this,arguments)};
+document.addEventListener('astro:before-preparation',function(e){
+if(!on()||!e.to)return;
+e.preventDefault();
+location.assign(e.to.href)});
 })();`;
