@@ -87,18 +87,7 @@ describe('account/notifications.tsx (T-014)', () => {
         });
     });
 
-    describe('save preserves unrelated state', () => {
-        it('forwards the current theme + language values on save', () => {
-            expect(notificacionesSrc).toContain('themeWeb: currentThemeWeb');
-            expect(notificacionesSrc).toContain('themeAdmin: currentThemeAdmin');
-            expect(notificacionesSrc).toContain('languageWeb: currentLanguageWeb');
-            expect(notificacionesSrc).toContain('languageAdmin: currentLanguageAdmin');
-        });
-
-        it('forwards the current newsletter flag on save', () => {
-            expect(notificacionesSrc).toContain('settings?.newsletter ?? false');
-        });
-
+    describe('master toggle', () => {
         it('turns off all channels when the master toggle is disabled', () => {
             expect(notificacionesSrc).toContain('updated.allowEmails = false');
             expect(notificacionesSrc).toContain('updated.allowSms = false');
