@@ -23,6 +23,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedCreateEventRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/',
     summary: 'Create event',
     description: 'Creates a new event. Requires EVENT_CREATE permission.',

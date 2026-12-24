@@ -15,6 +15,7 @@ import type { ComponentType } from 'react';
 import {
     ADDONS_NAV_ITEM_ID,
     AI_ASSISTANTS_NAV_ITEM_ID,
+    CLIENT_ACCOUNTS_NAV_ITEM_ID,
     REFERRALS_NAV_ITEM_ID
 } from '@/config/navigation';
 import type { AccountNavModel } from '@/lib/account-nav-model';
@@ -64,7 +65,8 @@ const DATA_ITEM_IDS = [
     'newsletter',
     AI_ASSISTANTS_NAV_ITEM_ID,
     ADDONS_NAV_ITEM_ID,
-    REFERRALS_NAV_ITEM_ID
+    REFERRALS_NAV_ITEM_ID,
+    CLIENT_ACCOUNTS_NAV_ITEM_ID
 ] as const;
 
 /** «Ayuda» entries, in display order. */

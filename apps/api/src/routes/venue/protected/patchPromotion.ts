@@ -21,6 +21,7 @@ import { handleEditVenuePromotion, venuePromotionParams } from './putPromotion';
 
 export const protectedPatchVenuePromotionRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/promotions/{promotionId}',
     summary: 'Partially edit a promotion of a venue listing',
     description:

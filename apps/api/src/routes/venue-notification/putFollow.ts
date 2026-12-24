@@ -21,6 +21,7 @@ import { VENUE_NOTIFICATION_RATE_LIMIT } from './rate-limit';
 /** PUT /{id}/follow: follow a venue. Idempotent. */
 export const protectedPutVenueFollowRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'DENY',
     path: '/{id}/follow',
     summary: 'Follow a venue',
     description:

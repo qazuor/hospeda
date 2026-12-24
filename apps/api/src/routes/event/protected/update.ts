@@ -23,6 +23,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedUpdateEventRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Update event',
     description: 'Updates an existing event. Requires ownership or EVENT_UPDATE_ANY permission.',

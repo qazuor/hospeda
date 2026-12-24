@@ -76,6 +76,7 @@ export function createListingPreviewLinkRoutes({
             ...shared,
             tags: [tag],
             method: 'post',
+            actAs: 'ALLOW',
             summary: 'Issue the preview link of an unpublished listing',
             description:
                 'Creates the secret preview token, replacing any previous one. Returned once. A published, moderated or deleted listing answers 404.',
@@ -93,6 +94,7 @@ export function createListingPreviewLinkRoutes({
             ...shared,
             tags: [tag],
             method: 'delete',
+            actAs: 'ALLOW',
             summary: 'Revoke the preview link of a listing',
             description: 'Revokes the live link. Idempotent.',
             responseSchema: ListingPreviewLinkRevokeSchema,

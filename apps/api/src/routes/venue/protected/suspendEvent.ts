@@ -51,6 +51,7 @@ export async function handleSuspendVenueEvent(ctx: Context, params: Record<strin
 
 export const protectedSuspendVenueEventRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/events/{eventId}/suspend',
     summary: 'Suspend the next date of a venue event',
     description:

@@ -82,6 +82,12 @@ const SRC_ROOT = join(__dirname, '../../src');
  * instead.
  */
 const SAFE_OUTBOUND_HREFS: Readonly<Record<string, string>> = Object.freeze({
+    "components/account-claim/AccountClaim.client.tsx#{buildUrl({ locale, path: 'legal/terminos' })}":
+        'HOS-354: `buildUrl` of a fixed page of this site, opened in a new tab so the claim form is not lost',
+    "components/account-claim/AccountClaim.client.tsx#{buildUrl({ locale, path: 'legal/privacidad' })}":
+        'HOS-354: `buildUrl` of a fixed page of this site, opened in a new tab so the claim form is not lost',
+    "components/account-claim/AccountClaim.client.tsx#{buildListingPreviewUrl({ origin: '', vertical, locale, slug, token: previewToken })}":
+        'HOS-354: `buildListingPreviewUrl` with an empty origin, so always a path of this site: the detail route of a known vertical, an encoded slug and an encoded token',
     'components/stats/PublicStatsDashboard.client.tsx#{whatsappUrl}':
         'HOS-3217: composed by the page frontmatter from the `BRAND_WHATSAPP_URL` constant plus an `encodeURIComponent`-ed i18n message; no user or DB value reaches it',
     'pages/[lang]/nosotros/index.astro#{FOUNDER_URL}':

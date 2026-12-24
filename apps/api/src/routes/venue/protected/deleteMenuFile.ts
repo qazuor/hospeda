@@ -35,6 +35,7 @@ const venueService = new VenueService({ logger: apiLogger });
 
 export const protectedDeleteVenueMenuFileRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/menu-file',
     listingAccess: {
         vertical: VerticalEnum.VENUE,

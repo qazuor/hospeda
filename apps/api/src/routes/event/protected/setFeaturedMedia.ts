@@ -34,6 +34,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedSetFeaturedEventMediaRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}/featured',
     summary: 'Set featured photo for event gallery',
     description:

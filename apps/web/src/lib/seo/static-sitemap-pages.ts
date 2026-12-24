@@ -208,6 +208,9 @@ export const NON_SITEMAP_STATIC_PAGES: Readonly<Record<string, StaticSitemapExcl
 
     // HOS-1486: this page is reachable only through a one-time emailed token.
     '/partners/reclamar/': 'token-gated',
+    // HOS-354: reached only from the mail of an account Hospeda created for a customer.
+    '/cuenta/reclamar/': 'token-gated',
+    '/cuenta/cancelar/': 'token-gated',
 
     // Redirect-only since HOS-1156: the draft-creation form was absorbed into
     // `/publicar/`, which now carries it directly, so this URL 301s there. It

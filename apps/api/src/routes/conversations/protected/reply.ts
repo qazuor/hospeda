@@ -14,6 +14,7 @@ import {
     ServiceErrorCode
 } from '@repo/schemas';
 import { ConversationService, createSystemActor, MessageService } from '@repo/service-core';
+import { declareActAs } from '../../../middlewares/act-as-class';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
@@ -42,7 +43,7 @@ const router = createRouter();
  * Appends a guest message to an existing conversation.
  * Returns the created message row.
  */
-router.post('/:id/messages', async (c) => {
+router.post('/:id/messages', declareActAs('DENY'), async (c) => {
     try {
         const conversationId = c.req.param('id');
         const rawBody = await c.req.json().catch(() => null);

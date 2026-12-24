@@ -263,6 +263,7 @@ const resolveUploadListingAccess = ({
  */
 export const protectedUploadEntityRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/upload-entity',
     summary: 'Upload entity image (owner only)',
     description:

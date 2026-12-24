@@ -131,6 +131,8 @@ declare namespace App {
              * on a malformed payload, like `ownsHostTradeListing`.
              */
             readonly ownsPartner: boolean;
+            /** Set while an operator is inside this customer's account (HOS-354). */
+            readonly actingAs?: { readonly expiresAt: string };
             /**
              * Force-password-change flag (SPEC-239), from the same
              * `/api/v1/public/auth/me` payload (`actor.mustChangePassword`).

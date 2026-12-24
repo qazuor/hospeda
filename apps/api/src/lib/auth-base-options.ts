@@ -38,6 +38,7 @@ import { logAuthEmailOutcome } from './auth-email-log';
 import { recordPasswordResetForAiConnections } from './auth-password-reset-ai-review';
 import { createSessionCreateBefore, sessionCreateAfter } from './auth-session-hooks';
 import { parseTrustedOriginsFromConfig } from './auth-trusted-origins';
+import { accountCreateBefore, sendClaimLinkInstead } from './auth-unclaimed-guard';
 import { userCreateAfter, userCreateBefore } from './auth-user-hooks';
 import { buildResetPasswordEmailUrl } from './reset-password-callback';
 
@@ -218,6 +219,23 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                       }) => {
                           await recordPasswordResetForAiConnections({ userId: user.id });
                       },
+                      // HOS-354: signing up with the email of an account nobody claimed yet
+                      // sends its claim link. For any other account nothing changes.
+                      onExistingUserSignUp: async ({
+                          user
+                      }: {
+                          readonly user: { readonly id: string };
+                      }) => {
+                          void sendClaimLinkInstead({ userId: user.id }).catch((error: unknown) =>
+                              logger.warn(
+                                  {
+                                      userId: user.id,
+                                      error: error instanceof Error ? error.message : String(error)
+                                  },
+                                  'Failed to send the claim link'
+                              )
+                          );
+                      },
                       sendResetPassword: async ({
                           user,
                           token,
@@ -235,6 +253,7 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                           // Fire-and-forget to prevent timing attacks (BA recommendation)
                           void (async () => {
                               try {
+                                  if (await sendClaimLinkInstead({ userId: user.id })) return;
                                   const apiKey = env.HOSPEDA_EMAIL_API_KEY;
                                   if (!apiKey) {
                                       logger.warn(
@@ -355,6 +374,7 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                     after: sessionCreateAfter
                 }
             },
+            account: { create: { before: accountCreateBefore } },
             user: {
                 create: {
                     before: userCreateBefore,

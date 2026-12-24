@@ -165,6 +165,7 @@ export async function handleCountPendingUsages(ctx: Context) {
  */
 export const protectedDeclareUsageRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{slug}/usages',
     summary: 'Declare a benefit usage with a provider (QR path)',
     description:

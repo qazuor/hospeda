@@ -47,6 +47,7 @@ const S1_REJECTIONS_WITH_UNPROCESSABLE_ENTITY_STATUS = new Set<StartSubscription
 
 export const protectedStartSubscriptionRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Start a card subscription',
     description: 'Creates a pending subscription and a loose authorization mandate.',

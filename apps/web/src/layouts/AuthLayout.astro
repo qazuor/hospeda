@@ -15,6 +15,7 @@ import IconSpriteClientData from '@/components/shared/IconSpriteClientData.astro
 import SEOHead from '@/components/seo/SEOHead.astro';
 import FontsLoader from '@/components/shared/FontsLoader.astro';
 import ThemeFoucScript from '@/components/shared/ThemeFoucScript.astro';
+import { ActAsBar } from '@/components/shared/act-as/ActAsBar.client';
 import { ToastViewport } from '@/components/ui/ToastViewport.client';
 import { ClientRouter } from 'astro:transitions';
 import CriticalStyles from '@/components/shared/CriticalStyles.astro';
@@ -128,6 +129,7 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 		</footer>
 
 		<ToastViewport client:idle locale={locale} />
+		<ActAsBar client:idle locale={locale} />
 	</body>
 </html>
 

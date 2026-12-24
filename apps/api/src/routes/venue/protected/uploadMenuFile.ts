@@ -114,6 +114,7 @@ function validatePdf(buffer: Buffer): { code: string; message: string; status: n
 
 export const protectedUploadVenueMenuFileRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/menu-file',
     listingAccess: {
         vertical: VerticalEnum.VENUE,

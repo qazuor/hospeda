@@ -15,6 +15,7 @@ import { compare, hash } from 'bcryptjs';
 import { and, eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import { declareActAs } from '../../middlewares/act-as-class';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
 import { apiLogger } from '../../utils/logger';
 import { createSimpleRoute } from '../../utils/route-factory';
@@ -22,6 +23,7 @@ import { createSimpleRoute } from '../../utils/route-factory';
 export const changePasswordRoute = createSimpleRoute({
     method: 'post',
     path: '/change-password',
+    options: { middlewares: [declareActAs('DENY')] },
     summary: 'Change current user password',
     description: 'Changes the authenticated user password and clears forced password change flag.',
     tags: ['Auth'],

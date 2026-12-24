@@ -40,6 +40,7 @@ export async function handleResumeVenueEvent(ctx: Context, params: Record<string
 
 export const protectedResumeVenueEventRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/events/{eventId}/resume',
     summary: 'Resume a suspended venue event',
     description:

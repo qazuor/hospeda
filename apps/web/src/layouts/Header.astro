@@ -223,7 +223,7 @@ const serverUserRoles = serverUser?.roles ?? [];
 <style>
     .header {
         position: sticky;
-        top: 0;
+        top: var(--act-as-bar-h, 0px);
         z-index: var(--z-nav, 50);
         width: 100%;
         background-color: var(--core-card-a85);

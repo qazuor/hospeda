@@ -25,6 +25,7 @@ const amenityService = new AmenityService({ logger: apiLogger });
  */
 export const protectedPatchAmenityRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Patch amenity',
     description: 'Partially updates an existing amenity. Requires AMENITY_UPDATE permission.',

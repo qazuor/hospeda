@@ -78,7 +78,9 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
     // READ_OWN, listingAccess decides and no PermissionEnum value is read.
     // HOS-354 added one more (61), `listing-preview/protected/preview-link.ts`: the owner's read of
     // the preview link declares READ_OWN, listingAccess decides and no PermissionEnum value is read.
-    it('instruments the current 61 declarations and six route-read permissions', () => {
+    // It added one more (62), `account-access/protected/history.ts`: the GET of who entered the
+    // actor's own account declares READ_OWN and no PermissionEnum value is read.
+    it('instruments the current 62 declarations and six route-read permissions', () => {
         const permissions = [
             ...new Set(
                 closedListRows.flatMap(({ text }) =>
@@ -88,7 +90,7 @@ describe('TEST:1692:7 the staff bypass set covers every permission read on a clo
                 )
             )
         ].sort();
-        expect(closedListRows).toHaveLength(61);
+        expect(closedListRows).toHaveLength(62);
         expect(closedListRows.map(({ file }) => file)).toEqual(
             expect.arrayContaining([
                 'accommodation/protected/getPhotoAllowance.ts',

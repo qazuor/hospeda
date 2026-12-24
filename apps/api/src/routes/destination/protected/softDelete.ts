@@ -17,6 +17,7 @@ const destinationService = new DestinationService({ logger: apiLogger });
  */
 export const protectedSoftDeleteDestinationRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Soft delete destination',
     description: 'Soft deletes a destination by ID. Requires DESTINATION_DELETE permission.',

@@ -30,6 +30,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedReorderVenueFaqsRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/faqs/reorder',
     summary: 'Reorder FAQs on venue listing',
     description: 'Sets a new display order for FAQs belonging to the given venue listing',

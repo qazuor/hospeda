@@ -23,6 +23,7 @@ const destinationService = new DestinationService({ logger: apiLogger });
  */
 export const protectedCreateDestinationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Create destination',
     description: 'Creates a new destination. Requires DESTINATION_CREATE permission.',

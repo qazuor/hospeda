@@ -28,6 +28,7 @@ import { addToast } from '@/store/toast-store';
 interface AuthMeSnapshot {
     readonly isAuthenticated: boolean;
     readonly user: { readonly id: string } | null;
+    readonly actingAs?: unknown;
 }
 
 interface PreferenceChangeDetail {
@@ -41,6 +42,8 @@ function readUserIdFromCache(): string | null {
         if (!raw) return null;
         const parsed = JSON.parse(raw) as AuthMeSnapshot;
         if (!parsed.isAuthenticated || !parsed.user?.id) return null;
+        // HOS-354: the operator's theme and language are not the customer's.
+        if (parsed.actingAs) return null;
         return parsed.user.id;
     } catch {
         return null;

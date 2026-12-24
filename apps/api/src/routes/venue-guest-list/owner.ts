@@ -39,6 +39,7 @@ const dateQuery = VenueGuestListDateQuerySchema.shape;
 /** PUT /{id}/events/{eventId}/guest-list: create or update the list of an event. */
 export const protectedPutVenueGuestListRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/events/{eventId}/guest-list',
     summary: 'Configure the guest list of a venue event',
     description:
@@ -71,6 +72,7 @@ export const protectedPutVenueGuestListRoute = createProtectedRoute({
 /** DELETE /{id}/events/{eventId}/guest-list: close the list and cancel the active entries. */
 export const protectedCloseVenueGuestListRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/events/{eventId}/guest-list',
     summary: 'Close the guest list of a venue event',
     description:
@@ -180,6 +182,7 @@ export const protectedExportVenueGuestListRoute = createProtectedRoute({
 /** PATCH /{id}/guest-list-entries/{entryId}: check in, no show or cancel one entry. */
 export const protectedMarkVenueGuestListEntryRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'CONFIRM',
     path: '/{id}/guest-list-entries/{entryId}',
     summary: 'Mark an entry of a venue guest list',
     description:

@@ -10,6 +10,7 @@ const listingPublicationService = new ListingPublicationService();
 /** POST /api/v1/protected/experiences/{id}/publish */
 export const protectedPublishExperienceRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: '/{id}/publish',
     listingAccess: { vertical: VerticalEnum.EXPERIENCE, operation: 'PUBLISH', idParam: 'id' },
     summary: 'Publish experience listing',

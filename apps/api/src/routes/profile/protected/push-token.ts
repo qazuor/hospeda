@@ -88,6 +88,7 @@ export const registerPushTokenHandler = async (
 
 export const profilePushTokenRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/push-token',
     summary: 'Register a push token',
     description:

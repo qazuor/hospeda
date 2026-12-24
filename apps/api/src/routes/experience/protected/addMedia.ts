@@ -37,6 +37,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedAddExperienceMediaRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/media',
     summary: 'Add photo to experience listing gallery',
     description:

@@ -1,5 +1,5 @@
 {
-  "contentHash": "ea291da5615932fa2490cc5c168e6823130add78b77123dcd6f295b074cea48e",
+  "contentHash": "eafc9ef729e408e059270df540a626862b4cb66124e5380397f1a9e3df015a3f",
   "locales": {
     "es": [
       {
@@ -1007,7 +1007,7 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}, corregir desde el editor y avisar a Hospeda.",
           "expect": "- Con un pedido de arreglo la publicación sigue a la vista mientras corregís.\n- «Ya lo corregí» avisa al equipo; el pedido lo cierra Hospeda.\n- Una publicación moderada se puede ver, exportar y editar, pero no publicar.",
@@ -2008,7 +2008,7 @@
           "change-plan",
           "fix-request"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Ver qué le falta a tu publicación y completarlo desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}.\n\nPedir una excepción a la regla de una dirección desde {{link:section:accommodation:ubicacion|Ubicación del alojamiento}} o {{link:section:venue:ubicacion|Ubicación del comercio}}.",
           "expect": "- El editor marca cada sección incompleta y la tarjeta de la publicación también.\n- Publicar pide un plan activo o la prueba gratis; si no te corresponde la prueba, te lleva a elegir un plan.\n- Un pedido de excepción lo revisa Hospeda y te responde por email.",

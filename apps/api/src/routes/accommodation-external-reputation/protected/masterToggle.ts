@@ -46,6 +46,7 @@ const MasterToggleResponseSchema = z.object({ updated: z.boolean() });
 export const createMasterToggleRoute = (config?: GoogleReputationRoute) =>
     createProtectedRoute({
         method: 'patch',
+        actAs: 'ALLOW',
         path: '/{id}/external-reputation/master-toggle',
         anyOfPermissions: config ? [[config.own, config.editAll]] : undefined,
         summary: 'Set external reputation master toggle',

@@ -35,6 +35,7 @@ const writeCommentRateLimit = createSlidingWindowPerUserRateLimit({
 
 export const protectedCreateEventCommentRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{eventId}/comments',
     summary: 'Create event comment',
     description:

@@ -15,6 +15,7 @@ const bookmarkService = new UserBookmarkService({ logger: apiLogger });
 
 export const deleteUserBookmarkRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Delete user bookmark',
     description: 'Soft-deletes a bookmark. Only the bookmark owner can delete it.',

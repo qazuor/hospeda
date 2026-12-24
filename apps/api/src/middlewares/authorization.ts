@@ -232,8 +232,11 @@ export const authorizationMiddleware = (config: AuthorizationConfig): Middleware
                 });
             }
 
+            // HOS-354 §6.7: an operator prepares an account its customer has not claimed, so its
+            // email is not verified yet. `actAsGuard` already refused what may not happen there.
+            const preparing = c.get('actAs')?.unclaimed === true;
             const personState = resolvePersonStateStep({
-                emailVerified: actor.emailVerified,
+                emailVerified: preparing ? true : actor.emailVerified,
                 operation: emailUnverifiedOperation,
                 hasPartnerLink: await resolvePartnerLinkForStep2({
                     actor,

@@ -46,7 +46,7 @@ import {
     VenueIcon,
     WrenchIcon
 } from '@repo/icons';
-import type { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum } from '@repo/schemas';
 import type { ComponentType } from 'react';
 import { PUBLISHER_ACCESS } from '@/lib/account/publisher-access';
 import {
@@ -142,6 +142,7 @@ export const ADDONS_NAV_ITEM_ID = 'addons';
  * the server, so the page's island draws the locked state for whoever may not
  * refer.
  */
+export const CLIENT_ACCOUNTS_NAV_ITEM_ID = 'clientAccounts';
 export const REFERRALS_NAV_ITEM_ID = 'referrals';
 
 /** Id of the «Comer y salir» business area (HOS-2559). */
@@ -224,6 +225,18 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 href: 'mi-cuenta/preferencias',
                 icon: SettingsIcon,
                 surfaces: FULL_SURFACES
+            },
+            {
+                // HOS-354: only for whoever may enter somebody else's account.
+                id: CLIENT_ACCOUNTS_NAV_ITEM_ID,
+                i18nKey: 'account.nav.clientAccounts',
+                href: 'mi-cuenta/cuentas',
+                icon: UsersIcon,
+                surfaces: FULL_SURFACES,
+                requiredPermissions: [
+                    PermissionEnum.ACCOUNT_ACT_AS,
+                    PermissionEnum.ACCOUNT_ACT_AS_MANAGE
+                ]
             },
             {
                 id: 'newsletter',

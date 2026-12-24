@@ -28,6 +28,7 @@ import {
 } from '@repo/service-core';
 import { startContactInquiryAnalytics } from '../../../lib/contact-inquiry-analytics';
 import { createConversationMailer } from '../../../lib/conversation-mailer';
+import { declareActAs } from '../../../middlewares/act-as-class';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
@@ -57,7 +58,7 @@ const router = createRouter();
  * Initiates or resumes a conversation for the authenticated guest.
  * Returns `{ conversationId, isNew, messageId }`.
  */
-router.post('/', async (c) => {
+router.post('/', declareActAs('DENY'), async (c) => {
     try {
         const rawBody = await c.req.json().catch(() => null);
         const parseResult = CreateConversationAuthSchema.safeParse(rawBody);

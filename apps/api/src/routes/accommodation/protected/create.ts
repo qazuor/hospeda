@@ -27,6 +27,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const protectedCreateAccommodationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/',
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'CREATE' },
     summary: 'Create accommodation',

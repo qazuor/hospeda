@@ -6,6 +6,7 @@
 
 import { useState } from 'react';
 import { Spinner } from '@/components/shared/feedback/Spinner';
+import { fetchActAs } from '@/lib/act-as/act-as-refusal';
 import { getApiUrl } from '@/lib/env';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -71,7 +72,7 @@ export function ConversationReply(props: ConversationReplyProps) {
                   ? `${apiBase}/api/v1/protected/conversations/${props.conversationId}/messages`
                   : `${apiBase}/api/v1/public/conversations/guest/${props.token}/messages`;
 
-            const res = await fetch(url, {
+            const res = await fetchActAs(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',

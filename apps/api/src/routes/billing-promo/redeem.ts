@@ -99,6 +99,7 @@ export function promoRefusalResponse(input: { readonly error: unknown }): {
 
 export const protectedRedeemPromoCodeRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/redeem',
     successStatusCode: 200,
     summary: 'Redeem a promo code',

@@ -66,6 +66,7 @@ const ExperienceReviewProtectedSchema = ExperienceReviewSchema.pick({
  */
 export const protectedCreateExperienceReviewRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{experienceId}/reviews',
     summary: 'Create experience review',
     description:

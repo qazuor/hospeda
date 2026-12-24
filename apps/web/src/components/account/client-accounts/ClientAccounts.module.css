@@ -1,0 +1,17 @@
+/* ClientAccounts.module.css - the accounts an operator can enter (HOS-354). */
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.fixEmail {
+    align-self: flex-start;
+}

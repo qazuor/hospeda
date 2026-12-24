@@ -36,6 +36,7 @@ export async function handleDeleteExperiencePromotion(
 /** DELETE /protected/experiences/{id}/promotions/{promotionId}: soft-deletes a promotion; always allowed to the owner. */
 export const protectedDeleteExperiencePromotionRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/promotions/{promotionId}',
     summary: 'Delete a promotion of an experience listing',
     description:

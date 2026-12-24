@@ -23,6 +23,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedPatchEventRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}',
     summary: 'Patch event',
     description: 'Partially updates an event. Requires ownership or EVENT_UPDATE_ANY permission.',

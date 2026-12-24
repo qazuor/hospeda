@@ -24,6 +24,7 @@ import { createPublicRoute } from '../../../utils/route-factory';
 /** Reads the listing behind a preview token. */
 export const publicListingPreviewViewRoute = createPublicRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/view',
     summary: 'Read an unpublished listing with its preview token',
     description:

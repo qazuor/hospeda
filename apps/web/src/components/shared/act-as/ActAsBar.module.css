@@ -1,0 +1,81 @@
+/* ActAsBar.module.css - the fixed notice of a stay in a customer's account (HOS-354).
+   It sits above the page header. While it shows, `<html data-act-as-bar>` makes room for it
+   and `--act-as-bar-h` moves every sticky header down (0 for everybody else). */
+
+:global(html[data-act-as-bar]) {
+    --act-as-bar-h: 3rem;
+}
+
+:global(html[data-act-as-bar] body) {
+    padding-block-start: var(--act-as-bar-h);
+}
+
+.bar {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: calc(var(--z-nav) + 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    block-size: var(--act-as-bar-h, 3rem);
+    padding-inline: var(--space-4);
+    border-block-end: 1px solid var(--status-warning-fg);
+    background-color: var(--status-warning-bg);
+    color: var(--status-warning-fg);
+    font-size: 0.875rem;
+}
+
+.text {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+}
+
+.name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.time,
+.error {
+    flex: none;
+}
+
+.leave {
+    flex: none;
+    min-block-size: 2.25rem;
+    padding-inline: var(--space-4);
+    border: 1px solid currentcolor;
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.leave:hover {
+    background-color: var(--core-card);
+}
+
+.leave:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.leave:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+@media print {
+    .bar {
+        display: none;
+    }
+}

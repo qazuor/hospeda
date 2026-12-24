@@ -24,6 +24,7 @@ import { VENUE_NOTIFICATION_RATE_LIMIT } from './rate-limit';
 /** PUT /{id}/events/{eventId}/subscription: "Avisame". Idempotent. */
 export const protectedPutVenueEventSubscriptionRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'DENY',
     path: '/{id}/events/{eventId}/subscription',
     summary: 'Subscribe to a venue event ("Avisame")',
     description:

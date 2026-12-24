@@ -47,6 +47,26 @@
         "closing": "Você pode ver seus complementos e o status deles na sua conta.",
         "cta": "Ver meus complementos"
     },
+    "accountAccess": {
+        "requested": {
+            "subject": "{{operator}} pede para entrar na conta de um cliente",
+            "heading": "Pedido de acesso a uma conta",
+            "intro": "{{operator}} ({{operatorEmail}}) pede para entrar na conta {{account}}.",
+            "reason": "Motivo do pedido: {{reason}}",
+            "cta": "Ver o pedido"
+        },
+        "decided": {
+            "approvedSubject": "Você já pode entrar na conta do seu cliente",
+            "approvedHeading": "Acesso liberado",
+            "approved": "Você já pode entrar na conta {{account}}.",
+            "until": "O acesso expira em {{date}}.",
+            "rules": "Cada entrada pede um motivo, e seu cliente vê quando você entrou.",
+            "rejectedSubject": "O acesso que você pediu não foi liberado",
+            "rejectedHeading": "Pedido não liberado",
+            "rejected": "O acesso à conta {{account}} não foi liberado.",
+            "cta": "Ver minhas contas de clientes"
+        }
+    },
     "redundantAddons": {
         "subject": "Você tem complementos que não ajudam mais",
         "heading": "Você tem complementos que não ajudam mais",
@@ -184,5 +204,35 @@
             "unsubscribe": "Parar de receber avisos deste evento",
             "footer": "Você recebe este e-mail porque pediu para ser avisado sobre um evento de {{venue}}."
         }
+    },
+    "accountClaim": {
+        "invite": {
+            "subject": "Sua conta na Hospeda está pronta",
+            "reminderSubject": "Sua conta na Hospeda continua esperando por você",
+            "heading": "Sua conta está pronta",
+            "headingNamed": "{{name}}, sua conta está pronta",
+            "intro": "Como você pediu, criamos sua conta na Hospeda.",
+            "introListings": "Como você pediu, criamos sua conta na Hospeda e deixamos isto pronto para publicar:",
+            "steps": "Escolha sua senha e aceite os termos para começar a usá-la.",
+            "stepsListings": "Confira, escolha sua senha e aceite os termos. A publicação acontece na hora, sem mais etapas.",
+            "expires": "O link funciona até {{date}}.",
+            "cta": "Ativar minha conta",
+            "ctaListings": "Ver e publicar",
+            "reject": "Eu não pedi isto: excluir a conta"
+        },
+        "publishFailed": {
+            "subject": "Não foi possível publicar um anúncio de {{account}}",
+            "heading": "Um anúncio ficou sem publicar",
+            "intro": "{{account}} ativou a conta, mas isto não pôde ser publicado:",
+            "next": "Entre na conta para ver o que falta e publicar."
+        },
+        "expiring": {
+            "subject": "{{account}} ainda não ativou a conta",
+            "heading": "Uma conta que você criou continua sem ativação",
+            "intro_one": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{count}} dia depois de criada, junto com os anúncios que você preparou.",
+            "intro_other": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{count}} dias depois de criada, junto com os anúncios que você preparou.",
+            "next": "Se o email estiver errado, corrija-o e envie o link de novo."
+        },
+        "operatorCta": "Ver minhas contas de clientes"
     }
 }

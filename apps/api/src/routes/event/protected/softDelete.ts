@@ -18,6 +18,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedSoftDeleteEventRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Soft delete event',
     description: 'Soft deletes an event. Requires ownership or EVENT_DELETE permission.',

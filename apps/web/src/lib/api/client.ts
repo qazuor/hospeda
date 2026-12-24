@@ -203,7 +203,7 @@ async function request<T>({
     // contract. The fetch + parse lives in `exec`; the URL is computed inside it
     // so a bad base URL surfaces as an error result, not a thrown exception.
     const effectiveTimeoutMs = timeoutMs ?? REQUEST_TIMEOUT;
-    const exec = async (): Promise<ApiResult<T>> => {
+    const exec = async (confirmHeaders?: Record<string, string>): Promise<ApiResult<T>> => {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), effectiveTimeoutMs);
         try {
@@ -211,7 +211,8 @@ async function request<T>({
             const headers: Record<string, string> = {
                 Accept: 'application/json',
                 ...getVisitorHeaders(),
-                ...extraHeaders
+                ...extraHeaders,
+                ...confirmHeaders
             };
             if (body) {
                 headers['Content-Type'] = 'application/json';
@@ -311,7 +312,25 @@ async function request<T>({
         import.meta.env.SSR;
 
     if (!cacheable) {
-        return exec();
+        const result = await exec();
+        // HOS-354: inside a customer's account some operations are refused and others
+        // need a confirmation. Handled here so no screen has to know about it.
+        if (
+            result.ok ||
+            method === 'GET' ||
+            typeof window === 'undefined' ||
+            !(
+                result.error.reason?.startsWith('ACT_AS_') ||
+                result.error.reason === 'ACCOUNT_UNCLAIMED'
+            )
+        ) {
+            return result;
+        }
+        const { ACT_AS_CONFIRM_HEADERS, resolveActAsRefusal } = await import(
+            '../act-as/act-as-refusal'
+        );
+        const confirmed = await resolveActAsRefusal({ reason: result.error.reason, path });
+        return confirmed ? exec(ACT_AS_CONFIRM_HEADERS) : result;
     }
 
     return getOrSetCached<ApiResult<T>>({

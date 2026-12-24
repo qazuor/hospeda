@@ -241,13 +241,17 @@ email. Abrir ese link es la verificación.
 Reglas:
 
 - **Link:** de un solo uso, vence a los 14 días y se guarda sólo su hash. Reenviarlo invalida el
-  anterior. Abrir la página no consume el token; lo consume el envío del formulario, porque los
+  anterior. El token viaja en el fragmento (`/{lang}/cuenta/reclamar/#t=…`), así no llega a ningún
+  registro ni a la analítica. Abrir la página no consume el token; lo consume el envío del formulario, porque los
   antivirus de correo abren links.
 - **Email ya registrado:** no se crea nada; se ofrece pedir acceso.
 - **Email mal escrito:** se puede corregir mientras la cuenta esté sin reclamar. Invalida el link.
-- **«Yo no lo pedí»:** el correo trae un link que cancela la cuenta y borra lo preparado.
+- **«Yo no lo pedí»:** el correo trae un link (`/{lang}/cuenta/cancelar/#t=…`) que, después de
+  confirmarlo en la página, cancela la cuenta y borra lo preparado.
 - **Otras formas de probar el email:** recuperar la contraseña o entrar con Google con ese email
-  también tiene que terminar en una cuenta reclamada, con los términos aceptados.
+  también tiene que terminar en una cuenta reclamada, con los términos aceptados. Mientras esté sin
+  reclamar no se abre ninguna sesión ni se guarda ninguna credencial: esos intentos mandan el link de
+  reclamo. `users.claimed_at` es la constancia de la aceptación.
 - **Sin reclamar:** a los 30 días sale un recordatorio y a los 60 se elimina la cuenta con sus
   borradores.
 - **Al reclamarse:** el acceso del operador **sigue activo**. La pantalla de reclamo lo dice antes de
@@ -311,17 +315,19 @@ Migraciones estructurales; los nombres se ajustan al generar.
   `requested_email`, `origin` (`REQUESTED`, `ASSIGNED`, `CREATED`), `status` (`PENDING`,
   `APPROVED`, `REJECTED`, `REVOKED`), `reason`, `decided_by`, `decided_at`, `expires_at`. Un único
   pedido `PENDING` por operador y email.
-- **`account_access_session`**: `session_id`, `actor_user_id`, `subject_user_id`, `grant_id`
+- **`account_access_session`**: `session_id`, `operator_session_id` (la sesión propia del
+  operador: si se cierra, la estadía termina), `actor_user_id`, `subject_user_id`, `grant_id`
   (nulo con `ACCOUNT_ACT_AS_MANAGE`), `reason`, `started_at`, `expires_at`, `ended_at`,
   `end_reason`.
 - **`account_claim_invite`**: `user_id`, `token_hash`, `created_by`, `expires_at`, `consumed_at`,
   `cancelled_at`.
-- **`account_claim_listing`**: `invite_id`, `vertical`, `listing_id`, `published_at`,
+- **`account_claim_listing`**: `user_id` (no la invitación, así reenviarla no pierde la elección), `vertical`, `listing_id`, `published_at`,
   `failure_reason`. Son las fichas a publicar al reclamar.
 - **`listing_preview_link`**: `entity_type`, `entity_id`, `token_digest`, `issued_by_id`, `issued_at`,
   `expires_at`, `revoked_at`. Una sola fila por ficha, así que hay un solo link vigente.
-- **`users`**: `provisioned_by` y `claimed_at`. Sin reclamar es `provisioned_by` con valor y
-  `claimed_at` nulo; las cuentas actuales no cambian.
+- **`users`**: `provisioned_at`, `provisioned_by_id` y `claimed_at`. Sin reclamar es `provisioned_at` con
+  valor y `claimed_at` nulo; las cuentas actuales no cambian. Se mira la fecha y no el operador porque
+  borrar al operador vacía su columna y dejaría la cuenta como reclamada.
 - **`audit_log_entries`**: `subject_id` y `access_session_id`, con índice por sujeto y fecha.
 - **`domain_event`**: valor `delegate` en el CHECK de `actor_type`.
 - **Seed (dual-write)**: los permisos nuevos para `SUPER_ADMIN`, en el baseline y en una
@@ -335,7 +341,7 @@ Endpoints, todos en `/api/v1/protected/account-access`:
 | `GET /requests`, `POST /requests/{id}/approve`, `POST /requests/{id}/reject` | `ACCOUNT_ACT_AS_MANAGE` |
 | `POST /grants`, `DELETE /grants/{id}` | `ACCOUNT_ACT_AS_MANAGE` |
 | `POST /sessions` | `ACCOUNT_ACT_AS` o `ACCOUNT_ACT_AS_MANAGE` |
-| `POST /sessions/exit` | Sesión de este modo |
+| `POST /api/v1/public/auth/act-as/exit` (fuera de ese prefijo) | Público: tiene que andar también cuando la estadía ya venció. Lo autoriza la cookie firmada con la sesión del operador |
 | `POST /accounts`, `POST /accounts/{id}/invite`, `PATCH /accounts/{id}/email` | `ACCOUNT_ACT_AS_CREATE` |
 | `GET /history`, `DELETE /history/grants/{id}` | El cliente, sobre su cuenta |
 

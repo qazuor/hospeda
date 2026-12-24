@@ -28,6 +28,7 @@ import { assertAssistantEnabled } from './assistant-guard';
  */
 export const unlinkWhatsAppRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/link',
     summary: 'Unlink the WhatsApp number',
     description:

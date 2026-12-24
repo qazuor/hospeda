@@ -24,7 +24,8 @@ describe('SUPER_ADMIN_EXCLUSIVE_PERMISSIONS', () => {
 
     it('HOS-2766 D-10: holds user.block.privileged outside the administrative action rows', () => {
         expect([...SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS]).toEqual([
-            PermissionEnum.USER_BLOCK_PRIVILEGED
+            PermissionEnum.USER_BLOCK_PRIVILEGED,
+            PermissionEnum.ACCOUNT_ACT_AS_MANAGE
         ]);
         expect(
             isSuperAdminExclusivePermission({ permission: PermissionEnum.USER_BLOCK_PRIVILEGED })

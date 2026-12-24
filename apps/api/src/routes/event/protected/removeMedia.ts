@@ -29,6 +29,7 @@ const eventService = new EventService({ logger: apiLogger });
  */
 export const protectedRemoveEventMediaRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Remove photo from event gallery',
     description:

@@ -137,7 +137,7 @@ export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
  * Who caused an event (NUCLEO/08 §1.2, "quién"): the owning person, an
  * administrator, a job, or the payment provider.
  */
-export const DOMAIN_EVENT_ACTOR_TYPES = ['owner', 'admin', 'job', 'provider'] as const;
+export const DOMAIN_EVENT_ACTOR_TYPES = ['owner', 'admin', 'job', 'provider', 'delegate'] as const;
 
 /** One kind of actor. */
 export type DomainEventActorType = (typeof DOMAIN_EVENT_ACTOR_TYPES)[number];
@@ -240,7 +240,7 @@ export const domainEvent = pgTable(
         /** A person (owner or admin) is always named; a job or the provider has no account. */
         domain_event_person_actor_check: check(
             'domain_event_person_actor_check',
-            sql`${table.actorType} NOT IN ('owner', 'admin') OR ${table.actorId} IS NOT NULL`
+            sql`${table.actorType} NOT IN ('owner', 'admin', 'delegate') OR ${table.actorId} IS NOT NULL`
         ),
         domain_event_changes_array_check: check(
             'domain_event_changes_array_check',

@@ -50,6 +50,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedPatchVenueRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}',
     listingAccess: {
         vertical: VerticalEnum.VENUE,

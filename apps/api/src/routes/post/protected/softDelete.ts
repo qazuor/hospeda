@@ -17,6 +17,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedSoftDeletePostRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Delete post',
     description: 'Soft deletes a post. Requires authorship or POST_DELETE permission.',

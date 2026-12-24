@@ -108,6 +108,7 @@ export async function handleCloseVenueGroupLink(ctx: Context, params: Record<str
 /** POST /protected/venue-group-invites/{token}/join */
 export const protectedJoinVenueGroupRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{token}/join',
     summary: 'Confirm that I am going with a group',
     description:
@@ -141,6 +142,7 @@ export const protectedListMyVenueGroupMembershipsRoute = createProtectedRoute({
 /** POST /protected/me/venue-group-memberships/{id}/leave */
 export const protectedLeaveVenueGroupRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     successStatusCode: 200,
     path: '/{id}/leave',
     summary: 'Leave a group',
@@ -158,6 +160,7 @@ export const protectedLeaveVenueGroupRoute = createProtectedRoute({
 /** POST /protected/me/venue-reservations/{id}/group-link/close */
 export const protectedCloseVenueGroupLinkRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     successStatusCode: 200,
     path: '/{id}/group-link/close',
     summary: 'Close the invite link of my group',

@@ -90,6 +90,7 @@
 {"anchor":"page:mi-cuenta/consultas","kind":"out-of-scope","reason":"Guest inbox (NG-1); the owner inbox is mi-cuenta/consultas-propietario."},
 {"anchor":"page:mi-cuenta/consultas-propietario/[conversationId]","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"inquiries"},
 {"anchor":"page:mi-cuenta/consultas/[conversationId]","kind":"out-of-scope","reason":"Guest inbox (NG-1); the owner inbox is mi-cuenta/consultas-propietario."},
+{"anchor":"page:mi-cuenta/cuentas","kind":"out-of-scope","reason":"HOS-354: staff page («Cuentas de clientes»), behind the ACCOUNT_ACT_AS* permissions; no owner reaches it. What the owner sees of it lives in the security page («Accesos de soporte»)."},
 {"anchor":"page:mi-cuenta/directorio-proveedores/[slug]","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"provider-directory"},
 {"anchor":"page:mi-cuenta/directorio-proveedores/[slug]/registrar-uso","kind":"pending-content","reason":"HOS-2410 Phase 5: planned in docs/catalog.md.","plannedArticle":"benefit-usage"},
 {"anchor":"page:mi-cuenta/eventos","kind":"out-of-scope","reason":"Editorial events, gated by EVENT_CREATE (NG-2); not the venue eventos section."},

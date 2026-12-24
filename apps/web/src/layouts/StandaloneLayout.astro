@@ -54,6 +54,7 @@ import ThemeFoucScript from '@/components/shared/ThemeFoucScript.astro';
 import I18nClientData from '@/components/shared/I18nClientData.astro';
 import IconSpriteClientData from '@/components/shared/IconSpriteClientData.astro';
 import CriticalStyles from '@/components/shared/CriticalStyles.astro';
+import { ActAsBar } from '@/components/shared/act-as/ActAsBar.client';
 import UmamiScript from '@/components/analytics/UmamiScript.astro';
 
 interface Props {
@@ -139,6 +140,8 @@ const { locale, analytics = true } = Astro.props;
 		<main id="main-content">
 			<slot />
 		</main>
+		{/* HOS-354: renders nothing except for an operator inside a customer's account. */}
+		<ActAsBar client:idle locale={locale} />
 
 		<script>
 			import { initScrollReveal } from '@/lib/scroll-reveal';

@@ -21,6 +21,7 @@ const searchHistoryService = new SearchHistoryService({ logger: apiLogger });
  */
 export const deleteOneSearchHistoryRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Delete one search history entry',
     description:

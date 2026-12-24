@@ -10,6 +10,7 @@ const listingPublicationService = new ListingPublicationService();
 /** POST /api/v1/protected/experiences/{id}/unpublish */
 export const protectedUnpublishExperienceRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/unpublish',
     listingAccess: { vertical: VerticalEnum.EXPERIENCE, operation: 'UNPUBLISH', idParam: 'id' },
     summary: 'Unpublish experience listing',

@@ -64,6 +64,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedAddVenueFeaturedMediaRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/media/featured',
     summary: 'Upload the venue listing cover image',
     description:

@@ -71,8 +71,10 @@ const CRITICAL_PREFIX_DEPTH = 3;
  * Raised from 24_000 to 24_500 by HOS-3216: the cookie banner (an early island)
  * must carry the `all`-mode analytics description, which states that every
  * visit is measured. Measured at 24_179 B raw / 6_361 B gzip with it.
+ *
+ * Raised to 24_900 by HOS-354: `apiClient` can ask an operator to confirm, from any island.
  */
-const CRITICAL_ES_RAW_BUDGET = 24_500;
+const CRITICAL_ES_RAW_BUDGET = 24_900;
 
 /** Key paths built outside any scanned literal, and the prefix each needs. */
 const EXTERNAL_KEY_PATHS: ReadonlyArray<readonly [string, string]> = [

@@ -25,6 +25,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedRemoveExperienceFaqRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/faqs/{faqId}',
     summary: 'Remove FAQ from experience listing',
     description: 'Soft-deletes a FAQ from an experience listing',
