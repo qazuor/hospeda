@@ -89,7 +89,9 @@ const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && ad
         title={t('billing.addonPurchase.recurringAddons.title')}
         helpId="section:complementos.recurrentes"
     >
-        <RedundantAddonsNotice client:visible locale={locale} />
+        {/* client:idle, NOT client:visible (HOS-3222): the notice renders null until its
+            fetch answers, so the island has no box for the observer to ever see. */}
+        <RedundantAddonsNotice client:idle locale={locale} />
         <RecurringAddonWithdrawal client:visible locale={locale} listingId={listingId} purchaseBelow={addonVerticals.length > 0} needsActiveSubscription={needsActiveSubscription} awaitingPurchase={returnOrderRequestId !== null} />
     </Section>
     {addonsLoadFailed && (
