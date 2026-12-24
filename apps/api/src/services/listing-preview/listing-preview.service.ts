@@ -9,7 +9,7 @@
  * @module services/listing-preview/listing-preview.service
  */
 
-import { and, eq, getDb, gt, isNull, listingPreviewLinks } from '@repo/db';
+import { accountClaimModel, and, eq, getDb, gt, isNull, listingPreviewLinks } from '@repo/db';
 import {
     type Accommodation,
     type Experience,
@@ -183,7 +183,9 @@ export async function readListingPreview(input: {
     readonly now?: Date;
 }): Promise<ListingPreviewView | null> {
     if (!ListingPreviewTokenSchema.safeParse(input.token).success) return null;
-    const [row] = await getDb()
+    const { digest } = hashListingPreviewToken({ token: input.token });
+    const now = input.now ?? new Date();
+    const [link] = await getDb()
         .select({
             vertical: listingPreviewLinks.entityType,
             listingId: listingPreviewLinks.entityId
@@ -191,15 +193,14 @@ export async function readListingPreview(input: {
         .from(listingPreviewLinks)
         .where(
             and(
-                eq(
-                    listingPreviewLinks.tokenDigest,
-                    hashListingPreviewToken({ token: input.token }).digest
-                ),
+                eq(listingPreviewLinks.tokenDigest, digest),
                 isNull(listingPreviewLinks.revokedAt),
-                gt(listingPreviewLinks.expiresAt, input.now ?? new Date())
+                gt(listingPreviewLinks.expiresAt, now)
             )
         )
         .limit(1);
+    // The claim page previews what it is about to publish with tokens of its own (§6.7).
+    const row = link ?? (await accountClaimModel.findListingByPreviewDigest({ digest, now }));
     if (!row) return null;
     const loaded = await loadListing(row);
     if (!loaded) return null;

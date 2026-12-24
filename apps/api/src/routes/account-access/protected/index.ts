@@ -1,4 +1,10 @@
 import { createRouter } from '../../../utils/create-app';
+import {
+    changeClientEmailRoute,
+    createClientAccountRoute,
+    inviteClientRoute,
+    listClientDraftsRoute
+} from './client-accounts';
 import { accountAccessHistoryRoute, revokeOwnAccountAccessRoute } from './history';
 import {
     approveAccountAccessRoute,
@@ -20,6 +26,10 @@ app.route('/', revokeAccountAccessRoute);
 app.route('/', enterAccountRoute);
 app.route('/', listMyAccountAccessRoute);
 app.route('/', requestAccountAccessRoute);
+app.route('/', changeClientEmailRoute);
+app.route('/', createClientAccountRoute);
+app.route('/', inviteClientRoute);
+app.route('/', listClientDraftsRoute);
 
 /** Access to customers' accounts (HOS-354): `/api/v1/protected/account-access`. */
 export const protectedAccountAccessRoutes = app;

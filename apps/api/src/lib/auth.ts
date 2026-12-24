@@ -35,6 +35,7 @@ import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { syncSignupNewsletter } from './auth-newsletter';
 import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
+import { sendClaimLinkInstead } from './auth-unclaimed-guard';
 import { readSandboxAccountFlag } from './sandbox-account';
 import { resolveVerificationUrl } from './verification-callback';
 
@@ -143,6 +144,7 @@ function buildAuth() {
                 // Fire-and-forget to prevent timing attacks (BA recommendation)
                 void (async () => {
                     try {
+                        if (await sendClaimLinkInstead({ userId: user.id })) return;
                         const apiKey = env.HOSPEDA_EMAIL_API_KEY;
                         if (!apiKey) {
                             // Dev/test convenience: when no mailer is configured

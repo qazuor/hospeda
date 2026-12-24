@@ -11,7 +11,8 @@ const ACCESS: ActAsContext = {
     accessSessionId: '11111111-1111-4111-8111-111111111111',
     operatorId: '22222222-2222-4222-8222-222222222222',
     subjectId: '33333333-3333-4333-8333-333333333333',
-    expiresAt: new Date('2030-01-01T00:00:00Z')
+    expiresAt: new Date('2030-01-01T00:00:00Z'),
+    unclaimed: false
 };
 
 /** App with the guard mounted globally and one route per case. */

@@ -33,6 +33,9 @@ export const ACT_AS_FORBIDDEN_REASON = 'ACT_AS_FORBIDDEN';
 /** `error.reason` of an operation that still needs the confirmation header. */
 export const ACT_AS_CONFIRMATION_REQUIRED_REASON = 'ACT_AS_CONFIRMATION_REQUIRED';
 
+/** `error.reason` of publishing or answering somebody from an account nobody claimed. */
+export const ACCOUNT_UNCLAIMED_REASON = 'ACCOUNT_UNCLAIMED';
+
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 const ADMIN_PREFIX = '/api/v1/admin';
 
@@ -104,6 +107,20 @@ export const actAsGuard = (): MiddlewareHandler => {
         if (actAs === 'ALLOW') {
             await proceed();
             return;
+        }
+        // What reaches the public or a third party waits until the customer claims (§6.7).
+        if (actAs === 'CONFIRM' && access.unclaimed) {
+            return c.json(
+                {
+                    success: false,
+                    error: {
+                        code: ServiceErrorCode.FORBIDDEN,
+                        reason: ACCOUNT_UNCLAIMED_REASON,
+                        message: 'The customer has to claim the account first.'
+                    }
+                },
+                403
+            );
         }
         if (actAs === 'CONFIRM') {
             if (c.req.header(ACT_AS_CONFIRM_HEADER) === 'true') {

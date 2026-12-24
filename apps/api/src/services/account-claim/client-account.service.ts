@@ -1,0 +1,295 @@
+/**
+ * What an operator does with an account before its customer claims it (HOS-354 §6.7):
+ * create it, choose what the claim publishes, send the link and fix the email.
+ *
+ * @module services/account-claim/client-account
+ */
+
+import { randomUUID } from 'node:crypto';
+import {
+    type AccountAccessUser,
+    accountAccessGrantModel,
+    accountClaimModel,
+    accountClosureModel,
+    type DrizzleClient,
+    type OwnedDraft,
+    withTransaction
+} from '@repo/db';
+import {
+    ACCOUNT_CLAIM_TTL_DAYS,
+    type AccountClaimListingRef,
+    type AccountCreateInput,
+    type AccountCreateResult,
+    type AccountDraftListings,
+    RoleEnum,
+    RoleGrantReason,
+    ServiceErrorCode
+} from '@repo/schemas';
+import {
+    entityNotFoundError,
+    extractPostgresErrorCause,
+    grantRole,
+    ServiceError
+} from '@repo/service-core';
+import { buildUserSlug } from '../../lib/user-slug';
+import { getAccountAccessService } from '../account-access/account-access';
+import { readIncompleteListingIds } from '../listing-publication/listing-publish-completeness';
+import { sendClaimInviteMail } from './account-claim-notices';
+import { claimPreviewTokenOf, claimTokenOf, digestClaimToken } from './account-claim-token';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** An automatic resend does not replace a link sent this recently. */
+const RESEND_QUIET_MS = 10 * 60 * 1000;
+
+/** `error.reason` when the email already belongs to an account. */
+export const ACCOUNT_EXISTS_REASON = 'ACCOUNT_EXISTS';
+
+const accountExists = () =>
+    new ServiceError(
+        ServiceErrorCode.ALREADY_EXISTS,
+        'That email already has an account.',
+        undefined,
+        ACCOUNT_EXISTS_REASON
+    );
+
+/**
+ * Creates an account for a customer: no password, unverified email, no mail. Its creator
+ * gets access to it in the same transaction.
+ *
+ * @throws {ServiceError} ALREADY_EXISTS (`ACCOUNT_EXISTS`) when the email is taken; that
+ *   account is not touched.
+ */
+export async function createClientAccount(input: {
+    readonly operatorId: string;
+    readonly data: AccountCreateInput;
+    readonly now: Date;
+}): Promise<AccountCreateResult> {
+    const { operatorId, data, now } = input;
+    return withTransaction(async (tx) => {
+        const account = await accountClaimModel.createAccount(
+            {
+                email: data.email,
+                displayName: data.name,
+                slug: buildUserSlug({ name: data.name, email: data.email }),
+                provisionedById: operatorId,
+                now
+            },
+            tx
+        );
+        if (!account) throw accountExists();
+        // Without a role the account could not even be read. It throws inside a transaction.
+        await grantRole({
+            userId: account.id,
+            role: RoleEnum.USER,
+            grantedBy: operatorId,
+            reason: RoleGrantReason.ACCOUNT_PROVISIONED,
+            ctx: { tx }
+        });
+        const grant = await accountAccessGrantModel.createApproved(
+            {
+                granteeUserId: operatorId,
+                subjectUserId: account.id,
+                requestedEmail: data.email,
+                reason: RoleGrantReason.ACCOUNT_PROVISIONED,
+                origin: 'CREATED',
+                decidedById: operatorId,
+                expiresAt: null,
+                now
+            },
+            tx
+        );
+        return { accountId: account.id, grantId: grant.id };
+    });
+}
+
+const incompleteIds = async (drafts: readonly OwnedDraft[]): Promise<ReadonlySet<string>> => {
+    const incomplete = new Set<string>();
+    for (const vertical of new Set(drafts.map((draft) => draft.vertical))) {
+        const missing = await readIncompleteListingIds({
+            vertical,
+            listingIds: drafts.filter((draft) => draft.vertical === vertical).map(({ id }) => id)
+        });
+        for (const id of missing.keys()) incomplete.add(id);
+    }
+    return incomplete;
+};
+
+/** The drafts of an unclaimed account, and which of them could be published. */
+export async function listClientDrafts(input: {
+    readonly operatorId: string;
+    readonly accountId: string;
+    readonly now: Date;
+}): Promise<AccountDraftListings> {
+    const account = await getAccountAccessService().authorizeUnclaimed(input);
+    const [drafts, chosen] = await Promise.all([
+        accountClaimModel.listOwnedListings({ userId: account.id }),
+        accountClaimModel.listListings({ userId: account.id })
+    ]);
+    const incomplete = await incompleteIds(drafts);
+    const chosenIds = new Set(chosen.map(({ listingId }) => listingId));
+    return {
+        listings: drafts.map(({ vertical, id, name }) => ({
+            vertical,
+            id,
+            name,
+            ready: !incomplete.has(id),
+            chosen: chosenIds.has(id)
+        }))
+    };
+}
+
+/** Replaces the live link of an account. The caller sends the mail after the commit. */
+async function renewInvite(input: {
+    readonly tx: DrizzleClient;
+    readonly userId: string;
+    readonly createdById: string | null;
+    readonly now: Date;
+}): Promise<{ readonly inviteId: string; readonly expiresAt: Date }> {
+    const { tx, userId, createdById, now } = input;
+    const inviteId = randomUUID();
+    const expiresAt = new Date(now.getTime() + ACCOUNT_CLAIM_TTL_DAYS * DAY_MS);
+    await accountClaimModel.cancelInvites({ userId, now }, tx);
+    await accountClaimModel.createInvite(
+        {
+            id: inviteId,
+            userId,
+            tokenDigest: digestClaimToken({ token: claimTokenOf({ inviteId }) }),
+            createdById,
+            now,
+            expiresAt
+        },
+        tx
+    );
+    return { inviteId, expiresAt };
+}
+
+/** Locks the account and checks, now that nobody else can change it, that it still waits. */
+const lockUnclaimed = async (tx: DrizzleClient, userId: string): Promise<boolean> => {
+    await accountClosureModel.lockAccount({ tx, userId });
+    return accountClaimModel.isUnclaimed({ userId }, tx);
+};
+
+/**
+ * Sends the customer the link that claims the account, and stores what it publishes. The
+ * previous link stops working.
+ *
+ * @throws {ServiceError} NOT_FOUND for an account or a listing that is not the operator's to
+ *   prepare; VALIDATION_ERROR (`LISTING_INCOMPLETE`) for a listing that could not be published.
+ */
+export async function inviteClient(input: {
+    readonly operatorId: string;
+    readonly accountId: string;
+    readonly listings: readonly AccountClaimListingRef[];
+    readonly now: Date;
+}): Promise<{ readonly expiresAt: Date }> {
+    const { operatorId, accountId, listings, now } = input;
+    const account = await getAccountAccessService().authorizeUnclaimed(input);
+    const drafts = await accountClaimModel.listOwnedListings({ userId: accountId });
+    const wanted = new Set(listings.map(({ vertical, id }) => `${vertical}:${id}`));
+    const chosen = drafts.filter(({ vertical, id }) => wanted.has(`${vertical}:${id}`));
+    if (chosen.length !== wanted.size) throw entityNotFoundError({ entityName: 'Listing' });
+    if ((await incompleteIds(chosen)).size > 0) {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'Only complete listings can be published by the claim.',
+            undefined,
+            'LISTING_INCOMPLETE'
+        );
+    }
+    const invite = await withTransaction(async (tx) => {
+        if (!(await lockUnclaimed(tx, accountId))) {
+            throw entityNotFoundError({ entityName: 'Account' });
+        }
+        await accountClaimModel.replaceListings(
+            {
+                userId: accountId,
+                preparedById: operatorId,
+                listings: chosen.map(({ vertical, id }) => ({
+                    vertical,
+                    listingId: id,
+                    previewTokenDigest: digestClaimToken({
+                        token: claimPreviewTokenOf({ userId: accountId, listingId: id })
+                    })
+                }))
+            },
+            tx
+        );
+        return renewInvite({ tx, userId: accountId, createdById: operatorId, now });
+    });
+    await sendClaimInviteMail({
+        account,
+        ...invite,
+        listingNames: chosen.map(({ name }) => name),
+        reminder: false
+    });
+    return { expiresAt: invite.expiresAt };
+}
+
+/**
+ * Corrects the email of an unclaimed account. The link that went to the old one stops working.
+ *
+ * @throws {ServiceError} ALREADY_EXISTS (`ACCOUNT_EXISTS`) when the new email is taken.
+ */
+export async function changeClientEmail(input: {
+    readonly operatorId: string;
+    readonly accountId: string;
+    readonly email: string;
+    readonly now: Date;
+}): Promise<{ readonly email: string }> {
+    const { accountId, email, now } = input;
+    const account = await getAccountAccessService().authorizeUnclaimed(input);
+    if (account.email === email) return { email };
+    try {
+        await withTransaction(async (tx) => {
+            await lockUnclaimed(tx, accountId);
+            const changed = await accountClaimModel.changeEmail(
+                { userId: accountId, email, now },
+                tx
+            );
+            if (!changed) throw entityNotFoundError({ entityName: 'Account' });
+            await accountClaimModel.cancelInvites({ userId: accountId, now }, tx);
+        });
+    } catch (error) {
+        if (extractPostgresErrorCause(error)?.code === '23505') throw accountExists();
+        throw error;
+    }
+    return { email };
+}
+
+/**
+ * Sends the claim link again without an operator, keeping what it publishes: the reminder,
+ * or somebody proving the mailbox by another way (password reset, sign-up, Google).
+ *
+ * @returns Whether the account waits for its customer. When it does not, nothing is sent.
+ */
+export async function resendClaimLink(input: {
+    readonly userId: string;
+    readonly reminder?: boolean;
+    readonly now?: Date;
+}): Promise<boolean> {
+    const { userId, reminder = false, now = new Date() } = input;
+    const account: AccountAccessUser | null = await accountAccessGrantModel.findAccountById({
+        id: userId
+    });
+    if (!account || !(await accountClaimModel.isUnclaimed({ userId }))) return false;
+    const invite = await withTransaction(async (tx) => {
+        if (!(await lockUnclaimed(tx, userId))) return null;
+        const recent = await accountClaimModel.hasLiveInviteSince(
+            { userId, since: new Date(now.getTime() - RESEND_QUIET_MS), now },
+            tx
+        );
+        return recent ? null : renewInvite({ tx, userId, createdById: null, now });
+    });
+    if (!invite) return true;
+    const chosen = new Set(
+        (await accountClaimModel.listListings({ userId })).map(({ listingId }) => listingId)
+    );
+    const drafts = await accountClaimModel.listOwnedListings({ userId });
+    await sendClaimInviteMail({
+        account,
+        ...invite,
+        listingNames: drafts.filter(({ id }) => chosen.has(id)).map(({ name }) => name),
+        reminder
+    });
+    return true;
+}

@@ -398,6 +398,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Hard-delete mcp.tool.call audit rows older than 12 months; every other audit and security row is untouched (HOS-2335 D-13 owner retention decision).'
     },
     {
+        name: 'unclaimed-account-sweep',
+        displayName: 'Cuentas sin reclamar',
+        category: 'system',
+        schedule: '20 10 * * *',
+        description:
+            'Remind the customer of an account created for them at 30 days without a claim, and remove it with its drafts at 60 (HOS-354).'
+    },
+    {
         name: 'account-write-audit-retention',
         displayName: 'Purga del registro de cambios en cuentas',
         category: 'system',

@@ -34,6 +34,7 @@ import { protectedExternalReputationRoutes } from './accommodation-external-repu
 import { publicExternalReputationRoutes } from './accommodation-external-reputation/public/index.js';
 // ─── Non-entity route imports ─────────────────────────────────────────────────
 import { protectedAccountAccessRoutes } from './account-access/protected';
+import { publicAccountClaimRoutes } from './account-claim/public/index.js';
 import { adminAddonCatalogRoutes } from './addon-catalog/admin/index.js';
 import { mountAdminContentRoutes } from './admin-content-routes';
 import {
@@ -970,6 +971,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         // HOS-354: an unpublished listing read with its secret preview token (in the body).
         app.route('/api/v1/public/listing-preview', publicListingPreviewRoutes);
+        app.route('/api/v1/public/account-claim', publicAccountClaimRoutes);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated
         // (the URL path token is matched against HOSPEDA_BREVO_WEBHOOK_SECRET and

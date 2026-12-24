@@ -12,4 +12,6 @@ export interface ActAsContext {
     readonly subjectId: string;
     /** When the access session ends, whatever the activity. */
     readonly expiresAt: Date;
+    /** The customer has not claimed the account yet: it can only be prepared (§6.7). */
+    readonly unclaimed: boolean;
 }

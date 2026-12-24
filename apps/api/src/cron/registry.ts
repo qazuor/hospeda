@@ -71,6 +71,7 @@ import {
     subscriptionSuccessionReevaluationJob,
     subscriptionWindowExpiryJob,
     trialMachineExpiryJob,
+    unclaimedAccountSweepJob,
     unverifiedInquiryCleanupJob,
     venueEventChangeNoticesJob,
     venueEventRemindersJob,
@@ -168,6 +169,8 @@ export const cronJobs: CronJobDefinition[] = [
     mcpAuditRetentionJob,
     // HOS-354: 12-month retention of the account write register.
     accountWriteAuditRetentionJob,
+    // HOS-354: accounts created for a customer who never claimed them.
+    unclaimedAccountSweepJob,
     // HOS-2347: Umami replays and heatmaps are purged after the configured retention.
     sessionRecordingRetentionJob,
     // HOS-2267: hourly "Avisame" reminder of venue events.

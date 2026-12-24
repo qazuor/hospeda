@@ -60,7 +60,8 @@ export async function resolveActAsSession(input: {
                 accessSessionId: verdict.stay.id,
                 operatorId,
                 subjectId: session.userId,
-                expiresAt: verdict.stay.expiresAt
+                expiresAt: verdict.stay.expiresAt,
+                unclaimed: verdict.unclaimed
             }
         };
     } catch (error) {
