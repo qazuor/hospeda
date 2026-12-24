@@ -21,6 +21,9 @@ vi.mock('../../../src/services/ai-service.factory', () => ({
     }))
 }));
 
+// Metering is covered by `ai-translate.metering.test.ts`; this suite has no `user` row to bill.
+vi.mock('../../../src/utils/ai-usage-metering', () => ({ meterAiUsage: vi.fn() }));
+
 const { batchTranslate } = await import('../../../src/services/ai-translate.service');
 const { testDb } = await import('../../e2e/setup/test-database');
 
@@ -103,9 +106,17 @@ describe('batchTranslate — hashless machine pairs (HOS-3202, real DB)', () => 
         const id = await seedDestination();
 
         // Act: first run refreshes, second run must find nothing to do.
-        const first = await batchTranslate({ entityType: 'destination', batchSize: 50 });
+        const first = await batchTranslate({
+            entityType: 'destination',
+            batchSize: 50,
+            userId: 'admin-1'
+        });
         const afterFirst = await readRow(id);
-        const second = await batchTranslate({ entityType: 'destination', batchSize: 50 });
+        const second = await batchTranslate({
+            entityType: 'destination',
+            batchSize: 50,
+            userId: 'admin-1'
+        });
 
         // Assert: one provider call, for `en` only.
         expect(first.translated).toBe(1);
