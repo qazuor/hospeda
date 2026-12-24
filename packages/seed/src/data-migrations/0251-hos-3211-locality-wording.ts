@@ -35,6 +35,7 @@
  * written once, only while every patched column still holds the value that was read.
  * A fragment an editor already rewrote is simply not found.
  */
+import { isDeepStrictEqual } from 'node:util';
 import { destinations, posts } from '@repo/db/schemas';
 import type { I18nText, Seo, SeoI18n, TranslationMeta } from '@repo/schemas';
 import { computeTranslationSourceHash } from '@repo/service-core';
@@ -158,21 +159,26 @@ interface DestinationRow {
 }
 
 /**
- * Moves the source hash of every locale that was in sync with the old Spanish text.
+ * Moves the source hash of every locale that was in sync with the old Spanish text AND whose
+ * own text was patched in this run. A locale whose text an editor rewrote (so it no longer
+ * holds the old fragment) keeps its hash and stays flagged as needing a review.
  *
- * @param input - The metadata, its key, the old and the new Spanish text.
+ * @param input - The metadata, its key, the old and the new Spanish text, and the locales whose
+ *   translated text was patched.
  * @returns The new metadata (the same object when nothing moved).
  */
 function refreshHashes({
     translationMeta: current,
     key,
     before,
-    after
+    after,
+    patchedLocales
 }: {
     readonly translationMeta: TranslationMeta | null;
     readonly key: 'summary' | 'description' | 'seoTitle';
     readonly before: string;
     readonly after: string;
+    readonly patchedLocales: ReadonlySet<string>;
 }): TranslationMeta | null {
     const entries = current?.[key];
     if (!current || !entries || before === after) return current;
@@ -181,7 +187,7 @@ function refreshHashes({
     let moved = false;
     const next = Object.fromEntries(
         Object.entries(entries).map(([locale, entry]) => {
-            if (entry.sourceHash !== oldHash) return [locale, entry];
+            if (entry.sourceHash !== oldHash || !patchedLocales.has(locale)) return [locale, entry];
             moved = true;
             return [locale, { ...entry, sourceHash: newHash }];
         })
@@ -238,25 +244,52 @@ async function patchDestination({
         seoI18n.applied;
     if (applied === 0) return false;
 
+    const patchedLocales = ({
+        before,
+        after
+    }: {
+        readonly before: Readonly<Record<string, unknown>> | null;
+        readonly after: unknown;
+    }): ReadonlySet<string> =>
+        new Set(
+            Object.entries((after ?? {}) as Record<string, unknown>)
+                .filter(([locale, value]) => !isDeepStrictEqual(before?.[locale], value))
+                .map(([locale]) => locale)
+        );
+    const titles = (value: SeoI18n | null | unknown): Record<string, unknown> =>
+        Object.fromEntries(
+            Object.entries((value ?? {}) as Record<string, { title?: unknown }>).map(
+                ([locale, entry]) => [locale, entry?.title]
+            )
+        );
     const oldTitle = row.seo?.title ?? '';
     const newTitle = (seo.value as Seo | null)?.title ?? '';
     let translationMeta = refreshHashes({
         translationMeta: row.translationMeta,
         key: 'summary',
         before: row.summary,
-        after: summary.value
+        after: summary.value,
+        patchedLocales: patchedLocales({ before: row.summaryI18n, after: summaryI18n.value })
     });
     translationMeta = refreshHashes({
         translationMeta,
         key: 'description',
         before: row.description,
-        after: description.value
+        after: description.value,
+        patchedLocales: patchedLocales({
+            before: row.descriptionI18n,
+            after: descriptionI18n.value
+        })
     });
     translationMeta = refreshHashes({
         translationMeta,
         key: 'seoTitle',
         before: oldTitle,
-        after: newTitle
+        after: newTitle,
+        patchedLocales: patchedLocales({
+            before: titles(row.seoI18n),
+            after: titles(seoI18n.value)
+        })
     });
 
     const written = await ctx.db
