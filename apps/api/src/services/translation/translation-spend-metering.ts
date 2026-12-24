@@ -23,8 +23,11 @@ import type { TranslateEntityResult } from '../ai-translate.service.js';
 
 /** Input of {@link meterTranslationSpend}. */
 export interface MeterTranslationSpendInput {
-    /** User the spend is attributed to (the acting staff member). */
-    readonly userId: string;
+    /**
+     * User the spend is attributed to (the acting staff member), or `null` for
+     * system-initiated work with no acting user (auto-translation on save).
+     */
+    readonly userId: string | null;
     /** What `translateEntity` returned for this request. */
     readonly result: Pick<
         TranslateEntityResult,
