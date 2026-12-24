@@ -280,6 +280,7 @@ function CreateLinkDialog({
     const [copied, setCopied] = useState(false);
     const [failed, setFailed] = useState(false);
     const [labelError, setLabelError] = useState(false);
+    const [siteUrlMissing, setSiteUrlMissing] = useState(false);
 
     const form = useForm({
         defaultValues: { label: '', expiresInDays: 30 as number },
@@ -291,11 +292,19 @@ function CreateLinkDialog({
             }
             setLabelError(false);
             setFailed(false);
+            // Checked BEFORE creating: the token is shown once, so a link that cannot be
+            // built (relative, unusable) must not burn it.
+            const siteUrl = env.VITE_SITE_URL;
+            if (!siteUrl) {
+                setSiteUrlMissing(true);
+                return;
+            }
+            setSiteUrlMissing(false);
             try {
                 const created = await create.mutateAsync(parsed.data);
                 setCreatedUrl(
                     buildAccessLinkUrl({
-                        siteUrl: env.VITE_SITE_URL ?? '',
+                        siteUrl,
                         locale: pageLocale,
                         token: created.token
                     })
@@ -312,6 +321,9 @@ function CreateLinkDialog({
         setCopied(false);
         setFailed(false);
         setLabelError(false);
+        setSiteUrlMissing(false);
+        // Drops the mutation result: the raw token must not stay in the MutationCache.
+        create.reset();
         form.reset();
         onClose();
     };
@@ -417,6 +429,14 @@ function CreateLinkDialog({
                                 role="alert"
                             >
                                 {copy.createError}
+                            </p>
+                        )}
+                        {siteUrlMissing && (
+                            <p
+                                className="text-destructive text-sm"
+                                role="alert"
+                            >
+                                {copy.siteUrlMissing}
                             </p>
                         )}
                         <DialogFooter>

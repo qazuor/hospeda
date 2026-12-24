@@ -35,6 +35,9 @@ export function useAccessLinks() {
 export function useCreateAccessLink() {
     const queryClient = useQueryClient();
     return useMutation({
+        // The result holds the raw token. `reset()` detaches the observer and `gcTime: 0`
+        // then evicts the mutation from the MutationCache at once, instead of after 5 minutes.
+        gcTime: 0,
         mutationFn: async (input: PublicStatsAccessLinkCreate) => {
             const response = await fetchApi<{ data: PublicStatsAccessLinkCreated }>({
                 path: LINKS_PATH,

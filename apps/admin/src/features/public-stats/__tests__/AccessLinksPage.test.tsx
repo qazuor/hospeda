@@ -15,7 +15,10 @@ const permissions = vi.hoisted(() => vi.fn<() => PermissionEnum[]>(() => []));
 vi.mock('@/lib/api/client', () => ({ fetchApi }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useUserPermissions: permissions }));
 vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ locale: 'es' }) }));
-vi.mock('@/env', () => ({ env: { VITE_SITE_URL: 'https://hospeda.test/' } }));
+const envMock = vi.hoisted(() => ({
+    VITE_SITE_URL: 'https://hospeda.test/' as string | undefined
+}));
+vi.mock('@/env', () => ({ env: envMock }));
 vi.mock('@tanstack/react-router', () => ({
     Link: ({ children }: { children: React.ReactNode }) => <a href="/x">{children}</a>
 }));
@@ -56,11 +59,14 @@ function renderPage() {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
     });
-    return render(
-        <QueryClientProvider client={queryClient}>
-            <AccessLinksPage />
-        </QueryClientProvider>
-    );
+    return {
+        queryClient,
+        ...render(
+            <QueryClientProvider client={queryClient}>
+                <AccessLinksPage />
+            </QueryClientProvider>
+        )
+    };
 }
 
 describe('buildAccessLinkUrl', () => {
@@ -74,6 +80,7 @@ describe('buildAccessLinkUrl', () => {
 describe('AccessLinksPage (HOS-3217 F2)', () => {
     beforeEach(() => {
         fetchApi.mockReset();
+        envMock.VITE_SITE_URL = 'https://hospeda.test/';
         permissions.mockReturnValue([PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE]);
     });
 
@@ -121,6 +128,40 @@ describe('AccessLinksPage (HOS-3217 F2)', () => {
 
         await user.click(screen.getByRole('button', { name: copy.done }));
         await waitFor(() => expect(document.body.textContent).not.toContain(TOKEN));
+    });
+
+    it('drops the raw token from the mutation cache when the dialog closes', async () => {
+        serve([]);
+        const user = userEvent.setup({ delay: null });
+        const { queryClient } = renderPage();
+        await user.click(await screen.findByTestId('new-link'));
+        await user.type(screen.getByLabelText(copy.labelField), 'Hotel Sol');
+        await user.click(screen.getByRole('button', { name: copy.create }));
+        await screen.findByLabelText(copy.linkField);
+        const held = () =>
+            JSON.stringify(
+                queryClient
+                    .getMutationCache()
+                    .getAll()
+                    .map((m) => m.state.data)
+            );
+        expect(held()).toContain(TOKEN);
+
+        await user.click(screen.getByRole('button', { name: copy.done }));
+        await waitFor(() => expect(held()).not.toContain(TOKEN));
+    });
+
+    it('refuses to create a link when the site URL is not configured, without burning a token', async () => {
+        envMock.VITE_SITE_URL = undefined;
+        serve([]);
+        const user = userEvent.setup({ delay: null });
+        renderPage();
+        await user.click(await screen.findByTestId('new-link'));
+        await user.type(screen.getByLabelText(copy.labelField), 'Hotel Sol');
+        await user.click(screen.getByRole('button', { name: copy.create }));
+
+        expect(await screen.findByText(copy.siteUrlMissing)).toBeInTheDocument();
+        expect(fetchApi.mock.calls.some(([c]) => c.method === 'POST')).toBe(false);
     });
 
     it('does not call the API for a blank name', async () => {

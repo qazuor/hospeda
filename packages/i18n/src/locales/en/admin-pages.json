@@ -2777,6 +2777,7 @@
             "creating": "Creating…",
             "cancel": "Cancel",
             "createError": "The link could not be created.",
+            "siteUrlMissing": "The site URL is not configured (VITE_SITE_URL): the link was not created.",
             "createdTitle": "Link created",
             "createdWarning": "Copy it now: for security it is not shown again.",
             "linkField": "Link",
