@@ -34,7 +34,7 @@ import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import { postsApi, userBookmarksPublicApi } from '@/lib/api/endpoints';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
-import { pickLocalizedSeo, resolveSeoOverride } from '@/lib/seo';
+import { pickLocalizedSeo, resolveSeoDescription, resolveSeoOverride } from '@/lib/seo';
 import { resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import { resolvePostLocalizedText } from '@/lib/post/post-localized-text';
 import { getPostCategoryColor } from '@/lib/colors';
@@ -278,11 +278,14 @@ const seoTitle = pickLocalizedSeo({
     fallback: title,
     locale
 });
-const seoDescription = pickLocalizedSeo({
+// HOS-3212: a summary that fell back to Spanish is never the description on en/pt.
+const seoDescription = resolveSeoDescription({
+    locale,
     stored: seoPost?.description ? String(seoPost.description) : null,
     localizedStored: seoLocalized.description,
-    fallback: summary,
-    locale
+    summary,
+    summaryLang: postLang.summary,
+    generated: t('blog.serp.description', undefined, { name: title })
 });
 
 // --- Related posts ---

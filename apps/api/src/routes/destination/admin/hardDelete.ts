@@ -2,7 +2,7 @@
  * Admin hard delete destination endpoint
  * Permanently deletes a destination - Admin only
  */
-import { DestinationIdSchema, PermissionEnum } from '@repo/schemas';
+import { DestinationIdSchema, PermissionEnum, SuccessSchema } from '@repo/schemas';
 import { DestinationService, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getMediaProvider } from '../../../services/media';
@@ -22,7 +22,7 @@ export const adminHardDeleteDestinationRoute = createAdminRoute({
     tags: ['Destinations'],
     requiredPermissions: [PermissionEnum.DESTINATION_DELETE],
     requestParams: { id: DestinationIdSchema },
-    responseSchema: DestinationIdSchema,
+    responseSchema: SuccessSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
         const actor = getActorFromContext(ctx);
         const id = params.id as string;
@@ -33,6 +33,6 @@ export const adminHardDeleteDestinationRoute = createAdminRoute({
         );
         const result = await destinationService.hardDelete(actor, id);
         if (result.error) throw new ServiceError(result.error.code, result.error.message);
-        return { id };
+        return { success: true };
     }
 });

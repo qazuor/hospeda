@@ -164,6 +164,63 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5413
+    {
+        id: '2026-12-21-badge-image-download',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Descargá la imagen de tu badge para ponerla en tu web',
+            en: 'Download your badge image to put it on your website',
+            pt: 'Baixe a imagem do seu badge para colocá-la no seu site'
+        },
+        body: {
+            es: 'En «Badge para tu web» ahora tenés un botón «Descargar imagen» que baja el PNG del color y el tamaño que elegiste. Las instrucciones para Wix y otros armadores de sitios te piden usar ese botón, subir la imagen y ponerle el enlace, así el link cuenta en tu propia página.',
+            en: 'On the «Badge for your website» page there is now a «Download image» button that downloads the PNG of the color and size you chose. The instructions for Wix and other site builders now tell you to use that button, upload the image and put the link on it, so the link counts on your own page.',
+            pt: 'Em «Badge para o seu site» agora há um botão «Baixar imagem» que baixa o PNG da cor e do tamanho que você escolheu. As instruções para Wix e outros construtores de sites agora pedem para usar esse botão, enviar a imagem e colocar o link nela, assim o link conta na sua própria página.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5408
+    {
+        id: '2026-12-21-badge-for-owner-websites',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        section: 'all-owners',
+        title: {
+            es: 'Sumá el badge «Encontranos en Hospeda» a tu web',
+            en: 'Add the «Find us on Hospeda» badge to your website',
+            pt: 'Adicione o badge «Encontre-nos na Hospeda» ao seu site'
+        },
+        body: {
+            es: 'Cada ficha (alojamiento, comercio o experiencia) tiene ahora la página «Badge para tu web», enlazada desde su hub. Elegís el color (claro u oscuro) y el tamaño (chico, mediano o grande), mirás la vista previa y copiás con un botón el código HTML. Quien lo toca llega a tu ficha, y tu web suma un enlace a ella. Hay instrucciones para WordPress, Wix y otras webs, y si la ficha no está publicada, la página te pide publicarla primero.',
+            en: 'Every listing (accommodation, business or experience) now has a «Badge for your website» page, linked from its hub. You pick the color (light or dark) and the size (small, medium or large), see a preview and copy the HTML code with one button. Whoever taps it lands on your listing, and your website gains a link to it. There are instructions for WordPress, Wix and other sites, and if the listing is not published, the page asks you to publish it first.',
+            pt: 'Cada anúncio (hospedagem, comércio ou experiência) agora tem a página «Badge para o seu site», ligada a partir do seu hub. Você escolhe a cor (clara ou escura) e o tamanho (pequeno, médio ou grande), vê a pré-visualização e copia o código HTML com um botão. Quem tocar nele chega ao seu anúncio, e o seu site ganha um link para ele. Há instruções para WordPress, Wix e outros sites, e se o anúncio não estiver publicado, a página pede para publicá-lo primeiro.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5365
+    {
+        id: '2026-12-19-accommodation-extra-one-listing',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'accommodation',
+        title: {
+            es: 'Sumá un solo alojamiento extra a tu plan',
+            en: 'Add just one extra accommodation to your plan',
+            pt: 'Adicione apenas uma hospedagem extra ao seu plano'
+        },
+        body: {
+            es: 'En Complementos ahora podés sumar de a un alojamiento más, sin tener que comprar el pack de cinco. Se renueva cada mes junto con tu suscripción.',
+            en: 'In Add-ons you can now add one more accommodation at a time, without having to buy the pack of five. It renews every month along with your subscription.',
+            pt: 'Em Complementos, agora você pode adicionar uma hospedagem de cada vez, sem precisar comprar o pacote de cinco. Ele é renovado todos os meses junto com a sua assinatura.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5421
     {
         id: '2026-12-22-emails-and-preferences-in-your-language',

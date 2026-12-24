@@ -31,6 +31,7 @@ import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/transl
 import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
 import { readDetailOrPreview } from '@/lib/listing-preview/listing-preview';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
+import { resolveSeoDescription } from '@/lib/seo';
 import ExperienceDescription from '@/components/experience/ExperienceDescription.astro';
 import ExperienceDepartures from '@/components/experience/ExperienceDepartures.astro';
 import { experienceDeparturesApi, transformExperienceDepartures } from '@/lib/api/experience-departures';
@@ -246,10 +247,15 @@ const jsonLdUrl = buildCanonicalUrl({ path: canonicalPath, siteUrl: getSiteUrl()
 // SEOHead (via DetailLayout) already appends " | Hospeda", so the fallback is the
 // bare name — appending it here too produced a duplicated "… | Hospeda | Hospeda".
 const seoTitle = experience.seo?.title?.trim() || experience.name;
-const seoDescription =
-    experience.seo?.description?.trim() ||
-    experience.summary ||
-    t('experience.listing.subtitle', 'Experiencias y servicios en el Litoral Entrerriano');
+// HOS-3212: on en/pt a summary that fell back to Spanish is never the description;
+// it is generated in the page language instead (like the title).
+const seoDescription = resolveSeoDescription({
+    locale,
+    stored: experience.seo?.description?.trim(),
+    summary: experience.summary,
+    summaryLang: blockLang.summary,
+    generated: t('experience.serp.description', undefined, { name: experience.name })
+});
 
 /**
  * HOS-1056: whether the experience `ListingContactBlock` will render anything at all.

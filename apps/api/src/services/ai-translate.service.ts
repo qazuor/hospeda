@@ -46,6 +46,7 @@ import {
     type WriteTranslationPairsResult,
     writeTranslationPairs
 } from './translation/translation-pair-writer.js';
+import { meterTranslationSpend } from './translation/translation-spend-metering.js';
 
 export type { ContentLocale, TranslatableEntityType };
 
@@ -159,6 +160,8 @@ export interface TranslateEntityResult {
 
 export interface BatchTranslateInput {
     entityType: TranslatableEntityType;
+    /** Staff user the batch's provider spend is metered to (HOS-3213). */
+    userId: string;
     cursor?: string;
     batchSize?: number;
     concurrency?: number;
@@ -1082,7 +1085,7 @@ function readTranslatedValue({
  * @returns Batch results with counts and next cursor.
  */
 export async function batchTranslate(input: BatchTranslateInput): Promise<BatchTranslateResult> {
-    const { entityType, cursor, batchSize = 10, concurrency = 3 } = input;
+    const { entityType, cursor, batchSize = 10, concurrency = 3, userId } = input;
 
     const table = getEntityTable(entityType);
     const i18nColumnMap = I18N_COLUMN_MAP[entityType];
@@ -1179,6 +1182,10 @@ export async function batchTranslate(input: BatchTranslateInput): Promise<BatchT
                 // machine pair whose Spanish changed (HOS-3199); an SEO value
                 // typed in the SeoEditor is MANUAL since HOS-3199, and one typed
                 // before it has no meta, so neither is ever touched.
+                //
+                // HOS-3213: each entity is one metered request. Without this the
+                // batch spent provider tokens and left no `ai_usage` row.
+                const startedAtMs = Date.now();
                 const translateResult = await translateEntity({
                     entityType,
                     entityId: entity.id,
@@ -1186,15 +1193,37 @@ export async function batchTranslate(input: BatchTranslateInput): Promise<BatchT
                     onlyMissing: true,
                     refreshStale: true
                 });
-
-                await persistTranslations(
+                const logContext = {
                     entityType,
-                    entity.id,
-                    fieldValues,
-                    translateResult.translations,
-                    translateResult.provider,
-                    translateResult.model
-                );
+                    entityId: entity.id,
+                    trigger: 'admin-batch'
+                };
+
+                try {
+                    await persistTranslations(
+                        entityType,
+                        entity.id,
+                        fieldValues,
+                        translateResult.translations,
+                        translateResult.provider,
+                        translateResult.model
+                    );
+                } catch (persistError) {
+                    await meterTranslationSpend({
+                        userId,
+                        result: translateResult,
+                        startedAtMs,
+                        persistenceFailed: true,
+                        logContext
+                    });
+                    throw persistError;
+                }
+                await meterTranslationSpend({
+                    userId,
+                    result: translateResult,
+                    startedAtMs,
+                    logContext
+                });
 
                 return { entityId: entity.id, status: 'translated' };
             })

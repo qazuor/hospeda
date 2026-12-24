@@ -33,6 +33,7 @@ import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/transl
 import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
 import { readDetailOrPreview } from '@/lib/listing-preview/listing-preview';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
+import { resolveSeoDescription } from '@/lib/seo';
 import VenueDescription from '@/components/venue/VenueDescription.astro';
 import VenueSummary from '@/components/venue/VenueSummary.astro';
 import VenueDailySpecials from '@/components/venue/VenueDailySpecials.astro';
@@ -546,8 +547,17 @@ const jsonLdPlace = buildVenueJsonLdPlace({
 // SEOHead (via DetailLayout) already appends " | Hospeda", so the fallback is the
 // bare name — appending it here too produced a duplicated "… | Hospeda | Hospeda".
 const seoTitle = venue.seo?.title?.trim() || venue.name;
-const seoDescription =
-    venue.seo?.description?.trim() || venue.summary || t('venue.listing.subtitle');
+// HOS-3212: on en/pt a summary that fell back to Spanish is never the description;
+// it is generated in the page language instead (like the title).
+const seoDescription = resolveSeoDescription({
+    locale,
+    stored: venue.seo?.description?.trim(),
+    summary: venue.summary,
+    summaryLang: blockLang.summary,
+    generated: venue.destinationName
+        ? t('venue.serp.descriptionAt', undefined, { name: venue.name, place: venue.destinationName })
+        : t('venue.serp.description', undefined, { name: venue.name })
+});
 
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
 
