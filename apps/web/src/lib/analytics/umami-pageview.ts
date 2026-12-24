@@ -96,6 +96,7 @@ import {
 } from '@/lib/analytics/umami-identity-gate';
 import { readUmamiConfig, waitForUmamiTracker } from '@/lib/analytics/umami-tracker';
 import { CONSENT_CHANGED_EVENT } from '@/lib/cookie-consent';
+import { LISTING_PREVIEW_ATTRIBUTE } from '@/lib/listing-preview/read-only.snippet';
 
 /** `name` of the per-page `<meta>` carrying the Umami tag (detail pages only). */
 export const UMAMI_TAG_META_NAME = 'umami-tag';
@@ -217,6 +218,8 @@ function countCurrentPage(): void {
             ? undefined
             : sanitizeTrackedUrl({ url: stripOrigin(softNavFromUrl) });
     lastPageUrl = url;
+    // HOS-354: a preview counts no visit, also when the visitor comes back to it.
+    if (document.querySelector(`[${LISTING_PREVIEW_ATTRIBUTE}]`)) return;
 
     // Without analytics consent the page is counted only when the tracking mode
     // is `all` (HOS-3216), so the mode is read BEFORE deciding. With consent

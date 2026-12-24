@@ -205,8 +205,9 @@ describe('HOS-2579 — venue slots and section tabs (AC-2b, AC-6)', () => {
         expect(mount).toContain("'accommodations.detail.listingContact.bar.contact'");
         expect(mount).toContain("primaryLink={contactMode.kind === 'menu'");
         // HOS-2186: the inquiry panel is always mounted, so the tabs always
-        // carry a contact action, whatever the venue's contact mode.
-        expect(mount).toMatch(/\bhasContactAction\s*\n\s*\/>/);
+        // carry a contact action, whatever the venue's contact mode. The one
+        // exception is the preview of an unpublished listing (HOS-354).
+        expect(mount).toMatch(/\bhasContactAction=\{!preview\}\s*\n\s*\/>/);
     });
 
     it('creates a tab only for a slot that renders', () => {
@@ -228,7 +229,11 @@ describe('HOS-2579 — venue slots and section tabs (AC-2b, AC-6)', () => {
         expect(src).toMatch(
             /<ListingDetailSlot name="offers" anchorId=\{LISTING_SECTION_IDS\.amenities\}>\s*\{offersBlocks\.map/
         );
-        expect(src).toMatch(/<ListingDetailSlot name="promotions">\s*\{promotionsBlocks\.map/);
+        expect(src).toMatch(
+            /<ListingDetailSlot name="promotions">\s*<PreviewInert>\{promotionsBlocks\.map/
+        );
+        // HOS-354: the agenda's sign-ups and alerts are disabled in a listing preview.
+        expect(src).toMatch(/Component === VenueEvents\s*\? <PreviewInert>/);
     });
 
     it('passes the locale to VenueDescription for its «Leer más» toggle (AC-24)', () => {

@@ -266,7 +266,13 @@ export class ExperienceDepartureService extends BaseCrudService<
     }
 
     /** Public, session-independent read. Cancelled rows and private notes are omitted. */
-    listUpcoming(input: ListingInput): Promise<ServiceOutput<PublicExperienceDepartures>> {
+    listUpcoming(
+        input: ListingInput,
+        options: {
+            /** Only the preview link read passes `true` (HOS-354), after validating its link. */
+            readonly includeUnpublished?: boolean;
+        } = {}
+    ): Promise<ServiceOutput<PublicExperienceDepartures>> {
         return this.runWithLoggingAndValidation({
             methodName: 'listUpcoming',
             input,
@@ -274,8 +280,10 @@ export class ExperienceDepartureService extends BaseCrudService<
             execute: async ({ experienceId }) => {
                 const listing = await experienceModel.findOne({
                     id: experienceId,
-                    publicationStatus: PublicationStatusEnum.PUBLISHED,
-                    deletedAt: null
+                    deletedAt: null,
+                    ...(options.includeUnpublished
+                        ? {}
+                        : { publicationStatus: PublicationStatusEnum.PUBLISHED })
                 });
                 if (!listing) notFound('experience');
                 const { enabled, limit } = await this.gate.allowance({ userId: listing.ownerId });

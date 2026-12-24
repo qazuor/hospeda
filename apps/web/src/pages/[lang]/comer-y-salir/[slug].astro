@@ -30,6 +30,8 @@ import { buildVenueLocation } from '@/lib/listing-location/build-location-sectio
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
 import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
+import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
+import { readDetailOrPreview } from '@/lib/listing-preview/listing-preview';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import { resolveSeoDescription } from '@/lib/seo';
 import VenueDescription from '@/components/venue/VenueDescription.astro';
@@ -123,7 +125,13 @@ const { slug } = Astro.params;
 if (!slug) return new Response(null, { status: 404 });
 
 // --- Fetch main record ---
-const result = await venueApi.getBySlug({ slug });
+// HOS-354: in a preview the listing arrives in `locals`, already read with its link.
+const preview = Astro.locals.listingPreview;
+const result = await readDetailOrPreview({
+    locals: Astro.locals,
+    vertical: 'venue',
+    read: () => venueApi.getBySlug({ slug })
+});
 
 // Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers
 // deindex the URL fast (HOS-117 T-022); any other failure stays 404.
@@ -206,7 +214,7 @@ if (!similar?.ok || similar.degraded || !nearby?.ok || nearby.degraded) {
     markResponseDegraded({ locals: Astro.locals });
 }
 const similarItems = similar?.ok ? similar.data : [];
-const nearbyPois = nearby?.ok ? nearby.data.items : [];
+const nearbyPois = preview?.nearbyPois ?? (nearby?.ok ? nearby.data.items : []);
 
 const reviewsResult =
     reviewsSettled.status === 'fulfilled' ? reviewsSettled.value : null;
@@ -635,7 +643,9 @@ const headerProps = {
              session-blind. -->
         {venue.notificationsEnabled === true && (
             <div class="venue-detail__follow">
+                <PreviewInert>
                 <VenueFollowButton client:visible venueId={venue.id} locale={locale} signInHref={reviewSignInHref} />
+                </PreviewInert>
             </div>
         )}
         <!-- Slot 1: the gallery (the listing's cover) and the videos (HOS-2258:
@@ -683,13 +693,14 @@ const headerProps = {
             galleryId={galleryImages.length > 0 ? LISTING_SECTION_IDS.photos : undefined}
             fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`}
             primaryLink={contactMode.kind === 'menu' ? { href: contactMode.href, channel: 'menu' } : undefined}
-            hasContactAction
+            hasContactAction={!preview}
         />
 
         <!-- Slot 2 «summary» (HOS-2579): the price range (moved out of the
              header) and «Ver carta» / «Consultar». -->
         {hasSummarySection && (
         <ListingDetailSlot name="summary">
+            <PreviewInert>
             <VenueSummary
                 listingId={venue.id}
                 locale={locale}
@@ -700,16 +711,20 @@ const headerProps = {
                 panelId={contactPanelId}
                 fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`}
             />
+            </PreviewInert>
             {/* HOS-2186: the inquiry form is always offered. In «menu» and «none»
                 modes the card's primary is not «Consultar», so it goes beside it. */}
             {contactMode.kind !== 'panel' && (
+                <PreviewInert>
                 <ListingSummaryActions client:idle listingId={venue.id} vertical="venue" locale={locale}
                     hasWhatsapp={false} panelId={contactPanelId}
                     primaryLabelKey="accommodations.detail.listingContact.bar.contact"
                     fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`} />
+                </PreviewInert>
             )}
             {showReservations && (
                 <div id="reservar-cumple">
+                    <PreviewInert>
                     <VenueReservationButton
                         client:visible
                         venueId={venue.id}
@@ -720,6 +735,7 @@ const headerProps = {
                         groupEnabled={groupEnabled}
                         birthdayBenefit={birthdayBenefit}
                     />
+                    </PreviewInert>
                 </div>
             )}
         </ListingDetailSlot>
@@ -742,7 +758,11 @@ const headerProps = {
              the agenda with its CTA and the night info (owner decision D-3). -->
         {hasOffersSection && (
             <ListingDetailSlot name="offers" anchorId={LISTING_SECTION_IDS.amenities}>
-                {offersBlocks.map(({ Component, props }) => <Component {...props} />)}
+                {offersBlocks.map(({ Component, props }) =>
+                    Component === VenueEvents
+                        ? <PreviewInert><Component {...props} /></PreviewInert>
+                        : <Component {...props} />
+                )}
             </ListingDetailSlot>
         )}
 
@@ -757,7 +777,7 @@ const headerProps = {
         <!-- Slot 6: promotions (never the agenda, D-3). -->
         {promotionsBlocks.length > 0 && (
             <ListingDetailSlot name="promotions">
-                {promotionsBlocks.map(({ Component, props }) => <Component {...props} />)}
+                <PreviewInert>{promotionsBlocks.map(({ Component, props }) => <Component {...props} />)}</PreviewInert>
             </ListingDetailSlot>
         )}
 
@@ -781,6 +801,7 @@ const headerProps = {
 
             <!-- Leave a review (authenticated visitors submit; anonymous see a sign-in CTA) -->
             <section class="venue-detail__review-form">
+                <PreviewInert>
                 <VenueReviewForm
                     client:visible
                     venueId={venue.id}
@@ -791,6 +812,7 @@ const headerProps = {
                     signInHref={reviewSignInHref}
                     empty={totalReviews === 0}
                 />
+                </PreviewInert>
             </section>
         </ListingDetailSlot>
 
@@ -818,34 +840,34 @@ const headerProps = {
         <!-- Analytics tracker (headless, HOS-734) — feeds the owner-facing
              basic view stats in mi-cuenta/comercio. -->
         <!-- Internal-entry analytics event (HOS-2119 T-076): same-origin referrer only. -->
-        <InternalEntryTracker
+        {!preview && (<InternalEntryTracker
             client:idle
             entityType="VENUE"
             entityId={venue.id}
             locale={locale}
-        />
-        <EntityViewTracker
+        />)}
+        {!preview && (<EntityViewTracker
             client:idle
             entityType="VENUE"
             slug={slug}
             entityId={venue.id}
             locale={locale}
-        />
+        />)}
         <!-- Taps on phone, map, web, Instagram, ticket and WhatsApp (HOS-2256).
              The `.astro` components only carry `data-interaction-kind`; this
              island does the listening, so the page stays session-blind. -->
-        <ListingInteractionTracker
+        {!preview && (<ListingInteractionTracker
             client:idle
             entityType="VENUE"
             entityId={venue.id}
-        />
+        />)}
         <!-- One impression beacon per page load for the agenda section (HOS-2265).
              Reads the ids from the already-rendered agenda, never a new fetch. -->
-        <VenueEventsImpressionTracker
+        {!preview && (<VenueEventsImpressionTracker
             client:idle
             entityType="VENUE"
             entityId={venue.id}
-        />
+        />)}
     </div>
     {similarItems.length > 0 && (
         <ListingDetailSlot name="related" gap="none">
@@ -860,7 +882,7 @@ const headerProps = {
          server-side; an owner without it answers 403 and the widget shows the
          vertical's own `unavailable` copy (HOS-1264: resolved through
          `resolveChatError` with the entity type, not the accommodation key). -->
-    <AiChatWidget
+    {!preview && (<AiChatWidget
         client:idle
         entityType="venue"
         entityId={venue.id}
@@ -868,12 +890,13 @@ const headerProps = {
         canConsult={hasChannelsPanel}
         locale={locale}
         apiUrl={getApiUrl()}
-    />
+    />)}
     {/* HOS-2579 §6.10: the bar renders on every venue page (Favorito and
          Compartir always exist), so the mobile dock stays pinned. */}
     {/* Floating comparison bar of this vertical (HOS-3128). Safe to mount unconditionally:
          it renders nothing until a selection exists, and is fixed-position. */}
-    <CompareBar locale={locale} vertical="venue" client:idle />
+    {!preview && (<CompareBar locale={locale} vertical="venue" client:idle />)}
+    <PreviewInert>
     <ListingContactBar
         client:idle
         vertical="venue"
@@ -893,7 +916,8 @@ const headerProps = {
         panelId={contactPanelId}
         fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`}
     />
-    {hasChannelsPanel && (
+    </PreviewInert>
+    {!preview && hasChannelsPanel && (
         <ListingChannelsPanel
             inquiryEnabled
             client:idle

@@ -33,4 +33,10 @@ describe('sanitizeTrackedUrl on receipts', () => {
             '/es/mi-cuenta/recibos/abc/'
         );
     });
+
+    it('drops `t` on listing preview URLs (HOS-354)', () => {
+        expect(
+            sanitizeTrackedUrl({ url: 'https://hospeda.test/es/alojamientos/a/preview/?t=SECRET' })
+        ).toBe('https://hospeda.test/es/alojamientos/a/preview/');
+    });
 });

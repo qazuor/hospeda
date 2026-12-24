@@ -3230,6 +3230,18 @@
             "path": "/api/v1/protected/accommodations/:id/photo-allowance"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/preview-link"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/preview-link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/preview-link"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/publish"
         },
@@ -3832,6 +3844,18 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/experiences/:id/photo-allowance"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/preview-link"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/preview-link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/preview-link"
         },
         {
             "method": "GET",
@@ -4726,6 +4750,18 @@
             "path": "/api/v1/protected/venues/:id/photo-allowance"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/preview-link"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/preview-link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/preview-link"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/venues/:id/promotions"
         },
@@ -5280,6 +5316,10 @@
         {
             "method": "POST",
             "path": "/api/v1/public/interactions"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/listing-preview/view"
         },
         {
             "method": "POST",

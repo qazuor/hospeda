@@ -28,7 +28,14 @@
  */
 import type { BillingForVerticals, CoverageResponse } from '@repo/billing-verticals-contract';
 import { LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL, VerticalEnum } from '@repo/schemas';
+import type { BootstrapCoverageReader } from '../coverage/trial-and-base-sources';
+import { resolveEffectiveSet } from '../effective-set/resolve-effective-set';
 import { resolveTrialValues } from '../effective-set/trial-ratchet';
+import type { SourceGrant } from '../effective-set/types';
+import {
+    type RehydratedEffectiveSet,
+    rehydrateEffectiveSet
+} from '../effective-set-cache/snapshot';
 import type { PlanCatalogReader } from '../plan-catalog/catalog-reader';
 import type { TrialStartReader } from '../trial/trial-start-types';
 
@@ -84,6 +91,70 @@ export function isPreTrialCoverage({ coverage }: { readonly coverage: CoverageRe
     );
 }
 
+/** What every pre-trial read needs. */
+interface PreTrialInput {
+    readonly billing: Pick<BillingForVerticals, 'coverage'>;
+    readonly reader: PlanCatalogReader;
+    readonly trialPlans: Pick<TrialStartReader, 'findTrialPlan'>;
+    readonly userId: string;
+    readonly vertical: VerticalEnum;
+}
+
+/**
+ * Everything the trial would grant if it started now, or `null` when the account
+ * is not pre-trial, the vertical has no trial, or nothing is sellable.
+ */
+async function resolvePreTrialGrants(input: PreTrialInput): Promise<readonly SourceGrant[] | null> {
+    const coverage = await input.billing.coverage({
+        userId: input.userId,
+        vertical: input.vertical
+    });
+    if (!isPreTrialCoverage({ coverage })) return null;
+    const trialPlan = await input.trialPlans.findTrialPlan({ vertical: input.vertical });
+    if (!trialPlan || trialPlan.trialDays <= 0) return null;
+    const versions = await input.reader.findSellableCurrentVersions({ vertical: input.vertical });
+    const lowest = versions[0];
+    const highest = versions[versions.length - 1];
+    if (!lowest || !highest) return null;
+    // The floor `evaluateTrialStart` would store if the trial started now.
+    return resolveTrialValues({
+        reader: input.reader,
+        trial: {
+            userId: input.userId,
+            vertical: input.vertical,
+            trialPlanId: trialPlan.planId,
+            floor: {
+                entitlementsVersionId: highest.id,
+                limitsVersionId: lowest.id,
+                trialPlanVersionId: trialPlan.planVersionId
+            }
+        }
+    });
+}
+
+/**
+ * The effective set a pre-trial account WILL hold once its first publish starts the
+ * trial. Only the preview of a DRAFT reads it (HOS-354), to show the listing as it
+ * will be published. It authorizes nothing: never use it to allow an operation.
+ *
+ * @param input - Same readers as {@link resolvePreTrialDraftLimits}, plus the trials
+ *   the current set resolves with.
+ * @returns The set, or `null` when the account is not pre-trial or gets no trial.
+ */
+export async function resolvePreTrialEffectiveSet(
+    input: PreTrialInput & { readonly trials: Pick<BootstrapCoverageReader, 'findTrial'> }
+): Promise<RehydratedEffectiveSet | null> {
+    const grants = await resolvePreTrialGrants(input);
+    if (!grants) return null;
+    const current = await resolveEffectiveSet(input);
+    const granted = new Set(grants.map(({ key }) => key));
+    return rehydrateEffectiveSet({
+        version: 1,
+        ...current,
+        entries: [...current.entries.filter(({ key }) => !granted.has(key)), ...grants]
+    });
+}
+
 /**
  * Resolves the pre-trial DRAFT caps of one account and vertical.
  *
@@ -101,42 +172,12 @@ export function isPreTrialCoverage({ coverage }: { readonly coverage: CoverageRe
  * Callers decide: step 7 lets it propagate (fail-closed: nothing is allowed),
  * the effective-set read drops the field.
  */
-export async function resolvePreTrialDraftLimits(input: {
-    readonly billing: Pick<BillingForVerticals, 'coverage'>;
-    readonly reader: PlanCatalogReader;
-    readonly trialPlans: Pick<TrialStartReader, 'findTrialPlan'>;
-    readonly userId: string;
-    readonly vertical: VerticalEnum;
-}): Promise<ReadonlyMap<string, number>> {
-    const none = new Map<string, number>();
-    if (!PRE_TRIAL_DRAFT_LIMIT_KEYS_BY_VERTICAL[input.vertical]) return none;
-    const coverage = await input.billing.coverage({
-        userId: input.userId,
-        vertical: input.vertical
-    });
-    if (!isPreTrialCoverage({ coverage })) return none;
-    const trialPlan = await input.trialPlans.findTrialPlan({ vertical: input.vertical });
-    if (!trialPlan || trialPlan.trialDays <= 0) return none;
-    const versions = await input.reader.findSellableCurrentVersions({ vertical: input.vertical });
-    const lowest = versions[0];
-    const highest = versions[versions.length - 1];
-    if (!lowest || !highest) return none;
-    // The floor `evaluateTrialStart` would store if the trial started now.
-    const grants = await resolveTrialValues({
-        reader: input.reader,
-        trial: {
-            userId: input.userId,
-            vertical: input.vertical,
-            trialPlanId: trialPlan.planId,
-            floor: {
-                entitlementsVersionId: highest.id,
-                limitsVersionId: lowest.id,
-                trialPlanVersionId: trialPlan.planVersionId
-            }
-        }
-    });
+export async function resolvePreTrialDraftLimits(
+    input: PreTrialInput
+): Promise<ReadonlyMap<string, number>> {
     const limits = new Map<string, number>();
-    for (const grant of grants)
+    if (!PRE_TRIAL_DRAFT_LIMIT_KEYS_BY_VERTICAL[input.vertical]) return limits;
+    for (const grant of (await resolvePreTrialGrants(input)) ?? [])
         if (isPreTrialDraftLimitKey({ vertical: input.vertical, key: grant.key }))
             limits.set(grant.key, grant.value);
     return limits;

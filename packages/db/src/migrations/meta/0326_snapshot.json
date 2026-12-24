@@ -1,5 +1,5 @@
 {
-  "id": "7e843007-3958-4362-bb6f-9a6d80e40b9e",
+  "id": "539aec31-4bd1-4a7f-8d6b-eccb7072488b",
   "prevId": "1ca22484-6c68-49ff-b7ca-c2ea4525e778",
   "version": "7",
   "dialect": "postgresql",
@@ -17716,6 +17716,125 @@
       },
       "isRLSEnabled": false
     },
+    "public.listing_preview_link": {
+      "name": "listing_preview_link",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "entity_type": {
+          "name": "entity_type",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_digest": {
+          "name": "token_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "issued_by_id": {
+          "name": "issued_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "listing_preview_link_entity_uidx": {
+          "name": "listing_preview_link_entity_uidx",
+          "columns": [
+            {
+              "expression": "entity_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "entity_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "listing_preview_link_token_digest_uidx": {
+          "name": "listing_preview_link_token_digest_uidx",
+          "columns": [
+            {
+              "expression": "token_digest",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "listing_preview_link_issued_by_id_users_id_fk": {
+          "name": "listing_preview_link_issued_by_id_users_id_fk",
+          "tableFrom": "listing_preview_link",
+          "tableTo": "users",
+          "columnsFrom": [
+            "issued_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "listing_preview_link_entity_type_check": {
+          "name": "listing_preview_link_entity_type_check",
+          "value": "\"listing_preview_link\".\"entity_type\" IN ('accommodation', 'venue', 'experience')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.location_exception_event": {
       "name": "location_exception_event",
       "schema": "",
@@ -22633,144 +22752,6 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.public_stats_snapshots": {
-      "name": "public_stats_snapshots",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "snapshot_date": {
-          "name": "snapshot_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "scope": {
-          "name": "scope",
-          "type": "public_stats_scope_enum",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "range_key": {
-          "name": "range_key",
-          "type": "public_stats_range_enum",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "range_from": {
-          "name": "range_from",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "range_to": {
-          "name": "range_to",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tracking_mode": {
-          "name": "tracking_mode",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tracking_mode_since": {
-          "name": "tracking_mode_since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tracking_mode_history": {
-          "name": "tracking_mode_history",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "metrics": {
-          "name": "metrics",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "generated_at": {
-          "name": "generated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "public_stats_snapshots_date_scope_range_uq": {
-          "name": "public_stats_snapshots_date_scope_range_uq",
-          "columns": [
-            {
-              "expression": "snapshot_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "scope",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "range_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "public_stats_snapshots_range_scope_date_idx": {
-          "name": "public_stats_snapshots_range_scope_date_idx",
-          "columns": [
-            {
-              "expression": "range_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "scope",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "snapshot_date",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -47090,29 +47071,6 @@
         "PENDING",
         "APPROVED",
         "REJECTED"
-      ]
-    },
-    "public.public_stats_range_enum": {
-      "name": "public_stats_range_enum",
-      "schema": "public",
-      "values": [
-        "yesterday",
-        "last7d",
-        "last30d",
-        "thisMonth",
-        "lastMonth",
-        "last12m",
-        "thisYear"
-      ]
-    },
-    "public.public_stats_scope_enum": {
-      "name": "public_stats_scope_enum",
-      "schema": "public",
-      "values": [
-        "all",
-        "accommodation",
-        "venue",
-        "experience"
       ]
     },
     "public.post_media_state_enum": {

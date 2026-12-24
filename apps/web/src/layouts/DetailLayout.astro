@@ -12,6 +12,8 @@ import { getSiteUrl } from '@/lib/env';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { EntityTranslationSeo } from '@/lib/seo/translation-indexability';
 import BaseLayout from './BaseLayout.astro';
+import ListingPreviewBand from '@/components/listing/preview/ListingPreviewBand.astro';
+import { LISTING_PREVIEW_READ_ONLY_SNIPPET } from '@/lib/listing-preview/read-only.snippet';
 import SEOHead from '@/components/seo/SEOHead.astro';
 import WaveHeader from '@/components/shared/ui/WaveHeader.astro';
 
@@ -98,6 +100,9 @@ const {
 	markdownAlternateHref,
 } = Astro.props;
 
+/** HOS-354: this render is the preview of an unpublished listing. */
+const isPreview = Astro.locals.listingPreview !== undefined;
+
 const siteBase = getSiteUrl();
 const canonicalUrl = new URL(canonicalPath, siteBase).href;
 
@@ -111,6 +116,9 @@ const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral
 	description={resolvedDescription}
 	analyticsTag={analyticsTag}
 >
+	{isPreview && (
+		<script is:inline slot="head-early" set:html={LISTING_PREVIEW_READ_ONLY_SNIPPET} />
+	)}
 	<SEOHead
 		slot="head"
 		title={resolvedTitle}
@@ -123,18 +131,19 @@ const resolvedDescription = description ?? 'Descubrí alojamientos en el Litoral
 		ogSubtitle={ogSubtitle}
 		ogRating={ogRating}
 		type={ogMetaType}
-		noindex={noindex}
+		noindex={noindex || isPreview}
 		articlePublishedTime={articlePublishedTime}
 		articleModifiedTime={articleModifiedTime}
 		translatedLocales={translation?.translatedLocales}
 	/>
 	<Fragment slot="head">
-		{markdownAlternateHref && (
+		{markdownAlternateHref && !isPreview && (
 			<link rel="alternate" type="text/markdown" href={markdownAlternateHref} />
 		)}
 	</Fragment>
 	<slot name="head-extra" slot="head" />
 
+	{isPreview && <ListingPreviewBand locale={locale} />}
 	<!-- WaveHeader wraps everything so sticky bar has full-page-height parent -->
 	<WaveHeader paddingTop="detail" breadcrumbs={tightBreadcrumbs ? 'tight' : 'default'}>
 		{showBreadcrumbs && (
