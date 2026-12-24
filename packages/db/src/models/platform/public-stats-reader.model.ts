@@ -198,19 +198,25 @@ export class PublicStatsReaderModel {
         readonly tx?: DrizzleClient;
     }): Promise<number> {
         const { scope, tx } = input;
-        const accommodations = new AccommodationModel();
-        const venues = new VenueModel();
-        const experiences = new ExperienceModel();
-        const [a, v, e] = await Promise.all([
-            scope === 'all' || scope === 'accommodation'
-                ? accommodations
-                      .countByFilters({ page: 1, pageSize: 1, publishedOnly: true }, tx)
-                      .then((r) => r.count)
-                : 0,
-            scope === 'all' || scope === 'venue' ? venues.countPublished(tx) : 0,
-            scope === 'all' || scope === 'experience' ? experiences.countPublished(tx) : 0
-        ]);
-        return a + v + e;
+        // A Record keyed by vertical (GUARD:G1): a new vertical fails to compile
+        // here instead of silently counting zero.
+        const counters: Readonly<
+            Record<Exclude<PublicStatsReaderScope, 'all'>, () => Promise<number>>
+        > = {
+            accommodation: async () => {
+                const result = await new AccommodationModel().countByFilters(
+                    { page: 1, pageSize: 1, publishedOnly: true },
+                    tx
+                );
+                return result.count;
+            },
+            venue: () => new VenueModel().countPublished(tx),
+            experience: () => new ExperienceModel().countPublished(tx)
+        };
+        const verticals =
+            scope === 'all' ? (Object.keys(counters) as Array<keyof typeof counters>) : [scope];
+        const counts = await Promise.all(verticals.map((vertical) => counters[vertical]()));
+        return counts.reduce((sum, count) => sum + count, 0);
     }
 
     /**

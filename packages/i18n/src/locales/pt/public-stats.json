@@ -24,7 +24,7 @@
     "verticals": {
         "all": "Toda a Hospeda",
         "accommodation": "Hospedagens",
-        "venue": "Gastronomia e vida noturna",
+        "venue": "Comer e sair",
         "experience": "Experiências"
     },
     "cards": {
@@ -82,7 +82,7 @@
         }
     },
     "channelNames": {
-        "search": "Buscadores",
+        "search": "Mecanismos de busca",
         "social": "Redes sociais",
         "referral": "Outros sites",
         "direct": "Acesso direto"

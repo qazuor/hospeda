@@ -2686,7 +2686,7 @@
     "publicStats": {
         "title": "Estatísticas públicas",
         "description": "Escolha quais números da plataforma são publicados na página pública de estatísticas, a partir de qual mínimo e se são arredondados. Os valores exatos são sempre guardados; o arredondamento é aplicado ao publicar.",
-        "lastSnapshot": "Último snapshot: {{date}}",
+        "lastSnapshot": "Última captura: {{date}}",
         "noSnapshot": "Ainda não foi gerado nenhum snapshot. A página pública mostra o estado vazio até a primeira execução do cron.",
         "stale": "O último snapshot tem mais de 2 dias. Verifique o cron «Snapshot de estatísticas públicas».",
         "rangeLabel": "Período",
