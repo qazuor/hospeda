@@ -8,6 +8,7 @@
  * - `GET /latest?range=` the RAW snapshot (exact values, never rounded).
  * - `POST /preview` the public view the given config WOULD produce, applying the
  *   same policy function the public endpoint uses. Nothing is saved.
+ * - `GET|POST /links`, `POST /links/{id}/revoke`: personal access links (F2, see `links.ts`).
  */
 
 import {
@@ -23,6 +24,11 @@ import { getActorFromContext } from '../../../utils/actor.js';
 import { createRouter } from '../../../utils/create-app.js';
 import { apiLogger } from '../../../utils/logger.js';
 import { createAdminRoute } from '../../../utils/route-factory.js';
+import {
+    adminCreateAccessLinkRoute,
+    adminListAccessLinksRoute,
+    adminRevokeAccessLinkRoute
+} from './links.js';
 
 const service = new PublicStatsService({ logger: apiLogger });
 
@@ -68,5 +74,8 @@ export const adminPreviewPublicStatsRoute = createAdminRoute({
 const router = createRouter();
 router.route('/', adminGetPublicStatsLatestRoute);
 router.route('/', adminPreviewPublicStatsRoute);
+router.route('/', adminListAccessLinksRoute);
+router.route('/', adminCreateAccessLinkRoute);
+router.route('/', adminRevokeAccessLinkRoute);
 
 export { router as adminPublicStatsRoutes };
