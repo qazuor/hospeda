@@ -311,7 +311,8 @@ Migraciones estructurales; los nombres se ajustan al generar.
   `requested_email`, `origin` (`REQUESTED`, `ASSIGNED`, `CREATED`), `status` (`PENDING`,
   `APPROVED`, `REJECTED`, `REVOKED`), `reason`, `decided_by`, `decided_at`, `expires_at`. Un único
   pedido `PENDING` por operador y email.
-- **`account_access_session`**: `session_id`, `actor_user_id`, `subject_user_id`, `grant_id`
+- **`account_access_session`**: `session_id`, `operator_session_id` (la sesión propia del
+  operador: si se cierra, la estadía termina), `actor_user_id`, `subject_user_id`, `grant_id`
   (nulo con `ACCOUNT_ACT_AS_MANAGE`), `reason`, `started_at`, `expires_at`, `ended_at`,
   `end_reason`.
 - **`account_claim_invite`**: `user_id`, `token_hash`, `created_by`, `expires_at`, `consumed_at`,
