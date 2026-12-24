@@ -292,15 +292,20 @@ describe('HOS-817 — the rendered HTML must never leak into meta / OG / JSON-LD
      * `description` is now HTML. Any surface that takes TEXT must keep taking a
      * text field, or a `<strong>` ends up inside a `<meta content="...">` or a
      * JSON-LD `description`. Verified at the time of the fix:
-     *   - meta/OG  -> `seoDescription` = seo.description ?? summary
-     *   - JSON-LD  -> `accommodation.summary`
+     *   - meta/OG  -> `seoDescription` = seo.description ?? summary ?? generated
+     *     (`resolveSeoDescription`, HOS-3212)
+     *   - JSON-LD  -> the same `seoDescription`
      * Neither reads `accommodation.description`, and `summary` is deliberately
      * left as plain text (see the component's note), so both stay plain.
      */
     it('builds seoDescription from seo.description with a summary fallback, not from description', () => {
         expect(PAGE_CODE).toMatch(
-            /const\s+seoDescription\s*=\s*pickLocalizedSeo\(\{[\s\S]{0,200}?fallback:\s*accommodation\.summary/
+            /const\s+seoDescription\s*=\s*resolveSeoDescription\(\{[\s\S]{0,300}?summary:\s*accommodation\.summary/
         );
+        const call = PAGE_CODE.slice(
+            PAGE_CODE.indexOf('const seoDescription = resolveSeoDescription(')
+        );
+        expect(call.slice(0, call.indexOf('});'))).not.toMatch(/accommodation\.description/);
     });
 
     it('never feeds the sanitized HTML to the layout description or the JSON-LD', () => {
@@ -309,9 +314,9 @@ describe('HOS-817 — the rendered HTML must never leak into meta / OG / JSON-LD
         expect(PAGE_CODE).not.toMatch(/description=\{safeRichDescriptionHtml\}/);
     });
 
-    it('feeds the JSON-LD description from the plain summary field', () => {
+    it('feeds the JSON-LD description from the same plain-text seoDescription', () => {
         expect(PAGE_CODE).toMatch(
-            /<LodgingBusinessJsonLd[\s\S]{0,200}?description=\{accommodation\.summary\}/
+            /<LodgingBusinessJsonLd[\s\S]{0,200}?description=\{seoDescription\}/
         );
     });
 });

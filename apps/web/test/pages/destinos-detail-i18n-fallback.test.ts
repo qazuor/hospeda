@@ -6,7 +6,7 @@
  * HOS-802 fixed: an i18n object present but populated with every key empty
  * (`{ es: '', en: '', pt: '' }`) is truthy, so the `??` never falls through
  * to the legacy plain field. `summary` feeds `seoDescription` (via
- * `pickLocalizedSeo({ fallback: summary || description, ... })`), so an
+ * `buildDestinationDetailMetadata({ summary, ... })`), so an
  * interrupted `ai-translate.service.ts` run on a destination's `summaryI18n`
  * would have published an empty meta description — same production
  * mechanism, same acceptance criterion.
