@@ -12,7 +12,8 @@
         },
         "analytics": {
             "label": "Análise de uso",
-            "description": "Estatísticas sobre como o site é navegado (páginas mais vistas, fluxos de busca), com o Umami. Se você estiver logado, podem ficar associadas ao identificador interno da sua conta, nunca ao seu e-mail. Quando ativo, pode incluir gravações de sessão e mapas de calor com todo o texto e os campos ocultos; nunca no login, na sua conta, no pagamento, na publicação de anúncios nem na página de contato. Não inclui monitoramento de erros."
+            "description": "Estatísticas sobre como o site é navegado (páginas mais vistas, fluxos de busca), com o Umami. Se você estiver logado, podem ficar associadas ao identificador interno da sua conta, nunca ao seu e-mail. Quando ativo, pode incluir gravações de sessão e mapas de calor com todo o texto e os campos ocultos; nunca no login, na sua conta, no pagamento, na publicação de anúncios nem na página de contato. Não inclui monitoramento de erros.",
+            "descriptionAllMode": "Estatísticas sobre como o site é navegado (páginas mais vistas, fluxos de busca), com o Umami. Todas as visitas são medidas, você aceitando ou não esta categoria, e hoje não há uma opção para se excluir; se você estiver logado, podem ficar associadas ao identificador interno da sua conta, nunca ao seu e-mail. Sua escolha aqui rege apenas as gravações de sessão e os mapas de calor, com todo o texto e os campos ocultos; nunca no login, na sua conta, no pagamento, na publicação de anúncios nem na página de contato. Não inclui monitoramento de erros."
         },
         "marketing": {
             "label": "Marketing",

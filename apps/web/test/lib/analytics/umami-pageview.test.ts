@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTrackingModeForTests } from '@/lib/analytics/tracking-mode';
 import {
     buildPageviewPayload,
     getCurrentPageReferrer,
@@ -98,6 +99,11 @@ beforeEach(() => {
     saveConsent({ crashReporting: false, analytics: true, marketing: false });
 });
 
+// HOS-3216: these cases describe `consent` mode (the default); `all` is in umami-tracking-mode-all.test.ts.
+beforeEach(() => {
+    resetTrackingModeForTests({ mode: 'consent' });
+});
+
 afterEach(() => {
     // biome-ignore lint/suspicious/noDocumentCookie: Clear the consent fixture in jsdom.
     document.cookie = 'cookie-consent=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
@@ -163,8 +169,8 @@ describe('startUmamiPageviews with ClientRouter', () => {
         firstLoad();
         softNavigate({ path: '/es/destinos/', tag: null });
 
-        expect(payloads(umami)[0]?.url).toBe(`${ORIGIN}${path}?source=email#confirm`);
-        expect(payloads(umami)[1]?.referrer).toBe(`${path}?source=email#confirm`);
+        expect(payloads(umami)[0]?.url).toBe(`${ORIGIN}${path}?source=email`);
+        expect(payloads(umami)[1]?.referrer).toBe(`${path}?source=email`);
     });
     it('sends the tag of the first page on the initial load', () => {
         renderHead({ clientRouter: true });

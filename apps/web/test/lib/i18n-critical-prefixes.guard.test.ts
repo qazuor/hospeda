@@ -67,8 +67,12 @@ const CRITICAL_PREFIX_DEPTH = 3;
  * Measured at ~15 KB raw / ~4.2 KB gzip when introduced; the whole client
  * dictionary is ~631 KB raw. Raising it is allowed, but it is a render-blocking
  * byte decision and should be made on purpose.
+ *
+ * Raised from 24_000 to 24_500 by HOS-3216: the cookie banner (an early island)
+ * must carry the `all`-mode analytics description, which states that every
+ * visit is measured. Measured at 24_179 B raw / 6_361 B gzip with it.
  */
-const CRITICAL_ES_RAW_BUDGET = 24_000;
+const CRITICAL_ES_RAW_BUDGET = 24_500;
 
 /** Key paths built outside any scanned literal, and the prefix each needs. */
 const EXTERNAL_KEY_PATHS: ReadonlyArray<readonly [string, string]> = [

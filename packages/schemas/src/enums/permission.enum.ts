@@ -342,6 +342,7 @@ export enum PermissionEnum {
     ERRORS_VIEW = 'errors.view', // Allows viewing error logs.
     ANALYTICS_VIEW = 'analytics.view', // Allows viewing analytics data.
     ANALYTICS_SESSION_RECORDING_MANAGE = 'analytics.sessionRecording.manage', // Allows reading and switching the web session recording (Umami replays + heatmaps) on or off (HOS-2347). Granted to SUPER_ADMIN by the seed; not locked (D-3), so per-user overrides can extend it.
+    ANALYTICS_TRACKING_MODE_MANAGE = 'analytics.trackingMode.manage', // Allows reading and switching the web analytics tracking mode (consent | all) (HOS-3216). Granted to SUPER_ADMIN by the seed; not locked, so per-user overrides can extend it.
 
     // DEBUG & DEPLOY: Permissions for debugging and bulk operations
     DEBUG_TOOLS_ACCESS = 'system.debugTools.access', // Allows accessing debug tools.
