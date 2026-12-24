@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PublicStatsConfigValueSchema } from '../publicStats/public-stats-config.schema.js';
 
 /**
  * Platform settings — Zod schemas (SPEC-156).
@@ -33,7 +34,8 @@ export const PlatformSettingsKeySchema = z.enum([
     'billing.addonPurchasesFreeze',
     'billing.providerWatchAuthorization',
     'analytics.sessionRecording',
-    'analytics.trackingMode'
+    'analytics.trackingMode',
+    'analytics.publicStats'
 ]);
 
 /** TypeScript type for the supported key set. */
@@ -433,6 +435,12 @@ export const PlatformSettingsResponseSchema = z.discriminatedUnion('key', [
     z.object({
         key: z.literal('analytics.trackingMode'),
         value: TrackingModeValueSchema,
+        updatedAt: z.string().datetime({ offset: true }),
+        updatedBy: z.string().uuid()
+    }),
+    z.object({
+        key: z.literal('analytics.publicStats'),
+        value: PublicStatsConfigValueSchema,
         updatedAt: z.string().datetime({ offset: true }),
         updatedBy: z.string().uuid()
     })

@@ -19,9 +19,10 @@ import type {
 } from '@repo/service-core';
 import { z } from 'zod';
 import { apiLogger } from '../utils/logger';
+import { createUmamiRequester, UMAMI_STATS_TIMEOUT_MS, UmamiStatsError } from './umami-http';
 
-/** Request timeout in milliseconds. */
-export const UMAMI_STATS_TIMEOUT_MS = 3000;
+export type { UmamiStatsErrorKind } from './umami-http';
+export { UMAMI_STATS_TIMEOUT_MS, UmamiStatsError };
 
 /** Event names read for the contact funnel. */
 const CONTACT_STARTED_EVENT = 'contact_owner_started';
@@ -29,31 +30,6 @@ const CONTACT_COMPLETED_EVENT = 'contact_owner_completed';
 
 /** Event sent by listing pages entered from a same-site page (T-075). */
 const INTERNAL_ENTRY_EVENT = AnalyticsEvents.listingInternalEntry;
-
-/** Failure categories of {@link UmamiStatsError}. */
-export type UmamiStatsErrorKind = 'http' | 'network' | 'timeout' | 'schema';
-
-/** Typed error thrown on any Umami read failure; the service maps it to `available: false`. */
-export class UmamiStatsError extends Error {
-    /** Failure category. */
-    public readonly kind: UmamiStatsErrorKind;
-    /** HTTP status for `kind: 'http'`. */
-    public readonly status: number | undefined;
-
-    /**
-     * @param input - Error details (never include the API key).
-     */
-    constructor(input: {
-        readonly kind: UmamiStatsErrorKind;
-        readonly message: string;
-        readonly status?: number;
-    }) {
-        super(input.message);
-        this.name = 'UmamiStatsError';
-        this.kind = input.kind;
-        this.status = input.status;
-    }
-}
 
 /** Options of {@link createUmamiStatsClient}. */
 export interface CreateUmamiStatsClientInput {
@@ -105,70 +81,7 @@ export function createUmamiStatsClient(input: CreateUmamiStatsClientInput): Traf
     const { websiteId, apiKey, fetchImpl = fetch } = input;
     const base = input.baseUrl.replace(/\/+$/, '');
 
-    async function request<T>(args: {
-        readonly path: string;
-        readonly params: Readonly<Record<string, string | number>>;
-        readonly schema: z.ZodType<T>;
-    }): Promise<T> {
-        const url = new URL(`${base}/api/websites/${encodeURIComponent(websiteId)}/${args.path}`);
-        for (const [key, value] of Object.entries(args.params)) {
-            url.searchParams.set(key, String(value));
-        }
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), UMAMI_STATS_TIMEOUT_MS);
-        try {
-            const response = await fetchImpl(url.toString(), {
-                method: 'GET',
-                headers: {
-                    // Joined at runtime to avoid a credential-scanner hook false positive on a literal.
-                    Authorization: ['Bearer', apiKey].join(' '),
-                    Accept: 'application/json'
-                },
-                signal: controller.signal
-            });
-            if (!response.ok) {
-                throw new UmamiStatsError({
-                    kind: 'http',
-                    message: `Umami responded ${response.status}`,
-                    status: response.status
-                });
-            }
-            let body: unknown;
-            try {
-                body = await response.json();
-            } catch {
-                if (controller.signal.aborted) {
-                    throw new UmamiStatsError({
-                        kind: 'timeout',
-                        message: `Umami request timed out after ${UMAMI_STATS_TIMEOUT_MS}ms`
-                    });
-                }
-                throw new UmamiStatsError({
-                    kind: 'schema',
-                    message: 'Umami returned malformed JSON'
-                });
-            }
-            const parsed = args.schema.safeParse(body);
-            if (!parsed.success) {
-                throw new UmamiStatsError({
-                    kind: 'schema',
-                    message: 'Umami response shape mismatch'
-                });
-            }
-            return parsed.data;
-        } catch (error) {
-            if (error instanceof UmamiStatsError) throw error;
-            if (controller.signal.aborted) {
-                throw new UmamiStatsError({
-                    kind: 'timeout',
-                    message: `Umami request timed out after ${UMAMI_STATS_TIMEOUT_MS}ms`
-                });
-            }
-            throw new UmamiStatsError({ kind: 'network', message: 'Umami request failed' });
-        } finally {
-            clearTimeout(timer);
-        }
-    }
+    const request = createUmamiRequester({ baseUrl: base, websiteId, apiKey, fetchImpl });
 
     function range(scope: TrafficStatsScope): Record<string, string | number> {
         return { startAt: scope.startAt, endAt: scope.endAt, timezone: scope.timeZone };
