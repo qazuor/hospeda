@@ -1,4 +1,3 @@
-// turbo-inputs: package-internal (the fixtures it scans live in packages/seed)
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
