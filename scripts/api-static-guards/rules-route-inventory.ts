@@ -50,7 +50,8 @@ import {
 // HOS-2265: +1 (venue/protected/eventStats.ts, owner-scoped READ_OWN per-event agenda statistics, gated on venue_event_stats via listingAccess capabilities, no write permission).
 // HOS-2275 (after HOS-2265): +3 (venue/protected/getReservationSettings.ts and getReservations.ts, owner-scoped READ_OWN via listingAccess, no permission; venue-reservation/protected/guest.ts, the caller's own reservations, auth-only, no permission).
 // HOS-2277 / HOS-2278: +2 (venue/protected/getBirthdayBenefit.ts, owner-scoped READ_OWN via listingAccess, no permission; venue-reservation/protected/group.ts, the caller's own group memberships, auth-only, no permission).
-const EXPECTED_GET_PROTECTED_COUNT = 141;
+// HOS-354: +1 (listing-preview/protected/preview-link.ts, status of a listing's preview link, owner-scoped READ_OWN via listingAccess, no permission, never returns the token; mounted once per vertical).
+const EXPECTED_GET_PROTECTED_COUNT = 142;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

@@ -1,5 +1,5 @@
 {
-  "contentHash": "85b7b4527f1b3b0c2ddefe03a83f20bb520055ac7d85ac58758a7567faa06eed",
+  "contentHash": "ea291da5615932fa2490cc5c168e6823130add78b77123dcd6f295b074cea48e",
   "locales": {
     "es": [
       {
@@ -1499,7 +1499,7 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-12-19",
+        "reviewedAt": "2026-12-24",
         "sections": {
           "canDo": "Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Horarios del comercio}} o {{link:section:experience:horarios|Horarios de la experiencia}}. Cada día puede tener uno o más turnos.",
           "expect": "- Si la hora de cierre es anterior a la de apertura, el turno termina después de la medianoche.\n- Un comercio necesita al menos un día abierto con un turno para publicarse. En una experiencia los horarios son opcionales. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n- En los comercios, los horarios alimentan el cartel «Abierto ahora» de la ficha y de las tarjetas del listado.\n- Un asistente de IA conectado a tu cuenta también puede cargar tus horarios. Mirá {{article:ai-assistants|cómo conectar un asistente}}.",

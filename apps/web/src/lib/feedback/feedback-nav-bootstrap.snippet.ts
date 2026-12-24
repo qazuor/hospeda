@@ -53,6 +53,9 @@ export const FEEDBACK_NAV_MAX_ENTRIES = 10;
 /**
  * The bootstrap source, as executable JavaScript text.
  *
+ * `current()` drops the `t` query param: it is always the secret token of a shared link
+ * (receipts, listing previews) and a report must not carry it.
+ *
  * ES5-only and self-guarding (`window.__hospedaFeedbackBootstrapped`): it runs
  * before any bundle, on whatever the visitor's browser is, and must never
  * throw — a failure here would be a parse error at the top of every page.
@@ -82,7 +85,7 @@ export const FEEDBACK_NAV_BOOTSTRAP_SNIPPET = `
         write(nav);
     }
     function current() {
-        try { return location.pathname + location.search; }
+        try { return location.pathname + location.search.replace(/([?&])t=[^&]*&?/g, '$1').replace(/[?&]$/, ''); }
         catch (e) { return ''; }
     }
     push(current());

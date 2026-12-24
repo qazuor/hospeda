@@ -152,6 +152,7 @@ import {
 } from './integrations/mercadolibre-oauth/index.js';
 import { interactionRoutes } from './interactions';
 import { adminListingFixRequestRoutes } from './listing-fix-requests/admin/index.js';
+import { publicListingPreviewRoutes } from './listing-preview/public/index.js';
 import { mcpRoutes } from './mcp';
 import { adminMcpActivityRoutes } from './mcp-activity';
 import { adminMediaRoutes } from './media/admin';
@@ -963,6 +964,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // HOS-2588: secret iCal feed of an accommodation's manual blocks (token in the path,
         // redacted from every log sink; every miss answers one non-cacheable 404).
         app.route('/api/v1/public/calendar-exports', publicCalendarExportRoutes);
+
+        // HOS-354: an unpublished listing read with its secret preview token (in the body).
+        app.route('/api/v1/public/listing-preview', publicListingPreviewRoutes);
 
         // SPEC-101 T-101-32: Brevo email-event webhook. Public + token-gated
         // (the URL path token is matched against HOSPEDA_BREVO_WEBHOOK_SECRET and

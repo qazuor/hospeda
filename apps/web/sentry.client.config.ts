@@ -48,6 +48,7 @@
  */
 
 import { getConsent } from './src/lib/cookie-consent';
+import { isListingPreviewPath } from './src/lib/listing-preview/listing-preview-headers';
 import { registerSentry } from './src/lib/observability/sentry-lazy';
 import { SENTRY_DATA_COLLECTION, scrubSentryEvent } from './src/lib/observability/sentry-privacy';
 
@@ -73,7 +74,10 @@ const tunnel = import.meta.env.PUBLIC_SENTRY_TUNNEL || undefined;
 // reporting that helps us fix bugs that affect them. If no consent cookie
 // exists (first visit), Sentry stays silent until the user opts in.
 const consent = getConsent();
-const crashReportingAllowed = consent?.crashReporting === true;
+// A listing preview carries its secret token in the URL, which replays and breadcrumbs
+// record (HOS-354): the SDK stays off there.
+const crashReportingAllowed =
+    consent?.crashReporting === true && !isListingPreviewPath({ path: window.location.pathname });
 
 /**
  * Exceptions that happen between page parse and the deferred SDK load. Captured

@@ -88,6 +88,8 @@ import {
 import { pickLocalizedSeo, resolveSeoDescription } from '@/lib/seo';
 import { buildEntityCacheTags, CACHE_TAG_COLLECTIONS } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
+import { readDetailOrPreview } from '@/lib/listing-preview/listing-preview';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 
 export const prerender = false;
@@ -176,7 +178,13 @@ if (hasCtxDates || hasCtxGuests) {
 }
 
 // --- Primary fetch ---
-const result = await accommodationsApi.getBySlug({ slug });
+// HOS-354: in a preview the listing arrives in `locals`, already read with its link.
+const preview = Astro.locals.listingPreview;
+const result = await readDetailOrPreview({
+    locals: Astro.locals,
+    vertical: 'accommodation',
+    read: () => accommodationsApi.getBySlug({ slug })
+});
 // Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers deindex
 // the URL fast (HOS-117 T-022); any other failure (never existed) stays 404.
 // HOS-3080: 410 stays 410; a 404 first asks whether the slug was retired (301).
@@ -353,7 +361,7 @@ const hasRelatedContent = similarCards.length + ownerCards.length + postItems.le
 
 // Nearby points of interest (HOS-145 T-009) — graceful degradation via extractItems;
 // WhatsNearbySection renders nothing when the array is empty.
-const nearbyPois = extractItems(nearbyPoisResult) as unknown as NearbyPoi[];
+const nearbyPois = preview?.nearbyPois ?? (extractItems(nearbyPoisResult) as unknown as NearbyPoi[]);
 
 // External reputation: graceful degradation — empty block when fetch fails or endpoint missing.
 const externalReputationData = (() => {
@@ -708,7 +716,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                 variant="detail"
                 locale={locale}
                 mobileTrack
-                viewAllHref={`/${locale}/alojamientos/${slug}/fotos/`}
+                viewAllHref={preview ? undefined : `/${locale}/alojamientos/${slug}/fotos/`}
                 client:load
             />
             <GalleryTapBridge />
@@ -734,10 +742,12 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
             panelId={panelId}
             primaryLabelKey="accommodations.detail.listingContact.bar.inquire"
             galleryId={LISTING_SECTION_IDS.photos}
+            hasContactAction={!preview}
         />
         <!-- Slot 2: price summary and quick facts. -->
         <ListingDetailSlot name="summary">
             <QuickFacts extraInfo={accommodation.extraInfo} lang={locale} />
+            <PreviewInert>
             <MobileBookingSummary
                 listingId={accommodation.id}
                 panelId={panelId}
@@ -747,6 +757,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                 maxNights={accommodation.policies?.maxNights}
                 hasWhatsapp={accommodation.hasWhatsapp}
             />
+            </PreviewInert>
         </ListingDetailSlot>
         <!-- Slot 3: description with «Leer más». -->
         {hasDescriptionSection && (
@@ -773,8 +784,10 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         <!-- HOS-2589: promotions are per reader, so the cached page carries none of
              them; the island reads the per-actor endpoint in the browser. -->
         <ListingDetailSlot name="promotions">
+            <PreviewInert>
             <PlacePromotions client:idle locale={locale} apiUrl={getApiUrl()} entityType="accommodation" entityId={accommodation.id} />
             <ListingPriceAlert accommodationId={accommodation.id} apiUrl={getApiUrl()} locale={locale} placement="summary" price={contactPrice} />
+            </PreviewInert>
         </ListingDetailSlot>
         <!-- Slot 7: location, then what's nearby. -->
         <ListingDetailSlot name="location">
@@ -792,9 +805,11 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                 />
                 <Fragment slot="invitation">
                     {accommodation.reviewsCount === 0 && (
+                        <PreviewInert>
                         <ReviewSidebarCard client:idle accommodationId={accommodation.id} accommodationName={accommodation.name} locale={locale} apiUrl={getApiUrl()}>
                             <ListingReviewCta locale={locale} empty signInHref={buildLoginRedirect({ locale, currentUrl: `${Astro.url.pathname}#${LISTING_SECTION_IDS.reviews}` })} />
                         </ReviewSidebarCard>
+                        </PreviewInert>
                     )}
                 </Fragment>
             </ReviewPreview>
@@ -810,7 +825,9 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         <!-- Slot 9: host. AC-2.5: only with a real owner. -->
         {hasHostSection && (
         <ListingDetailSlot name="host">
+            <PreviewInert>
             <HostSection owner={accommodation.owner} accommodationId={accommodation.id} panelId={panelId} spokenLanguages={accommodation.policies.spokenLanguages} lang={locale} />
+            </PreviewInert>
         </ListingDetailSlot>
         )}
         <!-- Slot 10: contact + social block (H-118: phone/email/website/Facebook/
@@ -879,14 +896,14 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
     </Fragment>
 
     <!-- Internal-entry analytics event (HOS-2119 T-076): same-origin referrer only. -->
-    <InternalEntryTracker
+    {!preview && (<InternalEntryTracker
         client:idle
         entityType="ACCOMMODATION"
         entityId={accommodation.id}
         locale={locale}
-    />
+    />)}
     <!-- Analytics tracker (headless, SPEC-140; EntityViewTracker since HOS-2579) -->
-    <EntityViewTracker
+    {!preview && (<EntityViewTracker
         client:idle
         entityType="ACCOMMODATION"
         slug={slug}
@@ -895,21 +912,21 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         accommodationType={accommodation.type}
         isFeatured={accommodation.isFeatured}
         destinationId={accommodation.destination.id}
-    />
+    />)}
     <!-- Taps on phone, website and WhatsApp (HOS-2187). The `.astro`/React
          components only carry `data-interaction-kind`; this island does the
          listening, so the page stays session-blind. -->
-    <ListingInteractionTracker
+    {!preview && (<ListingInteractionTracker
         client:idle
         entityType="ACCOMMODATION"
         entityId={accommodation.id}
-    />
+    />)}
 
     <!-- AI chat widget (SPEC-200) — signed-in visitors only, resolved in the
          browser (HOS-369 WB0-7). Mounted unconditionally: the widget renders
          nothing until it resolves a session, and both the FAB and the panel are
          position:fixed, so appearing after hydration shifts nothing. -->
-    <AiChatWidget
+    {!preview && (<AiChatWidget
         client:idle
         entityType="accommodation"
         entityId={accommodation.id}
@@ -917,7 +934,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         canConsult
         locale={locale}
         apiUrl={getApiUrl()}
-    />
+    />)}
 
     <!-- Floating accommodation comparison bar (HOS-85 post-review fix). Mounted
          directly here — NOT in DetailLayout, which is shared by destination,
@@ -927,7 +944,8 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
          listing page, or a prior visit to this section — the selection
          persists across /alojamientos/* per clearCompareModeIfOutsideSection),
          and is fixed-position so its place in the DOM tree doesn't matter. -->
-    <CompareBar locale={locale} client:idle />
+    {!preview && (<CompareBar locale={locale} client:idle />)}
+    <PreviewInert>
     <ListingContactBar
         client:idle
         vertical="accommodation"
@@ -945,7 +963,8 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         }}
         panelId={panelId}
     />
-    <div id="contact">
+    </PreviewInert>
+    {!preview && (<div id="contact">
         <ContactHostShell contactInfo={accommodation.contactInfo} locale={locale}>
             <ListingContactPanel
                 client:idle
@@ -963,10 +982,11 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                 locale={locale}
             />
         </ContactHostShell>
-    </div>
+    </div>)}
 
     <!-- Sidebar -->
     <Fragment slot="sidebar">
+        <PreviewInert>
         <div class="acc-sidebar">
             <PricingSidebar accommodationId={accommodation.id} panelId={panelId} hasWhatsapp={accommodation.hasWhatsapp} price={accommodation.price} contactPrice={contactPrice} extraInfo={accommodation.extraInfo} policies={accommodation.policies} lang={locale} />
             <ListingPriceAlert accommodationId={accommodation.id} apiUrl={getApiUrl()} locale={locale} placement="sidebar" price={contactPrice} />
@@ -992,6 +1012,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
                 />
             </ReviewSidebarCard>}
         </div>
+        </PreviewInert>
     </Fragment>
 </DetailLayout>
 

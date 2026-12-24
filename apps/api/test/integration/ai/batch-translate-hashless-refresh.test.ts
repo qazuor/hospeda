@@ -80,6 +80,8 @@ async function readRow(id: string) {
 describe('batchTranslate — hashless machine pairs (HOS-3202, real DB)', () => {
     beforeAll(async () => {
         await testDb.setup();
+        // The batch walks every destination: rows left by an earlier suite would be counted.
+        await testDb.clean();
     });
 
     beforeEach(() => {

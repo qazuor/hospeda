@@ -14,6 +14,8 @@
  * frustrating thing for this editor's audience (HOS-318 D-8).
  */
 
+import { ListingPreviewLink } from '@/components/host/editor/ListingPreviewLink.client';
+import { isPreviewableStatus } from '@/lib/listing-preview/listing-preview-url';
 import ListingHub from '@/components/host/editor/ListingHub.astro';
 import ListingNotices from '@/components/listing/ListingNotices.astro';
 import SupportEditNotice from '@/components/listing/SupportEditNotice.astro';
@@ -165,6 +167,11 @@ const hubModel = buildListingHubModel({
 				</div>
 			)}
 			<SupportEditNotice locale={locale} items={supportEdits.items} />
+		</Fragment>
+		<Fragment slot="after-sections">
+			{isPreviewableStatus({ status: accommodation.publicationStatus }) && (
+				<ListingPreviewLink client:visible listingId={accommodationId} vertical="accommodation" locale={locale} />
+			)}
 		</Fragment>
 	</ListingHub>
 </EditorSectionLayout>

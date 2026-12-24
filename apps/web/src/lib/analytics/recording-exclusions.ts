@@ -14,6 +14,8 @@
  * listed: both are permanent redirects to `publicar/*` and never render.
  */
 
+import { isListingPreviewPath } from '@/lib/listing-preview/listing-preview-headers';
+
 /** Excluded route prefixes, relative to `/{lang}/`, without slashes. */
 export const RECORDING_EXCLUDED_ROUTE_PREFIXES = [
     'auth',
@@ -41,7 +43,8 @@ const LOCALE_SEGMENT = /^\/(?:es|en|pt)(?=\/|$)/i;
  * starts with `prefix + '/'`, so `publicar` matches `/es/publicar/nueva` but
  * not `/es/publicaciones/`. Case-insensitive; the query string and the hash
  * are ignored. Percent-encoding is decoded first (`/es/%61uth` is `/es/auth`);
- * a malformed encoding answers `true` (fail closed).
+ * a malformed encoding answers `true` (fail closed). A listing preview is excluded too:
+ * its URL carries a secret token (HOS-354).
  *
  * @param input.pathname - A pathname, or a path that may carry `?query` / `#hash`
  * @returns `true` when the path is excluded from recording
@@ -60,6 +63,7 @@ export function isRecordingExcludedPath(input: { readonly pathname: string }): b
     } catch {
         return true;
     }
+    if (isListingPreviewPath({ path: decoded.toLowerCase() })) return true;
     const rest = decoded
         .toLowerCase()
         .replace(LOCALE_SEGMENT, '')

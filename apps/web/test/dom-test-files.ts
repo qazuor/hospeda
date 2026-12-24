@@ -81,6 +81,7 @@ export const DOM_TEST_FILES: readonly string[] = [
     'test/lib/help/help-toc.test.ts',
     'test/lib/i18n.test.ts',
     'test/lib/listing-contact/listing-contact-events.test.ts',
+    'test/lib/listing-preview/read-only-snippet.test.ts',
     'test/lib/listing/listing-qr-page.test.ts',
     'test/lib/mobile-dock/mobile-dock-autohide.test.ts',
     'test/lib/mobile-dock/mobile-dock-measure.test.ts',

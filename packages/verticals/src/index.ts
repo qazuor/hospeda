@@ -57,7 +57,8 @@ export {
     isPreTrialDraftLimitKey,
     PRE_TRIAL_DRAFT_LIMIT_KEYS_BY_VERTICAL,
     type PreTrialDraftLimitsPort,
-    resolvePreTrialDraftLimits
+    resolvePreTrialDraftLimits,
+    resolvePreTrialEffectiveSet
 } from './authorization/pre-trial-draft-limit';
 export {
     type ListingAccessResult,

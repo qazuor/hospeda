@@ -64,7 +64,11 @@ try {
 const { desktop: navLinks, mobile: mobileNavItems } = buildHeaderNavLinks({ locale, t });
 
 /** Current pathname (trailing-slash-normalized) used to highlight the active nav link. */
-const currentPath = Astro.url.pathname;
+// A listing preview renders the public page through a rewrite, so `Astro.url` lost the
+// `/preview/` suffix: without it the language switch would leave the preview (HOS-354).
+const currentPath = Astro.locals.listingPreview
+    ? `${Astro.url.pathname.replace(/\/$/, '')}/preview/`
+    : Astro.url.pathname;
 const normalizedPath = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
 
 /** True when the page has a hero (homepage only). Header is transparent only on hero pages. */

@@ -1,0 +1,21 @@
+---
+/**
+ * @file PreviewInert.astro
+ * @description Shows its content disabled while the page is a listing preview
+ * (HOS-354): visible, but neither clickable nor focusable. On the public page it adds
+ * no markup at all.
+ */
+const isPreview = Astro.locals.listingPreview !== undefined;
+---
+
+{isPreview ? <div class="preview-inert" inert><slot /></div> : <slot />}
+
+<style>
+    .preview-inert {
+        display: contents;
+    }
+    .preview-inert :global(:is(button, a, input, textarea)) {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
+</style>

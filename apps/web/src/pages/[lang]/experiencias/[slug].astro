@@ -28,6 +28,8 @@ import { buildExperienceLocation } from '@/lib/listing-location/build-location-s
 import FAQPageJsonLd from '@/components/seo/FAQPageJsonLd.astro';
 import { buildFaqJsonLdSections } from '@/lib/seo/faq-jsonld-sections';
 import { resolveBlockLangs, resolveEntityTranslationSeo } from '@/lib/seo/translation-indexability';
+import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
+import { readDetailOrPreview } from '@/lib/listing-preview/listing-preview';
 import { respondToMissingDetail } from '@/lib/seo/slug-redirect';
 import { resolveSeoDescription } from '@/lib/seo';
 import ExperienceDescription from '@/components/experience/ExperienceDescription.astro';
@@ -100,7 +102,13 @@ const { slug } = Astro.params;
 if (!slug) return new Response(null, { status: 404 });
 
 // --- Fetch main record ---
-const result = await experiencesApi.getBySlug({ slug });
+// HOS-354: in a preview the listing arrives in `locals`, already read with its link.
+const preview = Astro.locals.listingPreview;
+const result = await readDetailOrPreview({
+    locals: Astro.locals,
+    vertical: 'experience',
+    read: () => experiencesApi.getBySlug({ slug })
+});
 
 // Propagate 410 Gone for soft-deleted entities so crawlers/LLM fetchers
 // deindex the URL fast (HOS-117 T-022); any other failure stays 404.
@@ -179,7 +187,12 @@ const [secondary, similarSettled, nearbySettled, departures] = await Promise.all
     experienceDeparturesApi.upcoming({ id: experience.id })
 ]);
 if (!departures.ok) markResponseDegraded({ locals: Astro.locals });
-const upcomingDepartures = departures.ok ? transformExperienceDepartures(departures.data) : [];
+const previewDepartures = preview?.vertical === 'experience' ? { items: preview.departures } : null;
+const upcomingDepartures = previewDepartures
+    ? transformExperienceDepartures(previewDepartures)
+    : departures.ok
+      ? transformExperienceDepartures(departures.data)
+      : [];
 const { reviews, totalReviews } = secondary;
 const reputation = await reputationPromise;
 // HOS-3081: only the FAQs translated into the page language are shown or marked up.
@@ -190,7 +203,7 @@ if (!similar?.ok || similar.degraded || !nearby?.ok || nearby.degraded) {
     markResponseDegraded({ locals: Astro.locals });
 }
 const similarItems = similar?.ok ? similar.data : [];
-const nearbyPois = nearby?.ok ? nearby.data.items : [];
+const nearbyPois = preview?.nearbyPois ?? (nearby?.ok ? nearby.data.items : []);
 
 // --- FAQPage JSON-LD when FAQs exist (HOS-2579 §6.6, same helper as accommodation) ---
 const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSections({
@@ -449,12 +462,13 @@ const headerProps = {
             primaryLabelKey="accommodations.detail.listingContact.bar.contact"
             galleryId={galleryImages.length > 0 ? LISTING_SECTION_IDS.photos : undefined}
             fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
-            hasContactAction={hasContactAction}
+            hasContactAction={hasContactAction && !preview}
         />
 
         <!-- Slot 2 «summary» (HOS-2579): price and duration (moved out of the
              header) and «Consultar». -->
         <ListingDetailSlot name="summary">
+            <PreviewInert>
             <ExperienceSummary
                 listingId={experience.id}
                 locale={locale}
@@ -466,7 +480,9 @@ const headerProps = {
                 panelId={panelId}
                 fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
             />
+            </PreviewInert>
             {experience.priceUnit === 'per_person' && (
+                <PreviewInert>
                 <ListingPriceAlert
                     experienceId={experience.id}
                     locale={locale}
@@ -474,6 +490,7 @@ const headerProps = {
                     placement="inline"
                     price={contactPrice}
                 />
+                </PreviewInert>
             )}
         </ListingDetailSlot>
 
@@ -511,7 +528,7 @@ const headerProps = {
              browser; the cached page carries none and an experience without any
              active promotion renders nothing. -->
         <ListingDetailSlot name="promotions">
-            <ExperiencePromotions experienceId={experience.id} locale={locale} />
+            <PreviewInert><ExperiencePromotions experienceId={experience.id} locale={locale} /></PreviewInert>
         </ListingDetailSlot>
 
         <!-- Slot 7: where the experience starts (HOS-1048). Renders nothing when
@@ -530,6 +547,7 @@ const headerProps = {
 
         <!-- Slot 8: reviews (interactive island). -->
         <ListingDetailSlot name="reviews">
+            <PreviewInert>
             <ExperienceReviews
                 client:visible
                 experienceId={experience.id}
@@ -539,6 +557,7 @@ const headerProps = {
                 locale={locale}
                 signInHref={buildLoginRedirect({ locale, currentUrl: `${canonicalPath}#${LISTING_SECTION_IDS.reviews}` })}
             />
+            </PreviewInert>
             <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
         </ListingDetailSlot>
 
@@ -607,25 +626,25 @@ const headerProps = {
         <!-- Analytics tracker (headless, HOS-734) — feeds the owner-facing
              basic view stats in mi-cuenta/comercio. -->
         <!-- Internal-entry analytics event (HOS-2119 T-076): same-origin referrer only. -->
-        <InternalEntryTracker
+        {!preview && (<InternalEntryTracker
             client:idle
             entityType="EXPERIENCE"
             entityId={experience.id}
             locale={locale}
-        />
-        <EntityViewTracker
+        />)}
+        {!preview && (<EntityViewTracker
             client:idle
             entityType="EXPERIENCE"
             slug={slug}
             entityId={experience.id}
             locale={locale}
-        />
+        />)}
         <!-- Taps on phone and website (HOS-2187); see the accommodation page. -->
-        <ListingInteractionTracker
+        {!preview && (<ListingInteractionTracker
             client:idle
             entityType="EXPERIENCE"
             entityId={experience.id}
-        />
+        />)}
     </div>
     {similarItems.length > 0 && (
         <ListingDetailSlot name="related" gap="none">
@@ -640,7 +659,7 @@ const headerProps = {
          server-side; an owner without it answers 403 and the widget shows the
          vertical's own `unavailable` copy (HOS-1264: resolved through
          `resolveChatError` with the entity type, not the accommodation key). -->
-    <AiChatWidget
+    {!preview && (<AiChatWidget
         client:idle
         entityType="experience"
         entityId={experience.id}
@@ -648,13 +667,14 @@ const headerProps = {
         canConsult={hasContactAction}
         locale={locale}
         apiUrl={getApiUrl()}
-    />
+    />)}
     {/* HOS-2579 §6.10: the bar renders on every experience page (Favorito and
          Compartir always exist), so the mobile dock stays pinned. «Consultar»
          and the panel exist only with a public channel. */}
     {/* Floating comparison bar of this vertical (HOS-3128). Safe to mount unconditionally:
          it renders nothing until a selection exists, and is fixed-position. */}
-    <CompareBar locale={locale} vertical="experience" client:idle />
+    {!preview && (<CompareBar locale={locale} vertical="experience" client:idle />)}
+    <PreviewInert>
     <ListingContactBar
         client:idle
         vertical="experience"
@@ -674,7 +694,8 @@ const headerProps = {
         panelId={panelId}
         fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
     />
-    {hasContactAction && (
+    </PreviewInert>
+    {!preview && hasContactAction && (
         <ListingChannelsPanel
             inquiryEnabled
             client:idle

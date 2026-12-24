@@ -28,7 +28,7 @@ const PASSAGE_TABLE = 'cutover_v6_deleted_listing';
 /**
  * Raw `entity_type` catalog walk (excluding the passage table). It includes
  * `owner_promotions`, which the closed list classifies under `fk` because it
- * still references accommodations. The guard therefore counts 18 of these 19
+ * still references accommodations. The guard therefore counts 20 of these 21
  * tables under `entity_type`.
  */
 const EXPECTED_ENTITY_TYPE = [
@@ -42,6 +42,7 @@ const EXPECTED_ENTITY_TYPE = [
     'entity_view_monthly_rollups',
     'entity_views',
     'fix_request',
+    'listing_preview_link',
     'location_exception_event',
     'location_exception_request',
     'newsletter_schedule_run_items',
@@ -143,13 +144,14 @@ afterAll(async () => {
 });
 
 describe('TEST:V6:15 the schema walk over a database built from empty', () => {
-    it('finds 40 tables by FK and the 20 expected by entity_type, plus the passage table', () => {
+    it('finds 40 tables by FK and the 21 expected by entity_type, plus the passage table', () => {
         // HOS-3066: +2 (venue_video_asset, experience_video_asset, migration 0297).
         // HOS-3080: +1 by entity_type (entity_slug_history, migration 0301).
         // HOS-2275: +2 (venue_reservation_setting, venue_reservation).
         // HOS-2266: +2 (venue_follow, venue_event_subscription).
         // HOS-2278: +1 (venue_birthday_benefit). venue_reservation_member hangs from the reservation, not a listing.
         // HOS-2640: +1 (r_experience_destination).
+        // HOS-354: +1 by entity_type (listing_preview_link).
         expect(byFk).toHaveLength(40);
         // The passage table is seen by the catalog walk and excluded by name (see PASSAGE_TABLE).
         expect(byEntityType).toContain(PASSAGE_TABLE);
