@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SessionRecordingCard } from '@/features/session-recording/components/SessionRecordingCard';
+import { TrackingModeCard } from '@/features/tracking-mode/components/TrackingModeCard';
 import {
     legacyAdapters,
     usePlatformSetting,
@@ -102,6 +103,9 @@ function CriticalSettingsPage() {
 
                 {/* HOS-2347: renders only for ANALYTICS_SESSION_RECORDING_MANAGE. */}
                 <SessionRecordingCard />
+
+                {/* HOS-3216: renders only for ANALYTICS_TRACKING_MODE_MANAGE. */}
+                <TrackingModeCard />
 
                 <Card>
                     <CardHeader>
