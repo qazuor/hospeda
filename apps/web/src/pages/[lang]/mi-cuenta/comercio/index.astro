@@ -416,13 +416,13 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
         page, so it has to run here. `TourController` skips steps whose target
         is absent from the DOM (the BOLICHE-only venue tour has no `venue-qr`
         step) and never starts a tour with no steps left. */}
-    <TourController
+    {!user.actingAs && <TourController
         locale={locale}
         userRoles={user.roles}
         permissions={user.permissions}
         page={listVertical}
         client:idle
-    />
+    />}
     </div>
 </AccountLayout>
 

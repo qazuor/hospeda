@@ -1,3 +1,4 @@
+import { announceAccountChange, isActingAsPage } from '@/lib/act-as/act-as-state';
 import { resetUser } from '@/lib/analytics/umami-client';
 import { clearCachedAuthMe } from '@/lib/auth-cache';
 import { signOut } from '@/lib/auth-client';
@@ -18,6 +19,8 @@ export async function signOutFromNavigation({
         resetUser();
         clearThemeSyncMarker();
         await signOut();
+        // HOS-354: signing out inside a customer's account returns to the operator's own.
+        if (isActingAsPage()) announceAccountChange();
     } finally {
         window.location.href = buildUrl({ locale, path: '/' });
     }

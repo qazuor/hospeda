@@ -19,9 +19,21 @@ import { createTranslations } from '@/lib/i18n';
 import AccountShell from './AccountShell.astro';
 import { buildAccountNavModel } from '@/lib/account-nav-model';
 import { buildAccountTabs, isActiveTabRoot, resolveActiveTab } from '@/lib/account-nav-tabs';
+import { Alert } from '@/components/account/ui';
 import type { AccountShellTemplate } from '@/components/account/ui/account-shell-template';
 import { getConfiguredMcpUrl } from '@/lib/mcp-discovery';
 import { hasBillingPresence } from '@/lib/account-billing-presence';
+
+/** `activeSection` keys where nothing can be done from inside a customer's account. */
+const ACT_AS_BLOCKED_SECTIONS: ReadonlySet<string> = new Set([
+	'suscripcion',
+	'asistentes-ia',
+	'newsletter',
+	'usos-de-beneficio',
+	'alertas',
+	'avisos-de-locales',
+	'referidos'
+]);
 
 interface Props {
 	readonly locale: SupportedLocale;
@@ -106,6 +118,11 @@ const navModel = buildAccountNavModel({
 const tabs = buildAccountTabs({ groups: navModel.groups, permissions: userPermissions, ownsPartner });
 const activeTab = resolveActiveTab({ activeSection });
 const activeTabIsRoot = isActiveTabRoot({ activeSection });
+
+// HOS-354: sections whose operations are all refused inside a customer's account. They stay
+// readable with their controls disabled. The API is what refuses them.
+const isBlockedSection =
+	Boolean(Astro.locals.user?.actingAs) && ACT_AS_BLOCKED_SECTIONS.has(activeSection);
 ---
 
 <AccountShell
@@ -119,5 +136,14 @@ const activeTabIsRoot = isActiveTabRoot({ activeSection });
 	activeTabIsRoot={activeTabIsRoot}
 >
 	<slot name="head-early" slot="head-early" />
-	<slot />
+	{isBlockedSection ? (
+		<>
+			<Alert tone="info" locale={locale}>{t('account.actAs.blocked.section')}</Alert>
+			<fieldset disabled style="display: contents">
+				<slot />
+			</fieldset>
+		</>
+	) : (
+		<slot />
+	)}
 </AccountShell>

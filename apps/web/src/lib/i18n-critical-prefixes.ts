@@ -98,6 +98,9 @@ export const EARLY_HYDRATION_ISLANDS = [
  * part is cut FROM the client dictionary, so anything outside it never ships.
  */
 export const CRITICAL_I18N_KEY_PREFIXES = [
+    // HOS-354: `apiClient` asks before a confirmable operation from any island.
+    'account.actAs.confirm',
+    'account.actAs.refused',
     'account.aiAssistants.resetReview',
     'account.doors.common',
     'account.doors.partner',

@@ -523,8 +523,11 @@ async function runMiddlewarePipeline(
         //   - The cambiar-contrasena page itself (prevents redirect loop).
         //   - Auth routes (signout must always work).
         // Fail-open: if mustChangePassword is missing/false, pass through.
+        // HOS-354: an operator inside the account cannot answer this gate or the
+        // next one for the customer, so neither applies to them.
         if (
             user &&
+            !user.actingAs &&
             user.mustChangePassword === true &&
             isProtectedRoute({ path }) &&
             !isChangePasswordRoute({ path }) &&
@@ -550,6 +553,7 @@ async function runMiddlewarePipeline(
         // are never caught in a redirect loop.
         const guardApplies =
             user &&
+            !user.actingAs &&
             (isProtectedRoute({ path }) ||
                 isProfileCompletionRequiredSessionOptionalRoute({ path }));
 

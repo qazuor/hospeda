@@ -165,6 +165,7 @@ export const ACCOUNT_TAB_FOR_SECTION: Readonly<Record<string, AccountTabId>> = {
     complementos: 'profile',
     referidos: 'profile',
     preferencias: 'profile',
+    cuentas: 'profile',
     newsletter: 'profile',
     novedades: 'profile',
     ayuda: 'profile',

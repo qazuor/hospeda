@@ -110,13 +110,15 @@ export interface UseAccountPermissionsResult {
      * (HOS-2551). `false` for guests and while still resolving (fail-closed).
      */
     readonly ownsPartner: boolean;
+    /** Whether an operator is inside this account (HOS-354). `false` while resolving. */
+    readonly isActingAs: boolean;
 }
 
 /**
  * Resolves the current visitor's `/auth/me` snapshot on mount, cache-first.
  *
  * @param params - `{ initialUser?, skip? }` (RO-RO). See the two modes above.
- * @returns `{ user, permissions, roles, isResolved, ownsHostTradeListing, ownsPartner }`.
+ * @returns `{ user, permissions, roles, isResolved, ownsHostTradeListing, ownsPartner, isActingAs }`.
  */
 export function useAccountPermissions({
     initialUser,
@@ -130,6 +132,7 @@ export function useAccountPermissions({
     const [isResolved, setIsResolved] = useState(false);
     const [ownsHostTradeListing, setOwnsHostTradeListing] = useState(false);
     const [ownsPartner, setOwnsPartner] = useState(false);
+    const [isActingAs, setIsActingAs] = useState(false);
 
     // `initialUser === undefined` means the caller never passed it (simple
     // mode) — distinct from explicitly passing `null` for a guest
@@ -161,6 +164,7 @@ export function useAccountPermissions({
             setIsResolved(true);
             setOwnsHostTradeListing(cached.ownsHostTradeListing === true);
             setOwnsPartner(cached.ownsPartner === true);
+            setIsActingAs(Boolean(cached.actingAs));
             if (shouldSyncAttribute) {
                 document.documentElement.setAttribute(
                     'data-user-authenticated',
@@ -182,6 +186,7 @@ export function useAccountPermissions({
                 setIsResolved(true);
                 setOwnsHostTradeListing(snapshot.ownsHostTradeListing === true);
                 setOwnsPartner(snapshot.ownsPartner === true);
+                setIsActingAs(Boolean(snapshot.actingAs));
                 if (shouldSyncAttribute) {
                     document.documentElement.setAttribute(
                         'data-user-authenticated',
@@ -199,5 +204,13 @@ export function useAccountPermissions({
         };
     }, [skip]);
 
-    return { user, permissions, roles, isResolved, ownsHostTradeListing, ownsPartner };
+    return {
+        user,
+        permissions,
+        roles,
+        isResolved,
+        ownsHostTradeListing,
+        ownsPartner,
+        isActingAs
+    };
 }

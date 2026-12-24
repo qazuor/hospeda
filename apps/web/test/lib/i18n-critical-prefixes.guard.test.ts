@@ -67,8 +67,9 @@ const CRITICAL_PREFIX_DEPTH = 3;
  * Measured at ~15 KB raw / ~4.2 KB gzip when introduced; the whole client
  * dictionary is ~631 KB raw. Raising it is allowed, but it is a render-blocking
  * byte decision and should be made on purpose.
+ * Raised from 24_000 by HOS-354: `apiClient` can ask an operator to confirm, from any island.
  */
-const CRITICAL_ES_RAW_BUDGET = 24_000;
+const CRITICAL_ES_RAW_BUDGET = 24_500;
 
 /** Key paths built outside any scanned literal, and the prefix each needs. */
 const EXTERNAL_KEY_PATHS: ReadonlyArray<readonly [string, string]> = [

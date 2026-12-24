@@ -66,6 +66,8 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'accommodations.featureNames',
     'accommodations.types',
     'api.whatsapp',
+    // HOS-354: bar, confirmations and accounts page of the access to another account.
+    'account.actAs',
     'account.aiAssistants',
     'account.alerts',
     'account.alliances',
@@ -75,6 +77,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // desktop header dropdown) and `MobileMenuAccountSection.client.tsx` (the
     // mobile "Publicar" submenu), reusing the same keys the `/mi-cuenta/publica`
     // hub already named — see `discovery-doors.ts`.
+    'account.clientAccounts',
     'account.doors',
     'account.editProfile',
     'account.editorFields',
@@ -118,6 +121,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'account.setPassword',
     'account.status',
     'account.subscription',
+    'account.supportAccess',
     'account.title',
     'account.ui',
     'account.welcomeTour',

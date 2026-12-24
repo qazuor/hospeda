@@ -26,6 +26,7 @@ import type { ComponentType } from 'react';
 import {
     ADDONS_NAV_ITEM_ID,
     AI_ASSISTANTS_NAV_ITEM_ID,
+    CLIENT_ACCOUNTS_NAV_ITEM_ID,
     EXPERIENCE_LISTINGS_GROUP_ID,
     type NavGroup,
     REFERRALS_NAV_ITEM_ID,
@@ -50,7 +51,8 @@ export const PROFILE_NAV_ITEM_IDS = [
     REFERRALS_NAV_ITEM_ID,
     'preferences',
     'newsletter',
-    AI_ASSISTANTS_NAV_ITEM_ID
+    AI_ASSISTANTS_NAV_ITEM_ID,
+    CLIENT_ACCOUNTS_NAV_ITEM_ID
 ] as const;
 
 /**

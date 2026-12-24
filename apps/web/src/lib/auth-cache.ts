@@ -40,6 +40,13 @@ export interface AuthMeUser {
     readonly avatarUrl?: string;
 }
 
+/** The customer's account of an operator's stay (HOS-354). */
+export interface AuthMeActingAs {
+    readonly name: string | null;
+    readonly email: string;
+    readonly expiresAt: string;
+}
+
 /** Full `/auth/me` snapshot cached in `sessionStorage`. */
 export interface AuthMeSnapshot {
     readonly isAuthenticated: boolean;
@@ -65,6 +72,13 @@ export interface AuthMeSnapshot {
      * reason as `ownsHostTradeListing`. Gates «Administrar ficha de aliado».
      */
     readonly ownsPartner?: boolean;
+    /**
+     * The customer's account an operator is inside of (HOS-354), or `null`. When set,
+     * every other field of the snapshot is the customer's.
+     */
+    readonly actingAs?: AuthMeActingAs | null;
+    /** A guest whose stay in a customer's account ended and who can return to their own. */
+    readonly canReturnToOwnAccount?: boolean;
     readonly cachedAt: number;
 }
 
@@ -155,6 +169,10 @@ interface AuthMeResponseBody {
         readonly ownsHostTradeListing?: boolean;
         /** HOS-2551: top-level, computed for authenticated callers only. */
         readonly ownsPartner?: boolean;
+        /** HOS-354: set while an operator is inside this account. */
+        readonly actingAs?: AuthMeActingAs | null;
+        /** HOS-354: a guest that can go back to their own session. */
+        readonly canReturnToOwnAccount?: boolean;
     };
 }
 
@@ -269,6 +287,8 @@ async function performAuthMeFetch({ apiUrl }: FetchAuthMeParams): Promise<AuthMe
             roles: isAuthenticated && Array.isArray(actor?.roles) ? actor.roles : [],
             ownsHostTradeListing: isAuthenticated && json.data?.ownsHostTradeListing === true,
             ownsPartner: isAuthenticated && json.data?.ownsPartner === true,
+            actingAs: (isAuthenticated && json.data?.actingAs) || null,
+            canReturnToOwnAccount: json.data?.canReturnToOwnAccount === true,
             cachedAt: Date.now()
         };
     } catch {

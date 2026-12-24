@@ -37,6 +37,7 @@ import { GuestPreferenceNudge } from '@/components/shared/preferences/GuestPrefe
 import { AuthedPreferenceSync } from '@/components/shared/preferences/AuthedPreferenceSync.client';
 import { AiResetReviewPrompt } from '@/components/shared/ai-assistants/AiResetReviewPrompt.client';
 import { FeedbackHeadlessHost } from '@/components/feedback/FeedbackHeadlessHost.client';
+import { ActAsBar } from '@/components/shared/act-as/ActAsBar.client';
 import { PaginationLoading } from '@/components/shared/feedback/PaginationLoading.client';
 import CriticalStyles from '@/components/shared/CriticalStyles.astro';
 import MobileDock from '@/components/shared/dock/MobileDock.astro';
@@ -92,12 +93,15 @@ const turnstileSiteKey = getTurnstileSiteKey();
  */
 const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 
+/** HOS-354: an operator inside a customer's account; known only where the session is parsed. */
+const isActingAs = Boolean(Astro.locals.user?.actingAs);
+
 /** HOS-354: a listing preview is not measured, and its secret URL reaches no analytics. */
 const isListingPreview = Astro.locals.listingPreview !== undefined;
 ---
 
 <!doctype html>
-<html lang={toRegionalLocaleTag({ locale })} data-locale={locale} data-user-authenticated={isAuthenticatedHint}>
+<html lang={toRegionalLocaleTag({ locale })} data-locale={locale} data-user-authenticated={isAuthenticatedHint} data-acting-as={isActingAs ? '' : undefined}>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -291,6 +295,7 @@ const isListingPreview = Astro.locals.listingPreview !== undefined;
 		<AuthedPreferenceSync client:idle />
 		<AiResetReviewPrompt client:idle locale={locale} apiUrl={apiUrl} />
 		<PaginationLoading client:idle />
+		{!isListingPreview && <ActAsBar client:idle locale={locale} />}
 
 		{feedbackEnabled && (
 			<FeedbackHeadlessHost

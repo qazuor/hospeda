@@ -1,0 +1,46 @@
+---
+/**
+ * @file mi-cuenta/cuentas/index.astro
+ * @description «Cuentas de clientes» (HOS-354 §8): the accounts an operator can enter and,
+ * for a manager, the requests and accesses of everybody. Without either permission the
+ * page does not exist.
+ * @route /{lang}/mi-cuenta/cuentas/
+ * @rendering SSR
+ */
+
+import { PermissionEnum } from '@repo/schemas';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import { PageHeader } from '@/components/account/ui';
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { ClientAccounts } from '@/components/account/client-accounts/ClientAccounts.client';
+import { buildAccountNotFoundTarget } from '@/lib/account-not-found';
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const user = Astro.locals.user;
+
+if (!user) {
+	return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+}
+
+const canOperate = user.permissions.includes(PermissionEnum.ACCOUNT_ACT_AS);
+const canManage = user.permissions.includes(PermissionEnum.ACCOUNT_ACT_AS_MANAGE);
+// No nesting: from inside a customer's account there is nowhere else to enter.
+if ((!canOperate && !canManage) || user.actingAs) {
+	return Astro.rewrite(buildAccountNotFoundTarget({ locale }));
+}
+
+const { t } = createTranslations(locale);
+const title = t('account.clientAccounts.title');
+const description = t('account.clientAccounts.subtitle');
+---
+
+<AccountLayout locale={locale} title={title} description={description} activeSection="cuentas">
+	<PageHeader title={title} description={description} locale={locale}>
+		<PageHelpLink slot="help" locale={locale} />
+	</PageHeader>
+
+	<ClientAccounts client:load locale={locale} canOperate={canOperate} canManage={canManage} />
+</AccountLayout>

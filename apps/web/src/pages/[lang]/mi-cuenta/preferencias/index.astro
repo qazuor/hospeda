@@ -11,6 +11,7 @@ import AccountLayout from '@/layouts/AccountLayout.astro';
 import { PageHeader } from '@/components/account/ui';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { PreferenceToggles } from '@/components/account/PreferenceToggles.client';
+import { SupportAccessSection } from '@/components/account/SupportAccessSection.client';
 import { RestartTour } from '@/components/account/RestartTour.client';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -61,6 +62,8 @@ const { hasAssistant: showAiQuestionsDigest } = hasListingAssistant({
 		plansHref={plansHref}
 		showAiQuestionsDigest={showAiQuestionsDigest}
 	/>
+
+	<SupportAccessSection client:idle locale={locale} />
 
 	<RestartTour client:idle locale={locale} userRoles={user.roles} />
 </AccountLayout>
