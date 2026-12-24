@@ -31,6 +31,14 @@ type TargetLocale = (typeof TARGET_LOCALES)[number];
  * Brand names and words that are spelled the same in English / Brazilian Portuguese.
  */
 const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = {
+    // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.
+    Métrica: ['pt'],
+    Métricas: ['pt'],
+    Mínimo: ['pt'],
+    Filtros: ['pt'],
+    'aprox.': ['pt'],
+    'Visitantes únicos': ['pt'],
+    'Últimos 12 meses': ['pt'],
     // HOS-3191 yearly plan Offer name: "anual" is the same word in Brazilian Portuguese.
     '{{plan}} — anual': ['pt'],
     // HOS-3143 checkout promo field: identical spelling in Brazilian Portuguese.
