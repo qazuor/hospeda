@@ -11,7 +11,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+    ensureTrackingModeLoaded,
     getTrackingMode,
+    isAnalyticsAllowed,
     resetTrackingModeForTests,
     TRACKING_MODE_TTL_MS
 } from '@/lib/analytics/tracking-mode';
@@ -135,7 +137,47 @@ describe('tracker loader', () => {
 
         setConsent(false);
 
+        // The revoke branch ran (consent is gone) yet the mode keeps measuring.
+        expect(isAnalyticsAllowed()).toBe(true);
+        expect(trackerScripts()).toHaveLength(1);
         expect(window.localStorage.getItem(UMAMI_DISABLED_STORAGE_KEY)).toBeNull();
+    });
+
+    it('AC-11 control: the same revoke in consent mode DOES disable the tracker', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(modeResponse('consent')));
+        renderTrackerElement();
+        setConsent(true);
+        stops.push(startUmamiLoader().stop);
+        resetTrackingModeForTests({ mode: 'consent' });
+
+        setConsent(false);
+
+        expect(isAnalyticsAllowed()).toBe(false);
+        expect(window.localStorage.getItem(UMAMI_DISABLED_STORAGE_KEY)).toBe('1');
+    });
+
+    it('a long-open tab that turns all into consent stops sending without navigating', async () => {
+        vi.useFakeTimers();
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(modeResponse('all'))
+            .mockResolvedValue(modeResponse('consent'));
+        vi.stubGlobal('fetch', fetchMock);
+        renderTrackerElement();
+        const umami = installUmamiTrackerStub();
+        await ensureTrackingModeLoaded();
+        expect(isAnalyticsAllowed()).toBe(true);
+        await vi.advanceTimersByTimeAsync(TRACKING_MODE_TTL_MS + 1);
+
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.advanceTimersByTimeAsync(10);
+        identifyUser('user-1');
+        trackEvent('search_performed', { search_type: 'accommodation' });
+        await vi.advanceTimersByTimeAsync(10);
+
+        expect(isAnalyticsAllowed()).toBe(false);
+        expect(umami.identify).not.toHaveBeenCalled();
+        expect(umami.track).not.toHaveBeenCalled();
     });
 
     it('AC-13: going back to consent sets umami.disabled once the TTL passed', async () => {
