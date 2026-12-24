@@ -14,7 +14,8 @@ import { users } from '../user/user.dbschema.ts';
  * Personal access links of the public stats page (HOS-3217 F2, §6.12).
  *
  * Each row is one link the admin issued to a prospective client: opening the
- * stats page with `?acceso=<token>` switches it to the detailed mode. The raw
+ * stats page with `#acceso=<token>` (the URL fragment, which never reaches a
+ * server log) switches it to the detailed mode. The raw
  * token is NEVER stored: only its SHA-256 hex (`token_hash`) and the last four
  * characters (`token_hint`, to recognise the link in the admin list). It is
  * shown once, at creation. A link expires (`expires_at`) and can be revoked
