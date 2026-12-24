@@ -19,12 +19,14 @@
  * every value is a bound parameter.
  */
 
+import { LifecycleStatusEnum, ModerationStatusEnum } from '@repo/schemas';
 import { getUtcInstantForLocalEndOfDay, getUtcInstantForLocalMidnight } from '@repo/utils';
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { marketTimezoneSql } from '../../utils/drizzle-helpers.ts';
 import { AccommodationModel } from '../accommodation/accommodation.model.ts';
+import { buildPublicDestinationCondition } from '../destination/destination-subtree.ts';
 import { ExperienceModel } from '../experience/experience.model.ts';
 import { VenueModel } from '../venue/venue.model.ts';
 
@@ -156,10 +158,15 @@ function publishedListingsCte(scope: PublicStatsReaderScope) {
     return sql.raw(parts.join(' UNION ALL '));
 }
 
-/** Active, not deleted destinations labelled by name. */
-const PUBLISHED_DESTINATIONS_CTE = sql.raw(
-    "SELECT 'DESTINATION'::entity_type_enum AS entity_type, destinations.id, destinations.name AS label FROM destinations WHERE lifecycle_state = 'ACTIVE' AND deleted_at IS NULL"
-);
+/**
+ * Destinations the public web shows, labelled by name. Uses the SAME predicate as
+ * the public destination reads (`buildPublicDestinationCondition`): not deleted,
+ * `PUBLIC`, `ACTIVE`, `APPROVED` and no hidden ancestor. Never re-typed here, so
+ * a change of that floor reaches this reader too.
+ */
+function publishedDestinationsCte(): SQL {
+    return sql`SELECT 'DESTINATION'::entity_type_enum AS entity_type, destinations.id AS id, destinations.name AS label FROM destinations WHERE ${buildPublicDestinationCondition()}`;
+}
 
 type Source = 'interactions' | 'views';
 
@@ -254,17 +261,24 @@ export class PublicStatsReaderModel {
         const fromAt = getUtcInstantForLocalMidnight({ date: window.from }).toISOString();
         const toAt = getUtcInstantForLocalEndOfDay({ date: window.to }).toISOString();
         const tables = [
-            ['accommodation', 'accommodation_reviews'],
-            ['venue', 'venue_reviews'],
-            ['experience', 'experience_reviews']
+            ['accommodation', 'accommodation_reviews', 'accommodations'],
+            ['venue', 'venue_reviews', 'venues'],
+            ['experience', 'experience_reviews', 'experiences']
         ] as const;
         const selected = tables.filter(([vertical]) => scope === 'all' || scope === vertical);
+        // The public review floor: approved, active, not deleted, on a listing the
+        // public can see (a review of a draft or suspended listing is not public).
         const union = sql.join(
             selected.map(
-                ([, table]) =>
-                    sql`SELECT COUNT(*)::int AS total FROM ${sql.raw(table)}
-                        WHERE deleted_at IS NULL AND moderation_state = 'APPROVED'
-                          AND created_at >= ${fromAt}::timestamptz AND created_at <= ${toAt}::timestamptz`
+                ([vertical, table, listing]) =>
+                    sql`SELECT COUNT(*)::int AS total
+                        FROM ${sql.raw(table)} r
+                        JOIN ${sql.raw(listing)} l ON l.id = r.${sql.raw(`${vertical}_id`)}
+                        WHERE r.deleted_at IS NULL
+                          AND r.moderation_state = ${ModerationStatusEnum.APPROVED}
+                          AND r.lifecycle_state = ${LifecycleStatusEnum.ACTIVE}
+                          AND l.publication_status = 'PUBLISHED' AND l.deleted_at IS NULL
+                          AND r.created_at >= ${fromAt}::timestamptz AND r.created_at <= ${toAt}::timestamptz`
             ),
             sql` UNION ALL `
         );
@@ -304,7 +318,7 @@ export class PublicStatsReaderModel {
     }): Promise<PublicStatsReaderRows> {
         return this.countByLabel({
             source: 'views',
-            pubCte: PUBLISHED_DESTINATIONS_CTE,
+            pubCte: publishedDestinationsCte(),
             window: input.window,
             tx: input.tx,
             entityTypes: sql.raw("'DESTINATION'::entity_type_enum")
@@ -335,7 +349,7 @@ export class PublicStatsReaderModel {
 
     private async countByLabel(input: {
         readonly source: Source;
-        readonly pubCte: ReturnType<typeof sql.raw>;
+        readonly pubCte: SQL;
         readonly window: PublicStatsReaderWindow;
         readonly tx?: DrizzleClient | undefined;
         readonly entityTypes?: ReturnType<typeof sql.raw>;
@@ -362,6 +376,15 @@ export class PublicStatsReaderModel {
                   sql`, `
               )})`
             : sql``;
+        // Interactions: a FINALIZED rollup wins over raw rows. Views have no finality flag and
+        // their rollup is a pure function of the raw rows, so the larger of the two is the
+        // complete one (purged raw rows undercount, a month-to-date rollup undercounts).
+        const finalizedFilter = sql.raw(isClicks ? 'AND finalized_at IS NOT NULL' : '');
+        const mergeExpr = sql.raw(
+            isClicks
+                ? 'COALESCE(rolled.total, raw.total)'
+                : 'GREATEST(COALESCE(rolled.total, 0), COALESCE(raw.total, 0))'
+        );
         const labelExpr = isClicks ? sql.raw('kind::text') : sql.raw('label');
         const dedup = sql`COUNT(DISTINCT (t.visitor_hash, FLOOR(EXTRACT(EPOCH FROM t.${timeCol}) / 1800)))::int`;
 
@@ -415,12 +438,12 @@ export class PublicStatsReaderModel {
                 rolled AS (
                     SELECT entity_type, entity_id${kindCols}, month, SUM(total)::int AS total
                     FROM ${rollupTable}
-                    WHERE month = ANY(${monthArray}) AND finalized_at IS NOT NULL ${rollupKindFilter}
+                    WHERE month = ANY(${monthArray}) ${finalizedFilter} ${rollupKindFilter}
                     ${input.entityTypes ? sql`AND entity_type IN (${input.entityTypes})` : sql``}
                     GROUP BY entity_type, entity_id${kindCols}, month
                 ),
                 merged AS (
-                    SELECT entity_type, entity_id${kindCols}, month, COALESCE(rolled.total, raw.total) AS total
+                    SELECT entity_type, entity_id${kindCols}, month, ${mergeExpr} AS total
                     FROM raw
                     FULL OUTER JOIN rolled USING (entity_type, entity_id${kindCols}, month)
                 )

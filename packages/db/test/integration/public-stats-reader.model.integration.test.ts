@@ -13,11 +13,13 @@ import {
     wholeMonthsInside
 } from '../../src/models/platform/public-stats-reader.model.ts';
 import { accommodations } from '../../src/schemas/accommodation/accommodation.dbschema.ts';
+import { accommodationReviews } from '../../src/schemas/accommodation/accommodation_review.dbschema.ts';
 import { conversations } from '../../src/schemas/conversation/conversations.dbschema.ts';
 import { destinations } from '../../src/schemas/destination/destination.dbschema.ts';
 import { entityInteractions } from '../../src/schemas/entity-interaction/entity_interaction.dbschema.ts';
 import { entityInteractionMonthlyRollups } from '../../src/schemas/entity-interaction/entity_interaction_monthly_rollup.dbschema.ts';
 import { entityViews } from '../../src/schemas/entity-view/entity_view.dbschema.ts';
+import { entityViewMonthlyRollups } from '../../src/schemas/entity-view/entity_view_monthly_rollup.dbschema.ts';
 import { experiences } from '../../src/schemas/experience/experiences.dbschema.ts';
 import { users } from '../../src/schemas/user/user.dbschema.ts';
 import { venues } from '../../src/schemas/venue/venue.dbschema.ts';
@@ -42,7 +44,7 @@ async function seed(tx: DrizzleClient) {
     const [owner] = await tx.insert(users).values(testData.user()).returning({ id: users.id });
     const [destination] = await tx
         .insert(destinations)
-        .values(testData.destination())
+        .values(testData.destination({ visibility: 'PUBLIC', moderationState: 'APPROVED' }))
         .returning({ id: destinations.id, name: destinations.name });
     if (!owner || !destination) throw new Error('fixture');
     const uid = crypto.randomUUID().slice(0, 8);
@@ -295,6 +297,164 @@ describe('PublicStatsReaderModel clicks and views', () => {
             expect(cats.rows.find((r) => r.key === 'HOUSE')?.value).toBeGreaterThanOrEqual(1);
             const all = await reader.topCategories({ scope: 'all', window, tx });
             expect(all.rows.some((r) => r.key === 'accommodation')).toBe(true);
+        });
+    });
+});
+
+describe('PublicStatsReaderModel public floor (destinations and reviews)', () => {
+    /** Destinations that fail exactly one rule of the public floor, each with a distinct name. */
+    async function seedHiddenDestinations(tx: DrizzleClient) {
+        const tag = crypto.randomUUID().slice(0, 8);
+        const make = async (label: string, over: Parameters<typeof testData.destination>[0]) => {
+            const [row] = await tx
+                .insert(destinations)
+                .values(
+                    testData.destination({
+                        name: `${label}-${tag}`,
+                        visibility: 'PUBLIC',
+                        moderationState: 'APPROVED',
+                        ...over
+                    })
+                )
+                .returning({ id: destinations.id, name: destinations.name });
+            if (!row) throw new Error('destination');
+            return row;
+        };
+        return {
+            visible: await make('visible', {}),
+            hidden: [
+                await make('private', { visibility: 'PRIVATE' }),
+                await make('restricted', { visibility: 'RESTRICTED' }),
+                await make('pending', { moderationState: 'PENDING' }),
+                await make('rejected', { moderationState: 'REJECTED' }),
+                await make('inactive', { lifecycleState: 'INACTIVE' }),
+                await make('deleted', { deletedAt: new Date() })
+            ]
+        };
+    }
+
+    it('live branch: PRIVATE, RESTRICTED, unapproved, inactive and deleted destinations never rank', async () => {
+        await withTestTransaction(async (tx) => {
+            const today = getLocalDateString({ instant: new Date() });
+            const { visible, hidden } = await seedHiddenDestinations(tx);
+            const at = new Date();
+            await tx.insert(entityViews).values(
+                [visible, ...hidden].map((d) => ({
+                    entityType: 'DESTINATION' as const,
+                    entityId: d.id,
+                    visitorHash: 'viewer',
+                    viewedAt: at
+                }))
+            );
+            const out = await reader.topDestinations({ window: { from: today, to: today }, tx });
+            const keys = out.rows.map((r) => r.key);
+            expect(keys).toContain(visible.name);
+            for (const h of hidden) expect(keys).not.toContain(h.name);
+            expect(out.granularity).toBe('day');
+        });
+    });
+
+    it('rollup branch: the same destinations stay out when the months come from rollups', async () => {
+        await withTestTransaction(async (tx) => {
+            const { visible, hidden } = await seedHiddenDestinations(tx);
+            await tx.insert(entityViewMonthlyRollups).values(
+                [visible, ...hidden].map((d) => ({
+                    entityType: 'DESTINATION' as const,
+                    entityId: d.id,
+                    month: '2025-03-01',
+                    total: 40,
+                    uniqueVisitors: 30
+                }))
+            );
+            const out = await reader.topDestinations({
+                window: { from: '2025-01-01', to: '2025-12-31' },
+                tx
+            });
+            const keys = out.rows.map((r) => r.key);
+            expect(out.granularity).toBe('month');
+            expect(keys).toContain(visible.name);
+            for (const h of hidden) expect(keys).not.toContain(h.name);
+        });
+    });
+
+    it('a destination under a hidden ancestor does not rank', async () => {
+        await withTestTransaction(async (tx) => {
+            const today = getLocalDateString({ instant: new Date() });
+            const tag = crypto.randomUUID().slice(0, 8);
+            const [parent] = await tx
+                .insert(destinations)
+                .values(
+                    testData.destination({
+                        name: `parent-${tag}`,
+                        visibility: 'PRIVATE',
+                        moderationState: 'APPROVED'
+                    })
+                )
+                .returning({ id: destinations.id });
+            if (!parent) throw new Error('parent');
+            const [child] = await tx
+                .insert(destinations)
+                .values(
+                    testData.destination({
+                        name: `child-${tag}`,
+                        visibility: 'PUBLIC',
+                        moderationState: 'APPROVED',
+                        pathIds: parent.id
+                    })
+                )
+                .returning({ id: destinations.id, name: destinations.name });
+            if (!child) throw new Error('child');
+            await tx.insert(entityViews).values({
+                entityType: 'DESTINATION',
+                entityId: child.id,
+                visitorHash: 'viewer',
+                viewedAt: new Date()
+            });
+            const out = await reader.topDestinations({ window: { from: today, to: today }, tx });
+            expect(out.rows.map((r) => r.key)).not.toContain(child.name);
+        });
+    });
+
+    it('counts only approved, active, not deleted reviews of a published listing', async () => {
+        await withTestTransaction(async (tx) => {
+            const today = getLocalDateString({ instant: new Date() });
+            const window = { from: today, to: today };
+            const before = await reader.countPublishedReviews({
+                scope: 'accommodation',
+                window,
+                tx
+            });
+            const f = await seed(tx);
+            const authors = await tx
+                .insert(users)
+                .values(Array.from({ length: 6 }, () => testData.user()))
+                .returning({ id: users.id });
+            const review = (
+                index: number,
+                accommodationId: string,
+                over: Record<string, unknown> = {}
+            ) => ({
+                accommodationId,
+                userId: authors[index]?.id as string,
+                rating: {} as never,
+                ...over
+            });
+            await tx
+                .insert(accommodationReviews)
+                .values([
+                    review(0, f.liveAcc),
+                    review(1, f.liveAcc, { moderationState: 'PENDING' }),
+                    review(2, f.liveAcc, { moderationState: 'REJECTED' }),
+                    review(3, f.liveAcc, { lifecycleState: 'INACTIVE' }),
+                    review(4, f.liveAcc, { deletedAt: new Date() }),
+                    review(5, f.draftAcc)
+                ]);
+            const after = await reader.countPublishedReviews({
+                scope: 'accommodation',
+                window,
+                tx
+            });
+            expect(after - before).toBe(1);
         });
     });
 });
