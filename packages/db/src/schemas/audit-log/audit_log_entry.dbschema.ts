@@ -50,6 +50,14 @@ export const auditLogEntries = pgTable(
          * users table. Null for unauthenticated security events (login attempts).
          */
         actorId: uuid('actor_id'),
+        /**
+         * Account the action was done on, when it is a write of a protected web route
+         * (HOS-354). Equals `actorId` when the owner did it, and differs when an operator
+         * did it inside the owner's account. No foreign key, for the same reason as `actorId`.
+         */
+        subjectId: uuid('subject_id'),
+        /** `account_access_session.id` when the write was done inside another account (HOS-354). */
+        accessSessionId: uuid('access_session_id'),
         /** Actor role at the time of the event (e.g. 'ADMIN', 'guest'). Nullable. */
         actorRole: varchar('actor_role', { length: 50 }),
         /**
@@ -88,6 +96,15 @@ export const auditLogEntries = pgTable(
         auditLogEntries_actor_logged_idx: index('auditLogEntries_actor_logged_idx').on(
             table.actorId,
             table.loggedAt.desc()
+        ),
+        /** "What happened in this account + time" (HOS-354) */
+        auditLogEntries_subject_logged_idx: index('auditLogEntries_subject_logged_idx').on(
+            table.subjectId,
+            table.loggedAt.desc()
+        ),
+        /** "What was touched in this access session" (HOS-354) */
+        auditLogEntries_access_session_idx: index('auditLogEntries_access_session_idx').on(
+            table.accessSessionId
         )
     })
 );

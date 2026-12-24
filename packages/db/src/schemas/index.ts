@@ -1,5 +1,6 @@
 export * from './accommodation/index.ts';
 export * from './accommodation-external/index.ts';
+export * from './account-access/index.ts';
 export * from './ai/index.ts';
 export * from './alert/index.ts';
 export * from './alliance/index.ts';
