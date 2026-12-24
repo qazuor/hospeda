@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, lt, lte, type SQL } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNull, lt, lte, type SQL } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { auditLogEntries } from '../../schemas/audit-log/audit_log_entry.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -65,6 +65,27 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
             throw new Error(`Insert failed for entity '${this.entityName}'`);
         }
         return result[0] as AuditLogEntry;
+    }
+
+    /**
+     * Stamps the response status on an entry written before its operation ran
+     * (HOS-354). It fills a null once and never rewrites a recorded result. Emits no
+     * DB-layer log, like {@link createQuiet}.
+     *
+     * @param input.id - The entry.
+     * @param input.statusCode - HTTP status the operation answered with.
+     * @returns `true` when the entry was waiting for its result.
+     */
+    async setStatusCodeQuiet(
+        input: { readonly id: string; readonly statusCode: number },
+        tx?: DrizzleClient
+    ): Promise<boolean> {
+        const rows = await this.getClient(tx)
+            .update(auditLogEntries)
+            .set({ statusCode: input.statusCode })
+            .where(and(eq(auditLogEntries.id, input.id), isNull(auditLogEntries.statusCode)))
+            .returning({ id: auditLogEntries.id });
+        return rows.length > 0;
     }
 
     /**

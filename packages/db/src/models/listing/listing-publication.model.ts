@@ -184,7 +184,10 @@ export const listingPublicationModel = {
         const items = result.rows.slice(0, args.limit).map((row) => String(row.userId));
         return { items, next: result.rows.length > args.limit ? (items.at(-1) ?? null) : null };
     },
-    /** Reads the latest owner-initiated publication instant for each requested listing. */
+    /**
+     * Reads the latest owner-initiated publication instant for each requested listing.
+     * Publishing inside the owner's account (`delegate`, HOS-354) is the owner's act.
+     */
     async readPublicationInstants(args: {
         readonly tx: DrizzleClient;
         readonly vertical: ListingVertical;
@@ -197,7 +200,7 @@ export const listingPublicationModel = {
             WHERE entity_type = ${args.vertical}
               AND entity_id = ANY(${sql.param([...args.listingIds])}::text[])
               AND event_type = 'listing.status_changed'
-              AND actor_type = 'owner'
+              AND actor_type IN ('owner', 'delegate')
               AND changes @> '[{"field":"publicationStatus","new":"PUBLISHED"}]'::jsonb
             GROUP BY entity_id`);
         return new Map<string, Date>(
@@ -252,7 +255,8 @@ export const listingPublicationModel = {
 
     /**
      * Reports whether the owner completed PB1 for this vertical. PB1 is the
-     * activation event for listing verticals; job-driven PB3/PB7 events do not count.
+     * activation event for listing verticals; job-driven PB3/PB7 events do not count,
+     * and a publication made inside the owner's account (`delegate`, HOS-354) does.
      * Deleted listings still count because the append-only domain event remains.
      */
     async hasOwnerPublished(args: {
@@ -268,7 +272,7 @@ export const listingPublicationModel = {
                 WHERE l.owner_id = ${args.userId}
                   AND e.event_type = 'listing.status_changed'
                   AND e.entity_type = ${args.vertical}
-                  AND e.actor_type = 'owner'
+                  AND e.actor_type IN ('owner', 'delegate')
                   AND (
                     e.changes @> '[{"field":"publicationStatus","old":"DRAFT","new":"PUBLISHED"}]'::jsonb
                     OR e.changes @> '[{"field":"publicationStatus","old":"UNPUBLISHED_BY_BILLING","new":"PUBLISHED"}]'::jsonb
@@ -375,7 +379,7 @@ export const listingPublicationModel = {
         readonly to: PublicationStatusEnum;
         readonly oldInactiveSince?: Date;
         readonly inactiveSince?: Date;
-        readonly actorType: 'owner' | 'job' | 'admin';
+        readonly actorType: 'owner' | 'job' | 'admin' | 'delegate';
         readonly actorId?: string;
         readonly correlationId: string;
         readonly occurredAt?: Date;
