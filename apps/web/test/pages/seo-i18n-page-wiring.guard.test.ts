@@ -124,3 +124,40 @@ describe('meta description never falls back to Spanish (HOS-3212)', () => {
         expect(readPage(page)).toContain(`t('${key}'`);
     });
 });
+
+describe('JSON-LD description is locale-safe (HOS-3212)', () => {
+    /** Returns the opening tag of the first `<Component ...>` and its `description` attribute value. */
+    const readJsonLdDescription = ({
+        source,
+        component
+    }: {
+        source: string;
+        component: string;
+    }) => {
+        const start = source.indexOf(`<${component}`);
+        if (start === -1) return { found: false, value: '' };
+        const close = source.indexOf('/>', start);
+        const tag = source.slice(start, close === -1 ? undefined : close);
+        return { found: true, value: (tag.match(/\bdescription=\{([^}]*)\}/)?.[1] ?? '').trim() };
+    };
+
+    it.each([
+        ['destinos/[...path].astro', 'PlaceJsonLd'],
+        ['alojamientos/[slug].astro', 'LodgingBusinessJsonLd'],
+        ['eventos/[slug].astro', 'EventJsonLd'],
+        ['comer-y-salir/[slug].astro', 'VenueJsonLd'],
+        ['experiencias/[slug].astro', 'TouristAttractionJsonLd'],
+        ['publicaciones/[slug].astro', 'ArticleJsonLd']
+    ])('should publish the resolved description in %s <%s>', (page, component) => {
+        // Arrange
+        const source = readPage(page);
+
+        // Act
+        const { found, value } = readJsonLdDescription({ source, component });
+
+        // Assert: the component exists and its description is the resolved one,
+        // never the raw (possibly Spanish) summary/description.
+        expect({ page, component, found }).toEqual({ page, component, found: true });
+        expect({ page, value }).toEqual({ page, value: 'seoDescription' });
+    });
+});
