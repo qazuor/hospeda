@@ -24,9 +24,11 @@ describe.each([
         );
 
         expect(source).toContain(`const seoTitle = ${entity}.seo?.title?.trim() || ${entity}.name`);
+        // HOS-3212: override, then summary, then generated copy, all through
+        // resolveSeoDescription (a Spanish summary never reaches en/pt).
         expect(source).toMatch(
             new RegExp(
-                `${entity}\\.seo\\?\\.description\\?\\.trim\\(\\) \\|\\|\\s*${entity}\\.summary`
+                `resolveSeoDescription\\(\\{[\\s\\S]*?stored:\\s*${entity}\\.seo\\?\\.description\\?\\.trim\\(\\)[\\s\\S]*?summary:\\s*${entity}\\.summary`
             )
         );
         expect(source).toMatch(
