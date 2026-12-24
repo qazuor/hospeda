@@ -146,6 +146,7 @@ export function MyAccesses({ locale }: MyAccessesProps) {
                     description={t('account.clientAccounts.enter.description')}
                     submitLabel={t('account.clientAccounts.enter.action')}
                     fields={['reason']}
+                    leavesPage
                     onSubmit={async ({ reason }) => {
                         const error = await enterAccount({
                             input: { grantId: entering.id, reason },
