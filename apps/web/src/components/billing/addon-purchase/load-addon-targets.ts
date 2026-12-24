@@ -6,6 +6,7 @@ import {
 } from '@/lib/api/endpoints-protected';
 import { visibleApiMessage } from '@/lib/api-errors';
 import { noSubscriptionReason } from '@/lib/billing/addon-account-verticals';
+import { isAlreadyGranted } from '@/lib/billing/addon-already-granted';
 import {
     type AddonSubscriptionTarget,
     eligibleSubscriptionTargets,
@@ -16,6 +17,45 @@ import type { AddonTarget } from './AddonTargetPicker';
 type Offer = AddonOffersResponse['items'][number];
 
 const PUBLISH_VERTICALS = ['accommodation', 'venue', 'experience'] as const;
+
+/**
+ * HOS-3221: for the offers some vertical already includes, read their destinations and return,
+ * by product id, the destination ids of those where EVERY destination is already included (the
+ * offer is then not shown). Best effort: a failed read keeps the offer, and the pickers still
+ * disable the destination.
+ *
+ * @param input.offers - The offers, already narrowed to the account's verticals.
+ * @param input.fallbackMessage - Copy when the API gives none.
+ */
+export async function findFullyIncludedOffers(input: {
+    readonly offers: readonly Offer[];
+    readonly fallbackMessage: string;
+}): Promise<Readonly<Record<string, readonly string[]>>> {
+    const { fallbackMessage } = input;
+    const entries = await Promise.all(
+        input.offers.map(async (offer) => {
+            const included = (item: { readonly vertical: string }) =>
+                isAlreadyGranted({ offer, vertical: item.vertical });
+            if (!offer.compatibleVerticals.some((vertical) => included({ vertical }))) return null;
+            try {
+                let destinations: readonly { readonly id: string; readonly vertical: string }[] =
+                    [];
+                if (offer.scopeType === 'VERTICAL_SUBSCRIPTION')
+                    destinations = (await loadSubscriptionTargets({ offer, fallbackMessage }))
+                        .items;
+                else if (offer.scopeType === 'LISTING')
+                    destinations = (await loadListingTargets({ offer, fallbackMessage })).map(
+                        (item) => ({ id: item.listingId, vertical: item.vertical })
+                    );
+                if (destinations.length === 0 || !destinations.every(included)) return null;
+                return [offer.productId, destinations.map((item) => item.id)] as const;
+            } catch {
+                return null;
+            }
+        })
+    );
+    return Object.fromEntries(entries.filter((entry) => entry !== null));
+}
 
 /**
  * Read the owner's subscriptions and keep those a subscription-scoped offer can hang from.
