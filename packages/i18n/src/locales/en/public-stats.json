@@ -25,7 +25,7 @@
     "cards": {
         "visitors": {
             "title": "People who visited us",
-            "help": "Distinct visitors in the period."
+            "help": "Distinct people in the period. The chart counts visits: the same person can come back several times."
         },
         "pageviews": {
             "title": "Page views",

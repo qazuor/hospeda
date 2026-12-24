@@ -176,7 +176,12 @@ export function buildChannelRows({
         referred += row.value;
         sumInto(channels, classifyReferrer({ domain: row.key }), row.value);
     }
-    // Umami omits direct traffic from `metrics`; what is left of the visits is direct.
+    // Umami omits direct traffic from `metrics`; what is left is direct. Units, stated
+    // honestly: `visits` counts sessions, and a referrer row counts the pageviews that
+    // arrived with an external referrer, which is almost always the landing pageview
+    // of a visit (internal navigation carries no external referrer). So the difference
+    // approximates direct VISITS; it is not an exact visitor count, and the channel
+    // rows are published only as shares of this total. To confirm on the staging smoke.
     if (visits !== null) {
         const ownDomain = channels.get('direct') ?? 0;
         channels.set('direct', ownDomain + Math.max(0, visits - referred));

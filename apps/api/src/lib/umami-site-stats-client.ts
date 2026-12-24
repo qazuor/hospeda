@@ -138,6 +138,8 @@ export function createUmamiSiteStatsClient(
                 schema: SeriesSchema
             });
             return {
+                // The series counts SESSIONS (visits) per bucket, not distinct visitors: the
+                // port keeps the `visitors` key, and the page says so next to the chart.
                 visitors: toPoints({ entries: body.sessions ?? body.visitors ?? [], unit }),
                 pageviews: toPoints({ entries: body.pageviews, unit })
             };

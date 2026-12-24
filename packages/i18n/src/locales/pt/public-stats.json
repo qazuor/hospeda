@@ -25,7 +25,7 @@
     "cards": {
         "visitors": {
             "title": "Pessoas que nos visitaram",
-            "help": "Visitantes distintos no período."
+            "help": "Pessoas distintas no período. O gráfico conta visitas: a mesma pessoa pode voltar várias vezes."
         },
         "pageviews": {
             "title": "Visualizações de página",
