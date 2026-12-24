@@ -206,7 +206,7 @@ export class PublicStatsReaderModel {
 
     /**
      * Conversations really sent to an owner in the window (not deleted, past
-     * `PENDING_VERIFICATION`), with their per-bucket counts. Buckets with no
+     * `PENDING_VERIFICATION`, about a PUBLISHED and not deleted listing), with their per-bucket counts. Buckets with no
      * conversations are absent: the caller zero-fills.
      *
      * @param input.scope - `all` or one vertical
@@ -223,21 +223,32 @@ export class PublicStatsReaderModel {
         const { scope, window, unit } = input;
         const fromAt = getUtcInstantForLocalMidnight({ date: window.from }).toISOString();
         const toAt = getUtcInstantForLocalEndOfDay({ date: window.to }).toISOString();
-        const column =
+        // The listing the conversation is about must be one the public can see
+        // (PUBLISHED, not deleted), like clicks and reviews (D-3).
+        const published = (vertical: 'accommodation' | 'venue' | 'experience', alias: string) =>
+            `(c.${vertical}_id IS NOT NULL AND ${alias}.publication_status = 'PUBLISHED' AND ${alias}.deleted_at IS NULL)`;
+        const verticals = [
+            published('accommodation', 'a'),
+            published('venue', 'v'),
+            published('experience', 'e')
+        ];
+        const listingCondition = sql.raw(
             scope === 'all'
-                ? sql.raw(
-                      '(accommodation_id IS NOT NULL OR venue_id IS NOT NULL OR experience_id IS NOT NULL)'
-                  )
-                : sql.raw(`${scope}_id IS NOT NULL`);
+                ? `(${verticals.join(' OR ')})`
+                : (verticals[['accommodation', 'venue', 'experience'].indexOf(scope)] as string)
+        );
         const result = await this.client(input.tx).execute<{ bucket: string; total: number }>(sql`
-            SELECT to_char(created_at AT TIME ZONE ${marketTimezoneSql()}, ${BUCKET_FORMAT[unit]}) AS bucket,
+            SELECT to_char(c.created_at AT TIME ZONE ${marketTimezoneSql()}, ${BUCKET_FORMAT[unit]}) AS bucket,
                    COUNT(*)::int AS total
-            FROM conversations
-            WHERE deleted_at IS NULL
-              AND status <> 'PENDING_VERIFICATION'
-              AND ${column}
-              AND created_at >= ${fromAt}::timestamptz
-              AND created_at <= ${toAt}::timestamptz
+            FROM conversations c
+            LEFT JOIN accommodations a ON a.id = c.accommodation_id
+            LEFT JOIN venues v ON v.id = c.venue_id
+            LEFT JOIN experiences e ON e.id = c.experience_id
+            WHERE c.deleted_at IS NULL
+              AND c.status <> 'PENDING_VERIFICATION'
+              AND ${listingCondition}
+              AND c.created_at >= ${fromAt}::timestamptz
+              AND c.created_at <= ${toAt}::timestamptz
             GROUP BY 1
             ORDER BY 1
         `);
