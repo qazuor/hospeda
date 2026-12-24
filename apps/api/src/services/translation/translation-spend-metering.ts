@@ -59,6 +59,11 @@ export async function meterTranslationSpend(input: MeterTranslationSpendInput): 
     const failedSpend = result.failedSpend;
     if (!delivered && !failedSpend) return false;
 
+    // The row has ONE provider/model. When paid-but-rejected calls ran on a
+    // different provider than the delivered ones (a mid-request fallback), their
+    // tokens are priced at the delivered provider's rate; the estimate is
+    // approximate in that case. With nothing delivered, the failed spend's own
+    // provider/model is used.
     await meterAiUsage({
         userId,
         feature: 'translate',

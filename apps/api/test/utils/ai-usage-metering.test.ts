@@ -81,6 +81,25 @@ describe('meterAiUsage', () => {
         });
     });
 
+    describe('quota attribution', () => {
+        it('passes countsTowardQuota: false through to the insert (HOS-3213)', async () => {
+            mockRecordAiUsage.mockResolvedValueOnce({ id: 'row-1' });
+
+            await meterAiUsage(makeInput({ countsTowardQuota: false }));
+
+            expect(mockRecordAiUsage).toHaveBeenCalledTimes(1);
+            expect(mockRecordAiUsage.mock.calls[0]?.[0]).toHaveProperty('countsTowardQuota', false);
+        });
+
+        it('omits countsTowardQuota when the caller does not set it', async () => {
+            mockRecordAiUsage.mockResolvedValueOnce({ id: 'row-1' });
+
+            await meterAiUsage(makeInput());
+
+            expect(mockRecordAiUsage.mock.calls[0]?.[0]).not.toHaveProperty('countsTowardQuota');
+        });
+    });
+
     describe('failure is swallowed', () => {
         it('resolves instead of rejecting when the insert fails', async () => {
             mockRecordAiUsage.mockRejectedValueOnce(new Error('connection reset'));

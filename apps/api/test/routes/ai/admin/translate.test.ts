@@ -47,7 +47,8 @@ const { dbState } = vi.hoisted(() => ({
             description: 'Une Concepción del Uruguay con Paysandú',
             translationMeta: {}
         } as Record<string, unknown> | null,
-        updateSetCalls: [] as Array<Record<string, unknown>>
+        updateSetCalls: [] as Array<Record<string, unknown>>,
+        updateError: null as Error | null
     }
 }));
 
@@ -117,7 +118,13 @@ vi.mock('@repo/db', () => {
         update: vi.fn(() => ({
             set: vi.fn((setArg: Record<string, unknown>) => {
                 dbState.updateSetCalls.push(setArg);
-                return { where: vi.fn().mockResolvedValue(undefined) };
+                return {
+                    where: vi.fn(() =>
+                        dbState.updateError
+                            ? Promise.reject(dbState.updateError)
+                            : Promise.resolve(undefined)
+                    )
+                };
             })
         })),
         transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(db))
@@ -513,6 +520,7 @@ describe('admin AI translate route — venue and experience (HOS-2658)', () => {
 describe('admin AI translate route — usage metering (HOS-3213)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        dbState.updateError = null;
         generateTextCalls.length = 0;
         dbState.updateSetCalls.length = 0;
         dbState.row = {
@@ -569,5 +577,30 @@ describe('admin AI translate route — usage metering (HOS-3213)', () => {
         expect(res.status).toBe(200);
         expect(generateTextCalls).toEqual([]);
         expect(meterSpy).not.toHaveBeenCalled();
+    });
+
+    it('meters the spend as error and still fails the request when persistence throws', async () => {
+        // Arrange: the provider answers, the write fails.
+        dbState.updateError = new Error('db down');
+
+        // Act
+        const res = await POST({
+            entityType: 'pointOfInterest',
+            entityId: POI_ENTITY_ID,
+            sourceLocale: 'es'
+        });
+
+        // Assert: error propagates to the route's 500, and the paid spend is still recorded.
+        expect(res.status).toBe(500);
+        expect(await res.json()).toMatchObject({
+            success: false,
+            error: { code: 'TRANSLATION_FAILED' }
+        });
+        expect(meterSpy).toHaveBeenCalledTimes(1);
+        const row = meterSpy.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(row.status).toBe('error');
+        expect(row.promptTokens).toBe(80);
+        expect(row.completionTokens).toBe(40);
+        expect(row.countsTowardQuota).toBe(false);
     });
 });

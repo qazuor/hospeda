@@ -157,7 +157,8 @@ adminAiTranslateRoute.post('/', async (c) => {
         }
 
         // HOS-3213: this path called the provider with no `ai_usage` row, so staff
-        // spend was invisible to the usage reports and the daily cap. One row per
+        // spend was invisible to the usage reports, and the daily cap (HOS-3098,
+        // not built yet) will read this spend once it exists. One row per
         // request, written after persistence (`error` when persistence throws).
         const startedAtMs = Date.now();
         const result = await translateEntity({
