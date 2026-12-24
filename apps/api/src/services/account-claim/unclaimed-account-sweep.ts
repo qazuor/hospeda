@@ -50,7 +50,12 @@ export async function sweepUnclaimedAccounts(input: {
         try {
             if (at(provisionedAt, ACCOUNT_CLAIM_REMOVAL_DAYS) <= now) {
                 if (hasLiveInvite) continue;
-                if (dryRun || (await removeUnclaimedAccount({ userId, now }))) removed += 1;
+                if (
+                    dryRun ||
+                    (await removeUnclaimedAccount({ userId, now, spareLiveInvite: true }))
+                ) {
+                    removed += 1;
+                }
                 continue;
             }
             // An invite newer than day 30 is the reminder itself, or makes it unnecessary.

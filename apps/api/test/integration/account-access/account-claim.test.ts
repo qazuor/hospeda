@@ -7,6 +7,7 @@ import {
     accountAccessGrants,
     accountClaimInvites,
     accountClaimListings,
+    accountClaimModel,
     accounts,
     emailOutbox,
     eq,
@@ -19,10 +20,13 @@ import { PermissionEnum, PublicationStatusEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
 import { getAuth } from '../../../src/lib/auth';
+import { removeUnclaimedAccount } from '../../../src/services/account-claim/account-claim.service';
 import {
     claimPreviewTokenOf,
-    claimTokenOf
+    claimTokenOf,
+    digestClaimToken
 } from '../../../src/services/account-claim/account-claim-token';
+import { resendClaimLink } from '../../../src/services/account-claim/client-account.service';
 import { sweepUnclaimedAccounts } from '../../../src/services/account-claim/unclaimed-account-sweep';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
@@ -372,7 +376,8 @@ describe('claiming it', () => {
         expect(seen.response.headers.get('cache-control')).toContain('no-store');
         expect(seen.body.data).toMatchObject({ email, name: 'Marta Gómez' });
         const { previewToken } = seen.body.data.listings[0];
-        expect(previewToken).toBe(claimPreviewTokenOf({ userId: accountId, listingId }));
+        const [live] = await invitesOf(accountId);
+        expect(previewToken).toBe(claimPreviewTokenOf({ inviteId: live?.id ?? '', listingId }));
         expect(seen.body.data.trials[0].days).toBeGreaterThan(0);
         const opened = await call({
             path: '/api/v1/public/listing-preview/view',
@@ -518,6 +523,53 @@ describe('claiming it', () => {
     });
 });
 
+describe('a link proves only the mailbox it went to', () => {
+    it('is worth nothing once the account has another email, however it changed', async () => {
+        const { accountId, token } = await invited();
+        // An admin edits the user directly, so nothing cancels the invite.
+        await getDb().update(users).set({ email: newEmail() }).where(eq(users.id, accountId));
+
+        expect((await call({ path: `${CLAIM}/view`, body: { token } })).status).toBe(404);
+        expect((await claim(token)).status).toBe(404);
+        expect((await call({ path: `${CLAIM}/reject`, body: { token } })).status).toBe(404);
+        expect(await accountOf(accountId)).toMatchObject({ claimedAt: null, emailVerified: false });
+    });
+
+    it('correcting the email while the link is being sent never sends it to the old one', async () => {
+        const account = await prepared();
+        const corrected = newEmail();
+
+        await Promise.all([
+            invite(account),
+            call({
+                jar: account.jar,
+                path: `${ACCESS}/accounts/${account.accountId}/email`,
+                method: 'PATCH',
+                body: { email: corrected }
+            })
+        ]);
+
+        const live = (await invitesOf(account.accountId)).filter((row) => !row.cancelledAt);
+        expect(live.every(({ email }) => email === corrected)).toBe(true);
+    });
+
+    it('the preview of a replaced link stops working', async () => {
+        const account = await invited();
+        const view = await call({ path: `${CLAIM}/view`, body: { token: account.token } });
+        const { previewToken } = view.body.data.listings[0];
+        const preview = () =>
+            accountClaimModel.findListingByPreviewDigest({
+                digest: digestClaimToken({ token: previewToken }),
+                now: new Date()
+            });
+        expect(await preview()).toMatchObject({ listingId: account.listingId });
+
+        await invite(account);
+
+        expect(await preview()).toBeNull();
+    });
+});
+
 describe('AC-29 every other way to prove the mailbox ends in the claim', () => {
     const sendsClaim = (accountId: string) =>
         vi.waitFor(
@@ -571,7 +623,64 @@ describe('AC-29 every other way to prove the mailbox ends in the claim', () => {
     });
 });
 
+describe('asking again for the link', () => {
+    const later = () => new Date(Date.now() + 3_600_000);
+
+    it('repeats the one that works instead of killing it, and at most every few minutes', async () => {
+        const { accountId, token } = await invited();
+        const now = later();
+
+        expect(await resendClaimLink({ userId: accountId })).toBe(true);
+        expect(await mailsOf(accountId)).toHaveLength(1);
+        await resendClaimLink({ userId: accountId, now });
+        await resendClaimLink({ userId: accountId, now });
+
+        expect(await mailsOf(accountId)).toHaveLength(2);
+        expect(await invitesOf(accountId)).toHaveLength(1);
+        expect((await claim(token)).status).toBe(200);
+    });
+
+    it('sends nothing for an ordinary account', async () => {
+        const client = await harness.createVerifiedUser({ label: 'ordinary' });
+
+        expect(await resendClaimLink({ userId: client.userId })).toBe(false);
+    });
+});
+
 describe('nobody claims it', () => {
+    it('an account invited while the sweep runs is not removed', async () => {
+        const { accountId } = await invited();
+
+        const removed = await removeUnclaimedAccount({
+            userId: accountId,
+            now: new Date(),
+            spareLiveInvite: true
+        });
+
+        expect(removed).toBe(false);
+        expect((await accountOf(accountId))?.deletedAt).toBeNull();
+    });
+
+    it('does not remind a corrected email that was never told', async () => {
+        const account = await invited();
+        const corrected = newEmail();
+        await call({
+            jar: account.jar,
+            path: `${ACCESS}/accounts/${account.accountId}/email`,
+            method: 'PATCH',
+            body: { email: corrected }
+        });
+        await getDb()
+            .update(users)
+            .set({ provisionedAt: new Date(Date.now() - 31 * DAY) })
+            .where(eq(users.id, account.accountId));
+
+        await sweepUnclaimedAccounts({ now: new Date(), dryRun: false });
+
+        const recipients = (await mailsOf(account.accountId)).map((mail) => mail.recipientEmail);
+        expect(recipients).not.toContain(corrected);
+    });
+
     it('«I did not ask for this» removes the account and what was prepared', async () => {
         const { jar, email, accountId, listingId, token } = await invited();
 

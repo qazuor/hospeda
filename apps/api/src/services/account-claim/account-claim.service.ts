@@ -50,7 +50,7 @@ export async function viewClaim(input: {
         now: input.now
     });
     if (!invite) throw linkNotFound();
-    const { userId } = invite;
+    const { id: inviteId, userId } = invite;
     const [chosen, owned] = await Promise.all([
         accountClaimModel.listListings({ userId }),
         ownedListingsById({ userId })
@@ -59,7 +59,9 @@ export async function viewClaim(input: {
         const listing = owned.get(listingId);
         if (!listing) return [];
         const { slug, name } = listing;
-        return [{ vertical, slug, name, previewToken: claimPreviewTokenOf({ userId, listingId }) }];
+        return [
+            { vertical, slug, name, previewToken: claimPreviewTokenOf({ inviteId, listingId }) }
+        ];
     });
     const trials: AccountClaimView['trials'] = [];
     for (const vertical of new Set(listings.map((listing) => listing.vertical))) {
@@ -139,18 +141,23 @@ export async function claimAccount(input: {
 /**
  * Removes an account nobody claimed, with everything prepared in it. The mailbox is freed.
  *
- * @returns Whether it was removed; `false` when it was claimed meanwhile.
+ * @param input.spareLiveInvite - Leaves it alone when its customer has a usable link.
+ * @returns Whether it was removed; `false` when it was claimed or invited meanwhile.
  */
 export async function removeUnclaimedAccount(input: {
     readonly userId: string;
     readonly now: Date;
+    readonly spareLiveInvite?: boolean;
 }): Promise<boolean> {
-    const { userId, now } = input;
+    const { userId, now, spareLiveInvite = false } = input;
     return withTransaction(async (tx) => {
         // The relay lock goes before any of ours, like in every account closure (HOS-2780).
         await acquireIntegrationRelayLock({ tx });
         await accountClosureModel.lockAccount({ tx, userId });
         if (!(await accountClaimModel.isUnclaimed({ userId }, tx))) return false;
+        if (spareLiveInvite && (await accountClaimModel.findLiveInviteOf({ userId, now }, tx))) {
+            return false;
+        }
         await accountClaimModel.cancelInvites({ userId, now }, tx);
         await accountClaimModel.removePrepared(
             { userId, emailPseudonym: buildAccountEmailPseudonym({ userId }).email, now },

@@ -23,8 +23,11 @@ export const digestClaimToken = (input: { readonly token: string }): string =>
 export const claimTokenOf = (input: { readonly inviteId: string }): string =>
     derive(`account-claim:v1:${input.inviteId}`);
 
-/** The token that previews one listing from the claim page, and gives nothing else. */
+/**
+ * The token that previews one listing from the claim page, and gives nothing else. It belongs to
+ * one invite: whoever got a link by mistake sees nothing once it is replaced.
+ */
 export const claimPreviewTokenOf = (input: {
-    readonly userId: string;
+    readonly inviteId: string;
     readonly listingId: string;
-}): string => derive(`account-claim-preview:v1:${input.userId}:${input.listingId}`);
+}): string => derive(`account-claim-preview:v1:${input.inviteId}:${input.listingId}`);

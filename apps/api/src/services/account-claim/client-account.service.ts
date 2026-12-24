@@ -7,7 +7,6 @@
 
 import { randomUUID } from 'node:crypto';
 import {
-    type AccountAccessUser,
     accountAccessGrantModel,
     accountClaimModel,
     accountClosureModel,
@@ -138,14 +137,15 @@ export async function listClientDrafts(input: {
     };
 }
 
-/** Replaces the live link of an account. The caller sends the mail after the commit. */
+/** Replaces the live link of an account, and the preview tokens that hang from it. */
 async function renewInvite(input: {
     readonly tx: DrizzleClient;
-    readonly userId: string;
+    readonly account: { readonly id: string; readonly email: string };
     readonly createdById: string | null;
     readonly now: Date;
 }): Promise<{ readonly inviteId: string; readonly expiresAt: Date }> {
-    const { tx, userId, createdById, now } = input;
+    const { tx, account, createdById, now } = input;
+    const { id: userId, email } = account;
     const inviteId = randomUUID();
     const expiresAt = new Date(now.getTime() + ACCOUNT_CLAIM_TTL_DAYS * DAY_MS);
     await accountClaimModel.cancelInvites({ userId, now }, tx);
@@ -153,6 +153,7 @@ async function renewInvite(input: {
         {
             id: inviteId,
             userId,
+            email,
             tokenDigest: digestClaimToken({ token: claimTokenOf({ inviteId }) }),
             createdById,
             now,
@@ -160,13 +161,27 @@ async function renewInvite(input: {
         },
         tx
     );
+    for (const { id, listingId } of await accountClaimModel.listListings({ userId }, tx)) {
+        await accountClaimModel.rekeyListing(
+            { id, previewTokenDigest: previewDigestOf({ inviteId, listingId }) },
+            tx
+        );
+    }
     return { inviteId, expiresAt };
 }
 
-/** Locks the account and checks, now that nobody else can change it, that it still waits. */
-const lockUnclaimed = async (tx: DrizzleClient, userId: string): Promise<boolean> => {
-    await accountClosureModel.lockAccount({ tx, userId });
-    return accountClaimModel.isUnclaimed({ userId }, tx);
+const previewDigestOf = (input: { readonly inviteId: string; readonly listingId: string }) =>
+    digestClaimToken({ token: claimPreviewTokenOf(input) });
+
+/**
+ * Locks the account and reads it, now that nobody else can change it. What was read before the
+ * lock is not to be used after it: its email may have been corrected meanwhile.
+ *
+ * @returns The account, or `null` when it no longer waits for its customer.
+ */
+const lockUnclaimed = async (tx: DrizzleClient, userId: string) => {
+    const account = await accountClosureModel.lockAccount({ tx, userId });
+    return account && (await accountClaimModel.isUnclaimed({ userId }, tx)) ? account : null;
 };
 
 /**
@@ -183,7 +198,7 @@ export async function inviteClient(input: {
     readonly now: Date;
 }): Promise<{ readonly expiresAt: Date }> {
     const { operatorId, accountId, listings, now } = input;
-    const account = await getAccountAccessService().authorizeUnclaimed(input);
+    await getAccountAccessService().authorizeUnclaimed(input);
     const drafts = await accountClaimModel.listOwnedListings({ userId: accountId });
     const wanted = new Set(listings.map(({ vertical, id }) => `${vertical}:${id}`));
     const chosen = drafts.filter(({ vertical, id }) => wanted.has(`${vertical}:${id}`));
@@ -196,10 +211,9 @@ export async function inviteClient(input: {
             'LISTING_INCOMPLETE'
         );
     }
-    const invite = await withTransaction(async (tx) => {
-        if (!(await lockUnclaimed(tx, accountId))) {
-            throw entityNotFoundError({ entityName: 'Account' });
-        }
+    return withTransaction(async (tx) => {
+        const account = await lockUnclaimed(tx, accountId);
+        if (!account) throw entityNotFoundError({ entityName: 'Account' });
         await accountClaimModel.replaceListings(
             {
                 userId: accountId,
@@ -207,22 +221,22 @@ export async function inviteClient(input: {
                 listings: chosen.map(({ vertical, id }) => ({
                     vertical,
                     listingId: id,
-                    previewTokenDigest: digestClaimToken({
-                        token: claimPreviewTokenOf({ userId: accountId, listingId: id })
-                    })
+                    // The invite gives it its own below.
+                    previewTokenDigest: previewDigestOf({ inviteId: randomUUID(), listingId: id })
                 }))
             },
             tx
         );
-        return renewInvite({ tx, userId: accountId, createdById: operatorId, now });
+        const invite = await renewInvite({ tx, account, createdById: operatorId, now });
+        await sendClaimInviteMail({
+            tx,
+            account,
+            ...invite,
+            listingNames: chosen.map(({ name }) => name),
+            reminder: false
+        });
+        return { expiresAt: invite.expiresAt };
     });
-    await sendClaimInviteMail({
-        account,
-        ...invite,
-        listingNames: chosen.map(({ name }) => name),
-        reminder: false
-    });
-    return { expiresAt: invite.expiresAt };
 }
 
 /**
@@ -258,7 +272,9 @@ export async function changeClientEmail(input: {
 
 /**
  * Sends the claim link again without an operator, keeping what it publishes: the reminder,
- * or somebody proving the mailbox by another way (password reset, sign-up, Google).
+ * or somebody proving the mailbox by another way (password reset, sign-up, Google). Those can
+ * be started by anybody who knows the email, so they repeat a link that still works instead of
+ * replacing it, and at most once every {@link RESEND_QUIET_MS}.
  *
  * @returns Whether the account waits for its customer. When it does not, nothing is sent.
  */
@@ -268,28 +284,29 @@ export async function resendClaimLink(input: {
     readonly now?: Date;
 }): Promise<boolean> {
     const { userId, reminder = false, now = new Date() } = input;
-    const account: AccountAccessUser | null = await accountAccessGrantModel.findAccountById({
-        id: userId
-    });
-    if (!account || !(await accountClaimModel.isUnclaimed({ userId }))) return false;
-    const invite = await withTransaction(async (tx) => {
-        if (!(await lockUnclaimed(tx, userId))) return null;
-        const recent = await accountClaimModel.hasLiveInviteSince(
-            { userId, since: new Date(now.getTime() - RESEND_QUIET_MS), now },
-            tx
+    return withTransaction(async (tx) => {
+        const account = await lockUnclaimed(tx, userId);
+        if (!account) return false;
+        const live = await accountClaimModel.findLiveInviteOf({ userId, now }, tx);
+        const wasJustSent = live && now.getTime() - live.createdAt.getTime() < RESEND_QUIET_MS;
+        if (wasJustSent) return true;
+        // A reminder is a new link: the time to use it starts again.
+        const repeated = live && !reminder ? live : null;
+        const invite = repeated
+            ? { inviteId: repeated.id, expiresAt: repeated.expiresAt }
+            : await renewInvite({ tx, account, createdById: null, now });
+        const chosen = new Set(
+            (await accountClaimModel.listListings({ userId }, tx)).map(({ listingId }) => listingId)
         );
-        return recent ? null : renewInvite({ tx, userId, createdById: null, now });
+        const drafts = await accountClaimModel.listOwnedListings({ userId }, tx);
+        await sendClaimInviteMail({
+            tx,
+            account,
+            ...invite,
+            listingNames: drafts.filter(({ id }) => chosen.has(id)).map(({ name }) => name),
+            reminder,
+            ...(repeated ? { occurrence: String(Math.floor(now.getTime() / RESEND_QUIET_MS)) } : {})
+        });
+        return true;
     });
-    if (!invite) return true;
-    const chosen = new Set(
-        (await accountClaimModel.listListings({ userId })).map(({ listingId }) => listingId)
-    );
-    const drafts = await accountClaimModel.listOwnedListings({ userId });
-    await sendClaimInviteMail({
-        account,
-        ...invite,
-        listingNames: drafts.filter(({ id }) => chosen.has(id)).map(({ name }) => name),
-        reminder
-    });
-    return true;
 }

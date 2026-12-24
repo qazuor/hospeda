@@ -8,6 +8,7 @@ import {
     accountAccessGrantModel,
     buildEmailDedupKey,
     buildEventOccurrence,
+    type DrizzleClient,
     emailOutboxModel,
     getDb,
     partnerApplicationModel
@@ -27,31 +28,38 @@ const enqueue = async (input: {
     readonly template: string;
     readonly eventId: string;
     readonly payload: Readonly<Record<string, unknown>>;
+    readonly tx?: DrizzleClient;
 }): Promise<void> => {
-    const { recipient, template, eventId, payload } = input;
+    const { recipient, template, eventId, payload, tx } = input;
     const locale = await partnerApplicationModel.readAccountLocaleByEmail({
-        tx: getDb(),
+        tx: tx ?? getDb(),
         email: recipient.email
     });
-    await emailOutboxModel.enqueue({
-        recipientUserId: recipient.id,
-        recipientEmail: recipient.email,
-        template,
-        payload: { ...payload, locale },
-        dedupKey: buildEmailDedupKey({
-            recipient: recipient.id,
+    await emailOutboxModel.enqueue(
+        {
+            recipientUserId: recipient.id,
+            recipientEmail: recipient.email,
             template,
-            occurrence: buildEventOccurrence({ eventId })
-        })
-    });
+            payload: { ...payload, locale },
+            dedupKey: buildEmailDedupKey({
+                recipient: recipient.id,
+                template,
+                occurrence: buildEventOccurrence({ eventId })
+            })
+        },
+        tx
+    );
 };
 
 /**
- * Queues the claim link. It throws: an invite nobody receives must not look sent.
+ * Queues the claim link in the transaction that creates it, so the previous link never dies
+ * without the new one on its way. It throws: an invite nobody receives must not look sent.
  *
+ * @param input.occurrence - Tells apart two mails of the same link; the queue drops a repeated one.
  * @param input.inviteId - The queue stores the id; the renderer derives the link from it.
  */
 export async function sendClaimInviteMail(input: {
+    readonly tx: DrizzleClient;
     readonly account: {
         readonly id: string;
         readonly email: string;
@@ -61,12 +69,14 @@ export async function sendClaimInviteMail(input: {
     readonly expiresAt: Date;
     readonly listingNames: readonly string[];
     readonly reminder: boolean;
+    readonly occurrence?: string;
 }): Promise<void> {
-    const { account, inviteId, expiresAt, listingNames, reminder } = input;
+    const { tx, account, inviteId, expiresAt, listingNames, reminder, occurrence } = input;
     await enqueue({
         recipient: account,
         template: ACCOUNT_CLAIM_INVITE_TEMPLATE,
-        eventId: inviteId,
+        eventId: occurrence ? `${inviteId}:${occurrence}` : inviteId,
+        tx,
         payload: {
             inviteId,
             name: account.displayName,
