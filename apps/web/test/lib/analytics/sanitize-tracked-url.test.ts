@@ -75,6 +75,14 @@ describe('sanitizeTrackedUrl on the stats page (HOS-3217 F2)', () => {
         expect(out).toBe('https://hospeda.test/es/estadisticas/?rango=last30d&vertical=venue');
         expect(out).not.toContain(token);
     });
+
+    it('never carries a token placed in the fragment form', () => {
+        const token = 'hst_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
+        const out = sanitizeTrackedUrl({
+            url: `https://hospeda.test/es/estadisticas/?rango=last7d#acceso=${token}`
+        });
+        expect(out).not.toContain(token);
+    });
 });
 
 describe('sanitizeTrackedUrl', () => {
