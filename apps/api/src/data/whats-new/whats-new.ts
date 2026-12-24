@@ -164,6 +164,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5464
+    {
+        id: '2026-12-24-addons-you-no-longer-need',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'Te mostramos los complementos que ya no te sirven',
+            en: 'We show you the add-ons you no longer need',
+            pt: 'Mostramos os complementos que você não precisa mais'
+        },
+        body: {
+            es: 'En Mi cuenta → Complementos aparece «Complementos que ya no te sirven»: los packs que tu plan ya incluye o que tu rubro no usa, cada uno con su motivo y un botón para darlo de baja. No cancelamos nada solos: vos decidís.',
+            en: 'In My account → Add-ons you now see «Add-ons that no longer help you»: the packs your plan already includes or your business type does not use, each with its reason and a button to withdraw it. We never cancel anything on our own: it is your call.',
+            pt: 'Em Minha conta → Complementos aparece «Complementos que você não precisa mais»: os pacotes que seu plano já inclui ou que seu ramo não usa, cada um com o motivo e um botão para cancelá-lo. Não cancelamos nada sozinhos: a decisão é sua.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5460
     {
         id: '2026-12-24-destination-hard-delete-ok',
