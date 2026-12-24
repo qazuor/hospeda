@@ -219,7 +219,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #5462
+    // origin: #5462, #5471
     {
         id: '2026-12-24-admin-translation-cost-tracked',
         publishedAt: 'on-promotion',
@@ -232,9 +232,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'O custo de traduzir conteúdo agora fica visível'
         },
         body: {
-            es: '«Traducir ahora» y el lote de traducción con IA desde el admin registran su uso de IA y el costo estimado, así que se ven en las estadísticas de uso de IA. Las traducciones del staff no consumen la cuota de los dueños.',
-            en: '"Translate now" and the AI translation batch from the admin now record their AI usage and estimated cost, so they show up in the AI usage stats. Staff translations do not use owners\' quota.',
-            pt: '«Traduzir agora» e o lote de tradução com IA pelo admin agora registram seu uso de IA e o custo estimado, aparecendo nas estatísticas de uso de IA. As traduções da equipe não consomem a cota dos donos.'
+            es: '«Traducir ahora», el lote de traducción con IA y la traducción automática al guardar destinos, eventos y posts registran su uso de IA y el costo estimado, así que se ven en las estadísticas de uso de IA. Las traducciones del staff no consumen la cuota de los dueños.',
+            en: '"Translate now", the AI translation batch and the automatic translation when saving destinations, events and posts now record their AI usage and estimated cost, so they show up in the AI usage stats. Staff translations do not use owners\' quota.',
+            pt: '«Traduzir agora», o lote de tradução com IA e a tradução automática ao salvar destinos, eventos e posts agora registram seu uso de IA e o custo estimado, aparecendo nas estatísticas de uso de IA. As traduções da equipe não consomem a cota dos donos.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
