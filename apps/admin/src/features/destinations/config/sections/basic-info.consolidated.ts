@@ -73,7 +73,7 @@ export const createBasicInfoConsolidatedSection = (): ConsolidatedSectionConfig 
                     { value: DestinationTypeEnum.PROVINCE, label: 'Provincia' },
                     { value: DestinationTypeEnum.DEPARTMENT, label: 'Departamento' },
                     { value: DestinationTypeEnum.CITY, label: 'Ciudad' },
-                    { value: DestinationTypeEnum.TOWN, label: 'Pueblo' },
+                    { value: DestinationTypeEnum.TOWN, label: 'Localidad' },
                     { value: DestinationTypeEnum.NEIGHBORHOOD, label: 'Barrio' }
                 ]
             }
