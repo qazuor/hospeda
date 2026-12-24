@@ -25,7 +25,8 @@ describe('isRecordingExcludedPath (HOS-2347)', () => {
         '/es/colaborar/fotos/',
         '/es/contacto/',
         '/es/partners/reclamar/',
-        '/es/newsletter/confirmado'
+        '/es/newsletter/confirmado',
+        '/es/alojamientos/casa/preview/?t=x'
     ])('AC-R1: excludes %s', (pathname) => {
         expect(isRecordingExcludedPath({ pathname })).toBe(true);
     });

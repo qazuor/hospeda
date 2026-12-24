@@ -1,0 +1,44 @@
+/* ListingPreviewLink.module.css: preview link block of the listing hub (HOS-354). */
+
+.section {
+    background-color: var(--core-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3, 0.75rem);
+    margin-top: var(--space-5, 1.5rem);
+    padding: var(--space-4, 1rem);
+}
+
+.title {
+    color: var(--core-foreground);
+    font-family: var(--font-heading);
+    font-size: var(--app-body-size);
+    font-weight: 600;
+    margin: 0;
+}
+
+.text {
+    color: var(--core-muted-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--app-meta-size);
+    margin: 0;
+}
+
+.url {
+    background-color: var(--core-background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-button);
+    color: var(--core-foreground);
+    font-family: var(--font-mono, monospace);
+    font-size: var(--app-caption-size);
+    padding: 0.5rem 0.75rem;
+    width: 100%;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2, 0.5rem);
+}

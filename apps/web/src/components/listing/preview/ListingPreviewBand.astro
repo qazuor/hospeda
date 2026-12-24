@@ -1,0 +1,55 @@
+---
+/**
+ * @file ListingPreviewBand.astro
+ * @description The fixed band that tells the reader this listing is not published yet
+ * (HOS-354). `DetailLayout` renders it only for a preview. Its attribute is also what
+ * marks the document as read-only (`lib/listing-preview/read-only.snippet.ts`).
+ */
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+    readonly locale: SupportedLocale;
+}
+
+const { locale } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<p class="listing-preview-band" data-listing-preview>
+    <strong>{t('listing.preview.band.title', 'Vista previa.')}</strong>
+    {t('listing.preview.band.text', 'Esta ficha todavía no está publicada.')}
+</p>
+
+<style is:global>
+    .listing-preview-band {
+        align-items: center;
+        background-color: var(--core-foreground);
+        color: var(--core-background);
+        display: flex;
+        flex-wrap: wrap;
+        font-family: var(--font-sans);
+        font-size: 0.95rem;
+        gap: 0.35em;
+        justify-content: center;
+        line-height: 1.3;
+        margin: 0;
+        min-height: var(--listing-preview-band-height);
+        padding: 0.5rem 1rem;
+        position: sticky;
+        text-align: center;
+        top: var(--listing-preview-navbar);
+        z-index: calc(var(--z-nav, 50) - 1);
+    }
+    /* The wave band sticks right under the navbar; in a preview it sticks under this. */
+    #main-content:has(> .listing-preview-band) {
+        --listing-preview-band-height: 2.75rem;
+        --listing-preview-navbar: var(--navbar-height, 80px);
+    }
+    .listing-preview-band ~ .wave-header {
+        --navbar-height: calc(var(--listing-preview-navbar) + var(--listing-preview-band-height));
+    }
+    /* On a long scroll down the bar slides up: it has to go behind this band. */
+    .listing-preview-band ~ .wave-header .wave-header__bar {
+        z-index: calc(var(--z-nav, 50) - 2);
+    }
+</style>

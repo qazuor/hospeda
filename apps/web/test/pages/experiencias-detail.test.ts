@@ -96,7 +96,7 @@ describe('experiencias/[slug].astro', () => {
             expect(src).toMatch(
                 /<ListingSectionTabs[\s\S]*?vertical="experience"[\s\S]*?price=\{contactPrice\}/
             );
-            expect(src).toContain('hasContactAction={hasContactAction}');
+            expect(src).toContain('hasContactAction={hasContactAction && !preview}');
             expect(src).toContain('contact: contactBlock !== null');
             expect(src).toContain('hours: openingHours !== null');
         });

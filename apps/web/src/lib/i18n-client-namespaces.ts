@@ -228,6 +228,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     // HOS-2060 — the house-rules panel (`PoliciesPanel.client.tsx`) shared by
     // the listing and accommodation editors names this subtree.
     'listing.policies',
+    'listing.preview',
     // The venue-only editor panels (menu, daily specials, venue events)
     // live under their own namespace since the shared `listing` one was split.
     'venue.owner',
