@@ -20,7 +20,7 @@ import {
     type PublicStatsAccessSessionResponse,
     PublicStatsAccessSessionResponseSchema
 } from '@repo/schemas';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { type DetailCopy, DetailedStatsDashboard } from './DetailedStatsDashboard.client';
 import {
     PublicStatsDashboard,
@@ -125,6 +125,9 @@ export function PublicStatsAccessGate({ detail, ...dashboard }: PublicStatsAcces
         return () => controller.abort();
     }, [apiUrl, token, attempt]);
 
+    // The link stopped working while the page was open: back to the public view.
+    const onInvalid = useCallback(() => setPhase({ kind: 'public', invalid: true }), []);
+
     if (phase.kind === 'detail') {
         return (
             <DetailedStatsDashboard
@@ -134,6 +137,7 @@ export function PublicStatsAccessGate({ detail, ...dashboard }: PublicStatsAcces
                 apiUrl={apiUrl}
                 token={phase.token}
                 session={phase.session}
+                onInvalid={onInvalid}
             />
         );
     }

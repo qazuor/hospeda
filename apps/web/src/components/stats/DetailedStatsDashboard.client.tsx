@@ -44,6 +44,12 @@ export interface DetailedStatsDashboardProps {
     readonly apiUrl: string;
     readonly token: string;
     readonly session: PublicStatsAccessSessionResponse;
+    /**
+     * Called when the API refuses the token mid-session (answers 404: the link was
+     * revoked or expired while the page was open). The gate drops the session and
+     * shows the public view; the dashboard never retries a refused token.
+     */
+    readonly onInvalid: () => void;
 }
 
 type Window = { readonly from: string; readonly to: string };
@@ -65,7 +71,8 @@ export function DetailedStatsDashboard({
     detail,
     apiUrl,
     token,
-    session
+    session,
+    onInvalid
 }: DetailedStatsDashboardProps) {
     const first = session.ranges.find((r) => r.key === 'last30d') ?? session.ranges[0];
     const [windowSel, setWindowSel] = useState<Window>({
@@ -91,6 +98,10 @@ export function DetailedStatsDashboard({
                     body: JSON.stringify({ token, scope, from: windowSel.from, to: windowSel.to }),
                     signal: controller.signal
                 });
+                if (response.status === 404) {
+                    if (!controller.signal.aborted) onInvalid();
+                    return;
+                }
                 if (!response.ok) throw new Error(String(response.status));
                 const body = (await response.json()) as { data?: unknown };
                 const parsed = PublicStatsDetailResponseSchema.safeParse(body.data);
@@ -101,7 +112,7 @@ export function DetailedStatsDashboard({
             }
         })();
         return () => controller.abort();
-    }, [apiUrl, token, scope, windowSel, attempt]);
+    }, [apiUrl, token, scope, windowSel, attempt, onInvalid]);
 
     const view = state.status === 'ready' ? state.view : null;
     const note = view

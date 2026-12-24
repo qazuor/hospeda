@@ -206,6 +206,27 @@ describe('PublicStatsAccessGate', () => {
         expect(document.body.textContent).not.toMatch(/vencid|revocad|expired|revoked/i);
     });
 
+    it('ends the session when a query answers 404 mid-session: public view, notice, no retry loop', async () => {
+        let queries = 0;
+        fetchMock.mockImplementation(async (url: string) => {
+            if (url.endsWith('/stats-access/session')) return reply(200, session);
+            if (url.endsWith('/stats-access/query')) {
+                queries += 1;
+                return reply(404);
+            }
+            if (url.includes('/stats-snapshot')) return reply(200, publicView);
+            throw new Error(`unexpected ${url}`);
+        });
+        window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
+        renderGate();
+
+        expect(await screen.findByTestId('detail-invalid')).toHaveTextContent(es.detail.invalid);
+        expect(await screen.findByTestId('stats-cta')).toBeInTheDocument();
+        expect(screen.queryByTestId('detail-banner')).not.toBeInTheDocument();
+        expect(queries).toBe(1);
+        expect(document.body.textContent).not.toMatch(/vencid|revocad|expired|revoked/i);
+    });
+
     it('shows a retry, not the public view, when the session call fails with a server error', async () => {
         serve({ sessionStatus: 503 });
         window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
