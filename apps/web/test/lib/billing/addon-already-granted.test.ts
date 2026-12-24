@@ -31,6 +31,19 @@ describe('HOS-3221 already included add-on', () => {
         expect(result).toEqual({ auto: false });
     });
 
+    it('never auto-selects a listing whose plan already includes the add-on', () => {
+        const result = resolveAutoSelectedTarget({
+            scopeType: 'LISTING',
+            slug: 'vip',
+            subscriptionTargets: [],
+            listingTargets: [{ listingId: 'bar', vertical: 'venue' }],
+            activeInstances: [],
+            alreadyGrantedVerticals: ['venue']
+        });
+
+        expect(result).toEqual({ auto: false });
+    });
+
     it('reads as active when the only buyable destination already holds it', () => {
         const result = isOfferFullyActive({
             offer: {
