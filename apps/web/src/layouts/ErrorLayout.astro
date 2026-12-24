@@ -18,6 +18,7 @@ import AccountLocaleRedirectScript from '@/components/shared/AccountLocaleRedire
 import ThemeFoucScript from '@/components/shared/ThemeFoucScript.astro';
 import { ToastViewport } from '@/components/ui/ToastViewport.client';
 import { ClientRouter } from 'astro:transitions';
+import LocaleNavigationGuard from '@/components/shared/navigation/LocaleNavigationGuard.astro';
 import CriticalStyles from '@/components/shared/CriticalStyles.astro';
 import { buildUrl } from '@/lib/urls';
 
@@ -28,6 +29,13 @@ interface Props {
 	/** Adds noindex robots meta tag. Defaults to true for all error pages. */
 	readonly noindex?: boolean;
 	readonly showSearch?: boolean;
+	/**
+	 * Moves a signed-in visitor to the language saved on their account
+	 * (HOS-3226). Only for real pages that borrow this shell. An error response
+	 * must never set it: it may render without `locals.user`, and a stale local
+	 * language would then bounce against the middleware's redirect forever.
+	 */
+	readonly followsAccountLocale?: boolean;
 }
 
 const {
@@ -36,6 +44,7 @@ const {
 	description = 'Ha ocurrido un error',
 	noindex = true,
 	showSearch = false,
+	followsAccountLocale = false,
 } = Astro.props;
 
 const { t } = createTranslations(locale);
@@ -55,9 +64,8 @@ const navItems = [
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-		<!-- HOS-3226: runs before anything paints, so a signed-in visitor never sees
-		     the page in a language other than the one saved on their account. -->
-		<AccountLocaleRedirectScript />
+		<!-- HOS-3226: before anything paints. Never on error responses. -->
+		{followsAccountLocale && <AccountLocaleRedirectScript />}
 
 		<!-- HOS-369: global.css inlined as critical CSS (see CriticalStyles.astro
 		     for why this must be byte-identical across all four layouts). -->
@@ -96,6 +104,7 @@ const navItems = [
 		<ThemeFoucScript />
 
 		<ClientRouter />
+		<LocaleNavigationGuard />
 
 		<SEOHead
 			title={title}

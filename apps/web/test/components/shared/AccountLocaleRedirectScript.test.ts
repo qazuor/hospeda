@@ -25,6 +25,7 @@ interface RunInput {
 function run({ url, saved, isRenderedSignedIn = false }: RunInput) {
     const replace = vi.fn();
     const listeners: Record<string, () => void> = {};
+    const state = { hasScript: true };
     const { pathname, search, hash } = new URL(url, 'https://hospeda.test');
     const location = { pathname, search, hash, replace };
     const fakeDocument = {
@@ -34,6 +35,7 @@ function run({ url, saved, isRenderedSignedIn = false }: RunInput) {
                 neutralPrefixes: LANGUAGE_NEUTRAL_PREFIXES.join(' ')
             }
         },
+        querySelector: () => (state.hasScript ? {} : null),
         documentElement: { getAttribute: () => String(isRenderedSignedIn) },
         addEventListener: (name: string, handler: () => void) => {
             listeners[name] = handler;
@@ -46,7 +48,7 @@ function run({ url, saved, isRenderedSignedIn = false }: RunInput) {
         }
     };
     new Function('window', 'document', 'localStorage', body)({ location }, fakeDocument, storage);
-    return { replace, location, listeners };
+    return { replace, location, listeners, state };
 }
 
 describe('AccountLocaleRedirectScript', () => {
@@ -100,6 +102,32 @@ describe('AccountLocaleRedirectScript', () => {
         expect(source).toMatch(/<script\s+is:inline/);
         expect(source).not.toContain('set:html');
         expect(source).not.toMatch(/\snonce=/);
+    });
+
+    it('does nothing after a soft navigation into a document without it (error pages)', () => {
+        const { replace, location, listeners, state } = run({ url: '/es/', saved: 'es' });
+        location.pathname = '/en/mi-cuenta/';
+        state.hasScript = false;
+        listeners['astro:after-swap']?.();
+        expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('never runs on an error response, so it cannot bounce against the middleware', () => {
+        const layout = read('src/layouts/ErrorLayout.astro');
+        expect(layout).toContain('followsAccountLocale = false');
+        expect(layout.match(/<AccountLocaleRedirectScript/g)).toHaveLength(1);
+        expect(layout).toContain('{followsAccountLocale && <AccountLocaleRedirectScript />}');
+        for (const page of ['404', '500']) {
+            const pageSource = read(`src/pages/${page}.astro`);
+            expect(pageSource).toContain('<ErrorLayout');
+            expect(pageSource).not.toContain('followsAccountLocale');
+        }
+    });
+
+    it.each(['acceso-denegado', 'partners/reclamar'])('still runs on /%s/', (page) => {
+        expect(read(`src/pages/[lang]/${page}/index.astro`)).toMatch(
+            /<ErrorLayout[^>]*\sfollowsAccountLocale/
+        );
     });
 
     it.each([

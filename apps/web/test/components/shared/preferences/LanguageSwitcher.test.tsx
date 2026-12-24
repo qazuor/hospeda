@@ -3,13 +3,15 @@
  * @description Tests the segmented locale switcher.
  */
 
-import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePhotoAltWarningGuard } from '@/components/host/editor/use-photo-alt-warning-guard';
 import { clearCachedAuthMe, writeCachedAuthMe } from '@/lib/auth-cache';
 import { __resetLeaveWarningRegistry } from '@/lib/forms/leave-warning-registry';
+import { useUnsavedChangesGuard } from '@/lib/forms/use-unsaved-changes-guard';
 import {
     readAccountLocale,
+    readGuestLocaleChoice,
     readPreferredLocale,
     rememberAccountLocale
 } from '@/lib/locale-preference';
@@ -184,6 +186,7 @@ describe('LanguageSwitcher', () => {
         fireEvent.click(link);
         document.removeEventListener('click', preventNavigation);
         expect(readPreferredLocale()).toBe('en');
+        expect(readGuestLocaleChoice()).toBe('en');
         expect(localStorage.getItem('preferredLocale')).toBeNull();
         expect(hardNavigateMock).not.toHaveBeenCalled();
     });
@@ -305,6 +308,137 @@ describe('LanguageSwitcher', () => {
             clickEnglish();
             await waitFor(() => expect(getToasts()).toHaveLength(1));
             expect(hardNavigateMock).not.toHaveBeenCalled();
+        });
+
+        it('asks /auth/me when another tab signed in after this tab cached a guest', async () => {
+            signInAsGuest();
+            fetchMock.mockImplementation(async (url: string) =>
+                url.endsWith('/auth/me')
+                    ? Response.json({
+                          data: {
+                              isAuthenticated: true,
+                              actor: { id: 'u1', roles: [], permissions: [] },
+                              languageWeb: 'es'
+                          }
+                      })
+                    : new Response('{}')
+            );
+            expect(clickEnglish()).toBe(false);
+            await waitFor(() => expect(hardNavigateMock).toHaveBeenCalledTimes(1));
+            expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+                'https://api.test/api/v1/protected/users/u1'
+            );
+            expect(readAccountLocale()).toBe('en');
+        });
+
+        it.each([
+            ['ctrl', { ctrlKey: true }],
+            ['cmd', { metaKey: true }],
+            ['shift', { shiftKey: true }],
+            ['alt', { altKey: true }],
+            ['middle button', { button: 1 }]
+        ])('leaves a %s click to the browser', async (_name, init) => {
+            let wasPrevented: boolean | null = null;
+            const probe = (event: Event) => {
+                wasPrevented = event.defaultPrevented;
+                event.preventDefault();
+            };
+            document.addEventListener('click', probe);
+            fireEvent.click(screen.getByRole('link', { name: 'EN English' }), init);
+            document.removeEventListener('click', probe);
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            expect(wasPrevented).toBe(false);
+            expect(fetchMock).not.toHaveBeenCalled();
+            expect(hardNavigateMock).not.toHaveBeenCalled();
+        });
+
+        it('works again after a navigation that did not leave, and after the bfcache', async () => {
+            fetchMock.mockImplementation(async () => new Response('{}'));
+            clickEnglish();
+            await waitFor(() => expect(hardNavigateMock).toHaveBeenCalledTimes(1));
+            clickEnglish();
+            await waitFor(() => expect(hardNavigateMock).toHaveBeenCalledTimes(2));
+
+            // Frozen by the bfcache while the save was pending.
+            fetchMock.mockImplementation(() => new Promise(() => undefined));
+            clickEnglish();
+            await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+            act(() => {
+                window.dispatchEvent(new Event('pageshow'));
+            });
+            expect(screen.getByRole('group')).not.toHaveAttribute('aria-busy');
+            clickEnglish();
+            await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+        });
+
+        describe('with unsaved edits', () => {
+            /** `true` when the native prompt would appear. */
+            const raisesNativePrompt = () =>
+                !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+            beforeEach(() => {
+                __resetLeaveWarningRegistry();
+                showConfirmationDialogMock.mockReset();
+                fetchMock.mockImplementation(async () => new Response('{}'));
+                renderHook(() =>
+                    useUnsavedChangesGuard({
+                        isDirty: true,
+                        message: 'm',
+                        title: 't',
+                        confirmLabel: 'y',
+                        cancelLabel: 'n'
+                    })
+                );
+            });
+            afterEach(() => __resetLeaveWarningRegistry());
+
+            it('changes nothing when the host stays, and can be used again', async () => {
+                showConfirmationDialogMock.mockResolvedValue(false);
+                clickEnglish();
+                await waitFor(() => expect(showConfirmationDialogMock).toHaveBeenCalledTimes(1));
+                await new Promise((resolve) => setTimeout(resolve, 10));
+                expect(fetchMock).not.toHaveBeenCalled();
+                expect(hardNavigateMock).not.toHaveBeenCalled();
+                expect(readAccountLocale()).toBe('es');
+
+                clickEnglish();
+                await waitFor(() => expect(showConfirmationDialogMock).toHaveBeenCalledTimes(2));
+            });
+
+            it('asks once: the native prompt stays quiet for the confirmed departure', async () => {
+                showConfirmationDialogMock.mockResolvedValue(true);
+                const prompts: boolean[] = [];
+                hardNavigateMock.mockImplementation(() => prompts.push(raisesNativePrompt()));
+                expect(raisesNativePrompt()).toBe(true);
+
+                clickEnglish();
+                await waitFor(() => expect(hardNavigateMock).toHaveBeenCalledTimes(1));
+
+                expect(showConfirmationDialogMock).toHaveBeenCalledTimes(1);
+                expect(prompts).toEqual([false]);
+                // The silence expires, so a page that stayed is guarded again.
+                vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1001);
+                expect(raisesNativePrompt()).toBe(true);
+                vi.restoreAllMocks();
+            });
+
+            it('does not ask again for a click the registry already confirmed', async () => {
+                showConfirmationDialogMock.mockResolvedValue(true);
+                renderHook(() =>
+                    useUnsavedChangesGuard({
+                        isDirty: true,
+                        includeBeforeUnload: false,
+                        kind: 'photo-alt',
+                        message: 'm',
+                        title: 't',
+                        confirmLabel: 'y',
+                        cancelLabel: 'n'
+                    })
+                );
+                clickEnglish();
+                await waitFor(() => expect(hardNavigateMock).toHaveBeenCalledTimes(1));
+                expect(showConfirmationDialogMock).toHaveBeenCalledTimes(1);
+            });
         });
 
         it('waits for a session it does not know yet, then follows a guest', async () => {

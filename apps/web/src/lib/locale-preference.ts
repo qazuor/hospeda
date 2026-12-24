@@ -1,6 +1,6 @@
 /**
  * @file locale-preference.ts
- * @description The two places the web app remembers a language outside the URL
+ * @description The places the web app remembers a language outside the URL
  * (HOS-3226, section 6.5).
  *
  * - **`preferred_locale` cookie**: the last language chosen in the switcher, or
@@ -10,6 +10,10 @@
  *   account. It exists ONLY while signed in, and `AccountLocaleRedirectScript`
  *   reads it before first paint. Every sign-out path and every confirmed
  *   signed-out `/auth/me` answer removes it; a network error never does.
+ * - **`localStorage.guestLocaleChoice`**: a language a GUEST picked (switcher or
+ *   accepted notice). The cookie also holds languages applied from an account,
+ *   so only this key may be saved on an account that has none. Applying any
+ *   account language removes it.
  *
  * This module imports no translation catalog, so the auth cache can use it.
  */
@@ -21,6 +25,9 @@ export const PREFERRED_LOCALE_COOKIE = 'preferred_locale' as const;
 
 /** `localStorage` key holding the signed-in account's language. */
 export const ACCOUNT_LOCALE_KEY = 'accountLocale' as const;
+
+/** `localStorage` key holding the language a guest explicitly picked. */
+export const GUEST_LOCALE_CHOICE_KEY = 'guestLocaleChoice' as const;
 
 /** One year, in seconds. */
 const PREFERRED_LOCALE_MAX_AGE = 31_536_000;
@@ -93,6 +100,35 @@ export function rememberPreferredLocale({ locale }: { readonly locale: Supported
 }
 
 /**
+ * Remembers a language the GUEST picked: in the cookie, and as an explicit
+ * choice that the next sign-in may save on an account with no language.
+ *
+ * @param params.locale - The language the guest picked.
+ */
+export function rememberGuestLocaleChoice({ locale }: { readonly locale: SupportedLocale }): void {
+    rememberPreferredLocale({ locale });
+    try {
+        localStorage.setItem(GUEST_LOCALE_CHOICE_KEY, locale);
+    } catch {
+        // Storage may be blocked; the sign-in then falls back to the browser.
+    }
+}
+
+/**
+ * Reads the language a guest picked in this browser.
+ *
+ * @returns The locale, or `null` when nobody picked one since the last account.
+ */
+export function readGuestLocaleChoice(): SupportedLocale | null {
+    try {
+        const stored = localStorage.getItem(GUEST_LOCALE_CHOICE_KEY);
+        return isLocaleValue(stored) ? stored : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Reads the signed-in account's language.
  *
  * @returns The locale, or `null` when signed out or nothing is saved.
@@ -107,13 +143,15 @@ export function readAccountLocale(): SupportedLocale | null {
 }
 
 /**
- * Stores the signed-in account's language without touching the cookie.
+ * Stores the signed-in account's language without touching the cookie. The
+ * guest choice ends here: it must not reach the next account.
  *
  * @param params.locale - The language saved on the account.
  */
 export function storeAccountLocale({ locale }: { readonly locale: SupportedLocale }): void {
     try {
         localStorage.setItem(ACCOUNT_LOCALE_KEY, locale);
+        localStorage.removeItem(GUEST_LOCALE_CHOICE_KEY);
     } catch {
         // Storage may be blocked; the server still redirects account pages.
     }

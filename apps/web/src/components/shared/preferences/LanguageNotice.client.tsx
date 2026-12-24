@@ -7,21 +7,27 @@
  * Renders nothing on the server and nothing until `/auth/me` confirms a guest,
  * so the shared HTML never contains it. It is a fixed element, so appearing
  * moves nothing. Dismissing it is permanent in that browser.
+ *
+ * A live region announces only what changes after it exists, so an empty one is
+ * mounted first and filled once the notice is on screen.
  */
 
 import { CloseIcon } from '@repo/icons';
 import type { JSX } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { resolveSession } from '@/lib/auth-cache';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { LanguageNoticeCopy } from '@/lib/language-notice-copy';
 import { isLanguageForcedPath, localizePath } from '@/lib/locale-exemptions';
-import { rememberPreferredLocale } from '@/lib/locale-preference';
+import { rememberGuestLocaleChoice } from '@/lib/locale-preference';
 import { detectVisitorLocale } from '@/lib/visitor-locale';
 import styles from './LanguageNotice.module.css';
 
 /** `localStorage` key marking the notice as dismissed for good. */
 export const LANGUAGE_NOTICE_DISMISSED_KEY = 'languageNoticeDismissed';
+
+/** Lets the empty live region reach the accessibility tree before it speaks. */
+const ANNOUNCE_DELAY_MS = 150;
 
 /** Props of {@link LanguageNotice}. */
 export interface LanguageNoticeProps {
@@ -59,6 +65,21 @@ function currentPageIn({ target }: { readonly target: SupportedLocale }): string
 }
 
 /**
+ * Puts the focus back where the visitor was, or on the page's main landmark:
+ * the button that held it is about to disappear.
+ */
+function restoreFocus({ previous }: { readonly previous: HTMLElement | null }): void {
+    if (previous?.isConnected) {
+        previous.focus({ preventScroll: true });
+        return;
+    }
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+    main.focus({ preventScroll: true });
+}
+
+/**
  * Dismissible notice offering the visitor's own language.
  *
  * @param props - See {@link LanguageNoticeProps}.
@@ -66,6 +87,9 @@ function currentPageIn({ target }: { readonly target: SupportedLocale }): string
  */
 export function LanguageNotice({ locale, copy }: LanguageNoticeProps): JSX.Element | null {
     const [target, setTarget] = useState<SupportedLocale | null>(null);
+    const [announcement, setAnnouncement] = useState('');
+    const messageId = useId();
+    const previousFocusRef = useRef<HTMLElement | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -83,6 +107,15 @@ export function LanguageNotice({ locale, copy }: LanguageNoticeProps): JSX.Eleme
         };
     }, [locale]);
 
+    useEffect(() => {
+        if (!target) return;
+        const timer = window.setTimeout(
+            () => setAnnouncement(copy[target].message),
+            ANNOUNCE_DELAY_MS
+        );
+        return () => window.clearTimeout(timer);
+    }, [target, copy]);
+
     if (!target) return null;
     const text = copy[target];
 
@@ -93,15 +126,34 @@ export function LanguageNotice({ locale, copy }: LanguageNoticeProps): JSX.Eleme
             // Storage may be blocked; it still closes on this page.
         }
         setTarget(null);
+        setAnnouncement('');
+        restoreFocus({ previous: previousFocusRef.current });
     };
 
     return (
         <section
             className={styles.notice}
-            aria-label={text.message}
+            aria-labelledby={messageId}
             lang={target}
+            onFocus={(event) => {
+                const from = event.relatedTarget;
+                if (from instanceof HTMLElement && !event.currentTarget.contains(from)) {
+                    previousFocusRef.current = from;
+                }
+            }}
         >
-            <p className={styles.message}>{text.message}</p>
+            <span
+                role="status"
+                className="sr-only"
+            >
+                {announcement}
+            </span>
+            <p
+                id={messageId}
+                className={styles.message}
+            >
+                {text.message}
+            </p>
             {/* data-astro-reload: another language needs its own dictionary. */}
             <a
                 href={currentPageIn({ target })}
@@ -113,7 +165,7 @@ export function LanguageNotice({ locale, copy }: LanguageNoticeProps): JSX.Eleme
                     // visitor confirms leaving.
                     if (event.defaultPrevented) return;
                     event.currentTarget.setAttribute('href', currentPageIn({ target }));
-                    rememberPreferredLocale({ locale: target });
+                    rememberGuestLocaleChoice({ locale: target });
                 }}
             >
                 {text.accept}
@@ -126,6 +178,8 @@ export function LanguageNotice({ locale, copy }: LanguageNoticeProps): JSX.Eleme
             >
                 <CloseIcon
                     size={18}
+                    color="currentColor"
+                    weight="regular"
                     aria-hidden="true"
                 />
             </button>

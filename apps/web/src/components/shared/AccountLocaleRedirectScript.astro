@@ -15,6 +15,9 @@
  * account itself, and a stale local value must not fight it, or the two would
  * redirect to each other forever.
  *
+ * Error responses do not render it (`ErrorLayout`). The listener outlives a soft
+ * navigation, so it also checks that the CURRENT document carries the script.
+ *
  * Do NOT add a `nonce` (see `ThemeFoucScript.astro`).
  */
 import { ACCOUNT_LOCALE_EXEMPT_SEGMENTS } from '@/lib/locale-exemptions';
@@ -33,6 +36,7 @@ import { LANGUAGE_NEUTRAL_PREFIXES } from '@/lib/routes';
         var neutralPrefixes = config.neutralPrefixes.split(' ');
 
         function followAccountLocale() {
+            if (!document.querySelector('script[data-account-locale-redirect]')) return;
             if (document.documentElement.getAttribute('data-user-authenticated') === 'true') return;
             var saved;
             try {

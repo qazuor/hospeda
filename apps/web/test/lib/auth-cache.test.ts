@@ -357,6 +357,34 @@ describe('account language (HOS-3226)', () => {
         expect((await resolveSession()).isAuthenticated).toBe(true);
     });
 
+    it('revalidates a cached guest when another tab stored an account language', async () => {
+        answer({ isAuthenticated: false });
+        await resolveSession();
+        expect(isConfirmedGuest()).toBe(true);
+
+        storeAccountLocale({ locale: 'es' });
+        answer(signedIn('es'));
+        expect(isConfirmedGuest()).toBe(false);
+        expect((await resolveSession()).isAuthenticated).toBe(true);
+    });
+
+    it('asks only once when the stored language was the stale one', async () => {
+        answer({ isAuthenticated: false });
+        await resolveSession();
+        storeAccountLocale({ locale: 'es' });
+        const fetchMock = vi
+            .fn()
+            .mockImplementation(async () => Response.json({ data: { isAuthenticated: false } }));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await resolveSession();
+        await resolveSession();
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(readAccountLocale()).toBeNull();
+        expect(isConfirmedGuest()).toBe(true);
+    });
+
     it('does not cache an unconfirmed guest, so the next reader asks again', async () => {
         answer({}, 500);
         await resolveSession();

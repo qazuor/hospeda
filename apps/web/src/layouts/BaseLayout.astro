@@ -21,6 +21,7 @@ import { BRAND_THEME_COLOR, BRAND_THEME_COLOR_DARK } from '@/lib/constants';
 import { FEEDBACK_NAV_BOOTSTRAP_SNIPPET } from '@/lib/feedback/feedback-nav-bootstrap.snippet';
 import { DIALOG_POP_GUARD_SNIPPET } from '@/lib/dialog-history.pop-guard.snippet';
 import { ClientRouter } from 'astro:transitions';
+import LocaleNavigationGuard from '@/components/shared/navigation/LocaleNavigationGuard.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import GlobalAnnouncements from '@/components/GlobalAnnouncements.astro';
@@ -195,6 +196,7 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 		*/}
 		<script is:inline set:html={DIALOG_POP_GUARD_SNIPPET} />
 		<ClientRouter />
+		<LocaleNavigationGuard />
 
 		{/*
 		  Feedback nav-history bootstrap (Opción A). Captures navigation BEFORE

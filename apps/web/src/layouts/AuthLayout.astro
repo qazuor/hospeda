@@ -17,6 +17,7 @@ import FontsLoader from '@/components/shared/FontsLoader.astro';
 import ThemeFoucScript from '@/components/shared/ThemeFoucScript.astro';
 import { ToastViewport } from '@/components/ui/ToastViewport.client';
 import { ClientRouter } from 'astro:transitions';
+import LocaleNavigationGuard from '@/components/shared/navigation/LocaleNavigationGuard.astro';
 import CriticalStyles from '@/components/shared/CriticalStyles.astro';
 
 interface Props {
@@ -89,6 +90,7 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 		<ThemeFoucScript />
 
 		<ClientRouter />
+		<LocaleNavigationGuard />
 
 		<SEOHead
 			title={title}

@@ -6,8 +6,9 @@
  * without leaving it, call {@link applySessionPreferences}.
  *
  * - Saved on the account: that value wins.
- * - Nothing saved, language: the switcher choice, then the browser, then the
- *   page. A visitor who arrived through a link in a language that is not
+ * - Nothing saved, language: what a guest picked, then the browser, then the
+ *   page. The `preferred_locale` cookie does not count: it may hold the language
+ *   of the previous account. A visitor who arrived through a link in a language that is not
  *   theirs therefore gets their own (owner decision D-2).
  * - Nothing saved, theme: what the visitor is seeing, light by default.
  *
@@ -17,9 +18,9 @@
 import { readAccountPreferences, saveAccountPreferences } from '@/lib/account-preferences-api';
 import { clearCachedAuthMe, resolveSession, updateCachedAccountLocale } from '@/lib/auth-cache';
 import type { SupportedLocale } from '@/lib/i18n';
-import { rememberAccountLocale } from '@/lib/locale-preference';
+import { readGuestLocaleChoice, rememberAccountLocale } from '@/lib/locale-preference';
 import { applySignInThemeChoice, readStoredThemeChoice } from '@/lib/theme';
-import { detectVisitorLocale } from '@/lib/visitor-locale';
+import { detectBrowserLocale } from '@/lib/visitor-locale';
 
 /** Input of {@link applySignInPreferences}. */
 export interface ApplySignInPreferencesInput {
@@ -52,7 +53,8 @@ export async function applySignInPreferences({
         return { locale: knownLocale ?? pageLocale };
     }
 
-    const locale = saved.languageWeb ?? detectVisitorLocale() ?? pageLocale;
+    const locale =
+        saved.languageWeb ?? readGuestLocaleChoice() ?? detectBrowserLocale() ?? pageLocale;
     const theme = saved.themeWeb ?? readStoredThemeChoice();
 
     applySignInThemeChoice({ userId, choice: theme });

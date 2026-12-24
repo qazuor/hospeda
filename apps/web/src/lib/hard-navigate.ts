@@ -1,7 +1,7 @@
 /**
  * @file hard-navigate.ts
  * @description Full page navigation behind a function, so callers can be
- * tested: jsdom implements neither `location.assign` nor `location.replace`.
+ * tested: jsdom implements none of the `location` navigation methods.
  */
 
 /**
@@ -17,6 +17,12 @@ export function hardNavigate({
     readonly href: string;
     readonly replace?: boolean;
 }): void {
-    if (replace) window.location.replace(href);
-    else window.location.assign(href);
+    if (!replace) {
+        window.location.assign(href);
+        return;
+    }
+    // Replacing a URL with itself only scrolls when it carries a fragment.
+    const isCurrentUrl = new URL(href, window.location.href).href === window.location.href;
+    if (isCurrentUrl) window.location.reload();
+    else window.location.replace(href);
 }

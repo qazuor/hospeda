@@ -11,8 +11,10 @@ vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: hardNavigateMock }));
 
 import { runAuthContinue } from '@/lib/auth-continue-client';
 import {
+    clearAccountLocale,
     readAccountLocale,
     readPreferredLocale,
+    rememberGuestLocaleChoice,
     rememberPreferredLocale
 } from '@/lib/locale-preference';
 import { applySessionPreferences, applySignInPreferences } from '@/lib/sign-in-preferences';
@@ -110,9 +112,24 @@ describe('applySignInPreferences', () => {
         expect(savedBodies()).toEqual([{ settings: { languageWeb: 'es' } }]);
     });
 
-    it('nothing saved: the switcher choice beats the browser', async () => {
+    it('does not give one account the language of the previous one', async () => {
+        mockAccount({ languageWeb: 'pt', themeWeb: 'light' });
+        rememberGuestLocaleChoice({ locale: 'en' });
+        await applySignInPreferences({ userId: 'account-a', pageLocale: 'es' });
+        clearAccountLocale();
+        expect(readPreferredLocale()).toBe('pt');
+
+        fetchMock.mockClear();
         mockAccount({ themeWeb: 'light' });
-        rememberPreferredLocale({ locale: 'pt' });
+        const result = await applySignInPreferences({ userId: 'account-b', pageLocale: 'pt' });
+
+        expect(result.locale).toBe('es');
+        expect(savedBodies()).toEqual([{ settings: { languageWeb: 'es' } }]);
+    });
+
+    it('nothing saved: a language the guest picked beats the browser', async () => {
+        mockAccount({ themeWeb: 'light' });
+        rememberGuestLocaleChoice({ locale: 'pt' });
         const result = await applySignInPreferences({ userId: 'u1', pageLocale: 'pt' });
         expect(result.locale).toBe('pt');
     });

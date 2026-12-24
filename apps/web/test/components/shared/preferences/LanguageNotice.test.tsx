@@ -17,7 +17,11 @@ import {
     LanguageNotice
 } from '@/components/shared/preferences/LanguageNotice.client';
 import { buildLanguageNoticeCopy } from '@/lib/language-notice-copy';
-import { readPreferredLocale, rememberPreferredLocale } from '@/lib/locale-preference';
+import {
+    readGuestLocaleChoice,
+    readPreferredLocale,
+    rememberPreferredLocale
+} from '@/lib/locale-preference';
 import { clearPreferredLocaleCookie, setBrowserLanguages } from '../../../helpers/visitor-language';
 
 const copy = buildLanguageNoticeCopy();
@@ -102,6 +106,7 @@ describe('LanguageNotice', () => {
         fireEvent.click(screen.getByRole('link'));
         document.removeEventListener('click', swallow);
         expect(readPreferredLocale()).toBe('es');
+        expect(readGuestLocaleChoice()).toBe('es');
     });
 
     it('never comes back once dismissed (AC-9)', async () => {
@@ -112,6 +117,37 @@ describe('LanguageNotice', () => {
         unmount();
         await renderNotice();
         expect(screen.queryByRole('region')).toBeNull();
+    });
+
+    it('announces itself politely after the empty live region is mounted', async () => {
+        await renderNotice();
+        const status = screen.getByRole('status');
+        expect(status).toBeEmptyDOMElement();
+        await waitFor(() =>
+            expect(status).toHaveTextContent('Esta página está disponible en español')
+        );
+        expect(screen.getByRole('region')).toHaveAccessibleName(
+            'Esta página está disponible en español'
+        );
+    });
+
+    it('returns the focus to where the visitor was when dismissed', async () => {
+        render(<button type="button">before</button>);
+        await renderNotice();
+        const before = screen.getByRole('button', { name: 'before' });
+        before.focus();
+        screen.getByRole('link').focus();
+        const close = screen.getByRole('button', { name: 'Cerrar el aviso de idioma' });
+        close.focus();
+        fireEvent.click(close);
+        expect(before).toHaveFocus();
+    });
+
+    it('moves the focus to the main content when there is nowhere to return', async () => {
+        render(<main id="main-content" />);
+        await renderNotice();
+        fireEvent.click(screen.getByRole('button', { name: 'Cerrar el aviso de idioma' }));
+        expect(screen.getByRole('main')).toHaveFocus();
     });
 
     it('waits for the session, then shows', async () => {

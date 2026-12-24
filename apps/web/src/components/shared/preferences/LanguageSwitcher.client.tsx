@@ -11,6 +11,10 @@
  *   then navigates: leaving first would let the next page read the old saved
  *   language and send the visitor back. A failed save shows an error and stays.
  *
+ * - Unsaved edits are asked about BEFORE the account changes, and only once.
+ * - A click that opens another tab or window is left to the browser and saves
+ *   nothing: for an account the saved language still decides that tab.
+ *
  * Every accepted choice dispatches `preferences:change`.
  *
  * The query string of the current page is carried over to the target locale
@@ -31,13 +35,14 @@ import { useEffect, useRef, useState } from 'react';
 import { saveAccountPreferences } from '@/lib/account-preferences-api';
 import { isConfirmedGuest, resolveSession, updateCachedAccountLocale } from '@/lib/auth-cache';
 import { cn } from '@/lib/cn';
+import { allowConfirmedUnload, confirmLeavingPage } from '@/lib/forms/leave-confirmation';
 import { hardNavigate } from '@/lib/hard-navigate';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
     readAccountLocale,
     rememberAccountLocale,
-    rememberPreferredLocale
+    rememberGuestLocaleChoice
 } from '@/lib/locale-preference';
 import { addToast } from '@/store/toast-store';
 import styles from './LanguageSwitcher.module.css';
@@ -112,7 +117,7 @@ async function commitLocale({ locale }: { readonly locale: LocaleOption }): Prom
     // `/auth/me` did not answer, but this browser holds an account language:
     // somebody is signed in and the choice could not be saved.
     if (!session.isConfirmed && readAccountLocale() !== null) return false;
-    rememberPreferredLocale({ locale });
+    rememberGuestLocaleChoice({ locale });
     return true;
 }
 
@@ -139,6 +144,16 @@ export function LanguageSwitcher({
     const [isSaving, setIsSaving] = useState(false);
     const isSavingRef = useRef(false);
 
+    // Coming back through the bfcache restores this island exactly as it left.
+    useEffect(() => {
+        const release = (): void => {
+            isSavingRef.current = false;
+            setIsSaving(false);
+        };
+        window.addEventListener('pageshow', release);
+        return () => window.removeEventListener('pageshow', release);
+    }, []);
+
     const switchAccountLocale = async ({
         targetLocale,
         href
@@ -148,14 +163,21 @@ export function LanguageSwitcher({
     }): Promise<void> => {
         if (isSavingRef.current) return;
         isSavingRef.current = true;
-        setIsSaving(true);
-        if (await commitLocale({ locale: targetLocale })) {
-            announceLocaleChange({ locale: targetLocale });
-            hardNavigate({ href });
+        // Settled first: a host who stays must not find the account changed.
+        if (!(await confirmLeavingPage())) {
+            isSavingRef.current = false;
             return;
+        }
+        setIsSaving(true);
+        const isSaved = await commitLocale({ locale: targetLocale });
+        if (isSaved) {
+            announceLocaleChange({ locale: targetLocale });
+            allowConfirmedUnload();
+            hardNavigate({ href });
         }
         isSavingRef.current = false;
         setIsSaving(false);
+        if (isSaved) return;
         const { t } = createTranslations(locale);
         addToast({ type: 'error', message: t('ui.preferenceErrors.languageNotSaved') });
     };
@@ -171,6 +193,9 @@ export function LanguageSwitcher({
         // confirm leaving. Persist the locale only once the confirmed click is
         // replayed, so cancelling changes nothing.
         if (event.defaultPrevented) return;
+        // New tab, new window or download: the browser's business, not a switch.
+        if (event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         // The query may have been rewritten since mount.
         const href = buildLocaleUrl({
             currentPath,
@@ -181,7 +206,7 @@ export function LanguageSwitcher({
         if (targetLocale === locale) return;
 
         if (isConfirmedGuest()) {
-            rememberPreferredLocale({ locale: targetLocale });
+            rememberGuestLocaleChoice({ locale: targetLocale });
             announceLocaleChange({ locale: targetLocale });
             return;
         }

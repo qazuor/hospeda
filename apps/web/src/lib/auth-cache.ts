@@ -307,11 +307,27 @@ async function performAuthMeFetch({ apiUrl }: FetchAuthMeParams): Promise<AuthMe
 }
 
 /**
- * Waits until the visitor's session is actually known, cache first.
+ * Whether a cached snapshot proves the visitor is signed out. It must come from
+ * a real `/auth/me` answer, and nothing newer may say otherwise:
  *
- * A cached guest is trusted only when `/auth/me` confirmed it AND the server
- * did not render this page for a signed-in user: a guest snapshot left by the
- * page the visitor signed in from must not win (HOS-1206, HOS-2117).
+ * - the server rendered this page for a signed-in user (HOS-1206, HOS-2117);
+ * - an account language is stored. The snapshot is per tab and that key is
+ *   shared, so another tab signed in meanwhile (HOS-3226). Asking `/auth/me`
+ *   settles it: a confirmed guest answer removes the key.
+ */
+function isTrustedGuest(snapshot: AuthMeSnapshot | null): boolean {
+    return (
+        snapshot !== null &&
+        !snapshot.isAuthenticated &&
+        snapshot.isConfirmed === true &&
+        document.documentElement.getAttribute('data-user-authenticated') !== 'true' &&
+        readAccountLocale() === null
+    );
+}
+
+/**
+ * Waits until the visitor's session is actually known, cache first. A cached
+ * guest is revalidated unless {@link isTrustedGuest} accepts it.
  *
  * @returns The snapshot. Check `isAuthenticated` for a session and
  *   `isConfirmed` to tell a signed-out visitor from an unanswered request.
@@ -324,9 +340,7 @@ export async function resolveSession(): Promise<AuthMeSnapshot> {
         }
         return cached;
     }
-    const isRenderedSignedIn =
-        document.documentElement.getAttribute('data-user-authenticated') === 'true';
-    if (cached?.isConfirmed && !isRenderedSignedIn) return cached;
+    if (cached && isTrustedGuest(cached)) return cached;
 
     const snapshot = await fetchAuthMe();
     if (snapshot.isAuthenticated || snapshot.isConfirmed) writeCachedAuthMe(snapshot);
@@ -339,13 +353,7 @@ export async function resolveSession(): Promise<AuthMeSnapshot> {
  * @returns `true` only for a fresh, confirmed guest answer.
  */
 export function isConfirmedGuest(): boolean {
-    const cached = readCachedAuthMe();
-    return (
-        cached !== null &&
-        !cached.isAuthenticated &&
-        cached.isConfirmed === true &&
-        document.documentElement.getAttribute('data-user-authenticated') !== 'true'
-    );
+    return isTrustedGuest(readCachedAuthMe());
 }
 
 /**
