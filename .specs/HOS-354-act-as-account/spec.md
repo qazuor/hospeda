@@ -241,13 +241,17 @@ email. Abrir ese link es la verificación.
 Reglas:
 
 - **Link:** de un solo uso, vence a los 14 días y se guarda sólo su hash. Reenviarlo invalida el
-  anterior. Abrir la página no consume el token; lo consume el envío del formulario, porque los
+  anterior. El token viaja en el fragmento (`/{lang}/cuenta/reclamar/#t=…`), así no llega a ningún
+  registro ni a la analítica. Abrir la página no consume el token; lo consume el envío del formulario, porque los
   antivirus de correo abren links.
 - **Email ya registrado:** no se crea nada; se ofrece pedir acceso.
 - **Email mal escrito:** se puede corregir mientras la cuenta esté sin reclamar. Invalida el link.
-- **«Yo no lo pedí»:** el correo trae un link que cancela la cuenta y borra lo preparado.
+- **«Yo no lo pedí»:** el correo trae un link (`/{lang}/cuenta/cancelar/#t=…`) que, después de
+  confirmarlo en la página, cancela la cuenta y borra lo preparado.
 - **Otras formas de probar el email:** recuperar la contraseña o entrar con Google con ese email
-  también tiene que terminar en una cuenta reclamada, con los términos aceptados.
+  también tiene que terminar en una cuenta reclamada, con los términos aceptados. Mientras esté sin
+  reclamar no se abre ninguna sesión ni se guarda ninguna credencial: esos intentos mandan el link de
+  reclamo. `users.claimed_at` es la constancia de la aceptación.
 - **Sin reclamar:** a los 30 días sale un recordatorio y a los 60 se elimina la cuenta con sus
   borradores.
 - **Al reclamarse:** el acceso del operador **sigue activo**. La pantalla de reclamo lo dice antes de
