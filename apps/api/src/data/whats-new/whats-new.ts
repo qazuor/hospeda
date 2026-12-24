@@ -164,6 +164,80 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5460
+    {
+        id: '2026-12-24-destination-hard-delete-ok',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Borrar un destino definitivamente ya responde bien',
+            en: 'Permanently deleting a destination now responds correctly',
+            pt: 'Excluir um destino definitivamente agora responde corretamente'
+        },
+        body: {
+            es: 'Al borrar un destino de forma permanente desde el admin, ahora te avisa que salió bien. Antes mostraba un error aunque el destino sí se borraba. También se arreglaron restaurar y el borrado normal.',
+            en: 'When you permanently delete a destination from the admin, it now confirms success. Before, it showed an error even though the destination was deleted. Restoring and regular deletion were fixed too.',
+            pt: 'Ao excluir um destino definitivamente pelo admin, agora ele confirma que deu certo. Antes mostrava um erro mesmo com o destino excluído. Restaurar e a exclusão normal também foram corrigidos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5462
+    {
+        id: '2026-12-24-admin-translation-cost-tracked',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'El costo de traducir contenido ahora se ve',
+            en: 'The cost of translating content is now visible',
+            pt: 'O custo de traduzir conteúdo agora fica visível'
+        },
+        body: {
+            es: '«Traducir ahora» y el lote de traducción con IA desde el admin registran su uso de IA y el costo estimado, así que se ven en las estadísticas de uso de IA. Las traducciones del staff no consumen la cuota de los dueños.',
+            en: '"Translate now" and the AI translation batch from the admin now record their AI usage and estimated cost, so they show up in the AI usage stats. Staff translations do not use owners\' quota.',
+            pt: '«Traduzir agora» e o lote de tradução com IA pelo admin agora registram seu uso de IA e o custo estimado, aparecendo nas estatísticas de uso de IA. As traduções da equipe não consomem a cota dos donos.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5461
+    {
+        id: '2026-12-24-seo-description-in-page-language',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Las descripciones para buscadores ahora van en tu idioma',
+            en: 'Search engine descriptions now match your language',
+            pt: 'As descrições para buscadores agora vêm no seu idioma'
+        },
+        body: {
+            es: 'En las páginas en inglés y portugués de alojamientos, destinos, eventos y notas que todavía no están traducidos, la descripción que ven los buscadores y que aparece al compartir un link ahora está en el idioma de la página y no en español.',
+            en: 'On English and Portuguese pages of listings, destinations, events and articles that are not translated yet, the description shown in search engines and when sharing links is now in the page language instead of Spanish.',
+            pt: 'Nas páginas em inglês e português de hospedagens, destinos, eventos e artigos ainda não traduzidos, a descrição exibida nos buscadores e ao compartilhar links agora está no idioma da página, e não em espanhol.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5463
+    {
+        id: '2026-12-24-curated-content-wording-fixes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Ajustamos la redacción de notas y de Concepción del Uruguay',
+            en: 'We fixed the wording of articles and Concepción del Uruguay',
+            pt: 'Ajustamos a redação de artigos e de Concepción del Uruguay'
+        },
+        body: {
+            es: 'Las notas de viaje ya no llaman «pueblos» a las localidades de la región. Y la página de Concepción del Uruguay ahora cuenta que fue capital de Entre Ríos entre 1860 y 1883, en lugar de decir que fue la «primera capital».',
+            en: 'Travel articles no longer call the region\'s localities "villages". The Concepción del Uruguay page now says it was capital of Entre Ríos between 1860 and 1883, instead of calling it the "first capital".',
+            pt: 'Os artigos de viagem não chamam mais as localidades da região de «povoados». A página de Concepción del Uruguay agora diz que foi capital de Entre Ríos entre 1860 e 1883, em vez de «primeira capital».'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5393
     {
         id: '2026-12-21-guest-list-mail-says-reservation',
