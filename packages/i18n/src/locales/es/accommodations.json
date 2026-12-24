@@ -1227,5 +1227,9 @@
     "amenities": "Comodidades",
     "byAmenity": {
         "tagline": "Comodidad"
+    },
+    "serp": {
+        "description": "{{name}}: alojamiento en el Litoral entrerriano. Mirá fotos, servicios y precios, y contactá directo al anfitrión.",
+        "descriptionAt": "{{name}}: alojamiento en {{place}}. Mirá fotos, servicios y precios, y contactá directo al anfitrión."
     }
 }

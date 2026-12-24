@@ -1082,5 +1082,9 @@
                 "weekdays": "Escolha pelo menos um dia."
             }
         }
+    },
+    "serp": {
+        "description": "{{name}}: lugar para comer e sair no Litoral entrerriano. Veja fotos, horários e como chegar.",
+        "descriptionAt": "{{name}}: lugar para comer e sair em {{place}}. Veja fotos, horários e como chegar."
     }
 }
