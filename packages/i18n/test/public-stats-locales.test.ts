@@ -42,8 +42,29 @@ describe('public-stats locales', () => {
         }
     });
 
-    it('names all 13 metric cards and all 4 scopes', () => {
-        expect(Object.keys(es.cards)).toHaveLength(13);
+    it('names every metric card (13 public + 7 detailed-mode, HOS-3225) and all 4 scopes', () => {
+        expect(Object.keys(es.cards).sort()).toEqual([
+            'bounceRate',
+            'browsers',
+            'channels',
+            'cities',
+            'contactClicks',
+            'countries',
+            'devices',
+            'inquiries',
+            'operatingSystems',
+            'pages',
+            'pageviews',
+            'publishedListings',
+            'publishedListingsByType',
+            'publishedReviews',
+            'regions',
+            'seasonality',
+            'topCategories',
+            'topDestinations',
+            'visitors',
+            'visits'
+        ]);
         expect(Object.keys(es.verticals).sort()).toEqual([
             'accommodation',
             'all',
