@@ -93,7 +93,7 @@
             "help": "Las páginas públicas con más visitas en el período."
         },
         "browsers": {
-            "title": "Navegadores",
+            "title": "Navegadores de internet",
             "help": "Desde qué navegador nos visitan."
         },
         "operatingSystems": {
