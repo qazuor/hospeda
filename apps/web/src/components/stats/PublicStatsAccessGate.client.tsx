@@ -65,7 +65,6 @@ export function takeAccessToken(): string | null {
     const globals = window as unknown as Record<string, unknown>;
     const handed = globals[ACCESS_HANDOFF_KEY];
     if (typeof handed === 'string') {
-        // biome-ignore lint/performance/noDelete: the handoff must not stay readable.
         delete globals[ACCESS_HANDOFF_KEY];
         return handed === '' ? null : handed;
     }
@@ -87,7 +86,6 @@ export function PublicStatsAccessGate({ detail, ...dashboard }: PublicStatsAcces
     const [token, setToken] = useState<string | null | undefined>(undefined);
 
     // First effect: strip the token from the URL, before any request.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount.
     useEffect(() => {
         setToken(takeAccessToken());
     }, []);
