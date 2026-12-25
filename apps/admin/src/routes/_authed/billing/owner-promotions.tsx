@@ -59,8 +59,9 @@ function BillingOwnerPromotionsPage() {
     const { t } = useTranslations();
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
+    // `status` is the admin list's name for the lifecycle filter (HOS-3247).
     const [filters, setFilters] = useState<{
-        lifecycleState?: LifecycleStatusEnum;
+        status?: LifecycleStatusEnum;
         discountType?: string;
     }>({});
     const [selectedPromotion, setSelectedPromotion] = useState<OwnerPromotion | null>(null);
@@ -295,11 +296,11 @@ function BillingOwnerPromotionsPage() {
                         <select
                             aria-label={t('admin-billing.ownerPromotions.filters.allStatuses')}
                             className="rounded-md border px-3 py-2 text-sm"
-                            value={filters.lifecycleState ?? 'all'}
+                            value={filters.status ?? 'all'}
                             onChange={(e) =>
                                 setFilters((prev) => ({
                                     ...prev,
-                                    lifecycleState:
+                                    status:
                                         e.target.value === 'all'
                                             ? undefined
                                             : (e.target.value as LifecycleStatusEnum)
