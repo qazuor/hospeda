@@ -702,3 +702,123 @@ describe('PublicStatsReaderModel published-listings CTE per scope (HOS-3217 regr
         });
     });
 });
+
+describe('PublicStatsReaderModel monthly granularity keeps partial months (HOS-3231)', () => {
+    // Fixed clock of the scenario: a run on 2031-12-25, so snapshotDate is the 24th.
+    const THIS_YEAR = { from: '2031-01-01', to: '2031-12-24' };
+    const LAST_12M = { from: '2030-12-25', to: '2031-12-24' };
+    // The same data read at day granularity (each window is under the live limit).
+    const DAY_WINDOWS = [
+        { from: '2030-12-25', to: '2030-12-31' },
+        { from: '2031-11-01', to: '2031-11-30' },
+        { from: '2031-12-01', to: '2031-12-24' }
+    ] as const;
+    const INSTANTS = [
+        '2030-12-20T15:00:00.000Z', // before last12m
+        '2030-12-28T15:00:00.000Z', // partial head month of last12m
+        '2031-11-10T15:00:00.000Z', // previous month
+        '2031-12-10T15:00:00.000Z', // current, partial month
+        '2031-12-24T15:00:00.000Z', // snapshot date itself
+        '2031-12-28T15:00:00.000Z' // after the window
+    ] as const;
+
+    const sum = (r: { rows: readonly { value: number }[] }) =>
+        r.rows.reduce((acc, row) => acc + row.value, 0);
+
+    it('totals the same contacts as the day data, public and detailed kinds', async () => {
+        await withTestTransaction(async (tx) => {
+            const f = await seed(tx);
+            const read = async (
+                window: { from: string; to: string },
+                kinds?: readonly string[]
+            ) => {
+                const out = await reader.countContactClicks({
+                    scope: 'accommodation',
+                    window,
+                    ...(kinds ? { kinds } : {}),
+                    tx
+                });
+                return { granularity: out.granularity, total: sum(out) };
+            };
+            const kindSets = [undefined, PUBLIC_STATS_ALL_INTERACTION_KINDS];
+            const windows = [THIS_YEAR, LAST_12M, ...DAY_WINDOWS];
+            const readAll = () =>
+                Promise.all(kindSets.flatMap((k) => windows.map((w) => read(w, k))));
+            const before = await readAll();
+
+            await tx.insert(entityInteractions).values(
+                INSTANTS.map((iso) => ({
+                    entityType: 'ACCOMMODATION' as const,
+                    entityId: f.liveAcc,
+                    kind: 'WHATSAPP_CLICK' as const,
+                    visitorHash: `v-${iso}`,
+                    occurredAt: new Date(iso)
+                }))
+            );
+
+            const after = await readAll();
+            for (const [i] of kindSets.entries()) {
+                const [thisYear, last12m, decHead, november, december] = windows.map((_, j) => {
+                    const at = i * windows.length + j;
+                    return {
+                        granularity: after[at]?.granularity,
+                        total: (after[at]?.total ?? 0) - (before[at]?.total ?? 0)
+                    };
+                });
+                expect(november).toEqual({ granularity: 'day', total: 1 });
+                expect(december).toEqual({ granularity: 'day', total: 2 });
+                expect(decHead).toEqual({ granularity: 'day', total: 1 });
+                expect(thisYear).toEqual({ granularity: 'month', total: 3 });
+                expect(last12m).toEqual({ granularity: 'month', total: 4 });
+            }
+        });
+    });
+
+    it('takes partial months from raw rows, never from a whole-month rollup', async () => {
+        await withTestTransaction(async (tx) => {
+            const f = await seed(tx);
+            const read = async () =>
+                sum(
+                    await reader.countContactClicks({
+                        scope: 'accommodation',
+                        window: THIS_YEAR,
+                        tx
+                    })
+                );
+            const before = await read();
+            await tx.insert(entityInteractions).values({
+                entityType: 'ACCOMMODATION',
+                entityId: f.liveAcc,
+                kind: 'WHATSAPP_CLICK',
+                visitorHash: 'v-in',
+                occurredAt: new Date('2031-12-10T15:00:00.000Z')
+            });
+            // Covers the whole of December, days after the window included.
+            await tx.insert(entityInteractionMonthlyRollups).values({
+                entityType: 'ACCOMMODATION',
+                entityId: f.liveAcc,
+                kind: 'WHATSAPP_CLICK',
+                month: '2031-12-01',
+                total: 9,
+                uniqueVisitors: 9,
+                finalizedAt: new Date('2032-01-02T00:00:00.000Z')
+            });
+            expect((await read()) - before).toBe(1);
+        });
+    });
+
+    it('includes the current month in the view rankings too', async () => {
+        await withTestTransaction(async (tx) => {
+            const f = await seed(tx);
+            await tx.insert(entityViews).values({
+                entityType: 'DESTINATION',
+                entityId: f.destination.id,
+                visitorHash: 'current-month',
+                viewedAt: new Date('2031-12-10T15:00:00.000Z')
+            });
+            const out = await reader.topDestinations({ window: THIS_YEAR, tx, limit: 1000 });
+            expect(out.granularity).toBe('month');
+            expect(out.rows.find((r) => r.key === f.destination.name)?.value).toBe(1);
+        });
+    });
+});
