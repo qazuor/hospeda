@@ -19,7 +19,13 @@ export const AddonOfferSchema = z.strictObject({
     scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']),
     validity: z.enum(['FIXED_DAYS', 'WHILE_SUBSCRIPTION_ALIVE']),
     validityDays: z.int().positive().nullable(),
-    freeUnderGrantVerticals: z.array(z.string())
+    freeUnderGrantVerticals: z.array(z.string()),
+    /**
+     * HOS-3221: compatible verticals where the purchase would be refused as `ALREADY_GRANTED`
+     * (the owner's plan already includes what this addon grants). A destination of one of these
+     * verticals cannot be chosen.
+     */
+    alreadyGrantedVerticals: z.array(z.string())
 });
 
 /** Protected owner's saleable addon offers. */

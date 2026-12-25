@@ -62,3 +62,27 @@ export function buildAuthSnapshot({
         cachedAt: Date.now()
     };
 }
+
+/** The stay of an operator inside a customer's account (HOS-354), as `/auth/me` sends it. */
+export const ACTING_AS = {
+    name: 'Ana Cliente',
+    email: 'ana@example.com',
+    expiresAt: '2099-01-01T00:00:00.000Z'
+} as const;
+
+/**
+ * The `/auth/me` answer of an operator inside a customer's account: every other
+ * field, the saved language included, is the customer's.
+ *
+ * @param params.languageWeb - Language saved on the CUSTOMER's account.
+ */
+export function actingAsAnswer({ languageWeb }: { readonly languageWeb: string }): Response {
+    return Response.json({
+        data: {
+            isAuthenticated: true,
+            actor: { id: 'customer', roles: ['USER'], permissions: [] },
+            languageWeb,
+            actingAs: ACTING_AS
+        }
+    });
+}

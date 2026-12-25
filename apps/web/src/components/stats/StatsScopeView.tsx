@@ -26,6 +26,11 @@ export interface PublicStatsCopy {
     readonly ranges: Readonly<Record<string, string>>;
     readonly rangeNotes?: Readonly<Record<string, string>>;
     readonly verticals: Readonly<Record<string, string>>;
+    /**
+     * Localized listing-type names per vertical, keyed by the UPPERCASE enum value
+     * (see `buildStatsTypeNames`). Optional: a missing name degrades to a humanized key.
+     */
+    readonly typeNames?: Readonly<Record<string, Readonly<Record<string, string>>>>;
     readonly [key: string]: unknown;
 }
 
@@ -98,16 +103,37 @@ function humanize(key: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/**
+ * Label of a category row. For the `all` scope the key is a vertical
+ * (`accommodation`); within one vertical it is the listing type enum (`CABIN`).
+ */
+function categoryLabel({
+    key,
+    copy,
+    vertical
+}: {
+    readonly key: string;
+    readonly copy: PublicStatsCopy;
+    readonly vertical: string | undefined;
+}): string {
+    const verticalName = copy.verticals[key];
+    if (verticalName !== undefined && key !== 'all') return verticalName;
+    const typeName = vertical === undefined ? undefined : copy.typeNames?.[vertical]?.[key];
+    return typeName ?? humanize(key);
+}
+
 function rowLabel({
     metric,
     key,
     copy,
-    locale
+    locale,
+    vertical
 }: {
     readonly metric: StatsCardKey;
     readonly key: string;
     readonly copy: PublicStatsCopy;
     readonly locale: StatsLocale;
+    readonly vertical: string | undefined;
 }): string {
     switch (metric) {
         case 'countries':
@@ -122,7 +148,7 @@ function rowLabel({
             return copy.contactNames[key] ?? humanize(key);
         case 'topCategories':
         case 'publishedListingsByType':
-            return humanize(key);
+            return categoryLabel({ key, copy, vertical });
         default:
             return key;
     }
@@ -150,13 +176,15 @@ function Card({
     data,
     copy,
     locale,
-    note
+    note,
+    vertical
 }: {
     readonly metric: StatsCardKey;
     readonly data: StatsCardMetric;
     readonly copy: PublicStatsCopy;
     readonly locale: StatsLocale;
     readonly note: TrackingModeNote | null;
+    readonly vertical: string | undefined;
 }) {
     const card = copy.cards[metric];
     if (!card) return null;
@@ -202,7 +230,9 @@ function Card({
                             key={row.key}
                             className={styles.row}
                         >
-                            <span>{rowLabel({ metric, key: row.key, copy, locale })}</span>
+                            <span>
+                                {rowLabel({ metric, key: row.key, copy, locale, vertical })}
+                            </span>
                             <span>
                                 {formatStatValue({
                                     value: row.value,
@@ -234,6 +264,7 @@ function Card({
  * Cards of one scope, in {@link CARD_ORDER}.
  *
  * @param props.scope - Published metrics of the scope
+ * @param props.vertical - Vertical of the scope (`all`, `accommodation`, ...), to name listing types
  * @param props.copy - Page copy
  * @param props.locale - Page locale
  * @param props.note - Tracking-mode note of the period (draws the jump marker)
@@ -241,12 +272,14 @@ function Card({
  */
 export function StatsScopeView({
     scope,
+    vertical,
     copy,
     locale,
     note,
     emptyText
 }: {
     readonly scope: StatsScopeMetrics | undefined;
+    readonly vertical?: string;
     readonly copy: PublicStatsCopy;
     readonly locale: StatsLocale;
     readonly note: TrackingModeNote | null;
@@ -275,6 +308,7 @@ export function StatsScopeView({
                         copy={copy}
                         locale={locale}
                         note={note}
+                        vertical={vertical}
                     />
                 ) : null;
             })}

@@ -5,6 +5,7 @@ import { partnerClaimsPublicApi } from '@/lib/api/endpoints';
 import { refreshBetterAuthSession, signIn } from '@/lib/auth-client';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { applySessionPreferences } from '@/lib/sign-in-preferences';
 import { NewsletterSignupCheckbox } from '../auth/NewsletterSignupCheckbox';
 import styles from './PartnerClaim.module.css';
 
@@ -90,6 +91,7 @@ export function PartnerClaimSignUpForm({
                     return;
                 }
                 await refreshBetterAuthSession();
+                await applySessionPreferences({ pageLocale: locale });
                 onSuccess(true);
             } catch {
                 onSuccess(false);

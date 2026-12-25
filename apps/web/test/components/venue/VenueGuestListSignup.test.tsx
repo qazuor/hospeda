@@ -256,7 +256,7 @@ describe('VenueGuestListSignup submit', () => {
         await waitFor(() =>
             expect(resendVerificationEmail).toHaveBeenCalledWith({
                 email: 'ana@example.com',
-                callbackURL: window.location.href
+                callbackURL: `${window.location.origin}/es/auth/continuar/?returnUrl=%2F`
             })
         );
         expect(

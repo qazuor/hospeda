@@ -152,3 +152,39 @@ export function resolveTrackingModeNote({
         lastSince <= to;
     return { mode: last.mode, since: lastSince, changedInPeriod };
 }
+
+/** A flat `type -> label` map as the locale files hold it. */
+type TypeLabelMap = Readonly<Record<string, unknown>>;
+
+/**
+ * Builds the listing-type names the stats cards print, reusing the labels the
+ * rest of the site already translates (accommodation: `common.enums.accommodationType`,
+ * venue: `venue.types`, experience: `experience.type`). Keys are upper-cased so a
+ * category row, which carries the DB enum value (`COUNTRY_HOUSE`), finds its name
+ * whatever case the source file uses. Non-string entries are ignored.
+ *
+ * @param input.accommodation - `common.enums.accommodationType` of the locale
+ * @param input.venue - `venue.types` of the locale
+ * @param input.experience - `experience.type` of the locale
+ */
+export function buildStatsTypeNames({
+    accommodation,
+    venue,
+    experience
+}: {
+    readonly accommodation: TypeLabelMap;
+    readonly venue: TypeLabelMap;
+    readonly experience: TypeLabelMap;
+}): Readonly<Record<'accommodation' | 'venue' | 'experience', Readonly<Record<string, string>>>> {
+    const upper = (map: TypeLabelMap): Record<string, string> =>
+        Object.fromEntries(
+            Object.entries(map)
+                .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+                .map(([key, label]) => [key.toUpperCase(), label])
+        );
+    return {
+        accommodation: upper(accommodation),
+        venue: upper(venue),
+        experience: upper(experience)
+    };
+}

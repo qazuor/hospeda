@@ -17,7 +17,8 @@ describe('addon offers response', () => {
         scopeType: 'LISTING',
         validity: 'WHILE_SUBSCRIPTION_ALIVE',
         validityDays: null,
-        freeUnderGrantVerticals: ['accommodation']
+        freeUnderGrantVerticals: ['accommodation'],
+        alreadyGrantedVerticals: []
     };
 
     it('accepts a complete offer and an empty catalog', () => {

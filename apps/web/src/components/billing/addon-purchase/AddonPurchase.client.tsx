@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
-import { type ApiErrorShape, translateApiError, visibleApiMessage } from '@/lib/api-errors';
+import { isAlreadyGranted } from '@/lib/billing/addon-already-granted';
 import {
     type AutoTargetLabel,
     describeAutoTarget,
@@ -14,6 +14,7 @@ import {
     type ActiveAddonInstance,
     type AddonSubscriptionTarget,
     addonPlansPath,
+    addonPurchaseErrorMessage,
     closedCopyKey,
     eligibleSubscriptionTargets,
     isAddonActiveOnTarget,
@@ -111,6 +112,7 @@ export function AddonPurchase(input: {
 
     const { offers, catalogVerticals } = useAddonOffers({
         accountVerticals,
+        activeInstances,
         returnOrderRequestId: input.returnOrderRequestId,
         t,
         setView,
@@ -178,6 +180,8 @@ export function AddonPurchase(input: {
 
     const selectOffer = useCallback(
         async (selected: Offer) => {
+            // Any selection ends the `?product=` preselection.
+            productPreselectionAttempted.current = true;
             setOffer(selected);
             setTarget(null);
             setSubscriptionTarget(null);
@@ -185,7 +189,7 @@ export function AddonPurchase(input: {
             setOrderRequestId(null);
             setError(null);
             setPurchasesPaused(false);
-            const base = { scopeType: selected.scopeType, slug: selected.slug, activeInstances };
+            const base = { ...selected, activeInstances };
             if (selected.scopeType === 'USER' || selected.scopeType === 'GLOBAL') {
                 const resolved = resolveAutoSelectedTarget<AddonTarget>({
                     ...base,
@@ -242,9 +246,9 @@ export function AddonPurchase(input: {
         ) {
             return;
         }
-        productPreselectionAttempted.current = true;
+        // HOS-3221: not marked done while the product is absent: an add-on the owner holds can
+        // stay hidden until the active instances load.
         const slug = new URLSearchParams(window.location.search).get('product');
-        if (!slug) return;
         const selected = offers.find((candidate) => candidate.slug === slug);
         if (selected) void selectOffer(selected);
     }, [input.returnOrderRequestId, offers, selectOffer, view]);
@@ -278,14 +282,6 @@ export function AddonPurchase(input: {
         setView
     });
 
-    /** Known refusal codes and reasons get their localized copy; anything else keeps the API text. */
-    const purchaseErrorMessage = ({ error }: { readonly error: ApiErrorShape }): string =>
-        translateApiError({
-            error,
-            t,
-            fallback: visibleApiMessage({ error }) ?? t('billing.addonPurchase.loadError')
-        });
-
     const confirmPurchase = async () => {
         if (!offer || !orderRequestId || busy) return;
         setBusy(true);
@@ -302,7 +298,7 @@ export function AddonPurchase(input: {
             if (free) {
                 const result = await billingAddonApi.chooseFree({ body });
                 if (result.ok) setView('ACTIVE');
-                else setError(purchaseErrorMessage({ error: result.error }));
+                else setError(addonPurchaseErrorMessage({ error: result.error, t }));
             } else {
                 // A one-time addon neither asks for the payer email nor sends it (P-8).
                 let payer: { payerEmail?: string } = {};
@@ -337,7 +333,7 @@ export function AddonPurchase(input: {
                     setError(
                         result.error.code === 'ADDON_ORDER_REQUEST_ABANDONED'
                             ? t('billing.addonPurchase.attemptExpired')
-                            : purchaseErrorMessage({ error: result.error })
+                            : addonPurchaseErrorMessage({ error: result.error, t })
                     );
                     // HOS-2362: lost a race with another purchase; re-read so the addon shows
                     // as active and send the owner back to the offers.
@@ -413,6 +409,7 @@ export function AddonPurchase(input: {
                             targetId: item.listingId
                         })
                     }
+                    isIncluded={({ vertical }) => !!offer && isAlreadyGranted({ offer, vertical })}
                     onSelect={selectTarget}
                     t={t}
                 />
@@ -428,6 +425,7 @@ export function AddonPurchase(input: {
                             targetId: item.id
                         })
                     }
+                    isIncluded={({ vertical }) => !!offer && isAlreadyGranted({ offer, vertical })}
                     onSelect={selectSubscription}
                     emptyReason={emptyReason}
                     locale={input.locale}

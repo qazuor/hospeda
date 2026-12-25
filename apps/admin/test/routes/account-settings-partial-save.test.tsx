@@ -1,0 +1,111 @@
+/**
+ * @file account-settings-partial-save.test.tsx
+ * @description HOS-3226: saving a preference or a notification toggle sends
+ * only what the user changed, so an account that never chose a theme or a
+ * language stays that way.
+ */
+
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentType, ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockMutate, profile } = vi.hoisted(() => ({
+    mockMutate: vi.fn(),
+    profile: { current: { settings: {} as Record<string, unknown> } }
+}));
+
+vi.mock('@tanstack/react-router', () => ({
+    createFileRoute: () => (options: Record<string, unknown>) => ({ options })
+}));
+vi.mock('@/components/layout/MainPageLayout', () => ({
+    MainPageLayout: ({ children }: { readonly children: ReactNode }) => <div>{children}</div>
+}));
+vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ user: { id: 'u-1' } }) }));
+vi.mock('@/hooks/use-flashy-toast', () => ({
+    useFlashyToast: () => ({ success: vi.fn(), error: vi.fn() })
+}));
+vi.mock('@/hooks/use-translations', () => ({
+    useTranslations: () => ({ t: (key: string) => key })
+}));
+vi.mock('@/hooks/use-user-profile', () => ({
+    useUserProfile: () => ({
+        data: profile.current,
+        isLoading: false,
+        isError: false,
+        refetch: vi.fn()
+    }),
+    useUpdateUserSettings: () => ({ mutate: mockMutate, isPending: false })
+}));
+
+import { Route as NotificationsRoute } from '../../src/routes/_authed/account/notifications';
+import { Route as PreferencesRoute } from '../../src/routes/_authed/account/preferences';
+
+/** Renders the page component of a mocked file route. */
+function renderRoute(route: unknown) {
+    const Page = (route as { options: { component: ComponentType } }).options.component;
+    return render(<Page />);
+}
+
+beforeEach(() => {
+    mockMutate.mockReset();
+    profile.current = { settings: {} };
+});
+
+describe('account preferences (HOS-3226)', () => {
+    it('shows light as the web theme when none is saved', () => {
+        renderRoute(PreferencesRoute);
+
+        const [webLight] = screen.getAllByRole('button', {
+            name: 'admin-pages.settings.appearance.light'
+        });
+
+        expect(webLight?.className).toContain('border-primary');
+    });
+
+    it.each([
+        ['web theme', 'admin-pages.settings.appearance.dark', 0, { themeWeb: 'dark' }],
+        ['admin theme', 'admin-pages.settings.appearance.dark', 1, { themeAdmin: 'dark' }],
+        ['web language', 'admin-pages.settings.language.pt', 0, { languageWeb: 'pt' }],
+        ['admin language', 'admin-pages.settings.language.pt', 1, { languageAdmin: 'pt' }]
+    ])('saving the %s sends only that field', (_label, name, index, expected) => {
+        renderRoute(PreferencesRoute);
+
+        const button = screen.getAllByRole('button', { name: new RegExp(`^${name}`) })[index];
+        fireEvent.click(button as HTMLElement);
+
+        expect(mockMutate).toHaveBeenCalledTimes(1);
+        expect(mockMutate.mock.calls[0]?.[0]).toStrictEqual(expected);
+    });
+});
+
+describe('account notifications (HOS-3226)', () => {
+    it('sends only the notifications object', () => {
+        profile.current = {
+            settings: {
+                notifications: {
+                    enabled: true,
+                    allowEmails: true,
+                    allowSms: false,
+                    allowPush: false
+                }
+            }
+        };
+        renderRoute(NotificationsRoute);
+
+        fireEvent.click(
+            screen.getByRole('switch', {
+                name: 'admin-pages.settings.notifications.emailNotifications'
+            })
+        );
+
+        expect(mockMutate).toHaveBeenCalledTimes(1);
+        expect(mockMutate.mock.calls[0]?.[0]).toStrictEqual({
+            notifications: {
+                enabled: true,
+                allowEmails: false,
+                allowSms: false,
+                allowPush: false
+            }
+        });
+    });
+});

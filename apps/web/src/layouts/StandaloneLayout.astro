@@ -50,6 +50,7 @@
 import { type SupportedLocale, toRegionalLocaleTag } from '@/lib/i18n';
 import { BRAND_THEME_COLOR, BRAND_THEME_COLOR_DARK } from '@/lib/constants';
 import FontsLoader from '@/components/shared/FontsLoader.astro';
+import AccountLocaleRedirectScript from '@/components/shared/AccountLocaleRedirectScript.astro';
 import ThemeFoucScript from '@/components/shared/ThemeFoucScript.astro';
 import I18nClientData from '@/components/shared/I18nClientData.astro';
 import IconSpriteClientData from '@/components/shared/IconSpriteClientData.astro';
@@ -77,6 +78,10 @@ const { locale, analytics = true } = Astro.props;
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+		<!-- HOS-3226: runs before anything paints, so a signed-in visitor never sees
+		     the page in a language other than the one saved on their account. -->
+		<AccountLocaleRedirectScript />
 
 		<!-- HOS-369: global.css inlined as critical CSS (see CriticalStyles.astro
 		     for why this must be byte-identical across all four layouts). -->

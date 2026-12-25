@@ -25,6 +25,7 @@ import {
     buildListingPreviewUrl
 } from '@/lib/listing-preview/listing-preview-url';
 import { resolvePublishEditorPath } from '@/lib/publish/publish-listing';
+import { applySessionPreferences } from '@/lib/sign-in-preferences';
 import { buildUrl } from '@/lib/urls';
 import styles from './AccountClaim.module.css';
 import { ClaimMessage } from './ClaimMessage';
@@ -222,7 +223,11 @@ export function AccountClaim({ locale }: AccountClaimProps) {
         setError(null);
         const result = await accountClaimApi.claim({ token, password, acceptTerms: true });
         if (result.ok) {
-            if (result.data.signedIn) await refreshBetterAuthSession();
+            if (result.data.signedIn) {
+                await refreshBetterAuthSession();
+                // This sign-in never leaves the page: same resolution, in place (HOS-3226).
+                await applySessionPreferences({ pageLocale: locale });
+            }
             setState({ kind: 'done', result: result.data });
             return;
         }

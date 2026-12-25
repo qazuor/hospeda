@@ -50,4 +50,33 @@ describe('ThemeFoucScript (Bug B2 — theme persistence)', () => {
         // on SPA navigation because the inline script is not re-run.
         expect(SCRIPT).toContain("addEventListener('astro:after-swap'");
     });
+
+    it.each([
+        [null, 'removed'],
+        ['light', 'removed'],
+        ['system', 'dark'],
+        ['dark', 'dark']
+    ])('with a dark system and stored theme %s the page ends %s (HOS-3226, AC-14)', (stored, expected) => {
+        const body = SCRIPT.slice(SCRIPT.lastIndexOf('<script')).replace(
+            /^<script[^>]*>|<\/script>[\s\S]*$/g,
+            ''
+        );
+        let state = 'untouched';
+        new Function('window', 'document', 'localStorage', body)(
+            { matchMedia: () => ({ matches: true }) },
+            {
+                documentElement: {
+                    setAttribute: (_name: string, value: string) => {
+                        state = value;
+                    },
+                    removeAttribute: () => {
+                        state = 'removed';
+                    }
+                },
+                addEventListener: () => undefined
+            },
+            { getItem: () => stored }
+        );
+        expect(state).toBe(expected);
+    });
 });
