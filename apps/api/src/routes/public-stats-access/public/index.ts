@@ -11,8 +11,7 @@
  *   out of access logs and CORS/auth layers.
  * - The router is wrapped in `privateNoStoreMiddleware`: every answer, errors
  *   included, is `Cache-Control: private, no-store`, so nothing outlives a
- *   revocation. The prefix is also in `NO_CACHE_ENDPOINTS` (it shares the
- *   `/api/v1/public/stats` prefix of a cached family).
+ *   revocation. The prefix is also in `NO_CACHE_ENDPOINTS`.
  * - An unknown, expired or revoked token answers one identical 404. A body that
  *   does not parse answers 400, before any token lookup. Umami down: 503.
  * - The handlers never log the body. A valid token opens these two endpoints and

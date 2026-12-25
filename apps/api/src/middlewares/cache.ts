@@ -352,6 +352,21 @@ function requestCarriesCredentials({ c }: { readonly c: Context<AppBindings> }):
 }
 
 /**
+ * Whether `path` is the endpoint itself or sits below it. A plain `startsWith`
+ * would also match a sibling that only shares text (`/public/stats-snapshot`
+ * against `/public/stats`).
+ */
+function matchesEndpoint({
+    path,
+    endpoint
+}: {
+    readonly path: string;
+    readonly endpoint: string;
+}): boolean {
+    return path === endpoint || path.startsWith(`${endpoint}/`);
+}
+
+/**
  * Determines the cache key for a request based on endpoint classification.
  * Returns null if the request should not be cached.
  */
@@ -369,7 +384,7 @@ export function generateCacheKey({
     readonly privateEndpoints: readonly string[];
     readonly noCacheEndpoints: readonly string[];
 }): string | null {
-    const isNoCache = noCacheEndpoints.some((endpoint) => path.startsWith(endpoint));
+    const isNoCache = noCacheEndpoints.some((endpoint) => matchesEndpoint({ path, endpoint }));
     if (isNoCache) return null;
 
     // SPEC-103 T-089 / T-091: include the query string in the cache key.
@@ -379,11 +394,11 @@ export function generateCacheKey({
     const suffix = queryString.length > 0 ? `?${queryString}` : '';
 
     const isPublic =
-        publicEndpoints.some((endpoint) => path.startsWith(endpoint)) ||
+        publicEndpoints.some((endpoint) => matchesEndpoint({ path, endpoint })) ||
         PUBLIC_LISTING_DISCOVERY_PATH.test(path);
     if (isPublic) return `public:${path}${suffix}`;
 
-    const isPrivate = privateEndpoints.some((endpoint) => path.startsWith(endpoint));
+    const isPrivate = privateEndpoints.some((endpoint) => matchesEndpoint({ path, endpoint }));
     // HOS-1924: a request carrying credentials never reaches this key (see
     // `requestCarriesCredentials`), so the old per-`Authorization` suffix was
     // unreachable. Only anonymous requests are keyed, and they share one slot.
