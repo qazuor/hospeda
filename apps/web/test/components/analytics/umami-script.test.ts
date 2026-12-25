@@ -132,15 +132,20 @@ describe('UmamiScript — wiring', () => {
             return /\.(astro|ts|tsx)$/.test(name) ? [full] : [];
         });
 
-    it('is imported by BaseLayout and StandaloneLayout and by nothing else', () => {
+    it('is imported by the three page layouts and by nothing else', () => {
         const importers = listSourceFiles(SRC_ROOT)
             .filter((file) => IMPORT_RE.test(readFileSync(file, 'utf8')))
             .map((file) => file.slice(SRC_ROOT.length + 1))
             .sort();
-        expect(importers).toEqual(['layouts/BaseLayout.astro', 'layouts/StandaloneLayout.astro']);
+        expect(importers).toEqual([
+            'layouts/AuthLayout.astro',
+            'layouts/BaseLayout.astro',
+            'layouts/StandaloneLayout.astro'
+        ]);
     });
 
     it.each([
+        'layouts/AuthLayout.astro',
         'layouts/BaseLayout.astro',
         'layouts/StandaloneLayout.astro'
     ])('%s renders <UmamiScript /> and no longer renders <PostHogScript />', (layout) => {

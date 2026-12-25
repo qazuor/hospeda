@@ -20,6 +20,7 @@ import { ToastViewport } from '@/components/ui/ToastViewport.client';
 import { ClientRouter } from 'astro:transitions';
 import LocaleNavigationGuard from '@/components/shared/navigation/LocaleNavigationGuard.astro';
 import CriticalStyles from '@/components/shared/CriticalStyles.astro';
+import UmamiScript from '@/components/analytics/UmamiScript.astro';
 
 interface Props {
 	readonly locale: SupportedLocale;
@@ -100,6 +101,14 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 			canonical={canonical}
 			noindex={true}
 		/>
+
+		<!-- Umami analytics tag (HOS-2119): same consent-gated loader as
+		     BaseLayout, so sign-in and sign-up are measured and auth error codes
+		     reach the tracked URL (TRACKED_ERROR_CODES). No `awaitIdentity`:
+		     these pages mount no UserMenu. Session recording stays off here
+		     (`isRecordingExcludedPath` excludes /auth/), and the URL sanitizer
+		     drops every token-like param. -->
+		<UmamiScript />
 	</head>
 	<body class="auth-body">
 		<!-- Minimal header: logo only, centered -->
