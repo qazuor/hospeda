@@ -19,6 +19,7 @@ async function readRow(input: { readonly ownerId: string; readonly orderRequestI
             chargeKind: addonProducts.chargeKind,
             productId: addonInstances.productId,
             targetId: addonInstances.targetId,
+            eventId: addonInstances.eventId,
             addonVersionId: addonInstances.addonVersionId,
             paymentPageId: addonInstances.paymentPageId
         })
@@ -45,7 +46,7 @@ async function readRow(input: { readonly ownerId: string; readonly orderRequestI
  * @param input.ownerId - The owner asking; another owner's purchase reads as absent
  * @param input.orderRequestId - The purchase identity the screen minted
  * @param ports - A2's ports, to confirm a waiting page purchase before answering
- * @returns The purchase with `processing` while it waits and its identity (product, target and
+ * @returns The purchase with `processing` while it waits and its identity (product, target, event and
  *   version, HOS-2680, so the screen can ask for the same add-on again), or null when this owner
  *   has none
  */

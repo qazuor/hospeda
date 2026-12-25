@@ -9,11 +9,13 @@ import {
     type SelectAddonInstance
 } from '@repo/db';
 
-/** The purchase identity a request asks for: one live addon per (owner, product, target). */
+/** The purchase identity a request asks for: one live addon per (owner, product, target, event). */
 export interface PurchaseIdentity {
     readonly ownerId: string;
     readonly productId: string;
     readonly targetId: string | null;
+    /** HOS-2288: the featured event, or null for any other add-on. */
+    readonly eventId?: string | null;
 }
 
 /**
@@ -38,6 +40,9 @@ export async function readIdentityOccupant(input: {
                 identity.targetId === null
                     ? isNull(addonInstances.targetId)
                     : eq(addonInstances.targetId, identity.targetId),
+                identity.eventId == null
+                    ? isNull(addonInstances.eventId)
+                    : eq(addonInstances.eventId, identity.eventId),
                 or(
                     eq(addonInstances.status, 'PENDING_AUTHORIZATION'),
                     and(

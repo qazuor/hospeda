@@ -45,7 +45,7 @@ describe('VenueEvents featured badge (HOS-2279)', () => {
         expect(badge).not.toMatch(/premium|pro\b|plan/i);
     });
 
-    it('does not reorder the agenda: an event inherits the venue state, so a sort is a no-op', () => {
+    it('does not re-sort the agenda: the API orders it featured-first (HOS-2288) and the list keeps that order', () => {
         expect(source).not.toMatch(/\.sort\(/);
     });
 

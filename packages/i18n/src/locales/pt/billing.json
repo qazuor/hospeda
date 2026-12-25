@@ -684,6 +684,7 @@
         "respond_reviews": "Responder avaliações",
         "priority_support": "Suporte prioritário",
         "featured_listing": "Aparecer em destaque nas buscas",
+        "featured_event": "Evento em destaque na sua agenda",
         "custom_branding": "Identidade visual personalizada",
         "create_promotions": "Criar promoções",
         "can_use_rich_description": "Descrições enriquecidas",
@@ -1096,6 +1097,10 @@
             "name": "Pacote de lugares extras na lista (+100)",
             "description": "Adiciona 100 lugares por evento à lista de convidados do seu plano. Se você não renovar, o limite volta ao do plano e ninguém sai de uma lista. Renovação mensal."
         },
+        "featured-event-venue-7d": {
+            "name": "Evento em destaque (7 dias)",
+            "description": "Um evento da sua agenda aparece em destaque na página do seu local por 7 dias, ou até a data do evento, se esta chegar primeiro."
+        },
         "extra-venue-promotions-3": {
             "name": "Pacote de promoções extra (+3)",
             "description": "Adiciona 3 promoções ativas ao limite do seu plano. Se você não renovar, o limite volta ao do plano e nenhuma promoção é apagada. Renovação mensal."
@@ -1244,7 +1249,17 @@
             "label": "Etapas da compra",
             "offer": "Complemento",
             "target": "Destino",
+            "event": "Evento",
             "confirm": "Confirmar"
+        },
+        "event": {
+            "choose": "Escolha o evento a destacar",
+            "none": "Cadastre um evento para poder destacá-lo",
+            "goToEditor": "Ir para a agenda do local",
+            "weekly": "Toda semana: {{weekday}}",
+            "summaryEvent": "Evento escolhido: {{title}} ({{when}})",
+            "duration": "É destacado durante o período contratado ou até a data do evento, o que acontecer primeiro.",
+            "alreadyFeatured": "Esse evento já está destacado. Escolha outro."
         },
         "filterVertical": "Filtrar complementos por verticais",
         "allVerticals": "Todas as verticais",

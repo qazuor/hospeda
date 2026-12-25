@@ -75,8 +75,8 @@ export interface RepeaterProps<T> {
     readonly getMoves?: (item: T, index: number) => RepeaterMoves;
     /** Removes a row, AFTER the confirmation; absent hides «Quitar». */
     readonly onRemove?: (index: number) => void | Promise<void>;
-    /** Confirmation copy for a row; defaults to the generic kit copy. */
-    readonly getRemoveConfirm?: (item: T, index: number) => RepeaterRemoveConfirm;
+    /** Confirmation copy for a row; defaults to the generic kit copy (also when it returns nothing). */
+    readonly getRemoveConfirm?: (item: T, index: number) => RepeaterRemoveConfirm | undefined;
     /** Adds a row; absent hides the add button. */
     readonly onAdd?: () => void;
     /** Label of the add button (verb + object). */

@@ -467,7 +467,13 @@ export type VenueEventsOutput = z.infer<typeof VenueEventsOutputSchema>;
 export const VenueEventOwnerSchema = VenueEventPublicSchema.extend({
     isPast: z.boolean(),
     /** A stored weekly hidden publicly because the owner's plan lacks recurrence. */
-    isDraftByPlan: z.boolean().optional()
+    isDraftByPlan: z.boolean().optional(),
+    /**
+     * HOS-2288: the event carries a LIVE paid featured-event add-on. Computed by the owner's
+     * agenda read only; absent on write responses. The editor uses it to warn before a delete
+     * that would lose the paid feature without refund.
+     */
+    isBoosted: z.boolean().optional()
 });
 export type VenueEventOwner = z.infer<typeof VenueEventOwnerSchema>;
 

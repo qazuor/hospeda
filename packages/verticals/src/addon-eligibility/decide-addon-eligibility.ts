@@ -13,7 +13,11 @@
  *   of a section owned by business lines, the owner must have at least one live
  *   listing of the vertical with one of those lines (`RUBRO_MISMATCH`). A key
  *   that is not a trait asks for neither: it is "already granted" when its
- *   plan-only value is > 0, otherwise eligible.
+ *   plan-only value is > 0, otherwise eligible. The catalog may declare two
+ *   extras per entitlement key (HOS-2288): a capability that must be > 0 in the
+ *   full effective set (`ENTITLEMENT_KEY_CAPABILITY`, `NO_BASE_CAPACITY`) and a
+ *   plan entitlement whose plan-only value > 0 already delivers the key
+ *   (`ENTITLEMENT_KEY_GRANTED_BY`, `ALREADY_GRANTED`).
  * - Limit key `l`: the full effective base value must be > 0
  *   (`NO_BASE_CAPACITY`); when the catalog declares a capability entitlement
  *   for the limit (`LIMIT_KEY_CAPABILITY`), that capability must be > 0 too.
@@ -30,6 +34,8 @@
  */
 import type { AddonEligibilityResponse } from '@repo/billing-verticals-contract';
 import {
+    getEntitlementKeyCapability,
+    getEntitlementKeyGrantedBy,
     getLimitKeyCapability,
     isUnlimitedLimit,
     LISTING_SECTIONS,
@@ -146,6 +152,9 @@ export function decideAddonEligibility(args: DecideAddonEligibilityArgs): AddonE
             (effective.get(requirement.sectionCapability) ?? 0) <= 0
         )
             capacityMissing = true;
+        const declaredCapability = getEntitlementKeyCapability({ key });
+        if (declaredCapability !== undefined && (effective.get(declaredCapability) ?? 0) <= 0)
+            capacityMissing = true;
         if (requirement.sectionId !== undefined) {
             const requiredLines = sectionBusinessLines(vertical, requirement.sectionId);
             if (
@@ -164,6 +173,9 @@ export function decideAddonEligibility(args: DecideAddonEligibilityArgs): AddonE
             if (bundleGranted) alreadyGranted += 1;
         } else if ((planOnly.get(key) ?? 0) > 0) {
             alreadyGranted += 1;
+        } else {
+            const grantedBy = getEntitlementKeyGrantedBy({ key });
+            if (grantedBy !== undefined && (planOnly.get(grantedBy) ?? 0) > 0) alreadyGranted += 1;
         }
     }
 

@@ -15,7 +15,8 @@ const mocks = vi.hoisted(() => ({
     putMenu: vi.fn(),
     updateVenue: vi.fn(),
     putDaily: vi.fn(),
-    putEvents: vi.fn()
+    putEvents: vi.fn(),
+    findActiveEventBoosts: vi.fn()
 }));
 let actorId = OWNER;
 let actorPermissions: PermissionEnum[] = [];
@@ -27,6 +28,10 @@ let entitlementKeys = [
     'manage_venue_daily_special',
     'manage_venue_events'
 ];
+vi.mock('@repo/db', async (original) => ({
+    ...(await original<typeof import('@repo/db')>()),
+    addonInstanceModel: { findActiveEventBoosts: mocks.findActiveEventBoosts }
+}));
 vi.mock('@repo/service-core', async (original) => ({
     ...(await original<typeof import('@repo/service-core')>()),
     VenueService: class {
@@ -109,6 +114,7 @@ function app() {
 const json = { headers: { 'content-type': 'application/json' } };
 beforeEach(() => {
     vi.clearAllMocks();
+    mocks.findActiveEventBoosts.mockResolvedValue([]);
     actorId = OWNER;
     ownerId = OWNER;
     actorPermissions = [];

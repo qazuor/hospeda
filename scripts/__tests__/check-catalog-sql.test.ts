@@ -122,6 +122,11 @@ const GREEN = {
         path.join(REPO_ROOT, 'packages/db/src/migrations/0319_hos2286_guest_list_pack.sql'),
         'utf8'
     ),
+    // HOS-2288: the featured-event add-on and its `featured_event` key.
+    '0332_hos2288_featured_event_addon.sql': readFileSync(
+        path.join(REPO_ROOT, 'packages/db/src/migrations/0332_hos2288_featured_event_addon.sql'),
+        'utf8'
+    ),
     '0254_hos2495_listing_photo_keys_and_packs.sql': readFileSync(
         path.join(
             REPO_ROOT,
@@ -171,7 +176,9 @@ describe('scripts/generate-catalog-sql.ts', () => {
                         'venue_group_reservations',
                         'max_venue_active_events',
                         'max_venue_event_notifications_per_month',
-                        'max_venue_guest_list_size'
+                        'max_venue_guest_list_size',
+                        // HOS-2288 (0324).
+                        'featured_event'
                     ].includes(d.key)
             )
         });

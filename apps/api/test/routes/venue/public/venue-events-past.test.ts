@@ -12,13 +12,19 @@ import type { VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { venueSvc, menu, events, specials, effectiveSet } = vi.hoisted(() => ({
+const { venueSvc, menu, events, specials, effectiveSet, boosts } = vi.hoisted(() => ({
     venueSvc: { getBySlug: vi.fn() },
     menu: vi.fn(),
     events: vi.fn(),
     specials: vi.fn(),
-    effectiveSet: vi.fn()
+    effectiveSet: vi.fn(),
+    boosts: vi.fn()
 }));
+
+vi.mock('@repo/db', async (importOriginal) => {
+    const actual = await importOriginal<Record<string, unknown>>();
+    return { ...actual, addonInstanceModel: { findActiveEventBoosts: boosts } };
+});
 
 vi.mock('@repo/service-core', async (importOriginal) => {
     const actual = await importOriginal<Record<string, unknown>>();
@@ -135,6 +141,7 @@ function serve(list: Array<Record<string, unknown>>): void {
 beforeEach(async () => {
     vi.clearAllMocks();
     eventSeq = 0;
+    boosts.mockResolvedValue([]);
     menu.mockResolvedValue({ data: { sections: [] }, error: null });
     specials.mockResolvedValue({ data: { specials: [] }, error: null });
     effectiveSet.mockImplementation(
@@ -237,6 +244,97 @@ describe('GET /public/venues/slug/:slug: featured mark per event (HOS-2279)', ()
         serve([event({ title: 'Uno', date: '2026-11-18' })]);
 
         expect((await getEvents()).map((e) => e.isFeatured)).toEqual([false]);
+    });
+});
+
+describe('GET /public/venues/slug/:slug: featured-event add-on (HOS-2288)', () => {
+    async function getEvents(): Promise<
+        Array<{ id: string; title: string; isFeatured: boolean } & Record<string, unknown>>
+    > {
+        const res = await app.request('/api/v1/public/venues/slug/boliche', {
+            headers: PUBLIC_HEADERS
+        });
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as {
+            data: { venueEvents: Array<{ id: string; title: string; isFeatured: boolean }> };
+        };
+        return body.data.venueEvents;
+    }
+
+    it('AC-2 features the boosted event and lists it first, others keep their order', async () => {
+        const list = [
+            event({ title: 'Uno', date: '2026-11-18' }),
+            event({ title: 'Dos', date: '2026-11-19' }),
+            event({ title: 'Tres', date: '2026-11-20' })
+        ];
+        serve(list);
+        boosts.mockResolvedValue([list[2]?.id]);
+
+        const result = await getEvents();
+
+        expect(result.map((e) => [e.title, e.isFeatured])).toEqual([
+            ['Tres', true],
+            ['Uno', false],
+            ['Dos', false]
+        ]);
+    });
+
+    it('reads the boosts with ONE query for the live event ids of the venue', async () => {
+        const list = [
+            event({ title: 'Ayer', date: '2026-11-16' }),
+            event({ title: 'Manana', date: '2026-11-18' })
+        ];
+        serve(list);
+
+        await getEvents();
+
+        expect(boosts).toHaveBeenCalledTimes(1);
+        expect(boosts.mock.calls[0]?.[0]).toMatchObject({ eventIds: [list[1]?.id], now: NOON });
+    });
+
+    it('AC-3 does not feature a boosted one-off that is already past', async () => {
+        const list = [
+            event({ title: 'Ayer', date: '2026-11-16' }),
+            event({ title: 'Hoy', date: '2026-11-18' })
+        ];
+        serve(list);
+        boosts.mockResolvedValue([list[0]?.id, list[1]?.id]);
+
+        const result = await getEvents();
+
+        expect(result.map((e) => [e.title, e.isFeatured])).toEqual([['Hoy', true]]);
+    });
+
+    it('does not query the boosts when the venue is already featured', async () => {
+        venueSvc.getBySlug.mockResolvedValue({
+            data: { ...makeVenue(), featuredByEntitlement: true }
+        });
+        serve([event({ title: 'Uno', date: '2026-11-18' })]);
+
+        await getEvents();
+
+        expect(boosts).not.toHaveBeenCalled();
+    });
+
+    it('serves the agenda without boosts when the boost read fails', async () => {
+        serve([event({ title: 'Uno', date: '2026-11-18' })]);
+        boosts.mockRejectedValue(new Error('db down'));
+
+        const result = await getEvents();
+
+        expect(result.map((e) => [e.title, e.isFeatured])).toEqual([['Uno', false]]);
+    });
+
+    it('leaks no purchase data: the event keeps only its public fields', async () => {
+        const list = [event({ title: 'Uno', date: '2026-11-18' })];
+        serve(list);
+        boosts.mockResolvedValue([list[0]?.id]);
+
+        const [first] = await getEvents();
+
+        expect(
+            Object.keys(first ?? {}).filter((k) => /addon|purchase|boost|eventId/i.test(k))
+        ).toEqual([]);
     });
 });
 

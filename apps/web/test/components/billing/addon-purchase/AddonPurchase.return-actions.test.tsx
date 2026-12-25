@@ -40,6 +40,7 @@ const pending = {
     processing: true,
     productId,
     targetId,
+    eventId: null,
     addonVersionId: versionId
 };
 const closed = { ...pending, status: 'EXPIRED', processing: false };

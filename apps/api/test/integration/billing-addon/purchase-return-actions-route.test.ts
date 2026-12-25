@@ -81,6 +81,7 @@ describe('HOS-2680 return actions on a recurring add-on purchase', () => {
             processing: true,
             productId: fixture.productId,
             targetId: null,
+            eventId: null,
             addonVersionId: fixture.versionId
         });
         expect(foreign.status).toBe(404);

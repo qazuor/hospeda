@@ -15,6 +15,13 @@ describe('addon purchase refusal mapping', () => {
         });
     });
 
+    it('answers 409 ADDON_EVENT_ALREADY_FEATURED for an event that is already featured', () => {
+        expect(PURCHASE_REJECTION_ANSWERS.EVENT_ALREADY_FEATURED).toEqual({
+            status: 409,
+            code: 'ADDON_EVENT_ALREADY_FEATURED'
+        });
+    });
+
     it('maps every closed refusal reason', () => {
         expect(Object.keys(PURCHASE_REJECTION_ANSWERS).sort()).toEqual(
             [...PURCHASE_ADDON_REFUSAL_REASONS].sort()

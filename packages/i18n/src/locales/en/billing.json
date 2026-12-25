@@ -684,6 +684,7 @@
         "respond_reviews": "Respond to reviews",
         "priority_support": "Priority support",
         "featured_listing": "Featured in search results",
+        "featured_event": "Featured event in your agenda",
         "custom_branding": "Custom branding",
         "create_promotions": "Create promotions",
         "can_use_rich_description": "Rich descriptions",
@@ -1096,6 +1097,10 @@
             "name": "Extra guest list pack (+100)",
             "description": "Adds 100 places per event to your plan's guest list. If you do not renew it, the cap goes back to your plan and nobody is removed from a list. Renews monthly."
         },
+        "featured-event-venue-7d": {
+            "name": "Featured event (7 days)",
+            "description": "One event from your agenda appears featured on your venue page for 7 days, or until the event date if it comes first."
+        },
         "extra-venue-promotions-3": {
             "name": "Extra promotions pack (+3)",
             "description": "Adds 3 active promotions to your plan cap. If you do not renew it, the cap goes back to your plan and no promotion is deleted. Renews monthly."
@@ -1244,7 +1249,17 @@
             "label": "Purchase steps",
             "offer": "Add-on",
             "target": "Target",
+            "event": "Event",
             "confirm": "Confirm"
+        },
+        "event": {
+            "choose": "Choose the event to feature",
+            "none": "Add an event so you can feature it",
+            "goToEditor": "Go to the venue agenda",
+            "weekly": "Every {{weekday}}",
+            "summaryEvent": "Event: {{title}} ({{when}})",
+            "duration": "It is featured for the period you buy or until the event date, whichever comes first.",
+            "alreadyFeatured": "That event is already featured. Choose another one."
         },
         "filterVertical": "Filter add-ons by vertical",
         "allVerticals": "All verticals",

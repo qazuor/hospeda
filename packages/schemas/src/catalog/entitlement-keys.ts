@@ -21,6 +21,7 @@ const ROWS: readonly KeyRow[] = [
     ['respond_reviews', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['priority_support', 'global', 'MAX', 'NONE', 'COMMERCIAL'],
     ['featured_listing', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
+    ['featured_event', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['custom_branding', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['create_promotions', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],
     ['manage_experience_departures', 'vertical', 'MAX', 'NONE', 'COMMERCIAL'],

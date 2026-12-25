@@ -56,10 +56,11 @@ import { ExternalLinkIcon } from '@repo/icons';
  *
  * ## Featured mark (HOS-2279)
  *
- * An event inherits the featured state of its venue (`isFeatured`, computed by
- * the API), so the badge is the same on every entry of one venue and the
- * agenda order does not change: the "featured first" sort would be a no-op by
- * construction and is deliberately not implemented. The label never names a plan.
+ * An event is featured when its venue is (`isFeatured`, computed by the API) or
+ * when a featured-event add-on boosts it (HOS-2288). The API also ORDERS the
+ * agenda featured-first (then next occurrence), so this component renders the
+ * list in the order it receives and deliberately does NOT re-sort it. The label
+ * never names a plan.
  *
  * ## Recurrence rendering
  *

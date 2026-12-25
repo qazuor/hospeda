@@ -204,6 +204,13 @@
             "subject": "addon_instance"
         },
         {
+            "file": "packages/service-core/src/services/billing/addon/purchase-addon-event.ts",
+            "symbol": "resolvePurchaseEvent",
+            "row": 18,
+            "why": "HOS-2288: one live featured purchase per event; the purchase refuses an event that already holds a PENDING_AUTHORIZATION or ACTIVE addon instance (the same pair `uq_addon_instance_active_event` covers).",
+            "subject": "addon_instance"
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon/listing-purged-addons.service.ts",
             "symbol": "cancelAddonsOfPurgedListing",
             "row": 18,

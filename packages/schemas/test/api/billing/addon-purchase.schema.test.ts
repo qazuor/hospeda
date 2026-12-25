@@ -22,6 +22,18 @@ describe('Addon purchase API schemas', () => {
         ).toBe(true);
     });
 
+    it('accepts an optional eventId and rejects a malformed one (HOS-2288)', () => {
+        expect(AddonPurchaseRequestSchema.safeParse({ ...request, eventId: id }).success).toBe(
+            true
+        );
+        expect(AddonPurchaseRequestSchema.safeParse({ ...request, eventId: 'bad' }).success).toBe(
+            false
+        );
+        expect(AddonPurchaseRequestSchema.safeParse({ ...request, eventId: null }).success).toBe(
+            false
+        );
+    });
+
     it.each([
         ['payment', { token: 'tok', brand: 'visa', kind: 'credit' }],
         ['token', 'tok'],
@@ -79,6 +91,7 @@ describe('Addon purchase API schemas', () => {
                 processing: false,
                 productId: id,
                 targetId: null,
+                eventId: null,
                 addonVersionId: id
             }).success
         ).toBe(true);
@@ -92,6 +105,7 @@ describe('Addon purchase API schemas', () => {
             processing: true,
             productId: id,
             targetId: id,
+            eventId: null,
             addonVersionId: id
         };
 
@@ -103,7 +117,7 @@ describe('Addon purchase API schemas', () => {
             ).toBe(true);
         });
 
-        it.each(['productId', 'targetId', 'addonVersionId'])('requires %s', (field) => {
+        it.each(['productId', 'targetId', 'eventId', 'addonVersionId'])('requires %s', (field) => {
             // Arrange
             const { [field as keyof typeof read]: _omitted, ...rest } = read;
 
@@ -114,7 +128,12 @@ describe('Addon purchase API schemas', () => {
             expect(parsed.success).toBe(false);
         });
 
-        it.each(['productId', 'targetId', 'addonVersionId'])('rejects a malformed %s', (field) => {
+        it.each([
+            'productId',
+            'targetId',
+            'eventId',
+            'addonVersionId'
+        ])('rejects a malformed %s', (field) => {
             expect(
                 AddonPurchaseReadResponseSchema.safeParse({ ...read, [field]: 'bad' }).success
             ).toBe(false);

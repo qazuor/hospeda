@@ -38,6 +38,7 @@ describe('HOS-2179 §5.3 path 2: the return re-read confirms a page purchase by 
             // HOS-2680: the purchase identity, so the screen can ask for it again.
             productId: s.request.productId,
             targetId: s.request.targetId,
+            eventId: null,
             addonVersionId: s.request.expectedAddonVersionId
         });
         expect(search).toHaveBeenCalledTimes(1);

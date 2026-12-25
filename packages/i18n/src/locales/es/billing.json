@@ -684,6 +684,7 @@
         "respond_reviews": "Responder reseñas",
         "priority_support": "Soporte prioritario",
         "featured_listing": "Aparecer destacado en búsquedas",
+        "featured_event": "Evento destacado en tu agenda",
         "custom_branding": "Branding personalizado",
         "create_promotions": "Crear promociones",
         "can_use_rich_description": "Descripciones enriquecidas",
@@ -1096,6 +1097,10 @@
             "name": "Pack de lugares extra en tu lista (+100)",
             "description": "Suma 100 lugares por evento a la lista de invitados de tu plan. Si no lo renovás, el cupo vuelve al del plan y nadie sale de una lista. Se renueva cada mes."
         },
+        "featured-event-venue-7d": {
+            "name": "Evento destacado (7 días)",
+            "description": "Un evento de tu agenda aparece destacado en la página de tu local durante 7 días, o hasta la fecha del evento si llega antes."
+        },
         "extra-venue-promotions-3": {
             "name": "Pack de promos extra (+3)",
             "description": "Suma 3 promos activas al tope de tu plan. Si no lo renovás, el tope vuelve al del plan y no se borra ninguna promo. Se renueva cada mes."
@@ -1244,7 +1249,17 @@
             "label": "Pasos de la compra",
             "offer": "Complemento",
             "target": "Destino",
+            "event": "Evento",
             "confirm": "Confirmar"
+        },
+        "event": {
+            "choose": "Elegí el evento a destacar",
+            "none": "Cargá un evento para poder destacarlo",
+            "goToEditor": "Ir a la agenda del local",
+            "weekly": "Todos los {{weekday}}",
+            "summaryEvent": "Evento: {{title}} ({{when}})",
+            "duration": "Se destaca durante el período contratado o hasta la fecha del evento, lo que pase primero.",
+            "alreadyFeatured": "Ese evento ya está destacado. Elegí otro."
         },
         "filterVertical": "Filtrar complementos por vertical",
         "allVerticals": "Todas",

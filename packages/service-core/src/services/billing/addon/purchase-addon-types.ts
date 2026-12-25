@@ -7,6 +7,8 @@ export const PurchaseAddonInputSchema = z.strictObject({
     ownerId: z.uuid(),
     productId: z.uuid(),
     targetId: z.uuid().nullable(),
+    /** HOS-2288: the venue event a featured event add-on is bought for (part of the identity). */
+    eventId: z.uuid().nullable().default(null),
     orderRequestId: z.string().min(1).max(64),
     expectedAddonVersionId: z.uuid(),
     payerEmail: z.email().optional(),
@@ -14,8 +16,11 @@ export const PurchaseAddonInputSchema = z.strictObject({
     reason: z.string().min(1).optional()
 });
 
-/** Input for the addon purchase service. */
-export type PurchaseAddonInput = z.infer<typeof PurchaseAddonInputSchema>;
+/** Input for the addon purchase service (`eventId` may be omitted: it defaults to null). */
+export type PurchaseAddonInput = z.input<typeof PurchaseAddonInputSchema>;
+
+/** The input after validation: `eventId` is always present. */
+export type ParsedPurchaseAddonInput = z.output<typeof PurchaseAddonInputSchema>;
 
 /** Closed refusal reasons mapped exhaustively by the API. */
 export const PURCHASE_ADDON_REFUSAL_REASONS = [
@@ -27,7 +32,8 @@ export const PURCHASE_ADDON_REFUSAL_REASONS = [
     'ALREADY_ACTIVE',
     'FREE_UNDER_GRANT',
     'ORDER_REQUEST_REUSED',
-    'ORDER_REQUEST_ABANDONED'
+    'ORDER_REQUEST_ABANDONED',
+    'EVENT_ALREADY_FEATURED'
 ] as const;
 
 /** One closed A1 refusal reason. */

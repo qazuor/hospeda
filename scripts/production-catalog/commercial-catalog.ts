@@ -232,6 +232,36 @@ const visibilityBoost = (input: {
 });
 
 /**
+ * HOS-2288: a one-time boost that features ONE event of a venue's agenda for a fixed number of
+ * days. Scope `LISTING` (the venue); the chosen event travels in `addon_instance.event_id`.
+ * Carries `featured_event`, never `featured_listing`, so it does not feature the venue itself.
+ */
+const featuredEventBoost = (input: {
+    readonly slug: string;
+    readonly name: string;
+    readonly days: 7 | 30;
+    readonly pesos: number;
+    readonly vertical: 'venue';
+}): AddonCatalogDefinition => ({
+    slug: input.slug,
+    name: input.name,
+    description: `One event of your agenda appears featured on your page for ${input.days} days, or until the event date if it comes first.`,
+    version: {
+        validity: 'FIXED_DAYS',
+        validityDays: input.days,
+        scopeType: 'LISTING',
+        entitlements: ['featured_event'],
+        limits: []
+    },
+    product: {
+        price: ars({ pesos: input.pesos }),
+        chargeKind: 'UNA_VEZ',
+        cycle: null,
+        compatibleVerticals: [input.vertical]
+    }
+});
+
+/**
  * HOS-2938: the recurring advanced-statistics add-on of one vertical. Grants
  * `view_advanced_stats` over every listing the owner has in that vertical (scope
  * `VERTICAL_SUBSCRIPTION`, the same reach the limit packs have), valid while the
@@ -401,6 +431,14 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         key: 'max_venue_guest_list_size',
         value: 100,
         monthlyPesos: 7_000,
+        vertical: 'venue'
+    }),
+    // HOS-2288 (owner decision 16/11): the featured-event boost for venues. PROVISIONAL ARS 3.000; HOS-3155 reviews it before production.
+    featuredEventBoost({
+        slug: 'featured-event-venue-7d',
+        name: 'Featured Event (7 days)',
+        days: 7,
+        pesos: 3_000,
         vertical: 'venue'
     }),
     limitPack({

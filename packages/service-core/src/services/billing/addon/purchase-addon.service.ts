@@ -16,6 +16,7 @@ import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
 import { assertAddonPurchasesOpen, platformAddonPurchasesFreeze } from './addon-purchases-freeze';
+import { awaitIdentityOccupant } from './await-identity-occupant';
 import { findIncludesAddonsAnchor } from './includes-addons-anchor';
 import { decideOccupiedPagePurchase } from './occupied-page-purchase';
 import {
@@ -32,6 +33,7 @@ import {
 import { paymentPageTiming } from './one-time-payment-page-deadline';
 import { authorizePendingComplement, insertPendingComplement } from './purchase-addon-complement';
 import { resolvePurchaseTitle } from './purchase-addon-eligibility';
+import { assertPurchaseEventShape, resolvePurchaseEvent } from './purchase-addon-event';
 import type { PurchaseAddonPorts } from './purchase-addon-ports';
 import {
     abandonRefusedComplement,
@@ -39,12 +41,12 @@ import {
 } from './purchase-addon-rejection';
 import { checkoutStartedFact } from './purchase-addon-started-fact';
 import {
-    PURCHASE_IDENTITY_BUSY_REASON,
+    type ParsedPurchaseAddonInput,
     type PurchaseAddonInput,
     PurchaseAddonInputSchema,
     type PurchaseAddonResult
 } from './purchase-addon-types';
-import { type PurchaseIdentity, readIdentityOccupant } from './purchase-identity-occupant';
+import { readIdentityOccupant } from './purchase-identity-occupant';
 
 const logger = createLogger('addon-purchase');
 
@@ -63,17 +65,18 @@ async function checkoutUrlOf(
     return recurringCheckoutUrlOf({ complementId: instance.complementSubscriptionId, tx });
 }
 
-function sameIdentity(instance: SelectAddonInstance, input: PurchaseAddonInput): boolean {
+function sameIdentity(instance: SelectAddonInstance, input: ParsedPurchaseAddonInput): boolean {
     return (
         instance.ownerId === input.ownerId &&
         instance.productId === input.productId &&
-        instance.targetId === input.targetId
+        instance.targetId === input.targetId &&
+        instance.eventId === input.eventId
     );
 }
 
 async function resolveExisting(
     instance: SelectAddonInstance,
-    input: PurchaseAddonInput,
+    input: ParsedPurchaseAddonInput,
     product: SelectAddonProduct
 ): Promise<PurchaseAddonResult> {
     if (!sameIdentity(instance, input))
@@ -96,7 +99,7 @@ async function resolveExisting(
 async function withPaymentPage(
     result: PurchaseAddonResult,
     context: {
-        readonly request: PurchaseAddonInput;
+        readonly request: ParsedPurchaseAddonInput;
         readonly ports: PurchaseAddonPorts;
         readonly deadlines: Awaited<ReturnType<typeof getCurrentBillingDeadlines>> | undefined;
     }
@@ -169,58 +172,6 @@ async function resumeOccupiedPage(
         : resumed;
 }
 
-/** How long a request that lost the identity waits for the purchase holding it to commit. */
-const OCCUPANT_WAIT_MS = 2_000;
-/** The pause between two reads of the identity while waiting. */
-const OCCUPANT_POLL_MS = 50;
-
-/**
- * HOS-2518: reads the purchase that holds the identity a request collided with, waiting a
- * bounded time when none is committed.
- *
- * The read can come back empty after a 23505 when two tabs retry the same expired page purchase:
- * the other tab released the old purchase (ABANDONED) after this one collided with it, and its
- * new purchase is not committed yet. That gap has two parts. First the other tab's release is
- * committed while its new insert has not started (it re-reads the product and the policy before
- * opening its transaction), and nothing is held there that this request could wait on. Then its
- * insert transaction is open and uncommitted. A lock on the identity would cover only the second
- * part unless it spanned the release and the insert, which are separate transactions shared with
- * A3. So this re-reads with a short pause until a committed purchase appears: it never writes,
- * and it answers the live purchase as soon as the other tab commits.
- *
- * It covers recurring (PERIODICO) purchases too: any identity conflict whose re-read comes back
- * empty (an occupant released or expired by another entry in between) waits here the same way.
- *
- * @param input.identity - The owner, product and target the request asked for
- * @returns The committed purchase that holds the identity
- * @throws ServiceError (`SERVICE_UNAVAILABLE`, reason `PURCHASE_IDENTITY_BUSY`) when no purchase
- *   holds the identity by the end of the wait: this request created nothing, so the owner can
- *   retry with the same order id
- */
-async function awaitIdentityOccupant(input: {
-    readonly identity: PurchaseIdentity;
-}): Promise<SelectAddonInstance> {
-    const deadline = Date.now() + OCCUPANT_WAIT_MS;
-    for (;;) {
-        const { occupant } = await readIdentityOccupant({ identity: input.identity });
-        if (occupant) return occupant;
-        if (Date.now() >= deadline) break;
-        await new Promise((resolve) => setTimeout(resolve, OCCUPANT_POLL_MS));
-    }
-    // Only the identity: the request passed in also carries the payer's declared email.
-    const { ownerId, productId, targetId } = input.identity;
-    logger.warn(
-        { ownerId, productId, targetId },
-        'HOS-2518: no purchase holds the identity after a purchase identity conflict'
-    );
-    throw new ServiceError(
-        ServiceErrorCode.SERVICE_UNAVAILABLE,
-        'Another purchase of this addon was changing; try again',
-        undefined,
-        PURCHASE_IDENTITY_BUSY_REASON
-    );
-}
-
 /**
  * A1: buys one addon with a durable purchase identity and a provider call after commit.
  *
@@ -254,6 +205,7 @@ async function purchaseAddonOnce(
             ServiceErrorCode.VALIDATION_ERROR,
             'Target must be null for person addons'
         );
+    assertPurchaseEventShape({ policy, eventId: request.eventId });
     const now = ports.clock.now();
     const pagePurchase = chargeKindOf(product) === 'UNA_VEZ';
     const deadlines =
@@ -318,6 +270,10 @@ async function purchaseAddonOnce(
                     checkoutUrl
                 };
             }
+            if (request.eventId !== null) {
+                const eventRefusal = await resolvePurchaseEvent({ tx, request, now });
+                if (eventRefusal) return { outcome: 'REFUSED', reason: eventRefusal.reason };
+            }
             await assertAddonPurchasesOpen({
                 freeze: ports.addonPurchasesFreeze ?? platformAddonPurchasesFreeze
             });
@@ -328,6 +284,7 @@ async function purchaseAddonOnce(
                     productId: product.id,
                     addonVersionId: product.versionId,
                     targetId: request.targetId,
+                    eventId: request.eventId,
                     orderRequestId: request.orderRequestId,
                     status: 'PENDING_AUTHORIZATION',
                     // The page expiry and the A3 window are measured from this instant on the
@@ -453,7 +410,17 @@ async function purchaseAddonOnce(
                     : resolved;
             }
         }
-        if (cause.constraint === 'uq_addon_instance_purchase_identity') {
+        // HOS-2288: a race on the one-live-featured-per-event index. When the same owner already
+        // holds this very purchase pending, it is the identity case below; otherwise the event is
+        // taken by another purchase.
+        const eventTaken =
+            cause.constraint === 'uq_addon_instance_active_event' &&
+            !(await readIdentityOccupant({ identity: request })).occupant;
+        if (eventTaken) return { outcome: 'REFUSED', reason: 'EVENT_ALREADY_FEATURED' };
+        if (
+            cause.constraint === 'uq_addon_instance_purchase_identity' ||
+            cause.constraint === 'uq_addon_instance_active_event'
+        ) {
             const occupant = await awaitIdentityOccupant({ identity: request });
             if (occupant.status === 'PENDING_AUTHORIZATION' && pagePurchase && deadlines) {
                 // HOS-2179 T-6 review: the owner came back from the page without paying and asks

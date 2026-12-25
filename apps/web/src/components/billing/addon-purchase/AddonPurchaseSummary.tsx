@@ -5,6 +5,7 @@ import { Button } from '@/components/account/ui/Button';
 import { Field } from '@/components/account/ui/Field';
 import { PlanSummary } from '@/components/account/ui/PlanSummary';
 import { TextInput } from '@/components/account/ui/TextInput';
+import { type AddonEventChoice, describeAddonEventWhen } from '@/lib/billing/addon-featured-event';
 import {
     type AddonSubscriptionTarget,
     getAddonName,
@@ -49,6 +50,8 @@ export function AddonPurchaseSummary(input: {
     readonly target: AddonTarget | null;
     /** The subscription a subscription-scoped add-on hangs from, if any. */
     readonly subscriptionTarget?: AddonSubscriptionTarget | null;
+    /** HOS-2288: the venue event a featured event add-on boosts. */
+    readonly event?: AddonEventChoice | null;
     readonly free: boolean;
     /** HOS-3206: the owner is inside a running trial; the pack is charged now and ends with it. */
     readonly trialPackWarning?: boolean;
@@ -102,6 +105,23 @@ export function AddonPurchaseSummary(input: {
                 }
                 renewal={renewalLine({ offer, t })}
             />
+            {input.event && (
+                <div className={styles.lines}>
+                    <p data-testid="addon-summary-event">
+                        {t('billing.addonPurchase.event.summaryEvent', undefined, {
+                            title: input.event.title,
+                            when: describeAddonEventWhen({
+                                event: input.event,
+                                locale: input.locale,
+                                t
+                            })
+                        })}
+                    </p>
+                    <p data-testid="addon-summary-event-duration">
+                        {t('billing.addonPurchase.event.duration')}
+                    </p>
+                </div>
+            )}
             {noticeKind && (
                 <div
                     data-testid="addon-hidden-listing-notice"

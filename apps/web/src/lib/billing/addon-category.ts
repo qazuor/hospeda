@@ -17,6 +17,7 @@ export const ADDON_CATEGORY_BY_KEY: Readonly<Record<string, AddonCategory>> = {
     respond_reviews: 'other',
     priority_support: 'other',
     featured_listing: 'visibility',
+    featured_event: 'visibility',
     custom_branding: 'other',
     create_promotions: 'other',
     can_use_rich_description: 'other',

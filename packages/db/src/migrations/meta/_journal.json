@@ -2311,6 +2311,20 @@
       "when": 1798139749364,
       "tag": "0330_hos2669_drop_global_addon_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 331,
+      "version": "7",
+      "when": 1798176713848,
+      "tag": "0331_hos2288_addon_instance_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 332,
+      "version": "7",
+      "when": 1798176713849,
+      "tag": "0332_hos2288_featured_event_addon",
+      "breakpoints": true
     }
   ]
 }

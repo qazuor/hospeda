@@ -4,6 +4,7 @@
  * Returns null (404) when the listing is not found or not publicly visible.
  */
 
+import { addonInstanceModel } from '@repo/db';
 import { isVenueEventLive, type Venue, VenuePublicSchema, VerticalEnum } from '@repo/schemas';
 import {
     getVenueDailySpecials,
@@ -25,7 +26,7 @@ import { resolvePublicListingHostedVideo } from '../../../utils/listing-video/pu
 import { apiLogger } from '../../../utils/logger';
 import { projectPublicListings } from '../../../utils/public-listing-projector';
 import { createPublicRoute } from '../../../utils/route-factory';
-import { withPublicEventIsFeatured } from '../../../utils/venue-event-featured';
+import { resolvePublicEventsIsFeatured } from '../../../utils/venue-event-featured';
 import { withReservationsSwitch } from '../../../utils/venue-reservations-switch';
 
 const venueService = new VenueService({ logger: apiLogger });
@@ -169,13 +170,38 @@ export async function buildPublicVenueDetail(args: {
     // an event that ends while a copy is cached can survive at the edge until
     // the cache TTL; no job is needed.
     const now = new Date();
-    const activeVenueEvents = eventsResult.error
+    const liveVenueEvents = eventsResult.error
         ? undefined
-        : // HOS-2279: each event inherits the venue's featured state (computed, never stored).
-          withPublicEventIsFeatured({
-              events: eventsResult.data.events.filter((event) => isVenueEventLive({ event, now })),
-              featuredByEntitlement: venue.featuredByEntitlement
-          });
+        : eventsResult.data.events.filter((event) => isVenueEventLive({ event, now }));
+    // HOS-2279: each event inherits the venue's featured state (computed, never stored).
+    // HOS-2288: a live featured-event add-on boosts ONE event. One query per
+    // venue, skipped when the venue is already featured (every event is) or
+    // has no live event. A failed read degrades to "no boost", never to a 500.
+    const venueFeatured = resolvePublicIsFeatured(venue);
+    let boostedEventIds: ReadonlySet<string> = new Set();
+    if (liveVenueEvents?.length && !venueFeatured) {
+        try {
+            boostedEventIds = new Set(
+                await addonInstanceModel.findActiveEventBoosts({
+                    eventIds: liveVenueEvents.map((event) => event.id),
+                    now
+                })
+            );
+        } catch (error) {
+            apiLogger.warn(
+                { error, venueId: venue.id },
+                'Featured-event boost lookup failed; serving the agenda without boosts'
+            );
+        }
+    }
+    const activeVenueEvents = liveVenueEvents
+        ? resolvePublicEventsIsFeatured({
+              events: liveVenueEvents,
+              venueFeatured,
+              boostedEventIds,
+              now
+          })
+        : undefined;
 
     const [projected] = await withReservationsSwitch({
         items: await projectPublicListings({

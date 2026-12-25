@@ -7,6 +7,7 @@ export type AddonPurchaseView =
     | 'OFFERS'
     | 'TARGETS'
     | 'SUBSCRIPTIONS'
+    | 'EVENTS'
     | 'SUMMARY'
     | 'PROCESSING'
     | 'ACTIVE'
@@ -25,6 +26,19 @@ export const ADDON_PURCHASE_STEP_INDEX: Readonly<Partial<Record<AddonPurchaseVie
 };
 
 /**
+ * HOS-2288: the Stepper position when the offer asks for an event (offer, target, event,
+ * confirm); otherwise the three-step position of {@link ADDON_PURCHASE_STEP_INDEX}.
+ */
+export function addonPurchaseStepIndex(input: {
+    readonly view: AddonPurchaseView;
+    readonly withEventStep: boolean;
+}): number | undefined {
+    if (!input.withEventStep) return ADDON_PURCHASE_STEP_INDEX[input.view];
+    if (input.view === 'EVENTS') return 2;
+    return input.view === 'SUMMARY' ? 3 : ADDON_PURCHASE_STEP_INDEX[input.view];
+}
+
+/**
  * HOS-2441: the step a "Back" from `view` returns to, or `null` when there is none. A single
  * eligible subscription is auto-selected (no picker was shown), so the summary goes back to
  * the offers.
@@ -36,7 +50,11 @@ export function resolveBackView(input: {
     readonly subscriptionTargetCount: number;
     /** HOS-2988: step 2 resolved on its own, so there is no picker to go back to. */
     readonly autoSelected?: boolean;
+    /** HOS-2288: the offer asks for an event, so the summary follows the event step. */
+    readonly eventStep?: boolean;
 }): AddonPurchaseView | null {
+    if (input.view === 'EVENTS') return input.autoSelected ? 'OFFERS' : 'TARGETS';
+    if (input.view === 'SUMMARY' && input.eventStep) return 'EVENTS';
     if (input.view === 'TARGETS' || input.view === 'SUBSCRIPTIONS') return 'OFFERS';
     if (input.view !== 'SUMMARY') return null;
     if (input.autoSelected) return 'OFFERS';
@@ -55,6 +73,8 @@ export interface AddonPurchaseBackSetters {
     readonly setOrderRequestId: (value: null) => void;
     /** Forget the automatically chosen destination (HOS-2988). */
     readonly setAutoTarget?: (value: null) => void;
+    /** Forget the chosen event (HOS-2288). */
+    readonly resetEvent?: () => void;
     readonly setView: (value: AddonPurchaseView) => void;
 }
 
@@ -72,6 +92,8 @@ export function useAddonPurchaseBack(
         if (!backView || input.busy) return;
         input.setError(null);
         input.setPurchasesPaused(false);
+        if (backView === 'EVENTS' || backView === 'TARGETS' || backView === 'OFFERS')
+            input.resetEvent?.();
         if (backView === 'OFFERS') {
             input.setOffer(null);
             input.setTarget(null);
