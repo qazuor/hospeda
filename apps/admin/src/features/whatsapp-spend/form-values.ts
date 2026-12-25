@@ -11,7 +11,7 @@ import { inputToMicro, microToInput } from './format';
 
 /** What the form holds. */
 export interface SpendSettingsFormValues {
-    /** USD amounts separated by `;` or spaces. */
+    /** USD amounts separated by `;`. */
     readonly thresholds: string;
     /** USD per message per category; empty means no price. */
     readonly prices: Record<string, string>;
@@ -59,7 +59,7 @@ export function formValuesToSettings({
 }):
     | { readonly ok: true; readonly settings: WhatsAppSpendAlertSettings }
     | { readonly ok: false; readonly field: 'thresholds' | 'prices' | 'recipients' } {
-    const thresholds = split(values.thresholds, /[;\s]+/).map(inputToMicro);
+    const thresholds = split(values.thresholds, /;/).map(inputToMicro);
     if (thresholds.some((value) => value === null)) return { ok: false, field: 'thresholds' };
 
     const prices: Record<string, number> = { ...(stored?.pricesMicroUsd ?? {}) };

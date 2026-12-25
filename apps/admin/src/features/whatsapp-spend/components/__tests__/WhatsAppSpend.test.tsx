@@ -16,6 +16,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { formValuesToSettings, settingsToFormValues } from '../../form-values';
+import { inputToMicro, microToInput } from '../../format';
 import { useWhatsAppSpendQuery } from '../../hooks';
 import { WhatsAppSpendBanner } from '../WhatsAppSpendBanner';
 
@@ -90,6 +91,35 @@ describe('WhatsAppSpendBanner', () => {
     });
 });
 
+describe('typed USD amounts', () => {
+    it.each([
+        '1,000',
+        '1,5',
+        '0,026',
+        '1.000',
+        '12.500',
+        '1.000.000',
+        '1 000',
+        '-1',
+        '1e3'
+    ])('rejects %s instead of guessing', (text) => {
+        expect(inputToMicro(text)).toBeNull();
+    });
+
+    it.each([
+        ['1000', 1_000_000_000],
+        ['1.5', 1_500_000],
+        ['0.026', 26_000],
+        ['1.6250', 1_625_000]
+    ])('reads %s', (text, micro) => {
+        expect(inputToMicro(text)).toBe(micro);
+    });
+
+    it.each([26_000, 1_625_000, 5_000_000])('shows %s as a value it accepts back', (micro) => {
+        expect(inputToMicro(microToInput(micro))).toBe(micro);
+    });
+});
+
 describe('spend settings form mapping', () => {
     const stored = {
         thresholdsMicroUsd: [5_000_000, 10_000_000],
@@ -103,12 +133,12 @@ describe('spend settings form mapping', () => {
         expect(result).toEqual({ ok: true, settings: stored });
     });
 
-    it('accepts comma decimals and drops an emptied price', () => {
+    it('accepts point decimals and drops an emptied price', () => {
         const values = settingsToFormValues(stored);
         const result = formValuesToSettings({
             values: {
                 ...values,
-                thresholds: '2,5',
+                thresholds: '2.5',
                 prices: { ...values.prices, utility: '' }
             },
             stored
@@ -123,6 +153,9 @@ describe('spend settings form mapping', () => {
     it.each([
         ['thresholds', { thresholds: '' }],
         ['thresholds', { thresholds: 'abc' }],
+        ['thresholds', { thresholds: '1,000' }],
+        ['thresholds', { thresholds: '1.000' }],
+        ['thresholds', { thresholds: '1 500' }],
         ['recipients', { recipients: 'not-an-email' }]
     ])('names the invalid field %s', (field, patch) => {
         const result = formValuesToSettings({

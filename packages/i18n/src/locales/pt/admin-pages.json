@@ -2450,9 +2450,9 @@
         "form": {
             "title": "Configuração do aviso",
             "thresholds": "Limites (USD)",
-            "thresholdsHelp": "Separados por ponto e vírgula. Cada um avisa uma vez por mês.",
+            "thresholdsHelp": "Separados por ponto e vírgula. Cada um avisa uma vez por mês. Use ponto para os decimais, sem separador de milhar.",
             "prices": "Preço por mensagem (USD)",
-            "pricesHelp": "Copie da tabela de tarifas da Meta. Vazio é sem preço.",
+            "pricesHelp": "Copie da tabela de tarifas da Meta. Vazio é sem preço. Use ponto para os decimais, sem separador de milhar.",
             "recipients": "Destinatários do e-mail",
             "recipientsHelp": "Vazio usa as caixas de operações.",
             "save": "Salvar",

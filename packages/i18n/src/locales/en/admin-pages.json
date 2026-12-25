@@ -2450,9 +2450,9 @@
         "form": {
             "title": "Alert settings",
             "thresholds": "Thresholds (USD)",
-            "thresholdsHelp": "Separated by semicolons. Each one alerts once per month.",
+            "thresholdsHelp": "Separated by semicolons. Each one alerts once per month. Use a point for decimals and no thousands separator.",
             "prices": "Price per message (USD)",
-            "pricesHelp": "Copy them from Meta's rate card. Empty means no price.",
+            "pricesHelp": "Copy them from Meta's rate card. Empty means no price. Use a point for decimals and no thousands separator.",
             "recipients": "Email recipients",
             "recipientsHelp": "Empty uses the operations mailboxes.",
             "save": "Save",

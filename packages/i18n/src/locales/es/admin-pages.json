@@ -2450,9 +2450,9 @@
         "form": {
             "title": "Configuración del aviso",
             "thresholds": "Umbrales (USD)",
-            "thresholdsHelp": "Separados por punto y coma. Cada uno avisa una vez por mes.",
+            "thresholdsHelp": "Separados por punto y coma. Cada uno avisa una vez por mes. Usá punto para los decimales, sin separador de miles.",
             "prices": "Precio por mensaje (USD)",
-            "pricesHelp": "Copialos de la tabla de tarifas de Meta. Vacío es sin precio.",
+            "pricesHelp": "Copialos de la tabla de tarifas de Meta. Vacío es sin precio. Usá punto para los decimales, sin separador de miles.",
             "recipients": "Destinatarios del mail",
             "recipientsHelp": "Vacío usa las casillas de operaciones.",
             "save": "Guardar",

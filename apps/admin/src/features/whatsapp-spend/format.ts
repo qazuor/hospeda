@@ -20,18 +20,24 @@ export function formatUsd({
     }).format(microUsd / MICRO_PER_USD);
 }
 
-/** Micro-USD as the plain number an input shows. */
+/** Digits grouped like thousands (`1.000`): could mean one or one thousand. */
+const LOOKS_GROUPED = /^[1-9]\d{0,2}(\.\d{3})+$/;
+
+/** Micro-USD as the plain number an input shows, always accepted back. */
 export function microToInput(microUsd: number): string {
-    return String(microUsd / MICRO_PER_USD);
+    const text = String(microUsd / MICRO_PER_USD);
+    return LOOKS_GROUPED.test(text) ? `${text}0` : text;
 }
 
 /**
- * Parses a typed USD amount (comma or point decimals).
+ * Parses a typed USD amount. The point is the only decimal separator, and there
+ * is no thousands separator: a comma, or a value like `1.000`, is rejected rather
+ * than guessed.
  *
- * @returns Micro-USD, or `null` when the text is not a non-negative number.
+ * @returns Micro-USD, or `null` when the text is not an unambiguous amount.
  */
 export function inputToMicro(text: string): number | null {
-    const trimmed = text.trim().replace(',', '.');
-    if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+    const trimmed = text.trim();
+    if (!/^\d+(\.\d+)?$/.test(trimmed) || LOOKS_GROUPED.test(trimmed)) return null;
     return Math.round(Number(trimmed) * MICRO_PER_USD);
 }
