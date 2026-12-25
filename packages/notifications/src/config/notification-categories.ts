@@ -83,6 +83,8 @@ export const NOTIFICATION_CATEGORY_MAP: Record<NotificationType, NotificationCat
 
     // AI cost threshold alert (SPEC-173 T-025) — sent to SUPER_ADMIN only
     [NotificationType.AI_COST_THRESHOLD_ALERT]: NotificationCategory.ADMIN,
+    // HOS-3020: ops alert, not opt-out-able.
+    [NotificationType.WHATSAPP_SPEND_ALERT]: NotificationCategory.ADMIN,
 
     // Alliance claim invitation (HOS-278 §6.2) — TRANSACTIONAL: a
     // security-relevant confirmation about the recipient's OWN account, and the

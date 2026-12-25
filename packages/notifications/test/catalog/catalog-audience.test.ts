@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMAIL_CATALOG } from '../../src/catalog/index';
 
-/** The 13 catalog entries read by staff, never by end users. */
+/** The 15 catalog entries read by staff, never by end users. */
 const STAFF_KEYS: readonly string[] = Object.freeze([
     'notification.admin_payment_failure',
     'notification.admin_system_event',
@@ -13,6 +13,7 @@ const STAFF_KEYS: readonly string[] = Object.freeze([
     'notification.feedback_report',
     'notification.contact_submission',
     'notification.ai_cost_threshold_alert',
+    'notification.whatsapp_spend_alert',
     'outbox.account.access-requested',
     'outbox.billing.reconciliation-summary',
     'outbox.billing.duplicate-charge-detected',
@@ -32,13 +33,13 @@ describe('email catalog audience', () => {
         }
     });
 
-    it('should flag exactly the 14 frozen staff keys as staff', () => {
+    it('should flag exactly the 15 frozen staff keys as staff', () => {
         const staff = EMAIL_CATALOG.filter((entry) => entry.audience === 'staff').map(
             (entry) => entry.key
         );
 
         expect(staff.sort()).toEqual([...STAFF_KEYS].sort());
-        expect(staff).toHaveLength(14);
+        expect(staff).toHaveLength(15);
     });
 
     it('should flag every other entry as user', () => {

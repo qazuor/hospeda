@@ -91,9 +91,10 @@ describe('resolveNotificationSubject', () => {
 });
 
 describe('NOTIFICATION_TYPES_WITH_TEMPLATE', () => {
-    // 62 = 52 + the seven venue reservation notices (HOS-2275) + the three group notices (HOS-2277).
-    it('lists the 62 types with a template and none of the six sent elsewhere', () => {
-        expect(NOTIFICATION_TYPES_WITH_TEMPLATE).toHaveLength(62);
+    // 63 = 52 + the seven venue reservation notices (HOS-2275) + the three group notices (HOS-2277)
+    // + the WhatsApp spend alert (HOS-3020).
+    it('lists the 63 types with a template and none of the six sent elsewhere', () => {
+        expect(NOTIFICATION_TYPES_WITH_TEMPLATE).toHaveLength(63);
         for (const type of [
             NotificationType.TRIAL_ENDING_2D,
             NotificationType.TRIAL_ENDING_TODAY,
