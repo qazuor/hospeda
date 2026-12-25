@@ -23,6 +23,7 @@ import {
     isAccommodationPublishRequirementId,
     PUBLISH_REQUIREMENTS_MISSING_REASON_PREFIX,
     parsePublishRequirementsReason,
+    readPublishRequirementNames,
     resolveMissingPublishRequirements
 } from '../accommodation.publish-requirements';
 
@@ -211,6 +212,21 @@ describe('publish-requirement reason round-trip', () => {
 
         // Assert
         expect(parsed).toEqual(['bathrooms']);
+    });
+
+    it('should round-trip the field names of a venue or an experience', () => {
+        // Arrange
+        const missing = ['description', 'media.featuredImage'];
+
+        // Act
+        const names = readPublishRequirementNames({
+            reason: buildPublishRequirementsReason({ missing })
+        });
+
+        // Assert
+        expect(names).toEqual(missing);
+        expect(readPublishRequirementNames({ reason: 'subscription_required' })).toEqual([]);
+        expect(readPublishRequirementNames({ reason: null })).toEqual([]);
     });
 });
 

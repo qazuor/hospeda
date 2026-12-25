@@ -31,7 +31,6 @@
  */
 
 import {
-    ACCOMMODATION_PUBLISH_REQUIREMENTS,
     type AccommodationPublishRequirementId,
     DUPLICATE_LOCATION_REASON,
     parsePublishRequirementsReason
@@ -59,14 +58,10 @@ import {
     resolvePublishEditorPath,
     resolvePublishPricingPath
 } from '@/lib/publish/publish-listing';
+import { joinPublishRequirementLabels } from '@/lib/publish/publish-refusal-text';
 import { NO_PLANS_AVAILABLE_MESSAGE, type PublishAffordance } from '@/lib/publish/subscribe-button';
 import { buildUrl } from '@/lib/urls';
 import styles from './PublishButton.module.css';
-
-/** Requirement id → its i18n label key, built once from the shared list. */
-const REQUIREMENT_LABEL_KEYS: Readonly<Record<string, string>> = Object.fromEntries(
-    ACCOMMODATION_PUBLISH_REQUIREMENTS.map((requirement) => [requirement.id, requirement.labelKey])
-);
 
 // ---------------------------------------------------------------------------
 // Types
@@ -509,9 +504,7 @@ export function PublishButton({
         // Falls back to the generic sentence only when the server sent no
         // recognisable reason — an old API build, say. It is vague, but it
         // never claims a specific field is missing when it is not.
-        const fieldList = missingRequirements
-            .map((id) => t(REQUIREMENT_LABEL_KEYS[id] ?? id))
-            .join(', ');
+        const fieldList = joinPublishRequirementLabels({ ids: missingRequirements, t });
         const message =
             fieldList.length > 0
                 ? missingRequirementsMessage.replace('{{fields}}', fieldList)

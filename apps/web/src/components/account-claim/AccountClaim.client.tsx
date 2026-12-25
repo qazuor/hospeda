@@ -25,6 +25,7 @@ import {
     buildListingPreviewUrl
 } from '@/lib/listing-preview/listing-preview-url';
 import { resolvePublishEditorPath } from '@/lib/publish/publish-listing';
+import { publishRefusalText } from '@/lib/publish/publish-refusal-text';
 import { applySessionPreferences } from '@/lib/sign-in-preferences';
 import { buildUrl } from '@/lib/urls';
 import styles from './AccountClaim.module.css';
@@ -92,8 +93,9 @@ function ClaimDone({
                                 {name}
                                 {reason && (
                                     <span className={styles.itemReason}>
-                                        {translateApiError({
-                                            error: { code: reason, reason },
+                                        {publishRefusalText({
+                                            vertical,
+                                            reason,
                                             t,
                                             fallback: t('account.claim.done.refused')
                                         })}

@@ -36,6 +36,7 @@ import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { syncSignupNewsletter } from './auth-newsletter';
 import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
 import { sendClaimLinkInstead } from './auth-unclaimed-guard';
+import { noteVerifiedOAuthEmail } from './auth-unclaimed-oauth';
 import { readSandboxAccountFlag } from './sandbox-account';
 import { resolveVerificationUrl } from './verification-callback';
 
@@ -261,7 +262,17 @@ function buildAuth() {
                     return {
                         google: {
                             clientId: env.HOSPEDA_GOOGLE_CLIENT_ID,
-                            clientSecret: env.HOSPEDA_GOOGLE_CLIENT_SECRET
+                            clientSecret: env.HOSPEDA_GOOGLE_CLIENT_SECRET,
+                            // HOS-3237: it maps nothing, it only notes the verified email so a
+                            // refused sign-in can send the claim link of an unclaimed account.
+                            // Facebook is left out: its profile never says the email is verified.
+                            mapProfileToUser: (profile) => {
+                                noteVerifiedOAuthEmail({
+                                    email: profile.email,
+                                    emailVerified: profile.email_verified
+                                });
+                                return {};
+                            }
                         }
                     };
                 })()),
