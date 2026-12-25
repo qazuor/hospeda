@@ -164,7 +164,7 @@ test.describe('Listing notices of V8a, row 25 @verticals @billing', () => {
         const confirm = await openPropertyCardConfirm({ page, card, action: 'Despublicar' });
 
         await expect(confirm.getByTestId('unpublish-recurring-note')).toHaveText(
-            'Tenés 1 destaque recurrente sobre esta ficha: se sigue cobrando aunque no esté publicada, hasta que lo des de baja.'
+            'Tenés 1 complemento recurrente sobre esta ficha: se sigue cobrando aunque no esté publicada, hasta que lo des de baja.'
         );
         await confirm.getByRole('button', { name: 'Cancelar', exact: true }).click();
         expect(await readPublicationStatus({ listingId })).toBe('PUBLISHED');
