@@ -164,6 +164,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5479
+    {
+        id: '2026-12-24-language-and-theme-follow-you',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Hospeda recuerda tu idioma y tu tema',
+            en: 'Hospeda remembers your language and theme',
+            pt: 'A Hospeda lembra seu idioma e seu tema'
+        },
+        body: {
+            es: 'Cuando iniciás sesión, el sitio vuelve al idioma y al tema que guardaste, aunque hayas entrado desde una página en otro idioma. Podés cambiarlos desde el menú de tu cuenta, y al cerrar sesión se mantienen.',
+            en: 'When you sign in, the site goes back to the language and theme you saved, even if you came in from a page in another language. You can change them from your account menu, and they stay the same when you sign out.',
+            pt: 'Quando você faz login, o site volta ao idioma e ao tema que você salvou, mesmo que tenha entrado por uma página em outro idioma. Você pode alterá-los no menu da sua conta, e eles se mantêm quando você sai.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5474, #5484
     {
         id: '2026-12-24-public-stats-page-for-sales',
