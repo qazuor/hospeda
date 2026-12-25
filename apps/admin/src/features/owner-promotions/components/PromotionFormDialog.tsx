@@ -306,6 +306,12 @@ export function PromotionFormDialog({
                                 <option value={LifecycleStatusEnum.ACTIVE}>
                                     {t('admin-billing.ownerPromotions.statusActive')}
                                 </option>
+                                {/* Set by the system (HOS-2589), so only offered when the row has it. */}
+                                {promotion?.lifecycleState === LifecycleStatusEnum.INACTIVE && (
+                                    <option value={LifecycleStatusEnum.INACTIVE}>
+                                        {t('admin-entities.states.lifecycle.inactive')}
+                                    </option>
+                                )}
                                 <option value={LifecycleStatusEnum.ARCHIVED}>
                                     {t('admin-billing.ownerPromotions.statusArchived')}
                                 </option>

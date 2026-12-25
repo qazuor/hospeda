@@ -73,7 +73,9 @@ export function PromotionDetailDialog({
                                         ? t('admin-billing.ownerPromotions.statusActive')
                                         : promotion.lifecycleState === 'DRAFT'
                                           ? t('admin-billing.ownerPromotions.statusDraft')
-                                          : t('admin-billing.ownerPromotions.statusArchived')}
+                                          : promotion.lifecycleState === 'INACTIVE'
+                                            ? t('admin-entities.states.lifecycle.inactive')
+                                            : t('admin-billing.ownerPromotions.statusArchived')}
                                 </Badge>
                             </div>
                             <div className="flex justify-between">

@@ -55,9 +55,9 @@ const dialog = (open: boolean, promotion: OwnerPromotion | null) => (
 );
 
 /** Mounts closed and empty, then opens on a row, as the list page does. */
-const openOnRow = () => {
+const openOnRow = (promotion: OwnerPromotion = PROMOTION) => {
     const view = render(dialog(false, null));
-    view.rerender(dialog(true, PROMOTION));
+    view.rerender(dialog(true, promotion));
     return view;
 };
 
@@ -117,5 +117,32 @@ describe('PromotionFormDialog edit (HOS-3247)', () => {
         view.rerender(dialog(true, PROMOTION));
 
         expect(field('title').value).toBe('Summer');
+    });
+
+    it('removes the end date with null when the input is cleared', () => {
+        openOnRow();
+        fireEvent.change(field('validUntil'), { target: { value: '' } });
+
+        submit();
+
+        expect(updateMutate.mock.calls[0]?.[0]).toEqual({ id: PROMOTION.id, validUntil: null });
+    });
+
+    it('loads a promotion without end date and writes nothing on save', () => {
+        openOnRow({ ...PROMOTION, validUntil: null });
+
+        expect(field('title').value).toBe('Summer');
+        expect(field('validUntil').value).toBe('');
+        expect(field('validUntil').required).toBe(false);
+
+        submit();
+
+        expect(updateMutate).not.toHaveBeenCalled();
+    });
+
+    it('shows a paused promotion as inactive', () => {
+        openOnRow({ ...PROMOTION, lifecycleState: LifecycleStatusEnum.INACTIVE });
+
+        expect(field('lifecycleState').value).toBe(LifecycleStatusEnum.INACTIVE);
     });
 });

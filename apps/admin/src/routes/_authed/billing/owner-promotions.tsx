@@ -172,7 +172,9 @@ function BillingOwnerPromotionsPage() {
                         ? t('admin-billing.ownerPromotions.statusActive')
                         : row.lifecycleState === 'DRAFT'
                           ? t('admin-billing.ownerPromotions.statusDraft')
-                          : t('admin-billing.ownerPromotions.statusArchived')}
+                          : row.lifecycleState === 'INACTIVE'
+                            ? t('admin-entities.states.lifecycle.inactive')
+                            : t('admin-billing.ownerPromotions.statusArchived')}
                 </Badge>
             )
         },
@@ -192,7 +194,11 @@ function BillingOwnerPromotionsPage() {
             header: t('admin-billing.ownerPromotions.columns.validUntil'),
             accessorKey: 'validUntil',
             enableSorting: true,
-            cell: ({ row }) => <span>{formatCalendarShortDate({ date: row.validUntil })}</span>
+            cell: ({ row }) => (
+                <span>
+                    {row.validUntil ? formatCalendarShortDate({ date: row.validUntil }) : '—'}
+                </span>
+            )
         },
         {
             id: 'redemptions',
@@ -233,6 +239,11 @@ function BillingOwnerPromotionsPage() {
                         <option value={LifecycleStatusEnum.ACTIVE}>
                             {t('admin-billing.ownerPromotions.statusActive')}
                         </option>
+                        {row.lifecycleState === LifecycleStatusEnum.INACTIVE && (
+                            <option value={LifecycleStatusEnum.INACTIVE}>
+                                {t('admin-entities.states.lifecycle.inactive')}
+                            </option>
+                        )}
                         <option value={LifecycleStatusEnum.ARCHIVED}>
                             {t('admin-billing.ownerPromotions.statusArchived')}
                         </option>

@@ -16,7 +16,8 @@ export interface OwnerPromotion {
     discountValue: number;
     minNights: number | null;
     validFrom: string;
-    validUntil: string;
+    /** `null` for a promotion without end date. */
+    validUntil: string | null;
     maxRedemptions: number | null;
     currentRedemptions: number;
     lifecycleState: LifecycleStatusEnum;
