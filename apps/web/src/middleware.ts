@@ -65,6 +65,7 @@ import {
     applyListingPreviewHeaders,
     isListingPreviewPath
 } from './lib/listing-preview/listing-preview-headers';
+import { isAccountLocaleExempt, localizePath } from './lib/locale-exemptions';
 import { answerMarkdownNotFound } from './lib/markdown-export/markdown-not-found';
 import {
     isMarkdownTwinPath,
@@ -75,6 +76,7 @@ import {
 import {
     buildChangePasswordRedirect,
     buildCspHeader,
+    buildLanguageRedirect,
     buildLocaleRedirect,
     buildLoginRedirect,
     buildProfileCompletionRedirect,
@@ -101,6 +103,7 @@ import {
     resolveSentryReportUri
 } from './lib/middleware-helpers';
 import { applySecurityHeaders } from './lib/security-headers';
+import { resolveRequestLocale } from './lib/visitor-locale';
 import { CJS_ESM_BRIDGES_WARMED } from './lib/warm-cjs-esm-bridges';
 
 /**
@@ -432,6 +435,21 @@ async function runMiddlewarePipeline(
     // Only the redirect is suppressed — the request continues down the same
     // pipeline as any other, so the trailing-slash rule, the 404 rewrite and
     // the security headers all still apply to it.
+    // The root is the one URL that answers in the visitor's own language
+    // (HOS-3226): cookie, then `Accept-Language`, then `es`. It depends on the
+    // visitor, so it is a non-storable 302 instead of the 301 below.
+    if (path === '/') {
+        const visitorLocale = resolveRequestLocale({
+            cookieHeader: context.request.headers.get('cookie'),
+            acceptLanguage: context.request.headers.get('accept-language')
+        });
+        return buildLanguageRedirect({
+            context,
+            location: `/${visitorLocale}/${context.url.search}`,
+            variesByVisitor: true
+        });
+    }
+
     if (pathLocale === null && !isLanguageNeutralRoute({ path })) {
         const redirectUrl = buildLocaleRedirect({
             restOfPath: restOfPath || path,
@@ -493,6 +511,21 @@ async function runMiddlewarePipeline(
             cookieHeader: context.request.headers.get('cookie')
         });
         (context.locals as { user: typeof user }).user = user;
+
+        // Step 6b (HOS-3226): a signed-in account always sees its saved
+        // language. Only page loads are moved; a form POST keeps its URL.
+        const accountLocale = user?.languageWeb;
+        if (
+            accountLocale &&
+            accountLocale !== locale &&
+            context.request.method === 'GET' &&
+            !isAccountLocaleExempt({ path })
+        ) {
+            return buildLanguageRedirect({
+                context,
+                location: `${localizePath({ path, locale: accountLocale })}${context.url.search}`
+            });
+        }
 
         // Step 7: Redirect unauthenticated users away from protected routes.
         if (isProtectedRoute({ path }) && !user) {

@@ -72,13 +72,17 @@ function serve({ sessionStatus = 200 }: { sessionStatus?: number } = {}) {
 
 const renderGate = () =>
     render(
-        <PublicStatsAccessGate
-            locale="es"
-            copy={copy}
-            detail={detail}
-            apiUrl="https://api.test"
-            whatsappUrl="https://wa.me/1?text=hola"
-        />
+        <>
+            <p id="stats-lede">{es.lede}</p>
+            <p id="stats-footer-note">{es.footerNote}</p>
+            <PublicStatsAccessGate
+                locale="es"
+                copy={copy}
+                detail={detail}
+                apiUrl="https://api.test"
+                whatsappUrl="https://wa.me/1?text=hola"
+            />
+        </>
     );
 
 beforeEach(() => {
@@ -89,6 +93,32 @@ beforeEach(() => {
 });
 
 describe('PublicStatsAccessGate', () => {
+    it('stops claiming the figures are rounded while the detailed mode is open', async () => {
+        serve();
+        window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
+        renderGate();
+        await screen.findByTestId('detail-banner');
+        await waitFor(() =>
+            expect(document.getElementById('stats-lede')?.textContent).toBe(es.detail.lede)
+        );
+
+        const lede = document.getElementById('stats-lede')?.textContent ?? '';
+        const note = document.getElementById('stats-footer-note')?.textContent ?? '';
+        expect(lede).toBe(es.detail.lede);
+        expect(note).toBe(es.detail.footerNote);
+        expect(`${lede} ${note}`.toLowerCase()).not.toContain('redondeadas');
+        expect(`${lede} ${note}`.toLowerCase()).not.toContain('cifras significativas');
+    });
+
+    it('keeps the rounding copy in the public view', async () => {
+        serve();
+        renderGate();
+        await screen.findByTestId('stats-cta');
+
+        expect(document.getElementById('stats-lede')?.textContent).toBe(es.lede);
+        expect(document.getElementById('stats-footer-note')?.textContent).toBe(es.footerNote);
+    });
+
     it('strips #acceso= from the address bar before the first request, keeping the rest', async () => {
         const seenAtFirstFetch: string[] = [];
         fetchMock.mockImplementation(async (url: string) => {

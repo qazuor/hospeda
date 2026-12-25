@@ -32,6 +32,11 @@
 
 import type { AuthTabsSignInConfig, AuthTabsSignUpConfig } from '@/components/auth/AuthTabs.client';
 import { validateCallbackUrl } from '@/lib/auth-callback';
+import {
+    buildAuthContinuePath,
+    resolveSignInDestination,
+    type SignInDestination
+} from '@/lib/auth-continue';
 import { resolveSafeReturnPath } from '@/lib/auth-redirect';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildConsentResumePath, isSignedOAuthRequest } from '@/lib/oauth-consent';
@@ -199,29 +204,44 @@ export function resolveAuthTabsRedirectConfig({
     // environment coincidence.
     const siteOrigin = resolveSiteOrigin({ siteUrl, astroUrl });
 
-    // The destination for anyone who ends up authenticated in THIS
-    // browser session — via sign-in credentials, or via OAuth from either
-    // tab. A valid callbackUrl is already absolute+allowlisted and is used
-    // verbatim; otherwise the relative returnPath is anchored on the
-    // site origin.
-    const authenticatedTargetHref = validatedCallbackUrl ?? new URL(returnPath, siteOrigin).href;
+    // HOS-3226: every authenticated landing goes through `/auth/continuar/`,
+    // which applies the account's language and theme and then moves on to the
+    // destination. It validates the destination again, because by then it is
+    // query input once more.
+    const continueHref = (destination: SignInDestination): string =>
+        new URL(buildAuthContinuePath({ locale, destination }), siteOrigin).href;
+    const internalDestination: SignInDestination = { kind: 'internal', path: returnPath };
+    const destination = resolveSignInDestination({
+        rawReturn,
+        rawCallbackUrl,
+        locale,
+        siteUrl,
+        adminUrl,
+        isProduction
+    });
+
+    // The destination for anyone who ends up authenticated in THIS browser
+    // session: sign-in credentials, or OAuth from either tab.
+    const authenticatedTargetHref = continueHref(destination);
 
     // The one value in this result that leaves the browser and is CHECKED by
     // another service, so it answers a stricter question than the redirects
-    // above — see `isVerificationCallbackUrl` (HOS-1207). A callbackUrl this
-    // app would happily redirect to but that is off the site origin (the admin
-    // panel, which a brand-new account cannot use, or an origin Better Auth
-    // would refuse) degrades to the same-site returnPath: the person loses the
-    // destination they asked for, instead of the account or a dead-end link.
-    const verificationCallbackUrl =
+    // above — see `isVerificationCallbackUrl` (HOS-1207). `/auth/continuar/` is
+    // always on the site origin, so `trustedOrigins` accepts it; an admin
+    // destination still degrades to returnPath, because the brand-new account
+    // that follows this link has no admin access.
+    const verificationCallbackUrl = continueHref(
         validatedCallbackUrl &&
-        isVerificationCallbackUrl({ candidate: validatedCallbackUrl, siteOrigin })
-            ? validatedCallbackUrl
-            : new URL(returnPath, siteOrigin).href;
+            isVerificationCallbackUrl({ candidate: validatedCallbackUrl, siteOrigin })
+            ? destination
+            : internalDestination
+    );
 
+    // `externalRedirect` is false even for an admin destination: the browser
+    // goes to `/auth/continuar/` on this site first.
     const signInConfig: AuthTabsSignInConfig = {
         redirectTo: authenticatedTargetHref,
-        externalRedirect: Boolean(validatedCallbackUrl)
+        externalRedirect: false
     };
 
     const signUpConfig: AuthTabsSignUpConfig = {
@@ -243,7 +263,7 @@ export function resolveAuthTabsRedirectConfig({
         // HOS-959 — it shares the exact same destination as sign-in,
         // callbackUrl included.
         oauthRedirectTo: authenticatedTargetHref,
-        oauthExternalRedirect: Boolean(validatedCallbackUrl)
+        oauthExternalRedirect: false
     };
 
     return { returnPath, validatedCallbackUrl, signInConfig, signUpConfig };

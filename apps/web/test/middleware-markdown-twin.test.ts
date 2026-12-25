@@ -266,7 +266,8 @@ describe('middleware: the locale home negotiates Markdown (HOS-3146)', () => {
 
         const response = await onRequest(context as never, vi.fn());
 
-        expect(response?.status).toBe(301);
+        // 302, not 301: the language of `/` depends on the visitor (HOS-3226).
+        expect(response?.status).toBe(302);
         expect(response?.headers.get('location')).toBe('/es/');
     });
 });

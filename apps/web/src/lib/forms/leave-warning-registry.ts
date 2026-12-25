@@ -50,6 +50,7 @@
  * @module lib/forms/leave-warning-registry
  */
 
+import { resetLeaveConfirmation, setLeaveConfirmer } from '@/lib/forms/leave-confirmation';
 import { showConfirmationDialog } from '@/lib/forms/show-confirmation-dialog';
 import type { SupportedLocale } from '@/lib/i18n';
 import { buildCombinedLeaveWarningCopy } from './leave-warning-copy';
@@ -242,6 +243,13 @@ export async function requestLeaveWarning(
     return requestEntriesConfirmation(adjustedEntries);
 }
 
+/** What `confirmLeavingPage` runs while any warning is active (HOS-3226). */
+async function confirmDeparture(): Promise<boolean> {
+    // A click being replayed was already confirmed.
+    if (replayingConfirmedClick) return true;
+    return requestEntriesConfirmation(activeEntries());
+}
+
 /**
  * Resolves the router's `navigate` up front, mirroring `dialog-history.ts`'s
  * `warmRouter()`: the click handler must decide synchronously, so awaiting the
@@ -357,6 +365,7 @@ export function registerLeaveWarning(entry: LeaveWarningEntry): () => void {
         // Capture phase is load-bearing: the router listens in the bubble
         // phase, so this must run first for `defaultPrevented` to reach it.
         document.addEventListener('click', handleClickCapture, true);
+        setLeaveConfirmer({ confirmer: confirmDeparture });
         listenerInstalled = true;
     }
     warmRouter();
@@ -365,6 +374,7 @@ export function registerLeaveWarning(entry: LeaveWarningEntry): () => void {
         registrations.delete(token);
         if (listenerInstalled && registrations.size === 0) {
             document.removeEventListener('click', handleClickCapture, true);
+            setLeaveConfirmer({ confirmer: null });
             listenerInstalled = false;
         }
     };
@@ -385,5 +395,6 @@ export function __resetLeaveWarningRegistry(): void {
     }
     dialogOpen = false;
     replayingConfirmedClick = false;
+    resetLeaveConfirmation();
     navigate = null;
 }

@@ -9,7 +9,7 @@
  */
 
 import { BellIcon } from '@repo/icons';
-import type { LanguageEnum, ThemeEnum, UserNotifications, UserSettings } from '@repo/schemas';
+import type { UserNotifications, UserSettings } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback } from 'react';
 import { MainPageLayout } from '@/components/layout/MainPageLayout';
@@ -45,31 +45,13 @@ function MyNotificationsPage() {
 
     const settings = profile?.settings as UserSettings | undefined;
 
-    const currentThemeWeb: ThemeEnum =
-        settings?.themeWeb ??
-        (settings?.darkMode === true ? 'dark' : settings?.darkMode === false ? 'light' : 'system');
-    const currentThemeAdmin: ThemeEnum =
-        settings?.themeAdmin ??
-        (settings?.darkMode === true ? 'dark' : settings?.darkMode === false ? 'light' : 'system');
-    const currentLanguageWeb: LanguageEnum =
-        settings?.languageWeb ?? (settings?.language as LanguageEnum | undefined) ?? 'es';
-    const currentLanguageAdmin: LanguageEnum =
-        settings?.languageAdmin ?? (settings?.language as LanguageEnum | undefined) ?? 'es';
-
     const notifications = settings?.notifications ?? { ...DEFAULT_NOTIFICATIONS };
 
+    // Only the key the user changed is sent: the API merges it into the stored
+    // settings, and filling in the others would invent preferences (HOS-3226).
     const saveSettings = useCallback(
         (partial: Partial<AdminUserSettingsPatch>) => {
-            const merged: AdminUserSettingsPatch = {
-                themeWeb: currentThemeWeb,
-                themeAdmin: currentThemeAdmin,
-                languageWeb: currentLanguageWeb,
-                languageAdmin: currentLanguageAdmin,
-                notifications,
-                newsletter: settings?.newsletter ?? false,
-                ...partial
-            };
-            mutation.mutate(merged, {
+            mutation.mutate(partial, {
                 onSuccess: () => {
                     toastSuccess(t('admin-pages.settings.settingsSaved'));
                 },
@@ -78,18 +60,7 @@ function MyNotificationsPage() {
                 }
             });
         },
-        [
-            mutation,
-            toastSuccess,
-            toastError,
-            currentThemeWeb,
-            currentThemeAdmin,
-            currentLanguageWeb,
-            currentLanguageAdmin,
-            notifications,
-            settings?.newsletter,
-            t
-        ]
+        [mutation, toastSuccess, toastError, t]
     );
 
     const handleNotificationChange = useCallback(

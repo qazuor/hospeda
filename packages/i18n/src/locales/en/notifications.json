@@ -78,6 +78,14 @@
         "closing": "We have not cancelled anything on your behalf: it is your call. You can cancel any of them from your add-ons.",
         "cta": "Review my add-ons"
     },
+    "trialLapsedPacks": {
+        "subject": "We cancelled your packs because your trial ended",
+        "heading": "We cancelled your packs",
+        "intro": "Your trial ended without a plan being activated, so we cancelled {{packs}}. They will not be charged or renewed again.",
+        "noRefund": "As we told you when you bought them, the charge you already paid is not refunded.",
+        "closing": "If you activate a plan, you can buy the packs you need again.",
+        "cta": "Choose a plan"
+    },
     "referralProgress": {
         "signedUpSubject": "{{referee}} signed up for Hospeda through your referral",
         "signedUpHeading": "Your referral has an account",

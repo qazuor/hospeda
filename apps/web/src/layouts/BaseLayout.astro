@@ -21,6 +21,7 @@ import { BRAND_THEME_COLOR, BRAND_THEME_COLOR_DARK } from '@/lib/constants';
 import { FEEDBACK_NAV_BOOTSTRAP_SNIPPET } from '@/lib/feedback/feedback-nav-bootstrap.snippet';
 import { DIALOG_POP_GUARD_SNIPPET } from '@/lib/dialog-history.pop-guard.snippet';
 import { ClientRouter } from 'astro:transitions';
+import LocaleNavigationGuard from '@/components/shared/navigation/LocaleNavigationGuard.astro';
 import Header from './Header.astro';
 import Footer from './Footer.astro';
 import GlobalAnnouncements from '@/components/GlobalAnnouncements.astro';
@@ -29,11 +30,14 @@ import NavigationProgress from '@/components/shared/navigation/NavigationProgres
 import I18nClientData from '@/components/shared/I18nClientData.astro';
 import IconSpriteClientData from '@/components/shared/IconSpriteClientData.astro';
 import FontsLoader from '@/components/shared/FontsLoader.astro';
+import AccountLocaleRedirectScript from '@/components/shared/AccountLocaleRedirectScript.astro';
 import ThemeFoucScript from '@/components/shared/ThemeFoucScript.astro';
 import { CookieConsentBanner } from '@/components/legal/CookieConsentBanner.client';
 import UmamiScript from '@/components/analytics/UmamiScript.astro';
 import { ToastViewport } from '@/components/ui/ToastViewport.client';
 import { GuestPreferenceNudge } from '@/components/shared/preferences/GuestPreferenceNudge.client';
+import { LanguageNotice } from '@/components/shared/preferences/LanguageNotice.client';
+import { buildLanguageNoticeCopy } from '@/lib/language-notice-copy';
 import { AuthedPreferenceSync } from '@/components/shared/preferences/AuthedPreferenceSync.client';
 import { AiResetReviewPrompt } from '@/components/shared/ai-assistants/AiResetReviewPrompt.client';
 import { FeedbackHeadlessHost } from '@/components/feedback/FeedbackHeadlessHost.client';
@@ -84,6 +88,10 @@ const apiOrigin = new URL(apiUrl).origin;
 const deployVersion = getDeployVersion();
 const turnstileSiteKey = getTurnstileSiteKey();
 
+// HOS-3226: the notice speaks the VISITOR's language, which the page dictionary
+// does not carry. Same three texts for everyone, so the HTML stays shared.
+const languageNoticeCopy = buildLanguageNoticeCopy();
+
 /**
  * Hint for client islands (UserMenu, GuestPreferenceNudge) about whether the
  * visitor is authenticated. Only reliable on routes where middleware parses
@@ -105,6 +113,10 @@ const isListingPreview = Astro.locals.listingPreview !== undefined;
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+		<!-- HOS-3226: runs before anything paints, so a signed-in visitor never sees
+		     the page in a language other than the one saved on their account. -->
+		{!isListingPreview && <AccountLocaleRedirectScript />}
 
 		<!--
 		  HOS-2575: priority resource hints (the page's LCP image preload). This
@@ -191,6 +203,7 @@ const isListingPreview = Astro.locals.listingPreview !== undefined;
 		*/}
 		<script is:inline set:html={DIALOG_POP_GUARD_SNIPPET} />
 		<ClientRouter />
+		<LocaleNavigationGuard />
 
 		{/*
 		  Feedback nav-history bootstrap (Opción A). Captures navigation BEFORE
@@ -292,7 +305,10 @@ const isListingPreview = Astro.locals.listingPreview !== undefined;
 
 		<slot name="chrome-toasts"><ToastViewport client:idle locale={locale} /></slot>
 		<GuestPreferenceNudge client:idle />
-		<AuthedPreferenceSync client:idle />
+		{/* HOS-354: a preview is shown in the language of its link, ignores the account's
+		    preferences and can save nothing. */}
+		{!isListingPreview && <LanguageNotice client:idle locale={locale} copy={languageNoticeCopy} />}
+		{!isListingPreview && <AuthedPreferenceSync client:idle />}
 		<AiResetReviewPrompt client:idle locale={locale} apiUrl={apiUrl} />
 		<PaginationLoading client:idle />
 		{!isListingPreview && <ActAsBar client:idle locale={locale} />}

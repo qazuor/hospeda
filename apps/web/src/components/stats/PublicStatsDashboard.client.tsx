@@ -269,6 +269,7 @@ export function PublicStatsDashboard({
                     >
                         <StatsScopeView
                             scope={view.scopes[scope]}
+                            vertical={scope}
                             copy={copy}
                             locale={locale}
                             note={note}
@@ -290,6 +291,7 @@ export function PublicStatsDashboard({
                                     </h2>
                                     <StatsScopeView
                                         scope={view.scopes[key]}
+                                        vertical={key}
                                         copy={copy}
                                         locale={locale}
                                         note={note}

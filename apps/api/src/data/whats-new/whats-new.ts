@@ -164,6 +164,80 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5475
+    {
+        id: '2026-12-24-personal-stats-links-for-prospects',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Compartí las estadísticas de Hospeda con un enlace personal',
+            en: 'Share Hospeda stats with a personal link',
+            pt: 'Compartilhe as estatísticas da Hospeda com um link pessoal'
+        },
+        body: {
+            es: 'En Plataforma → «Enlaces de estadísticas» creás un enlace para un cliente potencial (nombre, vigencia e idioma). Al abrirlo ve «Hospeda en números» en modo detallado, con cifras exactas y su propio rango de fechas. Ves la primera y última apertura y cuántas veces se abrió, y podés revocarlo cuando quieras: desde ahí solo muestra la vista pública.',
+            en: 'In Platform → «Stats links» you create a link for a prospective client (name, validity and language). When they open it they see «Hospeda in numbers» in detailed mode, with exact figures and their own date range. You see the first and last opening and how many times it was opened, and you can revoke it at any time: from then on it only shows the public view.',
+            pt: 'Em Plataforma → «Links de estatísticas» você cria um link para um cliente em potencial (nome, validade e idioma). Ao abri-lo, ele vê «Hospeda em números» no modo detalhado, com números exatos e seu próprio intervalo de datas. Você vê a primeira e a última abertura e quantas vezes foi aberto, e pode revogá-lo quando quiser: a partir daí ele mostra apenas a visão pública.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5473
+    {
+        id: '2026-12-24-choose-umami-tracking-mode',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Elegí cómo se mide el sitio con Umami',
+            en: 'Choose how the site is measured with Umami',
+            pt: 'Escolha como o site é medido com o Umami'
+        },
+        body: {
+            es: 'En Plataforma → Configuración crítica → «Modo de medición» alternás entre «Solo con consentimiento» y «Todos los visitantes», con confirmación y registro de quién lo cambió y cuándo. El banner de cookies y las páginas de cookies y privacidad muestran solos el texto del modo vigente; la grabación de sesiones siempre exige consentimiento.',
+            en: 'In Platform → Critical settings → «Measurement mode» you switch between «Only with consent» and «All visitors», with a confirmation and a record of who changed it and when. The cookie banner and the cookies and privacy pages automatically show the text for the mode in force; session recording always requires consent.',
+            pt: 'Em Plataforma → Configuração crítica → «Modo de medição» você alterna entre «Somente com consentimento» e «Todos os visitantes», com confirmação e registro de quem alterou e quando. O banner de cookies e as páginas de cookies e privacidade mostram sozinhos o texto do modo vigente; a gravação de sessões sempre exige consentimento.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5441
+    {
+        id: '2026-12-22-no-paying-twice-for-what-your-plan-includes',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'No te cobramos un complemento que tu plan ya incluye',
+            en: "We won't charge you for an add-on your plan already includes",
+            pt: 'Não cobramos um complemento que seu plano já inclui'
+        },
+        body: {
+            es: 'Si elegís sumar un complemento a un plan que ya te da eso, por ejemplo las promos solo para VIP, la compra se frena antes de pagar y no se genera ningún cobro.',
+            en: 'If you choose to add an add-on to a plan that already gives you that, for example VIP-only promotions, the purchase stops before payment and no charge is created.',
+            pt: 'Se você escolher somar um complemento a um plano que já te dá isso, por exemplo as promoções só para VIP, a compra para antes do pagamento e nenhuma cobrança é gerada.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5437
+    {
+        id: '2026-12-22-plans-table-shows-add-on-amount',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        title: {
+            es: 'La tabla de planes dice cuánto suma cada complemento',
+            en: 'The plans table shows how much each add-on adds',
+            pt: 'A tabela de planos mostra quanto cada complemento soma'
+        },
+        body: {
+            es: 'Al comparar planes, los límites que podés ampliar con un complemento ahora dicen cuánto suman, por ejemplo «+5 con complemento», en lugar de solo «Con complemento».',
+            en: 'When you compare plans, limits you can extend with an add-on now say how much they add, for example «+5 with add-on», instead of just «With add-on».',
+            pt: 'Ao comparar planos, os limites que você pode ampliar com um complemento agora dizem quanto somam, por exemplo «+5 com complemento», em vez de só «Com complemento».'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5443
     {
         id: '2026-12-23-notify-me-only-when-it-can-arrive',
@@ -182,7 +256,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #5464
+    // origin: #5439, #5464
     {
         id: '2026-12-24-addons-you-no-longer-need',
         publishedAt: 'on-promotion',
@@ -219,7 +293,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #5462
+    // origin: #5462, #5471
     {
         id: '2026-12-24-admin-translation-cost-tracked',
         publishedAt: 'on-promotion',
@@ -232,9 +306,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'O custo de traduzir conteúdo agora fica visível'
         },
         body: {
-            es: '«Traducir ahora» y el lote de traducción con IA desde el admin registran su uso de IA y el costo estimado, así que se ven en las estadísticas de uso de IA. Las traducciones del staff no consumen la cuota de los dueños.',
-            en: '"Translate now" and the AI translation batch from the admin now record their AI usage and estimated cost, so they show up in the AI usage stats. Staff translations do not use owners\' quota.',
-            pt: '«Traduzir agora» e o lote de tradução com IA pelo admin agora registram seu uso de IA e o custo estimado, aparecendo nas estatísticas de uso de IA. As traduções da equipe não consomem a cota dos donos.'
+            es: '«Traducir ahora», el lote de traducción con IA y la traducción automática al guardar destinos, eventos y posts registran su uso de IA y el costo estimado, así que se ven en las estadísticas de uso de IA. Las traducciones del staff no consumen la cuota de los dueños.',
+            en: '"Translate now", the AI translation batch and the automatic translation when saving destinations, events and posts now record their AI usage and estimated cost, so they show up in the AI usage stats. Staff translations do not use owners\' quota.',
+            pt: '«Traduzir agora», o lote de tradução com IA e a tradução automática ao salvar destinos, eventos e posts agora registram seu uso de IA e o custo estimado, aparecendo nas estatísticas de uso de IA. As traduções da equipe não consomem a cota dos donos.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },

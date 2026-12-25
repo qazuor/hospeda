@@ -222,6 +222,9 @@ const ENQUEUE_SITES: Readonly<
     'packages/service-core/src/services/billing/addon/one-time-addon-activated-notice.ts': [
         'billing.one-time-addon-activated'
     ],
+    'packages/service-core/src/services/billing/addon/trial-lapsed-packs-notice.ts': [
+        'billing.trial-lapsed-packs-cancelled'
+    ],
     'packages/service-core/src/services/billing/referral/referral-reward-mail.ts': [
         'referral.reward-earned'
     ],

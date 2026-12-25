@@ -73,7 +73,8 @@ test.describe('TEST:V7:22 AC:V7:19 AC:V7:7 Partner application, claim, and Gold 
         await page.getByRole('button', { name: /sum|enviar|postul/i }).click();
         const pp1 = await submitResponse;
         expect(pp1.status()).toBe(201);
-        await expect(page.getByRole('status')).toBeVisible();
+        // The language notice is a `status` too, so name the one of the form.
+        await expect(page.getByRole('status').filter({ hasText: 'Gracias' })).toBeVisible();
 
         const [application] = await execSQL<{
             id: string;

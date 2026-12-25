@@ -36,6 +36,10 @@ export const ACCESS_PARAM = 'acceso';
  */
 export const ACCESS_HANDOFF_KEY = '__hospedaStatsAccess';
 
+/** Ids of the server-rendered texts that say the figures are rounded (see the page). */
+export const LEDE_ELEMENT_ID = 'stats-lede';
+export const FOOTER_NOTE_ELEMENT_ID = 'stats-footer-note';
+
 /** Props of {@link PublicStatsAccessGate}. */
 export interface PublicStatsAccessGateProps extends Omit<PublicStatsDashboardProps, 'paused'> {
     readonly detail: DetailCopy & { readonly invalid: string; readonly sessionError: string };
@@ -124,6 +128,33 @@ export function PublicStatsAccessGate({ detail, ...dashboard }: PublicStatsAcces
         })();
         return () => controller.abort();
     }, [apiUrl, token, attempt]);
+
+    // The intro and footer note are rendered by the (cacheable, session-blind) page and say the
+    // figures are rounded. The detailed mode shows exact figures, so while it is open those two
+    // texts are swapped for their exact-figures wording and put back when it closes.
+    const inDetail = phase.kind === 'detail';
+    const { lede: detailLede, footerNote: detailFooterNote } = detail;
+    useEffect(() => {
+        if (!inDetail) return;
+        const swaps: [string, string][] = [
+            [LEDE_ELEMENT_ID, detailLede],
+            [FOOTER_NOTE_ELEMENT_ID, detailFooterNote]
+        ];
+        const restore = swaps.flatMap(([id, text]) => {
+            const element = document.getElementById(id);
+            if (element === null) return [];
+            const original = element.textContent;
+            element.textContent = text;
+            return [
+                () => {
+                    element.textContent = original;
+                }
+            ];
+        });
+        return () => {
+            for (const undo of restore) undo();
+        };
+    }, [inDetail, detailLede, detailFooterNote]);
 
     // The link stopped working while the page was open: back to the public view.
     const onInvalid = useCallback(() => setPhase({ kind: 'public', invalid: true }), []);

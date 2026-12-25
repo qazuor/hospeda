@@ -13,6 +13,14 @@ vi.mock('@repo/verticals', async (importOriginal) => ({
 vi.mock('../../src/utils/trial/trial-machine-ports', () => ({
     getTrialMachinePorts: () => mockPorts
 }));
+const { mockCancelPacks, mockRetryPacks } = vi.hoisted(() => ({
+    mockCancelPacks: vi.fn(),
+    mockRetryPacks: vi.fn()
+}));
+vi.mock('../../src/utils/trial/cancel-packs-of-lapsed-trial', () => ({
+    cancelPacksOfLapsedTrial: mockCancelPacks,
+    retryPacksOfLapsedTrials: mockRetryPacks
+}));
 vi.mock('../../src/utils/clock.js', () => ({ getClock: () => ({ clock: mockClock }) }));
 
 import { VerticalEnum } from '@repo/schemas';
@@ -30,9 +38,21 @@ const context = (dryRun = false): CronJobContext => ({
     dryRun
 });
 
+const totals = (over: Record<string, number> = {}) => ({
+    cancelled: 0,
+    kept: 0,
+    skipped: 0,
+    failed: 0,
+    providerFailures: 0,
+    actFailures: 0,
+    ...over
+});
+
 beforeEach(() => {
     vi.clearAllMocks();
     mockExpire.mockResolvedValue({ expired: 2, skipped: 1, failed: 0 });
+    mockCancelPacks.mockResolvedValue(totals());
+    mockRetryPacks.mockResolvedValue({ ...totals(), examined: 0 });
 });
 afterEach(resetAnalyticsFactSinkForTests);
 
@@ -106,6 +126,77 @@ describe('trial-machine-expiry T3 cron', () => {
         expect(await trialMachineExpiryJob.handler(context())).toMatchObject({
             success: false,
             message: 'Trial expiry failed: database unavailable'
+        });
+    });
+
+    describe('HOS-3206 packs of a lapsed trial', () => {
+        type Callback = (trial: {
+            userId: string;
+            vertical: VerticalEnum;
+            trialId: string;
+            startedAt: Date | null;
+            endsAt: Date;
+        }) => Promise<void>;
+        const lapsed = {
+            userId: 'user-1',
+            vertical: VerticalEnum.VENUE,
+            trialId: 'trial-1',
+            startedAt: new Date('2026-10-01T00:00:00.000Z'),
+            endsAt: new Date('2026-10-08T00:00:00.000Z')
+        };
+
+        it('cancels the owner packs in the vertical of every trial that expires', async () => {
+            await trialMachineExpiryJob.handler(context());
+            const callback = mockExpire.mock.calls[0]?.[0].onTrialExpired as Callback;
+            await callback(lapsed);
+            expect(mockCancelPacks).toHaveBeenCalledWith({
+                userId: 'user-1',
+                vertical: VerticalEnum.VENUE
+            });
+        });
+
+        it('still cancels them for a trial that never had a start instant', async () => {
+            await trialMachineExpiryJob.handler(context());
+            const callback = mockExpire.mock.calls[0]?.[0].onTrialExpired as Callback;
+            await callback({ ...lapsed, startedAt: null });
+            expect(mockCancelPacks).toHaveBeenCalledTimes(1);
+        });
+
+        it('reports failed acts as job errors and the counts in details', async () => {
+            mockExpire.mockImplementation(async (args: { onTrialExpired: Callback }) => {
+                mockCancelPacks.mockResolvedValueOnce(
+                    totals({ cancelled: 3, providerFailures: 1 })
+                );
+                await args.onTrialExpired(lapsed);
+                mockCancelPacks.mockResolvedValueOnce(totals({ actFailures: 1 }));
+                await args.onTrialExpired(lapsed);
+                return { expired: 2, skipped: 0, failed: 0 };
+            });
+            const result = await trialMachineExpiryJob.handler(context());
+            expect(result).toMatchObject({
+                success: false,
+                errors: 1,
+                details: { packsCancelled: 3, packFailures: 1, packProviderFailures: 1 }
+            });
+        });
+
+        it('B1: runs the state-driven retry pass after the expiry and folds its totals in', async () => {
+            mockRetryPacks.mockResolvedValue({
+                ...totals({ cancelled: 2, failed: 1, providerFailures: 1 }),
+                examined: 4
+            });
+            const result = await trialMachineExpiryJob.handler(context());
+            expect(mockRetryPacks).toHaveBeenCalledTimes(1);
+            expect(result).toMatchObject({
+                success: false,
+                errors: 1,
+                details: {
+                    packsCancelled: 2,
+                    packFailures: 1,
+                    packProviderFailures: 1,
+                    packRetryExamined: 4
+                }
+            });
         });
     });
 });

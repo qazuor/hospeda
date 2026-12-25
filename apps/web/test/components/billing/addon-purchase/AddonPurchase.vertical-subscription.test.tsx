@@ -109,3 +109,69 @@ describe('HOS-2221 VERTICAL_SUBSCRIPTION addon purchase', () => {
         expect(purchase).not.toHaveBeenCalled();
     });
 });
+
+describe('HOS-3221 destinations whose plan already includes the add-on', () => {
+    const offerOf = (alreadyGrantedVerticals: readonly string[]) => ({
+        ok: true,
+        data: {
+            items: [
+                {
+                    ...offer,
+                    compatibleVerticals: ['accommodation', 'experience'],
+                    alreadyGrantedVerticals
+                }
+            ]
+        }
+    });
+
+    it('shows that subscription disabled with its reason and lets the other be chosen', async () => {
+        offers.mockResolvedValue(offerOf(['experience']));
+        mockSubs([sub(subA, 'accommodation'), sub(subB, 'experience')]);
+        await mountAndPick();
+
+        const included = await screen.findByTestId(`addon-subscription-${subB}`);
+        expect(included).toBeDisabled();
+        expect(included).toHaveTextContent('Tu plan ya incluye este complemento.');
+        const open = screen.getByTestId(`addon-subscription-${subA}`);
+        expect(open).toBeEnabled();
+        expect(open).not.toHaveTextContent('Tu plan ya incluye este complemento.');
+        fireEvent.click(included);
+        expect(screen.queryByTestId('addon-purchase-summary')).toBeNull();
+    });
+
+    it('does not offer the add-on when every destination already includes it', async () => {
+        offers.mockResolvedValue(offerOf(['experience']));
+        mockSubs([sub(subB, 'experience')]);
+        render(
+            <AddonPurchase
+                locale="es"
+                returnOrderRequestId={null}
+                accountEmail="payer@example.test"
+            />
+        );
+
+        expect(await screen.findByRole('heading', { level: 2 })).toBeTruthy();
+        expect(screen.queryByTestId(`addon-offer-${productId}`)).toBeNull();
+    });
+
+    it('says the plan already includes it when the API refuses with ALREADY_GRANTED', async () => {
+        purchase.mockResolvedValue({
+            ok: false,
+            error: {
+                status: 409,
+                code: 'ADDON_NOT_ELIGIBLE',
+                reason: 'NOT_ELIGIBLE',
+                message: 'NOT_ELIGIBLE',
+                details: { reason: 'ALREADY_GRANTED' }
+            }
+        });
+        mockSubs([sub(subA, 'accommodation')]);
+        await mountAndPick();
+        await screen.findByTestId('addon-purchase-summary');
+        fireEvent.click(screen.getByTestId('addon-purchase-confirm'));
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Tu plan ya incluye este complemento.');
+        expect(alert).not.toHaveTextContent('no incluye lo necesario');
+    });
+});
