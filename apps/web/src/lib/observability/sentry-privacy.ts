@@ -157,16 +157,19 @@ export function scrubSentrySpan<T extends ScrubbableSpan>(span: T): T {
 }
 
 /**
- * Pages whose URL carries a private link or an email: no session replay there
- * (it records URLs).
+ * Pages whose URL carries a private link, an email or an auth token: no session
+ * replay there (it records URLs). The whole `auth/` section is excluded, as the
+ * Umami recorder does, because `reset-password` and `verify-email` carry a
+ * single-use `?token=` and the rest are credential forms.
  */
 const REPLAY_EXCLUDED_PATH =
-    /^\/(?:es|en|pt)\/(?:estadisticas|newsletter\/confirma-tu-email)(?:\/|$)/;
+    /^\/(?:es|en|pt)\/(?:estadisticas|newsletter\/confirma-tu-email|auth)(?:\/|$)/;
 
 /**
  * True when session replay must not run on `pathname`. Replay stores every URL it
- * visits; the personal stats link holds its token there, and the newsletter
- * confirmation page holds the subscriber's `?email=`.
+ * visits; the personal stats link holds its token there, the newsletter
+ * confirmation page holds the subscriber's `?email=`, and the auth pages hold
+ * reset and verification tokens.
  *
  * @param pathname - `location.pathname`
  */
