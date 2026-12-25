@@ -164,7 +164,7 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
-    // origin: #5256, #5260, #5267, #5269, #5272, #5276, #5313, #5319
+    // origin: #5256, #5260, #5267, #5269, #5272, #5276, #5313
     {
         id: '2026-12-15-discover-venues-and-experiences',
         publishedAt: 'on-promotion',
@@ -498,7 +498,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #5393, #5372, #5376, #5378
+    // origin: #5393
     {
         id: '2026-12-21-guest-list-mail-says-reservation',
         publishedAt: 'on-promotion',
