@@ -42,6 +42,7 @@ echo "$tool $*" >> "$SBX/calls.log"
 dbs="$SBX/dbs"
 case "$tool" in
   createdb)
+    [ ! -f "$SBX/createdb-fails" ] || { echo "template busy"; exit 1; }
     src=""; name=""
     while [ $# -gt 0 ]; do
       case "$1" in -U) shift ;; -T) src="$2"; shift ;; *) name="$1" ;; esac; shift
@@ -65,7 +66,7 @@ case "$tool" in
     d="$dbs/$db"; [ -d "$d" ] || exit 1
     case "$sql" in
       *"public.users"*) [ -f "$d/users" ] && echo users || echo missing ;;
-      *"@local.test"*) echo 13 ;;
+      *"@local.test"*) cat "$SBX/test-users" 2>/dev/null || echo 13 ;;
       *"SELECT created_at"*) cat "$d/migrations" ;;
       *"SELECT fingerprint"*) [ -f "$d/fingerprint" ] && cat "$d/fingerprint" || exit 1 ;;
       *"INSERT INTO hospeda_tooling"*) printf '%s' "$sql" | sed -E "s/.*true,'[^']*','[^']*','([^']*)'.*/\\1/" > "$d/fingerprint" ;;
@@ -120,6 +121,10 @@ export interface WorktreeDbSandbox {
     readonly clearCalls: () => void;
     /** Makes the `pnpm` call that ends with `suffix` fail; `null` heals it. */
     readonly failOn: (suffix: string | null) => void;
+    /** Number of dev test users every fake database reports (13 by default). */
+    readonly setTestUsers: (count: number) => void;
+    /** Makes every `createdb` fail, or work again. */
+    readonly failCreatedb: (fails: boolean) => void;
     /** Parsed worktree state file. */
     readonly state: () => Record<string, unknown>;
     /** Overwrites the worktree state file. */
@@ -258,6 +263,12 @@ export function createWorktreeDbSandbox(): WorktreeDbSandbox {
             const file = path.join(base, 'fail');
             if (suffix === null) rmSync(file, { force: true });
             else writeFileSync(file, suffix);
+        },
+        setTestUsers: (count) => writeFileSync(path.join(base, 'test-users'), `${count}\n`),
+        failCreatedb: (fails) => {
+            const file = path.join(base, 'createdb-fails');
+            if (fails) writeFileSync(file, '');
+            else rmSync(file, { force: true });
         },
         state: () => JSON.parse(readFileSync(stateFile, 'utf8')) as Record<string, unknown>,
         writeState: (state) => writeFileSync(stateFile, JSON.stringify(state)),

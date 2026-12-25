@@ -134,7 +134,8 @@ build_candidate() {
   rc=$?
   wait "$!" 2>/dev/null || true
   [ "$rc" -eq 0 ] || candidate_failed "$db" "$WT_FAILED_STEP" "$log"
-  stamp "$db" "$FP" "$commit"
+  # Subshell: stamp exits on failure, and the candidate still needs its comment.
+  ( stamp "$db" "$FP" "$commit" ) || candidate_failed "$db" "manifest" "$log"
   status "$db"
   rm -f "$log" # only a failure needs it, and a full seed log is about 20 MB
   echo "Candidate is isolated; promotion is a separate operation."

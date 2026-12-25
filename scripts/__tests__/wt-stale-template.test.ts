@@ -75,8 +75,7 @@ describe('wt-db.sh ensure-ready on a freshly cloned database', () => {
 
     it.each([
         'db:migrate',
-        'db:apply-extras',
-        'seed --data-migrate'
+        'db:apply-extras'
     ])('fails without recording the fingerprint when %s fails, and the next run retries', (step) => {
         // Arrange
         sbx.seedDb({ name: TEMPLATE, migrations: [100, 200], fingerprint: 'old' });
@@ -95,6 +94,39 @@ describe('wt-db.sh ensure-ready on a freshly cloned database', () => {
         expect(second.status).toBe(0);
         expect(sbx.migrations(DB)).toEqual([100, 200, 300]);
         expect(sbx.state().dbHealPending).toBeNull();
+    });
+
+    it('rebuilds from empty when a data-migration cannot run on the old template', () => {
+        sbx.seedDb({ name: TEMPLATE, migrations: [100], fingerprint: 'old', marker: 'old data' });
+        sbx.failOn('seed --data-migrate');
+
+        const { status, output } = sbx.run('wt-db.sh', 'ensure-ready');
+
+        expect(output).toContain('seed --data-migrate failed');
+        expect(status).toBe(0);
+        expect(sbx.hasMarker(DB)).toBe(false);
+        expect(mutations().join('\n')).toContain('--baseline-stamp');
+    });
+
+    it('does not mark a database as unfinished when createdb itself fails', () => {
+        sbx.seedDb({ name: TEMPLATE, migrations: [100], fingerprint: 'old' });
+        sbx.failCreatedb(true);
+
+        const { status } = sbx.run('wt-db.sh', 'ensure-ready');
+
+        expect(status).not.toBe(0);
+        expect(sbx.state().dbHealPending ?? null).toBeNull();
+    });
+
+    it('refuses to copy an unfinished database over the shared template', () => {
+        sbx.seedDb({ name: TEMPLATE, migrations: [100], marker: 'shared' });
+        sbx.seedDb({ name: DB, migrations: [100] });
+        sbx.writeState({ db: DB, servers: [], dbHealPending: DB });
+
+        const { status } = sbx.run('wt-db.sh', 'refresh-template');
+
+        expect(status).toBe(1);
+        expect(sbx.hasMarker(TEMPLATE)).toBe(true);
     });
 
     it('starts over from the template when a build from empty was cut short', () => {
@@ -140,9 +172,11 @@ describe('wt-db.sh ensure-ready on a freshly cloned database', () => {
 
     it('never sends Cloudinary credentials to any step', () => {
         sbx.seedDb({ name: TEMPLATE, migrations: [100, 300], fingerprint: 'old' });
+        sbx.setTestUsers(0);
 
         sbx.run('wt-db.sh', 'ensure-ready');
 
+        expect(sbx.calls()).toContain('pnpm db:seed:test-users');
         expect(sbx.cloudinarySeen()).toEqual(['cloudinary=[]']);
     });
 });
