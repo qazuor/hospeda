@@ -97,6 +97,7 @@ export const newsletterToggleHandler = async (
 
 export const newsletterToggleRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/me/newsletter/toggle',
     summary: 'Toggle newsletter subscription',
     description:

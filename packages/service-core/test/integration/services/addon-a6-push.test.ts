@@ -17,6 +17,11 @@ import { closeServiceTestPool, getServiceTestDb } from './helpers';
 import { createA6Fixture, retireA6Fixtures } from './support/addon-a6-fixtures';
 import { retirePurchaseFixtures } from './support/addon-purchase-fixtures';
 
+/**
+ * The committed purge push and the daily safety net, after HOS-2669 (owner decision D12): a
+ * purged listing SCHEDULES the end of its recurring add-ons on the end of the paid period. Neither
+ * path cancels the add-on or its preapproval; S12 does, when the period ends.
+ */
 function isolateSweep(instanceId: string): void {
     vi.spyOn(
         reconciliationZeroCallModel,
@@ -48,7 +53,7 @@ async function sweep(
     );
 }
 
-async function statusEvents(instanceId: string): Promise<number> {
+async function cancelledEvents(instanceId: string): Promise<number> {
     const events = await domainEventModel.findByEntity({
         entityType: 'addon_instance',
         entityId: instanceId
@@ -67,8 +72,8 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe('TEST:B10:7 AC:B10:6 A6 committed push and daily safety net', () => {
-    it('push consumes the active addon, closes S21 and sends the email before cancellation', async () => {
+describe('TEST:B10:7 AC:B10:6 purge push and daily safety net schedule the end (HOS-2669, D12)', () => {
+    it('the push schedules the end of the active addon and cancels neither it nor the preapproval', async () => {
         const h = await createA6Fixture({ status: 'ACTIVE' });
         const cancel = vi.spyOn(h.f.fake, 'cancel');
         const stop = subscribeListingPurgedAddons(
@@ -77,19 +82,19 @@ describe('TEST:B10:7 AC:B10:6 A6 committed push and daily safety net', () => {
         );
         try {
             await h.verticals.purgeListing({ listingId: h.listingId });
-            expect((await h.readInstance())?.status).toBe('CANCELLED');
-            expect((await h.readComplement())?.status).toBe('CANCELLED');
-            expect(cancel).toHaveBeenCalledTimes(1);
-            expect(h.beforeCancel.mock.invocationCallOrder[0]).toBeLessThan(
-                cancel.mock.invocationCallOrder[0] ?? Infinity
-            );
-            expect(await statusEvents(h.instanceId)).toBe(1);
+            expect((await h.readInstance())?.status).toBe('ACTIVE');
+            const complement = await h.readComplement();
+            expect(complement?.status).toBe('CANCEL_SCHEDULED');
+            expect(complement?.serviceEndsAt).toBeInstanceOf(Date);
+            expect(cancel).not.toHaveBeenCalled();
+            expect(h.beforeCancel).not.toHaveBeenCalled();
+            expect(await cancelledEvents(h.instanceId)).toBe(0);
         } finally {
             stop();
         }
     });
 
-    it('selects both live states on this listing and leaves another listing live', async () => {
+    it('schedules the active add-on of this listing, cancels a pending one at once and leaves another listing alone', async () => {
         const active = await createA6Fixture({ status: 'ACTIVE' });
         const pending = await createA6Fixture({ status: 'PENDING_AUTHORIZATION' });
         const other = await createA6Fixture({ status: 'ACTIVE' });
@@ -104,9 +109,11 @@ describe('TEST:B10:7 AC:B10:6 A6 committed push and daily safety net', () => {
         );
         try {
             await active.verticals.purgeListing({ listingId: active.listingId });
-            expect((await active.readInstance())?.status).toBe('CANCELLED');
+            expect((await active.readComplement())?.status).toBe('CANCEL_SCHEDULED');
+            // Unpaid: no period to honour, and a purge is permanent, so A6 cancels it at once.
             expect((await pending.readInstance())?.status).toBe('CANCELLED');
-            expect((await other.readInstance())?.status).toBe('ACTIVE');
+            expect((await pending.readComplement())?.status).toBe('CANCELLED');
+            expect((await other.readComplement())?.status).toBe('ACTIVE');
         } finally {
             stop();
         }
@@ -124,7 +131,7 @@ describe('TEST:B10:7 AC:B10:6 A6 committed push and daily safety net', () => {
             expect(await cancelAddonsOfPurgedListing({ listingId: h.listingId }, h.ports)).toEqual({
                 outcome: 'DISCARDED'
             });
-            expect((await h.readInstance())?.status).toBe('ACTIVE');
+            expect((await h.readComplement())?.status).toBe('ACTIVE');
             expect(cancel).toHaveBeenCalledTimes(0);
         } finally {
             stop();
@@ -132,8 +139,8 @@ describe('TEST:B10:7 AC:B10:6 A6 committed push and daily safety net', () => {
     });
 
     it('isolates one failed instance and continues with the next live instance', async () => {
-        const first = await createA6Fixture({ status: 'PENDING_AUTHORIZATION' });
-        const second = await createA6Fixture({ status: 'PENDING_AUTHORIZATION' });
+        const first = await createA6Fixture({ status: 'ACTIVE' });
+        const second = await createA6Fixture({ status: 'ACTIVE' });
         // Seed only the target id to put two separately purchased addons on one listing.
         await getServiceTestDb()
             .update(addonInstances)
@@ -145,46 +152,54 @@ describe('TEST:B10:7 AC:B10:6 A6 committed push and daily safety net', () => {
             { listingId: first.listingId },
             {
                 ...first.ports,
-                listingPurged: async (input) => {
-                    reads++;
-                    if (reads === 2) throw new Error('injected one-row failure');
-                    return first.ports.listingPurged(input);
+                clock: {
+                    now: () => {
+                        reads++;
+                        if (reads === 2) throw new Error('injected one-row failure');
+                        return first.ports.clock.now();
+                    }
                 }
             }
         );
-        expect(result).toEqual({ examined: 2, cancelled: 1, discarded: 0, failed: 1 });
+        expect(result).toEqual({
+            examined: 2,
+            scheduled: 1,
+            cancelled: 0,
+            unaffected: 0,
+            failed: 1
+        });
         const states = [
-            (await first.readInstance())?.status,
-            (await second.readInstance())?.status
+            (await first.readComplement())?.status,
+            (await second.readComplement())?.status
         ].sort();
-        expect(states).toEqual(['CANCELLED', 'PENDING_AUTHORIZATION']);
+        expect(states).toEqual(['ACTIVE', 'CANCEL_SCHEDULED']);
     });
 
     it('examines only instances whose target id is the purged listing', async () => {
-        const target = await createA6Fixture({ status: 'PENDING_AUTHORIZATION' });
-        const other = await createA6Fixture({ status: 'PENDING_AUTHORIZATION' });
+        const target = await createA6Fixture({ status: 'ACTIVE' });
+        const other = await createA6Fixture({ status: 'ACTIVE' });
         await target.verticals.purgeListing({ listingId: target.listingId });
         expect(
             await cancelAddonsOfPurgedListing({ listingId: target.listingId }, target.ports)
-        ).toEqual({ examined: 1, cancelled: 1, discarded: 0, failed: 0 });
-        expect((await target.readInstance())?.status).toBe('CANCELLED');
-        expect((await other.readInstance())?.status).toBe('PENDING_AUTHORIZATION');
+        ).toEqual({ examined: 1, scheduled: 1, cancelled: 0, unaffected: 0, failed: 0 });
+        expect((await target.readComplement())?.status).toBe('CANCEL_SCHEDULED');
+        expect((await other.readComplement())?.status).toBe('ACTIVE');
     });
 
-    it('recovers a lost push through the B5 safety net', async () => {
+    it('recovers a lost push through the B5 safety net, without cancelling', async () => {
         const h = await createA6Fixture({ status: 'ACTIVE' });
         const cancel = vi.spyOn(h.f.fake, 'cancel');
         await h.verticals.purgeListing({ listingId: h.listingId });
         await sweep(h);
-        expect((await h.readInstance())?.status).toBe('CANCELLED');
-        expect((await h.readComplement())?.status).toBe('CANCELLED');
-        expect(cancel).toHaveBeenCalledTimes(1);
+        expect((await h.readInstance())?.status).toBe('ACTIVE');
+        expect((await h.readComplement())?.status).toBe('CANCEL_SCHEDULED');
+        expect(cancel).not.toHaveBeenCalled();
     });
 
     it.each([
         'push first',
         'sweep first'
-    ] as const)('%s leaves one provider cancellation and one A6 event', async (order) => {
+    ] as const)('%s leaves one scheduled end and no provider cancellation', async (order) => {
         const h = await createA6Fixture({ status: 'ACTIVE' });
         const cancel = vi.spyOn(h.f.fake, 'cancel');
         let stop = subscribeListingPurgedAddons(
@@ -205,36 +220,30 @@ describe('TEST:B10:7 AC:B10:6 A6 committed push and daily safety net', () => {
                 );
                 await h.verticals.emitListingPurged({ event: { listingId: h.listingId } });
             }
-            expect((await h.readInstance())?.status).toBe('CANCELLED');
-            expect(cancel).toHaveBeenCalledTimes(1);
-            expect(await statusEvents(h.instanceId)).toBe(1);
+            const complement = await h.readComplement();
+            expect(complement?.status).toBe('CANCEL_SCHEDULED');
+            expect((await h.readInstance())?.status).toBe('ACTIVE');
+            expect(cancel).not.toHaveBeenCalled();
+            expect(await cancelledEvents(h.instanceId)).toBe(0);
         } finally {
             stop();
         }
     });
 
-    it('parallel push and sweep still cancel the preapproval once', async () => {
+    it('parallel push and sweep leave one scheduled end', async () => {
         const h = await createA6Fixture({ status: 'ACTIVE' });
         const cancel = vi.spyOn(h.f.fake, 'cancel');
         await h.verticals.purgeListing({ listingId: h.listingId });
-        const slowPorts: CancelPurgedListingAddonPorts = {
-            ...h.ports,
-            listing: async (input) => {
-                await new Promise((resolve) => setTimeout(resolve, 200));
-                return h.ports.listing(input);
-            }
-        };
         const [pushed, checked] = await Promise.all([
-            cancelAddonsOfPurgedListing({ listingId: h.listingId }, slowPorts),
-            sweep(h, slowPorts)
+            cancelAddonsOfPurgedListing({ listingId: h.listingId }, h.ports),
+            sweep(h)
         ]);
         expect(pushed).toMatchObject({ failed: 0 });
         expect(
             checked.results.find(({ check }) => check === 'ADDON_LIVE_ON_DEAD_TARGET')
         ).toMatchObject({ resolved: 1 });
-        expect((await h.readInstance())?.status).toBe('CANCELLED');
-        expect(cancel).toHaveBeenCalledTimes(1);
-        expect(await statusEvents(h.instanceId)).toBe(1);
+        expect((await h.readComplement())?.status).toBe('CANCEL_SCHEDULED');
+        expect(cancel).not.toHaveBeenCalled();
     });
 
     it('a failing listener resolves the push and leaves the addon for the sweep', async () => {
@@ -252,9 +261,9 @@ describe('TEST:B10:7 AC:B10:6 A6 committed push and daily safety net', () => {
             await expect(
                 h.verticals.purgeListing({ listingId: h.listingId })
             ).resolves.toBeUndefined();
-            expect((await h.readInstance())?.status).toBe('ACTIVE');
+            expect((await h.readComplement())?.status).toBe('ACTIVE');
             await sweep(h);
-            expect((await h.readInstance())?.status).toBe('CANCELLED');
+            expect((await h.readComplement())?.status).toBe('CANCEL_SCHEDULED');
         } finally {
             stop();
         }

@@ -1,5 +1,5 @@
 import { Text } from '@react-email/components';
-import { Button, EmailLayout } from '@repo/email';
+import { Button, type EmailFooterLocale, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { UnsubscribeLink, VenueEventFooter } from './venue-event-mail-parts.js';
 
@@ -29,6 +29,8 @@ export interface VenueEventChangedProps {
     /** Absolute one-click unsubscribe URL of the subscription. */
     readonly unsubscribeUrl: string;
     readonly footer: string;
+    /** Mail language: the footer and its links follow it. Absent: `es`. */
+    readonly locale?: EmailFooterLocale;
 }
 
 /**
@@ -50,10 +52,14 @@ export function VenueEventChanged({
     rearmUrl,
     unsubscribe,
     unsubscribeUrl,
-    footer
+    footer,
+    locale
 }: VenueEventChangedProps) {
     return (
-        <EmailLayout previewText={preview}>
+        <EmailLayout
+            locale={locale}
+            previewText={preview}
+        >
             <Heading>{heading}</Heading>
             {paragraphs.map((paragraph) => (
                 <Text key={paragraph}>{paragraph}</Text>

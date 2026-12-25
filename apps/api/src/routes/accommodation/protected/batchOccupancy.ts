@@ -40,6 +40,7 @@ const BatchOccupancyResponseSchema = z.object({
  */
 export const protectedBatchOccupancyRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/occupancy/batch',
     listingAccess: {
         vertical: VerticalEnum.ACCOMMODATION,

@@ -32,6 +32,7 @@ const CreateCollectionRequestSchema = UserBookmarkCollectionCreateInputSchema.om
 
 export const createUserBookmarkCollectionRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     summary: 'Create user bookmark collection',
     description:

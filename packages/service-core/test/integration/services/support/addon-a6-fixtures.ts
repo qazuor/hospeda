@@ -91,6 +91,13 @@ export async function createA6Fixture(input: {
         );
         if (activated.outcome !== 'ACTIVATED') throw new Error('A2 did not activate addon');
     }
+    if (input.status === 'ACTIVE' && complementId) {
+        // The paid period of an activated add-on ends 20 days on: where D12 schedules its end.
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ nextChargeAt: new Date(f.ports.clock.now().getTime() + 20 * 86_400_000) })
+            .where(eq(subscriptions.id, complementId));
+    }
     const notices: string[] = [];
     const coverage = vi.fn(async (event: { change: string }) => {
         notices.push(event.change);

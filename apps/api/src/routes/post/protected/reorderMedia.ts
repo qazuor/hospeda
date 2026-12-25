@@ -34,6 +34,7 @@ const postService = new PostService({ logger: apiLogger });
  */
 export const protectedReorderPostMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/reorder',
     summary: 'Reorder post gallery photos',
     description:

@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "568d44a618baf865a4e2aa511f517656f1228a4a1cf662dd4bbb0f7b7307aa70"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "1a9d0b0684aa5b17753e8d8fb5e1de0a69199b6e64ebf70f8c96825c635d2aa9"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "1a9d0b0684aa5b17753e8d8fb5e1de0a69199b6e64ebf70f8c96825c635d2aa9"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "4bcf72a0e6e9ae843f7544b890b9caaac52d81478b1d6b7be31728d12ed68c38"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "4bcf72a0e6e9ae843f7544b890b9caaac52d81478b1d6b7be31728d12ed68c38"
+            }
         }
     },
     "isFeatured": false,
@@ -87,6 +119,16 @@
             "Maciá",
             "Gobernador Mansilla"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Tala Department, Entre Ríos: Rosario del Tala | Hospeda",
+            "description": "Get to know the Tala Department in Entre Ríos: the river beach on the Gualeguay, its museum and the Rosario del Tala carnival. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento Tala, Entre Ríos: rio e carnaval | Hospeda",
+            "description": "Conheça o departamento Tala, em Entre Ríos: o balneário no rio Gualeguay, seu museu e o carnaval de Rosario del Tala. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

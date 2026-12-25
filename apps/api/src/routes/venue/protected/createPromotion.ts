@@ -60,6 +60,7 @@ export async function handleCreateVenuePromotion(
 
 export const protectedCreateVenuePromotionRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/promotions',
     summary: 'Create a promotion of a venue listing',
     description:

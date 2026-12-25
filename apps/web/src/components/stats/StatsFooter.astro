@@ -1,0 +1,21 @@
+---
+/**
+ * @file StatsFooter.astro
+ * @description Minimal footer of the public stats page (HOS-3217): who publishes
+ * the figures and how they are rounded. No site links on purpose: the page is not
+ * part of the site's navigation.
+ */
+import styles from './StatsChrome.module.css';
+
+interface Props {
+	readonly text: string;
+	readonly note: string;
+}
+
+const { text, note } = Astro.props;
+---
+
+<footer class={styles.footer}>
+	<p>{text}</p>
+	<p class={styles.note} id="stats-footer-note">{note}</p>
+</footer>

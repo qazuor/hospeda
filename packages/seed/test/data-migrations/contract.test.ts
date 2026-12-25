@@ -144,7 +144,9 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0243-hos-2706-solo-vip-premium-only',
     '0244-hos-2283-venue-reservations-grants',
     '0245-hos-2281-venue-event-notifications-grants',
-    '0246-hos-2281-venue-notification-trial-cap'
+    '0246-hos-2281-venue-notification-trial-cap',
+    '0247-hos-3170-seo-i18n',
+    '0250-hos-3088-serp-curated'
 ];
 
 /**

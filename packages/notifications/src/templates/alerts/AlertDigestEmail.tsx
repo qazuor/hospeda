@@ -2,21 +2,23 @@ import { Hr, Section, Text } from '@react-email/components';
 import { Button, EmailLayout } from '@repo/email';
 import type { AlertDigestPayload } from '../../types/alert.types.js';
 import { Heading } from '../components/heading.js';
-import { ALERT_DIGEST_SITE_BASE_URL } from './constants.js';
+import { buildAlertDigestLink } from './constants.js';
+import { getAlertDigestCopy, resolveAlertDigestLocale } from './copy.js';
 import { PriceDropItem } from './PriceDropItem.js';
 import { PromoOfferItem } from './PromoOfferItem.js';
 
 /**
  * Props for {@link AlertDigestEmail}.
  *
- * Identical in shape to `AlertDigestPayload` — the combined price-drop and
- * promo-offer digest for a single user, produced by
- * `AlertDigestDeliveryService`/`EmailAlertChannel` (SPEC-286 T-008) — so the
- * channel can call `AlertDigestEmail(payload)` directly with no adapter.
- *
- * Experience alerts use localized copy supplied by the API.
+ * The combined price-drop and promo-offer digest for a single user, produced by
+ * `AlertDigestDeliveryService`/`EmailAlertChannel` (SPEC-286 T-008), plus the
+ * public site base URL injected by the channel (HOS-3203). Every user-facing
+ * string is resolved from the payload's `locale` (es, en, pt).
  */
-export type AlertDigestEmailProps = AlertDigestPayload;
+export type AlertDigestEmailProps = AlertDigestPayload & {
+    /** Public site base URL (`HOSPEDA_SITE_URL`), used to build every link. */
+    readonly siteUrl: string;
+};
 
 /**
  * Daily "alerts & offers" digest email.
@@ -39,6 +41,7 @@ export type AlertDigestEmailProps = AlertDigestPayload;
  *   locale="es"
  *   priceDrop={[...]}
  *   promoOffers={[...]}
+ *   siteUrl="https://hospeda.com.ar"
  * />
  * ```
  */
@@ -46,35 +49,35 @@ export function AlertDigestEmail({
     priceDrop,
     promoOffers,
     locale,
-    experienceCopy
+    siteUrl
 }: AlertDigestEmailProps) {
+    const copy = getAlertDigestCopy({ locale });
+    const layoutLocale = resolveAlertDigestLocale({ locale });
     const hasPriceDrop = priceDrop.length > 0;
     const accommodationDrops = priceDrop.filter((item) => item.listingType !== 'experience');
     const experienceDrops = priceDrop.filter((item) => item.listingType === 'experience');
     const hasPromoOffers = promoOffers.length > 0;
     const hasAnyItems = hasPriceDrop || hasPromoOffers;
-    const heading = experienceCopy?.heading ?? 'Tus alertas de precios y ofertas';
+    const heading = copy.heading;
 
     return (
-        <EmailLayout previewText={heading}>
+        <EmailLayout
+            previewText={heading}
+            locale={layoutLocale}
+        >
             <Heading>{heading}</Heading>
 
-            {!hasAnyItems && (
-                <Text style={styles.paragraph}>
-                    No encontramos novedades de precio ni ofertas activas para tus alojamientos
-                    guardados en las últimas 24 horas.
-                </Text>
-            )}
+            {!hasAnyItems && <Text style={styles.paragraph}>{copy.empty}</Text>}
 
             {accommodationDrops.length > 0 && (
                 <Section style={styles.section}>
-                    <Text style={styles.sectionTitle}>
-                        Bajó el precio de tus alojamientos guardados
-                    </Text>
+                    <Text style={styles.sectionTitle}>{copy.accommodationSectionTitle}</Text>
                     {accommodationDrops.map((item) => (
                         <PriceDropItem
                             key={item.alertId}
                             item={item}
+                            locale={locale}
+                            siteUrl={siteUrl}
                         />
                     ))}
                 </Section>
@@ -82,13 +85,13 @@ export function AlertDigestEmail({
 
             {experienceDrops.length > 0 && (
                 <Section style={styles.section}>
-                    <Text style={styles.sectionTitle}>{experienceCopy?.sectionTitle}</Text>
+                    <Text style={styles.sectionTitle}>{copy.experienceSectionTitle}</Text>
                     {experienceDrops.map((item) => (
                         <PriceDropItem
                             key={item.alertId}
                             item={item}
                             locale={locale}
-                            experienceCopy={experienceCopy}
+                            siteUrl={siteUrl}
                         />
                     ))}
                 </Section>
@@ -98,27 +101,30 @@ export function AlertDigestEmail({
 
             {hasPromoOffers && (
                 <Section style={styles.section}>
-                    <Text style={styles.sectionTitle}>Ofertas activas para vos</Text>
+                    <Text style={styles.sectionTitle}>{copy.promoSectionTitle}</Text>
                     {promoOffers.map((item) => (
                         <PromoOfferItem
                             key={item.promotionId}
                             item={item}
+                            locale={locale}
+                            siteUrl={siteUrl}
                         />
                     ))}
                 </Section>
             )}
 
             <Button
-                href={`${ALERT_DIGEST_SITE_BASE_URL}/${experienceCopy ? locale : 'es'}/mi-cuenta/alertas`}
+                href={buildAlertDigestLink({
+                    siteUrl,
+                    locale: layoutLocale,
+                    path: 'mi-cuenta/alertas'
+                })}
                 variant="secondary"
             >
-                {experienceCopy?.manageAlerts ?? 'Administrar mis alertas'}
+                {copy.manageAlerts}
             </Button>
 
-            <Text style={styles.footerNote}>
-                {experienceCopy?.footer ??
-                    'Recibís este resumen porque tenés alertas de precio activas en Hospeda.'}
-            </Text>
+            <Text style={styles.footerNote}>{copy.footer}</Text>
         </EmailLayout>
     );
 }

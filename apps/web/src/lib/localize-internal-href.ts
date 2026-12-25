@@ -51,6 +51,7 @@ export const LOCALIZED_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
     'auth',
     'autores',
     'feedback',
+    'grupo',
     'mi-cuenta',
     'presentacion'
 ]);

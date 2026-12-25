@@ -89,7 +89,10 @@ export function VipPromotionsPaused({
 }: VipPromotionsPausedProps) {
     const copy = COPY[locale];
     return (
-        <EmailLayout previewText={copy.preview}>
+        <EmailLayout
+            locale={locale}
+            previewText={copy.preview}
+        >
             <Heading>{copy.heading}</Heading>
             <Text style={styles.paragraph}>{copy.greeting(recipientName)}</Text>
             <Text style={styles.paragraph}>{copy.reason}</Text>

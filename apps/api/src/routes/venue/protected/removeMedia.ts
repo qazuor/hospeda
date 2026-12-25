@@ -34,6 +34,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedRemoveVenueMediaRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Remove photo from venue listing gallery',
     description:

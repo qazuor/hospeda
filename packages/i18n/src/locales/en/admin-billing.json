@@ -2141,7 +2141,8 @@
             "owner": "Account owner",
             "admin": "Administrator",
             "job": "Automated job",
-            "provider": "Payment provider"
+            "provider": "Payment provider",
+            "delegate": "Staff, from the owner's account"
         },
         "outcomes": {
             "OPENED": "Mark opened",
@@ -2769,10 +2770,9 @@
             "changed": "Changed"
         },
         "scopes": {
-            "LISTING": "Listing",
-            "VERTICAL_SUBSCRIPTION": "Vertical subscription",
-            "USER": "User",
-            "GLOBAL": "Global"
+            "LISTING": "Per listing",
+            "VERTICAL_SUBSCRIPTION": "Per vertical",
+            "USER": "Per person"
         },
         "validities": {
             "WHILE_SUBSCRIPTION_ALIVE": "While subscription is active",

@@ -61,6 +61,11 @@ import { DEFAULT_LOCALE, isValidLocale } from './lib/i18n';
 import { initIconSprite } from './lib/icon-sprite';
 import { reportInternalBypassSelfCheck } from './lib/internal-bypass-report';
 import { resolveLegacyRedirectTarget } from './lib/legacy-redirects';
+import {
+    applyListingPreviewHeaders,
+    isListingPreviewPath
+} from './lib/listing-preview/listing-preview-headers';
+import { isAccountLocaleExempt, localizePath } from './lib/locale-exemptions';
 import { answerMarkdownNotFound } from './lib/markdown-export/markdown-not-found';
 import {
     isMarkdownTwinPath,
@@ -71,6 +76,7 @@ import {
 import {
     buildChangePasswordRedirect,
     buildCspHeader,
+    buildLanguageRedirect,
     buildLocaleRedirect,
     buildLoginRedirect,
     buildProfileCompletionRedirect,
@@ -97,6 +103,7 @@ import {
     resolveSentryReportUri
 } from './lib/middleware-helpers';
 import { applySecurityHeaders } from './lib/security-headers';
+import { resolveRequestLocale } from './lib/visitor-locale';
 import { CJS_ESM_BRIDGES_WARMED } from './lib/warm-cjs-esm-bridges';
 
 /**
@@ -428,6 +435,21 @@ async function runMiddlewarePipeline(
     // Only the redirect is suppressed — the request continues down the same
     // pipeline as any other, so the trailing-slash rule, the 404 rewrite and
     // the security headers all still apply to it.
+    // The root is the one URL that answers in the visitor's own language
+    // (HOS-3226): cookie, then `Accept-Language`, then `es`. It depends on the
+    // visitor, so it is a non-storable 302 instead of the 301 below.
+    if (path === '/') {
+        const visitorLocale = resolveRequestLocale({
+            cookieHeader: context.request.headers.get('cookie'),
+            acceptLanguage: context.request.headers.get('accept-language')
+        });
+        return buildLanguageRedirect({
+            context,
+            location: `/${visitorLocale}/${context.url.search}`,
+            variesByVisitor: true
+        });
+    }
+
     if (pathLocale === null && !isLanguageNeutralRoute({ path })) {
         const redirectUrl = buildLocaleRedirect({
             restOfPath: restOfPath || path,
@@ -490,6 +512,21 @@ async function runMiddlewarePipeline(
         });
         (context.locals as { user: typeof user }).user = user;
 
+        // Step 6b (HOS-3226): a signed-in account always sees its saved
+        // language. Only page loads are moved; a form POST keeps its URL.
+        const accountLocale = user?.languageWeb;
+        if (
+            accountLocale &&
+            accountLocale !== locale &&
+            context.request.method === 'GET' &&
+            !isAccountLocaleExempt({ path })
+        ) {
+            return buildLanguageRedirect({
+                context,
+                location: `${localizePath({ path, locale: accountLocale })}${context.url.search}`
+            });
+        }
+
         // Step 7: Redirect unauthenticated users away from protected routes.
         if (isProtectedRoute({ path }) && !user) {
             // HOS-2555: keep the query string (pagination, filters, search) so the
@@ -519,8 +556,11 @@ async function runMiddlewarePipeline(
         //   - The cambiar-contrasena page itself (prevents redirect loop).
         //   - Auth routes (signout must always work).
         // Fail-open: if mustChangePassword is missing/false, pass through.
+        // HOS-354: an operator inside the account cannot answer this gate or the
+        // next one for the customer, so neither applies to them.
         if (
             user &&
+            !user.actingAs &&
             user.mustChangePassword === true &&
             isProtectedRoute({ path }) &&
             !isChangePasswordRoute({ path }) &&
@@ -546,6 +586,7 @@ async function runMiddlewarePipeline(
         // are never caught in a redirect loop.
         const guardApplies =
             user &&
+            !user.actingAs &&
             (isProtectedRoute({ path }) ||
                 isProfileCompletionRequiredSessionOptionalRoute({ path }));
 
@@ -843,6 +884,13 @@ async function runMiddlewarePipeline(
     // (`no-store` is not edge-cacheable). 410 keeps its own semantics (HOS-562).
     if (response.status === 404) {
         response.headers.set('Cache-Control', NO_STORE_CONTROL);
+    }
+
+    // Step 11c (HOS-354): the preview of an unpublished listing is reachable only with
+    // its secret link: never stored, never indexed, and the link never travels in a
+    // `Referer`. `/preview/` misses are covered by the path, so a dead link says the same.
+    if (context.locals.listingPreview !== undefined || isListingPreviewPath({ path })) {
+        applyListingPreviewHeaders({ headers: response.headers });
     }
 
     if (context.locals.cacheTags.size > 0) {

@@ -1,0 +1,787 @@
+{
+    "destinations": [
+        {
+            "seedKey": "022-destination-ceibas",
+            "slug": "ceibas",
+            "es": {
+                "title": "Ceibas, Entre Ríos: parada gastronómica en la RN12 y delta",
+                "description": "Descubrí Ceibas, pequeña localidad de Islas del Ibicuy sobre la RN12: parrillas tradicionales, casas de comidas y acceso al delta entrerriano y sus humedales."
+            },
+            "en": {
+                "title": "Ceibas, Entre Ríos: food stop on Route 12 and the delta",
+                "description": "Discover Ceibas, a small locality in Islas del Ibicuy on Route 12: traditional grills, home-style eateries and access to the Entre Ríos delta and its wetlands."
+            },
+            "pt": {
+                "title": "Ceibas, Entre Ríos: parada gastronômica na RN12 e o delta",
+                "description": "Conheça Ceibas, pequena localidade de Islas del Ibicuy na RN12: churrascarias tradicionais, casas de comida e acesso ao delta entrerriano e seus banhados."
+            }
+        },
+        {
+            "seedKey": "014-destination-villaguay",
+            "slug": "villaguay",
+            "es": {
+                "title": "Villaguay: Ciudad de los Encuentros, Entre Ríos",
+                "description": "Descubrí Villaguay, cabecera departamental en el corazón de Entre Ríos. Historia, colonias judías, tradición ganadera, balnearios y festivales."
+            },
+            "en": {
+                "title": "Villaguay: the City of Encounters, Entre Ríos",
+                "description": "Discover Villaguay, a department seat in the heart of Entre Ríos: history, Jewish colonies, cattle-ranching tradition, river beaches and festivals."
+            },
+            "pt": {
+                "title": "Villaguay: a Cidade dos Encontros, Entre Ríos",
+                "description": "Conheça Villaguay, sede departamental no coração de Entre Ríos: história, colônias judaicas, tradição pecuária, balneários e festivais."
+            }
+        },
+        {
+            "seedKey": "020-destination-larroque",
+            "slug": "larroque",
+            "es": {
+                "title": "Larroque, Entre Ríos | Localidad Ferroviaria y Turismo Rural",
+                "description": "Larroque, localidad agropecuaria de Entre Ríos: historia ferroviaria, Museo de la Estación y Paso Corralito sobre el río Gualeguay."
+            },
+            "en": {
+                "title": "Larroque, Entre Ríos | Railway Heritage and Rural Tourism",
+                "description": "Larroque, a farming locality in Entre Ríos: railway history, the Station Museum and Paso Corralito on the Gualeguay River."
+            },
+            "pt": {
+                "title": "Larroque, Entre Ríos | Ferrovia e Turismo Rural",
+                "description": "Larroque, localidade agropecuária de Entre Ríos: história ferroviária, Museu da Estação e Paso Corralito, às margens do rio Gualeguay."
+            }
+        },
+        {
+            "seedKey": "017-destination-san-justo",
+            "slug": "san-justo",
+            "es": {
+                "title": "Villa San Justo, Entre Ríos | Caminos del Palacio",
+                "description": "Descubrí Villa San Justo, localidad rural del Departamento Uruguay (Entre Ríos) fundada por Dolores Costa de Urquiza, en los Caminos del Palacio San José."
+            },
+            "en": {
+                "title": "Villa San Justo, Entre Ríos | Palace Routes",
+                "description": "Discover Villa San Justo, a rural locality in the Uruguay Department (Entre Ríos) founded by Dolores Costa de Urquiza, on the Palacio San José routes."
+            },
+            "pt": {
+                "title": "Villa San Justo, Entre Ríos | Caminhos do Palácio",
+                "description": "Conheça Villa San Justo, localidade rural do Departamento Uruguay (Entre Ríos) fundada por Dolores Costa de Urquiza, nos Caminhos do Palácio San José."
+            }
+        },
+        {
+            "seedKey": "012-destination-santa-ana",
+            "slug": "santa-ana",
+            "es": {
+                "title": "Santa Ana, Federación | Playas en Lago Salto Grande",
+                "description": "Descubrí Santa Ana, localidad del departamento Federación sobre el perilago de Salto Grande: playas, pesca deportiva, camping y turismo rural en Entre Ríos."
+            },
+            "en": {
+                "title": "Santa Ana, Federación | Beaches on Salto Grande Lake",
+                "description": "Discover Santa Ana, a locality in Federación on the shores of Salto Grande Lake: beaches, sport fishing, camping and rural tourism in Entre Ríos."
+            },
+            "pt": {
+                "title": "Santa Ana, Federación | Praias no Lago Salto Grande",
+                "description": "Conheça Santa Ana, localidade de Federación às margens do lago Salto Grande: praias, pesca esportiva, camping e turismo rural em Entre Ríos."
+            }
+        },
+        {
+            "seedKey": "019-destination-urdinarrain",
+            "slug": "urdinarrain",
+            "es": {
+                "title": "Urdinarrain, Entre Rios: Queserias y Turismo Rural | Hospeda",
+                "description": "Descubre Urdinarrain en Gualeguaychu, localidad de queserias artesanales, dulce de leche premiado y el complejo museologico La Estacion en Entre Rios."
+            },
+            "en": {
+                "title": "Urdinarrain, Entre Ríos: Cheese and Rural Tourism | Hospeda",
+                "description": "Discover Urdinarrain in Gualeguaychú, a locality of artisan cheese makers, award-winning dulce de leche and the La Estación museum complex in Entre Ríos."
+            },
+            "pt": {
+                "title": "Urdinarrain, Entre Ríos: Queijos e Turismo Rural | Hospeda",
+                "description": "Conheça Urdinarrain, em Gualeguaychú: localidade de queijarias artesanais, doce de leite premiado e o complexo museológico La Estación, em Entre Ríos."
+            }
+        },
+        {
+            "seedKey": "016-destination-rosario-del-tala",
+            "slug": "rosario-del-tala",
+            "es": {
+                "title": "Rosario del Tala, Entre Ríos | Hospeda",
+                "description": "Descubre Rosario del Tala: balneario Delio Panizza sobre el río Gualeguay, costanera, plaza histórica, pesca y turismo rural en Entre Ríos."
+            },
+            "en": {
+                "title": "Rosario del Tala, Entre Ríos: river beach and rural tourism",
+                "description": "Discover Rosario del Tala: the Delio Panizza river beach on the Gualeguay River, riverside promenade, historic square, fishing and rural tourism in Entre Ríos."
+            },
+            "pt": {
+                "title": "Rosario del Tala, Entre Ríos: balneário e turismo rural",
+                "description": "Conheça Rosario del Tala: o balneário Delio Panizza no rio Gualeguay, orla, praça histórica, pesca e turismo rural em Entre Ríos."
+            }
+        },
+        {
+            "seedKey": "004-destination-federacion",
+            "slug": "federacion",
+            "es": {
+                "title": "Federación, Entre Ríos: termas y lago Salto Grande",
+                "description": "Descubrí Federación, capital del termalismo argentino: Parque Termal, playas del lago Salto Grande, costanera y la ciudad reubicada en 1979."
+            },
+            "en": {
+                "title": "Federación, Entre Ríos: hot springs and Salto Grande Lake",
+                "description": "Discover Federación, Argentina's hot spring capital: the Thermal Park, Salto Grande Lake beaches, the riverside promenade and the city relocated in 1979."
+            },
+            "pt": {
+                "title": "Federación, Entre Ríos: termas e lago Salto Grande",
+                "description": "Conheça Federación, capital do termalismo argentino: Parque Termal, praias do lago Salto Grande, orla e a cidade reconstruída em outro local em 1979."
+            }
+        },
+        {
+            "seedKey": "001-destination-chajari",
+            "slug": "chajari",
+            "es": {
+                "title": "Chajarí: termas, citricultura y Salto Grande | Entre Ríos",
+                "description": "Descubrí Chajarí, Entre Ríos: complejo termal, playas del lago Salto Grande, citricultura, salames artesanales y herencia friulana en el nordeste argentino."
+            },
+            "en": {
+                "title": "Chajarí: hot springs, citrus and Salto Grande | Entre Ríos",
+                "description": "Discover Chajarí, Entre Ríos: hot spring complex, Salto Grande Lake beaches, citrus growing, artisan salami and Friulian heritage in northeast Argentina."
+            },
+            "pt": {
+                "title": "Chajarí: termas, citricultura e Salto Grande | Entre Ríos",
+                "description": "Conheça Chajarí, Entre Ríos: complexo termal, praias do lago Salto Grande, citricultura, salames artesanais e herança friulana no nordeste argentino."
+            }
+        },
+        {
+            "seedKey": "011-destination-concepcion-del-uruguay",
+            "slug": "concepcion-del-uruguay",
+            "es": {
+                "title": "Concepción del Uruguay | Primera Capital de Entre Ríos",
+                "description": "Visitá Concepción del Uruguay: Basílica de la Inmaculada, Colegio Histórico, Palacio San José, costanera, Isla del Puerto, Banco Pelay y Termas de la Esmeralda."
+            },
+            "en": {
+                "title": "Concepción del Uruguay | First Capital of Entre Ríos",
+                "description": "Visit Concepción del Uruguay: the Basilica, Historic School, Palacio San José, riverside promenade, Isla del Puerto, Banco Pelay and La Esmeralda hot springs."
+            },
+            "pt": {
+                "title": "Concepción del Uruguay | Primeira Capital de Entre Ríos",
+                "description": "Visite Concepción del Uruguay: Basílica da Imaculada, Colégio Histórico, Palácio San José, orla, Isla del Puerto, Banco Pelay e Termas de la Esmeralda."
+            }
+        },
+        {
+            "seedKey": "008-destination-paranacito",
+            "slug": "paranacito",
+            "es": {
+                "title": "Villa Paranacito - Delta entrerriano, naturaleza y pesca",
+                "description": "Descubrí Villa Paranacito, cabecera de Islas del Ibicuy en el Delta del Paraná. Humedales, pesca, kayak, navegación y observación de aves."
+            },
+            "en": {
+                "title": "Villa Paranacito - Entre Ríos delta, nature and fishing",
+                "description": "Discover Villa Paranacito, seat of Islas del Ibicuy in the Paraná Delta: wetlands, fishing, kayaking, boat trips and birdwatching."
+            },
+            "pt": {
+                "title": "Villa Paranacito - Delta entrerriano, natureza e pesca",
+                "description": "Conheça Villa Paranacito, sede de Islas del Ibicuy no Delta do Paraná: banhados, pesca, caiaque, passeios de barco e observação de aves."
+            }
+        },
+        {
+            "seedKey": "010-destination-ubajay",
+            "slug": "ubajay",
+            "es": {
+                "title": "Ubajay, Entre Ríos: portal al Parque Nacional El Palmar",
+                "description": "Ubajay, localidad rural del departamento Colón sobre la RN14, a 6 km del Parque Nacional El Palmar: palmares de yatay y turismo rural en Entre Ríos."
+            },
+            "en": {
+                "title": "Ubajay, Entre Ríos: gateway to El Palmar National Park",
+                "description": "Ubajay, a rural locality in the Colón Department on Route 14, 6 km from El Palmar National Park: yatay palm groves and rural tourism in Entre Ríos."
+            },
+            "pt": {
+                "title": "Ubajay, Entre Ríos: porta de entrada do Parque El Palmar",
+                "description": "Ubajay, localidade rural do departamento Colón na RN14, a 6 km do Parque Nacional El Palmar: palmeirais de yatay e turismo rural em Entre Ríos."
+            }
+        },
+        {
+            "seedKey": "015-destination-villa-elisa",
+            "slug": "villa-elisa",
+            "es": {
+                "title": "Villa Elisa, Entre Ríos | Termas y Agroturismo",
+                "description": "Conocé Villa Elisa, ciudad termal del Departamento Colón fundada por inmigrantes suizos y saboyanos. Termas, estancias, queserías y patrimonio cultural."
+            },
+            "en": {
+                "title": "Villa Elisa, Entre Ríos | Hot Springs and Agritourism",
+                "description": "Visit Villa Elisa, a hot spring city in the Colón Department founded by Swiss and Savoyard immigrants: hot springs, ranches, cheese makers and heritage."
+            },
+            "pt": {
+                "title": "Villa Elisa, Entre Ríos | Termas e Agroturismo",
+                "description": "Conheça Villa Elisa, cidade termal do Departamento Colón fundada por imigrantes suíços e saboianos: termas, estâncias, queijarias e patrimônio cultural."
+            }
+        },
+        {
+            "seedKey": "021-destination-gualeguay",
+            "slug": "gualeguay",
+            "es": {
+                "title": "Gualeguay, Entre Ríos: Historia, Río y Carnaval",
+                "description": "Visitá Gualeguay, una de las ciudades más antiguas de Entre Ríos: patrimonio colonial de 1783, río Gualeguay, carnaval, pesca y la casa de Olegario Andrade."
+            },
+            "en": {
+                "title": "Gualeguay, Entre Ríos: History, River and Carnival",
+                "description": "Visit Gualeguay, one of the oldest cities in Entre Ríos: colonial heritage from 1783, the Gualeguay River, carnival, fishing and Olegario Andrade's house."
+            },
+            "pt": {
+                "title": "Gualeguay, Entre Ríos: História, Rio e Carnaval",
+                "description": "Visite Gualeguay, uma das cidades mais antigas de Entre Ríos: patrimônio colonial de 1783, rio Gualeguay, carnaval, pesca e a casa de Olegario Andrade."
+            }
+        },
+        {
+            "seedKey": "018-destination-caseros",
+            "slug": "caseros",
+            "es": {
+                "title": "Caseros, Entre Ríos: localidad del Palacio San José",
+                "description": "Visita Caseros, Entre Ríos: localidad ferroviaria del departamento Uruguay, a 6 km del Palacio San José, residencia histórica del general Urquiza."
+            },
+            "en": {
+                "title": "Caseros, Entre Ríos: the locality of Palacio San José",
+                "description": "Visit Caseros, Entre Ríos: a railway locality in the Uruguay Department, 6 km from Palacio San José, the historic residence of General Urquiza."
+            },
+            "pt": {
+                "title": "Caseros, Entre Ríos: localidade do Palácio San José",
+                "description": "Visite Caseros, Entre Ríos: localidade ferroviária do departamento Uruguay, a 6 km do Palácio San José, residência histórica do general Urquiza."
+            }
+        },
+        {
+            "seedKey": "009-destination-san-jose",
+            "slug": "san-jose",
+            "es": {
+                "title": "San José Entre Ríos - Colonia agrícola suiza de 1857",
+                "description": "San José, una de las primeras colonias agrícolas del país (1857): patrimonio inmigrante suizo, Museo Histórico Regional y cercanía al Molino Forclaz."
+            },
+            "en": {
+                "title": "San José, Entre Ríos - Swiss farming colony from 1857",
+                "description": "San José, one of Argentina's first farming colonies (1857): Swiss immigrant heritage, the Regional History Museum and the nearby Forclaz Mill."
+            },
+            "pt": {
+                "title": "San José, Entre Ríos - Colônia agrícola suíça de 1857",
+                "description": "San José, uma das primeiras colônias agrícolas do país (1857): patrimônio imigrante suíço, Museu Histórico Regional e proximidade do Moinho Forclaz."
+            }
+        },
+        {
+            "seedKey": "007-destination-liebig",
+            "slug": "liebig",
+            "es": {
+                "title": "Pueblo Liebig - Patrimonio industrial inglés en Entre Ríos",
+                "description": "Descubrí Pueblo Liebig, en el Departamento Colón, Entre Ríos: localidad histórica nacida del frigorífico Liebig's, casas inglesas y costa del río Uruguay."
+            },
+            "en": {
+                "title": "Pueblo Liebig - English industrial heritage in Entre Ríos",
+                "description": "Discover Pueblo Liebig, in the Colón Department, Entre Ríos: a historic locality born from the Liebig's meat plant, English houses and the Uruguay riverside."
+            },
+            "pt": {
+                "title": "Pueblo Liebig - Patrimônio industrial inglês em Entre Ríos",
+                "description": "Conheça Pueblo Liebig, no Departamento Colón, Entre Ríos: localidade histórica nascida do frigorífico Liebig's, casas inglesas e orla do rio Uruguai."
+            }
+        },
+        {
+            "seedKey": "002-destination-colon",
+            "slug": "colon",
+            "es": {
+                "title": "Colón, Entre Ríos: Playas, Termas y Carnaval",
+                "description": "Descubrí Colón, Entre Ríos: playas sobre el río Uruguay, complejo termal, carnaval y la Fiesta Nacional de la Artesanía."
+            },
+            "en": {
+                "title": "Colón, Entre Ríos: Beaches, Hot Springs and Carnival",
+                "description": "Discover Colón, Entre Ríos: beaches on the Uruguay River, a hot spring complex, carnival and the National Handicrafts Festival."
+            },
+            "pt": {
+                "title": "Colón, Entre Ríos: Praias, Termas e Carnaval",
+                "description": "Conheça Colón, Entre Ríos: praias no rio Uruguai, complexo termal, carnaval e a Festa Nacional do Artesanato."
+            }
+        },
+        {
+            "seedKey": "006-destination-ibicuy",
+            "slug": "ibicuy",
+            "es": {
+                "title": "Ibicuy, Entre Ríos | Delta, humedales y pesca deportiva",
+                "description": "Ibicuy, localidad del delta entrerriano: humedales, navegación por canales, pesca deportiva, avistaje de aves y naturaleza preservada en Islas del Ibicuy."
+            },
+            "en": {
+                "title": "Ibicuy, Entre Ríos | Delta, wetlands and sport fishing",
+                "description": "Ibicuy, a locality in the Entre Ríos delta: wetlands, channel boat trips, sport fishing, birdwatching and preserved nature in Islas del Ibicuy."
+            },
+            "pt": {
+                "title": "Ibicuy, Entre Ríos | Delta, banhados e pesca esportiva",
+                "description": "Ibicuy, localidade do delta entrerriano: banhados, navegação pelos canais, pesca esportiva, observação de aves e natureza preservada em Islas del Ibicuy."
+            }
+        },
+        {
+            "seedKey": "103-destination-departamento-uruguay",
+            "slug": "departamento-uruguay",
+            "es": {
+                "title": "Departamento Uruguay, Entre Ríos: historia y río | Hospeda",
+                "description": "Conocé el departamento Uruguay, en Entre Ríos: Concepción del Uruguay, el cercano Palacio San José y las playas de Banco Pelay. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "Uruguay Department, Entre Ríos: history and river | Hospeda",
+                "description": "Get to know the Uruguay Department in Entre Ríos: Concepción del Uruguay, the nearby Palacio San José and the Banco Pelay beaches. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento Uruguay, Entre Ríos: história e rio | Hospeda",
+                "description": "Conheça o departamento Uruguay, em Entre Ríos: Concepción del Uruguay, o vizinho Palácio San José e as praias de Banco Pelay. Encontre onde se hospedar."
+            }
+        },
+        {
+            "seedKey": "104-destination-departamento-colon",
+            "slug": "departamento-colon",
+            "es": {
+                "title": "Departamento Colón, Entre Ríos: El Palmar y termas | Hospeda",
+                "description": "Conocé el departamento Colón, en Entre Ríos: el Parque Nacional El Palmar, las termas de Villa Elisa y la ciudad de San José. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "Colón Department, Entre Ríos: El Palmar and hot springs",
+                "description": "Get to know the Colón Department in Entre Ríos: El Palmar National Park, the Villa Elisa hot springs and the city of San José. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento Colón, Entre Ríos: El Palmar e termas | Hospeda",
+                "description": "Conheça o departamento Colón, em Entre Ríos: o Parque Nacional El Palmar, as termas de Villa Elisa e a cidade de San José. Encontre onde se hospedar."
+            }
+        },
+        {
+            "seedKey": "105-destination-departamento-concordia",
+            "slug": "departamento-concordia",
+            "es": {
+                "title": "Departamento Concordia, Entre Ríos: termas y lago | Hospeda",
+                "description": "Conocé el departamento Concordia, en Entre Ríos: el lago de Salto Grande, el Castillo San Carlos y sus termas. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "Concordia Department, Entre Ríos: hot springs and lake",
+                "description": "Get to know the Concordia Department in Entre Ríos: Salto Grande Lake, the San Carlos Castle and its hot springs. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento Concordia, Entre Ríos: termas e lago | Hospeda",
+                "description": "Conheça o departamento Concordia, em Entre Ríos: o lago de Salto Grande, o Castelo San Carlos e suas termas. Encontre onde se hospedar."
+            }
+        },
+        {
+            "seedKey": "106-destination-departamento-federacion",
+            "slug": "departamento-federacion",
+            "es": {
+                "title": "Departamento Federación, Entre Ríos: termas | Hospeda",
+                "description": "Conocé el departamento Federación, en Entre Ríos: el Parque Termal, las termas de Chajarí y las playas de Santa Ana. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "Federación Department, Entre Ríos: hot springs | Hospeda",
+                "description": "Get to know the Federación Department in Entre Ríos: the Thermal Park, the Chajarí hot springs and the Santa Ana beaches. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento Federación, Entre Ríos: águas termais | Hospeda",
+                "description": "Conheça o departamento Federación, em Entre Ríos: o Parque Termal, as termas de Chajarí e as praias de Santa Ana. Encontre onde se hospedar."
+            }
+        },
+        {
+            "seedKey": "107-destination-departamento-gualeguay",
+            "slug": "departamento-gualeguay",
+            "es": {
+                "title": "Departamento Gualeguay, Entre Ríos: cultura y río | Hospeda",
+                "description": "Conocé el departamento Gualeguay, en Entre Ríos: el Teatro Italia, el río Gualeguay y su carnaval en el corsódromo. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "Gualeguay Department, Entre Ríos: culture and river",
+                "description": "Get to know the Gualeguay Department in Entre Ríos: the Teatro Italia, the Gualeguay River and its carnival at the parade grounds. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento Gualeguay, Entre Ríos: cultura e rio | Hospeda",
+                "description": "Conheça o departamento Gualeguay, em Entre Ríos: o Teatro Italia, o rio Gualeguay e seu carnaval no corsódromo. Encontre onde se hospedar."
+            }
+        },
+        {
+            "seedKey": "108-destination-departamento-gualeguaychu",
+            "slug": "departamento-gualeguaychu",
+            "es": {
+                "title": "Departamento Gualeguaychú, Entre Ríos: carnaval | Hospeda",
+                "description": "Conocé el departamento Gualeguaychú, en Entre Ríos: el Carnaval del País, las Termas del Guaychú, Urdinarrain y Larroque. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "Gualeguaychú Department, Entre Ríos: carnival | Hospeda",
+                "description": "Get to know the Gualeguaychú Department in Entre Ríos: the Carnaval del País, the Guaychú hot springs, Urdinarrain and Larroque. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento Gualeguaychú, Entre Ríos: carnaval e termas",
+                "description": "Conheça o departamento Gualeguaychú, em Entre Ríos: o Carnaval del País, as Termas del Guaychú, Urdinarrain e Larroque. Encontre onde se hospedar."
+            }
+        },
+        {
+            "seedKey": "109-destination-departamento-islas-del-ibicuy",
+            "slug": "departamento-islas-del-ibicuy",
+            "es": {
+                "title": "Departamento Islas del Ibicuy, Entre Ríos | Hospeda",
+                "description": "Conocé el departamento Islas del Ibicuy, en Entre Ríos: el delta de Villa Paranacito, el puerto de Ibicuy y la reserva de Ceibas. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "Islas del Ibicuy Department, Entre Ríos | Hospeda",
+                "description": "Get to know the Islas del Ibicuy Department in Entre Ríos: the Villa Paranacito delta, the port of Ibicuy and the Ceibas reserve. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento Islas del Ibicuy, Entre Ríos: delta | Hospeda",
+                "description": "Conheça o departamento Islas del Ibicuy, em Entre Ríos: o delta de Villa Paranacito, o porto de Ibicuy e a reserva de Ceibas. Encontre onde se hospedar."
+            }
+        },
+        {
+            "seedKey": "110-destination-departamento-san-salvador",
+            "slug": "departamento-san-salvador",
+            "es": {
+                "title": "Departamento San Salvador, Entre Ríos: arroz | Hospeda",
+                "description": "Conocé el departamento San Salvador, en Entre Ríos: la Capital Nacional del Arroz, su museo y la reserva de Arroyo Grande. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "San Salvador Department, Entre Ríos: rice | Hospeda",
+                "description": "Get to know the San Salvador Department in Entre Ríos: the National Rice Capital, its museum and the Arroyo Grande reserve. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento San Salvador, Entre Ríos: capital do arroz",
+                "description": "Conheça o departamento San Salvador, em Entre Ríos: a Capital Nacional do Arroz, seu museu e a reserva de Arroyo Grande. Encontre onde se hospedar."
+            }
+        },
+        {
+            "seedKey": "111-destination-departamento-tala",
+            "slug": "departamento-tala",
+            "es": {
+                "title": "Departamento Tala, Entre Ríos: Rosario del Tala | Hospeda",
+                "description": "Conocé el departamento Tala, en Entre Ríos: el balneario sobre el río Gualeguay, su museo y el carnaval de Rosario del Tala. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "Tala Department, Entre Ríos: Rosario del Tala | Hospeda",
+                "description": "Get to know the Tala Department in Entre Ríos: the river beach on the Gualeguay, its museum and the Rosario del Tala carnival. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento Tala, Entre Ríos: rio e carnaval | Hospeda",
+                "description": "Conheça o departamento Tala, em Entre Ríos: o balneário no rio Gualeguay, seu museu e o carnaval de Rosario del Tala. Encontre onde se hospedar."
+            }
+        },
+        {
+            "seedKey": "112-destination-departamento-villaguay",
+            "slug": "departamento-villaguay",
+            "es": {
+                "title": "Departamento Villaguay, Entre Ríos: naturaleza | Hospeda",
+                "description": "Conocé el departamento Villaguay, en Entre Ríos: la Reserva Natural La Chinita, el balneario sobre el arroyo y su carnaval. Encontrá dónde alojarte."
+            },
+            "en": {
+                "title": "Villaguay Department, Entre Ríos: nature | Hospeda",
+                "description": "Get to know the Villaguay Department in Entre Ríos: La Chinita Nature Reserve, the river beach on the stream and its carnival. Find where to stay."
+            },
+            "pt": {
+                "title": "Departamento Villaguay, Entre Ríos: natureza | Hospeda",
+                "description": "Conheça o departamento Villaguay, em Entre Ríos: a Reserva Natural La Chinita, o balneário no arroio e seu carnaval. Encontre onde se hospedar."
+            }
+        }
+    ],
+    "posts": [
+        {
+            "slug": "como-llegar-costa-del-uruguay",
+            "es": {
+                "title": "Cómo llegar a la costa del Uruguay: rutas y tips",
+                "description": "Rutas, distancias y consejos para llegar a la costa del río Uruguay desde Buenos Aires, Rosario y Santa Fe, en auto, colectivo o avión."
+            },
+            "en": {
+                "title": "Getting to the Uruguay River coast: routes and tips",
+                "description": "Routes, distances and tips for reaching the Uruguay River coast from Buenos Aires, Rosario and Santa Fe by car, bus or plane."
+            },
+            "pt": {
+                "title": "Como chegar à costa do rio Uruguai: rotas e dicas",
+                "description": "Rotas, distâncias e dicas para chegar à costa do rio Uruguai a partir de Buenos Aires, Rosário e Santa Fé, de carro, ônibus ou avião."
+            }
+        },
+        {
+            "slug": "parque-nacional-el-palmar-guia",
+            "es": {
+                "title": "Parque Nacional El Palmar: guía para visitarlo",
+                "description": "Senderos, fauna, cómo llegar y los mejores momentos del día para visitar el Parque Nacional El Palmar y sus palmeras yatay, entre Colón y Ubajay."
+            },
+            "en": {
+                "title": "El Palmar National Park: a guide to your visit",
+                "description": "Trails, wildlife, how to get there and the best times of day to visit El Palmar National Park and its yatay palms, between Colón and Ubajay."
+            },
+            "pt": {
+                "title": "Parque Nacional El Palmar: guia para a sua visita",
+                "description": "Trilhas, fauna, como chegar e os melhores momentos do dia para visitar o Parque Nacional El Palmar e suas palmeiras yatay, entre Colón e Ubajay."
+            }
+        },
+        {
+            "slug": "ruta-del-vino-costa-del-uruguay",
+            "es": {
+                "title": "La ruta del vino de la costa del Uruguay: guía",
+                "description": "Bodegas boutique, vinos de clima cálido y degustaciones: descubrí el Camino del Vino de la costa del río Uruguay, en Gualeguaychú y la región."
+            },
+            "en": {
+                "title": "The Uruguay River coast wine route: a guide",
+                "description": "Boutique wineries, warm-climate wines and tastings: discover the wine route along the Uruguay River coast, in Gualeguaychú and the region."
+            },
+            "pt": {
+                "title": "A rota do vinho da costa do rio Uruguai: guia",
+                "description": "Vinícolas boutique, vinhos de clima quente e degustações: conheça o Caminho do Vinho da costa do rio Uruguai, em Gualeguaychú e na região."
+            }
+        },
+        {
+            "slug": "pesca-deportiva-en-el-rio-uruguay",
+            "es": {
+                "title": "Pesca deportiva en el río Uruguay: guía completa",
+                "description": "Dorado, surubí, boga y patí: especies, mejores zonas y cuidados para la pesca deportiva en el río Uruguay y el delta. Consultá vedas y permisos."
+            },
+            "en": {
+                "title": "Sport fishing on the Uruguay River: complete guide",
+                "description": "Dorado, surubí, boga and patí: species, best spots and care tips for sport fishing on the Uruguay River and the delta. Check closed seasons and permits."
+            },
+            "pt": {
+                "title": "Pesca esportiva no rio Uruguai: guia completo",
+                "description": "Dourado, surubim, piapara e patí: espécies, melhores pontos e cuidados para a pesca esportiva no rio Uruguai e no delta. Consulte defesos e licenças."
+            }
+        },
+        {
+            "slug": "colonias-inmigrantes-del-litoral",
+            "es": {
+                "title": "Las colonias inmigrantes de Entre Ríos: guía",
+                "description": "Suizos, alemanes del Volga, italianos y judíos: molinos, museos, sinagogas y gastronomía de las colonias inmigrantes de la costa del Uruguay."
+            },
+            "en": {
+                "title": "The immigrant colonies of Entre Ríos: a guide",
+                "description": "Swiss, Volga Germans, Italians and Jews: mills, museums, synagogues and food from the immigrant colonies of the Uruguay River coast."
+            },
+            "pt": {
+                "title": "As colônias de imigrantes de Entre Ríos: guia",
+                "description": "Suíços, alemães do Volga, italianos e judeus: moinhos, museus, sinagogas e gastronomia das colônias de imigrantes da costa do rio Uruguai."
+            }
+        }
+    ],
+    "events": [
+        {
+            "slug": "fiesta-nacional-playa-de-rio-2027",
+            "es": {
+                "title": "Fiesta Nacional de la Playa de Río 2027",
+                "description": "En enero de 2027 (estimado), el Predio Multieventos recibe el principal festival musical y turístico de Concepción del Uruguay."
+            },
+            "en": {
+                "title": "National River Beach Festival 2027",
+                "description": "In January 2027 (estimated), the Predio Multieventos hosts the main music and tourism festival of Concepción del Uruguay."
+            },
+            "pt": {
+                "title": "Festa Nacional da Praia de Rio 2027",
+                "description": "Em janeiro de 2027 (estimado), o Predio Multieventos recebe o principal festival musical e turístico de Concepción del Uruguay."
+            }
+        },
+        {
+            "slug": "fiesta-nacional-del-lago-federacion-2027",
+            "es": {
+                "title": "Fiesta Nacional del Lago en Federación 2027",
+                "description": "En enero de 2027 (estimado), el Anfiteatro Juancho Garcilazo recibe cuatro noches de música nacional y regional en Federación."
+            },
+            "en": {
+                "title": "National Lake Festival in Federación 2027",
+                "description": "In January 2027 (estimated), the Juancho Garcilazo Amphitheater hosts four nights of national and regional music in Federación."
+            },
+            "pt": {
+                "title": "Festa Nacional do Lago em Federación 2027",
+                "description": "Em janeiro de 2027 (estimado), o Anfiteatro Juancho Garcilazo recebe quatro noites de música nacional e regional em Federación."
+            }
+        },
+        {
+            "slug": "carnaval-de-gualeguay-2027",
+            "es": {
+                "title": "Carnaval de Gualeguay 2027: comparsas y corsos",
+                "description": "En enero de 2027 (estimado), las comparsas Si-Sí, K'rumbay y Samba Verá compiten en el Corsódromo de Gualeguay."
+            },
+            "en": {
+                "title": "Gualeguay Carnival 2027: troupes and parades",
+                "description": "In January 2027 (estimated), the Si-Sí, K'rumbay and Samba Verá troupes compete at the Gualeguay parade grounds."
+            },
+            "pt": {
+                "title": "Carnaval de Gualeguay 2027: comparsas e desfiles",
+                "description": "Em janeiro de 2027 (estimado), as comparsas Si-Sí, K'rumbay e Samba Verá competem no corsódromo de Gualeguay."
+            }
+        },
+        {
+            "slug": "fiesta-nacional-arroz-san-salvador-2026",
+            "es": {
+                "title": "XVIII Fiesta Nacional del Arroz en San Salvador 2026",
+                "description": "Del 6 al 8 de noviembre de 2026, San Salvador celebra la XVIII Fiesta Nacional del Arroz: exposición agroindustrial, gastronomía y espectáculos musicales."
+            },
+            "en": {
+                "title": "18th National Rice Festival in San Salvador 2026",
+                "description": "From November 6 to 8, 2026, San Salvador holds the 18th National Rice Festival: agro-industrial expo, food and live music shows."
+            },
+            "pt": {
+                "title": "XVIII Festa Nacional do Arroz em San Salvador 2026",
+                "description": "De 6 a 8 de novembro de 2026, San Salvador celebra a XVIII Festa Nacional do Arroz: exposição agroindustrial, gastronomia e shows musicais."
+            }
+        },
+        {
+            "slug": "fiesta-provincial-carrozas-nauticas-2026",
+            "es": {
+                "title": "Fiesta de las Carrozas Náuticas en Paranacito",
+                "description": "En noviembre de 2026 (estimado), Villa Paranacito celebra un desfile nocturno de carrozas iluminadas sobre el río."
+            },
+            "en": {
+                "title": "Nautical Floats Festival in Villa Paranacito",
+                "description": "In November 2026 (estimated), Villa Paranacito holds a night parade of illuminated floats on the river."
+            },
+            "pt": {
+                "title": "Festa dos Carros Alegóricos Náuticos em Paranacito",
+                "description": "Em novembro de 2026 (estimado), Villa Paranacito celebra um desfile noturno de carros alegóricos iluminados sobre o rio."
+            }
+        },
+        {
+            "slug": "carnaval-de-concordia-2027",
+            "es": {
+                "title": "Carnaval de Concordia 2027: fechas y comparsas",
+                "description": "En enero de 2027 (estimado), el Corsódromo Atanasio Bonfiglio recibe uno de los carnavales más importantes del litoral."
+            },
+            "en": {
+                "title": "Concordia Carnival 2027: dates and troupes",
+                "description": "In January 2027 (estimated), the Atanasio Bonfiglio parade grounds host one of the most important carnivals of the Litoral region."
+            },
+            "pt": {
+                "title": "Carnaval de Concordia 2027: datas e comparsas",
+                "description": "Em janeiro de 2027 (estimado), o corsódromo Atanasio Bonfiglio recebe um dos carnavais mais importantes do Litoral."
+            }
+        },
+        {
+            "slug": "circuito-natacion-aguas-abiertas-rio-uruguay-2026",
+            "es": {
+                "title": "Circuito de Natación en Aguas Abiertas 2026",
+                "description": "En noviembre de 2026 (estimado), nadadores de Argentina y Uruguay compiten en aguas abiertas del río Uruguay, en Concepción del Uruguay."
+            },
+            "en": {
+                "title": "Open Water Swimming Circuit 2026, Uruguay River",
+                "description": "In November 2026 (estimated), swimmers from Argentina and Uruguay race in the open waters of the Uruguay River, in Concepción del Uruguay."
+            },
+            "pt": {
+                "title": "Circuito de Natação em Águas Abertas 2026",
+                "description": "Em novembro de 2026 (estimado), nadadores da Argentina e do Uruguai competem nas águas abertas do rio Uruguai, em Concepción del Uruguay."
+            }
+        },
+        {
+            "slug": "fiesta-de-ibicuy-2026",
+            "es": {
+                "title": "Fiesta de Ibicuy 2026: aniversario e identidad",
+                "description": "En noviembre de 2026 (estimado), Ibicuy celebra su aniversario e identidad con música, gastronomía y emprendedores."
+            },
+            "en": {
+                "title": "Ibicuy Festival 2026: anniversary and identity",
+                "description": "In November 2026 (estimated), Ibicuy celebrates its anniversary and identity with music, food and local entrepreneurs."
+            },
+            "pt": {
+                "title": "Festa de Ibicuy 2026: aniversário e identidade",
+                "description": "Em novembro de 2026 (estimado), Ibicuy celebra seu aniversário e sua identidade com música, gastronomia e empreendedores."
+            }
+        },
+        {
+            "slug": "fiesta-nacional-de-la-sandia-2027",
+            "es": {
+                "title": "Fiesta Nacional de la Sandía en Santa Ana 2027",
+                "description": "En enero de 2027 (estimado), Santa Ana celebra su producción de sandía con música, gastronomía y actividades familiares."
+            },
+            "en": {
+                "title": "National Watermelon Festival in Santa Ana 2027",
+                "description": "In January 2027 (estimated), Santa Ana celebrates its watermelon harvest with music, food and family activities."
+            },
+            "pt": {
+                "title": "Festa Nacional da Melancia em Santa Ana 2027",
+                "description": "Em janeiro de 2027 (estimado), Santa Ana celebra sua produção de melancia com música, gastronomia e atividades para a família."
+            }
+        },
+        {
+            "slug": "novembeer-concepcion-del-uruguay-2026",
+            "es": {
+                "title": "Novembeer 2026 en Concepción del Uruguay",
+                "description": "En noviembre de 2026 (estimado), el Predio Multieventos recibe Novembeer: cerveza artesanal, gastronomía y música en vivo."
+            },
+            "en": {
+                "title": "Novembeer 2026 in Concepción del Uruguay",
+                "description": "In November 2026 (estimated), the Predio Multieventos hosts Novembeer: craft beer, food and live music."
+            },
+            "pt": {
+                "title": "Novembeer 2026 em Concepción del Uruguay",
+                "description": "Em novembro de 2026 (estimado), o Predio Multieventos recebe o Novembeer: cerveja artesanal, gastronomia e música ao vivo."
+            }
+        },
+        {
+            "slug": "fiesta-provincial-campamentista-2027",
+            "es": {
+                "title": "Fiesta Provincial del Campamentista 2027",
+                "description": "En enero de 2027 (estimado), el Balneario San José recibe música, gastronomía y deportes acuáticos para toda la familia."
+            },
+            "en": {
+                "title": "Provincial Campers' Festival 2027, Entre Ríos",
+                "description": "In January 2027 (estimated), the San José river beach hosts music, food and water sports for the whole family."
+            },
+            "pt": {
+                "title": "Festa Provincial do Campista 2027, Entre Ríos",
+                "description": "Em janeiro de 2027 (estimado), o Balneário San José recebe música, gastronomia e esportes aquáticos para toda a família."
+            }
+        },
+        {
+            "slug": "carnaval-federaense-2027",
+            "es": {
+                "title": "Carnaval Federaense en Federación 2027",
+                "description": "En enero de 2027 (estimado), comparsas y batucadas recorren Federación en el tradicional Carnaval Federaense."
+            },
+            "en": {
+                "title": "Federación Carnival 2027 in Entre Ríos",
+                "description": "In January 2027 (estimated), carnival troupes and drum groups parade through Federación in the traditional Carnaval Federaense."
+            },
+            "pt": {
+                "title": "Carnaval Federaense em Federación 2027",
+                "description": "Em janeiro de 2027 (estimado), comparsas e baterias desfilam por Federación no tradicional Carnaval Federaense."
+            }
+        },
+        {
+            "slug": "expo-rural-colon-2026",
+            "es": {
+                "title": "42.ª Expo Rural Colón 2026: agro y espectáculos",
+                "description": "El 20 y 21 de septiembre de 2026, la Sociedad Rural de Colón presenta su 42.ª Expo Rural: producción, animales, maquinaria, gastronomía y espectáculos en vivo."
+            },
+            "en": {
+                "title": "42nd Expo Rural Colón 2026: farming and live shows",
+                "description": "On September 20 and 21, 2026, the Colón Rural Society hosts its 42nd Expo Rural: farm produce, livestock, machinery, food and live entertainment."
+            },
+            "pt": {
+                "title": "42ª Expo Rural Colón 2026: agro e espetáculos",
+                "description": "Em 20 e 21 de setembro de 2026, a Sociedade Rural de Colón apresenta sua 42ª Expo Rural: produção, animais, máquinas, gastronomia e shows ao vivo."
+            }
+        },
+        {
+            "slug": "fiesta-patronal-nuestra-senora-islas-paranacito-2026",
+            "es": {
+                "title": "Fiesta Patronal Nuestra Señora de las Islas 2026",
+                "description": "El 31 de octubre de 2026, Villa Paranacito celebra a Nuestra Señora de las Islas y el Día del Isleño con peregrinación náutica y terrestre."
+            },
+            "en": {
+                "title": "Our Lady of the Islands Patron Saint Festival 2026",
+                "description": "On October 31, 2026, Villa Paranacito honors Our Lady of the Islands and Islanders' Day with a pilgrimage by boat and by land."
+            },
+            "pt": {
+                "title": "Festa da Padroeira Nossa Senhora das Ilhas 2026",
+                "description": "Em 31 de outubro de 2026, Villa Paranacito celebra Nossa Senhora das Ilhas e o Dia do Ilhéu com peregrinação náutica e terrestre."
+            }
+        },
+        {
+            "slug": "fiesta-nacional-citricultura-concordia-2026",
+            "es": {
+                "title": "Fiesta Nacional de la Citricultura en Concordia",
+                "description": "En diciembre de 2026 (estimado), Concordia celebra su identidad citrícola con exposición, espectáculos y gastronomía."
+            },
+            "en": {
+                "title": "National Citrus Festival in Concordia, Entre Ríos",
+                "description": "In December 2026 (estimated), Concordia celebrates its citrus-growing identity with an expo, live shows and food."
+            },
+            "pt": {
+                "title": "Festa Nacional da Citricultura em Concordia",
+                "description": "Em dezembro de 2026 (estimado), Concordia celebra sua identidade citrícola com exposição, espetáculos e gastronomia."
+            }
+        },
+        {
+            "slug": "agenda-deportiva-fiesta-playa-de-rio-2027",
+            "es": {
+                "title": "Agenda deportiva de la Fiesta de la Playa 2027",
+                "description": "En enero de 2027 (estimado), rugby seven, beach vóley, aguas abiertas y más disciplinas se disputan en Concepción del Uruguay."
+            },
+            "en": {
+                "title": "River Beach Festival 2027: sports schedule",
+                "description": "In January 2027 (estimated), rugby sevens, beach volleyball, open water swimming and more are played in Concepción del Uruguay."
+            },
+            "pt": {
+                "title": "Agenda esportiva da Festa da Praia 2027",
+                "description": "Em janeiro de 2027 (estimado), rúgbi seven, vôlei de praia, águas abertas e outras modalidades são disputados em Concepción del Uruguay."
+            }
+        }
+    ]
+}

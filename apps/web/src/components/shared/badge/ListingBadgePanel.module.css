@@ -1,0 +1,106 @@
+/**
+ * ListingBadgePanel.module.css — «Sumá el badge a tu web» (HOS-3095).
+ *
+ * Plain CSS modules per the web app's conventions (Tailwind is admin-only).
+ * The panel owns no card chrome: the page places it.
+ */
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    container-type: inline-size;
+}
+
+.controls {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+/*
+ * The preview plate. Each badge carries its own surface and border, so the
+ * plate only frames it; the dark variant sits on a dark plate so the owner
+ * judges it the way a dark website would show it.
+ */
+.preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-6) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background-color: var(--surface-warm);
+}
+
+.preview[data-preview-theme="dark"] {
+    background-color: var(--surface-dark);
+}
+
+.previewImage {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+}
+
+.caption {
+    font-size: var(--text-caption, 0.75rem);
+    color: var(--core-muted-foreground);
+}
+
+.preview[data-preview-theme="dark"] .caption {
+    color: var(--primary-foreground);
+}
+
+.snippet {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: var(--text-body-sm, 0.875rem);
+    word-break: break-all;
+}
+
+.copyRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.status {
+    min-block-size: var(--space-5);
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--status-success-fg);
+}
+
+.status[data-status="failed"] {
+    color: var(--status-danger-fg);
+}
+
+.urls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+/* «Descargar imagen» (HOS-3190): the PNG for builders that take no code. */
+.downloadRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.downloadHint {
+    flex: 1 1 16rem;
+    margin: 0;
+    font: var(--app-meta);
+    color: var(--core-muted-foreground);
+}
+
+.urlsIntro {
+    margin: 0;
+    font-size: var(--text-body-sm, 0.9375rem);
+    color: var(--core-muted-foreground);
+}

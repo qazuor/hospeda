@@ -2,6 +2,7 @@
  * Email templates
  */
 
+export * from './account/index.js';
 export * from './admin/index.js';
 export * from './ai/index.js';
 export * from './alerts/index.js';

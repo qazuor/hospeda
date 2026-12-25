@@ -19,6 +19,7 @@
  * not verified — do not read them as proven.
  */
 import { createRouter } from '../../../utils/create-app';
+import { ownerExperiencePreviewLinkRoutes } from '../../listing-preview/protected/index';
 import { ownerExperienceTranslationRoutes } from '../../listing-translations/index';
 import { protectedAddExperienceFaqRoute } from './addFaq';
 import { protectedAddExperienceFeaturedMediaRoute } from './addFeaturedMedia';
@@ -132,6 +133,9 @@ app.route('/', protectedDeleteExperienceVideoRoute);
 // brochure's and the certificate's. NO entitlement gate (owner decision).
 app.route('/', protectedGetExperienceQrSheetRoute);
 app.route('/', protectedGetExperienceQrCodeRoute);
+
+// GET/POST/DELETE /:id/preview-link - secret link to an unpublished listing (HOS-354)
+app.route('/', ownerExperiencePreviewLinkRoutes);
 
 // POST/GET /{id}/certificates and GET /{id}/certificates/{certificateId}/pdf —
 // The certificate a provider issues to whoever did the experience (HOS-1057).

@@ -49,7 +49,28 @@ describe('VenueNotificationStateSchema', () => {
             following: true,
             subscribedEventIds: [UUID]
         });
-        expect(parsed).toEqual({ following: true, subscribedEventIds: [UUID] });
+        expect(parsed).toEqual({
+            following: true,
+            subscribedEventIds: [UUID],
+            unsendableEventIds: [],
+            reminderDates: {}
+        });
+    });
+
+    it('parses unsendableEventIds (HOS-3207) and rejects a non-uuid one', () => {
+        const parsed = VenueNotificationStateSchema.parse({
+            following: false,
+            subscribedEventIds: [],
+            unsendableEventIds: [UUID]
+        });
+        expect(parsed.unsendableEventIds).toEqual([UUID]);
+        expect(
+            VenueNotificationStateSchema.safeParse({
+                following: false,
+                subscribedEventIds: [],
+                unsendableEventIds: ['x']
+            }).success
+        ).toBe(false);
     });
 
     it('rejects a non-uuid event id', () => {

@@ -111,7 +111,7 @@ export const AddonPolicyResponseSchema = z
         addonId: AddonIdSchema,
         validity: z.enum(['FIXED_DAYS', 'WHILE_SUBSCRIPTION_ALIVE']),
         validityDays: z.int().positive().nullable(),
-        scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']),
+        scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER']),
         entitlementKeys: z.array(z.string()),
         limitKeys: z.array(z.string())
     })
@@ -144,7 +144,13 @@ export type AddonPolicyResponse = z.infer<typeof AddonPolicyResponseSchema>;
 
 /** The argument of `addonEligibility` (`eligibilidadDeAddon(user, versiónDeAddon, vertical)`). */
 export const AddonEligibilityArgsSchema = UserVerticalArgsSchema.extend({
-    addonVersionId: AddonVersionIdSchema
+    addonVersionId: AddonVersionIdSchema,
+    /**
+     * The listing the add-on would be bought for (HOS-2669, scope `LISTING`). When present, the
+     * checks that depend on the owner's listings (the rubro) read that listing alone instead of
+     * every live listing of the owner in the vertical.
+     */
+    listingId: z.uuid().optional()
 });
 
 /** The argument of `addonEligibility`. */

@@ -19,7 +19,8 @@ import type { EmailCatalogEntry } from '../types.js';
 const SAMPLE_VENUE = 'Parrilla Don José (ejemplo)';
 const SAMPLE_GROUP = 'Despedida de Sofi (ejemplo)';
 const SAMPLE_MEMBER = 'Martina Gómez (ejemplo)';
-const ACTION_URL = `${SAMPLE_SITE_URL}/es/mi-cuenta/reservas/`;
+/** The link follows the scenario's locale, like the mail's layout does (HOS-3196). */
+const actionUrl = (locale: string): string => `${SAMPLE_SITE_URL}/${locale}/mi-cuenta/reservas/`;
 
 /** Builds the sample input of one group notice in one locale. */
 function sample(args: {
@@ -45,7 +46,7 @@ function sample(args: {
         venueName: SAMPLE_VENUE,
         serviceDate: '2026-12-26',
         arrivalTime: '21:30',
-        actionUrl: ACTION_URL,
+        actionUrl: actionUrl(args.locale),
         ...(args.memberName ? { memberName: args.memberName } : {}),
         ...(args.cancelledBy ? { cancelledBy: args.cancelledBy } : {})
     };

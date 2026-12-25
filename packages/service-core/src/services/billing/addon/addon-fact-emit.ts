@@ -62,7 +62,6 @@ async function verticalOf(input: {
     if (input.complementVertical) return input.complementVertical;
     switch (input.scopeType) {
         case 'USER':
-        case 'GLOBAL':
             return input.compatibleVerticals.length === 1
                 ? input.compatibleVerticals[0]
                 : undefined;

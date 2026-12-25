@@ -52,6 +52,7 @@
  */
 
 import { useEffect } from 'react';
+import { isUnloadConfirmed } from '@/lib/forms/leave-confirmation';
 import type { LeaveWarningCopy, LeaveWarningKind } from '@/lib/forms/leave-warning-registry';
 import { registerLeaveWarning } from '@/lib/forms/leave-warning-registry';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -172,6 +173,8 @@ export function useUnsavedChangesGuard({
         }
 
         const handleBeforeUnload = (event: BeforeUnloadEvent): void => {
+            // The host already answered the in-app dialog for this departure.
+            if (isUnloadConfirmed()) return;
             // Calling preventDefault() is the whole API. The message is chosen
             // by the browser; anything assigned to returnValue is ignored by
             // every current engine, but assigning it is still required by some

@@ -345,8 +345,23 @@ describe('setPasswordHandler', () => {
         })
     });
 
-    const makeAuthApi = () => ({
+    const makeAuthApi = (session: object = {}, userId: string = ACTOR_ID) => ({
+        getSession: vi.fn().mockResolvedValue({ user: { id: userId }, session }),
         setPassword: vi.fn().mockResolvedValue({ status: 'OK' })
+    });
+
+    // HOS-354: Better Auth reads the web cookie, not the session the request came with.
+    it.each([
+        ['belongs to somebody else', {}, 'another-user'],
+        ['is an operator inside the account', { impersonatedBy: 'operator' }, ACTOR_ID]
+    ])('refuses when the web session %s', async (_case, session, userId) => {
+        const authApi = makeAuthApi(session, userId);
+        const deps: SetPasswordDeps = { authApi, userService: makeUserSvc() };
+
+        await expect(
+            setPasswordHandler(buildCtx(), { password: 'Secure1234!' }, deps)
+        ).rejects.toMatchObject({ code: ServiceErrorCode.FORBIDDEN });
+        expect(authApi.setPassword).not.toHaveBeenCalled();
     });
 
     it('calls Better Auth setPassword and then marks the flag on the user', async () => {
@@ -368,7 +383,10 @@ describe('setPasswordHandler', () => {
     });
 
     it('throws ServiceError when Better Auth setPassword throws', async () => {
-        const authApi = { setPassword: vi.fn().mockRejectedValue(new Error('Invalid password')) };
+        const authApi = {
+            ...makeAuthApi(),
+            setPassword: vi.fn().mockRejectedValue(new Error('Invalid password'))
+        };
         const deps: SetPasswordDeps = { authApi, userService: makeUserSvc() };
         const ctx = buildCtx();
         await expect(setPasswordHandler(ctx, { password: 'bad' }, deps)).rejects.toThrow(

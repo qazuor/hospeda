@@ -3,9 +3,9 @@
  *
  * Per-surface theme and language preferences (Web + Admin) plus a
  * read-only display of the browser-detected timezone. Submits to the
- * admin user PATCH endpoint via `useUpdateUserSettings`, preserving
- * the user's existing notification + newsletter values so a preference
- * save does not clobber unrelated state.
+ * admin user PATCH endpoint via `useUpdateUserSettings`, sending only the
+ * field the user changed: the API merges it into the stored settings, and
+ * filling in the others would turn "never chose" into a choice (HOS-3226).
  */
 
 import type { TranslationKey } from '@repo/i18n';
@@ -31,13 +31,6 @@ export const Route = createFileRoute('/_authed/account/preferences')({
     component: MyPreferencesPage
 });
 
-const DEFAULT_NOTIFICATIONS = {
-    enabled: true,
-    allowEmails: true,
-    allowSms: false,
-    allowPush: false
-} as const satisfies UserSettings['notifications'];
-
 function MyPreferencesPage() {
     const { t } = useTranslations();
     const { user: authUser } = useAuthContext();
@@ -49,8 +42,7 @@ function MyPreferencesPage() {
     const settings = profile?.settings as UserSettings | undefined;
 
     const currentThemeWeb: ThemeEnum =
-        settings?.themeWeb ??
-        (settings?.darkMode === true ? 'dark' : settings?.darkMode === false ? 'light' : 'system');
+        settings?.themeWeb ?? (settings?.darkMode === true ? 'dark' : 'light');
     const currentThemeAdmin: ThemeEnum =
         settings?.themeAdmin ??
         (settings?.darkMode === true ? 'dark' : settings?.darkMode === false ? 'light' : 'system');
@@ -59,20 +51,9 @@ function MyPreferencesPage() {
     const currentLanguageAdmin: LanguageEnum =
         settings?.languageAdmin ?? (settings?.language as LanguageEnum | undefined) ?? 'es';
 
-    const notifications = settings?.notifications ?? { ...DEFAULT_NOTIFICATIONS };
-
     const saveSettings = useCallback(
         (partial: Partial<AdminUserSettingsPatch>) => {
-            const merged: AdminUserSettingsPatch = {
-                themeWeb: currentThemeWeb,
-                themeAdmin: currentThemeAdmin,
-                languageWeb: currentLanguageWeb,
-                languageAdmin: currentLanguageAdmin,
-                notifications,
-                newsletter: settings?.newsletter ?? false,
-                ...partial
-            };
-            mutation.mutate(merged, {
+            mutation.mutate(partial, {
                 onSuccess: () => {
                     toastSuccess(t('admin-pages.settings.settingsSaved'));
                 },
@@ -81,18 +62,7 @@ function MyPreferencesPage() {
                 }
             });
         },
-        [
-            mutation,
-            toastSuccess,
-            toastError,
-            currentThemeWeb,
-            currentThemeAdmin,
-            currentLanguageWeb,
-            currentLanguageAdmin,
-            notifications,
-            settings?.newsletter,
-            t
-        ]
+        [mutation, toastSuccess, toastError, t]
     );
 
     const handleThemeWeb = useCallback(

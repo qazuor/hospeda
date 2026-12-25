@@ -24,6 +24,7 @@ import { VENUE_NOTIFICATION_RATE_LIMIT } from './rate-limit';
 /** DELETE /{id}/events/{eventId}/subscription: cancel "Avisame". Idempotent, never plan-gated. */
 export const protectedDeleteVenueEventSubscriptionRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/{id}/events/{eventId}/subscription',
     summary: 'Cancel a venue event subscription',
     description:

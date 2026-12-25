@@ -1,10 +1,56 @@
 import { UserModel } from '@repo/db';
-import { AuthMeResponseSchema, PermissionEnum } from '@repo/schemas';
+import {
+    AuthMeResponseSchema,
+    type LanguageEnum,
+    LanguageEnumSchema,
+    PermissionEnum
+} from '@repo/schemas';
 import type { Context } from 'hono';
+import { hasOperatorCookie } from '../../services/account-access/account-access';
 import { createGuestActor, isGuestActor } from '../../utils/actor';
 import { probeBusinessOwnership } from '../../utils/business-ownership';
 import { apiLogger } from '../../utils/logger';
 import { createSimpleRoute } from '../../utils/route-factory';
+
+/** The per-account values `/auth/me` reads from the stored user row. */
+interface AccountRowFlags {
+    readonly passwordChangeRequired: boolean;
+    readonly languageWeb: LanguageEnum | null;
+}
+
+/**
+ * Reads the stored user row once for the two values that come from it.
+ *
+ * The row is read directly, never from the session: `session.cookieCache` can
+ * serve `settings` up to five minutes old, so a language saved a moment ago
+ * would be reported stale and the web would bounce back to the old one
+ * (HOS-3226). It is also the RAW value, so an account that never chose a
+ * language answers `null` instead of an invented default.
+ *
+ * Non-blocking: an unreadable row answers as "nothing required, nothing saved".
+ *
+ * @param input - `{ userId, checkPasswordChange }`.
+ * @returns The password-change flag and the saved web language.
+ */
+async function readAccountRowFlags({
+    userId,
+    checkPasswordChange
+}: {
+    readonly userId: string;
+    readonly checkPasswordChange: boolean;
+}): Promise<AccountRowFlags> {
+    try {
+        const dbUser = await new UserModel().findById(userId);
+        const language = LanguageEnumSchema.safeParse(dbUser?.settings?.languageWeb);
+        return {
+            passwordChangeRequired:
+                checkPasswordChange && Boolean(dbUser?.adminInfo?.passwordChangeRequired),
+            languageWeb: language.success ? language.data : null
+        };
+    } catch {
+        return { passwordChangeRequired: false, languageWeb: null };
+    }
+}
 
 /**
  * Builds the `/auth/me` payload from the actor the middleware resolved.
@@ -20,6 +66,7 @@ export async function handleAuthMe(c: Context) {
     try {
         // Get actor from context (set by actor middleware)
         const actor = c.get('actor');
+        const actAs = c.get('actAs');
 
         // Check if user is authenticated by checking if actor is not a guest
         const isAuthenticated = !isGuestActor(actor);
@@ -29,20 +76,15 @@ export async function handleAuthMe(c: Context) {
         // for client-side feature gating (e.g. admin panel access checks).
         const filteredActor = actor;
 
-        // Check passwordChangeRequired flag for admin panel users
-        let passwordChangeRequired = false;
+        // `passwordChangeRequired` only applies to admin panel users; the saved
+        // web language (HOS-3226) applies to every signed-in account.
         const hasAdminAccess = actor.permissions.includes(PermissionEnum.ACCESS_PANEL_ADMIN);
-        if (isAuthenticated && hasAdminAccess) {
-            try {
-                const userModel = new UserModel();
-                const dbUser = await userModel.findById(actor.id);
-                if (dbUser?.adminInfo?.passwordChangeRequired) {
-                    passwordChangeRequired = true;
-                }
-            } catch {
-                // Non-blocking: default false
-            }
-        }
+        const { passwordChangeRequired, languageWeb } = isAuthenticated
+            ? await readAccountRowFlags({
+                  userId: actor.id,
+                  checkPasswordChange: hasAdminAccess
+              })
+            : { passwordChangeRequired: false, languageWeb: null };
 
         // Whether this account owns a directory listing (H-158).
         //
@@ -51,7 +93,7 @@ export async function handleAuthMe(c: Context) {
         // added there would be paid by the whole platform. `/auth/me` is
         // read once per protected page render by the web middleware, which
         // is exactly — and only — where the answer is needed. Same
-        // placement, and same reasoning, as `passwordChangeRequired` above.
+        // placement, and same reasoning, as the account row read above.
         //
         // Non-blocking: an account whose listing cannot be read is treated
         // as owning none. The consequence is a missing nav entry, never a
@@ -72,7 +114,16 @@ export async function handleAuthMe(c: Context) {
             isAuthenticated,
             passwordChangeRequired,
             ownsHostTradeListing,
-            ownsPartner
+            ownsPartner,
+            languageWeb,
+            actingAs: actAs
+                ? {
+                      name: actor.name ?? null,
+                      email: actor.email ?? '',
+                      expiresAt: actAs.expiresAt
+                  }
+                : null,
+            canReturnToOwnAccount: !isAuthenticated && hasOperatorCookie(c)
         };
         apiLogger.debug({ message: 'AuthMe: Returning result', result });
         return result;
@@ -88,7 +139,10 @@ export async function handleAuthMe(c: Context) {
             isAuthenticated: false,
             passwordChangeRequired: false,
             ownsHostTradeListing: false,
-            ownsPartner: false
+            ownsPartner: false,
+            languageWeb: null,
+            actingAs: null,
+            canReturnToOwnAccount: false
         };
     }
 }

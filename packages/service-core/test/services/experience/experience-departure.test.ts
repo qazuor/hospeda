@@ -65,6 +65,15 @@ describe('Experience departure service', () => {
         expect(gate.enforce).not.toHaveBeenCalled();
     });
 
+    it('HOS-3195: refuses a departure dated on a past day with a validation error and writes nothing', async () => {
+        const result = await service.createOwn({ actor, experienceId, data: { startsAt: past } });
+
+        expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect(JSON.stringify(result.error)).toContain('startsAt');
+        expect(gate.enforce).not.toHaveBeenCalled();
+        expect(create).not.toHaveBeenCalled();
+    });
+
     it('propagates the entitlement refusal and does not write', async () => {
         gate.enforce.mockRejectedValue(
             new ServiceError(ServiceErrorCode.ENTITLEMENT_REQUIRED, 'Entitlement required')

@@ -291,6 +291,7 @@ export function buildImportFromUrlDispatchResponse(
  */
 export const protectedImportFromUrlRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/import-from-url',
     summary: 'Import accommodation data from an external URL',
     description:

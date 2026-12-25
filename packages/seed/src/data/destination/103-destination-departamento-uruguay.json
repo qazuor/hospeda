@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "66876a86ab93c859f2e82ceb308a23177addb3d75b788f62bf3681b89f016ba3"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "565ac0991150f04374038914664c90bfdcfb8c652c7398442a61af92b39e9cf0"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "565ac0991150f04374038914664c90bfdcfb8c652c7398442a61af92b39e9cf0"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "7729360ff904399bc1899a452a00964d6e8d5ba38ce87eff8e7762f07312fcd3"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "7729360ff904399bc1899a452a00964d6e8d5ba38ce87eff8e7762f07312fcd3"
+            }
         }
     },
     "isFeatured": false,
@@ -84,6 +116,16 @@
             "San Justo",
             "Palacio San José"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Uruguay Department, Entre Ríos: history and river | Hospeda",
+            "description": "Get to know the Uruguay Department in Entre Ríos: Concepción del Uruguay, the nearby Palacio San José and the Banco Pelay beaches. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento Uruguay, Entre Ríos: história e rio | Hospeda",
+            "description": "Conheça o departamento Uruguay, em Entre Ríos: Concepción del Uruguay, o vizinho Palácio San José e as praias de Banco Pelay. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

@@ -78,7 +78,10 @@ async function renderHistory(first: Response) {
             signinUrl={SIGNIN_URL}
         />
     );
-    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    // HOS-3164: the loading skeleton is an `aria-busy` container, NOT a
+    // `role="status"`, so waiting for a missing status returned at once and the
+    // rows were read before the mocked fetch had resolved.
+    await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull());
 }
 
 describe('AiActivityHistory', () => {

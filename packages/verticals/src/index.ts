@@ -12,6 +12,12 @@ export {
     type DecideAddonEligibilityArgs,
     decideAddonEligibility
 } from './addon-eligibility/decide-addon-eligibility';
+export {
+    type DecideRedundantAddonsArgs,
+    decideRedundantAddons,
+    type RedundantAddon,
+    type RedundantAddonCandidate
+} from './addon-eligibility/decide-redundant-addons';
 export { resolveAdministrativeActionStep } from './authorization/administrative-action-step';
 export {
     ADMINISTRATIVE_ACTION_PERMISSION_SET,
@@ -28,7 +34,7 @@ export {
     resolveEntitlementStep,
     UnknownStepKeyError
 } from './authorization/entitlement-step';
-export { resolveLimitStep } from './authorization/limit-step';
+export { type ListingLimitDeltaPort, resolveLimitStep } from './authorization/limit-step';
 export { readListingAccessFacts } from './authorization/listing-facts';
 export {
     FOREIGN_ADMITTING_STATES,
@@ -51,7 +57,8 @@ export {
     isPreTrialDraftLimitKey,
     PRE_TRIAL_DRAFT_LIMIT_KEYS_BY_VERTICAL,
     type PreTrialDraftLimitsPort,
-    resolvePreTrialDraftLimits
+    resolvePreTrialDraftLimits,
+    resolvePreTrialEffectiveSet
 } from './authorization/pre-trial-draft-limit';
 export {
     type ListingAccessResult,
@@ -85,7 +92,7 @@ export {
     MissingVerticalForVerticalKeyError,
     TrialPlanEntitlementOverrideError
 } from './effective-set/errors';
-export { foldPlegableSet } from './effective-set/fold';
+export { foldListingDelta, foldPlegableSet } from './effective-set/fold';
 export {
     type GrantSet,
     resolveGrantSet,
@@ -97,7 +104,11 @@ export {
     resolveEffectiveLimitBreakdown
 } from './effective-set/limit-breakdown';
 export { type LimitSource, resolveLimitSources } from './effective-set/limit-sources';
-export { resolvePlanOnlySet } from './effective-set/plan-only-set';
+export {
+    resolveListingLimitDelta,
+    resolveOwnerListingLimitDeltas
+} from './effective-set/listing-limit-delta';
+export { resolveDurablePlanSet, resolvePlanOnlySet } from './effective-set/plan-only-set';
 export { hasLiveNonTrialTitle, selectPlegableSources } from './effective-set/plegable';
 export {
     type ResolvedEffectiveSet,

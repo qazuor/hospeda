@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "c419696da0124d018970c5bf350e1d7e2baeda822da14c67e12b97cc87aad554"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "876115605fa9854606eda39dce7ab1a3daedbda097a8c57e0e627fad168b5cfb"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "876115605fa9854606eda39dce7ab1a3daedbda097a8c57e0e627fad168b5cfb"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "7c1cd94a3c461342a2b75e982fa05fd497bf2a4e0bd79156b19869f3ca785889"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "7c1cd94a3c461342a2b75e982fa05fd497bf2a4e0bd79156b19869f3ca785889"
+            }
         }
     },
     "isFeatured": false,
@@ -87,6 +119,16 @@
             "General Campos",
             "arroz"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "San Salvador Department, Entre Ríos: rice | Hospeda",
+            "description": "Get to know the San Salvador Department in Entre Ríos: the National Rice Capital, its museum and the Arroyo Grande reserve. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento San Salvador, Entre Ríos: capital do arroz",
+            "description": "Conheça o departamento San Salvador, em Entre Ríos: a Capital Nacional do Arroz, seu museu e a reserva de Arroyo Grande. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

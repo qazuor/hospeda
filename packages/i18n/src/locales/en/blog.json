@@ -160,5 +160,8 @@
     "byTag": {
         "description": "Publicaciones con etiqueta",
         "tagline": "Etiqueta"
+    },
+    "serp": {
+        "description": "{{name}}: read this article from the Hospeda travel guide to the Entre Ríos Litoral."
     }
 }

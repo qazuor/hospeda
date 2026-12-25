@@ -7,7 +7,7 @@
  * Redirects automatically after success (with configurable delay).
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { translateApiError } from '@/lib/api-errors';
 import { clearCachedAuthMe } from '@/lib/auth-cache';
 import { verifyEmail } from '@/lib/auth-client';
@@ -26,6 +26,8 @@ export interface VerifyEmailProps {
     readonly token: string;
     /** URL to redirect to after successful verification. */
     readonly redirectTo: string;
+    /** Sign-in page, offered when the verification fails. */
+    readonly signInHref: string;
     /** Milliseconds to wait before redirecting on success. Defaults to 3000. */
     readonly redirectDelay?: number;
 }
@@ -44,13 +46,20 @@ export interface VerifyEmailProps {
  *   client:load
  *   locale={locale}
  *   token={token}
- *   redirectTo="/es/auth/signin/"
+ *   redirectTo={continuePath}
+ *   signInHref={signInPath}
  *   redirectDelay={3000}
  * />
  * ```
  */
-export function VerifyEmail({ locale, token, redirectTo, redirectDelay = 3000 }: VerifyEmailProps) {
-    const { t } = createTranslations(locale);
+export function VerifyEmail({
+    locale,
+    token,
+    redirectTo,
+    signInHref,
+    redirectDelay = 3000
+}: VerifyEmailProps) {
+    const { t } = useMemo(() => createTranslations(locale), [locale]);
 
     const [status, setStatus] = useState<VerifyStatus>('loading');
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -180,7 +189,7 @@ export function VerifyEmail({ locale, token, redirectTo, redirectDelay = 3000 }:
             </p>
             <div className={styles.recoveryActions}>
                 <a
-                    href={redirectTo}
+                    href={signInHref}
                     className={styles.recoveryLink}
                 >
                     {t('auth.verifyEmail.backToSignIn', 'Volver a iniciar sesión')}

@@ -6,8 +6,11 @@ import { buttonClassName } from '@/components/account/ui/button-class';
 import { Field } from '@/components/account/ui/Field';
 import { TextInput } from '@/components/account/ui/TextInput';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
-import { translateApiError, visibleApiMessage } from '@/lib/api-errors';
-import { mintOrderRequestId, purchaseStateFrom } from '@/lib/billing/addon-purchase';
+import {
+    addonPurchaseErrorMessage,
+    mintOrderRequestId,
+    purchaseStateFrom
+} from '@/lib/billing/addon-purchase';
 import {
     ADDON_STORE_PATH,
     returnActionsFor,
@@ -91,16 +94,7 @@ export function AddonPurchaseReturnActions(input: {
                 // The provider already holds this payment: say so, never offer to pay again. On a
                 // closed purchase it means another active instance, so it gets the API copy.
                 setNotice(t(`${KEY}.alreadyPaid`));
-            else
-                refused(
-                    translateApiError({
-                        error: result.error,
-                        t,
-                        fallback:
-                            visibleApiMessage({ error: result.error }) ??
-                            t('billing.addonPurchase.loadError')
-                    })
-                );
+            else refused(addonPurchaseErrorMessage({ error: result.error, t }));
         } catch (cause) {
             refused(cause instanceof Error ? cause.message : t('billing.addonPurchase.loadError'));
         } finally {

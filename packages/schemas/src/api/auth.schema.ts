@@ -6,6 +6,8 @@
  */
 import { z } from 'zod';
 import { StrongPasswordSchema } from '../common/password.schema.js';
+import { ActingAsSchema } from '../entities/account-access/account-access.http.schema.js';
+import { LanguageEnumSchema } from '../entities/user/user.settings.schema.js';
 
 /**
  * Actor schema representing authenticated users and guests
@@ -99,7 +101,31 @@ export const AuthMeResponseSchema = z.object({
     ownsPartner: z
         .boolean()
         .optional()
-        .describe('Whether the authenticated account owns a live (not revoked) partner listing')
+        .describe('Whether the authenticated account owns a live (not revoked) partner listing'),
+    /**
+     * The web language saved on the account, read from the stored row, or
+     * `null` when the user never chose one (or the stored value is not a
+     * supported locale). Never defaulted (HOS-3226). Optional: older servers
+     * omit it.
+     */
+    languageWeb: LanguageEnumSchema.nullable()
+        .optional()
+        .describe('Saved web language of the account, or null when never chosen'),
+    /**
+     * The customer's account this session is in, when an operator entered it (HOS-354
+     * §6.3). `actor` is the customer. Optional: older servers omit it.
+     */
+    actingAs: ActingAsSchema.nullable()
+        .optional()
+        .describe('The account an operator is working in, or null'),
+    /**
+     * The stay ended (expired or revoked) and the operator's own session can be restored
+     * with the exit endpoint.
+     */
+    canReturnToOwnAccount: z
+        .boolean()
+        .optional()
+        .describe('Whether the exit endpoint can restore the own session')
 });
 
 export type AuthMeResponse = z.infer<typeof AuthMeResponseSchema>;

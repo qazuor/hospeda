@@ -1,6 +1,6 @@
 {
     "title": "Contacto",
-    "description": "Ponete en contacto con nosotros. Estamos para ayudarte con cualquier consulta sobre alojamientos y viajes.",
+    "description": "Escribinos por WhatsApp, email, teléfono o formulario con tus consultas sobre alojamientos, publicaciones y pagos. Respondemos en menos de 24 horas hábiles.",
     "tagline": "Escribinos",
     "heading": "Contactanos",
     "subheading": "Estamos aquí para ayudarte. Ponete en contacto con nosotros para cualquier consulta",
@@ -147,7 +147,7 @@
         }
     },
     "trust": {
-        "responseTime": "Respondemos en menos de 24 hs",
+        "responseTime": "Respondemos en menos de 24 horas hábiles",
         "secure": "Tus datos están protegidos",
         "humans": "Te atiende una persona, no un bot"
     },

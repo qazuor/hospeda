@@ -30,6 +30,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const protectedAddMediaRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/media',
     summary: 'Add photo to accommodation gallery (owner)',
     description:

@@ -28,6 +28,7 @@ import { destinations, events, pointsOfInterest, posts } from '@repo/db/schemas'
 import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { deterministicFixtureId } from '../utils/deterministicFixtureId.js';
 import payload from './data/0240-hos-3151-stale-facts.json';
+import { applyFragmentFixes } from './helpers/fragmentFixes.js';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
 /**
@@ -64,29 +65,6 @@ export type StaleFactFix = {
 
 /** Frozen fragment replacements. */
 export const staleFactFixes = payload as readonly StaleFactFix[];
-
-/**
- * Replaces every old fragment still present in `value`.
- *
- * @param input - The current text and the fragment changes for that field.
- * @returns The patched text and how many fragments were found.
- */
-export function applyFragmentFixes({
-    value,
-    fixes
-}: {
-    readonly value: string;
-    readonly fixes: readonly { readonly from: string; readonly to: string }[];
-}): { readonly value: string; readonly applied: number } {
-    let next = value;
-    let applied = 0;
-    for (const { from, to } of fixes) {
-        if (!next.includes(from)) continue;
-        next = next.split(from).join(to);
-        applied += 1;
-    }
-    return { value: next, applied };
-}
 
 /** Patches a jsonb key of a column, touching only that key and only while it still holds `current`. */
 function patchJsonKey({

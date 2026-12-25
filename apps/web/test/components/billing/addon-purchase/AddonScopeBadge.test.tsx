@@ -7,7 +7,7 @@ import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 function mount(
     locale: SupportedLocale,
     props: {
-        scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+        scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
         verticals: string[];
     }
 ) {
@@ -28,7 +28,7 @@ describe('AddonScopeBadge (HOS-2988)', () => {
         ['es', 'USER', 'Por cuenta'],
         ['en', 'LISTING', 'Per listing'],
         ['en', 'VERTICAL_SUBSCRIPTION', 'Per subscription'],
-        ['en', 'GLOBAL', 'Per account'],
+        ['en', 'USER', 'Per account'],
         ['pt', 'LISTING', 'Por anúncio'],
         ['pt', 'VERTICAL_SUBSCRIPTION', 'Por assinatura'],
         ['pt', 'USER', 'Por conta']

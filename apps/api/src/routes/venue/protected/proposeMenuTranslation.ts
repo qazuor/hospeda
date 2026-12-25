@@ -13,6 +13,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
 /** Propose EN/PT menu translations for the owner to review before saving. */
 export const protectedProposeVenueMenuTranslationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/menu/translations/ai',
     summary: 'Propose translations for a batch of menu draft rows',
     description:

@@ -31,6 +31,7 @@ import { assertAssistantEnabled } from './assistant-guard';
  */
 export const issueWhatsAppLinkCodeRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/link-code',
     summary: 'Issue a WhatsApp link code',
     description:

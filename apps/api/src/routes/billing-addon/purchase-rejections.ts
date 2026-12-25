@@ -1,3 +1,4 @@
+import type { AddonEligibilityReason } from '@repo/billing-verticals-contract';
 import { trans } from '@repo/i18n';
 import { PaymentProviderError } from '@repo/payments';
 import { ServiceErrorCode } from '@repo/schemas';
@@ -50,9 +51,26 @@ export const PURCHASE_REJECTION_ANSWERS: Readonly<Record<PurchaseAddonRefusalRea
     EVENT_ALREADY_FEATURED: { status: 409, code: 'ADDON_EVENT_ALREADY_FEATURED' }
 };
 
+/**
+ * `error.details.reason` of an `ADDON_NOT_ELIGIBLE` answer: the closed reason
+ * `addonEligibility` gave (`RUBRO_MISMATCH`, `NO_BASE_CAPACITY`, `ALREADY_GRANTED`),
+ * so the screen can say what is missing (HOS-2292 AC-2). Only the error payload
+ * carries it; the eligibility decision itself is untouched.
+ */
+export function eligibilityDetails(input: {
+    readonly reason: string;
+    readonly eligibilityReason?: AddonEligibilityReason;
+}): { readonly details?: { readonly reason: AddonEligibilityReason } } {
+    return input.reason === 'NOT_ELIGIBLE' && input.eligibilityReason !== undefined
+        ? { details: { reason: input.eligibilityReason } }
+        : {};
+}
+
 /** Converts a typed A1 refusal into the public error envelope. */
 export function answerPurchaseRefusal(input: {
     readonly reason: PurchaseAddonRefusalReason;
+    /** HOS-3195: why eligibility refused; only published with `NOT_ELIGIBLE`. */
+    readonly eligibilityReason?: AddonEligibilityReason;
     readonly ctx: Context;
 }): Response {
     const answer = PURCHASE_REJECTION_ANSWERS[input.reason];
@@ -63,7 +81,8 @@ export function answerPurchaseRefusal(input: {
                 input.reason === 'FREE_UNDER_GRANT'
                     ? readAddonPurchaseCopy(input.ctx, 'freeUnderGrant')
                     : input.reason,
-            reason: input.reason
+            reason: input.reason,
+            ...eligibilityDetails(input)
         },
         input.ctx,
         answer.status

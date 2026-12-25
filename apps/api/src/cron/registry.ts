@@ -6,6 +6,7 @@
 
 import {
     accommodationVideoCleanupJob,
+    accountWriteAuditRetentionJob,
     aiListingQuestionsRetentionJob,
     aiQuestionsWeeklyDigestJob,
     alertsDigestJob,
@@ -57,6 +58,7 @@ import {
     pollApifyReputationRunsJob,
     providerNotificationRetentionJob,
     providerWatchBatteryJob,
+    publicStatsSnapshotJob,
     referralQualificationSweepJob,
     refreshExternalReputationJob,
     searchIndexRefreshJob,
@@ -70,6 +72,7 @@ import {
     subscriptionSuccessionReevaluationJob,
     subscriptionWindowExpiryJob,
     trialMachineExpiryJob,
+    unclaimedAccountSweepJob,
     unverifiedInquiryCleanupJob,
     venueEventChangeNoticesJob,
     venueEventRemindersJob,
@@ -165,8 +168,14 @@ export const cronJobs: CronJobDefinition[] = [
     aiQuestionsWeeklyDigestJob,
     // HOS-2335 D-13: 12-month retention of the assistant activity (mcp.tool.call only).
     mcpAuditRetentionJob,
+    // HOS-354: 12-month retention of the account write register.
+    accountWriteAuditRetentionJob,
+    // HOS-354: accounts created for a customer who never claimed them.
+    unclaimedAccountSweepJob,
     // HOS-2347: Umami replays and heatmaps are purged after the configured retention.
     sessionRecordingRetentionJob,
+    // HOS-3217: daily snapshot of the public sales stats page (before the 03:30 interaction purge).
+    publicStatsSnapshotJob,
     // HOS-2267: hourly "Avisame" reminder of venue events.
     venueEventRemindersJob,
     // HOS-2269: five-minute change, suspension and resumption notices of venue events.

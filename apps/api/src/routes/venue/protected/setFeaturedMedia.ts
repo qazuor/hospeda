@@ -41,6 +41,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedSetFeaturedVenueMediaRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}/featured',
     summary: 'Set featured photo for venue listing gallery',
     description:

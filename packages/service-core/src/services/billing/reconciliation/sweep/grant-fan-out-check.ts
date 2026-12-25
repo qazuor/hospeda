@@ -84,7 +84,6 @@ async function hasS20Candidate(
                 break;
             }
             case 'USER':
-            case 'GLOBAL':
                 break;
             default: {
                 const exhaustive: never = scopeType;

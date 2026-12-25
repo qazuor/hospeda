@@ -13,7 +13,7 @@ export type AddonCheckoutStartedFact = Extract<
  * Builds `addon_checkout_started` from the rows A1 held when it created the purchase (HOS-1883
  * §5.2): the product row (price, cycle) and the anchored policy (addon id, scope). The vertical
  * follows P-4': the title vertical for a recurring add-on (its COMPLEMENTO's) or a targeted one,
- * the product's single compatible vertical for a one-time `USER`/`GLOBAL` add-on.
+ * the product's single compatible vertical for a one-time `USER` add-on.
  *
  * @param input.product - The product row the purchase anchored
  * @param input.policy - The anchored version's policy
@@ -36,7 +36,7 @@ export function checkoutStartedFact(input: {
     const { product, policy } = input;
     if (product.currency !== 'ARS') return undefined;
     if (product.chargeKind !== 'UNA_VEZ' && product.chargeKind !== 'PERIODICO') return undefined;
-    const untargeted = policy.scopeType === 'USER' || policy.scopeType === 'GLOBAL';
+    const untargeted = policy.scopeType === 'USER';
     const rawVertical =
         product.chargeKind === 'PERIODICO' || !untargeted
             ? input.titleVertical

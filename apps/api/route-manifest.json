@@ -58,6 +58,10 @@
             "path": "/api/auth/*"
         },
         {
+            "method": "GET",
+            "path": "/api/auth/list-sessions"
+        },
+        {
             "method": "POST",
             "path": "/api/auth/request-password-reset"
         },
@@ -68,6 +72,10 @@
         {
             "method": "POST",
             "path": "/api/auth/sign-in/email"
+        },
+        {
+            "method": "POST",
+            "path": "/api/auth/sign-out"
         },
         {
             "method": "POST",
@@ -2215,6 +2223,26 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/public-stats/latest"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/public-stats/links"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/public-stats/links"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/public-stats/links/:id/revoke"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/public-stats/preview"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/qr-code-tags"
         },
         {
@@ -3210,6 +3238,18 @@
             "path": "/api/v1/protected/accommodations/:id/photo-allowance"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/preview-link"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/preview-link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/preview-link"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/publish"
         },
@@ -3308,6 +3348,62 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/accommodations/my/market-comparison"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/account-access/accounts"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/account-access/accounts/:id/email"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/account-access/accounts/:id/invite"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/account-access/accounts/:id/listings"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/account-access/grants"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/account-access/grants/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/account-access/history"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/account-access/history/grants/:id"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/account-access/mine"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/account-access/requests"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/account-access/requests"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/account-access/requests/:id/approve"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/account-access/requests/:id/reject"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/account-access/sessions"
         },
         {
             "method": "DELETE",
@@ -3484,6 +3580,10 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/billing/addons/purchases/:orderRequestId"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/billing/addons/redundant"
         },
         {
             "method": "POST",
@@ -3808,6 +3908,18 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/experiences/:id/photo-allowance"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experiences/:id/preview-link"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:id/preview-link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:id/preview-link"
         },
         {
             "method": "GET",
@@ -4702,6 +4814,18 @@
             "path": "/api/v1/protected/venues/:id/photo-allowance"
         },
         {
+            "method": "DELETE",
+            "path": "/api/v1/protected/venues/:id/preview-link"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/venues/:id/preview-link"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/venues/:id/preview-link"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/protected/venues/:id/promotions"
         },
@@ -4947,6 +5071,18 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/public/account-claim"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/account-claim/reject"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/account-claim/view"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/public/alliance/leads"
         },
         {
@@ -4976,6 +5112,10 @@
         {
             "method": "GET",
             "path": "/api/v1/public/attractions/slug/:slug"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/auth/act-as/exit"
         },
         {
             "method": "GET",
@@ -5259,6 +5399,10 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/public/listing-preview/view"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/public/newsletter/resend"
         },
         {
@@ -5430,8 +5574,24 @@
             "path": "/api/v1/public/stats"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/public/stats-access/query"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/stats-access/session"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/stats-snapshot"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/public/testimonials"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/public/tracking-mode"
         },
         {
             "method": "GET",
@@ -5472,6 +5632,10 @@
         {
             "method": "POST",
             "path": "/api/v1/public/venue-notifications/unsubscribe"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/public/venue-notifications/unsubscribe/preview"
         },
         {
             "method": "GET",

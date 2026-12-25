@@ -144,6 +144,7 @@ function toOutput(certificate: {
  */
 export const protectedIssueExperienceCertificateRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'CONFIRM',
     path: '/{id}/certificates',
     listingAccess: {
         vertical: VerticalEnum.EXPERIENCE,

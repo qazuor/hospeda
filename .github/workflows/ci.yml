@@ -191,6 +191,7 @@ jobs:
       run_csp: ${{ steps.derive.outputs.run_csp }}
       scripts_tests: ${{ steps.derive.outputs.scripts_tests }}
       run_scripts_tests: ${{ steps.derive.outputs.run_scripts_tests }}
+      unit_filter: ${{ steps.derive.outputs.unit_filter }}
     steps:
       - uses: actions/checkout@v7
         if: env.FILTERED == 'true'
@@ -223,6 +224,9 @@ jobs:
           F_SCRIPTS: ${{ steps.filter.outputs.scripts }}
           F_WORKFLOWS: ${{ steps.filter.outputs.workflows }}
           F_SCRIPTS_TESTS: ${{ steps.filter.outputs.scripts_tests }}
+          F_MOBILE: ${{ steps.filter.outputs.mobile }}
+          F_E2E: ${{ steps.filter.outputs.e2e }}
+          F_OUTSIDE_APPS: ${{ steps.filter.outputs.outside_apps }}
         shell: bash
         run: |
           set -euo pipefail
@@ -267,6 +271,21 @@ jobs:
           run_integration=$(any_true "$all" "$api" "$packages" "$db_migrations" "$workflows")
           run_csp=$(any_true "$all" "$web" "$workflows")
           run_scripts_tests=$(any_true "$all" "$scripts_tests")
+          # HOS-2883: an app-only PR narrows the unit shards to the changed apps. Empty
+          # means every workspace; anything short of an exact "false"/"true" stays empty.
+          unit_filter=''
+          if [ "$all" = "false" ] && [ "${F_OUTSIDE_APPS:-}" = "false" ]; then
+            known=true
+            for pair in "hospeda-api:${F_API:-}" "hospeda-web:${F_WEB:-}" "admin:${F_ADMIN:-}" \
+              "mobile:${F_MOBILE:-}" "hospeda-e2e:${F_E2E:-}"; do
+              case "${pair#*:}" in
+                true) unit_filter="${unit_filter:+$unit_filter }--filter=${pair%%:*}" ;;
+                false) ;;
+                *) known=false ;;
+              esac
+            done
+            if [ "$known" != "true" ]; then unit_filter=''; fi
+          fi
           {
             echo "all=$all"
             echo "code=$code"
@@ -283,6 +302,7 @@ jobs:
             echo "run_csp=$run_csp"
             echo "scripts_tests=$scripts_tests"
             echo "run_scripts_tests=$run_scripts_tests"
+            echo "unit_filter=$unit_filter"
           } | tee -a "$GITHUB_OUTPUT"
           echo "reason: $reason"
           {
@@ -291,6 +311,7 @@ jobs:
             echo "- all: \`$all\` ($reason)"
             echo "- unit shards: \`$run_unit\` · integration legs: \`$run_integration\` · CSP headers: \`$run_csp\`"
             echo "- script and bun suites (Guards 2/2): \`$run_scripts_tests\`"
+            echo "- unit test filter: \`${unit_filter:-all workspaces}\`"
           } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
   # ------------------------------------------------------------------
@@ -1328,6 +1349,7 @@ jobs:
         env:
           VITEST_SHARD: ${{ matrix.shard }}/8
           VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json --reporter=../../scripts/ci/vitest-file-cost-reporter.ts
+          UNIT_FILTER: ${{ needs.changes.outputs.unit_filter }}
         # Cheaper run for PRs targeting staging and pushes to staging. No
         # coverage artifact produced, so coverage-check is skipped (and
         # accepted by ci-pass). PRs targeting `main` take the coverage
@@ -1338,12 +1360,29 @@ jobs:
         # timeout-minutes), this step keeps the no-coverage run at 30.
         timeout-minutes: 30
         shell: bash
+        # HOS-2883: web-only PRs (#5424, #5429) took 10-17 min per shard because the turbo
+        # cache missed for unrelated workspaces. When the PR touches app files only,
+        # UNIT_FILTER (from the `changes` job) narrows the run to those apps. Test files
+        # of other workspaces that read the tree outside their package (the audited list
+        # in scripts/guards/turbo-test-inputs.json) still run, split across the shards,
+        # because a change in one app can turn them red. Empty UNIT_FILTER = everything.
         run: |
-          pnpm turbo run test --concurrency=4 2>&1 | tee "$RUNNER_TEMP/turbo.log"
+          pnpm turbo run test $UNIT_FILTER --concurrency=4 2>&1 | tee "$RUNNER_TEMP/turbo.log"
+          if [ -n "$UNIT_FILTER" ]; then
+            pnpm exec tsx scripts/ci/run-cross-workspace-readers.ts 2>&1 | tee -a "$RUNNER_TEMP/turbo.log"
+          fi
       # HOS-2802 T-1.2: reads the turbo log the test step tees (whichever of the two ran).
       - name: Warn when a build task missed the turbo cache (unit shard ${{ matrix.shard }}/8)
         if: always()
         run: bash scripts/ci/warn-turbo-build-miss.sh "$RUNNER_TEMP/turbo.log"
+      # HOS-2802 AC-F1-9: a step cut by timeout-minutes leaves no vitest line in the
+      # log (turbo prints a task's output when the task ends). The file-cost reporter
+      # keeps `<package>/.vitest-report/in-flight.txt`, and this names the files that
+      # were still running. Silent when nothing was.
+      - name: Name the test files still running when the step ended (unit shard ${{ matrix.shard }}/8)
+        if: always()
+        timeout-minutes: 1
+        run: bash scripts/ci/report-in-flight-tests.sh .
       - name: Upload coverage artifacts (shard ${{ matrix.shard }})
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'workflow_dispatch' && inputs.coverage)
         uses: actions/upload-artifact@v7
@@ -1406,6 +1445,14 @@ jobs:
   # ~31 min of work, normalized for runner speed; service-core holds ~15 min. So 6 and
   # 3 legs predict ~5 min each, and ~6.7 min on a runner 1.3x slower than average.
   # Each extra leg costs ~1.7 min of setup.
+  #
+  # HOS-2885 (owner decision 2026-12-22): @repo/db leaves the `packages` leg for its
+  # own `db` leg. The `packages` leg took up to 687 s, the slowest integration leg,
+  # with no target. Busy time summed per file (run 50758824569): db 1231 s over 201
+  # files, seed 1073 s over 75, verticals 252 s over 40, so db alone and seed +
+  # verticals are about even. Both legs now share the 480 s target of the others.
+  # `packages` keeps only negated filters, so a new package with `test:integration`
+  # still lands there without editing this file.
   test-integration:
     name: Integration Tests (${{ matrix.suite }})
     runs-on: ubuntu-latest
@@ -1413,6 +1460,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - suite: db
           - suite: packages
           - suite: service-core 1/3
             shard: 1/3
@@ -1506,8 +1554,9 @@ jobs:
       # for WAL flushes on every commit and every migration.
       #
       # max_connections 200 (HOS-2799 T-5.7): every suite runs 3 vitest workers, each on
-      # its own cloned DB with its own pools, and the `packages` leg runs db, seed and
-      # verticals at once (9 workers). The per-file pools add up past the default 100
+      # its own cloned DB with its own pools, and the `packages` leg runs seed and
+      # verticals at once (6 workers; db had its share until HOS-2885 gave it its own
+      # leg). The per-file pools add up past the default 100
       # in the worst case (verticals' lock tests open 12 + 8 on purpose, seed files open
       # several default-10 pools), and shrinking them would break the tests that need
       # that concurrency. 200 needs the same restart as max_locks_per_transaction; the
@@ -1540,7 +1589,7 @@ jobs:
         run: bash scripts/ci/sample-runner-resources.sh start "$RUNNER_TEMP/resource-usage.log" "$PG_CONTAINER"
       # HOS-2799 T-5.7: build (or reuse) the migration-keyed template DB once, before
       # any vitest worker starts, so the workers never race the build. In the
-      # `packages` leg db, seed and verticals start at once and would otherwise queue
+      # `packages` leg seed and verticals start at once and would otherwise queue
       # on the template's advisory lock while one of them migrates. Each globalSetup
       # still calls ensureTemplate, which is then a fast reuse. Fatal on failure: no
       # template means no suite can run. Same cluster URL as the test steps.
@@ -1553,11 +1602,18 @@ jobs:
           HOSPEDA_DATABASE_URL: ''
       # service-core is split out of the generic step (HOS-1960) so that on PRs to
       # `main` it can run with coverage instead of twice. Everywhere else it runs
-      # exactly as before, just as its own step.
-      - name: Run integration tests (SPEC-061 db + other packages)
+      # exactly as before, just as its own step. @repo/db has its own leg too (HOS-2885).
+      - name: Run integration tests (SPEC-061 db)
+        if: matrix.suite == 'db'
+        shell: bash
+        run: pnpm turbo run test:integration --filter=@repo/db 2>&1 | tee "$RUNNER_TEMP/turbo.log"
+        env:
+          VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json --reporter=../../scripts/ci/vitest-file-cost-reporter.ts
+          HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
+      - name: Run integration tests (other packages)
         if: matrix.suite == 'packages'
         shell: bash
-        run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core 2>&1 | tee "$RUNNER_TEMP/turbo.log"
+        run: pnpm turbo run test:integration --concurrency=10 --filter=!hospeda-api --filter=!@repo/service-core --filter=!@repo/db 2>&1 | tee "$RUNNER_TEMP/turbo.log"
         env:
           VITEST_ARGS: --reporter=default --reporter=github-actions --reporter=json --outputFile.json=.vitest-report/report.json --reporter=../../scripts/ci/vitest-file-cost-reporter.ts
           HOSPEDA_TEST_DATABASE_URL: postgresql://hospeda_user:hospeda_pass@localhost:5436/postgres
@@ -1637,6 +1693,14 @@ jobs:
       - name: Warn when a build task missed the turbo cache (${{ matrix.suite }})
         if: always()
         run: bash scripts/ci/warn-turbo-build-miss.sh "$RUNNER_TEMP/turbo.log"
+      # HOS-2802 AC-F1-9: names the test files still running when the leg's test step was
+      # cut by timeout-minutes (see the unit job's step of the same purpose). It covers
+      # every integration test step of the leg (packages, service-core, api): a skipped
+      # step leaves no in-flight file and the script stays silent.
+      - name: Name the test files still running when the step ended (${{ matrix.suite }})
+        if: always()
+        timeout-minutes: 1
+        run: bash scripts/ci/report-in-flight-tests.sh .
       # HOS-2801 (T-0.1): per-file duration data. Artifact names cannot hold the
       # `/` of the matrix suite label, so the job index names the leg.
       - name: Summarize vitest durations (${{ matrix.suite }})

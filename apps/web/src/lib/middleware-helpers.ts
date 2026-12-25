@@ -12,6 +12,7 @@ import * as Sentry from '@sentry/astro';
 import { ASTRO_RUNTIME_SCRIPT_HASHES } from './csp-astro-runtime-hashes';
 import { SOFT_NAV_SCRIPT_HASHES } from './csp-soft-nav-script-hashes';
 import { DEFAULT_LOCALE, isValidLocale, type SupportedLocale } from './i18n';
+import { isLocaleValue } from './locale-preference';
 import { webLogger } from './logger';
 import { ALLOWED_REMOTE_HOSTS } from './media';
 import {
@@ -505,6 +506,35 @@ export function buildRedirectResponse({
     return response;
 }
 
+/** Input of {@link buildLanguageRedirect}. */
+export interface BuildLanguageRedirectInput {
+    /** The Astro context (only `redirect` is used). */
+    readonly context: BuildRedirectResponseInput['context'];
+    /** Target URL, query string included. */
+    readonly location: string;
+    /** Whether the answer depends on the visitor's headers (the `/` redirect). */
+    readonly variesByVisitor?: boolean;
+}
+
+/**
+ * Builds a 302 whose target depends on who is asking (HOS-3226): the root's
+ * visitor language, or the language saved on an account. Never storable, so no
+ * cache can replay one person's language to the next.
+ *
+ * @param input - See {@link BuildLanguageRedirectInput}
+ * @returns The redirect response
+ */
+export function buildLanguageRedirect({
+    context,
+    location,
+    variesByVisitor = false
+}: BuildLanguageRedirectInput): Response {
+    const response = context.redirect(location, 302);
+    response.headers.set('Cache-Control', 'private, no-store');
+    if (variesByVisitor) response.headers.set('Vary', 'Accept-Language, Cookie');
+    return response;
+}
+
 /**
  * User information parsed from session cookie.
  */
@@ -585,11 +615,22 @@ export interface SessionUser {
      */
     readonly ownsHostTradeListing: boolean;
     /**
+     * The web language saved on the account, or `null` when none was ever
+     * chosen (HOS-3226). Top-level in the `/auth/me` payload.
+     */
+    readonly languageWeb: SupportedLocale | null;
+    /**
      * Whether the account owns a LIVE (not revoked, not deleted) partner
      * listing (HOS-2551), from the top-level `ownsPartner` of `/auth/me`. Same
      * reasoning and same fail-closed default as `ownsHostTradeListing`.
      */
     readonly ownsPartner: boolean;
+    /**
+     * Set when an operator is inside this customer's account (HOS-354), from the
+     * top-level `actingAs` of `/auth/me`. Everything else here is then the
+     * CUSTOMER's, so the personal gates (password, profile completion) do not apply.
+     */
+    readonly actingAs?: { readonly expiresAt: string };
 }
 
 /**
@@ -738,6 +779,9 @@ export async function parseSessionUser({
                         ownsHostTradeListing?: boolean;
                         // HOS-2551: same placement as the flag above.
                         ownsPartner?: boolean;
+                        // HOS-3226: same placement; `null` = never chosen.
+                        languageWeb?: string | null;
+                        actingAs?: { readonly expiresAt?: string } | null;
                     };
                 };
 
@@ -775,7 +819,16 @@ export async function parseSessionUser({
                     // hides a nav entry rather than advertising a panel the
                     // account may not own.
                     ownsHostTradeListing: data?.data?.ownsHostTradeListing === true,
-                    ownsPartner: data?.data?.ownsPartner === true
+                    ownsPartner: data?.data?.ownsPartner === true,
+                    // HOS-354: inside a customer's account the saved language is
+                    // the customer's, and the page belongs to the operator.
+                    languageWeb:
+                        !data?.data?.actingAs && isLocaleValue(data?.data?.languageWeb)
+                            ? data.data.languageWeb
+                            : null,
+                    ...(data?.data?.actingAs?.expiresAt
+                        ? { actingAs: { expiresAt: data.data.actingAs.expiresAt } }
+                        : {})
                 };
             } catch {
                 span?.setStatus({ code: 2, message: 'internal_error' });

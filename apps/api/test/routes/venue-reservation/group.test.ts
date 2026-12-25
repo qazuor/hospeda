@@ -237,7 +237,7 @@ describe('POST /protected/venue-reservations carrying a group or a birthday', ()
 
         // Assert
         expect(response.status).toBe(409);
-        expect(error.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(error.code).toBe('RESERVATIONS_DISABLED');
         expect(error.details).toEqual({ reason: 'RESERVATIONS_DISABLED' });
         expect(world.reservations.rows.size).toBe(0);
         expect(mocks.requested).not.toHaveBeenCalled();
@@ -559,7 +559,7 @@ describe('POST /protected/venue-group-invites/:token/join', () => {
         // Assert
         expect(response.status).toBe(409);
         const error = (await response.json()).error;
-        expect(error.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(error.code).toBe('GROUP_FULL');
         expect(error.details).toEqual({ reason: 'GROUP_FULL' });
     });
 

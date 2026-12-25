@@ -58,6 +58,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedUpdateExperienceMediaRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Correct photo text metadata in experience gallery',
     description:

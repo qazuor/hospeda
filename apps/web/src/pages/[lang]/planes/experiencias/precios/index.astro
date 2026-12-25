@@ -28,6 +28,7 @@ import Breadcrumbs from '@/components/shared/navigation/Breadcrumbs.astro';
 import MarketingLayout from '@/layouts/MarketingLayout.astro';
 import { getPlanDescription, getPlanName } from '@/lib/billing-i18n';
 import { fetchAudiencePlans } from '@/lib/billing/audience-plans';
+import type { PublicPlanData } from '@/lib/billing/fetch-plans';
 import { fetchTouristVipBenefitKeys } from '@/lib/billing/tourist-vip-benefits';
 import {
     buildBillingFaqJsonLd,
@@ -64,7 +65,6 @@ const { copyRoot, faqs, hasComparison, priceMode } = resolvePricingPageContent({
 
 const intlLocale = getIntlLocale(locale);
 const pagePath = buildUrl({ locale, path: 'planes/experiencias/precios' });
-const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
 
 /**
  * The Offer entries, built from the SAME resolvers the cards render
@@ -75,13 +75,10 @@ const siteOrigin = Astro.site?.href.replace(/\/$/, '') ?? Astro.url.origin;
  * carrying issue IDs. Publishing those as structured data would put them in the
  * field a search result quotes, while the visible card said something else.
  */
-const jsonLdPlans = plans.map((plan) => ({
+const describePlan = (plan: PublicPlanData) => ({
     name: getPlanName({ plan, t }),
-    description: getPlanDescription({ plan, t }),
-    priceCurrency: 'ARS',
-    price: plan.monthlyPriceArs / 100,
-    url: `${siteOrigin}${pagePath}`
-}));
+    description: getPlanDescription({ plan, t })
+});
 
 
 const title = t(`${copyRoot}.pageTitle`);
@@ -106,7 +103,14 @@ const headingMain = headingWords.join(' ');
 ---
 
 <MarketingLayout locale={locale} title={title} description={description}>
-    {plans.length > 0 && <PriceSpecificationJsonLd slot="head-extra" plans={jsonLdPlans} />}
+    <PriceSpecificationJsonLd
+        slot="head-extra"
+        plans={plans}
+        describePlan={describePlan}
+        priceMode={priceMode}
+        pagePath={pagePath}
+        name={title}
+    />
     <JsonLd slot="head-extra" data={buildBillingFaqJsonLd({ faqs })} />
 
     <Breadcrumbs slot="breadcrumbs" locale={locale} items={breadcrumbs} />

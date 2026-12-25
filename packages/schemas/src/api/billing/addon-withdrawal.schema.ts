@@ -22,7 +22,7 @@ export const OwnerRecurringAddonSchema = z.object({
      * What the add-on attaches to (HOS-2988); drives the "how it applies" badge. Optional on the
      * wire so a web build that reads an API from before this field keeps working (deploy order).
      */
-    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']).optional(),
+    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER']).optional(),
     /** Verticals the add-on applies to; empty for an orphaned listing add-on that fits several. */
     verticals: z.array(z.string().min(1)).optional(),
     /** ISO date of the next charge of the add-on's own subscription; `null`/absent when unknown. */
@@ -43,6 +43,31 @@ export const AddonWithdrawalResponseSchema = z.object({
     status: z.literal('CANCELLED'),
     providerCall: z.enum(['SENT', 'NOT_NEEDED', 'NOTICE_PENDING', 'FAILED'])
 });
+
+/** Why an add-on pack no longer helps its owner (HOS-3205). */
+export const RedundantAddonReasonSchema = z.enum(['PLAN_COVERS', 'RUBRO_UNUSED']);
+
+/** One live add-on pack that no longer helps the owner, with the reason. */
+export const OwnerRedundantAddonSchema = z.object({
+    addonInstanceId: z.uuid(),
+    /** Stable catalog key used to resolve the addon's localized display name. */
+    slug: z.string().min(1),
+    name: z.string().min(1),
+    targetName: z.string().nullable(),
+    reason: RedundantAddonReasonSchema
+});
+
+/** Response for the owner's redundant add-on packs. */
+export const OwnerRedundantAddonsResponseSchema = z.object({
+    items: z.array(OwnerRedundantAddonSchema)
+});
+
+/** Reason an add-on pack no longer helps its owner. */
+export type RedundantAddonReason = z.infer<typeof RedundantAddonReasonSchema>;
+/** One redundant add-on pack returned by the API. */
+export type OwnerRedundantAddon = z.infer<typeof OwnerRedundantAddonSchema>;
+/** Redundant add-on packs returned by the API. */
+export type OwnerRedundantAddonsResponse = z.infer<typeof OwnerRedundantAddonsResponseSchema>;
 
 /** One owner recurring addon returned by the API. */
 export type OwnerRecurringAddon = z.infer<typeof OwnerRecurringAddonSchema>;

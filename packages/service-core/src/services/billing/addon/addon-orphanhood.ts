@@ -45,7 +45,7 @@ export interface OrphanhoodInstance {
     readonly id: string;
     readonly ownerId: string;
     readonly targetId: string | null;
-    /** `addon_product.compatible_verticals` (USER/GLOBAL). */
+    /** `addon_product.compatible_verticals` (USER). */
     readonly compatibleVerticals: readonly string[];
 }
 
@@ -102,7 +102,7 @@ function paymentsOf(ports: AddonOrphanhoodPorts): SubscriptionPayments {
  * `PENDING_AUTHORIZATION` or `ACTIVE` (the `desde` of `A5`), without duplicates, of the four
  * groups: (1) `VERTICAL_SUBSCRIPTION` targeting the row; (2) if it was a successor,
  * `VERTICAL_SUBSCRIPTION` targeting its predecessor; (3) `LISTING` of the same owner whose
- * listing (read through `ficha`) is of the row's vertical and of that owner; (4) `USER`/`GLOBAL`
+ * listing (read through `ficha`) is of the row's vertical and of that owner; (4) `USER`
  * of the same owner whose product declares the row's vertical compatible. The scope always
  * comes from the ANCHORED version through `políticaDeAddon`, never from the product.
  *
@@ -155,7 +155,6 @@ export async function findOrphanhoodCandidates(
                 break;
             }
             case 'USER':
-            case 'GLOBAL':
                 reached =
                     leftRow.userId !== null &&
                     row.ownerId === leftRow.userId &&
@@ -261,7 +260,7 @@ async function verticalSubscriptionOrphaned(input: {
  *   successor points at it, and no live anchor holds in its `(user, vertical)`.
  * - `LISTING`: no principal of the listing's `user + vertical` is a live row (the SET, 4c),
  *   and no live anchor holds there.
- * - `USER`/`GLOBAL`: in NO compatible vertical of its product is there a live principal that
+ * - `USER`: in NO compatible vertical of its product is there a live principal that
  *   is paying (I-3: a credited payment of its own or of its predecessor, read by `sucede_a` or,
  *   once the succession closed, by the predecessor's `sucedida_por`), nor a live anchor.
  *
@@ -305,8 +304,7 @@ export async function isAddonInstanceOrphaned(
                 tx
             }));
         }
-        case 'USER':
-        case 'GLOBAL': {
+        case 'USER': {
             const payments = paymentsOf(ports);
             for (const vertical of instance.compatibleVerticals) {
                 const live = await livePrincipals({ tx, userId: instance.ownerId, vertical });

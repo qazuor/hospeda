@@ -36,6 +36,7 @@ export const protectedListDeparturesRoute = createProtectedRoute({
 /** Creates an owner departure. */
 export const protectedCreateDepartureRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{experienceId}/departures',
     summary: 'Create experience departure',
     description:
@@ -58,6 +59,7 @@ export const protectedCreateDepartureRoute = createProtectedRoute({
 /** Edits or cancels an owner departure. */
 export const protectedPatchDepartureRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{experienceId}/departures/{departureId}',
     summary: 'Edit experience departure',
     description:
@@ -81,6 +83,7 @@ export const protectedPatchDepartureRoute = createProtectedRoute({
 /** Soft deletes an owner departure. */
 export const protectedDeleteDepartureRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{experienceId}/departures/{departureId}',
     summary: 'Delete experience departure',
     description:

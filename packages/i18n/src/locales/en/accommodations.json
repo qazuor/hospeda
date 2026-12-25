@@ -249,6 +249,7 @@
         "children": "Children",
         "bedrooms": "Bedrooms",
         "bathrooms": "Bathrooms",
+        "activeCurrency": "Currency: {{value}}",
         "featured": "Featured only",
         "clearAll": "Clear filters",
         "activeFilters": "Active filters",
@@ -1226,5 +1227,9 @@
     "amenities": "Comodidades",
     "byAmenity": {
         "tagline": "Comodidad"
+    },
+    "serp": {
+        "description": "{{name}}: accommodation in the Entre Ríos Litoral. See photos, amenities and prices, and contact the host directly.",
+        "descriptionAt": "{{name}}: accommodation in {{place}}. See photos, amenities and prices, and contact the host directly."
     }
 }

@@ -12,6 +12,7 @@ import {
     ServiceErrorCode
 } from '@repo/schemas';
 import { ConversationService, createSystemActor } from '@repo/service-core';
+import { declareActAs } from '../../../middlewares/act-as-class';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
@@ -42,7 +43,7 @@ const router = createRouter();
  * Toggles archivedByGuest for the conversation.
  * Returns the updated conversation row.
  */
-router.patch('/:id/archive', async (c) => {
+router.patch('/:id/archive', declareActAs('ALLOW'), async (c) => {
     try {
         const conversationId = c.req.param('id');
         const rawBody = await c.req.json().catch(() => null);

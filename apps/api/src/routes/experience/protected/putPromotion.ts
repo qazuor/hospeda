@@ -76,6 +76,7 @@ export const experiencePromotionParams = {
 /** PUT /protected/experiences/{id}/promotions/{promotionId}: edits a promotion of the experience. */
 export const protectedPutExperiencePromotionRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/promotions/{promotionId}',
     summary: 'Edit a promotion of an experience listing',
     description:

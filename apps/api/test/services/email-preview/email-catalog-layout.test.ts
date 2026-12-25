@@ -77,7 +77,32 @@ const deps: EmailCatalogRenderDeps = buildEmailPreviewDeps({
  * other entry keeps the Spanish layout even when its BODY is written in another
  * language, so adding a template here is a conscious choice.
  */
-const LOCALIZED_LAYOUT_KEYS: readonly string[] = ['notification.listing_review_received'];
+const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
+    'alert-digest.alerts-digest',
+    'notification.ai_questions_weekly_digest',
+    'notification.listing_location_exception_approved',
+    'notification.listing_location_exception_rejected',
+    'notification.listing_review_received',
+    'notification.venue_group_joined',
+    'notification.venue_reservation_requested',
+    'outbox.account.access-decided',
+    'outbox.account.claim-invite',
+    'outbox.account.claim-operator',
+    'outbox.billing.manual-installment-opened',
+    'outbox.billing.one-time-addon-activated',
+    'outbox.billing.redundant-addons-notice',
+    'outbox.billing.trial-lapsed-packs-cancelled',
+    'outbox.referral.progress',
+    'outbox.referral.reward-earned',
+    'outbox.venue.guest-list-cancelled-by-guest',
+    'outbox.venue.guest-list-cancelled-by-venue',
+    'outbox.venue.guest-list-confirmed',
+    'outbox.venue_event_changed',
+    'outbox.venue_event_reminder',
+    'outbox.venue_new_events_digest',
+    'outbox.verticals.partner-application-rejected',
+    'outbox.verticals.partner-claim-notice'
+];
 
 const cases = EMAIL_CATALOG.flatMap((entry) =>
     entry.scenarios.map((scenario) => {
@@ -89,7 +114,17 @@ const cases = EMAIL_CATALOG.flatMap((entry) =>
 describe('email catalog: layout on every scenario (HOS-2519 PR-3, HOS-2565 PR-4)', () => {
     it('checks a non-Spanish layout for every scenario of the localized-layout entries', () => {
         const localized = cases.filter(([key]) => LOCALIZED_LAYOUT_KEYS.includes(key));
-        expect(localized.map(([, , , locale]) => locale).sort()).toEqual(['en', 'es', 'pt']);
+        expect(new Set(localized.map(([, , , locale]) => locale))).toEqual(
+            new Set(['en', 'es', 'pt'])
+        );
+        // Every localized entry is checked in a non-Spanish language too.
+        for (const key of LOCALIZED_LAYOUT_KEYS) {
+            const locales = localized.filter(([candidate]) => candidate === key);
+            expect(
+                locales.some(([, , , locale]) => locale !== 'es'),
+                key
+            ).toBe(true);
+        }
     });
 
     it('has a full catalog and at least one scenario per entry to check', () => {
@@ -150,12 +185,15 @@ describe('email catalog: layout on every scenario (HOS-2519 PR-3, HOS-2565 PR-4)
                 hasAccount
             );
             if (!hasAccount) {
-                // Without an account the help link opens the public FAQ page (Spanish URL
-                // for the Spanish scenarios; no non-Spanish scenario exists without account).
-                expect(locale).toBe('es');
+                // Without an account the help link opens the public FAQ page, under the
+                // scenario's locale (the footer localizes it, HOS-3050).
+                const faqUrl = EMAIL_PUBLIC_FAQ_URL.replace(
+                    /^(https?:\/\/[^/]+)\/es\//,
+                    `$1/${locale}/`
+                );
                 expect(html).toMatch(
                     new RegExp(
-                        `href="${EMAIL_PUBLIC_FAQ_URL}\\?utm_source=[^"]*"[^>]*data-layout-link="help-center"|data-layout-link="help-center"[^>]*href="${EMAIL_PUBLIC_FAQ_URL}\\?`
+                        `href="${faqUrl}\\?utm_source=[^"]*"[^>]*data-layout-link="help-center"|data-layout-link="help-center"[^>]*href="${faqUrl}\\?`
                     )
                 );
             }

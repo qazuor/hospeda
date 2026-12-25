@@ -10,6 +10,7 @@ import { createProtectedRoute } from '../../../utils/route-factory-tiered';
  */
 export const protectedPartnerClaimCheckRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/',
     successStatusCode: 200,
     summary: 'Check a Partner claim link against the signed-in account',

@@ -150,6 +150,7 @@ describe('HOS-2179 T-6 one-time purchase through a payment page', () => {
             processing: true,
             productId: body.productId,
             targetId: null,
+            eventId: null,
             addonVersionId: body.addonVersionId
         });
         fake.payOnPage({ paymentPageId: await purchasePageId(instanceId), outcome: 'rejected' });
@@ -178,6 +179,7 @@ describe('HOS-2179 T-6 one-time purchase through a payment page', () => {
             processing: false,
             productId: body.productId,
             targetId: null,
+            eventId: null,
             addonVersionId: body.addonVersionId
         });
         expect(readCharge).toHaveBeenCalledWith(

@@ -99,7 +99,7 @@ export interface IntegrationManualPaymentRow {
 /**
  * Who an addon instance belongs to: its owner and, when it can be derived, its vertical
  * (the rules of the add-on analytics facts, `readAddonFactSnapshot`). `vertical` is
- * null only for a `USER` / `GLOBAL` product compatible with several verticals (the
+ * null only for a `USER` product compatible with several verticals (the
  * purchase stores none of them) or a `LISTING` instance whose listing can no longer be
  * read.
  */

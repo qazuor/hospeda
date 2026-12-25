@@ -1,0 +1,58 @@
+/* Owner notice of add-on packs that stopped helping (HOS-3205). Tokens only. */
+
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--subcard-border, var(--border));
+    border-radius: var(--radius-surface);
+    background-color: var(--subcard-bg, var(--core-card));
+    color: var(--core-foreground);
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font: var(--app-card-title);
+}
+
+.intro {
+    margin: 0;
+    font: var(--app-ui);
+}
+
+.list {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.body {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    font: var(--app-ui);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.withdrawButton {
+    color: var(--destructive-text);
+}

@@ -18,6 +18,8 @@ export function AddonTargetPicker(input: {
     readonly items: readonly AddonTarget[];
     readonly isActive?: (item: AddonTarget) => boolean;
     readonly onSelect: (item: AddonTarget) => void;
+    /** HOS-3221: the listing's plan already includes the add-on, so it cannot be chosen. */
+    readonly isIncluded?: (item: AddonTarget) => boolean;
     readonly t: Translate;
 }) {
     return (
@@ -34,7 +36,9 @@ export function AddonTargetPicker(input: {
                         icon={renderVerticalIcon({ vertical: item.vertical })}
                         data-testid={`addon-target-${item.listingId}`}
                         data-publication-status={item.publicationStatus}
-                        disabled={input.isActive?.(item) === true}
+                        disabled={
+                            input.isActive?.(item) === true || input.isIncluded?.(item) === true
+                        }
                         onClick={() => input.onSelect(item)}
                         title={item.name}
                         meta={
@@ -52,6 +56,9 @@ export function AddonTargetPicker(input: {
                                     <StatusPill tone="success">
                                         {input.t('billing.addonPurchase.active')}
                                     </StatusPill>
+                                ) : null}
+                                {!input.isActive?.(item) && input.isIncluded?.(item) ? (
+                                    <span>{input.t('billing.addonPurchase.alreadyGranted')}</span>
                                 ) : null}
                             </span>
                         }

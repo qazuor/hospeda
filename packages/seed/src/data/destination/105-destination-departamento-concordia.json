@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "9b210a9d88f8c9e1a60e3f888117778b2e233db1559f9912296e440048d8fe6a"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "91471e6ca2f24a136add6089ebb6155ee830e797c01225b2c4391e396ba90990"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "91471e6ca2f24a136add6089ebb6155ee830e797c01225b2c4391e396ba90990"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "b46a6acd92d5f0b6db3d03b3dda263e3f07c024e84c6c98676ff74dda67556ce"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "b46a6acd92d5f0b6db3d03b3dda263e3f07c024e84c6c98676ff74dda67556ce"
+            }
         }
     },
     "isFeatured": false,
@@ -81,6 +113,16 @@
         "title": "Departamento Concordia, Entre Ríos: termas y lago | Hospeda",
         "description": "Conocé el departamento Concordia, en Entre Ríos: el lago de Salto Grande, el Castillo San Carlos y sus termas. Encontrá dónde alojarte.",
         "keywords": ["Departamento Concordia", "Entre Ríos", "Concordia", "Salto Grande", "termas"]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Concordia Department, Entre Ríos: hot springs and lake",
+            "description": "Get to know the Concordia Department in Entre Ríos: Salto Grande Lake, the San Carlos Castle and its hot springs. Find where to stay."
+        },
+        "pt": {
+            "title": "Departamento Concordia, Entre Ríos: termas e lago | Hospeda",
+            "description": "Conheça o departamento Concordia, em Entre Ríos: o lago de Salto Grande, o Castelo San Carlos e suas termas. Encontre onde se hospedar."
+        }
     },
     "tagIds": ["016-tag-entre-rios"],
     "faqs": [

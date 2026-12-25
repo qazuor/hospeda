@@ -61,6 +61,7 @@ export const unsubscribeHandler = async (
 
 export const newsletterUnsubscribeRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'DENY',
     path: '/newsletter/unsubscribe',
     summary: 'Unsubscribe the authenticated user from the newsletter',
     description:

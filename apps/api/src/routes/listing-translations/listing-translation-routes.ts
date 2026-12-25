@@ -86,6 +86,7 @@ export function listingTranslationRouteOptions(args: {
         },
         putManual: {
             method: 'put' as const,
+            actAs: 'ALLOW' as const,
             path: '/{id}/translations',
             summary: 'Write one translation by hand',
             description:
@@ -109,6 +110,7 @@ export function listingTranslationRouteOptions(args: {
         },
         postAi: {
             method: 'post' as const,
+            actAs: 'ALLOW' as const,
             path: '/{id}/translations/ai',
             // Answers the updated state, not a created resource (spec §9.3).
             successStatusCode: 200 as const,

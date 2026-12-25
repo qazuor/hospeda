@@ -1,4 +1,5 @@
 /** Pure purchase-screen decisions; publication status comes from the verticals read. */
+
 import type {
     AddonPurchaseReadResponseSchema,
     AddonPurchaseResponseSchema,
@@ -6,7 +7,14 @@ import type {
     PublicationStatusEnum
 } from '@repo/schemas';
 import type { z } from 'zod';
+import {
+    type ApiErrorShape,
+    type TranslationFn,
+    translateApiError,
+    visibleApiMessage
+} from '@/lib/api-errors';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { isAlreadyGranted } from './addon-already-granted';
 
 /**
  * The offers the web screen sells: recurring addons, paid at the provider checkout, and
@@ -26,7 +34,7 @@ export function purchasableOffers<T extends { readonly chargeKind: 'UNA_VEZ' | '
  * and a one-time one runs its days anyway (HOS-2290 AC-5, DEC-ADDON-001).
  */
 export function hiddenListingNoticeKind(input: {
-    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
     readonly publicationStatus: PublicationStatusEnum;
     readonly chargeKind: 'UNA_VEZ' | 'PERIODICO';
     readonly free: boolean;
@@ -210,7 +218,7 @@ export function isAddonActiveOnTarget(input: {
 }
 
 /**
- * HOS-2362: whether an offer has nothing left to buy. Untargeted addons (USER/GLOBAL) are
+ * HOS-2362: whether an offer has nothing left to buy. Untargeted addons (USER) are
  * covered by one active instance; a subscription-scoped addon is covered only when every
  * compatible live subscription already has it. Listing-scoped offers are decided per listing
  * in the picker, so they are never covered at offer level.
@@ -218,18 +226,24 @@ export function isAddonActiveOnTarget(input: {
 export function isOfferFullyActive(input: {
     readonly offer: {
         readonly slug: string;
-        readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+        readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
         readonly compatibleVerticals: readonly string[];
+        readonly alreadyGrantedVerticals?: readonly string[];
     };
     readonly active: readonly ActiveAddonInstance[];
     readonly subscriptionTargets: readonly AddonSubscriptionTarget[] | null;
 }): boolean {
     const { offer, active, subscriptionTargets } = input;
-    if (offer.scopeType === 'USER' || offer.scopeType === 'GLOBAL')
+    if (offer.scopeType === 'USER')
         return isAddonActiveOnTarget({ active, slug: offer.slug, targetId: null });
     if (offer.scopeType === 'VERTICAL_SUBSCRIPTION') {
-        const eligible = (subscriptionTargets ?? []).filter((item) =>
-            offer.compatibleVerticals.includes(item.vertical)
+        // HOS-3221: a destination whose plan already includes it can never be bought, so it
+        // does not keep the offer from reading as active.
+        const eligible = (subscriptionTargets ?? []).filter(
+            (item) =>
+                offer.compatibleVerticals.includes(item.vertical) &&
+                (!isAlreadyGranted({ offer, vertical: item.vertical }) ||
+                    isAddonActiveOnTarget({ active, slug: offer.slug, targetId: item.id }))
         );
         return (
             eligible.length > 0 &&
@@ -275,4 +289,27 @@ export function addonPlansPath(input: { readonly compatibleVerticals: readonly s
     const path =
         input.compatibleVerticals.length === 1 && only ? PLANS_PATH_BY_VERTICAL[only] : undefined;
     return path ?? NEUTRAL_PLANS_PATH;
+}
+
+/**
+ * The message of a refused add-on purchase. An `ALREADY_GRANTED` refusal shares its error code
+ * with every other ineligibility, so its `details.reason` is read first (HOS-3221); known codes
+ * and reasons get their localized copy and anything else keeps the API text.
+ *
+ * @param input.error - The API error.
+ * @param input.t - Translator.
+ */
+export function addonPurchaseErrorMessage(input: {
+    readonly error: ApiErrorShape & { readonly details?: unknown };
+    readonly t: TranslationFn;
+}): string {
+    const { error, t } = input;
+    const details = error.details as { readonly reason?: unknown } | null | undefined;
+    if (error.code === 'ADDON_NOT_ELIGIBLE' && details?.reason === 'ALREADY_GRANTED')
+        return t('billing.addonPurchase.alreadyGranted');
+    return translateApiError({
+        error,
+        t,
+        fallback: visibleApiMessage({ error }) ?? t('billing.addonPurchase.loadError')
+    });
 }

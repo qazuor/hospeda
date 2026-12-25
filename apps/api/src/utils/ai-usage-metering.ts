@@ -66,8 +66,12 @@ export const METERING_TIMEOUT_MS = 1500;
  * Input for {@link meterAiUsage}.
  */
 export type MeterAiUsageInput = {
-    /** UUID of the user the usage is billed to. */
-    readonly userId: string;
+    /**
+     * UUID of the user the usage is billed to. `null` for system-initiated
+     * work with no acting user (same contract as `recordAiUsage`), e.g. the
+     * unattended auto-translation on save of staff-managed content.
+     */
+    readonly userId: string | null;
     /**
      * AI feature key. Typed as {@link AiFeature} rather than `string` on
      * purpose: this value is the join key between the writer (this helper) and
@@ -191,19 +195,21 @@ export async function meterAiUsage(input: MeterAiUsageInput): Promise<void> {
                             : String(meteringError)
                 };
 
-                // Once the timeout has already reported this row as at-risk, a
-                // late failure is the expected follow-up, not new information.
-                // Logging both at `warn` would double the noise in exactly the
-                // incident (a stalled pool) where the log matters most.
+                // The timeout only reported the row as AT RISK ("the write may
+                // still land"); a late failure confirms it was lost, which is
+                // news. Logged at `error` (HOS-3213) so a lost row is never
+                // visible only at debug level.
                 if (timedOut) {
-                    apiLogger.debug(
+                    apiLogger.error(
                         payload,
                         `${feature}: ai_usage insert failed after the metering timeout had already been reported`
                     );
                     return;
                 }
 
-                apiLogger.warn(payload, `${feature}: failed to record ai_usage row (non-fatal)`);
+                // `error`, not `warn` (HOS-3213): a lost row is lost spend, and the daily
+                // cap reads this table. Still non-fatal for the request.
+                apiLogger.error(payload, `${feature}: failed to record ai_usage row (non-fatal)`);
             });
 
         let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
@@ -225,7 +231,7 @@ export async function meterAiUsage(input: MeterAiUsageInput): Promise<void> {
             clearTimeout(timeoutHandle);
         }
     } catch (unexpectedError) {
-        apiLogger.warn(
+        apiLogger.error(
             {
                 ...logContext,
                 userId,

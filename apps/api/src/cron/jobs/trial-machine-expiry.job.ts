@@ -1,6 +1,10 @@
 import { expireDueTrials } from '@repo/verticals';
 import { emitTrialAnalyticsFact } from '../../utils/analytics/analytics-facts.js';
 import { getClock } from '../../utils/clock.js';
+import {
+    cancelPacksOfLapsedTrial,
+    retryPacksOfLapsedTrials
+} from '../../utils/trial/cancel-packs-of-lapsed-trial.js';
 import { getTrialMachinePorts } from '../../utils/trial/trial-machine-ports.js';
 import type { CronJobDefinition } from '../types.js';
 
@@ -24,35 +28,66 @@ export const trialMachineExpiryJob: CronJobDefinition = {
                 details: { dryRun: true }
             };
         }
+        let packFailures = 0;
+        let packsCancelled = 0;
+        let packProviderFailures = 0;
         try {
             const { expired, skipped, failed } = await expireDueTrials({
                 ...getTrialMachinePorts(),
                 clock: getClock().clock,
                 batchSize: 100,
-                onTrialExpired: ({ userId, vertical, trialId, startedAt, endsAt }) => {
-                    if (!startedAt) return;
-                    emitTrialAnalyticsFact({
-                        kind: 'TRIAL_EXPIRED',
-                        userId,
-                        vertical,
-                        actorKind: 'SYSTEM',
-                        trialId,
-                        trialDays: Math.round(
-                            (endsAt.getTime() - startedAt.getTime()) / 86_400_000
-                        ),
-                        occurredAt: endsAt
-                    });
+                onTrialExpired: async ({ userId, vertical, trialId, startedAt, endsAt }) => {
+                    if (startedAt) {
+                        emitTrialAnalyticsFact({
+                            kind: 'TRIAL_EXPIRED',
+                            userId,
+                            vertical,
+                            actorKind: 'SYSTEM',
+                            trialId,
+                            trialDays: Math.round(
+                                (endsAt.getTime() - startedAt.getTime()) / 86_400_000
+                            ),
+                            occurredAt: endsAt
+                        });
+                    }
+                    // HOS-3206: packs bought during the trial end with it unless a plan holds them.
+                    const packs = await cancelPacksOfLapsedTrial({ userId, vertical });
+                    packFailures += packs.actFailures + packs.failed;
+                    packsCancelled += packs.cancelled;
+                    packProviderFailures += packs.providerFailures;
                 }
             });
+            // HOS-3206 B1: state-driven retry over recently expired trials with live packs.
+            const retry = await retryPacksOfLapsedTrials();
+            packFailures += retry.actFailures + retry.failed;
+            packsCancelled += retry.cancelled;
+            packProviderFailures += retry.providerFailures;
             const durationMs = Date.now() - startedAt.getTime();
-            logger.info('Trial expiry completed', { expired, skipped, failed, durationMs });
+            logger.info('Trial expiry completed', {
+                expired,
+                skipped,
+                failed,
+                packsCancelled,
+                packFailures,
+                packProviderFailures,
+                packRetryExamined: retry.examined,
+                durationMs
+            });
             return {
-                success: failed === 0,
+                success: failed === 0 && packFailures === 0,
                 message: `Expired ${expired} trials`,
                 processed: expired,
-                errors: failed,
+                errors: failed + packFailures,
                 durationMs,
-                details: { expired, skipped, failed }
+                details: {
+                    expired,
+                    skipped,
+                    failed,
+                    packsCancelled,
+                    packFailures,
+                    packProviderFailures,
+                    packRetryExamined: retry.examined
+                }
             };
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);

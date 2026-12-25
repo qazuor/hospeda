@@ -24,6 +24,7 @@ import {
     type TranslatableEntityType,
     translateEntity
 } from '../../../services/ai-translate.service';
+import { meterTranslationSpend } from '../../../services/translation/translation-spend-metering';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { apiLogger } from '../../../utils/logger';
@@ -155,6 +156,11 @@ adminAiTranslateRoute.post('/', async (c) => {
             );
         }
 
+        // HOS-3213: this path called the provider with no `ai_usage` row, so staff
+        // spend was invisible to the usage reports, and the daily cap (HOS-3098,
+        // not built yet) will read this spend once it exists. One row per
+        // request, written after persistence (`error` when persistence throws).
+        const startedAtMs = Date.now();
         const result = await translateEntity({
             entityType: entityType as TranslatableEntityType,
             entityId,
@@ -163,16 +169,30 @@ adminAiTranslateRoute.post('/', async (c) => {
             targetLocales,
             onlyMissing: true
         });
+        const logContext = { entityType, entityId, sourceLocale, trigger: 'admin-translate-now' };
 
-        await persistTranslations(
-            entityType as TranslatableEntityType,
-            entityId,
-            fields,
-            result.translations,
-            result.provider,
-            result.model,
-            sourceLocale
-        );
+        try {
+            await persistTranslations(
+                entityType as TranslatableEntityType,
+                entityId,
+                fields,
+                result.translations,
+                result.provider,
+                result.model,
+                sourceLocale
+            );
+        } catch (persistError) {
+            await meterTranslationSpend({
+                userId: actor.id,
+                result,
+                startedAtMs,
+                persistenceFailed: true,
+                logContext
+            });
+            throw persistError;
+        }
+
+        await meterTranslationSpend({ userId: actor.id, result, startedAtMs, logContext });
 
         return c.json({
             success: true,
@@ -230,7 +250,8 @@ adminAiTranslateRoute.post('/batch', async (c) => {
         const result = await batchTranslate({
             entityType: entityType as TranslatableEntityType,
             cursor,
-            batchSize
+            batchSize,
+            userId: actor.id
         });
 
         return c.json({
@@ -302,6 +323,19 @@ adminAiTranslateRoute.put('/override', async (c) => {
                         error: {
                             code: 'INVALID_FIELD',
                             message: `Field '${fieldType}' is not translatable for entity type '${entityType}'`
+                        }
+                    },
+                    400
+                );
+            }
+            if (result.code === 'INVALID_VALUE') {
+                // HOS-3189: an SEO override outside the SeoSchema length bounds.
+                return c.json(
+                    {
+                        success: false,
+                        error: {
+                            code: 'VALIDATION_ERROR',
+                            message: `Value for '${fieldType}' is outside the allowed length`
                         }
                     },
                     400

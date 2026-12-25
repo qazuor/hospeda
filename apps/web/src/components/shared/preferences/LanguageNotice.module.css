@@ -1,0 +1,68 @@
+/* HOS-3226: fixed, so showing it shifts nothing. The bottom offset clears the
+   cookie banner, the mobile dock and the account bars. */
+.notice {
+    position: fixed;
+    z-index: var(--z-floating-dock);
+    inset-inline: var(--space-4);
+    inset-block-end: calc(
+        var(--space-4) +
+        var(--bottom-safe-inset, 0px) +
+        var(--mobile-dock-height, 0px) +
+        var(--account-tab-bar-offset, 0px) +
+        var(--account-save-bar-offset, 0px)
+    );
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-button);
+    background-color: var(--core-card);
+    color: var(--core-foreground);
+    box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 768px) {
+    /* Bottom left: toasts, the chat and scroll-to-top live on the right. */
+    .notice {
+        inset-inline: var(--space-6) auto;
+        max-width: 420px;
+    }
+}
+
+.message {
+    flex: 1;
+    margin: 0;
+    font-size: var(--text-body-sm);
+}
+
+.accept {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--brand-primary-link);
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+}
+
+.dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-button);
+    background: transparent;
+    color: var(--core-muted-foreground);
+    cursor: pointer;
+}
+
+.accept:focus-visible,
+.dismiss:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}

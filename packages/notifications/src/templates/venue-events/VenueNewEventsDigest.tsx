@@ -1,5 +1,5 @@
 import { Link, Section, Text } from '@react-email/components';
-import { Button, EmailLayout } from '@repo/email';
+import { Button, type EmailFooterLocale, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { UnsubscribeLink, VenueEventFooter } from './venue-event-mail-parts.js';
 
@@ -37,6 +37,8 @@ export interface VenueNewEventsDigestProps {
     /** Absolute URL of "Mi cuenta > Avisos de locales". */
     readonly manageUrl: string;
     readonly footer: string;
+    /** Mail language: the footer and its links follow it. Absent: `es`. */
+    readonly locale?: EmailFooterLocale;
 }
 
 /**
@@ -53,10 +55,14 @@ export function VenueNewEventsDigest({
     venues,
     manage,
     manageUrl,
-    footer
+    footer,
+    locale
 }: VenueNewEventsDigestProps) {
     return (
-        <EmailLayout previewText={preview}>
+        <EmailLayout
+            locale={locale}
+            previewText={preview}
+        >
             <Heading>{heading}</Heading>
             <Text>{intro}</Text>
             {venues.map((venue) => (

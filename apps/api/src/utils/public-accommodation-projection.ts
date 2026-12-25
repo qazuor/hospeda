@@ -24,12 +24,13 @@
  */
 
 import { EntitlementKeyEnum, VerticalEnum } from '@repo/schemas';
-import { resolveListingSections } from '@repo/verticals';
+import { type RehydratedEffectiveSet, resolveListingSections } from '@repo/verticals';
 import { stripRichDescriptionSyntax, stripVideoEmbeds } from '../lib/content-detection.js';
 import {
     deniedSet,
     projectPublicListing,
     readOwnerEffectiveSets,
+    readOwnerListingPhotoGrants,
     trimPublicGallery
 } from './public-listing-projector';
 
@@ -125,14 +126,21 @@ function applyNonRemovalSteps(args: {
 export async function projectPublicAccommodationPage<T extends PublicAccommodationRecord>(args: {
     readonly listings: readonly T[];
     readonly onEffectiveSetFailure?: () => void;
+    /** Only the preview of a DRAFT passes it; see `readOwnerEffectiveSets`. */
+    readonly previewSet?: RehydratedEffectiveSet;
 }): Promise<{ readonly items: T[]; readonly aiChatByOwner: ReadonlyMap<string, boolean> }> {
     const ownerIds = args.listings
         .map(ownerIdOf)
         .filter((ownerId): ownerId is string => ownerId !== undefined);
     const effectiveByOwner = await readOwnerEffectiveSets({
         vertical: 'accommodation',
+        previewSet: args.previewSet,
         ownerIds,
         onEffectiveSetFailure: args.onEffectiveSetFailure
+    });
+    const listingGrants = await readOwnerListingPhotoGrants({
+        vertical: 'accommodation',
+        ownerIds
     });
     const aiChatByOwner = new Map<string, boolean>(
         [...effectiveByOwner].map(([ownerId, effective]) => [
@@ -167,7 +175,8 @@ export async function projectPublicAccommodationPage<T extends PublicAccommodati
             vertical: 'accommodation',
             listing: applyNonRemovalSteps({ projected, original, states: resolved.sections }),
             ownerId: userId,
-            effective
+            effective,
+            listingGrants: listingGrants.get(String(original.id))
         }) as T;
     });
     return { items, aiChatByOwner };
@@ -183,6 +192,8 @@ export async function projectPublicAccommodationPage<T extends PublicAccommodati
 export async function projectPublicAccommodations<T extends PublicAccommodationRecord>(args: {
     readonly listings: readonly T[];
     readonly onEffectiveSetFailure?: () => void;
+    /** Only the preview of a DRAFT passes it; see `readOwnerEffectiveSets`. */
+    readonly previewSet?: RehydratedEffectiveSet;
 }): Promise<T[]> {
     return (await projectPublicAccommodationPage(args)).items;
 }

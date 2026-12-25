@@ -54,6 +54,44 @@
             "errorDescription": "We couldn’t read your listing. Try again in a few minutes.",
             "retry": "Try again"
         },
+        "badgePage": {
+            "breadcrumb": "Website badge",
+            "title": "Add the {{name}} badge to your website",
+            "description": "Put the «Encontranos en Hospeda» badge on your site: whoever clicks it lands on your listing, and your website links to it.",
+            "errorTitle": "We couldn’t load your badge",
+            "errorDescription": "We couldn’t read your listing. Try again in a few minutes.",
+            "retry": "Try again",
+            "unpublishedTitle": "Publish your listing first",
+            "unpublished": "You can add the badge to your website once your listing is published: until then the link would lead nowhere.",
+            "themeLegend": "Colour",
+            "themeHint": "Pick the one that looks best on your website’s background.",
+            "themeLight": "Light",
+            "themeDark": "Dark",
+            "sizeLegend": "Size",
+            "sizeSm": "Small · {{width}} × {{height}} px",
+            "sizeMd": "Medium · {{width}} × {{height}} px",
+            "sizeLg": "Large · {{width}} × {{height}} px",
+            "previewCaption": "This is how it will look on your website",
+            "snippetLabel": "Code to paste on your website",
+            "snippetHint": "Copy it as is: the link leads to your listing and carries a tag that helps us measure how many visits come from the badge.",
+            "copy": "Copy the code",
+            "copied": "Copied! You can paste it on your website now.",
+            "copyFailed": "We couldn’t copy it. Select the code and copy it by hand.",
+            "download": "Download image",
+            "downloadHint": "PNG image at double resolution, so it looks sharp. On your website, show it at {{width}} × {{height}} px.",
+            "urlsIntro": "Your website doesn’t accept code? Download the image, upload it and give it this link:",
+            "linkUrlLabel": "Link address",
+            "imageUrlLabel": "Image address",
+            "howTo": {
+                "title": "How to put it on your website",
+                "wordpressTitle": "WordPress (block editor)",
+                "wordpressBody": "In the editor, add a «Custom HTML» block where you want the badge (for example, in the footer) and paste the code. In widgets, use the «Custom HTML» widget.",
+                "wixTitle": "Wix (website builder)",
+                "wixBody": "Use the «Download image» button, upload that file to Wix as an image and, in that image’s «Link» option, paste the link address. That way the link sits on your page and not inside a separate box.",
+                "htmlTitle": "Another website or your own HTML",
+                "htmlBody": "Paste the code into your site’s HTML, inside <body>, where you want it to appear. If your builder has no «HTML» or «Embed code» option, use the «Download image» button, upload the image and give it the link address."
+            }
+        },
         "nav": "My business",
         "purgeAddons": {
             "title": "These add-ons are lost with the listing, with no refund:",
@@ -875,6 +913,26 @@
         "cancellation": {
             "label": "Cancellation policy",
             "placeholder": "If there is a weather alert or the river drops, we notify you 12 hours in advance and reschedule at no cost."
+        }
+    },
+    "preview": {
+        "band": {
+            "title": "Preview.",
+            "text": "This listing is not published yet."
+        },
+        "link": {
+            "title": "Show the listing before publishing",
+            "hint_one": "Create a link to see the listing as if it were already published. Anyone with the link can open it without an account, and it expires after {{count}} day.",
+            "hint_other": "Create a link to see the listing as if it were already published. Anyone with the link can open it without an account, and it expires after {{count}} days.",
+            "create": "Copy preview link",
+            "replace": "Create a new link",
+            "replaceHint": "There is an active link until {{date}}. If you create a new one, the previous link stops working.",
+            "revoke": "Revoke link",
+            "copied": "Link copied. Save it: we will not show it again.",
+            "copyManual": "Copy this link. We will not show it again.",
+            "linkLabel": "Preview link",
+            "revoked": "Link revoked. It can no longer be opened.",
+            "error": "We could not complete the action. Please try again."
         }
     }
 }

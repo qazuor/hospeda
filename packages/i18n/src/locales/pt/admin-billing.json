@@ -2141,7 +2141,8 @@
             "owner": "Titular da conta",
             "admin": "Administração",
             "job": "Processo automático",
-            "provider": "Provedor de pagamentos"
+            "provider": "Provedor de pagamentos",
+            "delegate": "Equipe, a partir da conta do titular"
         },
         "outcomes": {
             "OPENED": "Marca aberta",
@@ -2769,10 +2770,9 @@
             "changed": "Alterado"
         },
         "scopes": {
-            "LISTING": "Ficha",
-            "VERTICAL_SUBSCRIPTION": "Assinatura vertical",
-            "USER": "Usuário",
-            "GLOBAL": "Global"
+            "LISTING": "Por anúncio",
+            "VERTICAL_SUBSCRIPTION": "Por vertical",
+            "USER": "Por pessoa"
         },
         "validities": {
             "WHILE_SUBSCRIPTION_ALIVE": "Enquanto a assinatura estiver ativa",

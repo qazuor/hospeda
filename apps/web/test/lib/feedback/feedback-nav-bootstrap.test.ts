@@ -84,6 +84,17 @@ describe('FEEDBACK_NAV_BOOTSTRAP_SNIPPET — executes and records navigation', (
         expect(readStoredNav()).toContain('/es/destinos/');
     });
 
+    it('never records the secret token of a shared link (HOS-354)', () => {
+        runSnippet();
+
+        window.history.pushState({}, '', '/es/alojamientos/a/preview/?t=SECRET');
+        window.history.pushState({}, '', '/es/destinos/?q=rio&t=SECRET');
+
+        expect(readStoredNav()).toContain('/es/alojamientos/a/preview/');
+        expect(readStoredNav()).toContain('/es/destinos/?q=rio');
+        expect(JSON.stringify(readStoredNav())).not.toContain('SECRET');
+    });
+
     it('de-duplicates consecutive identical URLs', () => {
         runSnippet();
 

@@ -22,6 +22,7 @@ const sponsorshipService = new SponsorshipService({ logger: apiLogger });
  */
 export const protectedUpdateSponsorshipRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'DENY',
     path: '/{id}',
     summary: 'Update sponsorship',
     description: 'Updates an existing sponsorship. Requires SPONSORSHIP_UPDATE permission.',

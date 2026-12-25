@@ -249,6 +249,7 @@
         "children": "Crianças",
         "bedrooms": "Quartos",
         "bathrooms": "Banheiros",
+        "activeCurrency": "Moeda: {{value}}",
         "featured": "Apenas destaques",
         "clearAll": "Limpar filtros",
         "activeFilters": "Filtros ativos",
@@ -1226,5 +1227,9 @@
     "amenities": "Comodidades",
     "byAmenity": {
         "tagline": "Comodidad"
+    },
+    "serp": {
+        "description": "{{name}}: hospedagem no Litoral entrerriano. Veja fotos, comodidades e preços, e fale direto com o anfitrião.",
+        "descriptionAt": "{{name}}: hospedagem em {{place}}. Veja fotos, comodidades e preços, e fale direto com o anfitrião."
     }
 }

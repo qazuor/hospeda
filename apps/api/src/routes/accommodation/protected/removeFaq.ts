@@ -24,6 +24,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const removeFaqRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/faqs/{faqId}',
     summary: 'Remove FAQ from accommodation',
     description: 'Remove an FAQ from a specific accommodation',

@@ -131,7 +131,12 @@ export async function chooseFreeAddon(
                 addonVersionId: product.versionId,
                 vertical: anchorVertical as VerticalEnum
             });
-            if (!eligibility.eligible) return { outcome: 'REFUSED', reason: 'NOT_ELIGIBLE' };
+            if (!eligibility.eligible)
+                return {
+                    outcome: 'REFUSED',
+                    reason: 'NOT_ELIGIBLE',
+                    eligibilityReason: eligibility.reason
+                };
             const [prior] = await tx
                 .select()
                 .from(addonInstances)

@@ -9,6 +9,7 @@ const service = new ListingPurgeService();
 /** Owner PB12 route for accommodation listings. */
 export const protectedPurgeAccommodationRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     successStatusCode: 200,
     path: '/{id}/purge',
     listingAccess: { vertical: VerticalEnum.ACCOMMODATION, operation: 'DELETE', idParam: 'id' },

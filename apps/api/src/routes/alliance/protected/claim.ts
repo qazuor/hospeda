@@ -103,6 +103,7 @@ export async function handleClaimAllianceLead(ctx: Context, params: Record<strin
  */
 export const protectedClaimAllianceLeadRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/leads/{id}/claim',
     summary: 'Claim an alliance application',
     description:

@@ -91,6 +91,7 @@ const DEFAULT_LOCALE: LanguageEnum = 'es';
  * enforced after request validation.
  */
 export const protectedAiTextImproveRoute = createProtectedStreamingRoute({
+    actAs: 'ALLOW',
     path: '/',
     summary: 'AI text improvement (streaming SSE)',
     description:

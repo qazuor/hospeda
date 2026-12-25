@@ -5,7 +5,7 @@
  * lacks the entitlement (either known up front or learnt from a 403).
  */
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VenueReservationSettingsForm } from '@/components/account/reservations/VenueReservationSettingsForm.client';
 
@@ -44,6 +44,19 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('VenueReservationSettingsForm', () => {
+    it('reads the stored settings exactly once (no refetch loop on re-render)', async () => {
+        renderForm();
+        await waitFor(() => expect(screen.getByLabelText(/Aforo por noche/)).toHaveValue(80));
+
+        for (let tick = 0; tick < 5; tick++) {
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+        }
+
+        expect(api.getReservationSettings).toHaveBeenCalledTimes(1);
+    });
+
     it('loads the stored capacity', async () => {
         renderForm();
 
@@ -69,9 +82,10 @@ describe('VenueReservationSettingsForm', () => {
                 isEnabled: false
             })
         );
-        expect(
-            await screen.findByText('Guardamos la configuración de reservas.')
-        ).toBeInTheDocument();
+        const saved = await screen.findByText('Guardamos la configuración de reservas.');
+        expect(saved).toBeInTheDocument();
+        // The notice is a success, never the error style (HOS-3194).
+        expect(saved.closest('[data-tone]')).toHaveAttribute('data-tone', 'success');
     });
 
     it.each([

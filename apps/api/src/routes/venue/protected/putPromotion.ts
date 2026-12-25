@@ -77,6 +77,7 @@ export const venuePromotionParams = {
 
 export const protectedPutVenuePromotionRoute = createProtectedRoute({
     method: 'put',
+    actAs: 'ALLOW',
     path: '/{id}/promotions/{promotionId}',
     summary: 'Edit a promotion of a venue listing',
     description:

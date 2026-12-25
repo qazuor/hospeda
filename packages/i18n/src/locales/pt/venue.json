@@ -126,7 +126,15 @@
         },
         "venueEvents": {
             "title": "Agenda do local",
-            "weekly": "Toda {{weekday}}",
+            "weekly": {
+                "sunday": "Todo domingo",
+                "monday": "Toda segunda-feira",
+                "tuesday": "Toda terça-feira",
+                "wednesday": "Toda quarta-feira",
+                "thursday": "Toda quinta-feira",
+                "friday": "Toda sexta-feira",
+                "saturday": "Todo sábado"
+            },
             "range": "{{when}}, das {{start}} às {{end}}",
             "fromOnly": "{{when}}, a partir das {{start}}",
             "buyTicket": "Comprar ingresso",
@@ -134,12 +142,14 @@
             "notify": {
                 "cta": "Me avise",
                 "subscribed": "Vamos te avisar",
+                "subscribedFor": "Vamos te avisar para {{date}}",
                 "cancel": "Cancelar o aviso",
                 "loginRequired": "Entre para pedir o aviso",
                 "past": "Este evento não está mais disponível.",
                 "limitReached": "Você chegou ao máximo de avisos ativos. Cancele algum para pedir outro.",
                 "emailNotVerified": "Para pedir um aviso você precisa verificar seu email primeiro.",
                 "unavailable": "Este local não oferece mais avisos.",
+                "tooLate": "É tarde demais para te lembrarmos.",
                 "error": "Não conseguimos salvar o aviso. Tente de novo."
             }
         },
@@ -318,7 +328,12 @@
         "confirmButton": "Confirmar cancelamento",
         "confirming": "Processando...",
         "networkError": "Não conseguimos processar o cancelamento. Tente novamente em instantes.",
-        "keepLink": "Não, quero continuar recebendo"
+        "keepLink": "Não, quero continuar recebendo",
+        "eventConfirmTitle": "Deixar de receber avisos deste evento",
+        "eventConfirmDescription": "Se você confirmar, deixa de receber os avisos deste evento. Você pode reativá-los quando quiser.",
+        "eventConfirmDescriptionNamed": "Se você confirmar, deixa de receber os avisos de “{{event}}”. Você pode reativá-los quando quiser.",
+        "eventTitle": "Pronto, você não vai mais receber avisos deste evento.",
+        "eventDescription": "Você não vai mais receber avisos deste evento. Se foi um engano, pode reativá-los na página do local."
     },
     "noticeRearm": {
         "title": "Me avise na próxima data",
@@ -865,6 +880,7 @@
                 "checkIn": "Registrar presença",
                 "noShow": "Registrar ausência"
             },
+            "tooEarly": "A presença é marcada a partir do dia da reserva.",
             "reason": {
                 "label": "Motivo (opcional, o cliente vê)",
                 "confirmReject": "Confirmar recusa",
@@ -873,10 +889,6 @@
             },
             "actionFailed": "Não conseguimos aplicar a ação. Tente novamente.",
             "readOnly": "Seu plano atual não inclui reservas. Você pode continuar atendendo as que já recebeu, mas novos pedidos não são aceitos.",
-            "passwordNotice": {
-                "title": "Proteja o acesso a esta conta",
-                "body": "Não compartilhe sua senha com a equipe. Quem atende as reservas deve usar o próprio acesso, para que ninguém mais possa alterar o seu local."
-            },
             "noEmailNote": "Por privacidade, não mostramos o e-mail do cliente. Entre em contato pelo telefone que ele deixou."
         },
         "settings": {
@@ -937,7 +949,7 @@
             "loadError": "Não conseguimos carregar a lista de convidados.",
             "toggle": "Lista de convidados para este evento",
             "capacity": "Capacidade (pessoas)",
-            "capacityHelp": "Conta pessoas, não inscrições. Em um evento semanal a capacidade vale por data.",
+            "capacityHelp": "Conta pessoas, não reservas. Em um evento semanal a capacidade vale por data.",
             "closesBefore": "Fechar a lista (minutos antes do início)",
             "maxCompanions": "Máximo de acompanhantes por pessoa",
             "isOpen": "Lista aberta",
@@ -948,7 +960,7 @@
             "invalidCapacity": "A capacidade deve ser um número inteiro maior que zero.",
             "disable": "Desativar lista",
             "disableTitle": "Desativar a lista",
-            "disableMessage": "As inscrições ativas são canceladas e cada pessoa é avisada por e-mail. Esta ação não pode ser desfeita.",
+            "disableMessage": "As reservas ativas são canceladas e cada pessoa é avisada por e-mail. Esta ação não pode ser desfeita.",
             "disableConfirm": "Desativar e avisar",
             "disabled": "Lista desativada.",
             "dateLabel": "Data",
@@ -960,7 +972,8 @@
             "checkIn": "Registrar entrada",
             "noShow": "Não compareceu",
             "cancel": "Cancelar",
-            "actionError": "Não conseguimos atualizar a inscrição.",
+            "tooEarly": "A entrada é marcada a partir do dia do evento.",
+            "actionError": "Não conseguimos atualizar a reserva.",
             "empty": "Ainda não há inscritos para esta data.",
             "noShowCount": "Ausências registradas no seu local: {{count}}. Só você as vê.",
             "exportCsv": "Baixar CSV",
@@ -1072,5 +1085,9 @@
                 "weekdays": "Escolha pelo menos um dia."
             }
         }
+    },
+    "serp": {
+        "description": "{{name}}: lugar para comer e sair no Litoral entrerriano. Veja fotos, horários e como chegar.",
+        "descriptionAt": "{{name}}: lugar para comer e sair em {{place}}. Veja fotos, horários e como chegar."
     }
 }

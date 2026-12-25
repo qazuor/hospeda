@@ -244,3 +244,18 @@ describe('redactSensitiveData', () => {
         });
     });
 });
+
+describe('redactSensitiveData public stats access tokens (HOS-3217 F2)', () => {
+    const token = `hst_${'AbC_-123'.repeat(5).slice(0, 43)}`;
+
+    it('redacts an access token inside free text and nested values', () => {
+        expect(redactSensitiveData(`opened ${token} just now`)).toBe('opened [REDACTED] just now');
+        expect(
+            JSON.stringify(redactSensitiveData({ result: { link: `?acceso=${token}` } }))
+        ).not.toContain(token);
+    });
+
+    it('leaves a short hst_ lookalike alone', () => {
+        expect(redactSensitiveData('hst_short')).toBe('hst_short');
+    });
+});

@@ -13,6 +13,7 @@ import { buildAddonWithdrawalPorts } from './withdrawal-ports';
 /** Withdraw one live recurring addon owned by the signed-in actor. */
 export const protectedAddonWithdrawalRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/instances/{instanceId}/withdrawal',
     summary: 'Withdraw own recurring addon',
     description: 'Cancels one live recurring addon and its provider authorization.',

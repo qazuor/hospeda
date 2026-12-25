@@ -668,7 +668,7 @@
 /* === Navbar === */
 .navbar {
     position: sticky;
-    top: 0;
+    top: var(--act-as-bar-h, 0px);
     z-index: var(--z-nav);
     max-height: 80px;
     transition:

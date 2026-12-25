@@ -174,6 +174,7 @@ export async function handleListLinkedHosts(ctx: Context) {
  */
 export const protectedDeclareUsageAsProviderRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/mine/usages',
     summary: 'Declare a benefit usage on one of your hosts',
     description:

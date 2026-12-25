@@ -229,7 +229,7 @@ test.describe('TEST:B10:16 AC:B10:14 the addon end to end @p0 @billing @clock', 
         });
     });
 
-    test('deleting the listing names the addon and its price, then A6 mails before cancelling', async ({
+    test('deleting the listing names the addon and its price, then schedules its end on the paid period', async ({
         page
     }) => {
         if (!world) throw new Error('Expected case-local fake world.');
@@ -261,19 +261,22 @@ test.describe('TEST:B10:16 AC:B10:14 the addon end to end @p0 @billing @clock', 
         await expect(lost).toContainText(PURCHASE_PRICE);
 
         await purgeOwnListing({ ownerCookie: owner.sessionCookie, listingId: listing.id });
-        await sendMailThenCancel({
-            world,
-            owner,
-            admin,
-            authorizationId: pending.authorizationId,
-            template: 'billing.addon-listing-purged-cancel',
-            subject: 'Cancelamos el cobro del addon de una ficha que borraste',
-            bodyText: 'El addon se consumió con la ficha'
+        // HOS-2669 (D12): the purge schedules the end on the paid period. The add-on stays
+        // active, and the preapproval is NOT cancelled before that date (it cannot be reactivated).
+        await expect
+            .poll(async () => (await readAddonInstance({ instanceId })).complementStatus)
+            .toBe('CANCEL_SCHEDULED');
+        await triggerCron({
+            jobName: 'billing-deferred-cancellation-retry',
+            adminCookie: admin.sessionCookie
         });
-        const cancelled = await readAddonInstance({ instanceId });
-        expect({ instance: cancelled.status, complement: cancelled.complementStatus }).toEqual({
-            instance: 'CANCELLED',
-            complement: 'CANCELLED'
+        const scheduled = await readAddonInstance({ instanceId });
+        expect({ instance: scheduled.status, complement: scheduled.complementStatus }).toEqual({
+            instance: 'ACTIVE',
+            complement: 'CANCEL_SCHEDULED'
         });
+        expect(
+            countAddonCancellationPuts({ world, authorizationId: pending.authorizationId })
+        ).toBe(0);
     });
 });

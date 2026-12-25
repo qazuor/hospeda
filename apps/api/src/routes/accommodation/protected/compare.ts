@@ -34,6 +34,7 @@ const accommodationService = new AccommodationService({ logger: apiLogger });
  */
 export const compareAccommodationsRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/compare',
     summary: 'Compare accommodations side by side',
     description:

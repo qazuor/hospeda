@@ -31,6 +31,7 @@ const venueService = new VenueService({ logger: apiLogger });
  */
 export const protectedAddVenueFaqRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/faqs',
     summary: 'Add FAQ to venue listing',
     description: 'Adds a new frequently asked question to a venue listing',

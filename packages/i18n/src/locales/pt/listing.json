@@ -54,6 +54,44 @@
             "errorDescription": "Não conseguimos ler os dados da sua página. Tente novamente em alguns minutos.",
             "retry": "Tentar novamente"
         },
+        "badgePage": {
+            "breadcrumb": "Selo para o seu site",
+            "title": "Adicione o selo de {{name}} ao seu site",
+            "description": "Coloque o selo «Encontranos en Hospeda» no seu site: quem clicar chega à sua página, e o seu site ganha um link para ela.",
+            "errorTitle": "Não conseguimos carregar o seu selo",
+            "errorDescription": "Não conseguimos ler os dados da sua página. Tente novamente em alguns minutos.",
+            "retry": "Tentar novamente",
+            "unpublishedTitle": "Publique sua página primeiro",
+            "unpublished": "Você vai poder adicionar o selo ao seu site quando a sua página estiver publicada: até lá o link não levaria a lugar nenhum.",
+            "themeLegend": "Cor",
+            "themeHint": "Escolha o que fica melhor sobre o fundo do seu site.",
+            "themeLight": "Clara",
+            "themeDark": "Escura",
+            "sizeLegend": "Tamanho",
+            "sizeSm": "Pequeno ({{width}} × {{height}} px)",
+            "sizeMd": "Médio ({{width}} × {{height}} px)",
+            "sizeLg": "Grande ({{width}} × {{height}} px)",
+            "previewCaption": "É assim que vai aparecer no seu site",
+            "snippetLabel": "Código para colar no seu site",
+            "snippetHint": "Copie sem alterar: o link leva à sua página e traz uma marca que nos ajuda a medir quantas visitas chegam pelo selo.",
+            "copy": "Copiar o código",
+            "copied": "Copiado! Já pode colar no seu site.",
+            "copyFailed": "Não conseguimos copiar. Selecione o código e copie manualmente.",
+            "download": "Baixar imagem",
+            "downloadHint": "Imagem PNG com o dobro da resolução, para ficar nítida. No seu site, mostre-a em {{width}} × {{height}} px.",
+            "urlsIntro": "O seu site não aceita código? Baixe a imagem, envie-a ao seu site e coloque este link nela:",
+            "linkUrlLabel": "Endereço do link",
+            "imageUrlLabel": "Endereço da imagem",
+            "howTo": {
+                "title": "Como colocar no seu site",
+                "wordpressTitle": "WordPress (editor de blocos)",
+                "wordpressBody": "No editor, adicione um bloco «HTML personalizado» onde quiser o selo (por exemplo, no rodapé) e cole o código. Nos widgets, use o widget «HTML personalizado».",
+                "wixTitle": "Wix (criador de sites)",
+                "wixBody": "Use o botão «Baixar imagem», envie esse arquivo ao Wix como imagem e, na opção «Link» dessa imagem, cole o endereço do link. Assim o link fica na sua página e não dentro de uma caixa separada.",
+                "htmlTitle": "Outro site ou HTML próprio",
+                "htmlBody": "Cole o código no HTML do seu site, dentro de <body>, onde quiser que apareça. Se o seu criador não tiver a opção «HTML» ou «Incorporar código», use o botão «Baixar imagem», envie a imagem e coloque nela o endereço do link."
+            }
+        },
         "nav": "Meu comércio",
         "purgeAddons": {
             "title": "Estes complementos se perdem com o anúncio, sem reembolso:",
@@ -875,6 +913,26 @@
         "cancellation": {
             "label": "Política de cancelamento",
             "placeholder": "Se houver alerta meteorológico ou o rio baixar, avisamos com 12 horas de antecedência e remarcamos sem custo."
+        }
+    },
+    "preview": {
+        "band": {
+            "title": "Prévia.",
+            "text": "Este anúncio ainda não foi publicado."
+        },
+        "link": {
+            "title": "Mostre o anúncio antes de publicar",
+            "hint_one": "Crie um link para ver o anúncio como se já estivesse publicado. Qualquer pessoa com o link pode abri-lo, sem conta, e ele expira em {{count}} dia.",
+            "hint_other": "Crie um link para ver o anúncio como se já estivesse publicado. Qualquer pessoa com o link pode abri-lo, sem conta, e ele expira em {{count}} dias.",
+            "create": "Copiar link de prévia",
+            "replace": "Criar um link novo",
+            "replaceHint": "Há um link ativo até {{date}}. Se você criar um novo, o anterior deixa de funcionar.",
+            "revoke": "Revogar link",
+            "copied": "Link copiado. Guarde-o: não vamos mostrá-lo de novo.",
+            "copyManual": "Copie este link. Não vamos mostrá-lo de novo.",
+            "linkLabel": "Link de prévia",
+            "revoked": "Link revogado. Não é mais possível abri-lo.",
+            "error": "Não foi possível concluir a ação. Tente novamente."
         }
     }
 }

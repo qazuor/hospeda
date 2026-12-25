@@ -1,0 +1,167 @@
+---
+/**
+ * @file estadisticas/index.astro
+ * @description Public sales stats page (HOS-3217): the figures of the platform
+ * (visitors, where they come from, listings, inquiries) that the owner shows to
+ * prospective advertisers.
+ *
+ * It is an UNLISTED page, on purpose:
+ * - `noindex,nofollow` (SEOHead) and out of the sitemap (`static-sitemap-pages`
+ *   lists it under NON_SITEMAP_STATIC_PAGES). It is NOT in robots.txt: a crawler
+ *   has to be able to read the `noindex`, so no `Disallow`.
+ * - Nothing on the site links to it (a static guard enforces it).
+ * - `Referrer-Policy: no-referrer` (header and meta): the URL can carry a private
+ *   access link in a later phase, and must not leak through the Referer.
+ * - `StandaloneLayout` with `analytics={false}`: no Umami tag, so neither the
+ *   pageview nor any event of this page reaches the analytics it reports on.
+ *
+ * Session-blind: the frontmatter reads no session, no cookie and calls no API.
+ * The numbers load in the island, from the browser, from
+ * `GET /api/v1/public/stats-snapshot`. The copy comes from the `public-stats`
+ * namespace and is handed to the island as a prop, so the client dictionary does
+ * not need to carry it.
+ *
+ * @route /{lang}/estadisticas/
+ * @rendering SSR + Cloudflare cache (static class: copy only)
+ */
+
+import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
+import SEOHead from '@/components/seo/SEOHead.astro';
+import StatsBrandBar from '@/components/stats/StatsBrandBar.astro';
+import StatsFooter from '@/components/stats/StatsFooter.astro';
+import { PublicStatsAccessGate } from '@/components/stats/PublicStatsAccessGate.client';
+import type { PublicStatsCopy } from '@/components/stats/StatsScopeView';
+import type { DetailCopy } from '@/components/stats/DetailedStatsDashboard.client';
+import type { SupportedLocale } from '@/lib/i18n';
+import { getApiUrl, getSiteUrl } from '@/lib/env';
+import { BRAND_WHATSAPP_URL } from '@repo/config';
+import { CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
+import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import en from '@repo/i18n/locales/en/public-stats.json';
+import es from '@repo/i18n/locales/es/public-stats.json';
+import pt from '@repo/i18n/locales/pt/public-stats.json';
+import { buildStatsTypeNames } from '@/components/stats/public-stats-format';
+import commonEs from '@repo/i18n/locales/es/common.json';
+import commonEn from '@repo/i18n/locales/en/common.json';
+import commonPt from '@repo/i18n/locales/pt/common.json';
+import venueEs from '@repo/i18n/locales/es/venue.json';
+import venueEn from '@repo/i18n/locales/en/venue.json';
+import venuePt from '@repo/i18n/locales/pt/venue.json';
+import experienceEs from '@repo/i18n/locales/es/experience.json';
+import experienceEn from '@repo/i18n/locales/en/experience.json';
+import experiencePt from '@repo/i18n/locales/pt/experience.json';
+
+const locale = Astro.locals.locale as SupportedLocale;
+const pageCopy = locale === 'en' ? en : locale === 'pt' ? pt : es;
+const common = locale === 'en' ? commonEn : locale === 'pt' ? commonPt : commonEs;
+const venueCopy = locale === 'en' ? venueEn : locale === 'pt' ? venuePt : venueEs;
+const experienceCopy = locale === 'en' ? experienceEn : locale === 'pt' ? experiencePt : experienceEs;
+// Listing-type names come from the labels the site already translates, never a copy of them.
+const typeNames = buildStatsTypeNames({
+	accommodation: common.enums.accommodationType,
+	venue: venueCopy.types,
+	experience: experienceCopy.type
+});
+const copy = { ...pageCopy, typeNames } as unknown as PublicStatsCopy & {
+	pageTitle: string;
+	pageDescription: string;
+	brandBar: string;
+	heading: string;
+	lede: string;
+	footer: string;
+	footerNote: string;
+	ctaMessage: string;
+	detail: DetailCopy & { invalid: string; sessionError: string };
+};
+
+// Copy only: the page reads no catalog and no session, so it is cacheable.
+applyCacheHeaders({
+	locals: Astro.locals,
+	headers: Astro.response.headers,
+	cacheable: true,
+	cacheClass: 'static',
+	tags: [CACHE_TAG_SITE_CONFIG]
+});
+// The page URL carries a private link in its fragment: never let it travel in the Referer.
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+
+const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/estadisticas/`;
+const whatsappUrl = `${BRAND_WHATSAPP_URL}?text=${encodeURIComponent(copy.ctaMessage)}`;
+---
+
+<StandaloneLayout locale={locale} analytics={false}>
+	<SEOHead
+		slot="head"
+		title={copy.pageTitle}
+		description={copy.pageDescription}
+		canonical={canonical}
+		locale={locale}
+		noindex
+		nofollow
+	/>
+	<meta slot="head" name="referrer" content="no-referrer" />
+	{/*
+		Personal link: /{lang}/estadisticas/#acceso=<token>. The fragment never reaches
+		the server or the CDN; this synchronous script (hash-allowed in the CSP like the
+		other is:inline scripts) takes it out of the address bar before anything else
+		runs and leaves it in a global that the island reads once and deletes. Keep it
+		in sync with ACCESS_HANDOFF_KEY in PublicStatsAccessGate.client.tsx.
+	*/}
+	<script slot="head" is:inline>
+		(function () {
+			try {
+				var hash = window.location.hash;
+				if (hash.length < 2) return;
+				var params = new URLSearchParams(hash.slice(1));
+				var token = params.get('acceso');
+				if (token === null) return;
+				params.delete('acceso');
+				var rest = params.toString();
+				window.history.replaceState(
+					window.history.state,
+					'',
+					window.location.pathname + window.location.search + (rest ? '#' + rest : '')
+				);
+				window.__hospedaStatsAccess = token;
+			} catch (e) {}
+		})();
+	</script>
+
+	<div class="stats-wrap">
+		<StatsBrandBar label={copy.brandBar} />
+		<header class="stats-head">
+			<h1>{copy.heading}</h1>
+			<p id="stats-lede">{copy.lede}</p>
+		</header>
+		<PublicStatsAccessGate
+			client:load
+			locale={locale}
+			copy={copy}
+			apiUrl={getApiUrl()}
+			whatsappUrl={whatsappUrl}
+			detail={copy.detail}
+		/>
+		<StatsFooter text={copy.footer} note={copy.footerNote} />
+	</div>
+</StandaloneLayout>
+
+<style>
+	.stats-wrap {
+		max-width: 72rem;
+		margin: 0 auto;
+		padding: var(--space-6) var(--space-4);
+	}
+	.stats-head {
+		margin: var(--space-6) 0;
+	}
+	.stats-head h1 {
+		margin: 0 0 var(--space-2);
+		font-family: var(--font-heading);
+		color: var(--core-foreground);
+	}
+	.stats-head p {
+		margin: 0;
+		max-width: 48rem;
+		color: var(--core-muted-foreground);
+	}
+</style>

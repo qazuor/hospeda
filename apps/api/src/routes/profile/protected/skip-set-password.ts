@@ -76,6 +76,7 @@ export const skipSetPasswordHandler = async (
 
 export const profileSkipSetPasswordRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/skip-set-password',
     summary: 'Skip the set-password prompt',
     description:

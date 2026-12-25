@@ -6,6 +6,7 @@
  * @module lib/billing/addon-auto-target
  */
 
+import { isAlreadyGranted } from './addon-already-granted';
 import {
     type ActiveAddonInstance,
     type AddonSubscriptionTarget,
@@ -31,7 +32,8 @@ export type AutoSelectedTarget<TListing extends { readonly listingId: string }> 
 /**
  * Decide whether step 2 resolves on its own. A subscription-scoped or listing-scoped add-on
  * auto-selects when exactly one destination is eligible and the add-on is not already active on
- * it (an active one stays visible in the picker, as before); an account-scoped add-on has no
+ * it (an active one stays visible in the picker, as before) and its plan does not already
+ * include it (HOS-3221); an account-scoped add-on has no
  * destination to choose and always resolves to the account.
  *
  * @param input.scopeType - The offer scope.
@@ -39,27 +41,31 @@ export type AutoSelectedTarget<TListing extends { readonly listingId: string }> 
  * @param input.subscriptionTargets - Eligible subscriptions (`VERTICAL_SUBSCRIPTION`).
  * @param input.listingTargets - Eligible listings (`LISTING`).
  * @param input.activeInstances - What the owner already holds.
+ * @param input.alreadyGrantedVerticals - Verticals whose plan already includes the add-on.
  * @returns The resolved destination, or `{ auto: false }` when the owner must choose.
  */
-export function resolveAutoSelectedTarget<TListing extends { readonly listingId: string }>(input: {
+export function resolveAutoSelectedTarget<
+    TListing extends { readonly listingId: string; readonly vertical: string }
+>(input: {
     readonly scopeType: AddonScopeType;
     readonly slug: string;
     readonly subscriptionTargets: readonly AddonSubscriptionTarget[];
     readonly listingTargets: readonly TListing[];
     readonly activeInstances: readonly ActiveAddonInstance[];
+    readonly alreadyGrantedVerticals?: readonly string[];
 }): AutoSelectedTarget<TListing> {
-    if (input.scopeType === 'USER' || input.scopeType === 'GLOBAL')
-        return { auto: true, kind: 'account' };
-    const notActive = (targetId: string) =>
+    if (input.scopeType === 'USER') return { auto: true, kind: 'account' };
+    const selectable = (targetId: string, vertical: string) =>
+        !isAlreadyGranted({ offer: input, vertical }) &&
         !isAddonActiveOnTarget({ active: input.activeInstances, slug: input.slug, targetId });
     if (input.scopeType === 'VERTICAL_SUBSCRIPTION') {
         const [only] = input.subscriptionTargets;
-        return input.subscriptionTargets.length === 1 && only && notActive(only.id)
+        return input.subscriptionTargets.length === 1 && only && selectable(only.id, only.vertical)
             ? { auto: true, kind: 'subscription', target: only }
             : { auto: false };
     }
     const [only] = input.listingTargets;
-    return input.listingTargets.length === 1 && only && notActive(only.listingId)
+    return input.listingTargets.length === 1 && only && selectable(only.listingId, only.vertical)
         ? { auto: true, kind: 'listing', target: only }
         : { auto: false };
 }

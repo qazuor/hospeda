@@ -53,6 +53,8 @@ export function AddonPurchaseSummary(input: {
     /** HOS-2288: the venue event a featured event add-on boosts. */
     readonly event?: AddonEventChoice | null;
     readonly free: boolean;
+    /** HOS-3206: the owner is inside a running trial; the pack is charged now and ends with it. */
+    readonly trialPackWarning?: boolean;
     readonly payerEmail: string;
     readonly onPayerEmailChange: (value: string) => void;
     /** HOS-2616: the payer email is the remembered one, shown as a note instead of a field. */
@@ -134,6 +136,16 @@ export function AddonPurchaseSummary(input: {
                                 ? 'billing.addonPurchase.hiddenListingOneTime'
                                 : 'billing.addonPurchase.hiddenListingRecurring'
                         )}
+                    </Alert>
+                </div>
+            )}
+            {!free && input.trialPackWarning && (
+                <div data-testid="addon-trial-pack-warning">
+                    <Alert
+                        tone="warning"
+                        locale={input.locale}
+                    >
+                        {t('billing.addonPurchase.trialPackWarning')}
                     </Alert>
                 </div>
             )}

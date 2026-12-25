@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "e50a9fd7773efc033e8a3fee73f00637b0e6e632dc0fb7ea6e7ed944390f5322"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "f9454d9b222c3293fc26f352c572b64295e6d7d7a53d8275688f4488e4ac43af"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "f9454d9b222c3293fc26f352c572b64295e6d7d7a53d8275688f4488e4ac43af"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "856dfeb5b22703eae4638100f2e2930baf0e3eb4a1e9df1f8d7c54b5768a29f0"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "856dfeb5b22703eae4638100f2e2930baf0e3eb4a1e9df1f8d7c54b5768a29f0"
+            }
         }
     },
     "isFeatured": false,
@@ -229,6 +261,16 @@
             "Acuífero Guaraní",
             "Turismo termal"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Federación, Entre Ríos: hot springs and Salto Grande Lake",
+            "description": "Discover Federación, Argentina's hot spring capital: the Thermal Park, Salto Grande Lake beaches, the riverside promenade and the city relocated in 1979."
+        },
+        "pt": {
+            "title": "Federación, Entre Ríos: termas e lago Salto Grande",
+            "description": "Conheça Federación, capital do termalismo argentino: Parque Termal, praias do lago Salto Grande, orla e a cidade reconstruída em outro local em 1979."
+        }
     },
     "tagIds": [
         "038-tag-termas",

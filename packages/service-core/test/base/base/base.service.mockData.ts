@@ -60,7 +60,10 @@ export const mockUser: InferredUser = {
     internalAccountMarkedAt: null,
     internalAccountMarkedById: null,
     // HOS-2616 remembered payer email
-    lastSuccessfulPayerEmail: null
+    lastSuccessfulPayerEmail: null,
+    provisionedAt: null,
+    provisionedById: null,
+    claimedAt: null
 };
 
 export const mockActor: Actor = new ActorFactoryBuilder()

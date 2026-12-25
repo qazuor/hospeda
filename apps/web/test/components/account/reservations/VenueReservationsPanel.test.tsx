@@ -135,14 +135,6 @@ describe('VenueReservationsPanel: the day view', () => {
         expect(await screen.findByText('2 ausencias previas en este local')).toBeInTheDocument();
     });
 
-    it('discourages sharing the account password', async () => {
-        mockDay([]);
-        renderPanel();
-
-        expect(await screen.findByText('Cuidá el acceso a esta cuenta')).toBeInTheDocument();
-        expect(screen.getByText(/No compartas tu contraseña con el personal/)).toBeInTheDocument();
-    });
-
     it('says the day is empty', async () => {
         mockDay([], 0);
         renderPanel();
@@ -242,6 +234,25 @@ describe('VenueReservationsPanel: actions', () => {
         );
     });
 
+    it('opens check-in on the reservation day and closes it on a later day with a hint (HOS-3194)', async () => {
+        mockDay([item({ status: 'CONFIRMED' })], 0);
+        renderPanel();
+
+        const today = await screen.findByRole('button', { name: 'Marcar asistencia' });
+        expect(today).toBeEnabled();
+        expect(screen.queryByText('La asistencia se marca desde el día de la reserva.')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Día siguiente' }));
+
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'Marcar asistencia' })).toBeDisabled()
+        );
+        expect(
+            screen.getByText('La asistencia se marca desde el día de la reserva.')
+        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Marcar ausencia' })).toBeEnabled();
+    });
+
     it.each([
         'REJECTED',
         'EXPIRED',
@@ -263,7 +274,7 @@ describe('VenueReservationsPanel: actions', () => {
             error: {
                 status: 409,
                 message: 'Conflict',
-                code: 'ALREADY_EXISTS',
+                code: 'INVALID_TRANSITION',
                 details: { reason: 'INVALID_TRANSITION' }
             }
         });

@@ -15,7 +15,7 @@
  */
 
 import { VENUE_RESERVATION_CAPACITY_MAX, VENUE_RESERVATION_CAPACITY_MIN } from '@repo/schemas';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
     Alert,
     Button,
@@ -73,11 +73,14 @@ export function VenueReservationSettingsForm({
     groupsState = 'locked',
     groupsUpsellPlanName = null
 }: VenueReservationSettingsFormProps) {
-    const { t } = createTranslations(locale);
+    const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [capacity, setCapacity] = useState('');
     const [enabled, setEnabled] = useState(true);
     const [status, setStatus] = useState<Status>('loading');
-    const [message, setMessage] = useState<string | null>(null);
+    /** The banner text with its own tone, so a later status change cannot recolor a saved notice. */
+    const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'danger' } | null>(null);
+    const setMessage = (text: string | null, tone: 'success' | 'danger' = 'danger') =>
+        setNotice(text === null ? null : { text, tone });
     const [fieldError, setFieldError] = useState<string | null>(null);
     const [lockedByApi, setLockedByApi] = useState(false);
     const [allowsGroups, setAllowsGroups] = useState(false);
@@ -91,7 +94,7 @@ export function VenueReservationSettingsForm({
             const result = await getReservationSettings({ venueId });
             if (cancelled) return;
             if (!result.ok) {
-                setMessage(t('venue.reservations.settings.loadFailed'));
+                setNotice({ text: t('venue.reservations.settings.loadFailed'), tone: 'danger' });
                 setStatus('error');
                 return;
             }
@@ -136,7 +139,7 @@ export function VenueReservationSettingsForm({
         });
         if (result.ok) {
             setStatus('saved');
-            setMessage(t('venue.reservations.settings.saved'));
+            setMessage(t('venue.reservations.settings.saved'), 'success');
             return;
         }
         setStatus('ready');
@@ -252,12 +255,12 @@ export function VenueReservationSettingsForm({
                 role="status"
                 aria-live="polite"
             >
-                {message && (
+                {notice && (
                     <Alert
-                        tone={status === 'saved' ? 'success' : 'danger'}
+                        tone={notice.tone}
                         locale={locale}
                     >
-                        {message}
+                        {notice.text}
                     </Alert>
                 )}
             </div>

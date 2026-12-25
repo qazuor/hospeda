@@ -1,0 +1,30 @@
+---
+/**
+ * @file StatsBrandBar.astro
+ * @description The Hospeda signature at the top of the public stats page
+ * (HOS-3217): logo and wordmark, nothing else. The page is a commercial page for
+ * a third party and renders no site header, so this is the only chrome.
+ */
+import logoSrc from '@/assets/images/logo.webp';
+import styles from './StatsChrome.module.css';
+
+interface Props {
+	/** Accessible name of the link to the site. */
+	readonly label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<a class={styles.brandBar} href="https://hospeda.com.ar" aria-label={label}>
+	<img
+		class={styles.logo}
+		src={logoSrc.src}
+		width={logoSrc.width}
+		height={logoSrc.height}
+		alt=""
+		loading="eager"
+		decoding="async"
+	/>
+	<span class={styles.word}>hospeda</span>
+</a>

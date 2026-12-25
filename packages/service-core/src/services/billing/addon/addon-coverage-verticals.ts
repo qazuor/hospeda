@@ -13,7 +13,6 @@ export async function coverageVerticalsOf(input: {
 }): Promise<readonly string[]> {
     switch (input.scopeType) {
         case 'USER':
-        case 'GLOBAL':
             return input.compatibleVerticals;
         case 'VERTICAL_SUBSCRIPTION': {
             if (!input.targetId) return [];
@@ -36,7 +35,7 @@ export async function coverageVerticalsOf(input: {
     }
 }
 
-/** The compatible verticals of the instance's product (USER/GLOBAL emit only there). */
+/** The compatible verticals of the instance's product (USER emit only there). */
 export async function compatibleVerticalsOf(input: {
     readonly tx: DrizzleClient;
     readonly productId: string;

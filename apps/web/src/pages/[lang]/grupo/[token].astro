@@ -1,0 +1,85 @@
+---
+/**
+ * @file [lang]/grupo/[token].astro
+ * @description The landing of a named group's invite link (HOS-2277, localized by HOS-3194).
+ * The organizer shares `/grupo/{token}/`; whoever opens it is sent here, to
+ * `/{lang}/grupo/{token}/`, and sees the group, the venue and the night. The "Confirmar que voy"
+ * island (`GroupJoin`) joins them.
+ *
+ * @route /{lang}/grupo/{token}/
+ * @rendering SSR (on-demand), never cached
+ *
+ * ## Why the shared link has no locale and this page does
+ *
+ * The link is pasted into WhatsApp groups and read by people on any language, so the URL the
+ * organizer copies stays `/grupo/{token}/` (a language-neutral prefix, see
+ * `LANGUAGE_NEUTRAL_PREFIXES`). That route only negotiates the locale from `Accept-Language`
+ * and redirects here, so the page itself follows the site: locale prefix, the standard
+ * header and footer, and the locale's own date format.
+ *
+ * ## Why it is never cached
+ *
+ * The invite answers per moment (full, closed by the organizer, past): a cached copy would
+ * keep inviting people to a group that no longer takes them. `applyCacheHeaders` demotes it
+ * through the same fail-closed path every other page uses, and the document is also
+ * `no-store` and `noindex`.
+ *
+ * ## Session-blind
+ *
+ * The page never reads the visitor (`grupo` is not in `SESSION_OPTIONAL_SEGMENTS`, so
+ * `locals.user` is `null` by construction). The island joins through the API and sends an
+ * anonymous visitor to sign in and back.
+ *
+ * ## Status codes
+ *
+ * - 404 for every link that does not resolve (unknown, unconfirmed, past, closed by the
+ *   organizer): the API answers one identical body and this page does not try to tell the
+ *   reasons apart, so a closed link never reveals that it ever existed (HOS-2277).
+ */
+
+import { CACHE_TAG_ALL } from '@repo/cache-tags';
+import { GroupJoin } from '@/components/venue/group/GroupJoin.client';
+import DefaultLayout from '@/layouts/DefaultLayout.astro';
+import { applyCacheHeaders } from '@/lib/cache/response-cache';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { fetchGroupInvite } from '@/lib/venue-reservations/group-api';
+
+export const prerender = false;
+
+const lang = (Astro.params.lang ?? 'es') as SupportedLocale;
+const token = Astro.params.token ?? '';
+
+// Never cacheable, so the tag list is inert. `CACHE_TAG_ALL` is filler for the non-empty
+// tuple type, not a claim that anything purges this response.
+applyCacheHeaders({
+    locals: Astro.locals,
+    headers: Astro.response.headers,
+    cacheable: false,
+    cacheClass: 'detail',
+    tags: [CACHE_TAG_ALL]
+});
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const result = await fetchGroupInvite({ token });
+
+// The middleware rewrites a bare 404 to the real site 404 page.
+if (!result.ok && result.error.status === 404) {
+    return new Response(null, { status: 404 });
+}
+
+const { t } = createTranslations(lang);
+const invite = result.ok ? result.data : null;
+---
+
+<DefaultLayout
+    locale={lang}
+    title={invite ? invite.groupName : t('venue.group.page.metaTitle')}
+    description={t('venue.group.page.metaDescription')}
+    noindex={true}
+>
+    {invite ? (
+        <GroupJoin client:load locale={lang} token={token} invite={invite} />
+    ) : (
+        <p role="alert">{t('venue.group.page.error')}</p>
+    )}
+</DefaultLayout>

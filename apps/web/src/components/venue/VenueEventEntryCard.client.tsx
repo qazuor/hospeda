@@ -31,6 +31,7 @@ import {
     todayInVenueZone,
     WEEKDAY_I18N_KEYS
 } from '@/lib/venue/venue-event-draft';
+import { isWeeklyBlockedByPlan } from '@/lib/venue/venue-event-plan';
 import { isSuspensionActive } from '@/lib/venue/venue-event-suspension';
 import styles from './VenueEventsManager.module.css';
 
@@ -114,6 +115,8 @@ export function VenueEventEntryCard({
         now: new Date()
     });
     const ticketUrlInvalid = !isTicketUrlValid(entry.ticketUrl);
+    // A weekly row the plan cannot run is not live, so the switch must not say it is.
+    const weeklyBlocked = isWeeklyBlockedByPlan({ entry, recurrenceAllowed });
     const recurrenceUpsell = recurrencePlanName
         ? t(
               'venue.owner.editor.venueEventsManager.recurrenceLocked',
@@ -312,7 +315,7 @@ export function VenueEventEntryCard({
 
             <Checkbox
                 label={t('venue.owner.editor.venueEventsManager.active', 'Activo')}
-                checked={entry.isActive}
+                checked={entry.isActive && !weeklyBlocked}
                 disabled={activationDisabled}
                 description={activationHint}
                 onChange={(event) => onPatch(index, { isActive: event.target.checked })}

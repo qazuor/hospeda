@@ -22,6 +22,7 @@ import { experiencePromotionParams, handleEditExperiencePromotion } from './putP
 /** PATCH /protected/experiences/{id}/promotions/{promotionId}: partial edit, pause and re-activate. */
 export const protectedPatchExperiencePromotionRoute = createProtectedRoute({
     method: 'patch',
+    actAs: 'ALLOW',
     path: '/{id}/promotions/{promotionId}',
     summary: 'Partially edit a promotion of an experience listing',
     description:

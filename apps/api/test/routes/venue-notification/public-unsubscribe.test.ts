@@ -8,9 +8,11 @@ const SITE = 'http://localhost:4321';
 const ID = '3f1c7a52-9d0e-4b6a-8c11-5a2e7b9d4f01';
 
 const mockApply = vi.fn();
+const mockSubject = vi.fn();
 
 vi.mock('../../../src/utils/venue-notifications/unsubscribe', () => ({
-    applyVenueNotificationUnsubscribe: (input: unknown) => mockApply(input)
+    applyVenueNotificationUnsubscribe: (input: unknown) => mockApply(input),
+    readVenueNotificationSubject: (input: unknown) => mockSubject(input)
 }));
 
 vi.mock('../../../src/middlewares/rate-limit', async (importOriginal) => {
@@ -46,7 +48,18 @@ const post = (body: unknown, raw = false) =>
 beforeEach(() => {
     mockApply.mockReset();
     mockApply.mockResolvedValue('unsubscribed');
+    mockSubject.mockReset();
+    mockSubject.mockImplementation(({ kind }: { kind: string }) =>
+        Promise.resolve({ kind, eventTitle: kind === 'venue_event' ? 'Noche de jazz' : null })
+    );
 });
+
+const preview = (body: unknown) =>
+    buildApp().request('/api/v1/public/venue-notifications/unsubscribe/preview', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body)
+    });
 
 describe('GET /api/v1/public/venue-notifications/unsubscribe', () => {
     it.each([
@@ -157,5 +170,83 @@ describe('POST /api/v1/public/venue-notifications/unsubscribe', () => {
         const res = await post({ token });
 
         expect(res.status).toBe(500);
+    });
+});
+
+describe('unsubscribe subject (HOS-3196)', () => {
+    it('names the event of a reminder token in the unsubscribe answer', async () => {
+        const token = createVenueNotificationToken({ id: ID, kind: 'venue_event' });
+
+        const body = await (await post({ token })).json();
+
+        expect(body.data.kind).toBe('venue_event');
+        expect(body.data.eventTitle).toBe('Noche de jazz');
+    });
+
+    it('answers a follow token without an event title', async () => {
+        const token = createVenueNotificationToken({ id: ID, kind: 'venue_follow' });
+
+        const body = await (await post({ token })).json();
+
+        expect(body.data.kind).toBe('venue_follow');
+        expect(body.data.eventTitle).toBeNull();
+    });
+
+    it('previews the kind and event title WITHOUT writing anything', async () => {
+        const token = createVenueNotificationToken({ id: ID, kind: 'venue_event' });
+
+        const res = await preview({ token });
+        const body = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(body.data).toEqual({ kind: 'venue_event', eventTitle: 'Noche de jazz' });
+        expect(mockApply).not.toHaveBeenCalled();
+    });
+
+    it('refuses to preview a tampered token and reads nothing', async () => {
+        const token = createVenueNotificationToken({ id: ID, kind: 'venue_event' });
+        const [payload] = token.split('.');
+
+        const res = await preview({ token: `${payload}.AAAA` });
+
+        expect(res.status).toBe(401);
+        expect(mockSubject).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 to a preview without a token', async () => {
+        expect((await preview({})).status).toBe(400);
+    });
+
+    it('still unsubscribes, with no title, when the subject read throws', async () => {
+        mockSubject.mockRejectedValue(new Error('db read failed'));
+        const token = createVenueNotificationToken({ id: ID, kind: 'venue_event' });
+
+        const res = await post({ token });
+        const body = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(body.data).toEqual({
+            status: 'unsubscribed',
+            kind: 'venue_event',
+            eventTitle: null
+        });
+        expect(mockApply).toHaveBeenCalledTimes(1);
+    });
+
+    it('applies the unsubscribe before reading the title', async () => {
+        const order: string[] = [];
+        mockApply.mockImplementation(async () => {
+            order.push('apply');
+            return 'unsubscribed';
+        });
+        mockSubject.mockImplementation(async ({ kind }: { kind: string }) => {
+            order.push('subject');
+            return { kind, eventTitle: null };
+        });
+        const token = createVenueNotificationToken({ id: ID, kind: 'venue_event' });
+
+        await post({ token });
+
+        expect(order).toEqual(['apply', 'subject']);
     });
 });

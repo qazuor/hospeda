@@ -188,7 +188,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                     accommodationsCount adminInfo attractions averageRating climate description
                     descriptionI18n destinationType faqs isFeatured lifecycleState location media
                     moderationState name nameI18n parentDestinationId pointsOfInterest rating
-                    reviews reviewsCount seo slug summary summaryI18n tags translationMeta
+                    reviews reviewsCount seo seoI18n slug summary summaryI18n tags translationMeta
                     visibility weatherCurrent
                 `)
             },
@@ -200,7 +200,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                     accommodationsCount adminInfo attractions averageRating climate description
                     descriptionI18n destinationType faqs isFeatured lifecycleState location media
                     moderationState name nameI18n parentDestinationId pointsOfInterest rating
-                    reviews reviewsCount seo slug summary summaryI18n tags translationMeta
+                    reviews reviewsCount seo seoI18n slug summary summaryI18n tags translationMeta
                     visibility weatherCurrent
                 `)
             }
@@ -222,7 +222,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                 accepts: fields(`
                     adminInfo authorId category contactInfo date description descriptionI18n
                     isFeatured lifecycleState locationId media moderationState name nameI18n
-                    organizerId pricing seo slug succeededByEventId summary summaryI18n tags
+                    organizerId pricing seo seoI18n slug succeededByEventId summary summaryI18n tags
                     translationMeta visibility
                 `)
             },
@@ -233,7 +233,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                 // HOS-3086: see the create entry; `null` clears the link.
                 accepts: fields(`
                     adminInfo authorId category contactInfo date description descriptionI18n
-                    isFeatured locationId media name nameI18n organizerId pricing seo slug
+                    isFeatured locationId media name nameI18n organizerId pricing seo seoI18n slug
                     succeededByEventId summary summaryI18n translationMeta
                 `)
             }

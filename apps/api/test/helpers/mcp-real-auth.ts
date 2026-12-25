@@ -173,6 +173,11 @@ export async function createRealAuthDbMock() {
         accounts: {},
         userRole: {},
         conversations: {},
+        // Nobody here waits to claim an account (HOS-354).
+        accountClaimModel: {
+            isUnclaimed: async () => false,
+            hasPendingPublication: async () => false
+        },
         OauthConnectionModel: MemoryOauthConnectionModel,
         oauthConnectionModel: new MemoryOauthConnectionModel()
     };

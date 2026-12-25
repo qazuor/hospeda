@@ -1,28 +1,4 @@
 {
-    "alerts": {
-        "digest": {
-            "subject": "Tus alertas de precios y ofertas",
-            "priceDrop": {
-                "sectionTitle": "Bajó el precio de tus alojamientos guardados",
-                "currentPrice": "Precio actual",
-                "previousPrice": "Precio anterior",
-                "dropPercent": "Bajó un {{percent}}%"
-            },
-            "experience": {
-                "sectionTitle": "Bajó el precio de las experiencias que seguís",
-                "previousPrice": "Precio anterior por persona",
-                "currentPrice": "Precio actual por persona",
-                "cta": "Ver experiencia",
-                "footer": "Recibís este resumen porque tenés alertas de precio activas en Hospeda."
-            },
-            "promoOffer": {
-                "sectionTitle": "Ofertas activas para vos",
-                "validUntil": "Válida hasta {{date}}"
-            },
-            "cta": "Ver alojamiento",
-            "manageAlerts": "Administrar mis alertas"
-        }
-    },
     "partnerApplication": {
         "claimNotice": {
             "subject": "Reclamá el Partner {{partnerName}} en Hospeda",
@@ -71,6 +47,45 @@
         "closing": "Podés ver tus complementos y su estado desde tu cuenta.",
         "cta": "Ver mis complementos"
     },
+    "accountAccess": {
+        "requested": {
+            "subject": "{{operator}} pide entrar a la cuenta de un cliente",
+            "heading": "Pedido de acceso a una cuenta",
+            "intro": "{{operator}} ({{operatorEmail}}) pide entrar a la cuenta {{account}}.",
+            "reason": "Motivo: {{reason}}",
+            "cta": "Ver el pedido"
+        },
+        "decided": {
+            "approvedSubject": "Ya podés entrar a la cuenta de tu cliente",
+            "approvedHeading": "Acceso habilitado",
+            "approved": "Ya podés entrar a la cuenta {{account}}.",
+            "until": "El acceso vence el {{date}}.",
+            "rules": "Cada entrada pide un motivo, y tu cliente ve cuándo entraste.",
+            "rejectedSubject": "No se habilitó el acceso que pediste",
+            "rejectedHeading": "Pedido no habilitado",
+            "rejected": "No se habilitó el acceso a la cuenta {{account}}.",
+            "cta": "Ver mis cuentas de clientes"
+        }
+    },
+    "redundantAddons": {
+        "subject": "Tenés complementos que ya no te sirven",
+        "heading": "Tenés complementos que ya no te sirven",
+        "intro": "Después del último cambio en tu cuenta, estos complementos siguen activos y cobrándose, pero ya no los necesitás:",
+        "itemOnListing": "{{product}} en {{listing}}: {{reason}}",
+        "itemWithoutListing": "{{product}}: {{reason}}",
+        "reasonPlanCovers": "tu plan ya incluye esto",
+        "reasonRubroUnused": "tu rubro no usa esto",
+        "closing": "No cancelamos nada por tu cuenta: vos decidís. Podés dar de baja los que quieras desde tus complementos.",
+        "cta": "Revisar mis complementos"
+    },
+    "trialLapsedPacks": {
+        "subject": "Cancelamos tus packs porque terminó tu prueba",
+        "heading": "Cancelamos tus packs",
+        "intro": "Tu prueba terminó sin que activaras un plan, así que cancelamos {{packs}}. No se vuelven a cobrar ni se renuevan.",
+        "noRefund": "Como te avisamos al comprarlos, el cobro que ya hiciste no se reintegra.",
+        "closing": "Si activás un plan, podés volver a comprar los packs que necesites.",
+        "cta": "Elegir un plan"
+    },
     "referralProgress": {
         "signedUpSubject": "{{referee}} se registró en Hospeda con tu recomendación",
         "signedUpHeading": "Tu recomendación ya tiene cuenta",
@@ -118,28 +133,28 @@
         "cta": "Ver mis recomendaciones"
     },
     "venueGuestList": {
-        "confirmedSubject": "Tu anotación en {{event}} está confirmada",
-        "confirmedHeading": "Tu anotación está confirmada",
+        "confirmedSubject": "Tu reserva en {{event}} está confirmada",
+        "confirmedHeading": "Tu reserva está confirmada",
         "confirmedIntro": "Quedaste en la lista de invitados de {{event}}, en {{venue}}.",
         "confirmedWhen": "Es el {{date}} a las {{start}}.",
-        "confirmedParty_one": "La anotación es para {{count}} persona.",
-        "confirmedParty_other": "La anotación es para {{count}} personas, vos y tus acompañantes.",
+        "confirmedParty_one": "La reserva es para {{count}} persona.",
+        "confirmedParty_other": "La reserva es para {{count}} personas, vos y tus acompañantes.",
         "confirmedCloses": "La lista cierra a las {{closesTime}}.",
         "confirmedClosesEarlier": "La lista cierra el {{closesDate}} a las {{closesTime}}.",
         "confirmedCode": "Mostrá este código en la puerta:",
-        "confirmedCancel_one": "Si no podés ir, cancelá tu anotación desde tu cuenta hasta {{count}} hora antes del evento.",
-        "confirmedCancel_other": "Si no podés ir, cancelá tu anotación desde tu cuenta hasta {{count}} horas antes del evento.",
-        "confirmedCta": "Ver mi anotación",
-        "cancelledByVenueSubject": "{{venue}} canceló tu anotación en {{event}}",
-        "cancelledByVenueHeading": "Tu anotación fue cancelada",
-        "cancelledByVenueIntro": "{{venue}} canceló tu anotación en la lista de invitados de {{event}}, que era el {{date}} a las {{start}}.",
+        "confirmedCancel_one": "Si no podés ir, cancelá tu reserva desde tu cuenta hasta {{count}} hora antes del evento.",
+        "confirmedCancel_other": "Si no podés ir, cancelá tu reserva desde tu cuenta hasta {{count}} horas antes del evento.",
+        "confirmedCta": "Ver mi reserva",
+        "cancelledByVenueSubject": "{{venue}} canceló tu reserva en {{event}}",
+        "cancelledByVenueHeading": "Tu reserva fue cancelada",
+        "cancelledByVenueIntro": "{{venue}} canceló tu reserva en la lista de invitados de {{event}}, que era el {{date}} a las {{start}}.",
         "cancelledByVenueDetail": "Tu código ya no es válido y no tenés que hacer nada más.",
-        "cancelledByVenueClosing": "Lamentamos el inconveniente. Podés ver tus otras anotaciones desde tu cuenta.",
-        "cancelledByVenueCta": "Ver mis anotaciones",
-        "cancelledByGuestSubject": "{{guest}} canceló su anotación en {{event}}",
-        "cancelledByGuestHeading": "Se canceló una anotación",
-        "cancelledByGuestIntro_one": "{{guest}} canceló su anotación de {{count}} persona en la lista de invitados de {{event}}, del {{date}} a las {{start}}.",
-        "cancelledByGuestIntro_other": "{{guest}} canceló su anotación de {{count}} personas en la lista de invitados de {{event}}, del {{date}} a las {{start}}.",
+        "cancelledByVenueClosing": "Lamentamos el inconveniente. Podés ver tus otras reservas desde tu cuenta.",
+        "cancelledByVenueCta": "Ver mis reservas",
+        "cancelledByGuestSubject": "{{guest}} canceló su reserva en {{event}}",
+        "cancelledByGuestHeading": "Se canceló una reserva",
+        "cancelledByGuestIntro_one": "{{guest}} canceló su reserva de {{count}} persona en la lista de invitados de {{event}}, del {{date}} a las {{start}}.",
+        "cancelledByGuestIntro_other": "{{guest}} canceló su reserva de {{count}} personas en la lista de invitados de {{event}}, del {{date}} a las {{start}}.",
         "cancelledByGuestDetail": "El cupo ya quedó libre en tu lista.",
         "cancelledByGuestCta": "Ver mis fichas"
     },
@@ -197,5 +212,35 @@
             "unsubscribe": "Dejar de recibir avisos de este evento",
             "footer": "Recibís este correo porque pediste que te avisemos sobre un evento de {{venue}}."
         }
+    },
+    "accountClaim": {
+        "invite": {
+            "subject": "Tu cuenta en Hospeda está lista",
+            "reminderSubject": "Tu cuenta en Hospeda sigue esperándote",
+            "heading": "Tu cuenta está lista",
+            "headingNamed": "{{name}}, tu cuenta está lista",
+            "intro": "Como nos pediste, armamos tu cuenta en Hospeda.",
+            "introListings": "Como nos pediste, armamos tu cuenta en Hospeda y dejamos listo esto para publicar:",
+            "steps": "Elegí tu contraseña y aceptá los términos para empezar a usarla.",
+            "stepsListings": "Miralo, elegí tu contraseña y aceptá los términos. Se publica en ese momento, sin más pasos.",
+            "expires": "El link funciona hasta el {{date}}.",
+            "cta": "Activar mi cuenta",
+            "ctaListings": "Ver y publicar",
+            "reject": "Yo no pedí esto: borrar la cuenta"
+        },
+        "publishFailed": {
+            "subject": "No se pudo publicar una ficha de {{account}}",
+            "heading": "Quedó una ficha sin publicar",
+            "intro": "{{account}} activó su cuenta, pero esto no se pudo publicar:",
+            "next": "Entrá a su cuenta para ver qué falta y publicarlo."
+        },
+        "expiring": {
+            "subject": "{{account}} todavía no activó su cuenta",
+            "heading": "Una cuenta que creaste sigue sin activar",
+            "intro_one": "{{account}} todavía no activó la cuenta que le creaste. A {{count}} día de creada se borra, con las fichas que cargaste.",
+            "intro_other": "{{account}} todavía no activó la cuenta que le creaste. A los {{count}} días de creada se borra, con las fichas que cargaste.",
+            "next": "Si el email está mal, corregilo y volvé a avisarle."
+        },
+        "operatorCta": "Ver mis cuentas de clientes"
     }
 }

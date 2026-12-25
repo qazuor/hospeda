@@ -1,28 +1,4 @@
 {
-    "alerts": {
-        "digest": {
-            "subject": "Your price drop and offer alerts",
-            "priceDrop": {
-                "sectionTitle": "Price dropped on your saved accommodations",
-                "currentPrice": "Current price",
-                "previousPrice": "Previous price",
-                "dropPercent": "Dropped {{percent}}%"
-            },
-            "experience": {
-                "sectionTitle": "Prices dropped for experiences you follow",
-                "previousPrice": "Previous price per person",
-                "currentPrice": "Current price per person",
-                "cta": "View experience",
-                "footer": "You received this digest because you have active price alerts on Hospeda."
-            },
-            "promoOffer": {
-                "sectionTitle": "Active offers for you",
-                "validUntil": "Valid until {{date}}"
-            },
-            "cta": "View accommodation",
-            "manageAlerts": "Manage my alerts"
-        }
-    },
     "partnerApplication": {
         "claimNotice": {
             "subject": "Claim the Partner {{partnerName}} on Hospeda",
@@ -70,6 +46,45 @@
         "endsAt": "It ends on {{date}}.",
         "closing": "You can see your add-ons and their status from your account.",
         "cta": "See my add-ons"
+    },
+    "accountAccess": {
+        "requested": {
+            "subject": "{{operator}} is asking to enter a customer's account",
+            "heading": "Account access request",
+            "intro": "{{operator}} ({{operatorEmail}}) is asking to enter the account {{account}}.",
+            "reason": "Reason: {{reason}}",
+            "cta": "See the request"
+        },
+        "decided": {
+            "approvedSubject": "You can now enter your customer's account",
+            "approvedHeading": "Access granted",
+            "approved": "You can now enter the account {{account}}.",
+            "until": "The access expires on {{date}}.",
+            "rules": "Every entry asks for a reason, and your customer can see when you entered.",
+            "rejectedSubject": "The access you asked for was not granted",
+            "rejectedHeading": "Request not granted",
+            "rejected": "Access to the account {{account}} was not granted.",
+            "cta": "See my customer accounts"
+        }
+    },
+    "redundantAddons": {
+        "subject": "You have add-ons that no longer help you",
+        "heading": "You have add-ons that no longer help you",
+        "intro": "After the latest change to your account, these add-ons are still active and being charged, but you no longer need them:",
+        "itemOnListing": "{{product}} on {{listing}}: {{reason}}",
+        "itemWithoutListing": "{{product}}: {{reason}}",
+        "reasonPlanCovers": "your plan already includes this",
+        "reasonRubroUnused": "your business type does not use this",
+        "closing": "We have not cancelled anything on your behalf: it is your call. You can cancel any of them from your add-ons.",
+        "cta": "Review my add-ons"
+    },
+    "trialLapsedPacks": {
+        "subject": "We cancelled your packs because your trial ended",
+        "heading": "We cancelled your packs",
+        "intro": "Your trial ended without a plan being activated, so we cancelled {{packs}}. They will not be charged or renewed again.",
+        "noRefund": "As we told you when you bought them, the charge you already paid is not refunded.",
+        "closing": "If you activate a plan, you can buy the packs you need again.",
+        "cta": "Choose a plan"
     },
     "referralProgress": {
         "signedUpSubject": "{{referee}} signed up for Hospeda through your referral",
@@ -197,5 +212,35 @@
             "unsubscribe": "Stop receiving notices about this event",
             "footer": "You are getting this email because you asked to be notified about an event at {{venue}}."
         }
+    },
+    "accountClaim": {
+        "invite": {
+            "subject": "Your Hospeda account is ready",
+            "reminderSubject": "Your Hospeda account is still waiting for you",
+            "heading": "Your account is ready",
+            "headingNamed": "{{name}}, your account is ready",
+            "intro": "As you asked, we set up your Hospeda account.",
+            "introListings": "As you asked, we set up your Hospeda account and prepared this for you to publish:",
+            "steps": "Choose your password and accept the terms to start using it.",
+            "stepsListings": "Take a look, choose your password and accept the terms. It goes live right then, with no further steps.",
+            "expires": "The link works until {{date}}.",
+            "cta": "Activate my account",
+            "ctaListings": "Review and publish",
+            "reject": "I did not ask for this: delete the account"
+        },
+        "publishFailed": {
+            "subject": "A listing of {{account}} could not be published",
+            "heading": "A listing was left unpublished",
+            "intro": "{{account}} activated their account, but this could not be published:",
+            "next": "Open their account to see what is missing and publish it."
+        },
+        "expiring": {
+            "subject": "{{account}} has not activated their account yet",
+            "heading": "An account you created is still not active",
+            "intro_one": "{{account}} has not activated the account you created for them. It is deleted {{count}} day after it was created, along with the listings you prepared.",
+            "intro_other": "{{account}} has not activated the account you created for them. It is deleted {{count}} days after it was created, along with the listings you prepared.",
+            "next": "If the email is wrong, fix it and send the link again."
+        },
+        "operatorCta": "See my customer accounts"
     }
 }

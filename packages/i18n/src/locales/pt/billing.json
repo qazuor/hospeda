@@ -426,9 +426,9 @@
             "cta": "Ver minha assinatura"
         },
         "max_venue_guest_list_size": {
-            "title": "Você atingiu o limite da lista de convidados",
-            "message_one": "Você já tem {{currentCount}} de {{maxAllowed}} convidado na lista. Para adicionar outro, libere uma vaga ou mude de plano.",
-            "message_other": "Você já tem {{currentCount}} de {{maxAllowed}} convidados na lista. Para adicionar outro, libere uma vaga ou mude de plano.",
+            "title": "Essa capacidade passa do máximo do seu plano",
+            "message_one": "O seu plano permite uma capacidade de até {{maxAllowed}} convidado por data. Para abrir uma lista maior, mude de plano.",
+            "message_other": "O seu plano permite uma capacidade de até {{maxAllowed}} convidados por data. Para abrir uma lista maior, mude de plano.",
             "cta": "Ver minha assinatura"
         },
         "max_experience_departures": {
@@ -743,16 +743,21 @@
     },
     "entitlementByAudience": {
         "venue": {
-            "ai_chat": "Consultas de IA sobre o seu local"
+            "ai_chat": "Consultas de IA sobre o seu local",
+            "has_verification_badge": "Selo de local verificado"
         },
         "experience": {
-            "ai_chat": "Consultas de IA sobre a sua experiência"
+            "ai_chat": "Consultas de IA sobre a sua experiência",
+            "has_verification_badge": "Selo de experiência verificada"
         }
     },
     "comparison": {
         "unlimited": "Ilimitado",
         "notIncluded": "Não incluído",
         "withAddon": "Com complemento",
+        "withAddonDelta": "+{{amount}} com complemento",
+        "withAddonDeltaFrom": "A partir de +{{amount}} com complemento",
+        "limitAddon": "Ampliável com complemento",
         "included": "Incluído",
         "upcoming": "Em breve",
         "complexTeaser": "Planos especiais para complexos e hotéis — em breve",
@@ -801,6 +806,8 @@
             "featured": "Destaque nos resultados de busca",
             "branding": "Branding personalizado",
             "verificationBadge": "Selo de propriedade verificada",
+            "venueVerificationBadge": "Selo de local verificado",
+            "experienceVerificationBadge": "Selo de experiência verificada",
             "aiTextImprove": "Melhorias de texto com IA por mês",
             "aiTranslate": "Traduções com IA por mês",
             "aiImport": "Importações com IA por mês",
@@ -864,6 +871,8 @@
             "featured": "Sua acomodação aparece em posições de destaque nos resultados de busca.",
             "branding": "Personalize a aparência da sua publicação com sua identidade visual.",
             "verificationBadge": "Um selo oficial indicando que a Hospeda verificou a sua propriedade.",
+            "venueVerificationBadge": "Um selo oficial indicando que a Hospeda verificou o seu local.",
+            "experienceVerificationBadge": "Um selo oficial indicando que a Hospeda verificou a sua experiência.",
             "aiTextImprove": "Quantidade de melhorias de texto com IA para sua publicação, por mês calendário.",
             "aiTranslate": "Quantidade de traduções automáticas com IA para seu conteúdo, por mês calendário.",
             "aiImport": "Quantidade de importações de dados com IA de outras plataformas, por mês calendário.",
@@ -1155,6 +1164,7 @@
         "days_other": "{{count}} dias",
         "hiddenListingRecurring": "Este anúncio não está publicado. O destaque continua sendo cobrado mesmo que o anúncio não esteja visível, até você cancelá-lo.",
         "hiddenListingOneTime": "Este anúncio não está publicado. O destaque vale mesmo com o anúncio oculto.",
+        "trialPackWarning": "Cobrado agora. Se seu teste terminar sem ativar um plano, o pack é cancelado e não é reembolsado.",
         "chooseFree": "Escolher grátis",
         "payerEmailLabel": "E-mail do pagador",
         "payerEmailInvalid": "Digite um e-mail válido do pagador.",
@@ -1165,6 +1175,7 @@
         "payWithMercadoPago": "Pagar com Mercado Pago",
         "loading": "Carregando complementos…",
         "loadError": "Não foi possível carregar os complementos.",
+        "alreadyGranted": "Seu plano já inclui este complemento.",
         "attemptExpired": "Essa tentativa não é mais válida. Tente novamente.",
         "processing": "Sua compra está sendo processada.",
         "waitingPayment": "Estamos confirmando seu pagamento.",
@@ -1202,6 +1213,13 @@
             "semiannual": "Semestral",
             "annual": "Anual"
         },
+        "redundantAddons": {
+            "title": "Complementos que não ajudam mais",
+            "intro": "Estes complementos continuam ativos e sendo cobrados, mas você não precisa mais deles. Não cancelamos nada sozinhos: a decisão é sua.",
+            "reasonPlanCovers": "Seu plano já inclui isto.",
+            "reasonRubroUnused": "Seu ramo não usa isto.",
+            "onListing": "Em {{listing}}"
+        },
         "recurringAddons": {
             "title": "Seus complementos ativos",
             "loading": "Carregando complementos ativos…",
@@ -1221,9 +1239,9 @@
             "withdrawn": "O complemento foi cancelado.",
             "withdrawError": "Não foi possível cancelar o complemento.",
             "destination": {
-                "subscription": "Sua assinatura de {{vertical}}",
-                "subscriptions": "Suas assinaturas compatíveis",
-                "account": "Toda a sua conta",
+                "subscription": "Para todos os seus anúncios de {{vertical}}",
+                "subscriptions": "Para todos os seus anúncios compatíveis",
+                "account": "Para a sua conta",
                 "listingGone": "O anúncio deste complemento não existe mais"
             }
         },
@@ -1279,5 +1297,11 @@
         "monthlyOnly": "O desconto por indicação vale apenas para planos mensais.",
         "invitedTitle": "Você foi convidado para a Hospeda!",
         "noticeTitle": "Desconto por indicação"
+    },
+    "planOffer": {
+        "name": {
+            "monthly": "{{plan}} — mensal",
+            "annual": "{{plan}} — anual"
+        }
     }
 }

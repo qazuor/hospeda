@@ -1,0 +1,172 @@
+{
+    "pageTitle": "Hospeda in numbers",
+    "pageDescription": "Hospeda figures for Concepción del Uruguay and the Litoral region.",
+    "brandBar": "Hospeda",
+    "heading": "Hospeda in numbers",
+    "lede": "How Hospeda moves: how many people visit us, where they come from and what they look for. Real platform figures, rounded.",
+    "filtersLabel": "Filters",
+    "rangeLabel": "Period",
+    "verticalLabel": "What to look at",
+    "ranges": {
+        "yesterday": "Yesterday",
+        "last7d": "Last 7 days",
+        "last30d": "Last 30 days",
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "last12m": "Last 12 months",
+        "thisYear": "This year"
+    },
+    "rangeNotes": {
+        "thisMonth": "On the first day of the month the previous month is shown, the latest with complete data.",
+        "last12m": "The first and last points of the chart may be partial months.",
+        "thisYear": "The first and last points of the chart may be partial months."
+    },
+    "verticals": {
+        "all": "All of Hospeda",
+        "accommodation": "Accommodations",
+        "venue": "Food & nightlife",
+        "experience": "Experiences"
+    },
+    "cards": {
+        "visitors": {
+            "title": "People who visited us",
+            "help": "Distinct people in the period. The chart counts visits: the same person can come back several times."
+        },
+        "pageviews": {
+            "title": "Page views",
+            "help": "How many pages were opened in total."
+        },
+        "countries": {
+            "title": "Countries of origin",
+            "help": "Which countries visit us from."
+        },
+        "regions": {
+            "title": "Provinces of origin",
+            "help": "Which Argentine provinces visit us from."
+        },
+        "devices": {
+            "title": "From which device",
+            "help": "Phone, computer or tablet."
+        },
+        "channels": {
+            "title": "How they arrive",
+            "help": "Search engines, social networks, other sites or straight in."
+        },
+        "seasonality": {
+            "title": "Seasonality",
+            "help": "Visits month by month over the last year."
+        },
+        "publishedListings": {
+            "title": "Published listings",
+            "help": "Businesses shown on Hospeda today."
+        },
+        "inquiries": {
+            "title": "Inquiries to hosts",
+            "help": "Messages visitors sent."
+        },
+        "contactClicks": {
+            "title": "Contacts with businesses",
+            "help": "Times someone tapped a business WhatsApp, phone or email."
+        },
+        "publishedReviews": {
+            "title": "Published reviews",
+            "help": "Guest opinions visible today."
+        },
+        "topDestinations": {
+            "title": "Most viewed destinations",
+            "help": "The places people care about most."
+        },
+        "topCategories": {
+            "title": "Most viewed categories",
+            "help": "The kinds of business people look at most."
+        },
+        "visits": {
+            "title": "Site visits",
+            "help": "Every time someone arrives, even if it is the same person more than once."
+        },
+        "bounceRate": {
+            "title": "Left without looking further",
+            "help": "Share of visits that viewed a single page and left."
+        },
+        "pages": {
+            "title": "Most viewed pages",
+            "help": "The public pages with the most visits in the period."
+        },
+        "browsers": {
+            "title": "Browsers",
+            "help": "Which browser people use to visit us."
+        },
+        "operatingSystems": {
+            "title": "Operating systems",
+            "help": "Which operating system people use to visit us."
+        },
+        "cities": {
+            "title": "Cities of origin",
+            "help": "Which cities people visit us from."
+        },
+        "publishedListingsByType": {
+            "title": "Listings by type",
+            "help": "How the listings published today are split."
+        }
+    },
+    "channelNames": {
+        "search": "Search engines",
+        "social": "Social networks",
+        "referral": "Other sites",
+        "direct": "Direct visits"
+    },
+    "deviceNames": {
+        "desktop": "Computer",
+        "laptop": "Laptop",
+        "mobile": "Phone",
+        "tablet": "Tablet"
+    },
+    "approximate": "approx.",
+    "share": "{{value}}% of the total",
+    "cutoff": "Data as of {{date}}",
+    "generated": "Generated on {{date}}",
+    "period": "From {{from}} to {{to}}",
+    "monthlyNote": "For long periods the data is grouped by month.",
+    "seasonalityMonth": "Month",
+    "trackingMarker": "Measurement change",
+    "trackingConsent": "Since {{date}} only visitors who accepted analytics cookies are measured.",
+    "trackingAll": "Since {{date}} every visitor is measured.",
+    "trackingSince": "The figures change criterion on {{date}}: before and after are not fully comparable.",
+    "empty": "There are no stats to show yet. Come back in a day.",
+    "emptyScope": "No figures are published for this selection.",
+    "loading": "Loading stats…",
+    "error": "We could not load the stats.",
+    "retry": "Retry",
+    "cta": "See the full dashboard",
+    "ctaMessage": "Hi, I would like to see the full Hospeda stats dashboard.",
+    "print": "Download PDF",
+    "printAllScopes": "All sections",
+    "footer": "Hospeda · Concepción del Uruguay and the Litoral",
+    "footerNote": "Figures rounded to two significant figures.",
+    "contactNames": {
+        "PHONE_CLICK": "Phone call",
+        "MAP_CLICK": "Directions",
+        "WEBSITE_CLICK": "Website",
+        "INSTAGRAM_CLICK": "Instagram",
+        "TICKET_CLICK": "Tickets",
+        "WHATSAPP_CLICK": "WhatsApp",
+        "PROVIDER_CONTACT_CLICK": "Provider contact"
+    },
+    "detail": {
+        "lede": "How Hospeda moves: how many people visit us, where they come from and what they look for. Real platform figures, not rounded.",
+        "footerNote": "Exact figures, not rounded.",
+        "banner": "Detailed view for {{label}}",
+        "expires": "This link expires on {{date}}.",
+        "invalid": "This link is not available. Showing the public view.",
+        "sessionError": "We could not open the detailed view.",
+        "queryError": "We could not compute these figures right now. Try again in a few minutes.",
+        "degraded": "With the vertical filter, Umami cannot tell the pages apart reliably: only page views are shown.",
+        "fromLabel": "From",
+        "toLabel": "To",
+        "apply": "Apply",
+        "customRange": "Custom range",
+        "exactNote": "Exact figures, no rounding or minimums.",
+        "loadingDetail": "Computing the exact figures…",
+        "presetLabel": "Shortcut"
+    }
+}

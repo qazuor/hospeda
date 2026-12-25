@@ -18,33 +18,58 @@ const SRC = resolve(import.meta.dirname, '../../src');
 const read = (relative: string): string => readFileSync(resolve(SRC, relative), 'utf8');
 
 describe('/grupo/[token]/ page', () => {
-    const page = read('pages/grupo/[token].astro');
+    const page = read('pages/[lang]/grupo/[token].astro');
+    const shared = read('pages/grupo/[token].astro');
 
-    it('is a language-neutral route, so the middleware never redirects it into /{lang}/', () => {
+    it('keeps the shared link language-neutral, so the middleware never rewrites it', () => {
         expect(LANGUAGE_NEUTRAL_PREFIXES).toContain('/grupo/');
         expect(isLanguageNeutralRoute({ path: '/grupo/0123456789abcdef0123456789abcdef/' })).toBe(
             true
         );
         expect(isLanguageNeutralRoute({ path: '/algo/grupo/abc/' })).toBe(false);
+        // The localized page is NOT neutral: it carries the locale prefix.
+        expect(
+            isLanguageNeutralRoute({ path: '/es/grupo/0123456789abcdef0123456789abcdef/' })
+        ).toBe(false);
     });
 
-    it('is SSR and never cached, with no-store on the document', () => {
-        expect(page).toContain('export const prerender = false');
-        expect(page).toMatch(/cacheable:\s*false/);
-        expect(page).toContain("'Cache-Control', 'no-store'");
+    it('redirects the shared link to the localized page, negotiating the locale', () => {
+        expect(shared).toContain('parseAcceptLanguage');
+        expect(shared).toMatch(/new Response\(null, \{ status: 302, headers \}\)/);
+        expect(shared).toContain('encodeURIComponent(token)');
+        expect(shared).not.toMatch(/fetchGroupInvite/);
+    });
+
+    it('is SSR and never cached, with no-store on the document, in both routes', () => {
+        for (const source of [page, shared]) {
+            expect(source).toContain('export const prerender = false');
+            expect(source).toMatch(/cacheable:\s*false/);
+            expect(source).toContain("'Cache-Control', 'no-store'");
+        }
     });
 
     it('does not read the session on the server', () => {
-        const code = page.slice(page.indexOf('---', 3));
-        expect(code).not.toMatch(
-            /Astro\.locals\.user|getSession|cookieHeader|headers\.get\('cookie'\)/
-        );
+        for (const source of [page, shared]) {
+            const frontmatter = source.slice(0, source.indexOf('---', 3));
+            expect(frontmatter).not.toMatch(
+                /Astro\.locals\.user|getSession|cookieHeader|headers\.get\('cookie'\)/
+            );
+        }
     });
 
-    it('answers a bare 404 for an invite that does not resolve, whatever the reason', () => {
+    it('uses the standard site layout, not the minimal error one', () => {
+        expect(page).toContain('DefaultLayout');
+        expect(page).not.toContain('ErrorLayout');
+    });
+
+    it('answers the same bare 404 for every invite that does not resolve, closed ones included', () => {
         expect(page).toMatch(
             /error\.status === 404[\s\S]*?new Response\(null, \{ status: 404 \}\)/
         );
+        // A closed link must stay indistinguishable from a nonexistent one (HOS-2277).
+        expect(page).not.toContain('410');
+        expect(page).not.toContain('venue.group.page.closed');
+        expect(page).not.toContain('StatusPage');
     });
 
     it('is noindex and hydrates the join island with the token', () => {

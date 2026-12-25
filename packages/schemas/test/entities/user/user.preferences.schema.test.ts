@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { UserSelfSchema } from '../../../src/entities/user/user.access.schema';
 import {
     LanguageEnumSchema,
     ThemeEnumSchema,
@@ -75,11 +76,11 @@ describe('UserSettingsSchema — new per-surface fields (SPEC-096)', () => {
             }
         });
 
-        it('should default themeWeb to "system" when omitted', () => {
+        it('should leave themeWeb absent when omitted (HOS-3226)', () => {
             const result = UserSettingsSchema.safeParse(VALID_BASE);
             expect(result.success).toBe(true);
             if (result.success) {
-                expect(result.data.themeWeb).toBe('system');
+                expect(result.data).not.toHaveProperty('themeWeb');
             }
         });
 
@@ -119,11 +120,11 @@ describe('UserSettingsSchema — new per-surface fields (SPEC-096)', () => {
             }
         });
 
-        it('should default languageWeb to "es" when omitted', () => {
+        it('should leave languageWeb absent when omitted (HOS-3226)', () => {
             const result = UserSettingsSchema.safeParse(VALID_BASE);
             expect(result.success).toBe(true);
             if (result.success) {
-                expect(result.data.languageWeb).toBe('es');
+                expect(result.data).not.toHaveProperty('languageWeb');
             }
         });
 
@@ -291,5 +292,17 @@ describe('UserSettingsSchema — notifications', () => {
     it('should accept a full notifications object', () => {
         const result = UserSettingsSchema.safeParse(VALID_BASE);
         expect(result.success).toBe(true);
+    });
+});
+
+describe('web preferences are never invented (HOS-3226, AC-3)', () => {
+    it.each([
+        ['UserSettingsSchema', UserSettingsSchema],
+        ['the self read shape', UserSelfSchema.shape.settings]
+    ])('%s answers an undecided account without themeWeb or languageWeb', (_label, schema) => {
+        const parsed = schema.parse({ newsletter: true });
+
+        expect(parsed).not.toHaveProperty('themeWeb');
+        expect(parsed).not.toHaveProperty('languageWeb');
     });
 });

@@ -31,6 +31,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedAddExperienceFaqRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/faqs',
     summary: 'Add FAQ to experience listing',
     description: 'Adds a new frequently asked question to an experience listing',

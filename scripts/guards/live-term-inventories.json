@@ -169,6 +169,27 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/addon/trial-lapse-pack-candidates.ts",
+            "symbol": "findTrialLapseCandidates",
+            "row": 18,
+            "why": "HOS-3206: los packs que alcanza el vencimiento de una prueba son las instancias del desde de A5 (PENDING_AUTHORIZATION y ACTIVE) del dueño; A5 decide y escribe.",
+            "subject": "addon_instance"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/trial-lapse-pack-candidates.ts",
+            "symbol": "findTrialLapseCover",
+            "row": 6,
+            "why": "HOS-3206 (S1, S2): un pack se conserva mientras el dueño tenga una principal en alguna de las seis filas vivas (checkout en curso y pausa de cortesía incluidos) en una vertical que el pack cubre.",
+            "subject": "subscription"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/cancel-packs-on-trial-lapse.service.ts",
+            "symbol": "findLapsedTrialsWithLivePacks",
+            "row": 6,
+            "why": "HOS-3206: el pase de reintento deja afuera los pares (user, vertical) donde ya hay una principal en alguna de las seis filas vivas; ya no hay nada que cancelar ahí.",
+            "subject": "subscription"
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon/addon-instance-a5.ts",
             "symbol": "applyA5",
             "row": 18,
@@ -279,6 +300,13 @@
             "row": null,
             "subject": "addon_instance",
             "why": "AC:B13b:1 and AC:B13b:2: the owner's withdrawal screen lists only PENDING_AUTHORIZATION and ACTIVE recurring addon instances."
+        },
+        {
+            "file": "apps/api/src/services/billing-addon/redundant-addons.ports.ts",
+            "symbol": "readPlanContext",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3205: reads the owner's live principal subscription and its predecessor to compare plan limits; read-only, it never writes a subscription."
         },
         {
             "file": "packages/service-core/src/services/billing/addon-catalog/admin-addon-catalog.read.ts",

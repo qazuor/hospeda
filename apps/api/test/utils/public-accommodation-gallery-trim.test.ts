@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import { UNLIMITED_LIMIT_VALUE, VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -55,6 +55,29 @@ describe('accommodation public gallery trim', () => {
 
         // Assert
         expect(item?.media).toEqual({ featuredImage: COVER, gallery: photos(30), videos: [] });
+    });
+
+    it('uses the preview set instead of the current one (HOS-354)', async () => {
+        // Arrange
+        setWith(undefined);
+        const previewSet = rehydrateEffectiveSet({
+            version: 1,
+            userId: 'owner',
+            vertical: VerticalEnum.ACCOMMODATION,
+            hasLiveNonTrialTitle: false,
+            inheritsTouristVip: false,
+            entries: [{ key: 'max_photos_per_accommodation', value: 3, strategy: 'SUM' }]
+        });
+
+        // Act
+        const [item] = await projectPublicAccommodations({
+            listings: [accommodation(5)],
+            previewSet
+        });
+
+        // Assert
+        expect(item?.media.gallery).toHaveLength(3);
+        expect(mocks.effectiveSet).not.toHaveBeenCalled();
     });
 
     it('shows every photo when the cap is unlimited', async () => {
@@ -117,7 +140,18 @@ describe('every public accommodation reader answers no-store on a failed lookup'
         const source = readFileSync(path, 'utf8');
         const calls = source.split(/projectPublicAccommodation(?:s|Page)\(\{/).slice(1);
         expect(calls.length).toBeGreaterThan(0);
-        for (const call of calls) {
+        // HOS-354: the detail payload has a builder that forwards its (required)
+        // callback, so there the calls to the builder are the ones that must pass it.
+        const forwards = source.includes('onEffectiveSetFailure: args.onEffectiveSetFailure');
+        const deciding = forwards
+            ? source.split(/return buildPublicAccommodationDetail\(\{/).slice(1)
+            : calls;
+        expect(deciding.length).toBeGreaterThan(0);
+        if (forwards) {
+            expect(calls).toHaveLength(1);
+            expect(source).toContain('readonly onEffectiveSetFailure: () => void;');
+        }
+        for (const call of deciding) {
             const args = call.slice(0, call.indexOf('});'));
             expect(args).toMatch(
                 /onEffectiveSetFailure: \(\) => \w+\.header\('Cache-Control', 'no-store'\)/

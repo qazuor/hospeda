@@ -3,11 +3,11 @@
     "id": "007-destination-liebig",
     "slug": "liebig",
     "name": "Pueblo Liebig",
-    "summary": "Localidad histórica de origen industrial inglés a orillas del río Uruguay, en el Departamento Colón, declarada Patrimonio Histórico Provincial y Bien Industrial de la Nación.",
+    "summary": "Localidad histórica de origen industrial inglés a orillas del río Uruguay, en el Departamento Colón, declarada Patrimonio Histórico Provincial y Bien de Interés Industrial Nacional.",
     "summaryI18n": {
-        "es": "Localidad histórica de origen industrial inglés a orillas del río Uruguay, en el Departamento Colón, declarada Patrimonio Histórico Provincial y Bien Industrial de la Nación.",
-        "pt": "Localidade histórica de origem industrial inglesa às margens do rio Uruguai, no Departamento Colón, declarada Patrimonio Histórico Provincial e Bien Industrial de la Nación.",
-        "en": "Historic town of English industrial origin on the banks of the río Uruguay, in Colón Department, declared Patrimonio Histórico Provincial and Bien Industrial de la Nación."
+        "es": "Localidad histórica de origen industrial inglés a orillas del río Uruguay, en el Departamento Colón, declarada Patrimonio Histórico Provincial y Bien de Interés Industrial Nacional.",
+        "pt": "Localidade histórica de origem industrial inglesa às margens do rio Uruguai, no Departamento Colón, declarada Patrimonio Histórico Provincial e Bien de Interés Industrial Nacional.",
+        "en": "Historic town of English industrial origin on the banks of the río Uruguay, in Colón Department, declared Patrimonio Histórico Provincial and Bien de Interés Industrial Nacional."
     },
     "description": "## Pueblo Liebig, memoria industrial sobre el río Uruguay\n\nPueblo Liebig es una pequeña y apacible localidad del Departamento Colón, en Entre Ríos, ubicada a unos 10 a 15 km al norte de la ciudad de Colón, sobre la costa del **río Uruguay**. Nació a comienzos del siglo XX en torno al frigorífico de la **Liebig's Extract of Meat Company**, cuya fábrica se levantó sobre un antiguo saladero. Llegó a emplear a miles de trabajadores, y su extracto de carne y su corned beef alimentaron a los soldados aliados durante las dos guerras mundiales.\n\n## Una localidad fabril de estilo inglés\n\nLa compañía construyó viviendas de estilo inglés para obreros y directivos, calles empedradas, plazas y muelles. El casco urbano conserva cerca del **87% de sus fachadas originales**, protegidas por ordenanza, con sus característicos hidrantes rojos, techos a dos aguas y colores ocres y verde inglés. El trazado refleja todavía la antigua división social entre los barrios obreros y el sector donde residían los directivos, separados por \"la manga\", la estructura de madera que conducía el ganado hacia el frigorífico.\n\n## Patrimonio y naturaleza\n\nFue declarado **Bien de Interés Industrial Nacional** por su valor como patrimonio industrial. Hoy se pueden recorrer los galpones de la antigua fábrica, los chalets históricos, el museo dedicado a la historia del frigorífico y la costa del río. La playa municipal, el club de pesca y la reserva natural de los Bancos del Caraballo —con extensos bancos de arena sobre el río— completan una propuesta que conjuga historia y naturaleza en un entorno tranquilo y de pocos habitantes.",
     "descriptionI18n": {
@@ -22,14 +22,14 @@
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "f09c115cc153161f8d8c84a7d9ebd0504767d633fee7916e10b9a51dceb1fe68"
+                "sourceHash": "cb2d2aeec582b3b49f8d6630b32e9521f7d148628f0e17ed066e793be3ed3555"
             },
             "en": {
                 "autoTranslated": true,
                 "translatedAt": "2026-12-19T00:00:00.000Z",
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
-                "sourceHash": "f09c115cc153161f8d8c84a7d9ebd0504767d633fee7916e10b9a51dceb1fe68"
+                "sourceHash": "cb2d2aeec582b3b49f8d6630b32e9521f7d148628f0e17ed066e793be3ed3555"
             }
         },
         "description": {
@@ -46,6 +46,38 @@
                 "provider": "agent",
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "d8146a5865adb014698ff1c58e6b086cf5834aefb8ead1858674e2ea7b9cef38"
+            }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "f1af642c3806e8fbfaa3a97509e7ee8f8d5a5adf3803f5fdd0c44ec9ffd2be6f"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "f1af642c3806e8fbfaa3a97509e7ee8f8d5a5adf3803f5fdd0c44ec9ffd2be6f"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "055f62c567181d3f7d6641b46a9758a5489236dd95f76212fd5b52009696843e"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "055f62c567181d3f7d6641b46a9758a5489236dd95f76212fd5b52009696843e"
             }
         }
     },
@@ -264,6 +296,16 @@
             "río Uruguay",
             "turismo histórico"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Pueblo Liebig - English industrial heritage in Entre Ríos",
+            "description": "Discover Pueblo Liebig, in the Colón Department, Entre Ríos: a historic locality born from the Liebig's meat plant, English houses and the Uruguay riverside."
+        },
+        "pt": {
+            "title": "Pueblo Liebig - Patrimônio industrial inglês em Entre Ríos",
+            "description": "Conheça Pueblo Liebig, no Departamento Colón, Entre Ríos: localidade histórica nascida do frigorífico Liebig's, casas inglesas e orla do rio Uruguai."
+        }
     },
     "attractionIds": [
         "010-attraction-casa_historica",

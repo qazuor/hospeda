@@ -1,8 +1,10 @@
 /**
  * @file resolve-listing-qr-page.ts
- * @description Front-door for the per-listing QR pages (HOS-2688).
+ * @description Front-door for the per-listing QR pages (HOS-2688). It also
+ * serves the per-listing badge pages (HOS-3095, `.../badge`), which sit under
+ * the same prefix and need the same sign-in, ownership and 404 rules.
  *
- * Both pages — `mi-cuenta/propiedades/{id}/codigo-qr` and
+ * Both QR pages — `mi-cuenta/propiedades/{id}/codigo-qr` and
  * `mi-cuenta/comercio/{vertical}/{id}/codigo-qr` — need the same things the
  * editor pages need before they can render: a signed-in user, an id in the
  * route, the listing loaded, and the in-layout 404 when it is missing or not

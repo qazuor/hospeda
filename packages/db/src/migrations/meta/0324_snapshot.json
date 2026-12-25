@@ -1,5 +1,5 @@
 {
-  "id": "99a1e867-6960-4d56-80dd-168496d350e5",
+  "id": "7fb12157-6c6e-43a4-8070-01f24edfccd5",
   "prevId": "ebabd4fb-d923-443e-b705-96a237f5b610",
   "version": "7",
   "dialect": "postgresql",
@@ -7603,6 +7603,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "seo_i18n": {
+          "name": "seo_i18n",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "admin_info": {
           "name": "admin_info",
           "type": "jsonb",
@@ -11183,6 +11189,12 @@
         },
         "seo": {
           "name": "seo",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seo_i18n": {
+          "name": "seo_i18n",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
@@ -22861,6 +22873,12 @@
         },
         "seo": {
           "name": "seo",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seo_i18n": {
+          "name": "seo_i18n",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
@@ -37485,12 +37503,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "event_id": {
-          "name": "event_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "status": {
           "name": "status",
           "type": "varchar(32)",
@@ -37581,32 +37593,10 @@
               "asc": true,
               "isExpression": true,
               "nulls": "last"
-            },
-            {
-              "expression": "coalesce(\"event_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
             }
           ],
           "isUnique": true,
           "where": "\"addon_instance\".\"status\" = 'PENDING_AUTHORIZATION' OR (\"addon_instance\".\"status\" = 'ACTIVE' AND \"addon_instance\".\"complement_subscription_id\" IS NOT NULL)",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_addon_instance_active_event": {
-          "name": "uq_addon_instance_active_event",
-          "columns": [
-            {
-              "expression": "event_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"addon_instance\".\"event_id\" IS NOT NULL AND \"addon_instance\".\"status\" IN ('PENDING_AUTHORIZATION', 'ACTIVE')",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -37628,12 +37618,6 @@
             },
             {
               "expression": "coalesce(\"target_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "coalesce(\"event_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
               "asc": true,
               "isExpression": true,
               "nulls": "last"
@@ -37684,19 +37668,6 @@
             "id"
           ],
           "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "addon_instance_event_id_venue_events_id_fk": {
-          "name": "addon_instance_event_id_venue_events_id_fk",
-          "tableFrom": "addon_instance",
-          "tableTo": "venue_events",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "addon_instance_complement_subscription_id_subscription_id_fk": {

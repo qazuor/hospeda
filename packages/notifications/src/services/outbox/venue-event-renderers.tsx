@@ -319,6 +319,7 @@ export function createVenueEventRenderers(
                 react: (
                     <VenueEventReminder
                         {...copy}
+                        locale={data.locale}
                         ctaUrl={venueEventsUrl(data.locale, data.venueSlug)}
                         ticketUrl={data.ticketUrl}
                         unsubscribeUrl={buildVenueUnsubscribeUrl({
@@ -351,6 +352,7 @@ export function createVenueEventRenderers(
                 subject: copy.subject,
                 react: (
                     <VenueNewEventsDigest
+                        locale={data.locale}
                         preview={copy.preview}
                         heading={copy.heading}
                         intro={copy.intro}
@@ -400,6 +402,7 @@ export function createVenueEventRenderers(
                 react: (
                     <VenueEventChanged
                         {...copy}
+                        locale={data.locale}
                         ctaUrl={venueEventsUrl(data.locale, data.venueSlug)}
                         rearmUrl={
                             data.rearmToken

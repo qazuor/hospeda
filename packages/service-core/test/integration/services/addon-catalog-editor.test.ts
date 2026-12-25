@@ -267,6 +267,51 @@ describe('TEST:B13b:3 AC:B13b:3 the action 20 editor creates an addon, a version
         ).toHaveLength(0);
     });
 
+    it('HOS-2669 refuses a per-listing add-on over a key that has no per-listing reader, with zero rows', async () => {
+        const slug = `hos2669-bad-${crypto.randomUUID()}`;
+        await expect(
+            createAddon({
+                actor,
+                input: {
+                    slug,
+                    name: 'Extra listings per listing',
+                    description: null,
+                    firstVersion: {
+                        validity: 'WHILE_SUBSCRIPTION_ALIVE',
+                        validityDays: null,
+                        scopeType: 'LISTING',
+                        entitlements: [],
+                        limits: [{ key: 'max_accommodations', value: 1 }]
+                    }
+                }
+            })
+        ).rejects.toMatchObject({
+            reason: 'ADDON_SCOPE_KEY_UNSUPPORTED',
+            code: ServiceErrorCode.VALIDATION_ERROR
+        });
+        expect(
+            await getServiceTestDb().select().from(addons).where(eq(addons.slug, slug))
+        ).toHaveLength(0);
+        // The same keys are fine for the other two scopes, and a photo cap is fine per listing.
+        await expect(
+            createAddon({
+                actor,
+                input: {
+                    slug: `hos2669-ok-${crypto.randomUUID()}`,
+                    name: 'Photos per listing',
+                    description: null,
+                    firstVersion: {
+                        validity: 'WHILE_SUBSCRIPTION_ALIVE',
+                        validityDays: null,
+                        scopeType: 'LISTING',
+                        entitlements: [],
+                        limits: [{ key: 'max_photos_per_accommodation', value: 5 }]
+                    }
+                }
+            })
+        ).resolves.toMatchObject({ version: { scopeType: 'LISTING' } });
+    });
+
     it('rejects a missing catalog key by name, PERIODICO with FIXED_DAYS and a duplicate product', async () => {
         const { entitlement, limit } = await keys();
         const missing = `missing-${crypto.randomUUID()}`;

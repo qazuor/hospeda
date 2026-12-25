@@ -55,12 +55,15 @@ const FIXED_POSITION_FILES: Readonly<Record<string, FixedPositionCategory>> = Ob
     'components/account/ui/Toast.module.css': 'bottom-bar',
     // HOS-2756 account tab bar: rests on `--bottom-safe-inset` like the public dock, below 64rem.
     'components/account/AccountTabBar.module.css': 'bottom-bar',
+    'components/shared/act-as/ActAsBar.module.css': 'bottom-bar',
     'components/shared/ai-assistants/AiResetReviewPrompt.module.css': 'bottom-bar',
     'components/auth/AuthRequiredPopover.module.css': 'overlay',
     'components/presentacion/PresentationThemeToggle.astro': 'top',
     'components/shared/dock/MobileDock.astro': 'dock',
     'components/shared/navigation/ScrollToTop.astro': 'dock',
     'components/shared/navigation/SkipToContent.astro': 'top',
+    // HOS-3226: sits above the cookie banner, the dock and the account bars.
+    'components/shared/preferences/LanguageNotice.module.css': 'bottom-bar',
     'components/account/ui/PhoneCountryPicker.module.css': 'overlay',
     'components/sections/SearchBar.client.tsx': 'comment',
     'components/shared/ui/Dialog.module.css': 'overlay',

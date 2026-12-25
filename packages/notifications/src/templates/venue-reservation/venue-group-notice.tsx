@@ -219,7 +219,10 @@ export function VenueGroupNotice({
     const notice = copy.notices[kind];
     const args = argsFor({ locale, groupName, venueName, memberName, cancelledBy });
     return (
-        <EmailLayout previewText={notice.subject(args)}>
+        <EmailLayout
+            locale={locale}
+            previewText={notice.subject(args)}
+        >
             <Heading>{notice.heading(args)}</Heading>
             <Text style={styles.paragraph}>{copy.greeting(recipientName)}</Text>
             <Text style={styles.paragraph}>{notice.body(args)}</Text>

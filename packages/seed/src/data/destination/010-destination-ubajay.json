@@ -47,6 +47,38 @@
                 "model": "kimi-k3.1-pro",
                 "sourceHash": "fd77411a6d69593947f42a89e3c7f1e55abf35af5d14667d3ada41aca5664910"
             }
+        },
+        "seoTitle": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "13b6b3ca8fe7a209b045326e2f73b90a12bb07fd205da90863cd0516597cdb0d"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "13b6b3ca8fe7a209b045326e2f73b90a12bb07fd205da90863cd0516597cdb0d"
+            }
+        },
+        "seoDescription": {
+            "en": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "45275ddf1d6fe07605cf68d482d91a83f585157d634f49a84ae2b189cb29bec2"
+            },
+            "pt": {
+                "autoTranslated": true,
+                "translatedAt": "2026-12-20T00:00:00.000Z",
+                "provider": "agent",
+                "model": "claude-opus-5-5",
+                "sourceHash": "45275ddf1d6fe07605cf68d482d91a83f585157d634f49a84ae2b189cb29bec2"
+            }
         }
     },
     "isFeatured": false,
@@ -319,6 +351,16 @@
             "palmares de yatay",
             "Litoral"
         ]
+    },
+    "seoI18n": {
+        "en": {
+            "title": "Ubajay, Entre Ríos: gateway to El Palmar National Park",
+            "description": "Ubajay, a rural locality in the Colón Department on Route 14, 6 km from El Palmar National Park: yatay palm groves and rural tourism in Entre Ríos."
+        },
+        "pt": {
+            "title": "Ubajay, Entre Ríos: porta de entrada do Parque El Palmar",
+            "description": "Ubajay, localidade rural do departamento Colón na RN14, a 6 km do Parque Nacional El Palmar: palmeirais de yatay e turismo rural em Entre Ríos."
+        }
     },
     "attractionIds": [
         "013-attraction-centro_agropecuario",

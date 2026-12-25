@@ -39,7 +39,7 @@ covers:
   - "page:mi-cuenta/suscripcion"
 entryFor:
   - "page:mi-cuenta/complementos"
-reviewedAt: "2026-12-20"
+reviewedAt: "2026-12-25"
 ---
 
 ## Qué podés hacer
@@ -66,6 +66,7 @@ Comprar un complemento y consultar o dar de baja los recurrentes, todo desde {{l
 - Dar de baja un destaque recurrente corta el cobro y lo apaga ese mismo día.
 - Si el complemento destaca un evento de tu agenda, después de elegir la ficha elegís cuál: solo aparecen los eventos activos que todavía no pasaron, y si no tenés ninguno te llevamos al editor de eventos para que cargues uno.
 - Un evento destacado dura una semana o hasta la fecha del evento, lo que pase primero. Si borrás ese evento antes, perdés el destacado y no se reembolsa.
+- Si después de subir de plan o de cambiar el rubro de una ficha algún complemento deja de servirte, arriba aparece «Complementos que ya no te sirven», con el motivo de cada uno («Tu plan ya incluye esto» o «Tu rubro no usa esto») y un botón «Dar de baja». También te llega un mail con esa lista. No cancelamos nada solos: el cobro sigue hasta que vos lo des de baja.
 
 ## Qué NO esperar
 

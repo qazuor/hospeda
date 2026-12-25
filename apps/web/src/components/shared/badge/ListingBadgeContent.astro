@@ -1,0 +1,104 @@
+---
+/**
+ * @file ListingBadgeContent.astro
+ * @description Body of a listing's «Sumá el badge a tu web» page (HOS-3095),
+ * shared by the accommodation and the venue/experience routes.
+ *
+ * - An unpublished listing gets a notice instead of a snippet: its canonical
+ *   page answers 404, and a badge pointing there would be a dead link on the
+ *   owner's website.
+ * - The canonical URL is resolved HERE, on the server
+ *   (`buildListingCanonicalUrl`), so the browser bundle never carries the
+ *   sitemap's path map. The island gets the finished URL.
+ * - The how-to block is static markup: it needs no JavaScript.
+ */
+
+import { Alert } from '@/components/account/ui';
+import { ListingBadgePanel } from '@/components/shared/badge/ListingBadgePanel.client';
+import { buildListingCanonicalUrl, type ListingBadgeVertical } from '@/lib/badge/listing-badge-canonical';
+import { getSiteUrl } from '@/lib/env';
+import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	readonly vertical: ListingBadgeVertical;
+	readonly slug: string;
+	readonly isPublished: boolean;
+}
+
+const { locale, vertical, slug, isPublished } = Astro.props;
+const { t } = createTranslations(locale);
+const siteUrl = getSiteUrl();
+const listingUrl = buildListingCanonicalUrl({ siteUrl, vertical, slug });
+const howTo = [
+	{ id: 'wordpress', title: t('listing.owner.badgePage.howTo.wordpressTitle'), body: t('listing.owner.badgePage.howTo.wordpressBody') },
+	{ id: 'wix', title: t('listing.owner.badgePage.howTo.wixTitle'), body: t('listing.owner.badgePage.howTo.wixBody') },
+	{ id: 'html', title: t('listing.owner.badgePage.howTo.htmlTitle'), body: t('listing.owner.badgePage.howTo.htmlBody') }
+] as const;
+---
+
+{isPublished ? (
+	<div class="listing-badge">
+		<ListingBadgePanel client:idle locale={locale} siteUrl={siteUrl} listingUrl={listingUrl} />
+
+		<section class="listing-badge__howto" aria-labelledby="listing-badge-howto-title" data-testid="listing-badge-howto">
+			<h2 id="listing-badge-howto-title" class="listing-badge__howto-title">{t('listing.owner.badgePage.howTo.title')}</h2>
+			<ol class="listing-badge__howto-list">
+				{howTo.map((step) => (
+					<li class="listing-badge__howto-item" data-testid={`listing-badge-howto-${step.id}`}>
+						<h3 class="listing-badge__howto-name">{step.title}</h3>
+						<p class="listing-badge__howto-body">{step.body}</p>
+					</li>
+				))}
+			</ol>
+		</section>
+	</div>
+) : (
+	<Alert locale={locale} tone="info" title={t('listing.owner.badgePage.unpublishedTitle')}>
+		<p data-testid="listing-badge-unpublished">{t('listing.owner.badgePage.unpublished')}</p>
+	</Alert>
+)}
+
+<style>
+	.listing-badge {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-8);
+	}
+
+	.listing-badge__howto-title {
+		margin: 0 0 var(--space-3);
+		font-family: var(--font-heading);
+		font-size: var(--text-h4, 1.125rem);
+		color: var(--core-foreground);
+	}
+
+	.listing-badge__howto-list {
+		display: grid;
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.listing-badge__howto-item {
+		padding: var(--space-4);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background-color: var(--core-card);
+	}
+
+	.listing-badge__howto-name {
+		margin: 0 0 var(--space-1);
+		font-size: var(--text-body, 1rem);
+		color: var(--core-foreground);
+	}
+
+	.listing-badge__howto-body {
+		margin: 0;
+		font-size: var(--text-body-sm, 0.9375rem);
+		line-height: 1.5;
+		color: var(--core-muted-foreground);
+	}
+</style>

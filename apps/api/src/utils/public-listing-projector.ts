@@ -8,10 +8,12 @@ import {
     VerticalEnum
 } from '@repo/schemas';
 import {
+    foldListingDelta,
     type RehydratedEffectiveSet,
     rehydrateEffectiveSet,
     resolveListingSections,
-    resolvePublicBusinessLines
+    resolvePublicBusinessLines,
+    type SourceGrant
 } from '@repo/verticals';
 import { incrementDomainCounter } from '../middlewares/metrics';
 import { getListingAccessPorts } from './listing-access/ports';
@@ -221,6 +223,8 @@ export function projectPublicListing<T extends Record<string, unknown>>(args: {
  * @param args.vertical - The listing vertical.
  * @param args.listing - The projected public listing.
  * @param args.effective - The owner's effective set, already read for the page.
+ * @param args.listingGrants - What the listing's own `LISTING` add-ons grant of the photo key
+ *   (HOS-2669); folded onto the owner's cap for this listing only.
  * @returns The listing with `media.gallery` trimmed, or unchanged when it has none.
  */
 export function trimPublicGallery<T extends Record<string, unknown>>(args: {
@@ -228,16 +232,22 @@ export function trimPublicGallery<T extends Record<string, unknown>>(args: {
     readonly listing: T;
     readonly ownerId: string;
     readonly effective: RehydratedEffectiveSet;
+    readonly listingGrants?: readonly SourceGrant[];
 }): T {
     const media = args.listing.media;
     if (media === null || typeof media !== 'object' || Array.isArray(media)) return args.listing;
     const gallery = (media as Record<string, unknown>).gallery;
     if (!Array.isArray(gallery)) return args.listing;
+    const key = LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[args.vertical];
     const cap =
-        args.effective.limits.get({
-            key: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[args.vertical],
-            userId: args.ownerId,
-            vertical: VERTICALS[args.vertical]
+        foldListingDelta({
+            key,
+            base: args.effective.limits.get({
+                key,
+                userId: args.ownerId,
+                vertical: VERTICALS[args.vertical]
+            }),
+            deltas: args.listingGrants ?? []
         }) ?? 0;
     return {
         ...args.listing,
@@ -261,8 +271,12 @@ export function deniedSet(userId: string, vertical: PublicVertical): RehydratedE
  * Reads one effective set per distinct owner (the N+1 guard of every public page).
  * A lookup that fails is logged and answered with {@link deniedSet}, so a failure
  * hides paid content instead of leaking it.
+ *
+ * @param args.previewSet - Only the preview of a DRAFT passes it (HOS-354): the set its
+ *   owner will hold once the trial starts, used instead of the current one.
  */
 export async function readOwnerEffectiveSets(args: {
+    readonly previewSet?: RehydratedEffectiveSet;
     readonly vertical: PublicVertical;
     readonly ownerIds: readonly string[];
     readonly onEffectiveSetFailure?: () => void;
@@ -271,6 +285,10 @@ export async function readOwnerEffectiveSets(args: {
     const effectiveByOwner = new Map<string, RehydratedEffectiveSet>();
     await Promise.all(
         owners.map(async (userId) => {
+            if (args.previewSet?.userId === userId) {
+                effectiveByOwner.set(userId, args.previewSet);
+                return;
+            }
             try {
                 effectiveByOwner.set(
                     userId,
@@ -292,16 +310,56 @@ export async function readOwnerEffectiveSets(args: {
     return effectiveByOwner;
 }
 
+/**
+ * Reads, once per distinct owner, what each listing's own `LISTING` add-ons grant of the photo
+ * key (HOS-2669). A failed read is logged and answered with no grants: the gallery then keeps
+ * the owner's cap, so a failure hides paid content instead of leaking it.
+ *
+ * @returns The grants by listing id, across every owner of the page.
+ */
+export async function readOwnerListingPhotoGrants(args: {
+    readonly vertical: PublicVertical;
+    readonly ownerIds: readonly string[];
+}): Promise<ReadonlyMap<string, readonly SourceGrant[]>> {
+    const grants = new Map<string, readonly SourceGrant[]>();
+    await Promise.all(
+        [...new Set(args.ownerIds)].map(async (userId) => {
+            try {
+                const byListing = await getListingAccessPorts().ownerListingLimitDeltas({
+                    userId,
+                    vertical: VERTICALS[args.vertical],
+                    key: LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL[args.vertical]
+                });
+                for (const [listingId, listingGrants] of byListing)
+                    grants.set(listingId, listingGrants);
+            } catch {
+                apiLogger.warn(
+                    { userId, vertical: VERTICALS[args.vertical] },
+                    'Per-listing photo grants lookup failed for public listing'
+                );
+            }
+        })
+    );
+    return grants;
+}
+
 /** Resolve and project one public page, reading one effective set per distinct owner. */
 export async function projectPublicListings<T extends ListingRecord>(args: {
     readonly vertical: Exclude<PublicVertical, 'accommodation'>;
     readonly listings: readonly T[];
     readonly onEffectiveSetFailure?: () => void;
+    /** See {@link readOwnerEffectiveSets}. Public reads never pass it. */
+    readonly previewSet?: RehydratedEffectiveSet;
 }): Promise<T[]> {
     const effectiveByOwner = await readOwnerEffectiveSets({
         vertical: args.vertical,
+        previewSet: args.previewSet,
         ownerIds: args.listings.map((listing) => listing.ownerId),
         onEffectiveSetFailure: args.onEffectiveSetFailure
+    });
+    const listingGrants = await readOwnerListingPhotoGrants({
+        vertical: args.vertical,
+        ownerIds: args.listings.map((listing) => listing.ownerId)
     });
     return args.listings.map((listing) => {
         const businessLines = resolvePublicBusinessLines({
@@ -332,7 +390,8 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
                 states: resolved.sections
             }),
             ownerId: listing.ownerId,
-            effective
+            effective,
+            listingGrants: listingGrants.get(listing.id)
         });
         if (args.vertical === 'experience') {
             const meetingPoint = resolved.sections.get('meetingPoint');

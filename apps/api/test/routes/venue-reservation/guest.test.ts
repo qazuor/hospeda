@@ -232,7 +232,7 @@ describe('POST /protected/venue-reservations', () => {
         // Assert
         expect(tooMany.status).toBe(409);
         const error = (await tooMany.json()).error;
-        expect(error.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(error.code).toBe('NO_AVAILABILITY');
         expect(error.details).toEqual({ reason: 'NO_AVAILABILITY' });
         expect(fits.status).toBe(201);
     });
@@ -429,7 +429,7 @@ describe('POST /protected/me/venue-reservations/:id/cancel', () => {
         // Assert
         expect(response.status).toBe(409);
         const error = (await response.json()).error;
-        expect(error.code).toBe(ServiceErrorCode.ALREADY_EXISTS);
+        expect(error.code).toBe('TOO_LATE_TO_CANCEL');
         expect(error.details).toEqual({ reason: 'TOO_LATE_TO_CANCEL' });
         expect(world.reservations.rows.get(row.id)?.status).toBe(S.CONFIRMED);
         expect(mocks.cancelledByGuest).not.toHaveBeenCalled();

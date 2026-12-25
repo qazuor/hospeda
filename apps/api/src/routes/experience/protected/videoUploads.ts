@@ -44,6 +44,7 @@ const VIDEO_WRITE_PERMISSIONS = [
 /** POST /api/v1/protected/experiences/{id}/videos/uploads */
 export const protectedUploadExperienceVideoRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'ALLOW',
     path: '/{id}/videos/uploads',
     summary: 'Upload an MP4 video to an experience listing (owner)',
     description:
@@ -76,6 +77,7 @@ export const protectedUploadExperienceVideoRoute = createProtectedRoute({
 /** DELETE /api/v1/protected/experiences/{id}/videos/uploads/{assetId} */
 export const protectedDeleteExperienceVideoRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/videos/uploads/{assetId}',
     summary: 'Delete the experience video (owner)',
     description:

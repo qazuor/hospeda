@@ -122,6 +122,37 @@ function foldKey(args: {
 }
 
 /**
+ * Folds a per-listing delta onto an already folded value of one key (HOS-2669): the two-tranche
+ * fold of contract section 2.7. Every strategy is associative, so folding the cached
+ * `user + vertical` value with the grants of the `LISTING` sources of one listing equals folding
+ * all of them together. An absent base reads as `0` (SUM) or is left out (MAX/MIN), as it would
+ * be had no source granted the key.
+ *
+ * @param args.key - The key being folded.
+ * @param args.base - The cached folded value of the key, `undefined` when no source grants it.
+ * @param args.deltas - What the listing's own sources grant of the key.
+ * @returns The value for that listing, or `undefined` when neither base nor deltas exist.
+ * @throws ContradictoryStrategyError if an uncatalogued key is declared with two strategies
+ * @throws UndecidableKeyError if the key declares `BEST_DECLARED`
+ */
+export function foldListingDelta(args: {
+    readonly key: string;
+    readonly base: number | undefined;
+    readonly deltas: readonly { readonly value: number; readonly strategy: AggregationStrategy }[];
+}): number | undefined {
+    if (args.deltas.length === 0) return args.base;
+    const strategy = resolveStrategy({
+        key: args.key,
+        declared: args.deltas.map(({ strategy }) => strategy)
+    });
+    const values = [
+        ...(args.base === undefined ? [] : [args.base]),
+        ...args.deltas.map(({ value }) => value)
+    ];
+    return foldKey({ key: args.key, values, strategy });
+}
+
+/**
  * Folds the plegable set of a `user + vertical`.
  *
  * @param args.sources - The live coverage sources with their values already resolved.

@@ -207,7 +207,11 @@ describe('TEST:B10:14 AC:B10:12 free addon under grant', () => {
                     reason: 'NO_BASE_CAPACITY' as const
                 })
             })
-        ).toEqual({ outcome: 'REFUSED', reason: 'NOT_ELIGIBLE' });
+        ).toEqual({
+            outcome: 'REFUSED',
+            reason: 'NOT_ELIGIBLE',
+            eligibilityReason: 'NO_BASE_CAPACITY'
+        });
         expect(await f.instances()).toHaveLength(0);
     });
 });

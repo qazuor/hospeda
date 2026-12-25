@@ -1,5 +1,19 @@
 import type { VerticalEnum } from '@repo/schemas';
+import { foldListingDelta } from '../effective-set/fold';
+import type { SourceGrant } from '../effective-set/types';
 import type { EffectiveSetPort } from './entitlement-step';
+
+/**
+ * Reads what the `LISTING`-scope add-ons of one listing grant of one limit key (HOS-2669). The
+ * cached effective set never holds them; step 7 folds this delta onto it for the listing the
+ * operation is about.
+ */
+export type ListingLimitDeltaPort = (args: {
+    readonly userId: string;
+    readonly vertical: VerticalEnum;
+    readonly listingId: string;
+    readonly key: string;
+}) => Promise<readonly SourceGrant[]>;
 
 /**
  * Step 7 rejects requests above the subject's effective limit.
@@ -9,6 +23,10 @@ import type { EffectiveSetPort } from './entitlement-step';
  * defined) becomes the cap. The resolver passes it solely for the pre-trial
  * DRAFT photo allowance (HOS-1721); a limit the effective set does carry
  * always wins.
+ *
+ * `listingId` + `listingLimitDelta` (HOS-2669): when the request is about one listing, the
+ * grants of that listing's own `LISTING` add-ons are folded onto the effective value with the
+ * key's strategy, so a per-listing add-on adds capacity to that listing and to no other.
  */
 export async function resolveLimitStep(args: {
     readonly userId: string;
@@ -16,6 +34,8 @@ export async function resolveLimitStep(args: {
     readonly limit: { readonly key: string; readonly requested: number };
     readonly effectiveSet: EffectiveSetPort;
     readonly fallbackMax?: () => Promise<number | undefined>;
+    readonly listingId?: string;
+    readonly listingLimitDelta?: ListingLimitDeltaPort;
 }): Promise<
     | { readonly allowed: true }
     | {
@@ -32,7 +52,21 @@ export async function resolveLimitStep(args: {
         userId: args.userId,
         vertical: args.vertical
     });
-    const max = effectiveMax ?? (args.fallbackMax ? await args.fallbackMax() : undefined) ?? 0;
+    const deltas =
+        args.listingId && args.listingLimitDelta
+            ? await args.listingLimitDelta({
+                  userId: args.userId,
+                  vertical: args.vertical,
+                  listingId: args.listingId,
+                  key: args.limit.key
+              })
+            : [];
+    const withListing = foldListingDelta({
+        key: args.limit.key,
+        base: effectiveMax,
+        deltas
+    });
+    const max = withListing ?? (args.fallbackMax ? await args.fallbackMax() : undefined) ?? 0;
     return args.limit.requested > max
         ? {
               allowed: false,

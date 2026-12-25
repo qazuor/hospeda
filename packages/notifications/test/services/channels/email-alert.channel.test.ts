@@ -11,11 +11,14 @@
  */
 
 import type { ILogger } from '@repo/logger';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { findEmailCatalogEntry } from '../../../src/catalog/catalog';
 import { EmailAlertChannel } from '../../../src/services/channels/email-alert.channel.js';
 import { MockEmailTransport } from '../../../src/transports/email/mock-transport.js';
 import type { AlertDigestPayload, PriceDropMatch } from '../../../src/types/alert.types.js';
+
+const SITE_URL = 'https://staging.example.test';
 
 function makePriceDropMatch(overrides?: Partial<PriceDropMatch>): PriceDropMatch {
     return {
@@ -60,7 +63,7 @@ describe('EmailAlertChannel', () => {
     beforeEach(() => {
         transport = new MockEmailTransport();
         logger = makeLogger();
-        channel = new EmailAlertChannel({ emailTransport: transport, logger });
+        channel = new EmailAlertChannel({ emailTransport: transport, logger, siteUrl: SITE_URL });
     });
 
     describe('deliver', () => {
@@ -142,12 +145,29 @@ describe('EmailAlertChannel', () => {
             expect(transport.sentEmails[0]?.subject).toBe('Tus alertas de precios y ofertas');
         });
 
+        it('should render the digest in the payload locale on the injected site URL (HOS-3203)', async () => {
+            // Arrange
+            const payload = makePayload({ locale: 'pt', priceDrop: [makePriceDropMatch()] });
+
+            // Act
+            await channel.deliver(payload);
+
+            // Assert
+            const sent = transport.sentEmails[0];
+            expect(sent?.subject).toBe('Seus alertas de preço e ofertas');
+            const html = renderToStaticMarkup(sent?.react as never);
+            expect(html).toContain('Gerenciar meus alertas');
+            expect(html).toContain(`${SITE_URL}/pt/mi-cuenta/alertas`);
+            expect(html).not.toContain('Administrar mis alertas');
+        });
+
         it('should propagate a transport failure so the caller can isolate it', async () => {
             // Arrange
             const failingTransport = new MockEmailTransport({ shouldFail: true });
             const failingChannel = new EmailAlertChannel({
                 emailTransport: failingTransport,
-                logger
+                logger,
+                siteUrl: SITE_URL
             });
             const payload = makePayload({ priceDrop: [makePriceDropMatch()] });
 

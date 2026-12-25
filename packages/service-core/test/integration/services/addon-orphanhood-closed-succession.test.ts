@@ -35,7 +35,7 @@ async function userInstanceOrphaned(f: Awaited<ReturnType<typeof purchaseFixture
     );
 }
 
-describe('HOS-2224 USER/GLOBAL orphanhood after a closed succession', () => {
+describe('HOS-2224 USER orphanhood after a closed succession', () => {
     it('keeps the instance of a successor in credit of a paying predecessor', async () => {
         const f = await purchaseFixture();
         // The dead paying predecessor and the successor with no payment of its own are seeded

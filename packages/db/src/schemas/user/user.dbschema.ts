@@ -241,6 +241,18 @@ export const users = pgTable(
             (): AnyPgColumn => users.id,
             { onDelete: 'set null' }
         ),
+        /**
+         * HOS-354: when an operator created this account for a customer. Together with a
+         * null `claimed_at` it means the account is UNCLAIMED: the customer has not proved
+         * the email yet. Null for every account its own person created.
+         */
+        provisionedAt: timestamp('provisioned_at', { withTimezone: true }),
+        /** HOS-354: the operator who created it. Null does NOT mean unprovisioned: see `provisioned_at`. */
+        provisionedById: uuid('provisioned_by_id').references((): AnyPgColumn => users.id, {
+            onDelete: 'set null'
+        }),
+        /** HOS-354: when the customer claimed the provisioned account. */
+        claimedAt: timestamp('claimed_at', { withTimezone: true }),
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
         createdById: uuid('created_by_id').references((): AnyPgColumn => users.id, {

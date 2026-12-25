@@ -8,7 +8,7 @@
  *
  * @module utils/venue-notifications/unsubscribe
  */
-import { getDb, venueEventSubscriptions, venueFollows } from '@repo/db';
+import { getDb, venueEventSubscriptions, venueEvents, venueFollows } from '@repo/db';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { VenueNotificationTokenKind } from './unsubscribe-token';
 
@@ -47,4 +47,40 @@ export async function applyVenueNotificationUnsubscribe({
         .where(and(eq(table.id, id), isNull(table.deletedAt)))
         .returning({ id: table.id });
     return closed.length > 0 ? 'unsubscribed' : 'already_unsubscribed';
+}
+
+/** What a verified token unsubscribes, as the web pages describe it (HOS-3196). */
+export interface VenueNotificationSubject {
+    /** `venue_event` for one event reminder, `venue_follow` for the follow of a venue. */
+    readonly kind: VenueNotificationTokenKind;
+    /** Title of the event for a `venue_event` token, `null` for a follow or a missing event. */
+    readonly eventTitle: string | null;
+}
+
+/**
+ * Reads what a verified token refers to, so the unsubscribe pages can name the event instead
+ * of a generic notice. Read-only. `venue_events` has no soft delete (a deleted event is hard-deleted and takes its
+ * subscriptions with it by cascade), so the inner join finds no row for a deleted event and the
+ * title is `null`. It works on an already closed subscription too (the
+ * confirmation page still names it).
+ *
+ * @param input.id - `venue_event_subscription.id` or `venue_follow.id`, per `kind`
+ * @param input.kind - which table the id belongs to
+ * @returns The kind and, for an event reminder, the event title
+ */
+export async function readVenueNotificationSubject({
+    id,
+    kind
+}: {
+    readonly id: string;
+    readonly kind: VenueNotificationTokenKind;
+}): Promise<VenueNotificationSubject> {
+    if (kind !== 'venue_event') return { kind, eventTitle: null };
+    const [row] = await getDb()
+        .select({ title: venueEvents.title })
+        .from(venueEventSubscriptions)
+        .innerJoin(venueEvents, eq(venueEvents.id, venueEventSubscriptions.venueEventId))
+        .where(eq(venueEventSubscriptions.id, id))
+        .limit(1);
+    return { kind, eventTitle: row?.title ?? null };
 }

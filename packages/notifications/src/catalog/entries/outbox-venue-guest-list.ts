@@ -23,13 +23,13 @@ const EVENT = {
 export const OUTBOX_VENUE_GUEST_LIST_ENTRIES: readonly EmailCatalogEntry[] = [
     defineOutboxEntry({
         template: 'venue.guest-list-confirmed',
-        name: 'Anotación confirmada en la lista de un evento',
+        name: 'Reserva confirmada en la lista de un evento',
         domain: 'listing',
         audience: 'user',
         scenarios: [
             {
                 id: 'es',
-                label: 'Anotación confirmada (español)',
+                label: 'Reserva confirmada (español)',
                 input: {
                     payload: {
                         ...EVENT,
@@ -44,7 +44,7 @@ export const OUTBOX_VENUE_GUEST_LIST_ENTRIES: readonly EmailCatalogEntry[] = [
             {
                 id: 'en',
                 locale: 'en',
-                label: 'Anotación confirmada, una persona (inglés)',
+                label: 'Reserva confirmada, una persona (inglés)',
                 input: {
                     payload: {
                         ...EVENT,
@@ -59,7 +59,7 @@ export const OUTBOX_VENUE_GUEST_LIST_ENTRIES: readonly EmailCatalogEntry[] = [
             {
                 id: 'pt-closes-day-before',
                 locale: 'pt',
-                label: 'Anotación confirmada, la lista cierra el día anterior (portugués)',
+                label: 'Reserva confirmada, la lista cierra el día anterior (portugués)',
                 input: {
                     payload: {
                         ...EVENT,
@@ -75,7 +75,7 @@ export const OUTBOX_VENUE_GUEST_LIST_ENTRIES: readonly EmailCatalogEntry[] = [
     }),
     defineOutboxEntry({
         template: 'venue.guest-list-cancelled-by-venue',
-        name: 'El local canceló tu anotación',
+        name: 'El local canceló tu reserva',
         domain: 'listing',
         audience: 'user',
         scenarios: [
@@ -94,7 +94,7 @@ export const OUTBOX_VENUE_GUEST_LIST_ENTRIES: readonly EmailCatalogEntry[] = [
     }),
     defineOutboxEntry({
         template: 'venue.guest-list-cancelled-by-guest',
-        name: 'Un invitado canceló su anotación',
+        name: 'Un invitado canceló su reserva',
         domain: 'listing',
         audience: 'user',
         scenarios: [

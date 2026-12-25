@@ -93,7 +93,7 @@ check_status() {
 
 # Like check_status but accepts any of several status codes (useful when the
 # target host can answer with multiple legitimate codes — e.g. the web apex
-# answers 301 to its default locale, or the admin apex 307 to /dashboard).
+# answers 301 or 302 to a locale home, or the admin apex 307 to /dashboard).
 check_status_any() {
     local url=$1
     shift
@@ -140,9 +140,10 @@ section "Connectivity ($ENV)"
 
 # Health endpoint is /health (no /api/v1/ prefix). Anything else 404s.
 check_status "${API}/health" "200"
-# The web apex redirects (301) to its default locale; the locale root is the
-# page that has to render.
-check_status_any "${WEB}" "200" "301"
+# The web apex redirects to a locale home, and the locale root is the page that
+# has to render. Two answers are valid (HOS-3226): the app sends a 302 to the
+# visitor's language, and a Cloudflare rule, where enabled, a fixed 301 to /es/.
+check_status_any "${WEB}" "200" "301" "302"
 check_status "${WEB}/es/" "200"
 # The admin has no sign-in page of its own: the apex redirects (307) to
 # /dashboard, which sends an anonymous visitor to the web sign-in. The public
@@ -151,10 +152,10 @@ check_status_any "${ADMIN}" "200" "307"
 check_status "${ADMIN}/auth/forbidden" "200"
 
 # www.hospeda.com.ar serves the same Astro site as the apex (mirror), not a
-# redirect to the apex. Like the apex, its root redirects (301) to the default
-# locale, and the locale root is the page that has to render.
+# redirect to the apex. Like the apex, its root redirects (301 or 302) to a
+# locale home, and the locale root is the page that has to render.
 if [ "$ENV" = "prod" ] && [ -n "$WEB_WWW" ]; then
-    check_status_any "${WEB_WWW}" "200" "301"
+    check_status_any "${WEB_WWW}" "200" "301" "302"
     check_status "${WEB_WWW}/es/" "200"
 fi
 

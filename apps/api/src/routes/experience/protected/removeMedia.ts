@@ -34,6 +34,7 @@ const experienceService = new ExperienceService({ logger: apiLogger });
  */
 export const protectedRemoveExperienceMediaRoute = createProtectedRoute({
     method: 'delete',
+    actAs: 'ALLOW',
     path: '/{id}/media/{mediaId}',
     summary: 'Remove photo from experience listing gallery',
     description:

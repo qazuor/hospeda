@@ -1,0 +1,168 @@
+{
+    "corrections": [
+        {
+            "kind": "event",
+            "key": "fiesta-nacional-playa-de-rio-2027",
+            "field": "title",
+            "previous": ["Fiesta Nacional de la Playa de Río 2027"],
+            "next": "Fiesta de la Playa 2027 en Concepción del Uruguay"
+        },
+        {
+            "kind": "event",
+            "key": "fiesta-nacional-playa-de-rio-2027",
+            "field": "description",
+            "previous": [
+                "En enero de 2027 (estimado), el Predio Multieventos recibe el principal festival musical y turístico de Concepción del Uruguay."
+            ],
+            "next": "Fiesta Nacional de la Playa de Río en Concepción del Uruguay: enero de 2027 (estimado), con artistas nacionales, bandas locales, feria y gastronomía."
+        },
+        {
+            "kind": "event",
+            "key": "carnaval-de-gualeguay-2027",
+            "field": "title",
+            "previous": ["Carnaval de Gualeguay 2027: comparsas y corsos"],
+            "next": "Carnaval de Gualeguay 2027: corsos y comparsas"
+        },
+        {
+            "kind": "event",
+            "key": "carnaval-de-gualeguay-2027",
+            "field": "description",
+            "previous": [
+                "En enero de 2027 (estimado), las comparsas Si-Sí, K'rumbay y Samba Verá compiten en el Corsódromo de Gualeguay."
+            ],
+            "next": "Corsos del Carnaval de Gualeguay 2027 en el Corsódromo: las comparsas Si-Sí, K'rumbay y Samba Verá compiten en enero (fecha estimada), en pleno verano."
+        },
+        {
+            "kind": "event",
+            "key": "fiesta-nacional-del-lago-federacion-2027",
+            "field": "title",
+            "previous": ["Fiesta Nacional del Lago en Federación 2027"],
+            "next": "Fiesta Nacional del Lago 2027 en Federación"
+        },
+        {
+            "kind": "event",
+            "key": "fiesta-nacional-del-lago-federacion-2027",
+            "field": "description",
+            "previous": [
+                "En enero de 2027 (estimado), el Anfiteatro Juancho Garcilazo recibe cuatro noches de música nacional y regional en Federación."
+            ],
+            "next": "Fiesta Nacional del Lago 2027 en Federación: cuatro noches de música con artistas nacionales y regionales en el Anfiteatro Juancho Garcilazo, en enero."
+        },
+        {
+            "kind": "event",
+            "key": "carnaval-de-concordia-2027",
+            "field": "title",
+            "previous": ["Carnaval de Concordia 2027: fechas y comparsas"],
+            "next": "Carnaval de Concordia 2027: comparsas y corsódromo"
+        },
+        {
+            "kind": "event",
+            "key": "carnaval-de-concordia-2027",
+            "field": "description",
+            "previous": [
+                "En enero de 2027 (estimado), el Corsódromo Atanasio Bonfiglio recibe uno de los carnavales más importantes del litoral."
+            ],
+            "next": "Carnaval de Concordia 2027 en el Corsódromo Atanasio Bonfiglio: compiten Bella Samba, Emperatriz, Imperio y Ráfaga, entre enero y febrero (estimado)."
+        },
+        {
+            "kind": "event",
+            "key": "fiesta-provincial-campamentista-2027",
+            "field": "title",
+            "previous": ["Fiesta Provincial del Campamentista 2027"],
+            "next": "Fiesta del Campamentista 2027 en San José"
+        },
+        {
+            "kind": "event",
+            "key": "fiesta-provincial-campamentista-2027",
+            "field": "description",
+            "previous": [
+                "En enero de 2027 (estimado), el Balneario San José recibe música, gastronomía y deportes acuáticos para toda la familia."
+            ],
+            "next": "Fiesta del Campamentista 2027 en el Balneario San José: música, gastronomía y deportes acuáticos en enero. En 2026 convocó a más de 20.000 personas."
+        },
+        {
+            "kind": "event",
+            "key": "fiesta-nacional-de-la-sandia-2027",
+            "field": "title",
+            "previous": ["Fiesta Nacional de la Sandía en Santa Ana 2027"],
+            "next": "Fiesta de la Sandía 2027 en Santa Ana"
+        },
+        {
+            "kind": "event",
+            "key": "fiesta-nacional-de-la-sandia-2027",
+            "field": "description",
+            "previous": [
+                "En enero de 2027 (estimado), Santa Ana celebra su producción de sandía con música, gastronomía y actividades familiares."
+            ],
+            "next": "Fiesta Nacional de la Sandía 2027 en Santa Ana: música, gastronomía, producción regional, emprendedores y actividades para toda la familia, en enero."
+        },
+        {
+            "kind": "event",
+            "key": "carnaval-federaense-2027",
+            "field": "title",
+            "previous": ["Carnaval Federaense en Federación 2027"],
+            "next": "Carnaval de Federación 2027: Carnaval Federaense"
+        },
+        {
+            "kind": "event",
+            "key": "carnaval-federaense-2027",
+            "field": "description",
+            "previous": [
+                "En enero de 2027 (estimado), comparsas y batucadas recorren Federación en el tradicional Carnaval Federaense."
+            ],
+            "next": "Carnaval de Federación 2027: comparsas, batucadas y música en vivo recorren la ciudad en enero (fecha estimada), en paralelo a la Fiesta Nacional del Lago."
+        },
+        {
+            "kind": "post",
+            "key": "ruta-termal-entre-rios-siete-destinos",
+            "field": "title",
+            "previous": ["Ruta termal de Entre Ríos: 7 destinos para elegir"],
+            "next": "Termas de Entre Ríos: la ruta termal en 7 destinos"
+        },
+        {
+            "kind": "post",
+            "key": "ruta-termal-entre-rios-siete-destinos",
+            "field": "description",
+            "previous": [
+                "Federación, Chajarí, Concordia, Colón, San José, Villa Elisa y Concepción del Uruguay: el perfil de cada complejo termal y para quién conviene cada uno."
+            ],
+            "next": "Termas de Federación, Chajarí, Concordia, Colón, San José, Villa Elisa y Concepción del Uruguay: el perfil de cada complejo termal y para quién conviene."
+        },
+        {
+            "kind": "post",
+            "key": "mejores-destinos-entre-rios-viajar-con-chicos",
+            "field": "title",
+            "previous": ["Entre Ríos con chicos: los mejores destinos familiares"],
+            "next": "Entre Ríos con chicos: los mejores destinos"
+        },
+        {
+            "kind": "post",
+            "key": "mejores-destinos-entre-rios-viajar-con-chicos",
+            "field": "description",
+            "previous": [
+                "Termas con parque acuático, playas tranquilas, El Palmar y pueblos seguros: guía de destinos de la costa del Uruguay para viajar con chicos por Entre Ríos."
+            ],
+            "next": "Termas con parque acuático, playas tranquilas, El Palmar y localidades seguras: guía de destinos de la costa del Uruguay para viajar con chicos por Entre Ríos."
+        },
+        {
+            "kind": "destination",
+            "key": "020-destination-larroque",
+            "field": "title",
+            "previous": [
+                "Larroque, Entre Ríos | Pueblo Ferroviario y Turismo Rural",
+                "Larroque, Entre Ríos | Localidad Ferroviaria y Turismo Rural"
+            ],
+            "next": "Larroque, Entre Ríos: localidad ferroviaria y rural"
+        },
+        {
+            "kind": "destination",
+            "key": "020-destination-larroque",
+            "field": "description",
+            "previous": [
+                "Larroque, pueblo agropecuario de Entre Ríos: historia ferroviaria, Museo de la Estación y Paso Corralito sobre el río Gualeguay.",
+                "Larroque, localidad agropecuaria de Entre Ríos: historia ferroviaria, Museo de la Estación y Paso Corralito sobre el río Gualeguay."
+            ],
+            "next": "Larroque queda en el sur de Entre Ríos, a unos 50 km de Gualeguaychú. Conocé el Museo de la Estación y el Paso Corralito, sobre el río Gualeguay."
+        }
+    ]
+}

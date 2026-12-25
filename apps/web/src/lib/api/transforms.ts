@@ -63,7 +63,7 @@ import {
     resolveI18nTextWithLegacyFallback
 } from '../resolve-i18n-text';
 import { resolveSafeExternalUrl } from '../safe-external-url';
-import { SEO_SOURCE_LOCALE } from '../seo';
+import { resolveSeoOverride, SEO_SOURCE_LOCALE } from '../seo';
 import { toVenueNightInfo } from '../venue/night-info';
 import {
     parsePublicDimensionRatings,
@@ -1822,6 +1822,11 @@ export function toEventDetailProps({
         description: seoObj?.description ? String(seoObj.description) : undefined,
         keywords: Array.isArray(rawKeywords) ? rawKeywords.map(String) : undefined
     };
+    // HOS-3170: translated overrides, read per locale by the page (never Spanish).
+    const seoI18n: EventDetailData['seoI18n'] = {
+        en: resolveSeoOverride({ locale: 'en', seoI18n: item.seoI18n }),
+        pt: resolveSeoOverride({ locale: 'pt', seoI18n: item.seoI18n })
+    };
 
     // --- Contact (event-level, not organizer) ---
     const contactObj = item.contact as Record<string, unknown> | undefined;
@@ -1875,6 +1880,7 @@ export function toEventDetailProps({
               ? String(item.contactWebsite)
               : undefined,
         seo,
+        seoI18n,
         isCancelled,
         isRescheduled,
         isPast,

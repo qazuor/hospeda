@@ -35,6 +35,17 @@ import {
     useConfirm
 } from './ui';
 
+/** `Date#getDay()` order: `0` = Sunday ... `6` = Saturday. */
+const WEEKDAY_KEYS = [
+    'sunday',
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday'
+] as const;
+
 type ViewState =
     | { readonly kind: 'loading' }
     | { readonly kind: 'error' }
@@ -86,17 +97,11 @@ export function MyVenueNotifications({ locale }: MyVenueNotificationsProps): JSX
     const scheduleOf = useCallback(
         (item: VenueEventSubscriptionItem): string => {
             if (item.recurrence === 'weekly' && item.weekday !== null) {
-                // 2024-01-07 is a Sunday: day 7 + weekday lands on the right weekday name.
-                const weekday = formatDate({
-                    date: new Date(2024, 0, 7 + item.weekday),
-                    locale,
-                    options: { weekday: 'long' }
+                const dayKey = WEEKDAY_KEYS[item.weekday] ?? 'monday';
+                return t('account.pages.venueNotifications.weeklyAt', '{{when}}, {{time}}', {
+                    when: t(`venue.detail.venueEvents.weekly.${dayKey}`, dayKey),
+                    time: item.startTime
                 });
-                return t(
-                    'account.pages.venueNotifications.weeklyAt',
-                    'Todos los {{weekday}}, {{time}}',
-                    { weekday, time: item.startTime }
-                );
             }
             if (item.date) {
                 return t('account.pages.venueNotifications.onceAt', '{{date}}, {{time}}', {

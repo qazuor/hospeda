@@ -100,6 +100,7 @@ export async function handleGetMyContactStats(ctx: Context) {
 /** POST /api/v1/protected/host-trades/{id}/contact-click */
 export const protectedRecordProviderContactClickRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/{id}/contact-click',
     summary: 'Record a tap on a provider contact link',
     description:

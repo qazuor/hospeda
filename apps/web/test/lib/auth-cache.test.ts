@@ -12,9 +12,15 @@ import {
     type AuthMeSnapshot,
     clearCachedAuthMe,
     fetchAuthMe,
+    isConfirmedGuest,
+    preferenceOwnerId,
     readCachedAuthMe,
+    resolveSession,
+    updateCachedAccountLocale,
     writeCachedAuthMe
 } from '../../src/lib/auth-cache';
+import { readAccountLocale, storeAccountLocale } from '../../src/lib/locale-preference';
+import { ACTING_AS, actingAsAnswer } from '../helpers/auth-session';
 
 vi.mock('../../src/lib/env', () => ({
     getApiUrl: () => 'https://api.test'
@@ -290,5 +296,167 @@ describe('clearCachedAuthMe (HOS-1206)', () => {
 
         expect(() => clearCachedAuthMe()).not.toThrow();
         spy.mockRestore();
+    });
+});
+
+describe('account language (HOS-3226)', () => {
+    const answer = (data: unknown, status = 200) =>
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ data }, { status })));
+    const signedIn = (languageWeb: unknown) => ({
+        isAuthenticated: true,
+        actor: { id: 'u1', roles: [], permissions: [] },
+        languageWeb
+    });
+
+    beforeEach(() => {
+        sessionStorage.clear();
+        localStorage.clear();
+        document.documentElement.removeAttribute('data-user-authenticated');
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('fills accountLocale from a signed-in answer', async () => {
+        answer(signedIn('pt'));
+        expect((await fetchAuthMe()).languageWeb).toBe('pt');
+        expect(readAccountLocale()).toBe('pt');
+    });
+
+    it('keeps the applied language when the account has none saved', async () => {
+        storeAccountLocale({ locale: 'en' });
+        answer(signedIn(null));
+        await fetchAuthMe();
+        expect(readAccountLocale()).toBe('en');
+    });
+
+    it('removes it on a confirmed signed-out answer', async () => {
+        storeAccountLocale({ locale: 'en' });
+        answer({ isAuthenticated: false });
+        expect((await fetchAuthMe()).failed).toBeUndefined();
+        expect(readAccountLocale()).toBeNull();
+    });
+
+    it.each([
+        ['a 500', () => answer({}, 500)],
+        ['an empty body', () => answer(undefined)],
+        [
+            'a network error',
+            () => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')))
+        ]
+    ])('keeps it on %s', async (_name, arrange) => {
+        storeAccountLocale({ locale: 'en' });
+        arrange();
+        expect((await fetchAuthMe()).failed).toBe(true);
+        expect(readAccountLocale()).toBe('en');
+    });
+
+    it('does not trust a cached guest on a page rendered for a signed-in user', async () => {
+        answer({ isAuthenticated: false });
+        writeCachedAuthMe(await fetchAuthMe());
+        expect(isConfirmedGuest()).toBe(true);
+
+        document.documentElement.setAttribute('data-user-authenticated', 'true');
+        answer(signedIn('es'));
+        expect(isConfirmedGuest()).toBe(false);
+        expect((await resolveSession()).isAuthenticated).toBe(true);
+    });
+
+    it('revalidates a cached guest when another tab stored an account language', async () => {
+        answer({ isAuthenticated: false });
+        await resolveSession();
+        expect(isConfirmedGuest()).toBe(true);
+
+        storeAccountLocale({ locale: 'es' });
+        answer(signedIn('es'));
+        expect(isConfirmedGuest()).toBe(false);
+        expect((await resolveSession()).isAuthenticated).toBe(true);
+    });
+
+    it('asks only once when the stored language was the stale one', async () => {
+        answer({ isAuthenticated: false });
+        await resolveSession();
+        storeAccountLocale({ locale: 'es' });
+        const fetchMock = vi
+            .fn()
+            .mockImplementation(async () => Response.json({ data: { isAuthenticated: false } }));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await resolveSession();
+        await resolveSession();
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(readAccountLocale()).toBeNull();
+        expect(isConfirmedGuest()).toBe(true);
+    });
+
+    it('does not take a cached failure for a signed-out visitor', async () => {
+        answer({}, 500);
+        writeCachedAuthMe(await fetchAuthMe());
+        expect(isConfirmedGuest()).toBe(false);
+
+        answer(signedIn('es'));
+        expect((await resolveSession()).isAuthenticated).toBe(true);
+    });
+
+    it('does not cache an unconfirmed guest, so the next reader asks again', async () => {
+        answer({}, 500);
+        await resolveSession();
+        expect(readCachedAuthMe()).toBeNull();
+    });
+
+    describe("inside a customer's account (HOS-354)", () => {
+        it('never takes the language of the customer, and drops the one of the operator', async () => {
+            storeAccountLocale({ locale: 'es' });
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue(actingAsAnswer({ languageWeb: 'pt' }))
+            );
+
+            const session = await resolveSession();
+
+            expect(session.actingAs).toEqual(ACTING_AS);
+            expect(session.languageWeb).toBeNull();
+            expect(preferenceOwnerId(session)).toBeNull();
+            expect(readAccountLocale()).toBeNull();
+        });
+
+        it('drops a language another tab stored meanwhile, from the cache too', async () => {
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue(actingAsAnswer({ languageWeb: 'pt' }))
+            );
+            await resolveSession();
+            storeAccountLocale({ locale: 'es' });
+
+            await resolveSession();
+            updateCachedAccountLocale({ locale: 'en' });
+
+            expect(readAccountLocale()).toBeNull();
+            expect(readCachedAuthMe()?.languageWeb).toBeNull();
+        });
+
+        it('gives the operator their own language back once they returned', async () => {
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue(actingAsAnswer({ languageWeb: 'pt' }))
+            );
+            await resolveSession();
+
+            clearCachedAuthMe();
+            answer(signedIn('es'));
+
+            expect(preferenceOwnerId(await resolveSession())).toBe('u1');
+            expect(readAccountLocale()).toBe('es');
+        });
+
+        it('reads an ended stay as signed out', async () => {
+            storeAccountLocale({ locale: 'es' });
+            answer({ isAuthenticated: false, canReturnToOwnAccount: true });
+
+            const session = await resolveSession();
+
+            expect(session.canReturnToOwnAccount).toBe(true);
+            expect(preferenceOwnerId(session)).toBeNull();
+            expect(readAccountLocale()).toBeNull();
+        });
     });
 });

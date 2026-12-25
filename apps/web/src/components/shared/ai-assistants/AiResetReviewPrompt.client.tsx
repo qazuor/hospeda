@@ -68,7 +68,8 @@ export function AiResetReviewPrompt({ locale, apiUrl }: AiResetReviewPromptProps
         mounted.current = true;
         void (async () => {
             const session = readCachedAuthMe() ?? (await fetchAuthMe({ apiUrl }));
-            if (!session.isAuthenticated) {
+            // HOS-354: the question is the customer's, not the operator's inside the account.
+            if (!session.isAuthenticated || session.actingAs) {
                 return;
             }
             const { pendingResetReview } = await getAiConnectionsSnapshot({ apiUrl });

@@ -4,7 +4,7 @@ import { getActorFromContext } from '../../utils/actor';
 import { createErrorResponse } from '../../utils/response-helpers';
 import { createProtectedRoute } from '../../utils/route-factory';
 import { buildAddonPurchasePorts } from './purchase-ports';
-import { readAddonPurchaseCopy } from './purchase-rejections';
+import { eligibilityDetails, readAddonPurchaseCopy } from './purchase-rejections';
 
 const refusals: Readonly<
     Record<
@@ -45,6 +45,7 @@ const refusals: Readonly<
 /** Choose one free addon under the actor's permanent grant. */
 export const protectedAddonFreeChoiceRoute = createProtectedRoute({
     method: 'post',
+    actAs: 'DENY',
     path: '/free-choices',
     summary: 'Choose a free addon',
     description: 'Creates or replays one free addon choice under a live grant anchor.',
@@ -74,7 +75,11 @@ export const protectedAddonFreeChoiceRoute = createProtectedRoute({
             {
                 code: answer.code,
                 message: readAddonPurchaseCopy(ctx, answer.copy),
-                reason: result.reason
+                reason: result.reason,
+                ...eligibilityDetails({
+                    reason: result.reason,
+                    eligibilityReason: result.eligibilityReason
+                })
             },
             ctx,
             answer.status

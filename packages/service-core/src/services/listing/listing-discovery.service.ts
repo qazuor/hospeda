@@ -98,15 +98,18 @@ export class ListingDiscoveryService {
         vertical,
         params,
         actor,
+        includeUnpublished = false,
         ctx
     }: {
         readonly vertical: DiscoveryVertical;
         readonly params: z.input<typeof nearbyInputSchema>;
         readonly actor: Actor;
+        /** Only the preview link read passes `true` (HOS-354), after validating its link. */
+        readonly includeUnpublished?: boolean;
         readonly ctx?: ServiceContext;
     }) {
         const { slug, radius, limit } = validate(nearbyInputSchema, params);
-        const where = { slug, ...publicSource };
+        const where = includeUnpublished ? { slug, deletedAt: null } : { slug, ...publicSource };
         const pin = await this.readPin({ vertical, where, ctx });
 
         // Unknown, unpublished and unlocated listings have the same empty response.

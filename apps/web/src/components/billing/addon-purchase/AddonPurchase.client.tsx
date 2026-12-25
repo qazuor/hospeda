@@ -1,8 +1,8 @@
 import type { AddonOffersResponse } from '@repo/schemas';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { billingAddonApi } from '@/lib/api/endpoints-protected-addons';
-import { type ApiErrorShape, translateApiError, visibleApiMessage } from '@/lib/api-errors';
+import { isAlreadyGranted } from '@/lib/billing/addon-already-granted';
 import {
     type AutoTargetLabel,
     describeAutoTarget,
@@ -13,6 +13,7 @@ import { type AddonEventChoice, isFeaturedEventOffer } from '@/lib/billing/addon
 import {
     type AddonSubscriptionTarget,
     addonPlansPath,
+    addonPurchaseErrorMessage,
     closedCopyKey,
     isAddonActiveOnTarget,
     isOfferFullyActive,
@@ -43,6 +44,7 @@ import { useAddonPayerEmail } from './use-addon-payer-email';
 import { useAddonProductPreselection } from './use-addon-product-preselection';
 import { type AddonPurchaseView, useAddonPurchaseBack } from './use-addon-purchase-back';
 import { useAddonPurchasePoll } from './use-addon-purchase-poll';
+import { useTrialPackWarning } from './use-trial-pack-warning';
 
 type Offer = AddonOffersResponse['items'][number];
 type View = AddonPurchaseView;
@@ -63,6 +65,7 @@ export function AddonPurchase(input: {
 }) {
     const accountVerticals = input.accountVerticals ?? null;
     const { t } = useMemo(() => createTranslations(input.locale), [input.locale]);
+    const productPreselectionAttempted = useRef(false);
     const [offer, setOffer] = useState<Offer | null>(null);
     const [targets, setTargets] = useState<readonly AddonTarget[]>([]);
     const [target, setTarget] = useState<AddonTarget | null>(null);
@@ -103,8 +106,15 @@ export function AddonPurchase(input: {
                   offer.freeUnderGrantVerticals.includes(vertical)
               ));
 
+    // HOS-3206 AC-1: a pack bought inside a running trial is charged now and ends with the trial.
+    const trialPackWarning = useTrialPackWarning({
+        enabled: view === 'SUMMARY' && !!offer && !free,
+        verticals: targetVertical ? [targetVertical] : (offer?.compatibleVerticals ?? [])
+    });
+
     const { offers, catalogVerticals } = useAddonOffers({
         accountVerticals,
+        activeInstances,
         returnOrderRequestId: input.returnOrderRequestId,
         t,
         setView,
@@ -154,6 +164,8 @@ export function AddonPurchase(input: {
 
     const selectOffer = useCallback(
         async (selected: Offer) => {
+            // Any selection ends the `?product=` preselection.
+            productPreselectionAttempted.current = true;
             setOffer(selected);
             setTarget(null);
             setSubscriptionTarget(null);
@@ -162,8 +174,8 @@ export function AddonPurchase(input: {
             setOrderRequestId(null);
             setError(null);
             setPurchasesPaused(false);
-            const base = { scopeType: selected.scopeType, slug: selected.slug, activeInstances };
-            if (selected.scopeType === 'USER' || selected.scopeType === 'GLOBAL') {
+            const base = { ...selected, activeInstances };
+            if (selected.scopeType === 'USER') {
                 const resolved = resolveAutoSelectedTarget<AddonTarget>({
                     ...base,
                     subscriptionTargets: [],
@@ -211,6 +223,7 @@ export function AddonPurchase(input: {
     );
 
     useAddonProductPreselection({
+        attempted: productPreselectionAttempted,
         returnOrderRequestId: input.returnOrderRequestId,
         offers,
         view,
@@ -258,14 +271,6 @@ export function AddonPurchase(input: {
         setView
     });
 
-    /** Known refusal codes and reasons get their localized copy; anything else keeps the API text. */
-    const purchaseErrorMessage = ({ error }: { readonly error: ApiErrorShape }): string =>
-        translateApiError({
-            error,
-            t,
-            fallback: visibleApiMessage({ error }) ?? t('billing.addonPurchase.loadError')
-        });
-
     const confirmPurchase = async () => {
         if (!offer || !orderRequestId || busy) return;
         setBusy(true);
@@ -283,7 +288,7 @@ export function AddonPurchase(input: {
             if (free) {
                 const result = await billingAddonApi.chooseFree({ body });
                 if (result.ok) setView('ACTIVE');
-                else setError(purchaseErrorMessage({ error: result.error }));
+                else setError(addonPurchaseErrorMessage({ error: result.error, t }));
             } else {
                 // A one-time addon neither asks for the payer email nor sends it (P-8).
                 let payerBody: { payerEmail?: string } = {};
@@ -320,7 +325,7 @@ export function AddonPurchase(input: {
                             ? t('billing.addonPurchase.attemptExpired')
                             : result.error.code === 'ADDON_EVENT_ALREADY_FEATURED'
                               ? t('billing.addonPurchase.event.alreadyFeatured')
-                              : purchaseErrorMessage({ error: result.error })
+                              : addonPurchaseErrorMessage({ error: result.error, t })
                     );
                     // HOS-2288: that event holds a live boost; send the owner to pick another.
                     if (result.error.code === 'ADDON_EVENT_ALREADY_FEATURED') {
@@ -402,6 +407,7 @@ export function AddonPurchase(input: {
                             targetId: item.listingId
                         })
                     }
+                    isIncluded={({ vertical }) => !!offer && isAlreadyGranted({ offer, vertical })}
                     onSelect={selectTarget}
                     t={t}
                 />
@@ -417,6 +423,7 @@ export function AddonPurchase(input: {
                             targetId: item.id
                         })
                     }
+                    isIncluded={({ vertical }) => !!offer && isAlreadyGranted({ offer, vertical })}
                     onSelect={selectSubscription}
                     emptyReason={emptyReason}
                     locale={input.locale}
@@ -449,6 +456,7 @@ export function AddonPurchase(input: {
                     usingRememberedEmail={payer.usingRememberedEmail}
                     onUseAnotherEmail={payer.useAnother}
                     free={free}
+                    trialPackWarning={trialPackWarning}
                     busy={busy}
                     locale={input.locale}
                     onConfirm={() => {

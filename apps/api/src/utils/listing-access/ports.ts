@@ -18,6 +18,7 @@ import {
     effectiveSetSnapshotCodec,
     type LimitSource,
     type ListingAccessFacts,
+    type ListingLimitDeltaPort,
     type ListingVertical,
     type PreTrialDraftLimitsPort,
     readEffectiveSet,
@@ -26,7 +27,11 @@ import {
     resolveEffectiveLimitBreakdown,
     resolveEffectiveSet,
     resolveLimitSources,
-    resolvePreTrialDraftLimits
+    resolveListingLimitDelta,
+    resolveOwnerListingLimitDeltas,
+    resolvePreTrialDraftLimits,
+    resolvePreTrialEffectiveSet,
+    type SourceGrant
 } from '@repo/verticals';
 import { createApiEffectiveSetCache } from '../effective-set-cache';
 import { buildTrialStartReader } from '../listing-publication/trial-start-reader';
@@ -60,6 +65,14 @@ export interface ListingAccessPorts {
      */
     readonly preTrialDraftLimits: PreTrialDraftLimitsPort;
     /**
+     * The set a pre-trial owner will hold once the trial starts, or `null` for anyone
+     * else. Read only by the listing preview (HOS-354); it authorizes nothing.
+     */
+    readonly preTrialEffectiveSet: (args: {
+        readonly userId: string;
+        readonly vertical: VerticalEnum;
+    }) => Promise<Awaited<ReturnType<EffectiveSetPort>> | null>;
+    /**
      * A FRESH (uncached) breakdown of the listing photo keys, over the same
      * coverage and fold as the effective set (HOS-2495). Read only by the photo
      * allowance; step 7 never reads it.
@@ -79,6 +92,20 @@ export interface ListingAccessPorts {
         readonly vertical: VerticalEnum;
         readonly key: string;
     }) => Promise<readonly LimitSource[]>;
+    /**
+     * What the `LISTING`-scope add-ons of ONE listing grant of one limit key (HOS-2669), folded
+     * by step 7 onto the cached effective value for that listing only.
+     */
+    readonly listingLimitDelta: ListingLimitDeltaPort;
+    /**
+     * The same grants for every listing of an owner, from one coverage read: what a page of
+     * public listings trims each gallery with (HOS-2669).
+     */
+    readonly ownerListingLimitDeltas: (args: {
+        readonly userId: string;
+        readonly vertical: VerticalEnum;
+        readonly key: string;
+    }) => Promise<ReadonlyMap<string, readonly SourceGrant[]>>;
     readonly loadFacts: (args: {
         readonly vertical: ListingVertical;
         readonly listingId: string;
@@ -138,6 +165,18 @@ export function getListingAccessPorts(): ListingAccessPorts {
             userId,
             vertical
         });
+    const preTrialEffectiveSet: ListingAccessPorts['preTrialEffectiveSet'] = ({
+        userId,
+        vertical
+    }) =>
+        resolvePreTrialEffectiveSet({
+            billing,
+            reader: planCatalogModel,
+            trials: reader,
+            trialPlans,
+            userId,
+            vertical
+        });
     const limitBreakdown: ListingAccessPorts['limitBreakdown'] = ({ userId, vertical, keys }) =>
         resolveEffectiveLimitBreakdown({
             reader: planCatalogModel,
@@ -149,6 +188,34 @@ export function getListingAccessPorts(): ListingAccessPorts {
         });
     const limitSources: ListingAccessPorts['limitSources'] = ({ userId, vertical, key }) =>
         resolveLimitSources({
+            reader: planCatalogModel,
+            billing,
+            trials: reader,
+            userId,
+            vertical,
+            key
+        });
+    const listingLimitDelta: ListingAccessPorts['listingLimitDelta'] = ({
+        userId,
+        vertical,
+        listingId,
+        key
+    }) =>
+        resolveListingLimitDelta({
+            reader: planCatalogModel,
+            billing,
+            trials: reader,
+            userId,
+            vertical,
+            listingId,
+            key
+        });
+    const ownerListingLimitDeltas: ListingAccessPorts['ownerListingLimitDeltas'] = ({
+        userId,
+        vertical,
+        key
+    }) =>
+        resolveOwnerListingLimitDeltas({
             reader: planCatalogModel,
             billing,
             trials: reader,
@@ -202,8 +269,11 @@ export function getListingAccessPorts(): ListingAccessPorts {
         freshEffectiveSet,
         trials: reader,
         preTrialDraftLimits,
+        preTrialEffectiveSet,
         limitBreakdown,
         limitSources,
+        listingLimitDelta,
+        ownerListingLimitDeltas,
         loadFacts
     };
     return ports;

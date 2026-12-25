@@ -276,7 +276,7 @@ describe('VenueReservationButton: sending the request', () => {
             error: {
                 status: 409,
                 message: 'Conflict',
-                code: 'ALREADY_EXISTS',
+                code: 'NO_AVAILABILITY',
                 details: { reason: 'NO_AVAILABILITY' }
             }
         });
