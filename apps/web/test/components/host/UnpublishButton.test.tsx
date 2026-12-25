@@ -27,7 +27,7 @@ vi.mock('../../../src/lib/api/endpoints-protected', () => ({
 const es = createTranslations('es');
 const TRIAL_LINE = 'La prueba gratis sigue corriendo: despublicar no detiene el reloj del trial.';
 const RECURRING_LINE =
-    'Tenés 1 destaque recurrente sobre esta ficha: se sigue cobrando aunque no esté publicada, hasta que lo des de baja.';
+    'Tenés 1 complemento recurrente sobre esta ficha: se sigue cobrando aunque no esté publicada, hasta que lo des de baja.';
 
 function renderConfirming({
     trialRunning,

@@ -726,7 +726,7 @@
     "notices": {
         "surplus": {
             "criterion": "Se despublican primero las fichas publicadas más recientemente, hasta respetar el límite de tu plan. No se borra nada.",
-            "recurringFeatured": "Los destaques recurrentes de las fichas que bajaron se siguen cobrando hasta que los des de baja.",
+            "recurringFeatured": "Los complementos recurrentes de las fichas que bajaron no se vuelven a cobrar: terminan cuando se cumpla el período que ya pagaste. Si la ficha vuelve antes de esa fecha, el complemento sigue activo.",
             "noWindowDone": "Despublicamos las fichas más recientes en el momento en que tu plan dejó de cubrirlas. Si querés recuperarlas, cambiá de plan o liberá lugar en tu cupo."
         },
         "restitution": {
@@ -753,8 +753,8 @@
         "archived": {
             "title": "Ficha archivada",
             "nothingDeleted": "No se borró nada: la ficha está archivada y no se ve en el sitio.",
-            "recurring_one": "Tenés {{count}} destaque recurrente sobre esta ficha: se sigue cobrando aunque esté archivada, hasta que lo des de baja.",
-            "recurring_other": "Tenés {{count}} destaques recurrentes sobre esta ficha: se siguen cobrando aunque esté archivada, hasta que los des de baja.",
+            "recurring_one": "Tenés {{count}} complemento recurrente sobre esta ficha: no se vuelve a cobrar mientras esté archivada y termina cuando se cumpla el período que ya pagaste. Si la sacás del archivo antes de esa fecha, sigue activo y se renueva como siempre.",
+            "recurring_other": "Tenés {{count}} complementos recurrentes sobre esta ficha: no se vuelven a cobrar mientras esté archivada y terminan cuando se cumpla el período que ya pagaste. Si la sacás del archivo antes de esa fecha, siguen activos y se renuevan como siempre.",
             "canSeeAndExport": "La seguís viendo y podés exportarla.",
             "returnsOnItsOwn": "Vuelve sola cuando recuperes la cobertura, o cuando el cupo vuelva a alcanzar, si hay lugar para ella.",
             "backToDraft": "Podés traerla a borrador cuando quieras, sin pagar.",
@@ -764,9 +764,9 @@
             "title": "Ficha moderada",
             "hidden": "No se ve en el sitio hasta que un admin levante la moderación.",
             "canDo": "Mientras tanto podés verla, exportarla, editarla y borrarla, pero no publicarla.",
-            "recurring_one": "Tenés {{count}} destaque recurrente sobre esta ficha: se sigue cobrando hasta que lo des de baja.",
-            "recurring_other": "Tenés {{count}} destaques recurrentes sobre esta ficha: se siguen cobrando hasta que los des de baja.",
-            "withdrawLink": "Dar de baja estos destaques"
+            "recurring_one": "Tenés {{count}} complemento recurrente sobre esta ficha: se sigue cobrando hasta que lo des de baja.",
+            "recurring_other": "Tenés {{count}} complementos recurrentes sobre esta ficha: se siguen cobrando hasta que los des de baja.",
+            "withdrawLink": "Dar de baja estos complementos"
         },
         "fixRequest": {
             "title": "Te pidieron un arreglo en esta ficha",

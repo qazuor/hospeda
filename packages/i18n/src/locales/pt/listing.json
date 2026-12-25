@@ -726,7 +726,7 @@
     "notices": {
         "surplus": {
             "criterion": "Os anúncios publicados mais recentemente são despublicados primeiro, até respeitar o limite do seu plano. Nada é apagado.",
-            "recurringFeatured": "Os destaques recorrentes dos anúncios que saíram continuam sendo cobrados até você cancelá-los.",
+            "recurringFeatured": "Os complementos recorrentes dos anúncios que saíram não são cobrados novamente: eles terminam quando acabar o período que você já pagou. Se o anúncio voltar antes dessa data, o complemento continua ativo.",
             "noWindowDone": "Despublicamos os anúncios mais recentes no momento em que seu plano deixou de cobri-los. Para recuperá-los, mude de plano ou libere espaço na sua cota."
         },
         "restitution": {
@@ -753,8 +753,8 @@
         "archived": {
             "title": "Anúncio arquivado",
             "nothingDeleted": "Nada foi apagado: o anúncio está arquivado e não aparece no site.",
-            "recurring_one": "Você tem {{count}} destaque recorrente neste anúncio: ele continua sendo cobrado mesmo arquivado, até você cancelá-lo.",
-            "recurring_other": "Você tem {{count}} destaques recorrentes neste anúncio: eles continuam sendo cobrados mesmo arquivado, até você cancelá-los.",
+            "recurring_one": "Você tem {{count}} complemento recorrente neste anúncio: ele não é cobrado novamente enquanto o anúncio estiver arquivado e termina quando acabar o período que você já pagou. Se você tirar o anúncio do arquivo antes dessa data, o complemento continua ativo e é renovado como sempre.",
+            "recurring_other": "Você tem {{count}} complementos recorrentes neste anúncio: eles não são cobrados novamente enquanto o anúncio estiver arquivado e terminam quando acabar o período que você já pagou. Se você tirar o anúncio do arquivo antes dessa data, os complementos continuam ativos e são renovados como sempre.",
             "canSeeAndExport": "Você continua vendo o anúncio e pode exportá-lo.",
             "returnsOnItsOwn": "Ele volta sozinho quando você recuperar a cobertura, ou quando as vagas voltarem a ser suficientes, se houver lugar para ele.",
             "backToDraft": "Você pode trazê-lo de volta para rascunho quando quiser, sem pagar.",
@@ -764,9 +764,9 @@
             "title": "Anúncio moderado",
             "hidden": "Não aparece no site até que um admin retire a moderação.",
             "canDo": "Enquanto isso você pode vê-lo, exportá-lo, editá-lo e apagá-lo, mas não publicá-lo.",
-            "recurring_one": "Você tem {{count}} destaque recorrente neste anúncio: ele continua sendo cobrado até você cancelá-lo.",
-            "recurring_other": "Você tem {{count}} destaques recorrentes neste anúncio: eles continuam sendo cobrados até você cancelá-los.",
-            "withdrawLink": "Cancelar estes destaques"
+            "recurring_one": "Você tem {{count}} complemento recorrente neste anúncio: ele continua sendo cobrado até você cancelá-lo.",
+            "recurring_other": "Você tem {{count}} complementos recorrentes neste anúncio: eles continuam sendo cobrados até você cancelá-los.",
+            "withdrawLink": "Cancelar estes complementos"
         },
         "fixRequest": {
             "title": "Pediram uma correção neste anúncio",
