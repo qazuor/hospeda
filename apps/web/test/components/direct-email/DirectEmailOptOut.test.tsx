@@ -265,9 +265,13 @@ describe('correos/baja strips the token before any script loads', () => {
             '<StripNewsletterToken slot="head-early" storageKey={DIRECT_EMAIL_OPT_OUT_TOKEN_KEY} />'
         );
         const base = read('layouts/BaseLayout.astro');
-        expect(base.indexOf('<slot name="head-early"')).toBeLessThan(
-            base.indexOf('<UmamiScript tag=')
-        );
+        const slotAt = base.indexOf('<slot name="head-early"');
+        const umamiAt = base.indexOf('<UmamiScript tag=');
+        expect(slotAt).toBeGreaterThan(-1);
+        expect(umamiAt).toBeGreaterThan(-1);
+        expect(slotAt).toBeLessThan(umamiAt);
+        // DefaultLayout must forward the slot to BaseLayout, or the page's content is dropped.
+        expect(read('layouts/DefaultLayout.astro')).toMatch(/slot="head-early"/);
     });
 
     it('recovers the token on reload and forgets it once the opt-out succeeds', async () => {

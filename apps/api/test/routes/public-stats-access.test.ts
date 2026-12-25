@@ -286,9 +286,14 @@ describe('POST /public/stats-access/query (AC-27, AC-29)', () => {
         // `error` object is checked for upstream detail (the flake this test had).
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-12-25T12:00:10.500Z'));
-        const response = await post('/query', queryBody(LIVE_TOKEN));
-        const body = (await response.json()) as { error: { code: string } };
-        vi.useRealTimers();
+        let response: Response;
+        let body: { error: { code: string } };
+        try {
+            response = await post('/query', queryBody(LIVE_TOKEN));
+            body = (await response.json()) as { error: { code: string } };
+        } finally {
+            vi.useRealTimers();
+        }
         expect(response.status).toBe(503);
         expect(response.headers.get('Cache-Control')).toBe('private, no-store');
         expect(body.error.code).toBe('SERVICE_UNAVAILABLE');
