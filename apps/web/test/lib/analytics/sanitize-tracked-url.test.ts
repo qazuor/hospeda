@@ -26,6 +26,7 @@ const MUST_STRIP = [
     't',
     'code',
     'email',
+    'login_hint',
     'acceso',
     'key',
     'signature',

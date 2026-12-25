@@ -112,6 +112,9 @@ export const DENIED_QUERY_PARAMS: readonly string[] = [
     'state',
     // Personal data.
     'email',
+    // OAuth authorization requests (MCP clients reach /auth/signin and
+    // /auth/consent with them) may carry the user's email as a login hint.
+    'login_hint',
     'phone',
     'referral',
     // Visitor location.
