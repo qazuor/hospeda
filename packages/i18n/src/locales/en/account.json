@@ -3152,7 +3152,7 @@
             "remaining_one": "{{count}} minute left",
             "remaining_other": "{{count}} minutes left",
             "leave": "Leave",
-            "ended": "Your time in the client's account is over.",
+            "ended": "You are no longer in the client's account.",
             "return": "Back to my account",
             "error": "We could not leave the account. Try again."
         },

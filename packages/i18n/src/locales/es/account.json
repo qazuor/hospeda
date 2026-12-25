@@ -3152,7 +3152,7 @@
             "remaining_one": "Queda {{count}} minuto",
             "remaining_other": "Quedan {{count}} minutos",
             "leave": "Salir",
-            "ended": "Terminó tu tiempo en la cuenta del cliente.",
+            "ended": "Ya no estás en la cuenta del cliente.",
             "return": "Volver a mi cuenta",
             "error": "No pudimos salir. Probá de nuevo."
         },

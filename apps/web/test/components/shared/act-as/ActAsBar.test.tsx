@@ -96,7 +96,7 @@ describe('ActAsBar', () => {
         render(<ActAsBar locale="es" />);
 
         expect(await screen.findByRole('button', { name: 'Volver a mi cuenta' })).toBeEnabled();
-        expect(screen.getByText('Terminó tu tiempo en la cuenta del cliente.')).toBeInTheDocument();
+        expect(screen.getByText('Ya no estás en la cuenta del cliente.')).toBeInTheDocument();
     });
 
     it('asks the server again when the hour is over', async () => {
