@@ -148,6 +148,26 @@ describe('HOS-2599 finding 1: add-ons follow the account verticals', () => {
         }
     });
 
+    it('HOS-3206 opens the store to a trial-only owner, narrowed to the trial vertical', async () => {
+        offers.mockResolvedValue({
+            ok: true,
+            data: { items: [accommodationPack, venueSlot] }
+        });
+        listMineWith([]);
+        render(
+            <AddonPurchaseGate
+                locale="es"
+                returnOrderRequestId={null}
+                accountEmail="owner@example.test"
+                plansPath="planes"
+                trialVerticals={['venue']}
+            />
+        );
+        expect(await screen.findByTestId(`addon-offer-${venueSlot.productId}`)).toBeTruthy();
+        expect(screen.queryByTestId(`addon-offer-${accommodationPack.productId}`)).toBeNull();
+        expect(screen.queryByTestId('addons-no-subscription')).toBeNull();
+    });
+
     it('D-5 through the real pipeline: drops foreign add-ons, then orders by ascending price', async () => {
         offers.mockResolvedValue({
             ok: true,

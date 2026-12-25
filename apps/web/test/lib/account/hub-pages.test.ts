@@ -15,18 +15,18 @@ const P = PermissionEnum;
 function modelFor({
     permissions = [],
     mcpEnabled = false,
-    billingPresence = false
+    canOpenAddonStore = false
 }: {
     permissions?: readonly string[];
     mcpEnabled?: boolean;
-    billingPresence?: boolean;
+    canOpenAddonStore?: boolean;
 }) {
     return buildAccountNavModel({
         roles: null,
         permissions,
         ownsHostTradeListing: false,
         mcpEnabled,
-        billingPresence,
+        canOpenAddonStore,
         activeSection: 'perfil'
     });
 }
@@ -118,7 +118,7 @@ describe('buildProfileHubSections', () => {
 
         const withBoth = buildProfileHubSections({
             ...base,
-            navModel: modelFor({ permissions: client, mcpEnabled: true, billingPresence: true })
+            navModel: modelFor({ permissions: client, mcpEnabled: true, canOpenAddonStore: true })
         });
         expect(section(withBoth, 'data')?.rows.map((row) => row.id)).toEqual([
             'editProfile',

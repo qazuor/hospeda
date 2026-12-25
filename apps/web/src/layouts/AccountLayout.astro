@@ -22,7 +22,7 @@ import { buildAccountTabs, isActiveTabRoot, resolveActiveTab } from '@/lib/accou
 import { Alert } from '@/components/account/ui';
 import type { AccountShellTemplate } from '@/components/account/ui/account-shell-template';
 import { getConfiguredMcpUrl } from '@/lib/mcp-discovery';
-import { hasBillingPresence } from '@/lib/account-billing-presence';
+import { canOpenAddonStore } from '@/lib/account-billing-presence';
 
 /** `activeSection` keys where nothing can be done from inside a customer's account. */
 const ACT_AS_BLOCKED_SECTIONS: ReadonlySet<string> = new Set([
@@ -94,17 +94,17 @@ const ownsPartner = Astro.locals.user?.ownsPartner === true;
 
 /**
  * HOS-2627: the add-ons summary entry exists only for an account with at least
- * one subscription or active add-on. Cached per user for a minute and fail-closed.
+ * one subscription, active add-on or running trial (HOS-3206). Cached per user for a minute and fail-closed.
  */
-const billingPresence = Astro.locals.user
-	? await hasBillingPresence({
+const addonStore = Astro.locals.user
+	? await canOpenAddonStore({
 			userId: Astro.locals.user.id,
 			cookieHeader: Astro.request.headers.get('cookie') ?? undefined
 		})
 	: false;
 
 const navModel = buildAccountNavModel({
-	billingPresence,
+	canOpenAddonStore: addonStore,
 	roles: userRoles,
 	permissions: userPermissions,
 	ownsHostTradeListing,

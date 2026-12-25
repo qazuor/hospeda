@@ -5,8 +5,8 @@
  * first, then «Agregar complementos»: ONE store with every add-on the account's subscriptions
  * can take (HOS-2988), filterable by vertical. The legacy `#addons-<vertical>` anchors the cap
  * offers link to stay as empty anchors and the store reads them to open pre-filtered.
- * Accounts without billing presence redirect to the dashboard, except when settling a
- * Mercado Pago return. That return (`?compra=<orderRequestId>`, the API's `back_url`)
+ * Accounts without billing presence nor a running free trial (HOS-3206) redirect to the
+ * dashboard, except when settling a Mercado Pago return. That return (`?compra=<orderRequestId>`, the API's `back_url`)
  * lands here and shows only the settlement island: the purchase sections are left out
  * while it settles, so the payer cannot start a second purchase on top of it. Personal
  * add-on reads and the return settlement stay in browser islands.
@@ -23,7 +23,12 @@ import { AddonPurchase } from '@/components/billing/addon-purchase/AddonPurchase
 import { RecurringAddonWithdrawal } from '@/components/billing/recurring-addons/RecurringAddonWithdrawal.client';
 import { RedundantAddonsNotice } from '@/components/billing/recurring-addons/RedundantAddonsNotice.client';
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import { hasBillingPresence } from '@/lib/account-billing-presence';
+import {
+    canOpenAddonStore,
+    hasBillingPresence,
+    readLiveTrialVerticals
+} from '@/lib/account-billing-presence';
+import { readHasReceipts } from '@/lib/account/subscription-tabs';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { eligibleSubscriptionTargets, plansPathForVertical } from '@/lib/billing/addon-purchase';
 import { parseReturnOrderRequestId } from '@/lib/billing/addon-purchase-return';
@@ -44,11 +49,17 @@ const title = t('account.pages.subscription.title', 'Suscripción');
 const returnOrderRequestId = parseReturnOrderRequestId({ search: Astro.url.search });
 const listingId = Astro.url.searchParams.get('listing');
 const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
-if (!returnOrderRequestId && !await hasBillingPresence({ userId: user.id, cookieHeader })) {
+if (!returnOrderRequestId && !await canOpenAddonStore({ userId: user.id, cookieHeader })) {
     return Astro.redirect(buildUrl({ locale, path: 'mi-cuenta' }));
 }
 
-// The verticals whose subscription can take an add-on (the store shows them together). Skipped while a
+// HOS-3206: «Recibos» keeps its own rule, so a trial alone never shows it here.
+const showReceipts = returnOrderRequestId !== null
+    || await hasBillingPresence({ userId: user.id, cookieHeader })
+    || await readHasReceipts({ cookieHeader });
+const trialVerticals = returnOrderRequestId ? [] : await readLiveTrialVerticals({ userId: user.id, cookieHeader });
+
+// The verticals whose subscription or running trial can take an add-on (the store shows them together). Skipped while a
 // payment return settles. A failed read is NOT «no eligible vertical»: it renders the retryable
 // error block instead of silently hiding «Agregar complementos» (the active add-ons still show).
 let addonVerticals: readonly string[] = [];
@@ -59,10 +70,10 @@ if (!returnOrderRequestId) {
         if (own === null) {
             addonsLoadFailed = true;
         } else {
-            addonVerticals = [...new Set(eligibleSubscriptionTargets({
+            addonVerticals = [...new Set([...eligibleSubscriptionTargets({
                 subscriptions: own.subscriptions,
                 compatibleVerticals: own.subscriptions.map((row) => row.vertical)
-            }).map((row) => row.vertical))];
+            }).map((row) => row.vertical), ...trialVerticals])];
         }
     } catch {
         addonsLoadFailed = true;
@@ -76,7 +87,7 @@ const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && ad
     <div class="addons-page">
     <PageHeader locale={locale} title={title}>
         <PageHelpLink slot="help" locale={locale} />
-        <SubscriptionTabs slot="tabs" locale={locale} current="addons" />
+        <SubscriptionTabs slot="tabs" locale={locale} current="addons" showReceipts={showReceipts} />
     </PageHeader>
     {returnOrderRequestId && <AddonPurchase
         client:load
@@ -104,7 +115,7 @@ const needsActiveSubscription = !returnOrderRequestId && !addonsLoadFailed && ad
             <h2 id="add-addons-title" class="addons-page__purchase-title">{t('billing.addonPurchase.addSectionTitle')}</h2>
             <div>
                 {addonVerticals.map((vertical) => <span id={`addons-${vertical}`} class="addons-page__anchor"></span>)}
-                <AddonPurchaseGate client:visible locale={locale} returnOrderRequestId={null} accountEmail={user.email} plansPath={plansPathForVertical({ vertical: addonVerticals[0] ?? '' })} />
+                <AddonPurchaseGate client:visible locale={locale} returnOrderRequestId={null} accountEmail={user.email} trialVerticals={trialVerticals} plansPath={plansPathForVertical({ vertical: addonVerticals[0] ?? '' })} />
             </div>
         </section>
     )}

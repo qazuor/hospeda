@@ -2,11 +2,15 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildUrl } from '@/lib/urls';
 
-const { listMine, listRecurringAddons } = vi.hoisted(() => ({
+const { listMine, listRecurringAddons, trialSummary } = vi.hoisted(() => ({
+    trialSummary: vi.fn(),
     listMine: vi.fn(),
     listRecurringAddons: vi.fn()
 }));
-vi.mock('@/lib/api/endpoints-protected', () => ({ billingSubscriptionApi: { listMine } }));
+vi.mock('@/lib/api/endpoints-protected', () => ({
+    billingSubscriptionApi: { listMine },
+    publishApi: { trialSummary }
+}));
 vi.mock('@/lib/api/endpoints-protected-addons', () => ({
     billingAddonApi: { listRecurringAddons }
 }));
@@ -33,11 +37,9 @@ describe('AC:B10:11 account addon purchase page', () => {
         expect(frontmatter).toContain('parseReturnOrderRequestId');
         expect(frontmatter).toContain('Astro.locals.user');
         expect(frontmatter).toContain('const title = t(');
+        expect(frontmatter).toContain("from '@/lib/account-billing-presence'");
         expect(frontmatter).toContain(
-            "import { hasBillingPresence } from '@/lib/account-billing-presence'"
-        );
-        expect(frontmatter).toContain(
-            '!returnOrderRequestId && !await hasBillingPresence({ userId: user.id, cookieHeader })'
+            '!returnOrderRequestId && !await canOpenAddonStore({ userId: user.id, cookieHeader })'
         );
         expect(frontmatter).toContain("Astro.redirect(buildUrl({ locale, path: 'mi-cuenta' }))");
         expect(source).toMatch(/returnOrderRequestId && <AddonPurchase\s+client:load/u);
@@ -96,7 +98,7 @@ describe('D5b complementos route access', () => {
     });
 
     async function runPageGuard(returnOrderRequestId: string | null = null) {
-        const { hasBillingPresence } = await import('@/lib/account-billing-presence');
+        const { canOpenAddonStore } = await import('@/lib/account-billing-presence');
         const redirect = vi.fn();
         // Execute the actual route guard with the real cached helper; Astro markup
         // is covered by the wiring assertions and the withdrawal component tests.
@@ -104,7 +106,7 @@ describe('D5b complementos route access', () => {
         const guard = frontmatter.slice(start, frontmatter.indexOf('\n}\n', start) + 3);
         expect(guard).toContain('return Astro.redirect');
         const execute = new Function(
-            'hasBillingPresence',
+            'canOpenAddonStore',
             'Astro',
             'user',
             'cookieHeader',
@@ -114,7 +116,7 @@ describe('D5b complementos route access', () => {
             `return (async () => { ${guard} })();`
         );
         await execute(
-            hasBillingPresence,
+            canOpenAddonStore,
             { redirect },
             { id: 'addon-owner' },
             'test-session',
@@ -157,6 +159,11 @@ describe('D5b complementos route access', () => {
         expect(await runPageGuard()).toHaveBeenCalledWith('/es/mi-cuenta/');
     });
 
+    it('HOS-3206 lets a trial-only owner into the store', async () => {
+        trialSummary.mockResolvedValue({ ok: true, data: { status: 'TRIAL_ACTIVE' } });
+        expect(await runPageGuard()).not.toHaveBeenCalled();
+    });
+
     it('redirects on an add-on fetch error', async () => {
         listRecurringAddons.mockRejectedValue(new Error('offline'));
         expect(await runPageGuard()).toHaveBeenCalledWith('/es/mi-cuenta/');
@@ -170,7 +177,10 @@ describe('D5b complementos route access', () => {
 });
 
 describe('HOS-2698 complementos purchase read: a failed read is not «nothing to buy»', () => {
-    async function runPurchaseRead(returnOrderRequestId: string | null = null) {
+    async function runPurchaseRead(
+        returnOrderRequestId: string | null = null,
+        trialVerticals: readonly string[] = []
+    ) {
         const { billingSubscriptionApi } = await import('@/lib/api/endpoints-protected');
         const { parseOwnSubscriptions } = await import('@/lib/billing/self-cancel');
         const { eligibleSubscriptionTargets } = await import('@/lib/billing/addon-purchase');
@@ -183,6 +193,7 @@ describe('HOS-2698 complementos purchase read: a failed read is not «nothing to
             'eligibleSubscriptionTargets',
             'returnOrderRequestId',
             'cookieHeader',
+            'trialVerticals',
             `return (async () => { ${block}
                 return { addonVerticals, addonsLoadFailed, needsActiveSubscription }; })();`
         );
@@ -191,7 +202,8 @@ describe('HOS-2698 complementos purchase read: a failed read is not «nothing to
             parseOwnSubscriptions,
             eligibleSubscriptionTargets,
             returnOrderRequestId,
-            'cookie'
+            'cookie',
+            trialVerticals
         )) as {
             addonVerticals: readonly string[];
             addonsLoadFailed: boolean;
@@ -232,6 +244,24 @@ describe('HOS-2698 complementos purchase read: a failed read is not «nothing to
             addonsLoadFailed: false,
             needsActiveSubscription: true
         });
+    });
+
+    it('HOS-3206 renders the store for the verticals of a running trial', async () => {
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [],
+                deferredCourtesies: [],
+                declinedSignups: [],
+                expiredDeclinedSignups: []
+            }
+        });
+        expect(await runPurchaseRead(null, ['venue'])).toEqual({
+            addonVerticals: ['venue'],
+            addonsLoadFailed: false,
+            needsActiveSubscription: false
+        });
+        expect(source).toContain('trialVerticals={trialVerticals}');
     });
 
     it('does not read at all while a payment return settles', async () => {

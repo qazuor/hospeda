@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { listMine, listRecurringAddons } = vi.hoisted(() => ({
+const { listMine, listRecurringAddons, trialSummary } = vi.hoisted(() => ({
+    trialSummary: vi.fn(),
     listMine: vi.fn(),
     listRecurringAddons: vi.fn()
 }));
-vi.mock('@/lib/api/endpoints-protected', () => ({ billingSubscriptionApi: { listMine } }));
+vi.mock('@/lib/api/endpoints-protected', () => ({
+    billingSubscriptionApi: { listMine },
+    publishApi: { trialSummary }
+}));
 vi.mock('@/lib/api/endpoints-protected-addons', () => ({
     billingAddonApi: { listRecurringAddons }
 }));
@@ -170,5 +174,65 @@ describe('hasBillingPresence', () => {
         expect(listRecurringAddons).not.toHaveBeenCalled();
         listMine.mockRejectedValue(new Error('offline'));
         expect(await hasBillingPresence(input)).toBe(false);
+    });
+});
+
+describe('canOpenAddonStore (HOS-3206)', () => {
+    const trialIn = (live: string, status = 'TRIAL_ACTIVE') =>
+        trialSummary.mockImplementation(async ({ vertical }: { vertical: string }) => ({
+            ok: true,
+            data: { status: vertical === live ? status : 'NONE' }
+        }));
+
+    beforeEach(() => {
+        userSequence += 1;
+        input = { userId: `trial-owner-${userSequence}`, cookieHeader: 'test-session' };
+        vi.resetAllMocks();
+        listMine.mockResolvedValue(response([]));
+        listRecurringAddons.mockResolvedValue({ ok: true, data: { items: [] } });
+        trialIn('none');
+    });
+
+    it('opens the store for a trial-only owner without granting billing presence', async () => {
+        const { canOpenAddonStore, hasBillingPresence, readLiveTrialVerticals } = await import(
+            '@/lib/account-billing-presence'
+        );
+        trialIn('venue');
+        expect(await canOpenAddonStore(input)).toBe(true);
+        expect(await readLiveTrialVerticals(input)).toEqual(['venue']);
+        expect(await hasBillingPresence(input)).toBe(false);
+        expect(trialSummary).toHaveBeenCalledWith({
+            vertical: 'venue',
+            cookieHeader: input.cookieHeader
+        });
+        // One read per vertical, cached per user.
+        expect(trialSummary).toHaveBeenCalledTimes(3);
+    });
+
+    it('stays closed with no trial and nothing else', async () => {
+        const { canOpenAddonStore } = await import('@/lib/account-billing-presence');
+        expect(await canOpenAddonStore(input)).toBe(false);
+    });
+
+    it('stays closed for an expired trial', async () => {
+        const { canOpenAddonStore } = await import('@/lib/account-billing-presence');
+        trialIn('venue', 'TRIAL_EXPIRED');
+        expect(await canOpenAddonStore(input)).toBe(false);
+    });
+
+    it.each([
+        { ok: false, error: { status: 503 } },
+        null
+    ])('fails closed on an unsuccessful trial read: %j', async (result) => {
+        const { canOpenAddonStore } = await import('@/lib/account-billing-presence');
+        trialSummary.mockResolvedValue(result);
+        expect(await canOpenAddonStore(input)).toBe(false);
+    });
+
+    it('fails closed when the trial read throws, and without credentials', async () => {
+        const { canOpenAddonStore } = await import('@/lib/account-billing-presence');
+        trialSummary.mockRejectedValue(new Error('offline'));
+        expect(await canOpenAddonStore(input)).toBe(false);
+        expect(await canOpenAddonStore({ userId: 'guest' })).toBe(false);
     });
 });

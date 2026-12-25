@@ -22,6 +22,16 @@ describe('resolveSubscriptionTabVisibility', () => {
         ).toEqual({ showAddons: false, showReceipts: true });
     });
 
+    it('HOS-3206 shows Complementos, never Recibos, for a trial-only owner', () => {
+        expect(
+            resolveSubscriptionTabVisibility({
+                billingPresence: false,
+                canOpenAddonStore: true,
+                hasReceipts: false
+            })
+        ).toEqual({ showAddons: true, showReceipts: false });
+    });
+
     it('shows no extra tab, so no bar, for an account with neither', () => {
         expect(
             resolveSubscriptionTabVisibility({ billingPresence: false, hasReceipts: false })

@@ -107,7 +107,7 @@ describe('«Complementos» (HOS-2485, AC-8)', () => {
             '<SubscriptionTabs slot="tabs" locale={locale} current="plan" showAddons={tabs.showAddons} showReceipts={tabs.showReceipts} />'
         );
         expect(read('pages/[lang]/mi-cuenta/complementos/index.astro')).toContain(
-            '<SubscriptionTabs slot="tabs" locale={locale} current="addons" />'
+            '<SubscriptionTabs slot="tabs" locale={locale} current="addons" showReceipts={showReceipts} />'
         );
         const tabs = read('components/account/SubscriptionTabs.astro');
         expect(tabs).toContain('<NavTabs');

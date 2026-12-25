@@ -12,7 +12,7 @@
  * @module lib/account/hub-nav-model
  */
 
-import { hasBillingPresence } from '@/lib/account-billing-presence';
+import { canOpenAddonStore } from '@/lib/account-billing-presence';
 import { type AccountNavModel, buildAccountNavModel } from '@/lib/account-nav-model';
 import { getConfiguredMcpUrl } from '@/lib/mcp-discovery';
 
@@ -44,9 +44,9 @@ export async function resolveHubNavModel({
     readonly activeSection: string;
 }): Promise<AccountNavModel> {
     const mcpEnabled = (await getConfiguredMcpUrl()) !== null;
-    const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader });
+    const addonStore = await canOpenAddonStore({ userId: user.id, cookieHeader });
     return buildAccountNavModel({
-        billingPresence,
+        canOpenAddonStore: addonStore,
         roles: user.roles ?? null,
         permissions: user.permissions ?? [],
         ownsHostTradeListing: user.ownsHostTradeListing === true,

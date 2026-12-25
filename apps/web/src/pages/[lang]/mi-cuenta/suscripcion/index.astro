@@ -35,7 +35,7 @@
  */
 
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import { hasBillingPresence } from '@/lib/account-billing-presence';
+import { canOpenAddonStore, hasBillingPresence } from '@/lib/account-billing-presence';
 import { LinkButton, PageHeader, Section } from '@/components/account/ui';
 import { WhatsappIcon } from '@repo/icons';
 import { getBrandPhoneWhatsAppUrl } from '@/lib/brand-phone';
@@ -112,6 +112,7 @@ const billingPresence = await hasBillingPresence({ userId: user.id, cookieHeader
 // tab shows anyway, so the extra read is skipped.
 const tabs = resolveSubscriptionTabVisibility({
 	billingPresence,
+	canOpenAddonStore: await canOpenAddonStore({ userId: user.id, cookieHeader }),
 	hasReceipts: billingPresence ? false : await readHasReceipts({ cookieHeader })
 });
 

@@ -17,15 +17,15 @@ describe('billing-presence add-ons navigation', () => {
         true,
         false,
         undefined
-    ])('billingPresence=%s gates the add-ons entry', (billingPresence) => {
-        const model = buildAccountNavModel({ ...BASE, roles: ['USER'], billingPresence });
+    ])('canOpenAddonStore=%s gates the add-ons entry', (canOpenAddonStore) => {
+        const model = buildAccountNavModel({ ...BASE, roles: ['USER'], canOpenAddonStore });
         const ids = model.groups.flatMap((group) => group.items.map(({ item }) => item.id));
-        expect(ids.includes('addons')).toBe(billingPresence === true);
+        expect(ids.includes('addons')).toBe(canOpenAddonStore === true);
         expect(ids).toContain('subscription');
         const shellIds = model.shell.groups.flatMap((group) =>
             group.items.map(({ item }) => item.id)
         );
-        expect(shellIds.includes('addons')).toBe(billingPresence === true);
+        expect(shellIds.includes('addons')).toBe(canOpenAddonStore === true);
     });
 });
 

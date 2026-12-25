@@ -20,7 +20,7 @@ import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import ReceiptsList from '@/components/account/ReceiptsList.astro';
 import SubscriptionTabs from '@/components/account/SubscriptionTabs.astro';
 import AccountLayout from '@/layouts/AccountLayout.astro';
-import { hasBillingPresence } from '@/lib/account-billing-presence';
+import { canOpenAddonStore, hasBillingPresence } from '@/lib/account-billing-presence';
 import { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
 import { resolveSubscriptionTabVisibility } from '@/lib/account/subscription-tabs';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
@@ -47,12 +47,14 @@ const readReceipts = async (): Promise<readonly OwnReceipt[] | null> => {
     }
 };
 // Independent reads: run them together.
-const [ownReceipts, billingPresence] = await Promise.all([
+const [ownReceipts, billingPresence, addonStore] = await Promise.all([
     readReceipts(),
-    hasBillingPresence({ userId: user.id, cookieHeader })
+    hasBillingPresence({ userId: user.id, cookieHeader }),
+    canOpenAddonStore({ userId: user.id, cookieHeader })
 ]);
 const tabs = resolveSubscriptionTabVisibility({
     billingPresence,
+    canOpenAddonStore: addonStore,
     hasReceipts: (ownReceipts?.length ?? 0) > 0
 });
 ---

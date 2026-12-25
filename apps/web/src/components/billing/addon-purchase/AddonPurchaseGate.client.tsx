@@ -17,7 +17,12 @@ export interface AddonPurchaseGateProps {
     readonly accountEmail: string;
     /** Where «Ver planes» goes (`resolveEmptySubscriptionPlansPath`, owner decision 2). */
     readonly plansPath: string;
+    /** Verticals with a running free trial (HOS-3206): they open the store without a plan. */
+    readonly trialVerticals?: readonly string[];
 }
+
+/** Stable default, so the subscriptions read does not rerun on every render. */
+const NO_TRIALS: readonly string[] = [];
 
 /** What the gate knows about the account's subscriptions. */
 type GateState = 'LOADING' | 'NONE' | 'SOME';
@@ -29,7 +34,8 @@ type GateState = 'LOADING' | 'NONE' | 'SOME';
  * top of a plan. The read happens in the browser, like every billing read of
  * this page (AC:B10:11), so the page stays session-blind.
  *
- * Only a SUCCESSFUL read listing zero subscriptions closes the flow. A failed
+ * Only a SUCCESSFUL read listing zero subscriptions, with no running trial (HOS-3206), closes
+ * the flow. A failed
  * read opens it (the flow handles its own states and the server stays the
  * authority), and a return from Mercado Pago skips the read entirely: there is
  * an order to settle.
@@ -49,7 +55,8 @@ export function AddonPurchaseGate({
     locale,
     returnOrderRequestId,
     accountEmail,
-    plansPath
+    plansPath,
+    trialVerticals = NO_TRIALS
 }: AddonPurchaseGateProps) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const [state, setState] = useState<GateState>(returnOrderRequestId ? 'SOME' : 'LOADING');
@@ -63,10 +70,17 @@ export function AddonPurchaseGate({
                 const result = await billingSubscriptionApi.listMine({});
                 if (!alive) return;
                 if (result.ok)
-                    setAccountVerticals(
-                        accountVerticalsFrom({ subscriptions: result.data.subscriptions })
-                    );
-                setState(result.ok && result.data.subscriptions.length === 0 ? 'NONE' : 'SOME');
+                    setAccountVerticals([
+                        ...new Set([
+                            ...accountVerticalsFrom({ subscriptions: result.data.subscriptions }),
+                            ...trialVerticals
+                        ])
+                    ]);
+                const nothing =
+                    result.ok &&
+                    result.data.subscriptions.length === 0 &&
+                    trialVerticals.length === 0;
+                setState(nothing ? 'NONE' : 'SOME');
             } catch {
                 if (alive) setState('SOME');
             }
@@ -75,7 +89,7 @@ export function AddonPurchaseGate({
         return () => {
             alive = false;
         };
-    }, [returnOrderRequestId]);
+    }, [returnOrderRequestId, trialVerticals]);
 
     if (state === 'LOADING') {
         return (
