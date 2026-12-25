@@ -413,5 +413,14 @@
             "thunderstormHail": "Thunderstorm with hail",
             "unknown": "Unavailable"
         }
+    },
+    "tagline": "Explore the region",
+    "region": "Entre Ríos, Argentina",
+    "filter": {
+        "attractionsAriaLabel": "Filter by attractions",
+        "showMore": "Show more",
+        "showLess": "Show less",
+        "empty": "No destinations match the selected filters.",
+        "clear": "Clear filters"
     }
 }

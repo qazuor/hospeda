@@ -56,7 +56,18 @@
         "upcoming": "Upcoming",
         "cultural": "Cultural",
         "sports": "Sports",
-        "gastronomic": "Gastronomic"
+        "gastronomic": "Gastronomic",
+        "category": "Category",
+        "search": "Search",
+        "featured": "Featured only",
+        "date": "Date",
+        "dateFrom": "From",
+        "dateTo": "To",
+        "location": "Place",
+        "price": "Price",
+        "includeUnpricedToggle": "Include events without price information",
+        "onlyFree": "Free events only",
+        "priceRange": "Price range"
     },
     "card": {
         "free": "Free",
@@ -110,7 +121,20 @@
         "shareEvent": "Share Event",
         "pastEvent": "Past Event",
         "cancelled": "Cancelled",
-        "monthOnlyBadge": "Estimated date · schedule to be confirmed"
+        "monthOnlyBadge": "Estimated date · schedule to be confirmed",
+        "venue": "Event venue",
+        "contactEmail": "Email the organizer",
+        "contactPhone": "Call the organizer",
+        "contactWebsite": "Visit the organizer's website",
+        "socialNetworks": "Social media",
+        "free": "Free event",
+        "priceFrom": "From",
+        "priceTo": "to",
+        "earlyBirdUntil": "until",
+        "pricePerGroup": "Price per group",
+        "groupDiscount_one": "{{percent}}% off from {{count}} person",
+        "groupDiscount_other": "{{percent}}% off for groups of {{count}} or more",
+        "tagsLabel": "Event tags"
     },
     "categoryPage": {
         "tagline": "Category",
@@ -200,5 +224,24 @@
         "past": "Past events",
         "freeToggle": "Free events only",
         "priceRange": "Price range"
-    }
+    },
+    "sort": {
+        "upcoming": "Soonest first",
+        "farthest": "Latest date first",
+        "newest": "Recently added",
+        "oldest": "Oldest",
+        "featured": "Featured first",
+        "nameAsc": "Name (A-Z)",
+        "nameDesc": "Name (Z-A)"
+    },
+    "rss": {
+        "title": "Events RSS"
+    },
+    "categoryChips": {
+        "ariaLabel": "Filter by event category"
+    },
+    "byLocation": {
+        "tagline": "Place"
+    },
+    "viewAll": "See all events"
 }

@@ -56,7 +56,18 @@
         "upcoming": "Próximos",
         "cultural": "Culturais",
         "sports": "Esportivos",
-        "gastronomic": "Gastronômicos"
+        "gastronomic": "Gastronômicos",
+        "category": "Categoria",
+        "search": "Pesquisar",
+        "featured": "Somente em destaque",
+        "date": "Data",
+        "dateFrom": "De",
+        "dateTo": "Até",
+        "location": "Local",
+        "price": "Preço",
+        "includeUnpricedToggle": "Incluir eventos sem informação de preço",
+        "onlyFree": "Somente eventos gratuitos",
+        "priceRange": "Faixa de preço"
     },
     "card": {
         "free": "Gratuito",
@@ -110,7 +121,20 @@
         "shareEvent": "Compartilhar Evento",
         "pastEvent": "Evento Encerrado",
         "cancelled": "Cancelado",
-        "monthOnlyBadge": "Data estimada · programação a confirmar"
+        "monthOnlyBadge": "Data estimada · programação a confirmar",
+        "venue": "Local do evento",
+        "contactEmail": "Enviar e-mail ao organizador",
+        "contactPhone": "Ligar para o organizador",
+        "contactWebsite": "Visitar o site do organizador",
+        "socialNetworks": "Redes sociais",
+        "free": "Evento gratuito",
+        "priceFrom": "De",
+        "priceTo": "até",
+        "earlyBirdUntil": "até",
+        "pricePerGroup": "Preço por grupo",
+        "groupDiscount_one": "{{percent}}% de desconto a partir de {{count}} pessoa",
+        "groupDiscount_other": "{{percent}}% de desconto a partir de {{count}} pessoas",
+        "tagsLabel": "Tags do evento"
     },
     "categoryPage": {
         "tagline": "Categoria",
@@ -200,5 +224,24 @@
         "past": "Eventos passados",
         "freeToggle": "Apenas eventos gratuitos",
         "priceRange": "Faixa de preço"
-    }
+    },
+    "sort": {
+        "upcoming": "Mais próximos primeiro",
+        "farthest": "Última data primeiro",
+        "newest": "Adicionados recentemente",
+        "oldest": "Mais antigos",
+        "featured": "Em destaque primeiro",
+        "nameAsc": "Nome (A-Z)",
+        "nameDesc": "Nome (Z-A)"
+    },
+    "rss": {
+        "title": "RSS de eventos"
+    },
+    "categoryChips": {
+        "ariaLabel": "Filtrar por categoria de evento"
+    },
+    "byLocation": {
+        "tagline": "Local"
+    },
+    "viewAll": "Ver todos os eventos"
 }

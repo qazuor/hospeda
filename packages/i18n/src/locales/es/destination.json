@@ -413,5 +413,14 @@
             "thunderstormHail": "Tormenta con granizo",
             "unknown": "No disponible"
         }
+    },
+    "tagline": "Explorá la región",
+    "region": "Entre Ríos, Argentina",
+    "filter": {
+        "attractionsAriaLabel": "Filtrar por atracciones",
+        "showMore": "Ver más",
+        "showLess": "Ver menos",
+        "empty": "No hay destinos que coincidan con los filtros seleccionados.",
+        "clear": "Limpiar filtros"
     }
 }

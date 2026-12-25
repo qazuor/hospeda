@@ -3,8 +3,8 @@
         "visitAndStay": "o que fazer e onde ficar",
         "visit": "o que fazer",
         "explore": "Conheça {{place}}.",
-        "stays_one": "Encontre {{displayCount}} hospedagem no Hospeda.",
-        "stays_other": "Encontre {{displayCount}} hospedagens no Hospeda."
+        "stays_one": "Encontre {{displayCount}} hospedagem na Hospeda.",
+        "stays_other": "Encontre {{displayCount}} hospedagens na Hospeda."
     },
     "poiTypeLabels": {
         "BEACH": "Praia",
@@ -72,16 +72,16 @@
         "loadingParents": "Carregando opções...",
         "noParentsAvailable": "Sem opções disponíveis",
         "errorLoading": "Erro ao carregar",
-        "accommodation": "acomodação",
-        "accommodations": "acomodações",
+        "accommodation": "hospedagem",
+        "accommodations": "hospedagens",
         "featured": "Destaque",
         "loading": "Carregando..."
     },
     "card": {
         "seeMore": "Ver mais",
         "location": "Localização",
-        "accommodation_one": "{{count}} acomodação",
-        "accommodation_other": "{{count}} acomodações",
+        "accommodation_one": "{{count}} hospedagem",
+        "accommodation_other": "{{count}} hospedagens",
         "event_one": "{{count}} evento",
         "event_other": "{{count}} eventos",
         "cta": "Explorar destino",
@@ -199,11 +199,11 @@
     "accommodationsPage": {
         "home": "Início",
         "destinations": "Destinos",
-        "accommodations": "Acomodações",
-        "noResults": "Não há acomodações disponíveis para este destino",
-        "noResultsDetail": "Ainda não temos acomodações registradas para este destino. Explore outros destinos.",
-        "pageTitle": "Acomodações em",
-        "pageDescription": "Descubra as melhores acomodações em"
+        "accommodations": "Hospedagens",
+        "noResults": "Não há hospedagens disponíveis para este destino",
+        "noResultsDetail": "Ainda não temos hospedagens registradas para este destino. Explore outros destinos.",
+        "pageTitle": "Hospedagens em",
+        "pageDescription": "Descubra as melhores hospedagens em"
     },
     "detail": {
         "bookmark_count": "Salvo por {{count}} pessoas",
@@ -213,8 +213,8 @@
         "location": "Localização",
         "stats": {
             "title": "Neste destino",
-            "accommodations_one": "acomodação",
-            "accommodations_other": "acomodações",
+            "accommodations_one": "hospedagem",
+            "accommodations_other": "hospedagens",
             "events_one": "evento",
             "events_other": "eventos",
             "attractions_one": "atração",
@@ -238,7 +238,7 @@
         },
         "sidebarCtas": {
             "label": "Ações rápidas",
-            "accommodations": "Buscar acomodações",
+            "accommodations": "Buscar hospedagens",
             "accommodationsHint_one": "{{count}} disponível",
             "accommodationsHint_other": "{{count}} disponíveis",
             "accommodationsHintEmpty": "Ver opções próximas",
@@ -297,7 +297,7 @@
         "climate": "Clima",
         "howToGetThere": "Como chegar",
         "attractions": "O que fazer",
-        "accommodationsTitle": "Acomodações",
+        "accommodationsTitle": "Hospedagens",
         "eventsTitle": "Eventos",
         "viewAll": "Ver todos",
         "map": "Mapa",
@@ -305,14 +305,14 @@
         "winter": "Inverno",
         "bestSeason": "Melhor época",
         "rainfall": "Chuvas",
-        "noAccommodations": "Nenhuma acomodação disponível",
-        "noAccommodationsMessage": "Em breve adicionaremos acomodações neste destino.",
+        "noAccommodations": "Nenhuma hospedagem disponível",
+        "noAccommodationsMessage": "Em breve adicionaremos hospedagens neste destino.",
         "noEvents": "Nenhum evento próximo",
         "noEventsMessage": "Não há eventos programados para este destino no momento.",
-        "accommodationsIn": "Acomodações em",
+        "accommodationsIn": "Hospedagens em",
         "eventsIn": "Eventos em",
-        "accommodationCount_one": "{{count}} acomodação disponível",
-        "accommodationCount_other": "{{count}} acomodações disponíveis",
+        "accommodationCount_one": "{{count}} hospedagem disponível",
+        "accommodationCount_other": "{{count}} hospedagens disponíveis",
         "eventCount_one": "{{count}} evento próximo",
         "eventCount_other": "{{count}} eventos próximos",
         "pointsOfInterestTitle": "Pontos de interesse",
@@ -413,5 +413,14 @@
             "thunderstormHail": "Tempestade com granizo",
             "unknown": "Indisponível"
         }
+    },
+    "tagline": "Explore a região",
+    "region": "Entre Ríos, Argentina",
+    "filter": {
+        "attractionsAriaLabel": "Filtrar por atrações",
+        "showMore": "Ver mais",
+        "showLess": "Ver menos",
+        "empty": "Nenhum destino corresponde aos filtros selecionados.",
+        "clear": "Limpar filtros"
     }
 }
