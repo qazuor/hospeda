@@ -431,7 +431,7 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
     },
     {
         name: 'session-recording-retention',
-        displayName: 'Purga de grabaciones de sesion de Umami',
+        displayName: 'Purga de grabaciones de sesión de Umami',
         category: 'system',
         schedule: '25 4 * * *',
         description:
