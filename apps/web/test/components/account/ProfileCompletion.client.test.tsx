@@ -81,11 +81,13 @@ vi.mock('@repo/schemas', async (importOriginal) => {
 function renderForm({
     returnUrl = '/es/mi-cuenta/',
     setPasswordUrl = '/es/mi-cuenta/agregar-contrasena/',
-    canChooseNewsletter = true
+    canChooseNewsletter = true,
+    termsAccepted = false
 }: {
     returnUrl?: string;
     setPasswordUrl?: string;
     canChooseNewsletter?: boolean;
+    termsAccepted?: boolean;
 } = {}) {
     return render(
         <ProfileCompletion
@@ -94,6 +96,7 @@ function renderForm({
             returnUrl={returnUrl}
             setPasswordUrl={setPasswordUrl}
             canChooseNewsletter={canChooseNewsletter}
+            termsAccepted={termsAccepted}
         />
     );
 }
@@ -105,7 +108,8 @@ function fillRequiredFields(): void {
     fireEvent.change(document.getElementById('pc-lastName') as HTMLInputElement, {
         target: { value: 'Fernanda' }
     });
-    fireEvent.click(screen.getByRole('checkbox', { name: /acepto los/i }));
+    const terms = screen.queryByRole('checkbox', { name: /acepto los/i });
+    if (terms) fireEvent.click(terms);
 }
 
 function submit(): void {
@@ -271,6 +275,28 @@ describe('ProfileCompletion (HOS-190 slice 3 — useZodForm migration)', () => {
 
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
         expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body)).not.toHaveProperty('newsletterOptIn');
+    });
+
+    it('HOS-354: does not ask again for terms accepted when claiming the account', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) });
+        vi.stubGlobal('fetch', fetchMock);
+        renderForm({ canChooseNewsletter: false, termsAccepted: true });
+        fillRequiredFields();
+
+        expect(screen.queryByRole('checkbox', { name: /acepto los/i })).not.toBeInTheDocument();
+        expect(screen.queryByText('Para terminar')).not.toBeInTheDocument();
+        submit();
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body)).toMatchObject({
+            acceptedTerms: true
+        });
+    });
+
+    it('HOS-354: requires the terms from everybody else', () => {
+        renderForm();
+
+        expect(screen.getByRole('checkbox', { name: /acepto los/i })).not.toBeChecked();
     });
 });
 

@@ -643,6 +643,8 @@ export interface ProfileStatus {
     readonly hasOAuthAccount: boolean;
     readonly hasCredentialAccount: boolean;
     readonly canChooseNewsletter?: boolean;
+    /** Whether the terms were already accepted, when claiming the account (HOS-354). */
+    readonly termsAccepted?: boolean;
 }
 
 /**
@@ -1534,6 +1536,7 @@ export async function parseProfileStatus({
                 hasOAuthAccount?: boolean;
                 hasCredentialAccount?: boolean;
                 canChooseNewsletter?: boolean;
+                termsAccepted?: boolean;
             };
         };
 
@@ -1546,7 +1549,8 @@ export async function parseProfileStatus({
             setPasswordPrompted: data.data.setPasswordPrompted ?? false,
             hasOAuthAccount: data.data.hasOAuthAccount ?? false,
             hasCredentialAccount: data.data.hasCredentialAccount ?? false,
-            canChooseNewsletter: data.data.canChooseNewsletter === true
+            canChooseNewsletter: data.data.canChooseNewsletter === true,
+            termsAccepted: data.data.termsAccepted === true
         };
     } catch {
         webLogger.warn('[middleware] Failed to fetch profile status from API');

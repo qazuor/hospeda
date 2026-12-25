@@ -223,6 +223,9 @@ export const ProfileStatusResponseSchema = z.object({
     setPasswordPrompted: z.boolean(),
     hasOAuthAccount: z.boolean(),
     hasCredentialAccount: z.boolean(),
+    /** Whether the terms were already accepted, when claiming the account (HOS-354). */
+    termsAccepted: z.boolean(),
+
     canChooseNewsletter: z
         .boolean()
         .describe('Whether the account has no recorded newsletter choice')

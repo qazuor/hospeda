@@ -595,6 +595,7 @@ async function runMiddlewarePipeline(
             const cookieHeader = context.request.headers.get('cookie');
             const profileStatus = await parseProfileStatus({ cookieHeader });
             context.locals.canChooseProfileNewsletter = profileStatus?.canChooseNewsletter === true;
+            context.locals.termsAccepted = profileStatus?.termsAccepted === true;
 
             // profileStatus may be null on API errors — fail-open (allow through).
             if (profileStatus) {

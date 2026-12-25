@@ -41,7 +41,8 @@ export const profileStatusRoute = createProtectedRoute({
             db
                 .select({
                     profileCompleted: usersTable.profileCompleted,
-                    setPasswordPrompted: usersTable.setPasswordPrompted
+                    setPasswordPrompted: usersTable.setPasswordPrompted,
+                    claimedAt: usersTable.claimedAt
                 })
                 .from(usersTable)
                 .where(eq(usersTable.id, actor.id))
@@ -68,7 +69,9 @@ export const profileStatusRoute = createProtectedRoute({
             setPasswordPrompted: userRow.setPasswordPrompted ?? false,
             hasOAuthAccount,
             hasCredentialAccount,
-            canChooseNewsletter
+            canChooseNewsletter,
+            // Nobody claims an account without accepting the terms.
+            termsAccepted: userRow.claimedAt !== null
         };
     }
 });

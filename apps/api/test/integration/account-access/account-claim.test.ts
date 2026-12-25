@@ -411,6 +411,8 @@ describe('claiming it', () => {
         const jar = new Jar();
 
         expect((await claim(token, jar)).status).toBe(200);
+        const status = await call({ jar, path: '/api/v1/protected/profile/status', method: 'GET' });
+        expect(status.body.data).toMatchObject({ profileCompleted: false, termsAccepted: true });
 
         expect((await harness.me({ jar, surface: 'web' })).actorId).toBe(accountId);
         const later = new Jar();
