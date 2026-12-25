@@ -150,6 +150,7 @@ describe('claiming the account', () => {
         ['venue', 'DUPLICATE_LOCATION', /Esta dirección ya tiene una ficha publicada tuya/],
         ['experience', 'SUBSCRIPTION_REQUIRED', 'Necesitás un plan activo para publicar.'],
         ['accommodation', 'LIMIT_REACHED', /Alcanzaste el límite de tu plan/],
+        ['venue', 'NO_PLANS_AVAILABLE', /No hay nada que contratar/],
         ['accommodation', 'PUBLISH_REQUIREMENTS_MISSING:mystery', 'No pudimos publicarla.'],
         ['venue', 'SOMETHING_NEW', 'No pudimos publicarla.']
     ])('HOS-3237 says why a %s was not published (%s)', async (vertical, reason, text) => {

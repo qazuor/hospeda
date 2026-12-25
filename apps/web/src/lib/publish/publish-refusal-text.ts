@@ -93,6 +93,8 @@ export function publishRefusalText({
             return t('listing.owner.locationDuplicate.blocked');
         case 'SUBSCRIPTION_REQUIRED':
             return t('host.properties.card.publishSubscriptionRequiredMessage');
+        case 'NO_PLANS_AVAILABLE':
+            return t('publish.noPlans.body');
         default:
             return translateApiError({ error: { code: reason, reason }, t, fallback });
     }
