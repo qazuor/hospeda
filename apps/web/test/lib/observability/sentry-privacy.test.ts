@@ -164,4 +164,13 @@ describe('personal stats link in the URL (HOS-3217 F2)', () => {
         expect(isReplayExcludedPath('/es/alojamientos/')).toBe(false);
         expect(isReplayExcludedPath('/es/estadisticas-de-uso/')).toBe(false);
     });
+
+    it('excludes session replay where the URL carries the email, in every locale', () => {
+        for (const lang of ['es', 'en', 'pt']) {
+            expect(isReplayExcludedPath(`/${lang}/newsletter/confirma-tu-email/`)).toBe(true);
+            expect(isReplayExcludedPath(`/${lang}/newsletter/confirma-tu-email`)).toBe(true);
+        }
+        expect(isReplayExcludedPath('/es/newsletter/confirmado/')).toBe(false);
+        expect(isReplayExcludedPath('/es/newsletter/confirma-tu-email-x/')).toBe(false);
+    });
 });

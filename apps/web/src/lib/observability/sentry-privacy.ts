@@ -156,12 +156,17 @@ export function scrubSentrySpan<T extends ScrubbableSpan>(span: T): T {
     return span;
 }
 
-/** Pages whose URL can carry a private link: no session replay there (it records URLs). */
-const REPLAY_EXCLUDED_PATH = /^\/(?:es|en|pt)\/estadisticas(?:\/|$)/;
+/**
+ * Pages whose URL carries a private link or an email: no session replay there
+ * (it records URLs).
+ */
+const REPLAY_EXCLUDED_PATH =
+    /^\/(?:es|en|pt)\/(?:estadisticas|newsletter\/confirma-tu-email)(?:\/|$)/;
 
 /**
  * True when session replay must not run on `pathname`. Replay stores every URL it
- * visits, and the personal stats link holds its token in the URL.
+ * visits; the personal stats link holds its token there, and the newsletter
+ * confirmation page holds the subscriber's `?email=`.
  *
  * @param pathname - `location.pathname`
  */
