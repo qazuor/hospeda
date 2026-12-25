@@ -27,6 +27,7 @@
  * @module utils/subject-data
  */
 
+import { buildWhatsAppSpendAlertSubject } from '../templates/admin/whatsapp-spend-alert.copy.js';
 import { formatDate } from '../templates/utils/index.js';
 import type { NotificationPayload } from '../types/notification.types.js';
 import { getSubjectPlaceholders } from './subject-builder.js';
@@ -47,7 +48,8 @@ export const DERIVED_SUBJECT_KEYS = [
     'scope',
     'accessUntil',
     'effectiveDate',
-    'amount'
+    'amount',
+    'spendAlertSubject'
 ] as const;
 
 /** A subject variable whose value is computed rather than copied. */
@@ -105,6 +107,15 @@ function buildDerivedSubjectData(payload: NotificationPayload): Record<string, s
     if (payload.type === 'ai_cost_threshold_alert' && 'scope' in payload) {
         derived.scope =
             payload.scope === 'global' ? 'global' : `feature:${payload.feature ?? 'unknown'}`;
+    }
+
+    // HOS-3020: the month name and the amount are formatted, never copied, so
+    // the subject never reads "2026-12" or "5000000".
+    if (payload.type === 'whatsapp_spend_alert' && 'thresholdMicroUsd' in payload) {
+        derived.spendAlertSubject = buildWhatsAppSpendAlertSubject({
+            month: payload.month,
+            thresholdMicroUsd: payload.thresholdMicroUsd
+        });
     }
 
     // Dates are formatted here rather than copied, so the subject never embeds

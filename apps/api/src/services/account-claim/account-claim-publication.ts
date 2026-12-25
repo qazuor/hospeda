@@ -22,6 +22,7 @@ import { apiLogger } from '../../utils/logger';
 import { captureAccommodationPublished } from '../listing-publication/accommodation-published-analytics';
 import { ListingPublicationService } from '../listing-publication/listing-publication.service';
 import { notifyClaimOperator } from './account-claim-notices';
+import { claimRefusalReason } from './claim-refusal-reason';
 
 type SettledListing = AccountClaimResult['listings'][number];
 
@@ -72,7 +73,7 @@ export async function publishClaimedListings(input: {
             // Another request of the same customer may have published it meanwhile.
             if ((await statusOf(userId, listingId)) !== PublicationStatusEnum.PUBLISHED) {
                 if (!(error instanceof ServiceError) || TRANSIENT.has(error.code)) throw error;
-                reason = error.reason ?? error.code;
+                reason = claimRefusalReason(error);
             }
         }
         await accountClaimModel.settleListing({ id, now: new Date(), failureReason: reason });

@@ -8,6 +8,7 @@ import type { WhatsAppSpendAlertSettings } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import type { CronLockDecision } from '../../src/cron/cron-lock';
 import {
+    buildSpendAlertPayload,
     createWhatsAppSpendAlertJob,
     type SpendAlertEmailInput,
     type WhatsAppSpendAlertDeps
@@ -199,5 +200,120 @@ describe('whatsapp-spend-alert job', () => {
         const result = await run();
 
         expect(result.success).toBe(false);
+    });
+
+    it('hands the email the run estimate, per category (readable email)', async () => {
+        const { sendAlertEmail, run } = setup({
+            settings: { pricesMicroUsd: { marketing: 1_000_000 } },
+            counts: {
+                '2026-12': [
+                    { category: 'marketing', messages: 5 },
+                    { category: 'utility', messages: 2 }
+                ]
+            }
+        });
+
+        await run();
+
+        // Threshold 5 USD and the unpriced alert both fire.
+        const sent = sendAlertEmail.mock.calls.map((call) => call[0]);
+        expect(sent.map((input) => input.alert.thresholdMicroUsd)).toEqual([5_000_000, 0]);
+        for (const input of sent) {
+            expect(input.estimate.estimatedSpendMicroUsd).toBe(5_000_000);
+            expect(input.estimate.unpricedMessages).toBe(2);
+            expect(input.estimate.categories).toEqual([
+                {
+                    category: 'marketing',
+                    messages: 5,
+                    priceMicroUsd: 1_000_000,
+                    spendMicroUsd: 5_000_000
+                },
+                { category: 'utility', messages: 2, priceMicroUsd: null, spendMicroUsd: 0 }
+            ]);
+        }
+    });
+});
+
+describe('buildSpendAlertPayload', () => {
+    const estimate = {
+        categories: [
+            {
+                category: 'marketing',
+                messages: 70,
+                priceMicroUsd: 61_800,
+                spendMicroUsd: 4_326_000
+            },
+            { category: 'utility', messages: 3, priceMicroUsd: null, spendMicroUsd: 0 }
+        ],
+        estimatedSpendMicroUsd: 4_326_000,
+        billableMessages: 73,
+        unpricedMessages: 3
+    };
+    const row = (overrides: Partial<SelectWhatsappSpendAlert>): SelectWhatsappSpendAlert => ({
+        id: 'a0',
+        month: '2026-12',
+        thresholdMicroUsd: 1_000_000,
+        spendMicroUsd: 1_200_000,
+        unpricedMessages: 0,
+        emailSentAt: null,
+        createdAt: new Date('2026-12-10T12:00:00Z'),
+        ...overrides
+    });
+
+    it('builds the dedicated threshold payload, with no free text', () => {
+        const payload = buildSpendAlertPayload({
+            recipientEmail: 'owner@example.com',
+            alert: row({}),
+            estimate,
+            adminBaseUrl: 'https://admin.example.com'
+        });
+
+        expect(payload).toEqual({
+            type: 'whatsapp_spend_alert',
+            recipientEmail: 'owner@example.com',
+            recipientName: 'Admin',
+            userId: null,
+            month: '2026-12',
+            thresholdMicroUsd: 1_000_000,
+            estimatedSpendMicroUsd: 4_326_000,
+            unpricedMessages: 3,
+            categories: estimate.categories,
+            adminUrl: 'https://admin.example.com/ai/whatsapp-spend'
+        });
+    });
+
+    it('builds the unpriced payload as threshold 0', () => {
+        const payload = buildSpendAlertPayload({
+            recipientEmail: 'owner@example.com',
+            alert: row({ thresholdMicroUsd: 0, unpricedMessages: 3 }),
+            estimate,
+            adminBaseUrl: 'https://admin.example.com'
+        });
+
+        expect(payload.type).toBe('whatsapp_spend_alert');
+        expect(payload.thresholdMicroUsd).toBe(0);
+        expect(payload.unpricedMessages).toBe(3);
+    });
+
+    it('keeps the fired unpriced count when prices were loaded before a retry', () => {
+        const payload = buildSpendAlertPayload({
+            recipientEmail: 'owner@example.com',
+            alert: row({ thresholdMicroUsd: 0, unpricedMessages: 3 }),
+            estimate: { ...estimate, unpricedMessages: 0 },
+            adminBaseUrl: 'https://admin.example.com'
+        });
+
+        expect(payload.unpricedMessages).toBe(3);
+    });
+
+    it('takes the threshold alert unpriced count from the run, not the row', () => {
+        const payload = buildSpendAlertPayload({
+            recipientEmail: 'owner@example.com',
+            alert: row({ unpricedMessages: 9 }),
+            estimate: { ...estimate, unpricedMessages: 0 },
+            adminBaseUrl: 'https://admin.example.com'
+        });
+
+        expect(payload.unpricedMessages).toBe(0);
     });
 });

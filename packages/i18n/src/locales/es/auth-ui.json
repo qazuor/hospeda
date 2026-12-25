@@ -32,6 +32,7 @@
                 "invalid_scope": "Los permisos solicitados a {{provider}} no son válidos. Por favor, contactanos.",
                 "server_error": "{{provider}} está teniendo problemas. Intentá de nuevo en unos minutos.",
                 "temporarily_unavailable": "{{provider}} no está disponible en este momento. Intentá de nuevo en unos minutos.",
+                "account_unclaimed": "Tu cuenta todavía no está activa. Te mandamos un correo con el link para activarla.",
                 "unable_to_link_account": "No pudimos vincular {{provider}} con tu cuenta. Si Hospeda te creó la cuenta, activala primero con el link que te mandamos por email.",
                 "oauth_state_mismatch": "Tu sesión expiró durante el inicio de sesión. Intentá de nuevo.",
                 "unknown": "No pudimos completar el inicio de sesión con {{provider}}. Intentá de nuevo más tarde."
