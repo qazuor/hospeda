@@ -44,7 +44,7 @@ covers:
   - "file:apps/web/src/components/account/WhatsAppAssistantSection.client.tsx"
 entryFor:
   - "page:mi-cuenta/asistentes-ia"
-reviewedAt: "2026-12-12"
+reviewedAt: "2026-12-25"
 ---
 
 ## Qué podés hacer
