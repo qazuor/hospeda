@@ -164,6 +164,24 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    {
+        id: '2026-12-25-whatsapp-assistant',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Usá el asistente de Hospeda desde WhatsApp',
+            en: 'Use the Hospeda assistant from WhatsApp',
+            pt: 'Use o assistente da Hospeda pelo WhatsApp'
+        },
+        body: {
+            es: 'Ahora podés usar el asistente de Hospeda desde WhatsApp. Vinculá tu número en Mi cuenta → Asistentes de IA: te damos un código, se lo mandás al número del asistente y listo. Ahí también ves el número, para volver a encontrar el chat cuando quieras.\n\nDesde el chat consultás tus publicaciones, reseñas y consultas, y podés pedirle cambios en tus publicaciones. Antes de hacer cualquier cambio te muestra una vista previa, y no pasa nada hasta que lo confirmás.\n\nEl asistente depende de tu plan o del complemento y tiene un límite mensual de interacciones. Si tu plan no lo incluye, la sección te lo avisa.',
+            en: "You can now use the Hospeda assistant from WhatsApp. Link your number in My account → AI assistants: we give you a code, you send it to the assistant's number and you are done. The number is shown there too, so you can find the chat again whenever you want.\n\nFrom the chat you can check your listings, reviews and inquiries, and ask it to change your listings. Before making any change it shows you a preview, and nothing happens until you confirm it.\n\nThe assistant depends on your plan or the add-on and has a monthly interaction limit. If your plan does not include it, the section tells you.",
+            pt: 'Agora você pode usar o assistente da Hospeda pelo WhatsApp. Vincule seu número em Minha conta → Assistentes de IA: damos um código, você o envia para o número do assistente e pronto. O número também aparece ali, para você encontrar a conversa de novo quando quiser.\n\nPelo chat você consulta seus anúncios, avaliações e consultas, e pode pedir alterações nos seus anúncios. Antes de fazer qualquer alteração ele mostra uma prévia, e nada acontece até você confirmar.\n\nO assistente depende do seu plano ou do complemento e tem um limite mensal de interações. Se o seu plano não o inclui, a seção avisa você.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5479
     {
         id: '2026-12-24-language-and-theme-follow-you',
