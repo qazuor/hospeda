@@ -12,7 +12,8 @@ import {
     type AiQuestionsWeeklyDigestPayload,
     type ContactSubmissionPayload,
     type FeedbackReportPayload,
-    NotificationType
+    NotificationType,
+    type WhatsAppSpendAlertPayload
 } from '../../types/notification.types.js';
 import { defineNotificationEntry } from '../define-entry.js';
 import { SAMPLE_ADMIN_URL, SAMPLE_RECIPIENT, SAMPLE_SITE_URL } from '../sample-data.js';
@@ -256,6 +257,68 @@ export const NOTIFICATION_ADMIN_ENTRIES: readonly EmailCatalogEntry[] = [
                     spentMicroUsd: 50_000_000,
                     ceilingMicroUsd: 50_000_000,
                     period: '2026-02'
+                }
+            }
+        ]
+    }),
+    defineNotificationEntry<WhatsAppSpendAlertPayload>({
+        type: NotificationType.WHATSAPP_SPEND_ALERT,
+        name: 'Alerta de gasto de WhatsApp',
+        domain: 'ai',
+        audience: 'staff',
+        scenarios: [
+            {
+                id: 'threshold',
+                label: 'Umbral superado',
+                input: {
+                    ...SAMPLE_RECIPIENT,
+                    type: NotificationType.WHATSAPP_SPEND_ALERT,
+                    month: '2026-12',
+                    thresholdMicroUsd: 5_000_000,
+                    estimatedSpendMicroUsd: 5_182_000,
+                    unpricedMessages: 4,
+                    categories: [
+                        {
+                            category: 'marketing',
+                            messages: 70,
+                            priceMicroUsd: 61_800,
+                            spendMicroUsd: 4_326_000
+                        },
+                        {
+                            category: 'utility',
+                            messages: 214,
+                            priceMicroUsd: 4_000,
+                            spendMicroUsd: 856_000
+                        },
+                        {
+                            category: 'authentication_international',
+                            messages: 4,
+                            priceMicroUsd: null,
+                            spendMicroUsd: 0
+                        }
+                    ],
+                    adminUrl: `${SAMPLE_ADMIN_URL}/ai/whatsapp-spend`
+                }
+            },
+            {
+                id: 'unpriced',
+                label: 'Mensajes sin precio cargado',
+                input: {
+                    ...SAMPLE_RECIPIENT,
+                    type: NotificationType.WHATSAPP_SPEND_ALERT,
+                    month: '2026-12',
+                    thresholdMicroUsd: 0,
+                    estimatedSpendMicroUsd: 0,
+                    unpricedMessages: 3,
+                    categories: [
+                        {
+                            category: 'utility',
+                            messages: 3,
+                            priceMicroUsd: null,
+                            spendMicroUsd: 0
+                        }
+                    ],
+                    adminUrl: `${SAMPLE_ADMIN_URL}/ai/whatsapp-spend`
                 }
             }
         ]

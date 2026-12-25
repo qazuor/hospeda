@@ -66,6 +66,11 @@ const SUBJECT_PATTERNS: Record<NotificationType, string> = {
     [NotificationType.AI_COST_THRESHOLD_ALERT]:
         '[Admin] Alerta de costo IA — {thresholdPct}% del presupuesto ({scope})',
 
+    // WhatsApp spend alert (HOS-3020). Two shapes (a threshold crossed, or
+    // messages charged with no price), both built by
+    // `buildWhatsAppSpendAlertSubject` from the payload's numbers.
+    [NotificationType.WHATSAPP_SPEND_ALERT]: '{spendAlertSubject}',
+
     // Alliance claim invitation (HOS-278 §6.2)
     [NotificationType.ALLIANCE_CLAIM_INVITE]:
         '¿Postulaste a {programLabel} en Hospeda? Confirmanos que fuiste vos',
