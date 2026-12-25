@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5308
+    {
+        id: '2026-12-16-editable-venue-experience-ai-search-prompts',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Editá desde el panel cómo busca la IA locales y experiencias',
+            en: 'Edit how the AI searches venues and experiences from the panel',
+            pt: 'Edite pelo painel como a IA busca locais e experiências'
+        },
+        body: {
+            es: 'En «Prompts IA» aparecen «Búsqueda de locales» y «Búsqueda de experiencias», igual que la de alojamientos. Cada cambio se guarda como una versión nueva y se aplica enseguida en «Buscá con IA»; si algo no sale bien, activás la versión anterior y queda como estaba.',
+            en: 'Under «AI prompts» you now have «Venue search» and «Experience search», just like accommodation search. Each change is saved as a new version and takes effect right away in «Search with AI»; if something goes wrong, activate the previous version and everything is back as it was.',
+            pt: 'Em «Prompts de IA» agora aparecem «Busca de locais» e «Busca de experiências», como a de hospedagens. Cada alteração é salva como uma nova versão e passa a valer na hora em «Busque com IA»; se algo der errado, você ativa a versão anterior e tudo volta a ser como era.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5256, #5260, #5267, #5269, #5272, #5276, #5313
     {
         id: '2026-12-15-discover-venues-and-experiences',
