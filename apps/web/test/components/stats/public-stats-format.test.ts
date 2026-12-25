@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    buildStatsTypeNames,
     countryName,
     formatStatDate,
     formatStatValue,
@@ -48,5 +49,18 @@ describe('resolveTrackingModeNote', () => {
 
     it('returns null without history', () => {
         expect(resolveTrackingModeNote({ history: undefined, from: 'a', to: 'b' })).toBeNull();
+    });
+});
+
+describe('buildStatsTypeNames', () => {
+    it('upper-cases the keys so an enum value finds its label and drops non-text entries', () => {
+        const names = buildStatsTypeNames({
+            accommodation: { country_house: 'Casa de campo', nested: { a: 1 } },
+            venue: { RESTAURANT: 'Restaurante' },
+            experience: { KAYAK_RENTAL: 'Alquiler de kayak' }
+        });
+        expect(names.accommodation).toEqual({ COUNTRY_HOUSE: 'Casa de campo' });
+        expect(names.venue.RESTAURANT).toBe('Restaurante');
+        expect(names.experience.KAYAK_RENTAL).toBe('Alquiler de kayak');
     });
 });

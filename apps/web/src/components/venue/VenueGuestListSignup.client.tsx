@@ -31,6 +31,7 @@ import type { JSX } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { resendVerificationEmail } from '@/lib/auth-client';
+import { buildAuthContinuePath } from '@/lib/auth-continue';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -174,13 +175,24 @@ export function VenueGuestListSignup({
         try {
             const result = await resendVerificationEmail({
                 email: user.email,
-                callbackURL: window.location.href
+                // The link can be opened where nobody is signed in, and it
+                // signs the person in (HOS-3226).
+                callbackURL: new URL(
+                    buildAuthContinuePath({
+                        locale,
+                        destination: {
+                            kind: 'internal',
+                            path: `${window.location.pathname}${window.location.search}${window.location.hash}`
+                        }
+                    }),
+                    window.location.origin
+                ).href
             });
             setResend(result.error ? 'error' : 'sent');
         } catch {
             setResend('error');
         }
-    }, [resend, user]);
+    }, [locale, resend, user]);
 
     if (state.kind === 'loading' || state.kind === 'hidden') {
         return null;

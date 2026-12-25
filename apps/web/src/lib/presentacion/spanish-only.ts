@@ -21,8 +21,16 @@ import type { SupportedLocale } from '@/lib/i18n';
 /** The only locale the presentation pages are written in. */
 export const PRESENTATION_TRANSLATED_LOCALES: readonly SupportedLocale[] = ['es'];
 
+/**
+ * Segments after the locale whose pages exist only in Spanish. The language
+ * redirects (HOS-3226) read this list through `@/lib/locale-exemptions`.
+ */
+export const SPANISH_ONLY_SEGMENTS = ['presentacion'] as const;
+
 /** `/en/presentacion/...` or `/pt/presentacion/...`, with the tail captured. */
-const NON_SPANISH_PRESENTATION_PATH = /^\/(?:en|pt)(\/presentacion(?:\/.*)?)$/;
+const NON_SPANISH_PRESENTATION_PATH = new RegExp(
+    `^/(?:en|pt)(/(?:${SPANISH_ONLY_SEGMENTS.join('|')})(?:/.*)?)$`
+);
 
 /**
  * Resolves an `/en/` or `/pt/` presentation path to its `/es/` twin.

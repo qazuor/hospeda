@@ -3,7 +3,7 @@
  * @description «Cuentas de clientes» and the customer's own history (HOS-354 §8, AC-22).
  */
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClientAccounts } from '@/components/account/client-accounts/ClientAccounts.client';
@@ -67,6 +67,21 @@ const serveManaged = (pending: readonly object[], live: readonly object[]) =>
         page(status === 'PENDING' ? pending : live)
     );
 
+/**
+ * Closing the dialog runs `history.go(-1)`, which cancels the page load that
+ * `enterAccount` has just started: the page then shows the operator while the session
+ * is already the customer's.
+ */
+const expectStaysOpenAndBusy = async (dialog: HTMLElement): Promise<void> => {
+    await waitFor(() => expect(enterAccount).toHaveBeenCalled());
+    // Lets the submit handler settle, so a dialog that closes late is caught too.
+    await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+};
+
 beforeEach(() => {
     vi.clearAllMocks();
     enterAccount.mockResolvedValue(null);
@@ -98,6 +113,7 @@ describe('an operator', () => {
             input: { grantId: 'g1', reason: REASON },
             locale: 'es'
         });
+        await expectStaysOpenAndBusy(dialog);
         expect(api.managed).not.toHaveBeenCalled();
     });
 
@@ -214,6 +230,7 @@ describe('a manager', () => {
             input: { email: 'ana@example.com', reason: REASON },
             locale: 'es'
         });
+        await expectStaysOpenAndBusy(dialog);
     });
 });
 

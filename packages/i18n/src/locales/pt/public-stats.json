@@ -153,6 +153,8 @@
         "PROVIDER_CONTACT_CLICK": "Contato com fornecedor"
     },
     "detail": {
+        "lede": "Como a Hospeda se movimenta: quantas pessoas nos visitam, de onde vêm e o que procuram. Números reais da plataforma, sem arredondamento.",
+        "footerNote": "Números exatos, sem arredondamento.",
         "banner": "Visão detalhada para {{label}}",
         "expires": "O link expira em {{date}}.",
         "invalid": "Este link não está disponível. Mostramos a visão pública.",

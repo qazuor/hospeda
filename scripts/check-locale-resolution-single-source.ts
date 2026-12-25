@@ -74,6 +74,10 @@ export const HEADER_READER_ALLOWLIST: readonly AllowlistEntry[] = [
     {
         file: 'apps/api/src/routes/qr-code/public/resolve.ts',
         reason: 'HOS-1141: reads the header to RECORD which language a QR scanner asked for (qr_code_scans.browser_language), never to choose what anything is rendered in — this route answers a redirect target and nothing about it is localised. The parsing is still delegated: deriveQrScanContext calls matchAcceptLanguage and stores null wherever it reports matched:false, deliberately DISCARDING the default-locale fallback, because defaulting to es would report every header-less scanner as a Spanish speaker.'
+    },
+    {
+        file: 'apps/web/src/middleware.ts',
+        reason: 'HOS-3226: hands the raw header to resolveRequestLocale for `/` only, the one URL that answers in the language of the visitor. The parsing is delegated to matchAcceptLanguage; the preferred_locale cookie wins over it and `es` is the fallback. No URL that names its language reads it.'
     }
 ];
 

@@ -13,10 +13,15 @@ import { stripShapeDefaults } from '../../utils/utils.js';
  *
  * | New field      | Replaces           | Default    |
  * |----------------|--------------------|------------|
- * | `themeWeb`     | `darkMode`         | `'system'` |
+ * | `themeWeb`     | `darkMode`         | none       |
  * | `themeAdmin`   | `darkMode`         | `'system'` |
- * | `languageWeb`  | `language`         | `'es'`     |
+ * | `languageWeb`  | `language`         | none       |
  * | `languageAdmin`| `language`         | `'es'`     |
+ *
+ * The web fields carry NO default (HOS-3226): an account that never chose a
+ * web theme or language must stay distinguishable from one that did, so every
+ * reader handles the absence itself (emails fall back to `es`, screens show
+ * light). The admin fields keep their defaults.
  *
  * The legacy `darkMode` and `language` fields are kept **optional** so that
  * existing stored JSONB objects continue to parse without errors. They will be
@@ -82,9 +87,9 @@ export const UserSettingsSchema = z.object({
 
     /**
      * Theme preference for the web (public) surface.
-     * Defaults to `'system'` (follows OS/browser preference).
+     * No default: absent means the user never chose (HOS-3226).
      */
-    themeWeb: ThemeEnumSchema.default('system').optional(),
+    themeWeb: ThemeEnumSchema.optional(),
 
     /**
      * Theme preference for the admin surface.
@@ -94,9 +99,9 @@ export const UserSettingsSchema = z.object({
 
     /**
      * Locale for the web (public) surface.
-     * Defaults to `'es'` (Argentina market default).
+     * No default: absent means the user never chose (HOS-3226).
      */
-    languageWeb: LanguageEnumSchema.default('es').optional(),
+    languageWeb: LanguageEnumSchema.optional(),
 
     /**
      * Locale for the admin surface.
@@ -236,9 +241,10 @@ export const UserSettingsSchema = z.object({
  * `settings` key optional: it does not suppress the defaults declared on the
  * fields INSIDE it. So `{ settings: { publicProfileShowSocialNetworks: true } }`
  * reached the model as a fully-populated object also carrying
- * `themeWeb: 'system'`, `themeAdmin: 'system'`, `languageWeb: 'es'`,
- * `languageAdmin: 'es'`, `newsletter: false` and `searchHistoryEnabled: true`.
- * The merge then did exactly what it is supposed to do and wrote all seven keys.
+ * `themeAdmin: 'system'`, `languageAdmin: 'es'`, `newsletter: false` and `searchHistoryEnabled: true`.
+ * The merge then did exactly what it is supposed to do and wrote every key.
+ * (At the time the web theme and language had defaults too; HOS-3226 removed
+ * them from the read schema as well.)
  *
  * The two user-visible failures that closes:
  *
@@ -264,10 +270,10 @@ export const UserSettingsSchema = z.object({
  * SPEC-217 did not reach, because `settings` itself never carried a default:
  * its FIELDS do, and `stripShapeDefaults` only walks one level.
  *
- * READ paths are untouched: {@link UserSettingsSchema} still carries every
- * default, so a stored row parsed on the way OUT still materialises them.
- * {@link UserCreateInputSchema} likewise still uses the defaulted schema, so a
- * newly created user gets a fully-populated `settings` object.
+ * READ paths keep the remaining defaults: {@link UserSettingsSchema} still
+ * materialises them on a stored row parsed on the way OUT, and
+ * {@link UserCreateInputSchema} still uses it. The exception is `themeWeb` and
+ * `languageWeb`, which have no default anywhere (HOS-3226).
  *
  * ## Nesting
  *

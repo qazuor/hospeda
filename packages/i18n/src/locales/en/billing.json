@@ -1170,6 +1170,7 @@
         "payWithMercadoPago": "Pay with Mercado Pago",
         "loading": "Loading add-ons…",
         "loadError": "We could not load the add-ons.",
+        "alreadyGranted": "Your plan already includes this add-on.",
         "attemptExpired": "That attempt is no longer valid. Please try again.",
         "processing": "Your purchase is being processed.",
         "waitingPayment": "We are confirming your payment.",

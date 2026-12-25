@@ -15,10 +15,25 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { buildAuthContinuePath } from '@/lib/auth-continue';
 import { resolveAuthTabsRedirectConfig } from '@/lib/auth-tabs-config';
 
 const SITE_URL = 'https://hospeda.com.ar';
 const ADMIN_URL = 'https://admin.hospeda.com.ar';
+
+/** What `/auth/continuar/` receives (HOS-3226): its URL without the destination, plus it. */
+function readContinue(href: string): {
+    readonly page: string;
+    readonly returnUrl: string | null;
+    readonly callbackUrl: string | null;
+} {
+    const url = new URL(href);
+    return {
+        page: `${url.origin}${url.pathname}`,
+        returnUrl: url.searchParams.get('returnUrl'),
+        callbackUrl: url.searchParams.get('callbackUrl')
+    };
+}
 
 function urlFor(pathAndQuery: string): URL {
     return new URL(pathAndQuery, SITE_URL);
@@ -39,9 +54,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             expect(result.returnPath).toBe(`/es/auth/consent/${OAUTH_QUERY}`);
-            expect(result.signInConfig.redirectTo).toBe(
-                `https://hospeda.com.ar/es/auth/consent/${OAUTH_QUERY}`
-            );
+            expect(readContinue(result.signInConfig.redirectTo)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: `/es/auth/consent/${OAUTH_QUERY}`,
+                callbackUrl: null
+            });
         });
 
         it('lets an explicit returnUrl win over the OAuth resume path', () => {
@@ -72,12 +89,14 @@ describe('resolveAuthTabsRedirectConfig', () => {
             expect(result.returnPath).toBe('/es/mi-cuenta/favoritos/');
             expect(result.validatedCallbackUrl).toBeNull();
             expect(result.signInConfig).toEqual({
-                redirectTo: 'https://hospeda.com.ar/es/mi-cuenta/favoritos/',
+                redirectTo: `${SITE_URL}${buildAuthContinuePath({ locale: 'es', destination: { kind: 'internal', path: '/es/mi-cuenta/favoritos/' } })}`,
                 externalRedirect: false
             });
-            expect(result.signUpConfig.oauthRedirectTo).toBe(
-                'https://hospeda.com.ar/es/mi-cuenta/favoritos/'
-            );
+            expect(readContinue(result.signUpConfig.oauthRedirectTo)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/favoritos/',
+                callbackUrl: null
+            });
             expect(result.signUpConfig.oauthExternalRedirect).toBe(false);
         });
 
@@ -91,7 +110,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             expect(result.returnPath).toBe('/es/mi-cuenta/');
-            expect(result.signInConfig.redirectTo).toBe('https://hospeda.com.ar/es/mi-cuenta/');
+            expect(readContinue(result.signInConfig.redirectTo)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
         });
 
         it('accepts the legacy `redirect` alias when returnUrl is absent', () => {
@@ -132,12 +155,16 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             expect(result.returnPath).toBe('/es/mi-cuenta/');
-            expect(result.signInConfig.redirectTo).toBe('https://hospeda.com.ar/es/mi-cuenta/');
+            expect(readContinue(result.signInConfig.redirectTo)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
         });
     });
 
     describe('validated callbackUrl (SPEC-182)', () => {
-        it('takes precedence over returnPath and marks externalRedirect on the sign-in tab', () => {
+        it('takes precedence over returnPath, carried through /auth/continuar/', () => {
             const result = resolveAuthTabsRedirectConfig({
                 astroUrl: urlFor(
                     `/es/auth/signin/?returnUrl=/es/mi-cuenta/&callbackUrl=${encodeURIComponent(`${ADMIN_URL}/dashboard`)}`
@@ -150,15 +177,15 @@ describe('resolveAuthTabsRedirectConfig', () => {
 
             expect(result.validatedCallbackUrl).toBe(`${ADMIN_URL}/dashboard`);
             expect(result.signInConfig).toEqual({
-                redirectTo: `${ADMIN_URL}/dashboard`,
-                externalRedirect: true
+                redirectTo: `${SITE_URL}${buildAuthContinuePath({ locale: 'es', destination: { kind: 'external', url: `${ADMIN_URL}/dashboard` } })}`,
+                externalRedirect: false
             });
         });
 
         // HOS-959: the deliberate behavior ADDITION — OAuth registration now
         // shares the exact same destination as sign-in, callbackUrl
         // included. Before this, signup.astro ignored callbackUrl entirely.
-        it('also becomes the sign-up tab OAuth destination, marked external', () => {
+        it('also becomes the sign-up tab OAuth destination', () => {
             const result = resolveAuthTabsRedirectConfig({
                 astroUrl: urlFor(
                     `/es/auth/signup/?callbackUrl=${encodeURIComponent(`${ADMIN_URL}/dashboard`)}`
@@ -169,8 +196,12 @@ describe('resolveAuthTabsRedirectConfig', () => {
                 isProduction: true
             });
 
-            expect(result.signUpConfig.oauthRedirectTo).toBe(`${ADMIN_URL}/dashboard`);
-            expect(result.signUpConfig.oauthExternalRedirect).toBe(true);
+            expect(readContinue(result.signUpConfig.oauthRedirectTo)).toEqual({
+                page: `${SITE_URL}/es/auth/continuar/`,
+                returnUrl: null,
+                callbackUrl: `${ADMIN_URL}/dashboard`
+            });
+            expect(result.signUpConfig.oauthExternalRedirect).toBe(false);
         });
 
         it('rejects a callbackUrl outside the allowlist and falls back to returnPath', () => {
@@ -186,7 +217,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
 
             expect(result.validatedCallbackUrl).toBeNull();
             expect(result.signInConfig.externalRedirect).toBe(false);
-            expect(result.signInConfig.redirectTo).toBe('https://hospeda.com.ar/es/mi-cuenta/');
+            expect(readContinue(result.signInConfig.redirectTo)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
         });
     });
 
@@ -220,7 +255,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
                 'https://hospeda.com.ar/es/auth/verify-email-sent/'
             );
             // ...while the OAuth destination on the SAME response DOES honor it.
-            expect(result.signUpConfig.oauthRedirectTo).toBe(`${ADMIN_URL}/dashboard`);
+            expect(readContinue(result.signUpConfig.oauthRedirectTo)).toEqual({
+                page: `${SITE_URL}/es/auth/continuar/`,
+                returnUrl: null,
+                callbackUrl: `${ADMIN_URL}/dashboard`
+            });
         });
 
         it('builds the verify-email-sent URL for the requested locale', () => {
@@ -250,9 +289,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/es/mi-cuenta/comercios/nuevo/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/comercios/nuevo/',
+                callbackUrl: null
+            });
         });
 
         it('is ABSOLUTE, because a relative one resolves against the API host', () => {
@@ -282,9 +323,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/es/mi-cuenta/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
         });
 
         it('never points the verification link at the admin panel', () => {
@@ -304,11 +347,17 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/es/mi-cuenta/'
-            );
-            expect(result.signInConfig.redirectTo).toBe(`${ADMIN_URL}/dashboard`);
-            expect(result.signInConfig.externalRedirect).toBe(true);
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
+            expect(readContinue(result.signInConfig.redirectTo)).toEqual({
+                page: `${SITE_URL}/es/auth/continuar/`,
+                returnUrl: null,
+                callbackUrl: `${ADMIN_URL}/dashboard`
+            });
+            expect(result.signInConfig.externalRedirect).toBe(false);
         });
 
         it('does NOT let an off-site returnUrl through', () => {
@@ -325,9 +374,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/es/mi-cuenta/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
             expect(result.signUpConfig.verificationCallbackUrl).not.toContain('evil.example');
         });
 
@@ -356,9 +407,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/en/mi-cuenta/favoritos/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/en/auth/continuar/',
+                returnUrl: '/en/mi-cuenta/favoritos/',
+                callbackUrl: null
+            });
         });
     });
 
@@ -388,9 +441,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
 
             // Assert: this is the value Better Auth checks against
             // `trustedOrigins`; an http:// one rejects the whole sign-up.
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://staging.hospeda.com.ar/es/mi-cuenta/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://staging.hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
         });
 
         it('carries a requested returnUrl on the configured origin, not the proxied one', () => {
@@ -410,9 +465,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://staging.hospeda.com.ar/es/publicar/experiencias/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://staging.hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/publicar/experiencias/',
+                callbackUrl: null
+            });
         });
 
         it('anchors the sign-in redirect on the configured origin too', () => {
@@ -432,9 +489,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signInConfig.redirectTo).toBe(
-                'https://staging.hospeda.com.ar/es/mi-cuenta/favoritos/'
-            );
+            expect(readContinue(result.signInConfig.redirectTo)).toEqual({
+                page: 'https://staging.hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/favoritos/',
+                callbackUrl: null
+            });
         });
 
         it('anchors the verify-email-sent browser destination on the configured origin too', () => {
@@ -476,9 +535,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://staging.hospeda.com.ar/es/mi-cuenta/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://staging.hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
             expect(result.signInConfig.redirectTo).not.toContain('internal');
         });
 
@@ -495,9 +556,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://staging.hospeda.com.ar/es/mi-cuenta/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://staging.hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
         });
 
         it('falls back to the request origin when siteUrl cannot be parsed at all', () => {
@@ -516,7 +579,7 @@ describe('resolveAuthTabsRedirectConfig', () => {
 
             // Assert
             expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'http://staging.hospeda.com.ar/es/mi-cuenta/'
+                'http://staging.hospeda.com.ar/es/auth/continuar/?returnUrl=%2Fes%2Fmi-cuenta%2F'
             );
         });
     });
@@ -547,9 +610,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             const result = resultForCallbackUrl(OTHER_SUBDOMAIN);
 
             // Assert: sending this would 403 the sign-up and create no account.
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/es/mi-cuenta/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
         });
 
         it('still redirects the BROWSER there, because that was never the unsafe part', () => {
@@ -560,9 +625,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
 
             // Assert
             expect(result.validatedCallbackUrl).toBe(OTHER_SUBDOMAIN);
-            expect(result.signInConfig.redirectTo).toBe(OTHER_SUBDOMAIN);
-            expect(result.signInConfig.externalRedirect).toBe(true);
-            expect(result.signUpConfig.oauthRedirectTo).toBe(OTHER_SUBDOMAIN);
+            expect(readContinue(result.signInConfig.redirectTo).callbackUrl).toBe(OTHER_SUBDOMAIN);
+            expect(result.signInConfig.externalRedirect).toBe(false);
+            expect(readContinue(result.signUpConfig.oauthRedirectTo).callbackUrl).toBe(
+                OTHER_SUBDOMAIN
+            );
         });
 
         it('keeps the admin panel out of the verification callback too', () => {
@@ -572,10 +639,16 @@ describe('resolveAuthTabsRedirectConfig', () => {
             const result = resultForCallbackUrl(`${ADMIN_URL}/dashboard`);
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/es/mi-cuenta/'
-            );
-            expect(result.signInConfig.redirectTo).toBe(`${ADMIN_URL}/dashboard`);
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
+            expect(readContinue(result.signInConfig.redirectTo)).toEqual({
+                page: `${SITE_URL}/es/auth/continuar/`,
+                returnUrl: null,
+                callbackUrl: `${ADMIN_URL}/dashboard`
+            });
         });
 
         it('still carries a callbackUrl pointing at the site itself', () => {
@@ -583,9 +656,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             const result = resultForCallbackUrl(`${SITE_URL}/es/mi-cuenta/favoritos/`);
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/es/mi-cuenta/favoritos/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/favoritos/',
+                callbackUrl: null
+            });
         });
 
         it('drops it when no admin origin is configured at all', () => {
@@ -602,9 +677,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/es/mi-cuenta/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/mi-cuenta/',
+                callbackUrl: null
+            });
         });
 
         it('keeps the requested returnUrl as the fallback destination, not the bare dashboard', () => {
@@ -622,9 +699,11 @@ describe('resolveAuthTabsRedirectConfig', () => {
             });
 
             // Assert
-            expect(result.signUpConfig.verificationCallbackUrl).toBe(
-                'https://hospeda.com.ar/es/publicar/experiencias/'
-            );
+            expect(readContinue(result.signUpConfig.verificationCallbackUrl)).toEqual({
+                page: 'https://hospeda.com.ar/es/auth/continuar/',
+                returnUrl: '/es/publicar/experiencias/',
+                callbackUrl: null
+            });
         });
     });
 });

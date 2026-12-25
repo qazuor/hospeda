@@ -36,6 +36,11 @@ export interface AccessFormDialogProps {
     readonly fields: readonly AccessField[];
     /** Runs the action. Resolves with the message to show, or `null` when it worked. */
     readonly onSubmit: (values: AccessFormValues) => Promise<string | null>;
+    /**
+     * The action loads another page when it works. The dialog then stays open and busy:
+     * closing it walks the history back (`lib/dialog-history`), which cancels that load.
+     */
+    readonly leavesPage?: boolean;
     readonly onClose: () => void;
 }
 
@@ -47,6 +52,7 @@ export function AccessFormDialog({
     submitLabel,
     fields,
     onSubmit,
+    leavesPage = false,
     onClose
 }: AccessFormDialogProps) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
@@ -70,6 +76,7 @@ export function AccessFormDialog({
             reason: read('reason'),
             expiresInDays: read('days') ? Number(read('days')) : null
         });
+        if (!message && leavesPage) return;
         setBusy(false);
         if (message) setError(message);
         else onClose();

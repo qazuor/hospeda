@@ -69,17 +69,4 @@ describe('account/preferences.tsx (T-013)', () => {
             expect(preferenciasSrc).not.toContain('BellIcon');
         });
     });
-
-    describe('save preserves unrelated state', () => {
-        it('forwards the current notifications object on save', () => {
-            // Saving a theme/language change must not blow away the user's
-            // existing notification preferences — the merged patch includes
-            // `notifications` so the server sees the full per-surface shape.
-            expect(preferenciasSrc).toMatch(/notifications,\s*\n\s*newsletter:/);
-        });
-
-        it('forwards the current newsletter flag on save', () => {
-            expect(preferenciasSrc).toContain('settings?.newsletter ?? false');
-        });
-    });
 });

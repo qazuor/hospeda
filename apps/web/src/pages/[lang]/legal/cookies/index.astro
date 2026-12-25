@@ -5,6 +5,7 @@ import LegalLayout from '@/layouts/LegalLayout.astro';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
 import { CONSENT_COOKIE_NAME } from '@/lib/cookie-consent';
 import { createTranslations } from '@/lib/i18n';
+import { PREFERRED_LOCALE_COOKIE } from '@/lib/locale-preference';
 
 const locale = Astro.locals.locale;
 const { t } = createTranslations(locale);
@@ -23,6 +24,7 @@ const cookies = [
     { name: '*.state', key: 'signInState' },
     { name: '*.session_token.oauth_logout_confirmation', key: 'oauthLogout' },
     { name: CONSENT_COOKIE_NAME, key: 'consent' },
+    { name: PREFERRED_LOCALE_COOKIE, key: 'preferredLocale' },
     { name: 'hospeda_ann_dismissed', key: 'announcements' },
     { name: 'hospeda_vid', key: 'visitor' },
     { name: 'gcal_oauth_state', key: 'calendarState' }
@@ -41,4 +43,4 @@ const articles = Object.entries(sections).map(([id, key]) => ({
     trackingNotice: key === 'cookiesWeUse' ? { neutral: t('cookies.trackingMode.neutral'), consent: t('cookies.trackingMode.consent'), all: t('cookies.trackingMode.all') } : undefined
 }));
 ---
-<LegalLayout locale={locale} title={t('cookies.title')} description={t('cookies.description')} lastUpdated="2026-11-28" articles={articles} />
+<LegalLayout locale={locale} title={t('cookies.title')} description={t('cookies.description')} lastUpdated="2026-12-24" articles={articles} />

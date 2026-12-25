@@ -615,3 +615,90 @@ describe('PublicStatsReaderModel detailed mode reads (HOS-3217 F2)', () => {
         });
     });
 });
+
+describe('PublicStatsReaderModel published-listings CTE per scope (HOS-3217 regression)', () => {
+    /**
+     * Every UNION branch of the CTE must name its columns. The column names of a
+     * UNION come from its FIRST select, so a venue-only or experience-only scope
+     * (whose first select is unaliased) used to lack `entity_type` and `label`.
+     */
+    const SCOPES = ['all', 'accommodation', 'venue', 'experience'] as const;
+    const LIVE = (() => {
+        const today = getLocalDateString({ instant: new Date() });
+        return { from: today, to: today };
+    })();
+    const MONTHS = { from: '2026-01-01', to: '2026-06-30' };
+
+    it.each(SCOPES)('countPublishedListingsByType runs for scope %s', async (scope) => {
+        await withTestTransaction(async (tx) => {
+            await seed(tx);
+            const rows = await reader.countPublishedListingsByType({ scope, tx });
+            expect(rows.length).toBeGreaterThan(0);
+            expect(rows.reduce((acc, r) => acc + r.value, 0)).toBe(
+                await reader.countPublishedListings({ scope, tx })
+            );
+        });
+    });
+
+    it('labels venue and experience listings by their own type', async () => {
+        await withTestTransaction(async (tx) => {
+            await seed(tx);
+            const venue = await reader.countPublishedListingsByType({ scope: 'venue', tx });
+            const experience = await reader.countPublishedListingsByType({
+                scope: 'experience',
+                tx
+            });
+            expect(venue.find((r) => r.key === 'RESTAURANT')?.value).toBeGreaterThanOrEqual(1);
+            expect(experience.find((r) => r.key === 'KAYAK_RENTAL')?.value).toBeGreaterThanOrEqual(
+                1
+            );
+        });
+    });
+
+    it.each(
+        SCOPES
+    )('topCategories and countContactClicks run for scope %s (live)', async (scope) => {
+        await withTestTransaction(async (tx) => {
+            await seed(tx);
+            await expect(reader.topCategories({ scope, window: LIVE, tx })).resolves.toBeDefined();
+            await expect(
+                reader.countContactClicks({ scope, window: LIVE, tx })
+            ).resolves.toBeDefined();
+        });
+    });
+
+    it.each(
+        SCOPES
+    )('topCategories and countContactClicks run for scope %s (monthly window)', async (scope) => {
+        await withTestTransaction(async (tx) => {
+            await seed(tx);
+            await expect(
+                reader.topCategories({ scope, window: MONTHS, tx })
+            ).resolves.toBeDefined();
+            await expect(
+                reader.countContactClicks({ scope, window: MONTHS, tx })
+            ).resolves.toBeDefined();
+        });
+    });
+
+    it('ranks a venue and an experience by their listing type in their own scope', async () => {
+        await withTestTransaction(async (tx) => {
+            const f = await seed(tx);
+            const at = new Date();
+            await tx.insert(entityViews).values([
+                { entityType: 'VENUE', entityId: f.liveVen, visitorHash: 'a', viewedAt: at },
+                { entityType: 'EXPERIENCE', entityId: f.liveExp, visitorHash: 'a', viewedAt: at }
+            ]);
+            const venue = await reader.topCategories({ scope: 'venue', window: LIVE, tx });
+            const experience = await reader.topCategories({
+                scope: 'experience',
+                window: LIVE,
+                tx
+            });
+            expect(venue.rows.find((r) => r.key === 'RESTAURANT')?.value).toBeGreaterThanOrEqual(1);
+            expect(
+                experience.rows.find((r) => r.key === 'KAYAK_RENTAL')?.value
+            ).toBeGreaterThanOrEqual(1);
+        });
+    });
+});

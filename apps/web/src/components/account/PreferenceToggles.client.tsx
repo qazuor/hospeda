@@ -16,9 +16,12 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActAsBlocked } from '@/components/shared/act-as/ActAsBlocked.client';
+import { updateCachedAccountLocale } from '@/lib/auth-cache';
 import { getEntitlementsCached } from '@/lib/entitlements-cache';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createT } from '@/lib/i18n';
+import { rememberAccountLocale } from '@/lib/locale-preference';
 import { applyThemeChoice, markThemeSynced } from '@/lib/theme';
 import { buildLocaleSwitchPathname } from '@/lib/urls';
 import styles from './PreferenceToggles.module.css';
@@ -97,7 +100,8 @@ export interface PreferenceTogglesProps {
 }
 
 const DEFAULT_SETTINGS: WebSettings = {
-    themeWeb: 'system',
+    // Nothing saved is light, exactly what the site shows (HOS-3226).
+    themeWeb: 'light',
     languageWeb: 'es',
     notifications: { enabled: true, allowEmails: true, allowPush: false, allowSms: false },
     aiQuestionsDigest: true,
@@ -107,10 +111,12 @@ const DEFAULT_SETTINGS: WebSettings = {
 
 async function loadSettings({
     apiUrl,
-    userId
+    userId,
+    locale
 }: {
     readonly apiUrl: string;
     readonly userId: string;
+    readonly locale: SupportedLocale;
 }): Promise<WebSettings> {
     const res = await fetch(joinApi({ apiUrl, path: `/api/v1/protected/users/${userId}` }), {
         credentials: 'include'
@@ -122,7 +128,7 @@ async function loadSettings({
     const defaults = DEFAULT_SETTINGS;
     return {
         themeWeb: (raw?.themeWeb as ThemeWeb | undefined) ?? defaults.themeWeb,
-        languageWeb: (raw?.languageWeb as LanguageWeb | undefined) ?? defaults.languageWeb,
+        languageWeb: (raw?.languageWeb as LanguageWeb | undefined) ?? locale,
         notifications: {
             enabled: raw?.notifications?.enabled ?? defaults.notifications.enabled,
             allowEmails: raw?.notifications?.allowEmails ?? defaults.notifications.allowEmails,
@@ -159,13 +165,13 @@ export function PreferenceToggles({
     const load = useCallback(async () => {
         setState({ status: 'loading' });
         try {
-            const settings = await loadSettings({ apiUrl, userId });
+            const settings = await loadSettings({ apiUrl, userId, locale });
             settingsRef.current = settings;
             setState({ status: 'ready', data: settings });
         } catch {
             setState({ status: 'error', retry: () => void load() });
         }
-    }, [apiUrl, userId]);
+    }, [apiUrl, userId, locale]);
 
     useEffect(() => {
         void load();
@@ -233,6 +239,10 @@ export function PreferenceToggles({
         } catch {
             return;
         }
+        // Both stores must agree with the saved value before the page changes,
+        // or the next page would send the visitor back (HOS-3226).
+        rememberAccountLocale({ locale: value });
+        updateCachedAccountLocale({ locale: value });
         // The web locale comes from the URL prefix, so persisting alone changes
         // nothing visible: swap the locale segment (same-origin path only).
         if (typeof window === 'undefined') return;
@@ -309,48 +319,51 @@ export function PreferenceToggles({
                         helpId="section:preferences.appearance"
                         actions={chip(appearanceSave)}
                     >
-                        <div className={styles.fields}>
-                            <Field
-                                label={t('account.preferences.theme.label')}
-                                hint={t('account.preferences.theme.description')}
-                                locale={locale}
-                            >
-                                <Select
-                                    value={settings.themeWeb}
-                                    onChange={(event) => {
-                                        void changeTheme(event.target.value as ThemeWeb).catch(
-                                            () => undefined
-                                        );
-                                    }}
+                        {/* HOS-354: the operator's language and theme are not the customer's. */}
+                        <ActAsBlocked locale={locale}>
+                            <div className={styles.fields}>
+                                <Field
+                                    label={t('account.preferences.theme.label')}
+                                    hint={t('account.preferences.theme.description')}
+                                    locale={locale}
                                 >
-                                    <option value="system">
-                                        {t('account.preferences.theme.system')}
-                                    </option>
-                                    <option value="light">
-                                        {t('account.preferences.theme.light')}
-                                    </option>
-                                    <option value="dark">
-                                        {t('account.preferences.theme.dark')}
-                                    </option>
-                                </Select>
-                            </Field>
-                            <Field
-                                label={t('account.preferences.language.label')}
-                                hint={t('account.preferences.language.description')}
-                                locale={locale}
-                            >
-                                <Select
-                                    value={settings.languageWeb}
-                                    onChange={(event) => {
-                                        void changeLanguage(event.target.value as LanguageWeb);
-                                    }}
+                                    <Select
+                                        value={settings.themeWeb}
+                                        onChange={(event) => {
+                                            void changeTheme(event.target.value as ThemeWeb).catch(
+                                                () => undefined
+                                            );
+                                        }}
+                                    >
+                                        <option value="system">
+                                            {t('account.preferences.theme.system')}
+                                        </option>
+                                        <option value="light">
+                                            {t('account.preferences.theme.light')}
+                                        </option>
+                                        <option value="dark">
+                                            {t('account.preferences.theme.dark')}
+                                        </option>
+                                    </Select>
+                                </Field>
+                                <Field
+                                    label={t('account.preferences.language.label')}
+                                    hint={t('account.preferences.language.description')}
+                                    locale={locale}
                                 >
-                                    <option value="es">Español</option>
-                                    <option value="en">English</option>
-                                    <option value="pt">Português</option>
-                                </Select>
-                            </Field>
-                        </div>
+                                    <Select
+                                        value={settings.languageWeb}
+                                        onChange={(event) => {
+                                            void changeLanguage(event.target.value as LanguageWeb);
+                                        }}
+                                    >
+                                        <option value="es">Español</option>
+                                        <option value="en">English</option>
+                                        <option value="pt">Português</option>
+                                    </Select>
+                                </Field>
+                            </div>
+                        </ActAsBlocked>
                     </Section>
 
                     <Section

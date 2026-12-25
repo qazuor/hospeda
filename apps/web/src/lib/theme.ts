@@ -237,3 +237,26 @@ export function syncSavedThemeChoice({
     window.dispatchEvent(new CustomEvent(THEME_SYNCED_EVENT, { detail: { choice } }));
     return true;
 }
+
+/**
+ * Applies the theme a sign-in resolved to (HOS-3226), replacing whatever the
+ * tab showed, and stamps the session so a later sync does not redo it.
+ *
+ * Unlike {@link syncSavedThemeChoice} it ignores the marker: a sign-in is a new
+ * session even when the same tab already held one (HOS-2117).
+ *
+ * @param params.userId - The user who just signed in.
+ * @param params.choice - The saved theme, or the current one when none is saved.
+ */
+export function applySignInThemeChoice({
+    userId,
+    choice
+}: {
+    readonly userId: string;
+    readonly choice: ThemeChoice;
+}): void {
+    if (typeof document === 'undefined') return;
+    markThemeSynced({ userId });
+    applyThemeChoice({ choice });
+    window.dispatchEvent(new CustomEvent(THEME_SYNCED_EVENT, { detail: { choice } }));
+}
