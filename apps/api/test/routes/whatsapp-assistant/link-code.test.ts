@@ -105,7 +105,8 @@ describe('POST /api/v1/protected/whatsapp-assistant/link-code', () => {
         expect(body.data).toEqual({
             code: LINK_CODE,
             expiresAt: LINK_CODE_EXPIRES_AT.toISOString(),
-            waMeUrl: `https://wa.me/5493442000000?text=${LINK_CODE}`
+            waMeUrl: `https://wa.me/5493442000000?text=${LINK_CODE}`,
+            assistantPhone: '+5493442000000'
         });
         expect(issueMock).toHaveBeenCalledWith(expect.objectContaining({ userId: ACTOR_ID }));
     });
@@ -122,6 +123,21 @@ describe('POST /api/v1/protected/whatsapp-assistant/link-code', () => {
         const body = await res.json();
         expect(body.data.code).toBe(LINK_CODE);
         expect(body.data.waMeUrl).toBeNull();
+        expect(body.data.assistantPhone).toBeNull();
+    });
+
+    it('answers the assistant number formatted for people (HOS-3236)', async () => {
+        // Arrange
+        mockEnv.HOSPEDA_WHATSAPP_DISPLAY_PHONE = '+5493435431234';
+
+        // Act
+        const res = await app.request(URL, { method: 'POST', headers: userHeaders() });
+
+        // Assert
+        expect(res.status).toBe(201);
+        const body = await res.json();
+        expect(body.data.assistantPhone).toBe('+54 9 343 543-1234');
+        expect(body.data.waMeUrl).toBe(`https://wa.me/5493435431234?text=${LINK_CODE}`);
     });
 
     it('answers 409 ALREADY_EXISTS when the user already has an active link', async () => {
