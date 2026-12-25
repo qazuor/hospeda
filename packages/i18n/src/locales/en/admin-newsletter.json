@@ -31,7 +31,7 @@
         "sendBlocked": "The campaign remains a draft. These blocks are below minimum: {{blocks}}.",
         "entities": {
             "ACCOMMODATION": "Accommodations",
-            "VENUE": "Food and nightlife",
+            "VENUE": "Food & nightlife",
             "POST": "Articles",
             "EVENT": "Events",
             "EXPERIENCE": "Experiences",

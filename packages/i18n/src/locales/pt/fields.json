@@ -9,7 +9,7 @@
         "title": "URL Amigável",
         "label": "Slug",
         "description": "URL amigável para a hospedagem",
-        "placeholder": "url-da-acomodacao",
+        "placeholder": "url-da-hospedagem",
         "help": "teste de ajuda"
     },
     "description": {

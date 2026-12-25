@@ -121,7 +121,7 @@
         "reset": "Clear filters",
         "entityTypes": {
             "ACCOMMODATION": "Accommodation",
-            "VENUE": "Food and nightlife",
+            "VENUE": "Food & nightlife",
             "EXPERIENCE": "Experience",
             "HOST_TRADE": "Business"
         },
