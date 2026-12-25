@@ -9,7 +9,7 @@ BEGIN
     FROM addon_version
     WHERE id = NEW.addon_version_id;
 
-    IF version_scope IN ('USER', 'GLOBAL') AND NEW.target_id IS NOT NULL THEN
+    IF version_scope = 'USER' AND NEW.target_id IS NOT NULL THEN
         RAISE EXCEPTION 'addon_instance target_id must be null for scope %', version_scope
             USING ERRCODE = 'check_violation';
     END IF;

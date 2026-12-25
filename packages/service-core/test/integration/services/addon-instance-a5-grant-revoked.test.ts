@@ -31,7 +31,7 @@ import {
 import { seedCoveragePayment } from './support/coverage-fixtures.js';
 
 afterAll(closeServiceTestPool);
-const scopes = ['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL'] as const;
+const scopes = ['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER'] as const;
 type Scope = (typeof scopes)[number];
 
 async function seedCase(
@@ -78,7 +78,7 @@ async function seedCase(
         status: 'ACTIVE'
     });
     const compatibleVerticals =
-        scopeType === 'USER' || scopeType === 'GLOBAL'
+        scopeType === 'USER'
             ? [VerticalEnum.ACCOMMODATION, VerticalEnum.VENUE]
             : [VerticalEnum.ACCOMMODATION];
     const addon = await seedOrphanInstance(tx, {
@@ -203,7 +203,7 @@ describe('TEST:B5:13 TEST:B5:14 AC:B5:26 — A5 cancels by its third clause what
             if (result.outcome !== 'CANCELLED') throw new Error('A5 did not cancel');
             expect(result.addon.clause).toBe('GRANT_REVOKED');
             expect(result.addon.coverageVerticals).toEqual(
-                scopeType === 'USER' || scopeType === 'GLOBAL'
+                scopeType === 'USER'
                     ? [VerticalEnum.ACCOMMODATION, VerticalEnum.VENUE]
                     : [VerticalEnum.ACCOMMODATION]
             );

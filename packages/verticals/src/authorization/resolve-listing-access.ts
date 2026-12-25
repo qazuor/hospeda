@@ -7,7 +7,7 @@ import {
     type ListingAdministrativeAction
 } from './administrative-actions';
 import { type EffectiveSetPort, resolveEntitlementStep } from './entitlement-step';
-import { resolveLimitStep } from './limit-step';
+import { type ListingLimitDeltaPort, resolveLimitStep } from './limit-step';
 import {
     type ListingOperation,
     type ListingVertical,
@@ -73,6 +73,9 @@ export type ListingAccessResult =
  * trial will grant at first publish, so a pre-trial owner can reach that
  * publish. Only DRAFT listings and {@link isPreTrialDraftLimitKey} keys ask it;
  * every other limit keeps reading an absent value as `0`.
+ *
+ * `listingId` + `listingLimitDelta` — step 7 on one listing (HOS-2669): the grants of the
+ * listing's own `LISTING`-scope add-ons are folded onto the cached value (see `resolveLimitStep`).
  */
 export async function resolveListingAccess(args: {
     readonly actorId: string | null;
@@ -105,6 +108,8 @@ export async function resolveListingAccess(args: {
     readonly billing: Pick<BillingForVerticals, 'coverage'>;
     readonly effectiveSet: EffectiveSetPort;
     readonly preTrialDraftLimits?: PreTrialDraftLimitsPort;
+    readonly listingId?: string;
+    readonly listingLimitDelta?: ListingLimitDeltaPort;
 }): Promise<ListingAccessResult> {
     const vertical = resolveResourceVertical({
         resourceVertical: args.vertical,
@@ -269,7 +274,9 @@ export async function resolveListingAccess(args: {
             vertical: limitVertical,
             limit: args.limit,
             effectiveSet: args.effectiveSet,
-            fallbackMax
+            fallbackMax,
+            listingId: args.listingId,
+            listingLimitDelta: args.listingLimitDelta
         });
         if (!limit.allowed) return limit;
     }

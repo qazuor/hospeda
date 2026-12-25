@@ -50,11 +50,11 @@ export function subscription(grantList: readonly SourceGrant[]): FoldableSource 
 }
 
 /**
- * A live ADDON complement. `USER` and `GLOBAL` are the two transport scopes the
- * discard's case covers; both carry `target: null` (contract §2).
+ * A live ADDON complement. `USER` is the transport scope the
+ * discard's case covers; it carries `target: null` (contract §2).
  */
 export function addon(args: {
-    readonly scope: 'USER' | 'GLOBAL';
+    readonly scope: 'USER';
     readonly grants: readonly SourceGrant[];
 }): FoldableSource {
     const source: CoverageSource = CoverageSourceSchema.parse({

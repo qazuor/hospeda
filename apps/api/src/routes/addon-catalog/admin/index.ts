@@ -18,7 +18,7 @@ const versionSchema = z.object({
     addonId: z.uuid(),
     validity: z.enum(['FIXED_DAYS', 'WHILE_SUBSCRIPTION_ALIVE']),
     validityDays: z.number().int().positive().nullable(),
-    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL'])
+    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER'])
 });
 const addonSchema = z.object({
     id: z.uuid(),

@@ -1,4 +1,8 @@
-import { endScheduledServices, providerLinkCancellationSeen } from '@repo/service-core';
+import {
+    endScheduledServices,
+    providerLinkCancellationSeen,
+    reconcileListingAddonEnds
+} from '@repo/service-core';
 import { beforeCancelNotice } from '../../routes/billing-subscription/before-cancel-notice.js';
 import { getAnalyticsFactSink } from '../../utils/analytics/analytics-facts.js';
 import { getSuccessionCloser } from '../../utils/billing-succession-ports.js';
@@ -6,6 +10,7 @@ import { getClock } from '../../utils/clock.js';
 import { buildBillingCoveragePorts } from '../../utils/listing-access/billing-coverage.js';
 import { createBootstrapCoverageReader } from '../../utils/listing-access/bootstrap-coverage-reader.js';
 import { getCoverageNotices } from '../../utils/listing-access/coverage-notices.js';
+import { listingOutOfService } from '../../utils/listing-publication/listing-out-of-service.js';
 import { getPaymentProvider } from '../../utils/payment-provider.js';
 import type { CronJobDefinition } from '../types.js';
 
@@ -42,6 +47,13 @@ export const subscriptionServiceEndJob: CronJobDefinition = {
             const { addonPolicy, listing } = buildBillingCoveragePorts({
                 reader: createBootstrapCoverageReader()
             }).ports;
+            // HOS-2669 (D12): a per-listing add-on whose listing left service ends with its paid
+            // period, and one whose listing returned before it keeps going. Runs first, so a
+            // listing restored before the date is taken back before S12 looks at the row.
+            const listingAddons = await reconcileListingAddonEnds(
+                { limit: 500 },
+                { clock: getClock().clock, listingOutOfService }
+            );
             const summary = await endScheduledServices(
                 { limit: 100 },
                 {
@@ -62,6 +74,7 @@ export const subscriptionServiceEndJob: CronJobDefinition = {
             logger.info('End of scheduled services completed', {
                 principals: summary.principals,
                 complements: summary.complements,
+                listingAddons,
                 durationMs
             });
             return {
@@ -70,7 +83,11 @@ export const subscriptionServiceEndJob: CronJobDefinition = {
                 processed,
                 errors,
                 durationMs,
-                details: { principals: summary.principals, complements: summary.complements }
+                details: {
+                    principals: summary.principals,
+                    complements: summary.complements,
+                    listingAddons
+                }
             };
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);

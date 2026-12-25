@@ -134,7 +134,11 @@ export async function resolvePurchaseTitle(
         ports.addonEligibility({
             userId: input.ownerId,
             addonVersionId: input.product.versionId,
-            vertical: vertical as VerticalEnum
+            vertical: vertical as VerticalEnum,
+            // HOS-2669: a per-listing add-on is judged against the listing it is bought for.
+            ...(input.scopeType === 'LISTING' && input.targetId
+                ? { listingId: input.targetId }
+                : {})
         });
 
     if (target.vertical === null) {

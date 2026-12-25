@@ -40,12 +40,11 @@ export const ADDON_STORE_VERTICALS: readonly string[] = Object.values(VerticalEn
 const HOW_BY_SCOPE: Readonly<Record<AddonScopeType, AddonScopeHow>> = {
     LISTING: 'listing',
     VERTICAL_SUBSCRIPTION: 'subscription',
-    USER: 'account',
-    GLOBAL: 'account'
+    USER: 'account'
 };
 
 /**
- * Describe a scope as the badge needs it. «All» when the scope is `GLOBAL`, or when the add-on
+ * Describe a scope as the badge needs it. «All» when the add-on
  * covers every vertical add-ons are sold for (`allVerticals`, see {@link ADDON_STORE_VERTICALS};
  * it needs at least two to mean anything). An add-on whose list is
  * empty (an orphaned listing add-on that fits several verticals) promises no vertical.
@@ -66,10 +65,7 @@ export function describeAddonScope(input: {
         input.allVerticals.every((vertical) => verticals.includes(vertical));
     return {
         how: HOW_BY_SCOPE[input.scopeType],
-        appliesTo:
-            input.scopeType === 'GLOBAL' || coversAll
-                ? { kind: 'all' }
-                : { kind: 'verticals', verticals }
+        appliesTo: coversAll ? { kind: 'all' } : { kind: 'verticals', verticals }
     };
 }
 

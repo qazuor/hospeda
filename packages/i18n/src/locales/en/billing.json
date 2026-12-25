@@ -1234,9 +1234,9 @@
             "withdrawn": "The add-on was withdrawn.",
             "withdrawError": "We could not withdraw the add-on.",
             "destination": {
-                "subscription": "Your {{vertical}} subscription",
-                "subscriptions": "Your compatible subscriptions",
-                "account": "Your whole account",
+                "subscription": "For all your listings in {{vertical}}",
+                "subscriptions": "For all your compatible listings",
+                "account": "For your account",
                 "listingGone": "This add-on's listing no longer exists"
             }
         },

@@ -23,7 +23,7 @@ import {
 import { revokeNow } from './permanent-grant-revoke-fixtures.js';
 import { retireS20Rows, seedS20Addon } from './permanent-grant-s20-fixtures.js';
 
-type Scope = 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+type Scope = 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
 
 const seeded: Array<{
     readonly userIds: string[];
@@ -76,8 +76,7 @@ export async function createScopeRevokeScenario(input: {
     };
     let payingPrincipalId: string | undefined;
     if (input.withPayingPrincipalIn) {
-        if (input.scopeType !== 'USER' && input.scopeType !== 'GLOBAL')
-            throw new Error('paying principal belongs to USER or GLOBAL');
+        if (input.scopeType !== 'USER') throw new Error('paying principal belongs to USER');
         payingPrincipalId = await seedPrincipal(input.withPayingPrincipalIn, false);
         await seedCoveragePayment(db, { subscriptionId: payingPrincipalId, status: 'SUCCEEDED' });
     }
@@ -102,7 +101,7 @@ export async function createScopeRevokeScenario(input: {
         targetId,
         scopeType: input.scopeType,
         compatibleVerticals:
-            input.scopeType === 'USER' || input.scopeType === 'GLOBAL'
+            input.scopeType === 'USER'
                 ? [VerticalEnum.ACCOMMODATION, VerticalEnum.VENUE]
                 : [VerticalEnum.ACCOMMODATION]
     });

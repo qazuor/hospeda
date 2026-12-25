@@ -2770,10 +2770,9 @@
             "changed": "Cambiado"
         },
         "scopes": {
-            "LISTING": "Ficha",
-            "VERTICAL_SUBSCRIPTION": "Suscripción vertical",
-            "USER": "Usuario",
-            "GLOBAL": "Global"
+            "LISTING": "Por ficha",
+            "VERTICAL_SUBSCRIPTION": "Por vertical",
+            "USER": "Por persona"
         },
         "validities": {
             "WHILE_SUBSCRIPTION_ALIVE": "Mientras la suscripción esté viva",

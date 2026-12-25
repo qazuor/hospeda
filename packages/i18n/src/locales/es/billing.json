@@ -1234,9 +1234,9 @@
             "withdrawn": "El complemento fue dado de baja.",
             "withdrawError": "No pudimos dar de baja el complemento.",
             "destination": {
-                "subscription": "Tu suscripción de {{vertical}}",
-                "subscriptions": "Tus suscripciones compatibles",
-                "account": "Toda tu cuenta",
+                "subscription": "Para todas tus fichas de {{vertical}}",
+                "subscriptions": "Para todas tus fichas compatibles",
+                "account": "Para tu cuenta",
                 "listingGone": "La ficha de este complemento ya no existe"
             }
         },

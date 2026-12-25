@@ -100,7 +100,7 @@ export interface AddonCatalogDefinition {
     readonly version: {
         readonly validity: 'FIXED_DAYS' | 'WHILE_SUBSCRIPTION_ALIVE';
         readonly validityDays: number | null;
-        readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+        readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
         readonly entitlements: readonly string[];
         readonly limits: readonly { readonly key: string; readonly value: number }[];
     };

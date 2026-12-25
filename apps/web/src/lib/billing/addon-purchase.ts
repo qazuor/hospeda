@@ -34,7 +34,7 @@ export function purchasableOffers<T extends { readonly chargeKind: 'UNA_VEZ' | '
  * and a one-time one runs its days anyway (HOS-2290 AC-5, DEC-ADDON-001).
  */
 export function hiddenListingNoticeKind(input: {
-    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
     readonly publicationStatus: PublicationStatusEnum;
     readonly chargeKind: 'UNA_VEZ' | 'PERIODICO';
     readonly free: boolean;
@@ -218,7 +218,7 @@ export function isAddonActiveOnTarget(input: {
 }
 
 /**
- * HOS-2362: whether an offer has nothing left to buy. Untargeted addons (USER/GLOBAL) are
+ * HOS-2362: whether an offer has nothing left to buy. Untargeted addons (USER) are
  * covered by one active instance; a subscription-scoped addon is covered only when every
  * compatible live subscription already has it. Listing-scoped offers are decided per listing
  * in the picker, so they are never covered at offer level.
@@ -226,7 +226,7 @@ export function isAddonActiveOnTarget(input: {
 export function isOfferFullyActive(input: {
     readonly offer: {
         readonly slug: string;
-        readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+        readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
         readonly compatibleVerticals: readonly string[];
         readonly alreadyGrantedVerticals?: readonly string[];
     };
@@ -234,7 +234,7 @@ export function isOfferFullyActive(input: {
     readonly subscriptionTargets: readonly AddonSubscriptionTarget[] | null;
 }): boolean {
     const { offer, active, subscriptionTargets } = input;
-    if (offer.scopeType === 'USER' || offer.scopeType === 'GLOBAL')
+    if (offer.scopeType === 'USER')
         return isAddonActiveOnTarget({ active, slug: offer.slug, targetId: null });
     if (offer.scopeType === 'VERTICAL_SUBSCRIPTION') {
         // HOS-3221: a destination whose plan already includes it can never be bought, so it

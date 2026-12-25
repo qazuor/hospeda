@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
     coverage: vi.fn(),
     effectiveSet: vi.fn(),
     preTrialDraftLimits: vi.fn(),
+    listingLimitDelta: vi.fn(),
     subscribeDestination: vi.fn()
 }));
 vi.mock('../../src/services/listing-publication/subscribe-destination.service', () => ({
@@ -37,7 +38,8 @@ vi.mock('../../src/utils/listing-access/ports', () => ({
         loadFacts: mocks.loadFacts,
         billing: { coverage: mocks.coverage },
         effectiveSet: mocks.effectiveSet,
-        preTrialDraftLimits: mocks.preTrialDraftLimits
+        preTrialDraftLimits: mocks.preTrialDraftLimits,
+        listingLimitDelta: mocks.listingLimitDelta
     })
 }));
 
@@ -111,6 +113,7 @@ beforeEach(() => {
     });
     mocks.coverage.mockResolvedValue({ covered: false, sources: [{ type: 'BASE' }] });
     mocks.preTrialDraftLimits.mockResolvedValue(new Map());
+    mocks.listingLimitDelta.mockResolvedValue([]);
     mocks.subscribeDestination.mockResolvedValue({
         destination: 'CHECKOUT',
         reason: 'USER_ALREADY_HAS_TRIAL_ROW'
@@ -361,6 +364,61 @@ describe('AC:V5:9 listing access HTTP mapping', () => {
         expect(result.body.error).toMatchObject({
             code: ServiceErrorCode.LIMIT_REACHED,
             details: { limitKey: 'max_photos_per_accommodation', currentCount: 10, maxAllowed: 10 }
+        });
+    });
+});
+
+describe('HOS-2669 a per-listing add-on adds capacity to its own listing only', () => {
+    const OTHER_LISTING = '44444444-4444-4444-8444-444444444444';
+
+    beforeEach(() => {
+        mocks.effectiveSet.mockImplementation(async ({ userId }: { userId: string }) =>
+            rehydrateEffectiveSet({
+                version: 1,
+                userId,
+                vertical,
+                hasLiveNonTrialTitle: true,
+                inheritsTouristVip: false,
+                entries: [
+                    { key: 'edit_accommodation_info', value: 1, strategy: 'MAX' },
+                    { key: 'max_photos_per_accommodation', value: 10, strategy: 'SUM' }
+                ]
+            })
+        );
+        mocks.listingLimitDelta.mockImplementation(async ({ listingId }: { listingId: string }) =>
+            listingId === LISTING
+                ? [{ key: 'max_photos_per_accommodation', value: 5, strategy: 'SUM' }]
+                : []
+        );
+    });
+
+    it('lets the listing the add-on was bought for go past the plan cap', async () => {
+        const result = await probe(appFor({ limit: 15 }));
+        expect(result.status).toBe(200);
+        expect(mocks.listingLimitDelta).toHaveBeenCalledWith(
+            expect.objectContaining({ listingId: LISTING, key: 'max_photos_per_accommodation' })
+        );
+    });
+
+    it('still refuses it above plan cap plus its own grant', async () => {
+        const result = await probe(appFor({ limit: 16 }));
+        expect(result.status).toBe(403);
+        expect(result.body.error).toMatchObject({
+            code: ServiceErrorCode.LIMIT_REACHED,
+            details: { maxAllowed: 15 }
+        });
+    });
+
+    it('keeps another listing of the same owner at the plan cap', async () => {
+        mocks.loadFacts.mockResolvedValue({
+            facts: { ownerId: OWNER, publicationStatus: PublicationStatusEnum.PUBLISHED },
+            ownerId: OWNER
+        });
+        const result = await probe(appFor({ limit: 11 }), `/${OTHER_LISTING}`);
+        expect(result.status).toBe(403);
+        expect(result.body.error).toMatchObject({
+            code: ServiceErrorCode.LIMIT_REACHED,
+            details: { maxAllowed: 10 }
         });
     });
 });

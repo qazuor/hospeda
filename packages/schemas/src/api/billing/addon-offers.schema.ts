@@ -16,7 +16,7 @@ export const AddonOfferSchema = z.strictObject({
     compatibleVerticals: z.array(z.string()),
     /** Entitlement and limit keys granted by this immutable addon version. */
     grantedKeys: z.array(z.string()),
-    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER', 'GLOBAL']),
+    scopeType: z.enum(['LISTING', 'VERTICAL_SUBSCRIPTION', 'USER']),
     validity: z.enum(['FIXED_DAYS', 'WHILE_SUBSCRIPTION_ALIVE']),
     validityDays: z.int().positive().nullable(),
     freeUnderGrantVerticals: z.array(z.string()),

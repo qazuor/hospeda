@@ -1,3 +1,4 @@
+export * from './addon-scope-keys.js';
 export * from './billing-deadlines.schema.js';
 export * from './business-lines.js';
 export * from './business-lines.validator.js';

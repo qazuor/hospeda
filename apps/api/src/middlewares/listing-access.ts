@@ -378,7 +378,10 @@ export async function decideListingAccess(
         // chain. The 503 is scoped to the `sectionStates` maps; widening it is a
         // separate follow-up.
         effectiveSet: ports.effectiveSet,
-        preTrialDraftLimits: ports.preTrialDraftLimits
+        preTrialDraftLimits: ports.preTrialDraftLimits,
+        // HOS-2669: a per-listing add-on adds capacity to its own listing only.
+        listingId: config.operation === 'CREATE' ? undefined : listingId,
+        listingLimitDelta: ports.listingLimitDelta
     });
     return { result, facts, adminAction, action, subjectId, ports };
 }

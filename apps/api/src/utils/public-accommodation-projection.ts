@@ -30,6 +30,7 @@ import {
     deniedSet,
     projectPublicListing,
     readOwnerEffectiveSets,
+    readOwnerListingPhotoGrants,
     trimPublicGallery
 } from './public-listing-projector';
 
@@ -137,6 +138,10 @@ export async function projectPublicAccommodationPage<T extends PublicAccommodati
         ownerIds,
         onEffectiveSetFailure: args.onEffectiveSetFailure
     });
+    const listingGrants = await readOwnerListingPhotoGrants({
+        vertical: 'accommodation',
+        ownerIds
+    });
     const aiChatByOwner = new Map<string, boolean>(
         [...effectiveByOwner].map(([ownerId, effective]) => [
             ownerId,
@@ -170,7 +175,8 @@ export async function projectPublicAccommodationPage<T extends PublicAccommodati
             vertical: 'accommodation',
             listing: applyNonRemovalSteps({ projected, original, states: resolved.sections }),
             ownerId: userId,
-            effective
+            effective,
+            listingGrants: listingGrants.get(String(original.id))
         }) as T;
     });
     return { items, aiChatByOwner };

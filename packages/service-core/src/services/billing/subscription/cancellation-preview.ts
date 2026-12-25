@@ -216,7 +216,7 @@ export async function previewSubscriptionCancellation(
             const candidateIds = candidates
                 .filter(
                     (candidate) =>
-                        (candidate.scopeType !== 'USER' && candidate.scopeType !== 'GLOBAL') ||
+                        candidate.scopeType !== 'USER' ||
                         candidate.status !== 'ACTIVE' ||
                         targetIds.has(candidate.id) ||
                         !candidate.complementSubscriptionId ||

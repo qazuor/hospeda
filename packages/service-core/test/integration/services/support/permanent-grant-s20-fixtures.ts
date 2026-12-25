@@ -26,7 +26,7 @@ export async function seedS20Addon(input: {
     readonly targetId: string | null;
     readonly complementStatus?: string;
     readonly instanceStatus?: 'PENDING_AUTHORIZATION' | 'ACTIVE';
-    readonly scopeType?: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+    readonly scopeType?: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
     readonly compatibleVerticals?: readonly string[];
     readonly openPause?: boolean;
     readonly paymentMethod?: 'CARD' | 'MANUAL';

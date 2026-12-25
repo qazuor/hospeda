@@ -36,7 +36,7 @@ export async function purchaseFixtureInstances(ownerId: string) {
 /** Creates committed fixture rows because purchaseAddon owns its own transaction. */
 export async function purchaseFixture(
     input: {
-        readonly scopeType?: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+        readonly scopeType?: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
         readonly chargeKind?: 'UNA_VEZ' | 'PERIODICO';
         readonly cycle?: 'monthly' | 'annual';
         readonly verticals?: readonly string[];
@@ -119,7 +119,7 @@ export async function purchaseFixture(
 
 /** Seeds an addon catalog product; one-time products use FIXED_DAYS. */
 export async function createProduct(input: {
-    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+    readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
     readonly chargeKind: 'UNA_VEZ' | 'PERIODICO';
     readonly cycle: 'monthly' | 'annual';
     readonly verticals: readonly string[];

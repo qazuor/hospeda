@@ -1234,9 +1234,9 @@
             "withdrawn": "O complemento foi cancelado.",
             "withdrawError": "Não foi possível cancelar o complemento.",
             "destination": {
-                "subscription": "Sua assinatura de {{vertical}}",
-                "subscriptions": "Suas assinaturas compatíveis",
-                "account": "Toda a sua conta",
+                "subscription": "Para todos os seus anúncios de {{vertical}}",
+                "subscriptions": "Para todos os seus anúncios compatíveis",
+                "account": "Para a sua conta",
                 "listingGone": "O anúncio deste complemento não existe mais"
             }
         },

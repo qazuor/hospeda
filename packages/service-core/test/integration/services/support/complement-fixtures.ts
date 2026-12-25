@@ -36,8 +36,8 @@ export async function seedCommittedComplement(input: {
     readonly fake: FakePaymentProvider;
     readonly principalStatus: string;
     readonly principal?: { readonly userId: string; readonly principalId: string };
-    readonly scopeType?: 'VERTICAL_SUBSCRIPTION' | 'LISTING' | 'USER' | 'GLOBAL';
-    readonly scopeTypes?: readonly ('VERTICAL_SUBSCRIPTION' | 'LISTING' | 'USER' | 'GLOBAL')[];
+    readonly scopeType?: 'VERTICAL_SUBSCRIPTION' | 'LISTING' | 'USER';
+    readonly scopeTypes?: readonly ('VERTICAL_SUBSCRIPTION' | 'LISTING' | 'USER')[];
     readonly otherStatus?: string;
     readonly complementStatus?: string;
     readonly withLink?: boolean;

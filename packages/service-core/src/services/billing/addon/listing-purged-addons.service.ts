@@ -7,14 +7,23 @@ import { addonInstances, addonVersions, and, eq, getDb, inArray } from '@repo/db
 import { createLogger } from '@repo/logger';
 import { z } from 'zod';
 import { type CancelPurgedListingAddonPorts, cancelPurgedListingAddon } from './addon-instance-a6';
+import { scheduleListingAddonEnd } from './listing-addon-end-schedule';
 
 const logger = createLogger('listing-purged-addons');
 const inputSchema = z.object({ listingId: z.uuid() });
 
-/** Ports shared by the committed push and the A6 act. */
+/** Ports shared by the committed push and the A6 act (the fallback of unpaid and lapsed rows). */
 export type ListingPurgedAddonsPorts = CancelPurgedListingAddonPorts;
 
-/** Re-read the listing, then cancel each live addon belonging to that listing independently. */
+/**
+ * Re-reads the listing, then schedules the end of each live recurring add-on belonging to it at
+ * the end of its paid period (HOS-2669, owner decision D12). It does NOT cancel: the paid period
+ * is honoured, the preapproval is cancelled at its end by S12, and no refund is made.
+ *
+ * @param input.listingId - The purged listing
+ * @param ports - The purge re-read
+ * @returns `DISCARDED` while the listing is not purged; otherwise the counts
+ */
 export async function cancelAddonsOfPurgedListing(
     input: { readonly listingId: string },
     ports: ListingPurgedAddonsPorts
@@ -22,8 +31,9 @@ export async function cancelAddonsOfPurgedListing(
     | { readonly outcome: 'DISCARDED' }
     | {
           readonly examined: number;
+          readonly scheduled: number;
           readonly cancelled: number;
-          readonly discarded: number;
+          readonly unaffected: number;
           readonly failed: number;
       }
 > {
@@ -41,26 +51,36 @@ export async function cancelAddonsOfPurgedListing(
             )
         )
         .orderBy(addonInstances.id);
+    let scheduled = 0;
     let cancelled = 0;
-    let discarded = 0;
+    let unaffected = 0;
     let failed = 0;
     for (const row of rows) {
         try {
-            const result = await cancelPurgedListingAddon(
-                { instanceId: row.id, correlationId: randomUUID() },
-                ports
+            const result = await getDb().transaction((tx) =>
+                scheduleListingAddonEnd({ tx, instanceId: row.id, now: ports.clock.now() })
             );
-            if (result.outcome === 'CANCELLED') cancelled++;
-            else discarded++;
+            if (result.outcome === 'SCHEDULED' || result.outcome === 'ALREADY_SCHEDULED')
+                scheduled++;
+            else if (result.outcome === 'NOT_SCHEDULABLE') {
+                // A purge is permanent, so a row with no paid period to honour (unpaid, in grace,
+                // paused, suspended) is cancelled at once, as A6 always did: leaving it alive
+                // would keep a chargeable preapproval on a listing that is gone.
+                await cancelPurgedListingAddon(
+                    { instanceId: row.id, correlationId: randomUUID() },
+                    ports
+                );
+                cancelled++;
+            } else unaffected++;
         } catch (error) {
             failed++;
             logger.error(
                 { error, instanceId: row.id, listingId: input.listingId },
-                'A6 push cancellation failed'
+                'Scheduling the end of a purged listing add-on failed'
             );
         }
     }
-    return { examined: rows.length, cancelled, discarded, failed };
+    return { examined: rows.length, scheduled, cancelled, unaffected, failed };
 }
 
 /** Subscribe to committed listing purges; listener failures never break the publisher. */

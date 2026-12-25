@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
     effectiveLimit: { value: undefined as number | undefined },
     preTrialDraftLimits: vi.fn(),
     limitBreakdown: vi.fn(),
+    listingLimitDelta: vi.fn(),
     findByVenue: vi.fn(),
     findByExperience: vi.fn(),
     findByAccommodation: vi.fn(),
@@ -31,7 +32,8 @@ vi.mock('../../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => ({
         effectiveSet: async () => ({ limits: { get: () => mocks.effectiveLimit.value } }),
         preTrialDraftLimits: mocks.preTrialDraftLimits,
-        limitBreakdown: mocks.limitBreakdown
+        limitBreakdown: mocks.limitBreakdown,
+        listingLimitDelta: mocks.listingLimitDelta
     })
 }));
 
@@ -69,6 +71,7 @@ beforeEach(() => {
     mocks.findByVenue.mockResolvedValue(gallery({ approved: 0 }));
     mocks.preTrialDraftLimits.mockResolvedValue(new Map());
     mocks.limitBreakdown.mockResolvedValue(new Map());
+    mocks.listingLimitDelta.mockResolvedValue([]);
 });
 
 describe('resolveListingPhotoAllowance', () => {
@@ -116,6 +119,61 @@ describe('resolveListingPhotoAllowance', () => {
         expect(mocks.limitBreakdown.mock.calls).toEqual([
             [{ userId: OWNER, vertical: VerticalEnum.VENUE, keys: ['max_photos_per_venue'] }]
         ]);
+    });
+
+    it('HOS-2669 adds what the listing own add-ons grant, to the cap and to the breakdown', async () => {
+        // Arrange: plan 30 + one account-wide pack 20 = 50 cached; this listing also holds +5.
+        mocks.effectiveLimit.value = 50;
+        mocks.findByVenue.mockResolvedValue(gallery({ approved: 54 }));
+        mocks.listingLimitDelta.mockResolvedValue([
+            { key: 'max_photos_per_venue', value: 5, strategy: 'SUM' }
+        ]);
+        mocks.limitBreakdown.mockResolvedValue(
+            new Map([
+                [
+                    'max_photos_per_venue',
+                    {
+                        total: 50,
+                        contributions: [
+                            { kind: 'PLAN', value: 30, sources: 1 },
+                            { kind: 'ADDON', value: 20, sources: 1 }
+                        ]
+                    }
+                ]
+            ])
+        );
+
+        // Act
+        const allowance = await resolveVenue();
+
+        // Assert
+        expect(allowance).toMatchObject({
+            status: 'LIMITED',
+            cap: 55,
+            hiddenCount: 0,
+            breakdown: {
+                contributions: [
+                    { kind: 'PLAN', value: 30, sources: 1 },
+                    { kind: 'ADDON', value: 25, sources: 2 }
+                ]
+            }
+        });
+        expect(mocks.listingLimitDelta).toHaveBeenCalledWith({
+            userId: OWNER,
+            vertical: VerticalEnum.VENUE,
+            listingId: LISTING,
+            key: 'max_photos_per_venue'
+        });
+    });
+
+    it('HOS-2669 keeps the owner cap, never a higher one, when the grants read fails', async () => {
+        mocks.effectiveLimit.value = 30;
+        mocks.listingLimitDelta.mockRejectedValue(new Error('coverage down'));
+
+        const allowance = await resolveVenue();
+
+        expect(allowance).toMatchObject({ status: 'LIMITED', cap: 30 });
+        expect(mocks.warn).toHaveBeenCalled();
     });
 
     it('drops the breakdown and warns when the fresh fold disagrees with the cached cap', async () => {

@@ -29,6 +29,8 @@ export interface AddonEligibilityBusinessLinesPort {
     findOwnerBusinessLines(args: {
         readonly userId: string;
         readonly vertical: string;
+        /** HOS-2669: only this listing's business lines (a per-listing add-on). */
+        readonly listingId?: string;
     }): Promise<readonly string[]>;
 }
 
@@ -54,7 +56,8 @@ export function createAddonEligibility(args: {
 
     return {
         async addonEligibility(input: AddonEligibilityArgs): Promise<AddonEligibilityResponse> {
-            const { userId, addonVersionId, vertical } = AddonEligibilityArgsSchema.parse(input);
+            const { userId, addonVersionId, vertical, listingId } =
+                AddonEligibilityArgsSchema.parse(input);
             const version = await reader.findAddonVersion({ id: addonVersionId });
             if (!version) {
                 throw new CatalogVersionNotFoundError({
@@ -78,7 +81,8 @@ export function createAddonEligibility(args: {
             );
             const ownerBusinessLines = await businessLines.findOwnerBusinessLines({
                 userId,
-                vertical
+                vertical,
+                ...(listingId === undefined ? {} : { listingId })
             });
             return AddonEligibilityResponseSchema.parse(
                 decideAddonEligibility({

@@ -343,7 +343,6 @@ export async function runS20InTransaction(
                 break;
             }
             case 'USER':
-            case 'GLOBAL':
                 anchor = input.anchors.find((candidate) =>
                     instance.compatibleVerticals.includes(candidate.vertical)
                 );

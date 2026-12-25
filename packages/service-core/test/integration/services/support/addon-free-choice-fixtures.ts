@@ -17,7 +17,7 @@ const users: string[] = [];
 /** Creates a real permanent grant and a seeded addon product for A1-bis tests. */
 export async function freeChoiceFixture(
     input: {
-        readonly scopeType?: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER' | 'GLOBAL';
+        readonly scopeType?: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
         readonly chargeKind?: 'UNA_VEZ' | 'PERIODICO';
         readonly verticals?: readonly string[];
         readonly includesAddons?: boolean;

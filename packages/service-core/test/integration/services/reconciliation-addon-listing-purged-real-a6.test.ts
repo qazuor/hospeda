@@ -1,7 +1,5 @@
 import {
-    and,
     domainEventModel,
-    emailOutbox,
     eq,
     reconciliationInventoryModel,
     reconciliationMarks,
@@ -35,8 +33,8 @@ afterEach(async () => {
 });
 afterAll(closeServiceTestPool);
 
-describe('TEST:B10:12 AC:B10:10 B5 fourth check invokes real A6', () => {
-    it('recovers a lost PURGED push once, closes both rows, and leaves no ADDON_SIN_APAGAR mark', async () => {
+describe('TEST:B10:12 AC:B10:10 B5 fourth check schedules the end of a purged listing add-on (HOS-2669, D12)', () => {
+    it('recovers a lost PURGED push once, schedules the end and leaves no ADDON_SIN_APAGAR mark', async () => {
         const h = await createA6Fixture({ status: 'ACTIVE' });
         await h.verticals.purgeListing({ listingId: h.listingId });
         isolateUnrelatedChecks(h.instanceId);
@@ -53,36 +51,20 @@ describe('TEST:B10:12 AC:B10:10 B5 fourth check invokes real A6', () => {
         expect(
             first.results.find(({ check }) => check === 'ADDON_LIVE_ON_DEAD_TARGET')?.resolved
         ).toBeGreaterThanOrEqual(1);
-        expect((await h.readInstance())?.status).toBe('CANCELLED');
-        expect((await h.readComplement())?.status).toBe('CANCELLED');
-        expect(cancel).toHaveBeenCalledTimes(1);
-        expect(h.beforeCancel.mock.invocationCallOrder[0]).toBeLessThan(
-            cancel.mock.invocationCallOrder[0] ?? Infinity
-        );
-        expect(
-            (
-                await getServiceTestDb()
-                    .select({ template: emailOutbox.template })
-                    .from(emailOutbox)
-                    .where(
-                        and(
-                            eq(emailOutbox.recipientUserId, h.f.ownerId),
-                            eq(emailOutbox.template, 'billing.addon-listing-purged-cancel')
-                        )
-                    )
-            ).map(({ template }) => template)
-        ).toEqual(['billing.addon-listing-purged-cancel']);
+        // The add-on keeps covering until its paid period ends; nothing reached the provider.
+        expect((await h.readInstance())?.status).toBe('ACTIVE');
+        expect((await h.readComplement())?.status).toBe('CANCEL_SCHEDULED');
+        expect(cancel).not.toHaveBeenCalled();
+        expect(h.beforeCancel).not.toHaveBeenCalled();
         const decisions = await domainEventModel.findByEntity({
             entityType: 'subscription',
             entityId: h.complementId as string
         });
         expect(
-            decisions
-                .filter(
-                    ({ eventType }) => eventType === 'subscription.provider_cancellation_decided'
-                )
-                .map(({ reason }) => reason)
-        ).toEqual(['A6']);
+            decisions.filter(
+                ({ eventType }) => eventType === 'subscription.provider_cancellation_decided'
+            )
+        ).toEqual([]);
         expect(
             await getServiceTestDb()
                 .select({ id: reconciliationMarks.id })
@@ -90,17 +72,19 @@ describe('TEST:B10:12 AC:B10:10 B5 fourth check invokes real A6', () => {
                 .where(eq(reconciliationMarks.subscriptionId, h.complementId as string))
         ).toEqual([]);
         await runZeroCallChecks({ correlationId: crypto.randomUUID() }, { addonOrphanhood });
-        expect(cancel).toHaveBeenCalledTimes(1);
+        expect(cancel).not.toHaveBeenCalled();
     });
 
-    it('opens ADDON_SIN_APAGAR when A6 transaction fails', async () => {
+    it('opens ADDON_SIN_APAGAR when scheduling the end fails', async () => {
         const h = await createA6Fixture({ status: 'ACTIVE' });
         await h.verticals.purgeListing({ listingId: h.listingId });
         isolateUnrelatedChecks(h.instanceId);
         const failed = createListingPurgedAddonCanceller({
             ...h.ports,
-            listing: async () => {
-                throw new Error('A6 transaction failed');
+            clock: {
+                now: () => {
+                    throw new Error('scheduling failed');
+                }
             }
         });
         const summary = await runZeroCallChecks(
@@ -117,6 +101,7 @@ describe('TEST:B10:12 AC:B10:10 B5 fourth check invokes real A6', () => {
             summary.results.find(({ check }) => check === 'ADDON_LIVE_ON_DEAD_TARGET')?.marksOpened
         ).toBeGreaterThanOrEqual(1);
         expect((await h.readInstance())?.status).toBe('ACTIVE');
+        expect((await h.readComplement())?.status).toBe('ACTIVE');
         expect(
             (
                 await getServiceTestDb()

@@ -13,11 +13,23 @@
  *   is withdrawn by `applyA5` (`WITHDRAWN`), so `S21` finds it `CANCELLED` and no decision is
  *   recorded (the preapproval was cancelled by S11). A complement emits no coverage source.
  *
- * S12 records no cancellation decision of its own (the sweep keeps following S11's), never calls
- * the provider, enqueues mail, opens a mark, creates a refund or writes a domain event.
+ * S12 never calls the provider, enqueues mail, opens a mark or creates a refund. On a principal and
+ * on a complement S11 already decided to cancel the preapproval, so it records no decision of its
+ * own. The one exception is a complement whose end was scheduled by the listing leaving service
+ * (HOS-2669, `scheduleListingAddonEnd`): nothing was decided then, because a cancelled preapproval
+ * cannot be reactivated. S12 records the decision (as the add-on's `A5`, so the notice and the retry agree) and returns it, so the caller cancels
+ * the preapproval after the commit, now that the paid period is over.
  */
 import type { Clock } from '@repo/billing-verticals-contract';
-import { addonInstances, and, type DrizzleClient, eq, subscriptions } from '@repo/db';
+import {
+    addonInstances,
+    addonVersions,
+    and,
+    type DrizzleClient,
+    eq,
+    providerLinks,
+    subscriptions
+} from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
@@ -29,8 +41,10 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
+import { hasProviderCancellationDecision } from '../addon/listing-addon-end-schedule';
 import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
 import type { CoverageNotices } from '../payment/payment-ports';
+import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision';
 import { type SuccessionCloser, unimplementedSuccessionCloser } from './subscription-billing-ports';
 import { closeSuccessionIfPredecessor } from './succession-end';
 
@@ -232,6 +246,56 @@ export async function applyS12ToPrincipal(
 }
 
 /**
+ * Decides, at the end of the paid period, to cancel the preapproval of a per-listing add-on's
+ * complement nobody had decided about (its listing left service, HOS-2669). Nothing for any other
+ * scope, when a decision exists already (S11), when the row is not a card with a preapproval, or when it has
+ * no owner.
+ */
+async function decideListingAddonProviderCancellation(input: {
+    readonly tx: DrizzleClient;
+    readonly subscriptionId: string;
+    readonly now: Date;
+}): Promise<CancelledAddon['providerCancellation']> {
+    const { tx, subscriptionId, now } = input;
+    // Only a per-listing add-on leaves its preapproval undecided at scheduling time.
+    const [listingAddon] = await tx
+        .select({ id: addonInstances.id })
+        .from(addonInstances)
+        .innerJoin(addonVersions, eq(addonVersions.id, addonInstances.addonVersionId))
+        .where(
+            and(
+                eq(addonInstances.complementSubscriptionId, subscriptionId),
+                eq(addonVersions.scopeType, 'LISTING')
+            )
+        )
+        .limit(1);
+    if (!listingAddon) return null;
+    if (await hasProviderCancellationDecision({ tx, subscriptionId })) return null;
+    const [row] = await tx
+        .select({
+            userId: subscriptions.userId,
+            paymentMethod: subscriptions.paymentMethod,
+            authorizationId: providerLinks.providerId
+        })
+        .from(subscriptions)
+        .leftJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
+        .where(eq(subscriptions.id, subscriptionId))
+        .limit(1);
+    if (!row?.authorizationId || row.paymentMethod !== 'CARD' || !row.userId) return null;
+    await recordProviderCancellationDecided({
+        subscriptionId,
+        // The add-on's own cancellation: its first notice and the sweep's retry are A5's.
+        transition: 'A5',
+        decidedAt: now,
+        actor: { type: 'job' },
+        correlationId: crypto.randomUUID(),
+        changes: [{ field: 'status', old: 'CANCEL_SCHEDULED', new: 'CANCELLED' }],
+        tx
+    });
+    return { subscriptionId, userId: row.userId, authorizationId: row.authorizationId };
+}
+
+/**
  * S12 on a COMPLEMENTO, inside the caller's transaction (AC:B8a:6). The caller runs it only after
  * the principals' phase. When due, the row is written `CANCELLED` FIRST (same columns as the
  * principal, `service_ends_at` untouched) and only then the instance hanging from it, if any, is
@@ -274,10 +338,15 @@ export async function applyS12ToComplement(
         : null;
     // S12 itself cancelled the complement from CANCEL_SCHEDULED just above, so S21 inside A5 saw
     // it ALREADY_CANCELLED: the ending is this S12's, scheduled (HOS-1883 §5.3).
+    const providerCancellation =
+        a5?.outcome === 'CANCELLED' && a5.addon.providerCancellation === null
+            ? await decideListingAddonProviderCancellation({ tx, subscriptionId, now })
+            : null;
     const withdrawn =
         a5?.outcome === 'CANCELLED'
             ? {
                   ...a5.addon,
+                  providerCancellation: a5.addon.providerCancellation ?? providerCancellation,
                   ending: {
                       ...a5.addon.ending,
                       complement: { outcome: 'CANCELLED' as const, from: 'CANCEL_SCHEDULED' }

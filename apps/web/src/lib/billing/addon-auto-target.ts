@@ -54,8 +54,7 @@ export function resolveAutoSelectedTarget<
     readonly activeInstances: readonly ActiveAddonInstance[];
     readonly alreadyGrantedVerticals?: readonly string[];
 }): AutoSelectedTarget<TListing> {
-    if (input.scopeType === 'USER' || input.scopeType === 'GLOBAL')
-        return { auto: true, kind: 'account' };
+    if (input.scopeType === 'USER') return { auto: true, kind: 'account' };
     const selectable = (targetId: string, vertical: string) =>
         !isAlreadyGranted({ offer: input, vertical }) &&
         !isAddonActiveOnTarget({ active: input.activeInstances, slug: input.slug, targetId });

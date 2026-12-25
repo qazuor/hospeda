@@ -205,7 +205,7 @@ describe('TEST:B10:10 AC:B10:9 LISTA:B10 cut clauses re-run on A1 rows (B7, B8a)
     it.each([
         'ACTIVE',
         'PAUSED'
-    ] as const)('LISTA:B10 clause 11 4a una pausa pedida por el cliente no deja ningún addon recurrente de esa vertical cobrando —se pausa con ella por `S32` y vuelve por `S33`, y un `USER`/`GLOBAL` sólo si no le queda título en otra vertical compatible— (4a) (%s)', async (otherStatus) => {
+    ] as const)('LISTA:B10 clause 11 4a una pausa pedida por el cliente no deja ningún addon recurrente de esa vertical cobrando —se pausa con ella por `S32` y vuelve por `S33`, y un `USER` sólo si no le queda título en otra vertical compatible— (4a) (%s)', async (otherStatus) => {
         const vertical = await activeRecurringExitFixture('VERTICAL_SUBSCRIPTION');
         const user = await activeRecurringExitFixture('USER', ['accommodation', 'venue']);
         const venueId = await payingVenueExitPrincipal(user.f);
