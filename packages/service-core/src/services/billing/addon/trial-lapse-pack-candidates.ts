@@ -34,7 +34,7 @@ export interface TrialLapseCandidate extends OrphanhoodCandidate {
 
 /**
  * The owner's live packs reached by the lapse of the trial of `vertical`: LISTING packs of a
- * listing in that vertical and USER/GLOBAL packs whose product is compatible with it. A
+ * listing in that vertical and USER packs whose product is compatible with it. A
  * VERTICAL_SUBSCRIPTION pack needs a subscription, so a trial never reaches it. A LISTING pack on
  * a listing that no longer resolves is skipped and logged, never aborting the rest.
  *
