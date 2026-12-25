@@ -41,10 +41,9 @@ describe('TEST:1955:8 AC:1955:1 AC:1955:6 real before-cancel status reader', () 
         validateApiEnv();
     });
     // `emailOutboxModel.claim` takes the OLDEST claimable rows of the whole
-    // queue, not this test's. Files sharing the worker database may leave
-    // pending rows behind (e.g. `remote-deletion-retry.test.ts` leaves a
-    // `verticals.listing-purged` notice), and those are older than ours, so a
-    // `limit: 1` claim took theirs. Start every test from an empty queue.
+    // queue, not this test's. A file sharing the worker database that leaves
+    // pending rows behind has older rows than ours, so a `limit: 1` claim
+    // takes theirs. Start every test from an empty queue.
     beforeEach(async () => {
         await testDb.clean();
     });
