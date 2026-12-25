@@ -161,6 +161,11 @@ export function scrubSentrySpan<T extends ScrubbableSpan>(span: T): T {
  * replay there (it records URLs). The whole `auth/` section is excluded, as the
  * Umami recorder does, because `reset-password` and `verify-email` carry a
  * single-use `?token=` and the rest are credential forms.
+ *
+ * Checked once, when the document loads (`sentry.client.config.ts`): a visit
+ * that soft-navigates INTO one of these pages keeps recording. The token and
+ * email pages are only ever reached with a full load (from an email link, or
+ * `window.location.assign`), and form inputs are masked everywhere.
  */
 const REPLAY_EXCLUDED_PATH =
     /^\/(?:es|en|pt)\/(?:estadisticas|newsletter\/confirma-tu-email|auth)(?:\/|$)/;
