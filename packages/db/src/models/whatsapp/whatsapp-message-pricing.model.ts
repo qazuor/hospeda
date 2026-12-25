@@ -4,7 +4,7 @@
  * Model for `whatsapp_message_pricing` (HOS-3020).
  */
 
-import { and, count, eq, gte, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, count, eq, gte, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     type SelectWhatsappMessagePricing,
@@ -83,7 +83,8 @@ export class WhatsappMessagePricingModel extends BaseModelImpl<SelectWhatsappMes
 
     /**
      * Counts, per category, the billable messages delivered in `[from, to)`.
-     * A billable row with no category counts as `unknown`.
+     * A billable row with no category counts as `unknown`. When Meta omitted
+     * `billable`, a `regular` pricing type counts as billable.
      *
      * @throws DbError if the query fails.
      */
@@ -101,7 +102,10 @@ export class WhatsappMessagePricingModel extends BaseModelImpl<SelectWhatsappMes
                 .from(table)
                 .where(
                     and(
-                        eq(table.billable, true),
+                        or(
+                            eq(table.billable, true),
+                            and(isNull(table.billable), eq(table.pricingType, 'regular'))
+                        ),
                         isNotNull(table.deliveredAt),
                         gte(table.deliveredAt, input.from),
                         lt(table.deliveredAt, input.to)

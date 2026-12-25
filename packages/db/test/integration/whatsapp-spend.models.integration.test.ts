@@ -62,6 +62,27 @@ describe('WhatsappMessagePricingModel', () => {
 
         expect(await pricing.countBillableByCategory(range)).toEqual([]);
     });
+
+    it('counts a regular message whose `billable` never arrived', async () => {
+        const base = { category: 'utility', deliveredAt: inMonth };
+        await pricing.recordStatus({ wamidHash: 'it-null', pricingType: 'regular', ...base });
+        await pricing.recordStatus({
+            wamidHash: 'it-null-free',
+            pricingType: 'free_customer_service',
+            ...base
+        });
+        await pricing.recordStatus({ wamidHash: 'it-null-untyped', ...base });
+        await pricing.recordStatus({
+            wamidHash: 'it-not-billable',
+            billable: false,
+            pricingType: 'regular',
+            ...base
+        });
+
+        expect(await pricing.countBillableByCategory(range)).toEqual([
+            { category: 'utility', messages: 1 }
+        ]);
+    });
 });
 
 describe('WhatsappSpendAlertModel', () => {
