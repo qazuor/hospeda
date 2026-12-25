@@ -23,7 +23,8 @@ data-migrations de seed. Además, `template.sh build-candidate` se niega a const
 desde un checkout atrasado o sin compilar, y deja registrada la causa cuando falla.
 
 Decisión del dueño (2026-12-25): opción 1 ("clonar y actualizar") más los dos
-arreglos de `template.sh`.
+arreglos de `template.sh`. El mismo día sumó que `build-candidate` sólo acepte nombres
+de candidato (6.5).
 
 ## 2. Problem
 
@@ -136,11 +137,17 @@ con caché de turbo, sólo cambia el orden.
 
 Antes de borrar o crear ninguna base:
 
-1. **Checkout atrasado.** `git fetch` de la rama base y comparación de
+1. **Nombre.** `build-candidate` empieza con `dropdb --if-exists` sobre el nombre que
+   recibe. Sólo se acepta `<template>_candidate_<sufijo>`, con `<template>` tomado de
+   la configuración (hoy `hospeda_template`) y `<sufijo>` en `[a-z0-9_]+`. Cualquier
+   otro nombre se rechaza, mostrando el formato esperado. Es una lista de lo permitido
+   y no de lo prohibido, para cubrir también las bases de los worktrees y las que se
+   agreguen después. Va primero porque no necesita red ni paquetes.
+2. **Checkout atrasado.** `git fetch` de la rama base y comparación de
    `wt_template_fingerprint "$ROOT"` con `wt_template_fingerprint_ref origin/<base>`.
    Si difieren, se niega y explica cómo construir desde un worktree actualizado. Si
    el fetch falla, también se niega: sin red no se puede afirmar que está al día.
-2. **Sin compilar.** Cargar el CLI de seed con `--help`, que importa todos sus módulos
+3. **Sin compilar.** Cargar el CLI de seed con `--help`, que importa todos sus módulos
    y sale antes de abrir la base. Si no carga, se niega, muestra el error original y
    el comando de build (`worktree.build` de `.qz/project.json`).
 
@@ -183,6 +190,9 @@ No aplica. Los mensajes de consola siguen el estilo de los scripts actuales.
 - AC-11: `wt-up` en un worktree sin paquetes compilados compila antes de tocar la base.
 - AC-12: la guía describe el comportamiento real, sin la mención a `db:push` ni al
   refresco automático.
+- AC-13: `build-candidate` con un nombre fuera de `<template>_candidate_<sufijo>`
+  (`hospeda_template`, `hospeda_dev`, la base de un worktree, un backup) sale 2 sin
+  crear ni borrar bases.
 
 ## 10. Risks
 
@@ -196,9 +206,7 @@ No aplica. Los mensajes de consola siguen el estilo de los scripts actuales.
 
 ## 11. Open questions
 
-- OQ-1: `build-candidate` hace `dropdb --if-exists` sobre el nombre que recibe, sin
-  chequear que no sea `hospeda_template` o `hospeda_dev`. No está en el alcance
-  aprobado. Propuesta: sumar el rechazo a los chequeos previos de 6.5.
+Ninguna.
 
 ## 12. Implementation notes
 
