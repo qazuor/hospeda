@@ -1,4 +1,5 @@
 import es from '@repo/i18n/locales/es/admin-pages.json';
+import publicEs from '@repo/i18n/locales/es/public-stats.json';
 import { PermissionEnum } from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -87,6 +88,40 @@ describe('PublicStatsAdminPage (HOS-3217)', () => {
             ).toBe(true)
         );
         expect(await screen.findByTestId('public-stats-preview-empty')).toBeInTheDocument();
+    });
+
+    it('names the preview rows like the public page, never by raw key (HOS-3231)', async () => {
+        serve();
+        const rows = (key: string) => ({ rows: [{ key, value: 100 }] });
+        const base = fetchApi.getMockImplementation();
+        fetchApi.mockImplementation(async (input) =>
+            input.path.includes('/public-stats/preview')
+                ? {
+                      data: {
+                          data: {
+                              snapshotDate: '2999-01-01',
+                              scopes: {
+                                  all: {
+                                      devices: rows('laptop'),
+                                      regions: rows('AR-E'),
+                                      channels: rows('direct'),
+                                      contactClicks: rows('PHONE_CLICK'),
+                                      topCategories: rows('accommodation')
+                                  }
+                              }
+                          }
+                      }
+                  }
+                : (base?.(input) ?? Promise.reject(new Error(`unexpected ${input.path}`)))
+        );
+        renderPage();
+        const preview = await screen.findByTestId('public-stats-preview');
+        await waitFor(() => expect(preview).toHaveTextContent(publicEs.deviceNames.laptop));
+        expect(preview).toHaveTextContent('Entre Ríos');
+        expect(preview).toHaveTextContent(publicEs.channelNames.direct);
+        expect(preview).toHaveTextContent(publicEs.contactNames.PHONE_CLICK);
+        expect(preview).toHaveTextContent(publicEs.verticals.accommodation);
+        expect(preview).not.toHaveTextContent(/laptop|AR-E|PHONE_CLICK|accommodation/);
     });
 
     it('warns when the latest snapshot is more than 2 days old', async () => {

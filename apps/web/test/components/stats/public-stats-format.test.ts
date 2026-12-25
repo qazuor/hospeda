@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
     buildStatsTypeNames,
-    countryName,
     formatStatDate,
     formatStatValue,
-    regionName,
     resolveTrackingModeNote
 } from '../../../src/components/stats/public-stats-format';
 
@@ -20,14 +18,6 @@ describe('formatStatDate', () => {
     it('does not shift a calendar date a day in any timezone', () => {
         expect(formatStatDate({ date: '2026-12-01', locale: 'en' })).toContain('1');
         expect(formatStatDate({ date: '2026-12-01', locale: 'en' })).toContain('Dec');
-    });
-});
-
-describe('names', () => {
-    it('resolves countries and Argentine provinces', () => {
-        expect(countryName({ code: 'AR', locale: 'es' })).toBe('Argentina');
-        expect(regionName({ key: 'AR-E', locale: 'es' })).toBe('Entre Ríos');
-        expect(regionName({ key: 'US-CA', locale: 'es' })).toBe('US-CA');
     });
 });
 

@@ -1,4 +1,11 @@
-import type { PublicStatsPublicResponse } from '@repo/schemas';
+import publicEn from '@repo/i18n/locales/en/public-stats.json';
+import publicEs from '@repo/i18n/locales/es/public-stats.json';
+import publicPt from '@repo/i18n/locales/pt/public-stats.json';
+import {
+    getPublicStatsRowLabel,
+    type PublicStatsLabelLocale,
+    type PublicStatsPublicResponse
+} from '@repo/schemas';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 /** Props of {@link PublicStatsPreview}. */
@@ -15,8 +22,11 @@ export interface PublicStatsPreviewProps {
         readonly previewError: string;
         readonly metrics: Readonly<Record<string, string>>;
     };
-    readonly locale: string;
+    readonly locale: PublicStatsLabelLocale;
 }
+
+/** The public page's own copy, so the preview names rows exactly as it does. */
+const PUBLIC_COPY_BY_LOCALE = { es: publicEs, en: publicEn, pt: publicPt } as const;
 
 interface PreviewMetric {
     readonly value?: number;
@@ -83,7 +93,13 @@ export function PublicStatsPreview({
                                 <ul className="mt-1 list-disc pl-5 text-muted-foreground">
                                     {metric.rows.map((row) => (
                                         <li key={row.key}>
-                                            {row.key}: {format.format(row.value)}
+                                            {getPublicStatsRowLabel({
+                                                metric: key,
+                                                key: row.key,
+                                                copy: PUBLIC_COPY_BY_LOCALE[locale],
+                                                locale
+                                            })}
+                                            : {format.format(row.value)}
                                         </li>
                                     ))}
                                 </ul>
