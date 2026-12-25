@@ -1124,6 +1124,7 @@
             "ownerLabel": "Propietario *",
             "ownerPlaceholder": "Buscar usuarios...",
             "ownerRequired": "Elegí el propietario de la promoción",
+            "allAccommodations": "Todos los alojamientos del propietario",
             "createTitle": "Crear promoción",
             "editTitle": "Editar promoción",
             "createDescription": "Completa los datos para crear una nueva promoción",

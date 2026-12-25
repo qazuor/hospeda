@@ -46,6 +46,9 @@ export interface CreateOwnerPromotionInput {
     lifecycleState: LifecycleStatusEnum;
 }
 
-export interface UpdateOwnerPromotionInput extends Partial<CreateOwnerPromotionInput> {
+export interface UpdateOwnerPromotionInput
+    extends Partial<Omit<CreateOwnerPromotionInput, 'validUntil'>> {
     id: string;
+    /** `null` removes the end date. */
+    validUntil?: string | null;
 }

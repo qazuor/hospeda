@@ -7,7 +7,7 @@
 import {
     ACCOMMODATION_PROMOTION_DISCOUNT_TYPES,
     LifecycleStatusEnum,
-    OwnerPromotionDiscountTypeEnum,
+    type OwnerPromotionDiscountTypeEnum,
     VENUE_PROMOTION_DISCOUNT_TYPES
 } from '@repo/schemas';
 import { useEffect, useState } from 'react';
@@ -25,11 +25,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { PromotionTargetField } from '@/features/owner-promotions/components/PromotionTargetField';
 import { DISCOUNT_TYPE_LABEL_KEYS } from '@/features/owner-promotions/discount-type-labels';
 import {
     useCreateOwnerPromotionMutation,
     useUpdateOwnerPromotionMutation
 } from '@/features/owner-promotions/hooks';
+import {
+    toPromotionFormValues,
+    toPromotionUpdateInput
+} from '@/features/owner-promotions/promotion-form-values';
 import type { CreateOwnerPromotionInput, OwnerPromotion } from '@/features/owner-promotions/types';
 import { useTranslations } from '@/hooks/use-translations';
 
@@ -50,22 +55,9 @@ export function PromotionFormDialog({
     mode
 }: PromotionFormDialogProps) {
     const { t } = useTranslations();
-    const [formData, setFormData] = useState<CreateOwnerPromotionInput>({
-        ownerId: promotion?.ownerId || '',
-        entityId:
-            promotion?.entityType === 'accommodation' && promotion.entityId
-                ? promotion.entityId
-                : undefined,
-        title: promotion?.title || '',
-        description: promotion?.description || '',
-        discountType: promotion?.discountType ?? OwnerPromotionDiscountTypeEnum.PERCENTAGE,
-        discountValue: promotion?.discountValue || 0,
-        minNights: promotion?.minNights || undefined,
-        validFrom: promotion?.validFrom || '',
-        validUntil: promotion?.validUntil || '',
-        maxRedemptions: promotion?.maxRedemptions || undefined,
-        lifecycleState: promotion?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
-    });
+    const [formData, setFormData] = useState<CreateOwnerPromotionInput>(() =>
+        toPromotionFormValues({ promotion })
+    );
 
     const [ownerError, setOwnerError] = useState<string>();
 
@@ -78,12 +70,17 @@ export function PromotionFormDialog({
             ? VENUE_PROMOTION_DISCOUNT_TYPES
             : ACCOMMODATION_PROMOTION_DISCOUNT_TYPES;
 
-    // The create dialog stays mounted, so a closed one must forget its owner.
+    // Both dialogs stay mounted: the edit one reloads the picked row each time it
+    // opens, the create one forgets its owner when it closes.
     useEffect(() => {
-        if (open || mode !== 'create') return;
+        if (mode === 'edit') {
+            if (open) setFormData(toPromotionFormValues({ promotion }));
+            return;
+        }
+        if (open) return;
         setOwnerError(undefined);
         setFormData((prev) => ({ ...prev, ownerId: '' }));
-    }, [open, mode]);
+    }, [open, mode, promotion]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -101,14 +98,17 @@ export function PromotionFormDialog({
                 }
             });
         } else if (promotion) {
-            updateMutation.mutate(
-                { ...formData, id: promotion.id },
-                {
-                    onSuccess: () => {
-                        onOpenChange(false);
-                    }
+            const update = toPromotionUpdateInput({ promotion, values: formData });
+            if (!update) {
+                onOpenChange(false);
+                return;
+            }
+
+            updateMutation.mutate(update, {
+                onSuccess: () => {
+                    onOpenChange(false);
                 }
-            );
+            });
         }
     };
 
@@ -156,6 +156,10 @@ export function PromotionFormDialog({
                                     }));
                                 }}
                             />
+                        )}
+
+                        {mode === 'edit' && promotion?.entityType === 'accommodation' && (
+                            <PromotionTargetField entityId={formData.entityId} />
                         )}
 
                         <div className="grid gap-2">
@@ -275,7 +279,8 @@ export function PromotionFormDialog({
                                             validUntil: e.target.value
                                         }))
                                     }
-                                    required
+                                    // An existing promotion may have no end date.
+                                    required={mode === 'create'}
                                 />
                             </div>
                         </div>

@@ -1124,6 +1124,7 @@
             "ownerLabel": "Owner *",
             "ownerPlaceholder": "Search users...",
             "ownerRequired": "Choose the owner of the promotion",
+            "allAccommodations": "All of the owner's accommodations",
             "createTitle": "Create promotion",
             "editTitle": "Edit promotion",
             "createDescription": "Fill in the details to create a new promotion",
