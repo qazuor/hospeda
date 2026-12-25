@@ -202,6 +202,17 @@ describe('a manager', () => {
         expect(screen.getByRole('button', { name: 'Rechazar' })).toBeEnabled();
     });
 
+    it('names an access born with the account, not its internal reason code', async () => {
+        serveManaged(
+            [],
+            [managedItem({ status: 'APPROVED', origin: 'CREATED', reason: 'account_provisioned' })]
+        );
+        setup();
+
+        expect(await screen.findByText('Cuenta creada para el cliente')).toBeInTheDocument();
+        expect(screen.queryByText('account_provisioned')).not.toBeInTheDocument();
+    });
+
     it('takes an access away only after confirming', async () => {
         serveManaged([], [managedItem({ status: 'APPROVED' })]);
         api.revoke.mockResolvedValue(OK);

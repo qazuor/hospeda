@@ -3210,7 +3210,8 @@
         "managed": {
             "pair": "{{operator}} na conta de {{account}}",
             "noAccount": "Sem conta",
-            "staff": "Conta da equipe"
+            "staff": "Conta da equipe",
+            "created": "Conta criada para o cliente"
         },
         "anyAccount": {
             "title": "Entrar em uma conta",
@@ -3371,7 +3372,7 @@
             "action": "Sim, excluir a conta",
             "invalid": "O link venceu ou a conta já foi excluída. Se continuar recebendo emails, fale conosco.",
             "doneTitle": "Excluímos a conta",
-            "doneText": "Nada ficou guardado com seu email. Desculpe o incômodo."
+            "doneText": "A conta e tudo o que foi preparado já não existem. Desculpe o incômodo."
         }
     }
 }

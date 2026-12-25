@@ -3210,7 +3210,8 @@
         "managed": {
             "pair": "{{operator}} in {{account}}'s account",
             "noAccount": "No account",
-            "staff": "Team account"
+            "staff": "Team account",
+            "created": "Account created for the client"
         },
         "anyAccount": {
             "title": "Enter an account",
@@ -3371,7 +3372,7 @@
             "action": "Yes, delete the account",
             "invalid": "The link expired or the account was already deleted. If you keep getting emails, contact us.",
             "doneTitle": "We deleted the account",
-            "doneText": "Nothing is stored under your email anymore. Sorry for the trouble."
+            "doneText": "The account and everything prepared in it are gone. Sorry for the trouble."
         }
     }
 }
