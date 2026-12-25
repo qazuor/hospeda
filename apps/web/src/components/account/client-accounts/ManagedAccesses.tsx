@@ -236,6 +236,7 @@ export function ManagedAccesses({ locale }: ManagedAccessesProps) {
                     description={t('account.clientAccounts.enter.description')}
                     submitLabel={t('account.clientAccounts.enter.action')}
                     fields={['accountEmail', 'reason']}
+                    leavesPage
                     onSubmit={async ({ accountEmail, reason }) => {
                         const error = await enterAccount({
                             input: { email: accountEmail, reason },
