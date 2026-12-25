@@ -55,7 +55,7 @@ of `scripts/worktree/`, so keep that checkout current.
 
 | Command | What it does |
 |---------|--------------|
-| `hops servers-up` | Idempotent bring-up. Discovers free ports → ensures the DB is ready → rewrites env → builds shared packages → starts the 3 servers → waits for health → prints the URLs + test logins. |
+| `hops servers-up` | Idempotent bring-up. Discovers free ports → builds shared packages → ensures the DB is ready → rewrites env → starts the 3 servers → waits for health → prints the URLs + test logins. |
 | `hops servers-down` | Stops the servers **only**. The DB and the worktree are preserved, so `servers-up` restarts instantly with no re-provisioning. |
 | `hops wt-clean` | Interactive teardown. Tears **everything** down for the worktrees you pick: stops servers, drops the DB, removes the worktree, and deletes the branch. Works from inside a worktree (it cd's to the main repo for the git removal — see [Removing](#removing-a-worktree)). |
 | `wt-create.sh <type> <slug>` | Creating a worktree takes arguments, so it is run directly (see below). `hops start-issue HOS-N` wraps it for a Linear issue. |
@@ -76,23 +76,25 @@ bash ~/.claude/skills/worktree/scripts/wt-create.sh feat amenities-chips
 It creates the worktree (branch cut from `staging`), copies the gitignored env
 files, installs dependencies, and builds shared packages. The database is **not**
 created here — `wt:up` provisions it on demand, so worktrees that never run the app
-stay cheap.
+stay cheap. If `hospeda_template` is stale or missing it prints a warning and
+continues: `wt:up` brings the new database up to date (see [Auto-heal](#auto-heal)).
 
 ## How `wt:up` works
 
 1. **Free ports** — scans ports held by other worktrees (via their state files) and
    by listening processes, then picks a free block. Default ports (3000/3001/4321)
    are never reused.
-2. **DB ensure-ready** — verifies the worktree DB **against Postgres** (never trusts
+2. **Build** — `turbo run build --filter='./packages/*'` (shared packages only; the
+   apps run in watch mode and don't need a production build). Turbo-cached, so it's
+   cheap when nothing changed. A build failure aborts before touching the DB. It runs
+   before the DB step because the seed imports the compiled packages.
+3. **DB ensure-ready** — verifies the worktree DB **against Postgres** (never trusts
    stale state). See [Database per worktree](#database-per-worktree) for the
    auto-heal behavior.
-3. **Env rewrite** — writes the chosen ports and all derived URLs (CORS, auth, API,
+4. **Env rewrite** — writes the chosen ports and all derived URLs (CORS, auth, API,
    site) into the three `.env.local` files.
-4. **Feature env** — applies `.claude/worktree-extra-env.json` if present (see
+5. **Feature env** — applies `.claude/worktree-extra-env.json` if present (see
    [Per-worktree feature env vars](#per-worktree-feature-env-vars)).
-5. **Build** — `turbo run build --filter='./packages/*'` (shared packages only; the
-   apps run in watch mode and don't need a production build). Turbo-cached, so it's
-   cheap when nothing changed. A build failure aborts before starting servers.
 6. **Start servers** — launches api/admin/web as process groups, recording pids.
 7. **Health wait** — polls each server until ready (HTTP `/health` for the api, TCP
    for admin/web) or a 60s timeout.
@@ -121,25 +123,32 @@ prints the current URLs and exits without touching anything.
 
 ### Auto-heal
 
-`wt:up` guarantees a working DB. Three cases are handled automatically, so you never
-provision a worktree DB by hand:
+`wt:up` guarantees a working DB, or fails. You never provision a worktree DB by hand:
 
-- **Missing** — the database does not exist: it is created from the template.
+- **Missing** — the database does not exist: it is cloned from the template, and the
+  clone is compared with this checkout (schema, migrations and seed sources).
+  - **Current template**: the clone is used as is.
+  - **Stale template**: the pending migrations, extras and seed data-migrations run on
+    the clone, in the same order as staging and production.
+  - **Template that cannot be upgraded** (it has migrations this checkout does not
+    know, or one was skipped): the new clone is dropped and the database is built from
+    empty, which takes longer. A missing template takes the same path.
+  - **A step failed**: `wt:up` exits with an error and the next run starts that
+    database over. A database that was already in use is never dropped.
 - **Empty** (no schema): full provisioning runs — migrations, drizzle extras, base
   seed, and test users.
-- **Schema-stale** — the DB has a schema (it looks provisioned) but was cloned from an
-  **outdated template** that predates newer tables, columns, or extras objects
+- **Schema-stale** — an existing worktree DB that predates newer tables, columns, or
+  extras objects because its checkout moved forward
   (trigger/matview/CHECK constraint). This is detected via a content **fingerprint**
-  (HOS-68): `.db.schemaFingerprintPaths` in `.claude/project.config.json` lists the
-  repo-relative paths that define the schema (Drizzle schema source + the extras
-  directory). A hash of those files is compared against the value recorded the last
-  time this DB was healed — any change (new table, new column, new extras file)
+  (HOS-68): `database.schemaFingerprintPaths` in `.qz/project.json` lists the
+  repo-relative paths that define the schema (Drizzle schema source + migrations). A
+  hash of those files is compared against the value recorded the last time this DB was healed — any change (new table, new column, new extras file)
   triggers a heal; an unchanged fingerprint is a no-op, no Postgres round-trip needed.
-  A configurable **sentinel-table** check (`.db.schemaSentinelTables`, e.g.
+  A configurable **sentinel-table** check (`database.schemaSentinelTables`, e.g.
   `venues`, `experiences`) runs as an additional safety net whenever the
   fingerprint reports current, in case the fingerprint has a bug or a misconfigured
-  path. Either signal healing the schema runs `db:push` + drizzle extras — **additive
-  and non-destructive**, it does **not** reseed, so existing rows are preserved and
+  path. Either signal runs `db:migrate` + drizzle extras. It does **not** reseed or run
+  seed data-migrations, so existing rows are preserved and
   newly created tables come up **empty** (populating them is the template's job, see
   [Refreshing the dev DB & template](#refreshing-the-dev-db--template)).
 
@@ -156,8 +165,8 @@ your dev DB (`hospeda_dev`) so every worktree clones it instantly:
 bash ~/.claude/skills/worktree/scripts/wt-db.sh build-template
 ```
 
-Until the template exists, `wt:up` on a fresh worktree falls back to the slower
-auto-heal chain (migrate + seed) instead of the instant template clone.
+Until the template exists, `wt:up` on a fresh worktree builds the database from empty
+(migrate + seed) instead of the instant template clone.
 
 ### Refreshing the dev DB & template
 
@@ -182,16 +191,25 @@ After this, new worktrees clone a current, fully-seeded template and need no hea
 Existing worktrees lost their DB in step 1, but the next `wt:up` re-creates each one
 from the refreshed template.
 
-**Cadence.** `wt-create.sh` now does this automatically (HOS-68): before cutting a new
-worktree it fingerprints the DB schema source at `origin/<baseBranch>` and, if it differs
-from what `hospeda_template` currently reflects, runs the dev-DB heal + template rebuild
-itself — no manual reminder needed. The manual two-command refresh above remains useful
-as an escape hatch (e.g. to refresh immediately without creating a worktree, or if the
-automatic check ever fails — it is best-effort and never blocks worktree creation). Either
-way you are still covered for **correctness** even if a refresh is skipped or fails: the
-[schema-stale auto-heal](#auto-heal) brings each new worktree's *schema* up to date on
-`wt:up`. The refresh (manual or automatic) is what gives those new tables their **example
-data** — without it they stay empty.
+To replace only the template, without touching any other database, build a candidate and
+promote it. Run it from a worktree cut from the latest `staging`, with dependencies
+installed and packages built:
+
+```bash
+hops db-update-template build-candidate hospeda_template_candidate_<suffix>
+hops db-update-template promote hospeda_template_candidate_<suffix> --confirm
+```
+
+`build-candidate` refuses to run (exit 2, no database touched) when the name does not
+follow that format, when the schema or seed sources differ from `origin/staging`, or
+when the seed CLI does not load. If the build itself fails (exit 1), the full output is
+in `.qz/wt-logs/template-<candidate>.log` of the **main clone**, and the database carries
+a comment with the failed step and that path (`\l+` in `psql` shows it).
+
+**Cadence.** Nothing refreshes the template automatically, and a stale one never blocks
+you: `wt:up` upgrades each fresh clone. Refresh it when the first `wt:up` gets slow, or
+when you want new **demo data** in fresh worktrees: demo rows added without a seed
+data-migration only arrive through a rebuilt template.
 
 **What a fresh worktree contains.** After a refresh + `wt:up`, the worktree DB clones the
 current template (sentinel OK, no heal) with the venue and experience example data seeded: at last
@@ -254,7 +272,7 @@ path: `wt-remove.sh <worktree-path>`.
 | Symptom | Cause / fix |
 |---------|-------------|
 | api shows `TIMEOUT` in the health wait | Usually the DB is empty or missing. Re-run `wt:up` — `ensure-ready` auto-heals it. Check `.claude/wt-logs/api.log`. |
-| `createdb failed — template ... does not exist` | The `hospeda_template` was never built. Run `wt-db.sh build-template` once. |
+| First `wt:up` is slow and says `template is stale` or `does not exist` | Expected: the new DB is being brought up to date. [Refresh the template](#refreshing-the-dev-db--template) to make it instant again. |
 | `wt:up` says `already up` but a server is broken | The idempotency check passed (pid alive + serving). If a server is misbehaving, run `wt:down` then `wt:up`. |
 | Wrong DB name after switching branches | DB name is path-based now, so this should not happen. If a worktree has a stale DB recorded in its state, `wt:remove` (or a manual `dropdb`) clears it and the next `wt:up` provisions the correct `worktree_spec_<NNN>` name. |
 
