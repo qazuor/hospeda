@@ -27,6 +27,7 @@ import { isLiveSuccessionPredecessor } from '../subscription/late-payment-condit
 import { isPayingPrincipal } from '../subscription/paying-predecessor-successor';
 import type { SubscriptionPayments } from '../subscription/subscription-billing-ports';
 import type { AddonOrphanhoodPorts, LiveAnchorReader } from './addon-orphanhood-ports';
+import { hasLiveTrial } from './live-trial-title';
 
 /** The scope type of an anchored addon version (contract §4.1). */
 export type AddonScopeType = AddonPolicyResponse['scopeType'];
@@ -259,10 +260,11 @@ async function verticalSubscriptionOrphaned(input: {
  * - `VERTICAL_SUBSCRIPTION`: its target is not a live row, `sucedida_por` is null, no live
  *   successor points at it, and no live anchor holds in its `(user, vertical)`.
  * - `LISTING`: no principal of the listing's `user + vertical` is a live row (the SET, 4c),
- *   and no live anchor holds there.
+ *   and no running trial (HOS-3206) or live anchor holds there.
  * - `USER`: in NO compatible vertical of its product is there a live principal that
  *   is paying (I-3: a credited payment of its own or of its predecessor, read by `sucede_a` or,
- *   once the succession closed, by the predecessor's `sucedida_por`), nor a live anchor.
+ *   once the succession closed, by the predecessor's `sucedida_por`), nor a running trial
+ *   (HOS-3206), nor a live anchor.
  *
  * @param input.tx - The caller's transaction
  * @param input.instance - The instance, with its target and its product's compatible verticals
@@ -298,6 +300,8 @@ export async function isAddonInstanceOrphaned(
                 vertical: listing.vertical
             });
             if (live.length > 0) return false;
+            if (await hasLiveTrial({ tx, userId: listing.ownerId, vertical: listing.vertical }))
+                return false;
             return !(await anchors.hasLiveAnchor({
                 userId: listing.ownerId,
                 vertical: listing.vertical,
@@ -311,6 +315,7 @@ export async function isAddonInstanceOrphaned(
                 for (const principal of live) {
                     if (await isPayingPrincipal({ principal, payments, tx })) return false;
                 }
+                if (await hasLiveTrial({ tx, userId: instance.ownerId, vertical })) return false;
                 if (await anchors.hasLiveAnchor({ userId: instance.ownerId, vertical, tx }))
                     return false;
             }

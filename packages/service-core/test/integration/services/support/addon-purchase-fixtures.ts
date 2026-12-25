@@ -221,6 +221,7 @@ export async function closedSuccessionFixture(input: {
 export async function trialFixture(input: {
     readonly ownerId: string;
     readonly vertical?: string;
+    readonly status?: TrialStatusEnum;
 }): Promise<void> {
     const vertical = input.vertical ?? 'accommodation';
     await getServiceTestDb().transaction(async (raw) => {
@@ -234,7 +235,7 @@ export async function trialFixture(input: {
         await tx.insert(trials).values({
             userId: input.ownerId,
             vertical,
-            status: TrialStatusEnum.TRIAL_ACTIVE,
+            status: input.status ?? TrialStatusEnum.TRIAL_ACTIVE,
             trialPlanId: version.planId,
             floorEntitlementsVersionId: plan.planVersionId,
             floorLimitsVersionId: plan.planVersionId,

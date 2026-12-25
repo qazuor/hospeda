@@ -1,5 +1,5 @@
 import { addonInstances, domainEventModel, eq } from '@repo/db';
-import { VerticalEnum } from '@repo/schemas';
+import { TrialStatusEnum, VerticalEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { purchaseAddon } from '../../../src/services/billing/addon/purchase-addon.service';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger';
@@ -24,15 +24,41 @@ async function instances(ownerId: string) {
 }
 
 describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
-    it('refuses a running trial without a principal or anchor', async () => {
+    it('HOS-3206: accepts a running trial without a principal or anchor', async () => {
         const f = await purchaseFixture();
-        // The running trial is seeded directly; A1 must never treat it as a paying title.
+        // The running trial is seeded directly.
         await trialFixture({ ownerId: f.ownerId });
-        expect(await purchaseAddon(f.input(), f.ports)).toEqual({
+        expect(await purchaseAddon(f.input(), f.ports)).toMatchObject({ outcome: 'CREATED' });
+        expect(await instances(f.ownerId)).toHaveLength(1);
+    });
+
+    it.each([
+        TrialStatusEnum.TRIAL_EXPIRED,
+        TrialStatusEnum.TRIAL_CONVERTED,
+        undefined
+    ])('HOS-3206: refuses a trial in %s without a principal or anchor', async (status) => {
+        const f = await purchaseFixture({ scopeType: 'LISTING' });
+        if (status) await trialFixture({ ownerId: f.ownerId, status });
+        const listingId = crypto.randomUUID();
+        f.setListing(listingId, {
+            vertical: VerticalEnum.ACCOMMODATION,
+            ownerId: f.ownerId,
+            acceptsFeature: true
+        });
+        expect(await purchaseAddon(f.input(crypto.randomUUID(), listingId), f.ports)).toEqual({
             outcome: 'REFUSED',
             reason: 'NO_VALID_TITLE'
         });
         expect(await instances(f.ownerId)).toHaveLength(0);
+    });
+
+    it('HOS-3206: ignores a running trial in a vertical the product is not compatible with', async () => {
+        const f = await purchaseFixture();
+        await trialFixture({ ownerId: f.ownerId, vertical: 'venue' });
+        expect(await purchaseAddon(f.input(), f.ports)).toEqual({
+            outcome: 'REFUSED',
+            reason: 'NO_VALID_TITLE'
+        });
     });
 
     it('refuses an ACTIVE principal with no credited payment', async () => {
@@ -180,7 +206,7 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
         });
     });
 
-    it('refuses a compatible listing whose vertical has only a trial', async () => {
+    it('HOS-3206: accepts a compatible listing whose vertical has only a trial', async () => {
         const f = await purchaseFixture({ scopeType: 'LISTING' });
         // The listing contract response and running trial are seeded directly.
         await trialFixture({ ownerId: f.ownerId });
@@ -190,10 +216,11 @@ describe('TEST:B10:1 AC:B10:1 addon purchase eligibility', () => {
             ownerId: f.ownerId,
             acceptsFeature: true
         });
-        expect(await purchaseAddon(f.input(crypto.randomUUID(), listingId), f.ports)).toEqual({
-            outcome: 'REFUSED',
-            reason: 'NO_VALID_TITLE'
-        });
+        expect(await purchaseAddon(f.input(crypto.randomUUID(), listingId), f.ports)).toMatchObject(
+            {
+                outcome: 'CREATED'
+            }
+        );
     });
 
     it('hides a feature-ineligible, foreign, or missing listing', async () => {

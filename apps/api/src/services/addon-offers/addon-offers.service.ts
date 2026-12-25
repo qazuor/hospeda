@@ -28,7 +28,7 @@ import { apiLogger } from '../../utils/logger';
  * in accommodation because they have no accommodation plan), and in a covered vertical «the plan
  * already grants it» must hide the offer. With no covered vertical, all compatible ones are
  * judged, so the offer still points an uncovered owner at the plans. This is deliberately NOT the
- * purchase's «title» (a paying principal or live grant anchor, `resolvePurchaseTitle`): the
+ * purchase's «title» (a paying principal, running trial or live grant anchor, `resolvePurchaseTitle`): the
  * purchase decides whether buying is possible, this filter hides add-ons that would be redundant.
  * A failed coverage read also falls back to judging all compatible verticals (and warns).
  *

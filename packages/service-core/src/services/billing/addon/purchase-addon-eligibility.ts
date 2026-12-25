@@ -12,6 +12,7 @@ import { permanentGrantLiveAnchors } from '../grant/permanent-grant-live-anchors
 import { creditedPaymentsFromLedger } from '../payment/payment-ledger';
 import { isPayingPrincipal } from '../subscription/paying-predecessor-successor';
 import type { AddonScopeType } from './addon-orphanhood';
+import { hasLiveTrial } from './live-trial-title';
 import type { PurchaseAddonPorts } from './purchase-addon-ports';
 import type { PurchaseAddonRefusalReason } from './purchase-addon-types';
 
@@ -50,6 +51,10 @@ async function hasTitle(
     for (const principal of principals) {
         if (await isPayingPrincipal({ principal, payments, tx: input.tx })) return true;
     }
+    // HOS-3206: a running trial is a title too. A `VERTICAL_SUBSCRIPTION` purchase still needs
+    // its subscription target, so this only reaches `LISTING` and `USER` add-ons.
+    if (await hasLiveTrial({ tx: input.tx, userId: input.ownerId, vertical: input.vertical }))
+        return true;
     return (ports.liveAnchors ?? permanentGrantLiveAnchors).hasLiveAnchor({
         userId: input.ownerId,
         vertical: input.vertical,
@@ -109,7 +114,7 @@ export async function resolvePurchaseTarget(
     return { vertical };
 }
 
-/** Resolves the purchase target and a paying principal or live grant anchor. */
+/** Resolves the purchase target and a paying principal, running trial or live grant anchor. */
 export async function resolvePurchaseTitle(
     input: {
         readonly tx: DrizzleClient;
