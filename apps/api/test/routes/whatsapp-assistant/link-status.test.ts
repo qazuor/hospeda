@@ -189,7 +189,8 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             linkedAt: LINKED_AT.toISOString(),
             hasAccess: true,
             addonAvailable: false,
-            usage: monthlyUsage({ count: 12, limit: 300, remaining: 288 })
+            usage: monthlyUsage({ count: 12, limit: 300, remaining: 288 }),
+            assistantPhone: '+5493442000000'
         });
         expect(JSON.stringify(body)).not.toContain('3442123456');
     });
@@ -206,7 +207,35 @@ describe('GET /api/v1/protected/whatsapp-assistant/link', () => {
             linkedAt: null,
             hasAccess: true,
             addonAvailable: false,
-            usage: monthlyUsage({ count: 12, limit: 300, remaining: 288 })
+            usage: monthlyUsage({ count: 12, limit: 300, remaining: 288 }),
+            assistantPhone: '+5493442000000'
+        });
+    });
+
+    describe("Hospeda's assistant number (HOS-3236)", () => {
+        it('answers the number formatted for people once linked', async () => {
+            // Arrange
+            mockEnv.HOSPEDA_WHATSAPP_DISPLAY_PHONE = '+5493435431234';
+            linkStore.link = { phoneE164: '+5493442123456', linkedAt: LINKED_AT };
+
+            // Act
+            const res = await app.request(URL, { headers: userHeaders() });
+
+            // Assert
+            expect(res.status).toBe(200);
+            expect((await res.json()).data.assistantPhone).toBe('+54 9 343 543-1234');
+        });
+
+        it('answers null when the display phone is not configured', async () => {
+            // Arrange
+            mockEnv.HOSPEDA_WHATSAPP_DISPLAY_PHONE = undefined;
+
+            // Act
+            const res = await app.request(URL, { headers: userHeaders() });
+
+            // Assert
+            expect(res.status).toBe(200);
+            expect((await res.json()).data.assistantPhone).toBeNull();
         });
     });
 

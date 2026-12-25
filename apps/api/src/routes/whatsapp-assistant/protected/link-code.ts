@@ -8,6 +8,8 @@
  * `waMeUrl` opens the chat with the assistant with the code prefilled. It is
  * `null` when `HOSPEDA_WHATSAPP_DISPLAY_PHONE` is not configured: the code is
  * still issued and the panel shows it for the user to send by hand.
+ * `assistantPhone` is the same number formatted for people (HOS-3236), so the
+ * panel can show it as text; `null` under the same condition.
  *
  * A user who already has an active link answers 409 `ALREADY_EXISTS`
  * (`reason: WHATSAPP_ALREADY_LINKED`); they must unlink first. Answers 404
@@ -21,6 +23,7 @@ import { ServiceError } from '@repo/service-core';
 import { getActorFromContext } from '../../../utils/actor';
 import { env } from '../../../utils/env';
 import { createProtectedRoute } from '../../../utils/route-factory';
+import { resolveAssistantPhone } from '../../../whatsapp/linking/assistant-phone';
 import { issueLinkCode, WhatsappAlreadyLinkedError } from '../../../whatsapp/linking/link-service';
 import { resolveWaMeUrl } from '../../../whatsapp/linking/wa-me-url';
 import { assertAssistantEnabled } from './assistant-guard';
@@ -35,7 +38,7 @@ export const issueWhatsAppLinkCodeRoute = createProtectedRoute({
     path: '/link-code',
     summary: 'Issue a WhatsApp link code',
     description:
-        'Issues a single-use code (valid 15 minutes) the user sends from their phone to link it to their account, plus a wa.me link that opens the chat with the code prefilled (null when the assistant number is not configured). 409 when the user already has an active link; 404 while the assistant is switched off.',
+        'Issues a single-use code (valid 15 minutes) the user sends from their phone to link it to their account, plus a wa.me link that opens the chat with the code prefilled and the assistant number formatted for display (both null when the assistant number is not configured). 409 when the user already has an active link; 404 while the assistant is switched off.',
     tags: ['WhatsApp Assistant'],
     responseSchema: WhatsAppLinkCodeResponseSchema,
     options: {
@@ -51,7 +54,10 @@ export const issueWhatsAppLinkCodeRoute = createProtectedRoute({
                 code,
                 displayPhone: env.HOSPEDA_WHATSAPP_DISPLAY_PHONE
             });
-            return { code, expiresAt, waMeUrl: url };
+            const { phone } = resolveAssistantPhone({
+                displayPhone: env.HOSPEDA_WHATSAPP_DISPLAY_PHONE
+            });
+            return { code, expiresAt, waMeUrl: url, assistantPhone: phone };
         } catch (error) {
             if (error instanceof WhatsappAlreadyLinkedError) {
                 throw new ServiceError(

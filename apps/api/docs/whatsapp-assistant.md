@@ -237,7 +237,7 @@ work.
 | `HOSPEDA_WHATSAPP_APP_SECRET` | yes | Meta app secret that verifies `X-Hub-Signature-256`. Unset makes every webhook POST answer 500. |
 | `HOSPEDA_WHATSAPP_VERIFY_TOKEN` | yes | Token Meta echoes in the handshake `GET`; the API answers the challenge only when it matches. |
 | `HOSPEDA_WHATSAPP_GRAPH_API_VERSION` | no | Graph API version, format `vNN.N`, default `v27.0`. Pinned so a Meta bump is deliberate. |
-| `HOSPEDA_WHATSAPP_DISPLAY_PHONE` | no | Public number in E.164 (`+<country><number>`), used to build the `wa.me` link. Optional: without it the link endpoint still answers the code, with `waMeUrl: null`. |
+| `HOSPEDA_WHATSAPP_DISPLAY_PHONE` | no | Public number in E.164 (`+<country><number>`), used to build the `wa.me` link and, formatted for people, the `assistantPhone` that the link-code and link-status endpoints answer so the panel shows the number as text (HOS-3236). Optional: without it the link endpoint still answers the code, with `waMeUrl: null` and `assistantPhone: null`, and the panel shows no number. |
 | `HOSPEDA_WHATSAPP_PILOT_USER_IDS` | no | Comma-separated user UUIDs of the pilot. See [Pilot allowlist](#pilot-allowlist). |
 
 `PUBLIC_HOSPEDA_WHATSAPP_CHANNEL_URL` (web) is the invite URL of the public broadcast
