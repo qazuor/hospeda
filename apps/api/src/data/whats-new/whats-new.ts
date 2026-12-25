@@ -277,7 +277,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'reviewed', pt: 'reviewed' }
     },
-    // origin: #5467, #5476
+    // origin: #5467, #5476, #5496
     {
         id: '2026-12-24-preview-link-and-account-help',
         publishedAt: 'on-promotion',
@@ -285,16 +285,16 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'all-owners',
         roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
         title: {
-            es: 'Mostrá tu ficha antes de publicarla y pedinos una mano',
-            en: 'Show your listing before publishing, and get a hand from us',
-            pt: 'Mostre seu anúncio antes de publicar e peça nossa ajuda'
+            es: 'Mostrá tu ficha antes de publicarla y controlá los accesos de soporte',
+            en: 'Show your listing before publishing it, and control support access',
+            pt: 'Mostre seu anúncio antes de publicar e controle os acessos do suporte'
         },
         body: {
-            es: 'Con «Copiar link de vista previa» compartís tu ficha sin publicar: quien tenga el link la ve tal como va a quedar, durante 14 días, y podés revocarlo. Además, nuestro equipo autorizado puede ayudarte entrando a tu cuenta, sin poder pagar, cambiar tu contraseña ni borrar fichas; en «Accesos de soporte» ves esos accesos y los podés quitar. Si te creamos la cuenta, recibís un link para elegir tu contraseña y reclamarla.',
-            en: 'With «Copy preview link» you share your unpublished listing: anyone with the link sees it as it will look, for 14 days, and you can revoke it. Also, our authorized team can help you by entering your account, without being able to pay, change your password or delete listings; in «Support access» you see those accesses and can remove them. If we create the account for you, you get a link to choose your password and claim it.',
-            pt: 'Com «Copiar link de prévia» você compartilha seu anúncio não publicado: quem tiver o link o vê como vai ficar, por 14 dias, e você pode revogá-lo. Além disso, nossa equipe autorizada pode ajudar entrando na sua conta, sem poder pagar, trocar sua senha ou excluir anúncios; em «Acessos do suporte» você vê esses acessos e pode removê-los. Se criarmos a conta para você, você recebe um link para escolher sua senha e reivindicá-la.'
+            es: 'Con «Copiar link de vista previa» compartís tu ficha sin publicar: quien tenga el link la ve tal como va a quedar, durante 14 días, y podés revocarlo. Además, nuestro equipo autorizado puede ayudarte entrando a tu cuenta, sin poder pagar, cambiar tu contraseña ni borrar fichas; en «Accesos de soporte» ves esos accesos y los podés quitar. Si te creamos la cuenta, recibís un link para elegir tu contraseña y activarla.',
+            en: 'With «Copy preview link» you share your unpublished listing: anyone with the link sees it as it will look, for 14 days, and you can revoke it. Also, our authorized team can help you by entering your account, without being able to pay, change your password or delete listings; in «Support access» you see those accesses and can remove them. If we create the account for you, you get a link to choose your password and activate it.',
+            pt: 'Com «Copiar link de prévia» você compartilha seu anúncio não publicado: quem tiver o link o vê como vai ficar, por 14 dias, e você pode revogá-lo. Além disso, nossa equipe autorizada pode ajudar entrando na sua conta, sem poder pagar, trocar sua senha ou excluir anúncios; em «Acessos do suporte» você vê esses acessos e pode removê-los. Se criarmos a conta para você, você recebe um link para escolher sua senha e ativá-la.'
         },
-        translations: { en: 'reviewed', pt: 'reviewed' }
+        translations: { en: 'machine', pt: 'machine' }
     },
     // origin: #5479
     {
