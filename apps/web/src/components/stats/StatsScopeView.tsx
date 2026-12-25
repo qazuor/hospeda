@@ -5,13 +5,11 @@
  * charts. A metric the owner hides has no key in the response, so no card.
  */
 
-import type { PublicStatsDetailMetricKey } from '@repo/schemas';
+import { getPublicStatsRowLabel, type PublicStatsDetailMetricKey } from '@repo/schemas';
 import styles from './PublicStatsDashboard.module.css';
 import {
-    countryName,
     formatStatMonth,
     formatStatValue,
-    regionName,
     type StatsLocale,
     type TrackingModeNote
 } from './public-stats-format';
@@ -97,63 +95,6 @@ const RANKED: ReadonlySet<StatsCardKey> = new Set([
     'publishedListingsByType'
 ]);
 
-/** `COUNTRY_HOUSE` becomes `Country house`: the fallback label of a category. */
-function humanize(key: string): string {
-    const text = key.replace(/_/g, ' ').toLowerCase();
-    return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/**
- * Label of a category row. For the `all` scope the key is a vertical
- * (`accommodation`); within one vertical it is the listing type enum (`CABIN`).
- */
-function categoryLabel({
-    key,
-    copy,
-    vertical
-}: {
-    readonly key: string;
-    readonly copy: PublicStatsCopy;
-    readonly vertical: string | undefined;
-}): string {
-    const verticalName = copy.verticals[key];
-    if (verticalName !== undefined && key !== 'all') return verticalName;
-    const typeName = vertical === undefined ? undefined : copy.typeNames?.[vertical]?.[key];
-    return typeName ?? humanize(key);
-}
-
-function rowLabel({
-    metric,
-    key,
-    copy,
-    locale,
-    vertical
-}: {
-    readonly metric: StatsCardKey;
-    readonly key: string;
-    readonly copy: PublicStatsCopy;
-    readonly locale: StatsLocale;
-    readonly vertical: string | undefined;
-}): string {
-    switch (metric) {
-        case 'countries':
-            return countryName({ code: key, locale });
-        case 'regions':
-            return regionName({ key, locale });
-        case 'devices':
-            return copy.deviceNames[key.toLowerCase()] ?? humanize(key);
-        case 'channels':
-            return copy.channelNames[key] ?? humanize(key);
-        case 'contactClicks':
-            return copy.contactNames[key] ?? humanize(key);
-        case 'topCategories':
-        case 'publishedListingsByType':
-            return categoryLabel({ key, copy, vertical });
-        default:
-            return key;
-    }
-}
-
 function shareText(copy: PublicStatsCopy, value: number): string {
     return String(copy.share).replace('{{value}}', String(value));
 }
@@ -231,7 +172,13 @@ function Card({
                             className={styles.row}
                         >
                             <span>
-                                {rowLabel({ metric, key: row.key, copy, locale, vertical })}
+                                {getPublicStatsRowLabel({
+                                    metric,
+                                    key: row.key,
+                                    copy,
+                                    locale,
+                                    vertical
+                                })}
                             </span>
                             <span>
                                 {formatStatValue({

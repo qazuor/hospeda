@@ -335,8 +335,10 @@ ventana queda vacía. La respuesta lleva `from` y `to` de cada rango para que la
 Los visitantes únicos **no son aditivos**: cada combinación alcance x rango se pide directo a
 Umami con su propia ventana; nunca se suma de filas diarias. Las métricas de la DB sí se calculan
 con la misma ventana. Para rangos más largos que la retención en vivo (120 días) los clics de
-contacto y las vistas usan los resúmenes mensuales, con la ventana alineada a meses completos y
-marcada `granularity: 'month'` en la respuesta (R-5).
+contacto y las vistas usan los resúmenes mensuales, marcados `granularity: 'month'` en la
+respuesta (R-5). Los meses enteros salen
+del resumen; un mes que la ventana toca solo en parte (el mes en curso, sobre todo) se cuenta desde
+las filas en vivo recortadas a la ventana, y ya purgadas no aporta nada (HOS-3231).
 
 ### 6.4 Modelo de datos
 

@@ -1,11 +1,10 @@
 /**
  * @file public-stats-format.ts
  * @description Pure formatting helpers of the public stats island (HOS-3217):
- * numbers (with the `aprox.` marker), dates, region/country names and the
- * tracking-mode marker. No React, no fetch.
+ * numbers (with the `aprox.` marker), dates and the tracking-mode marker. No React, no fetch.
  */
 
-import { getArgentineProvinceName, type PublicStatsTrackingModeEntry } from '@repo/schemas';
+import type { PublicStatsTrackingModeEntry } from '@repo/schemas';
 
 /** Locales of the page. */
 export type StatsLocale = 'es' | 'en' | 'pt';
@@ -72,44 +71,6 @@ export function formatStatMonth({
         year: '2-digit',
         timeZone: 'UTC'
     }).format(new Date(Date.UTC(y, m - 1, 1, 12)));
-}
-
-/**
- * Human name of a country code (`AR` becomes `Argentina`). Falls back to the
- * code when the runtime cannot name it.
- *
- * @param input.code - ISO 3166-1 alpha-2
- * @param input.locale - Page locale
- */
-export function countryName({
-    code,
-    locale
-}: {
-    readonly code: string;
-    readonly locale: StatsLocale;
-}): string {
-    try {
-        return new Intl.DisplayNames([locale], { type: 'region' }).of(code.toUpperCase()) ?? code;
-    } catch {
-        return code;
-    }
-}
-
-/**
- * Human name of a region row. `AR-X` keys resolve through the provinces table;
- * anything else is shown as the raw key.
- *
- * @param input.key - Region key
- * @param input.locale - Page locale
- */
-export function regionName({
-    key,
-    locale
-}: {
-    readonly key: string;
-    readonly locale: StatsLocale;
-}): string {
-    return getArgentineProvinceName({ region: key, locale }) ?? key;
 }
 
 /** What the tracking-mode note says about the period. */

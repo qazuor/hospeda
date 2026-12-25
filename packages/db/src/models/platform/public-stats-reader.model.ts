@@ -9,10 +9,12 @@
  * Contact clicks and views live in raw tables purged after 120 days, with a
  * monthly rollup that survives. A window short enough for the raw tables is read
  * from them (deduplicated in 30-minute buckets per visitor, the same rule as
- * every other reader). A longer window is aligned to WHOLE months and read per
- * (entity, month) from the FINALIZED rollup when there is one, else from that
- * month's raw rows, so a month is never counted twice at the live/rollup edge
- * (R-5, AC-5). Its answer is marked `granularity: 'month'`.
+ * every other reader). A longer window is read per (entity, month): a month
+ * WHOLLY inside it comes from the FINALIZED rollup when there is one, else from
+ * that month's raw rows, so a month is never counted twice at the live/rollup
+ * edge (R-5, AC-5). A month only partly inside it (the current one above all)
+ * comes from its raw rows clipped to the window, so it adds nothing once those
+ * rows are purged (HOS-3231). Its answer is marked `granularity: 'month'`.
  *
  * SQL is raw because FLOOR/EXTRACT/DATE_TRUNC and the polymorphic rollup join
  * have no typed Drizzle helper. Only constants are interpolated with `sql.raw`;
@@ -32,7 +34,6 @@ import {
     BUCKET_FORMAT,
     dayCount,
     entityTypesSql,
-    pad,
     publishedDestinationsCte,
     publishedListingsCte,
     wholeMonthsInside
@@ -359,9 +360,10 @@ export class PublicStatsReaderModel {
 
         let query: ReturnType<typeof sql>;
         let granularity: 'day' | 'month' = 'day';
+        // Raw rows are bounded by the window itself, in both branches.
+        const fromAt = getUtcInstantForLocalMidnight({ date: window.from }).toISOString();
+        const toAt = getUtcInstantForLocalEndOfDay({ date: window.to }).toISOString();
         if (live) {
-            const fromAt = getUtcInstantForLocalMidnight({ date: window.from }).toISOString();
-            const toAt = getUtcInstantForLocalEndOfDay({ date: window.to }).toISOString();
             query = sql`
                 WITH pub AS (${input.pubCte}),
                 counted AS (
@@ -379,15 +381,11 @@ export class PublicStatsReaderModel {
                 LIMIT ${topRows}`;
         } else {
             granularity = 'month';
+            // Only months wholly inside the window may use a rollup: a rollup covers
+            // its whole month. A partial month at either edge (the current one above
+            // all) is counted from its raw rows, clipped to the window (HOS-3231).
+            // A window this long always holds at least one whole month.
             const months = wholeMonthsInside({ window });
-            if (months.length === 0) return { rows: [], granularity };
-            const first = months[0] as string;
-            const last = months[months.length - 1] as string;
-            const fromAt = getUtcInstantForLocalMidnight({ date: first }).toISOString();
-            const lastY = Number(last.slice(0, 4));
-            const lastM = Number(last.slice(5, 7));
-            const nextFirst = lastM === 12 ? `${lastY + 1}-01-01` : `${lastY}-${pad(lastM + 1)}-01`;
-            const toAt = getUtcInstantForLocalMidnight({ date: nextFirst }).toISOString();
             const monthArray = sql`ARRAY[${sql.join(
                 months.map((m) => sql`${m}::date`),
                 sql`, `
@@ -400,7 +398,7 @@ export class PublicStatsReaderModel {
                            ${dedup} AS total
                     FROM ${rawTable} t
                     JOIN pub p ON p.entity_type = t.entity_type AND p.id = t.entity_id
-                    WHERE t.${timeCol} >= ${fromAt}::timestamptz AND t.${timeCol} < ${toAt}::timestamptz
+                    WHERE t.${timeCol} >= ${fromAt}::timestamptz AND t.${timeCol} <= ${toAt}::timestamptz
                       ${kindFilter}
                     GROUP BY t.entity_type, t.entity_id${kindSelect}, month
                 ),
