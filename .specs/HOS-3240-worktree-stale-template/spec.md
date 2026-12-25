@@ -99,8 +99,13 @@ Sólo cuando `ensure-ready` acaba de crear la base desde el template:
    migraciones cuyo contenido el template no tiene. Es el mismo orden y camino que
    usan staging y producción.
 4. **Verificar**, no suponer (6.3).
-5. Recién entonces grabar el fingerprint en el estado. Si algo falla, no se graba,
-   se informa el paso y el comando sale distinto de cero.
+5. Recién entonces grabar el fingerprint en el estado.
+
+Si falla un paso de la puesta al día, se informa cuál y la base se construye desde cero
+(6.3). Reintentar sobre el mismo clon podría fallar siempre: las migraciones de esquema
+corren todas antes que las data-migrations, y una de éstas puede necesitar una columna
+que ya se borró. Si la construcción desde cero también falla, no se graba el fingerprint
+y el comando sale distinto de cero.
 
 Una segunda corrida después de un fallo encuentra la base ya creada, con lo cual no
 entraría en este camino. Por eso, apenas se crea la base, el estado guarda su nombre en
@@ -183,8 +188,10 @@ No aplica. Los mensajes de consola siguen el estilo de los scripts actuales.
 - AC-2: clonar un template viejo deja aplicadas todas las migraciones, extras y
   data-migrations del checkout.
 - AC-3: clonar un template vigente no corre ninguna migración (camino rápido intacto).
-- AC-4: si falla cualquier paso de la puesta al día, `ensure-ready` sale distinto de
-  cero, no graba el fingerprint y la corrida siguiente reintenta.
+- AC-4: si falla un paso de la puesta al día, la base se construye desde cero, con aviso.
+  Si eso también falla, `ensure-ready` sale distinto de cero, no graba el fingerprint y
+  la corrida siguiente reintenta. Una base a medio preparar nunca reemplaza al template
+  (`refresh-template` se niega).
 - AC-5: si el template tiene migraciones que el checkout no tiene, el clon se descarta
   y la base se construye desde cero, con aviso.
 - AC-6: una base de worktree preexistente nunca se borra por este mecanismo.
@@ -209,6 +216,10 @@ No aplica. Los mensajes de consola siguen el estilo de los scripts actuales.
   reconstruirlo cada tanto sigue siendo posible y ahora es más confiable.
 - R-3: una data-migration con un bug que sólo aparece sobre una base real cortaría el
   `wt-up` de todos. Es un fallo que hoy aparecería recién en staging.
+
+- R-4: un backfill sin `meta.requiresColumns` cuya columna de origen se borró en una
+  migración posterior no movería filas y quedaría registrado como aplicado. Es el mismo
+  límite que tienen staging y producción al saltear versiones (HOS-433).
 
 ## 11. Open questions
 

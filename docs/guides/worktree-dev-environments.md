@@ -131,9 +131,9 @@ prints the current URLs and exits without touching anything.
   - **Stale template**: the pending migrations, extras and seed data-migrations run on
     the clone, in the same order as staging and production.
   - **Template that cannot be upgraded** (it has migrations this checkout does not
-    know, or one was skipped): the new clone is dropped and the database is built from
+    know, one was skipped, or a pending step fails on it): the new clone is dropped and the database is built from
     empty, which takes longer. A missing template takes the same path.
-  - **A step failed**: `wt:up` exits with an error and the next run starts that
+  - **Building from empty failed**: `wt:up` exits with an error and the next run starts that
     database over. A database that was already in use is never dropped.
 - **Empty** (no schema): full provisioning runs — migrations, drizzle extras, base
   seed, and test users.
