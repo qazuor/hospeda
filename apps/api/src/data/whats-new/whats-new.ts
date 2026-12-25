@@ -821,9 +821,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Novas páginas para os departamentos de Entre Ríos'
         },
         body: {
-            es: 'Los 10 departamentos reales de Entre Ríos tienen su propia página, con preguntas frecuentes verificadas (distancias, fiestas, termas) y el listado de sus localidades. Además, cada destino muestra en su ruta de navegación el departamento al que pertenece, y la página de Entre Ríos lista todos sus destinos.',
-            en: 'The 10 real departments of Entre Ríos now have their own page, with verified FAQs (distances, festivals, hot springs) and a list of their towns. Each destination also shows its department in the breadcrumb, and the Entre Ríos page lists all its destinations.',
-            pt: 'Os 10 departamentos reais de Entre Ríos agora têm sua própria página, com perguntas frequentes verificadas (distâncias, festas, termas) e a lista de suas localidades. Além disso, cada destino mostra na trilha de navegação o departamento a que pertence, e a página de Entre Ríos lista todos os seus destinos.'
+            es: '10 departamentos de Entre Ríos tienen su propia página, con preguntas frecuentes verificadas (distancias, fiestas, termas) y el listado de sus localidades. Además, cada destino muestra en su ruta de navegación el departamento al que pertenece, y la página de Entre Ríos lista todos sus destinos.',
+            en: '10 departments of Entre Ríos now have their own page, with verified FAQs (distances, festivals, hot springs) and a list of their towns. Each destination also shows its department in the breadcrumb, and the Entre Ríos page lists all its destinations.',
+            pt: '10 departamentos de Entre Ríos agora têm sua própria página, com perguntas frequentes verificadas (distâncias, festas, termas) e a lista de suas localidades. Além disso, cada destino mostra na trilha de navegação o departamento a que pertence, e a página de Entre Ríos lista todos os seus destinos.'
         },
         translations: { en: 'declared', pt: 'declared' }
     },
