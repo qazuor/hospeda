@@ -1159,6 +1159,7 @@
         "days_other": "{{count}} dias",
         "hiddenListingRecurring": "Este anúncio não está publicado. O destaque continua sendo cobrado mesmo que o anúncio não esteja visível, até você cancelá-lo.",
         "hiddenListingOneTime": "Este anúncio não está publicado. O destaque vale mesmo com o anúncio oculto.",
+        "trialPackWarning": "Cobrado agora. Se seu teste terminar sem ativar um plano, o pack é cancelado e não é reembolsado.",
         "chooseFree": "Escolher grátis",
         "payerEmailLabel": "E-mail do pagador",
         "payerEmailInvalid": "Digite um e-mail válido do pagador.",

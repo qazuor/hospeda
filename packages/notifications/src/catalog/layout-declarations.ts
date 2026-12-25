@@ -71,6 +71,10 @@ export const EMAIL_KEY_LAYOUT: Readonly<Record<string, EmailLayoutDeclaration>> 
         illustration: 'payments',
         helpArticleIds: ['addons', 'change-plan', 'help-center']
     },
+    'outbox.billing.trial-lapsed-packs-cancelled': {
+        illustration: 'payments',
+        helpArticleIds: ['addons', 'change-plan', 'help-center']
+    },
     'outbox.billing.addon-cancelled': {
         illustration: 'payments',
         helpArticleIds: ['addons', 'change-plan', 'help-center']

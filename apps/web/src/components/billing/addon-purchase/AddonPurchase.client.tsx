@@ -42,6 +42,7 @@ import { loadListingTargets, loadSubscriptionTargets } from './load-addon-target
 import { useAddonOffers } from './use-addon-offers';
 import { type AddonPurchaseView, useAddonPurchaseBack } from './use-addon-purchase-back';
 import { useAddonPurchasePoll } from './use-addon-purchase-poll';
+import { useTrialPackWarning } from './use-trial-pack-warning';
 
 type Offer = AddonOffersResponse['items'][number];
 type View = AddonPurchaseView;
@@ -109,6 +110,12 @@ export function AddonPurchase(input: {
             : offer.compatibleVerticals.some((vertical) =>
                   offer.freeUnderGrantVerticals.includes(vertical)
               ));
+
+    // HOS-3206 AC-1: a pack bought inside a running trial is charged now and ends with the trial.
+    const trialPackWarning = useTrialPackWarning({
+        enabled: view === 'SUMMARY' && !!offer && !free,
+        verticals: targetVertical ? [targetVertical] : (offer?.compatibleVerticals ?? [])
+    });
 
     const { offers, catalogVerticals } = useAddonOffers({
         accountVerticals,
@@ -454,6 +461,7 @@ export function AddonPurchase(input: {
                         setUsingRememberedEmail(false);
                     }}
                     free={free}
+                    trialPackWarning={trialPackWarning}
                     busy={busy}
                     locale={input.locale}
                     onConfirm={() => {

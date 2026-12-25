@@ -470,6 +470,54 @@ export const OUTBOX_BILLING_OPS_ENTRIES: readonly EmailCatalogEntry[] = [
         ]
     }),
     defineOutboxEntry({
+        template: 'billing.trial-lapsed-packs-cancelled',
+        name: 'Packs cancelados al vencer la prueba',
+        domain: 'billing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'es',
+                label: 'Dos packs cancelados (español)',
+                input: {
+                    payload: {
+                        locale: 'es',
+                        vertical: 'venue',
+                        packs: [
+                            {
+                                addonInstanceId: ADDON_INSTANCE_ID,
+                                addonSlug: 'visibility-boost-7d',
+                                addonName: 'Impulso de visibilidad 7 días'
+                            },
+                            {
+                                addonInstanceId: '00000000-0000-4000-8000-000000000203',
+                                addonSlug: 'extra-events-5',
+                                addonName: 'Pack +5 eventos'
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'en',
+                locale: 'en',
+                label: 'Un pack cancelado (inglés)',
+                input: {
+                    payload: {
+                        locale: 'en',
+                        vertical: 'experience',
+                        packs: [
+                            {
+                                addonInstanceId: ADDON_INSTANCE_ID,
+                                addonSlug: 'visibility-boost-7d',
+                                addonName: 'Visibility boost 7 days'
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    }),
+    defineOutboxEntry({
         template: 'billing.addon-listing-purged-cancel',
         name: 'Aviso de ficha borrada con complemento',
         domain: 'billing',

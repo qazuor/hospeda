@@ -1159,6 +1159,7 @@
         "days_other": "{{count}} días",
         "hiddenListingRecurring": "Esta ficha no está publicada. El destaque se cobra igual aunque la ficha no se vea, hasta que lo des de baja.",
         "hiddenListingOneTime": "Esta ficha no está publicada. El destaque corre igual aunque la ficha no se vea.",
+        "trialPackWarning": "Se cobra ahora. Si tu prueba termina sin activar un plan, el pack se cancela y no se reintegra.",
         "chooseFree": "Elegir gratis",
         "payerEmailLabel": "Correo del pagador",
         "payerEmailInvalid": "Ingresá un correo válido del pagador.",

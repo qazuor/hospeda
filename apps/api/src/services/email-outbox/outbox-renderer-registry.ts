@@ -36,6 +36,7 @@ import {
     createBillingRedundantAddonsRenderers,
     createBillingRenewalRenderers,
     createBillingSignupRenderers,
+    createBillingTrialLapsedPacksRenderers,
     createListingArchivedRenderers,
     createListingRetentionRenderers,
     createPartnerApplicationRenderers,
@@ -54,6 +55,7 @@ import { resolveLatePaymentRefundMailCopy } from '../../utils/billing-late-payme
 import { resolveManualInstallmentMailCopy } from '../../utils/billing-manual-installment-mail-copy.js';
 import { resolveOneTimeAddonActivatedMailCopy } from '../../utils/billing-one-time-addon-activated-mail-copy.js';
 import { resolveRedundantAddonsMailCopy } from '../../utils/billing-redundant-addons-mail-copy.js';
+import { resolveTrialLapsedPacksMailCopy } from '../../utils/billing-trial-lapsed-packs-mail-copy.js';
 import { readListingNames } from '../../utils/listing-publication/listing-names-reader.js';
 import { apiLogger } from '../../utils/logger.js';
 import { issuePartnerClaimSecret } from '../../utils/partner-application/partner-claim-secret.js';
@@ -168,6 +170,10 @@ export function buildOutboxRendererRegistry(
             siteUrl: input.siteUrl,
             readListingNames: input.readListingNames ?? readListingNames,
             resolveCopy: resolveOneTimeAddonActivatedMailCopy
+        }),
+        ...createBillingTrialLapsedPacksRenderers({
+            siteUrl: input.siteUrl,
+            resolveCopy: resolveTrialLapsedPacksMailCopy
         }),
         ...createAccountAccessRenderers({
             siteUrl: input.siteUrl,

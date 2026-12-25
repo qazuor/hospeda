@@ -91,6 +91,7 @@ const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
     'outbox.billing.manual-installment-opened',
     'outbox.billing.one-time-addon-activated',
     'outbox.billing.redundant-addons-notice',
+    'outbox.billing.trial-lapsed-packs-cancelled',
     'outbox.referral.progress',
     'outbox.referral.reward-earned',
     'outbox.venue.guest-list-cancelled-by-guest',
