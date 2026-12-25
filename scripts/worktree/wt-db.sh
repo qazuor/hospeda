@@ -104,6 +104,9 @@ set_conn() { # write connString into the env file; optional $1 overrides DBNAME
 }
 state_set_db() { local f tmp; f="$(wt_state_path)"; wt_state_ensure; tmp=$(mktemp); jq --arg d "$1" '.db=($d|select(.!="")//null)' "$f" >"$tmp" && mv "$tmp" "$f"; }
 state_set_schema_fingerprint() { local f tmp; f="$(wt_state_path)"; wt_state_ensure; tmp=$(mktemp); jq --arg fp "$1" '.schemaFingerprint=($fp|select(.!="")//null)' "$f" >"$tmp" && mv "$tmp" "$f"; }
+# dbHealPending holds the NAME of a DB this script created and has not finished
+# preparing. It is the only thing that lets a later run discard an existing DB.
+state_set_heal_pending() { local f tmp; f="$(wt_state_path)"; wt_state_ensure; tmp=$(mktemp); jq --arg d "$1" '.dbHealPending=($d|select(.!="")//null)' "$f" >"$tmp" && mv "$tmp" "$f"; }
 
 # ---------------------------------------------------------------------------
 # Internal helpers (shared by create, ensure-ready, ensure-test-users)
@@ -166,29 +169,123 @@ do_create_db() {
 # state_set_db. The create) case calls them again below — that is harmless (idempotent).
 
 # do_full_provision <dbname> — run the full schema + seed chain against <dbname>.
-# Exports HOSPEDA_DATABASE_URL for the duration of the subshell commands.
 do_full_provision() {
   local name="$1"
   local conn; conn="$(runtime_conn "$name")"
   echo "  auto-heal: running full provisioning chain for $name"
-  echo "  -> pnpm db:migrate"
-  ( cd "$ROOT" && HOSPEDA_DATABASE_URL="$conn" pnpm db:migrate ) \
-    || { echo "ERROR: pnpm db:migrate failed — aborting auto-heal"; exit 1; }
-  echo "  -> pnpm db:apply-extras"
-  ( cd "$ROOT" && HOSPEDA_DATABASE_URL="$conn" pnpm db:apply-extras ) \
-    || { echo "ERROR: pnpm db:apply-extras failed — aborting auto-heal"; exit 1; }
-  echo "  -> pnpm db:seed"
-  ( cd "$ROOT" && HOSPEDA_DATABASE_URL="$conn" pnpm db:seed ) \
-    || { echo "ERROR: pnpm db:seed failed — aborting auto-heal"; exit 1; }
-  # Same last step as db:fresh: stamp the historical migrations the baseline seed
-  # already reflects, and run the contentOnly ones (e.g. 0133) for real.
-  echo "  -> seed --data-migrate --baseline-stamp"
-  ( cd "$ROOT" && HOSPEDA_DATABASE_URL="$conn" pnpm --filter @repo/seed seed --data-migrate --baseline-stamp ) \
-    || { echo "ERROR: seed --data-migrate --baseline-stamp failed — aborting auto-heal"; exit 1; }
-  echo "  -> pnpm db:seed:test-users"
-  ( cd "$ROOT" && HOSPEDA_DATABASE_URL="$conn" pnpm db:seed:test-users ) \
-    || { echo "ERROR: pnpm db:seed:test-users failed — aborting auto-heal"; exit 1; }
+  wt_db_build_from_empty "$ROOT" "$conn" \
+    || { echo "ERROR: $WT_FAILED_STEP failed — aborting auto-heal"; exit 1; }
+  wt_db_step "db:seed:test-users" "$ROOT" "$conn" pnpm db:seed:test-users \
+    || { echo "ERROR: $WT_FAILED_STEP failed — aborting auto-heal"; exit 1; }
   echo "  auto-heal complete: $name is fully provisioned"
+}
+
+# db_template_fingerprint <dbname> — fingerprint in the manifest that travelled
+# inside a clone. Read from the clone and not from the template, which another
+# session may have promoted in between. Empty when there is no manifest.
+db_template_fingerprint() {
+  pg psql -U "$DBUSER" -d "$1" -tAc \
+    "SELECT fingerprint FROM hospeda_tooling.template_manifest WHERE id=true" 2>/dev/null \
+    | tr -d '[:space:]' || true
+}
+
+# db_diff_migrations <dbname> — compare the applied migrations with the checkout's
+# journal. Sets MIGRATIONS_MISSING (in the checkout, not applied) and
+# MIGRATIONS_UNKNOWN (applied, not in the checkout). drizzle-kit decides what is
+# pending by timestamp alone, so a successful db:migrate does not prove a match.
+db_diff_migrations() {
+  local name="$1" journal="$ROOT/packages/db/src/migrations/meta/_journal.json" applied wanted
+  applied="$(pg psql -U "$DBUSER" -d "$name" -tAc "SELECT created_at FROM drizzle.__drizzle_migrations")" \
+    || { echo "ERROR: cannot read the applied migrations of '$name'"; exit 1; }
+  wanted="$(jq -r '.entries[].when' "$journal")" && [ -n "$wanted" ] \
+    || { echo "ERROR: cannot read the migration journal: $journal"; exit 1; }
+  applied="$(printf '%s\n' "$applied" | tr -d ' \r' | sed '/^$/d' | sort -u)"
+  wanted="$(printf '%s\n' "$wanted" | sort -u)"
+  MIGRATIONS_MISSING="$(comm -13 <(printf '%s\n' "$applied") <(printf '%s\n' "$wanted") | grep -c . || true)"
+  MIGRATIONS_UNKNOWN="$(comm -23 <(printf '%s\n' "$applied") <(printf '%s\n' "$wanted") | grep -c . || true)"
+}
+
+# assert_migrations_match <dbname> — abort unless the DB and the checkout agree.
+assert_migrations_match() {
+  db_diff_migrations "$1"
+  [ "$MIGRATIONS_MISSING" -eq 0 ] && [ "$MIGRATIONS_UNKNOWN" -eq 0 ] && return 0
+  echo "ERROR: '$1' does not match this checkout ($MIGRATIONS_MISSING missing, $MIGRATIONS_UNKNOWN unknown migrations)"
+  exit 1
+}
+
+# discard_new_db <dbname> — drop a DB that is not in use yet. Refuses anything
+# except the DB this run created or the one an earlier run left unfinished.
+NEW_DB=""
+discard_new_db() {
+  local name="$1"
+  if [ -z "$name" ] || [ "$name" != "$NEW_DB" ] || [ "$name" = "$TEMPLATE" ] || [ "$name" = "$DEVDB" ]; then
+    echo "ERROR: refusing to drop '$name' — this run did not create it"; exit 1
+  fi
+  pg dropdb -U "$DBUSER" "$name" 2>&1 || { echo "ERROR: cannot drop '$name'"; exit 1; }
+}
+
+# create_empty_db <dbname>
+create_empty_db() {
+  pg createdb -U "$DBUSER" "$1" 2>&1 || { echo "ERROR: createdb failed for '$1'"; exit 1; }
+}
+
+# create_worktree_db <dbname> — create the DB and leave it matching the checkout,
+# or exit non-zero. The state is only marked as finished at the very end, so an
+# interrupted or failed run is started over by the next one.
+create_worktree_db() {
+  local name="$1" clone_fp checkout_fp rebuild=""
+  # A fingerprint left by a previous DB must not vouch for this one.
+  state_set_schema_fingerprint ""
+  if [ "$MODE" = "template" ] && [ -n "$TEMPLATE" ] && ! db_exists "$TEMPLATE"; then
+    echo "  WARN: template '$TEMPLATE' does not exist — building '$name' from empty (this takes longer)"
+    create_empty_db "$name"
+  else
+    do_create_db "$name"
+  fi
+  # Only after createdb succeeded: a failed createdb can mean the DB already
+  # existed, and that one must never become discardable.
+  NEW_DB="$name"
+  state_set_heal_pending "$name"
+  state_set_db "$name"
+  set_conn "$name"
+  echo "  DB created: $name"
+
+  if ! db_has_users_table "$name"; then
+    do_full_provision "$name"
+    assert_migrations_match "$name"
+  else
+    clone_fp="$(db_template_fingerprint "$name")"
+    checkout_fp="$(wt_template_fingerprint "$ROOT")"
+    if [ -n "$checkout_fp" ] && [ "$clone_fp" = "$checkout_fp" ]; then
+      echo "  template is current — using the clone as is"
+    else
+      echo "  template is stale for this checkout — bringing '$name' up to date"
+      if [ "$(db_migration_journal_state "$name")" != "populated" ]; then
+        rebuild="it has no migration journal"
+      else
+        db_diff_migrations "$name"
+        [ "$MIGRATIONS_UNKNOWN" -eq 0 ] \
+          || rebuild="it has $MIGRATIONS_UNKNOWN migration(s) this checkout does not know"
+      fi
+      if [ -z "$rebuild" ]; then
+        wt_db_apply_pending "$ROOT" "$(runtime_conn "$name")" \
+          || { echo "ERROR: $WT_FAILED_STEP failed — '$name' is incomplete; the next run starts it over"; exit 1; }
+        db_diff_migrations "$name"
+        [ "$MIGRATIONS_MISSING" -eq 0 ] \
+          || rebuild="db:migrate skipped $MIGRATIONS_MISSING migration(s) older than the last applied one"
+      fi
+      if [ -n "$rebuild" ]; then
+        echo "  WARN: the template cannot be upgraded to this checkout: $rebuild"
+        echo "        building '$name' from empty instead (this takes longer)"
+        discard_new_db "$name"
+        create_empty_db "$name"
+        do_full_provision "$name"
+        assert_migrations_match "$name"
+      fi
+    fi
+  fi
+  state_set_schema_fingerprint "$(wt_schema_fingerprint "$ROOT")"
+  state_set_heal_pending ""
 }
 
 # db_first_missing_sentinel <dbname> — echo the first configured sentinel table
@@ -252,12 +349,7 @@ do_build_template() {
 
 case "$ACTION" in
   create)
-    do_create_db "$DBNAME"
-    # do_create_db handles the volume-wipe guard and returns early (return 0) for
-    # mode=fresh (already calls set_conn + state_set_db). For template/dump modes
-    # we call them here. Duplicate calls for mode=fresh are harmless (idempotent).
-    set_conn
-    state_set_db "$DBNAME"
+    create_worktree_db "$DBNAME"
     echo "DB ready: $DBNAME" ;;
 
   ensure-ready)
@@ -265,7 +357,9 @@ case "$ACTION" in
     # Postgres, NEVER trusted from the state file (the state can lie after a drop).
     # Decision tree:
     #   1. Resolve DB name (state → branch slug → dbNamePattern).
-    #   2. Exists in Postgres? No → create from template, then full-provision.
+    #   2. Exists in Postgres? No → clone the template and bring the clone up to
+    #      date with this checkout (create_worktree_db). Left unfinished by an
+    #      earlier run (state.dbHealPending) → discard it and create it again.
     #   3. Has public.users table? No → auto-heal: run full provisioning chain.
     #   4. Has >=13 @local.test users? No → seed test users only.
     # Always syncs set_conn + state after creation so env file + state are correct.
@@ -275,37 +369,24 @@ case "$ACTION" in
     [ -z "$WTDB" ] && WTDB="$DBNAME"
     [ -z "$WTDB" ] && { echo "ERROR: cannot derive worktree DB name"; exit 1; }
     echo "ensure-ready: checking $WTDB"
-    CREATED="false"
 
-    # Step 2: ensure the DB exists — create from template/mode if missing.
+    # Step 2: ensure the DB exists — create it if missing or left unfinished.
     if ! db_exists "$WTDB"; then
       echo "  DB '$WTDB' does not exist in Postgres — creating"
-      do_create_db "$WTDB"
-      echo "  DB created: $WTDB"
-      CREATED="true"
+      create_worktree_db "$WTDB"
+    elif [ "$(wt_state_get '.dbHealPending')" = "$WTDB" ]; then
+      echo "  DB '$WTDB' was left unfinished by a previous run — starting over"
+      NEW_DB="$WTDB"
+      discard_new_db "$WTDB"
+      create_worktree_db "$WTDB"
     else
       echo "  DB '$WTDB' exists"
-    fi
-
-    # Sync conn string + state regardless of whether we just created it.
-    set_conn "$WTDB"
-    state_set_db "$WTDB"
-
-    # A database cloned from the validated shared template already carries the
-    # schema represented by this checkout. Record that fingerprint immediately
-    # so the first `servers-up` does not mistake a fresh clone for a stale
-    # database and replay the migration baseline through the app connection.
-    # Existing databases keep the old behavior and are checked below.
-    if [ "$CREATED" = "true" ]; then
-      INITIAL_FP="$(wt_schema_fingerprint "$ROOT")"
-      [ -n "$INITIAL_FP" ] && state_set_schema_fingerprint "$INITIAL_FP"
+      set_conn "$WTDB"
+      state_set_db "$WTDB"
     fi
 
     # Step 3: schema check — does public.users exist?
-    # A DB cloned from a POPULATED template already has the schema + seed, so we must
-    # NOT re-run the provisioning chain (migrate would fail on already-existing
-    # objects, e.g. "type ... already exists"). Only provision when the schema is
-    # genuinely absent: an empty DB (mode=fresh) or a pre-existing DB never migrated.
+    # Only a pre-existing DB that was never migrated reaches this branch.
     if ! db_has_users_table "$WTDB"; then
       echo "  DB '$WTDB' has no schema — provisioning (migrate + extras + seed)"
       do_full_provision "$WTDB"
@@ -314,7 +395,7 @@ case "$ACTION" in
     fi
 
     # Step 3b: staleness check — the DB has the users table (looks provisioned) but
-    # a clone from an OUTDATED template can be missing newer columns/tables/extras
+    # one created before the checkout moved forward can be missing newer columns/tables/extras
     # objects (trigger/matview/CHECK constraint) that don't require a whole new
     # table. Two independent signals, either one triggers a heal (HOS-68,
     # belt-and-suspenders): a content fingerprint over the schema-defining source
@@ -358,7 +439,7 @@ case "$ACTION" in
     DBNAME="$(wt_state_get '.db')"
     [ -z "$DBNAME" ] && { echo "no db recorded in state — nothing to drop"; exit 0; }
     pg dropdb -U "$DBUSER" --if-exists "$DBNAME" 2>&1 && echo "dropped $DBNAME"
-    state_set_db "" ;;
+    state_set_db ""; state_set_heal_pending "" ;;
 
   refresh-template)
     # Post-merge: rebuild the shared template from this worktree's final DB.

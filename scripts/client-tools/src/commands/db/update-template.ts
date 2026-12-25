@@ -20,7 +20,8 @@ ${pc.bold('Uso')}
   hops db-update-template promote <candidata> --confirm
 
   ${pc.bold('status')}              Estado, journal y manifest sin mutar nada.
-  ${pc.bold('build-candidate')}     Migraciones, extras y seed desde cero.
+  ${pc.bold('build-candidate')}     Migraciones, extras y seed desde cero. El nombre va como
+                      hospeda_template_candidate_<sufijo>, desde un checkout al día.
   ${pc.bold('promote --confirm')}   Intercambia la candidata y conserva rollback.
 
   ${pc.yellow('No uses db:push --force ni borres el template manualmente.')}
