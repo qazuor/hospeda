@@ -185,3 +185,45 @@ describe('WhatsAppLinkStatusResponseSchema', () => {
         });
     });
 });
+
+describe('assistantPhone (HOS-3236)', () => {
+    const code = {
+        code: 'HOS-K7PM-3QXD',
+        expiresAt: '2026-12-05T20:15:00.000Z',
+        waMeUrl: 'https://wa.me/5493435431234?text=HOS-K7PM-3QXD'
+    };
+    const status = {
+        linked: true,
+        phoneMasked: '+54 ••• 3456',
+        linkedAt: '2026-12-05T18:00:00.000Z',
+        hasAccess: true,
+        addonAvailable: false,
+        usage: USAGE
+    };
+
+    it.each([
+        ['link-code', WhatsAppLinkCodeResponseSchema, code],
+        ['link status', WhatsAppLinkStatusResponseSchema, status]
+    ] as const)('keeps the formatted number on the %s response', (_label, schema, base) => {
+        const result = schema.safeParse({ ...base, assistantPhone: '+54 9 343 543-1234' });
+        expect(result.success).toBe(true);
+        if (result.success) expect(result.data.assistantPhone).toBe('+54 9 343 543-1234');
+    });
+
+    it.each([
+        ['link-code', WhatsAppLinkCodeResponseSchema, code],
+        ['link status', WhatsAppLinkStatusResponseSchema, status]
+    ] as const)('defaults a missing number to null on the %s response', (_label, schema, base) => {
+        const result = schema.safeParse(base);
+        expect(result.success).toBe(true);
+        if (result.success) expect(result.data.assistantPhone).toBeNull();
+    });
+
+    it('rejects an empty number (null means "not configured")', () => {
+        const result = WhatsAppLinkStatusResponseSchema.safeParse({
+            ...status,
+            assistantPhone: ''
+        });
+        expect(result.success).toBe(false);
+    });
+});
