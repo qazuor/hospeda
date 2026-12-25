@@ -203,10 +203,11 @@ describe('buildHealthchecksPingUrl (TEST:1742:2, TEST:1742:5)', () => {
             'trial-machine-expiry',
             'integration-relay',
             'calendar-sync-google',
-            'newsletter-schedule-tick'
+            'newsletter-schedule-tick',
+            'whatsapp-spend-alert'
         ]);
-        expect(HEALTHCHECKS_MONITORED_JOBS).toHaveLength(10);
-        expect(new Set(HEALTHCHECKS_MONITORED_JOBS).size).toBe(10);
+        expect(HEALTHCHECKS_MONITORED_JOBS).toHaveLength(11);
+        expect(new Set(HEALTHCHECKS_MONITORED_JOBS).size).toBe(11);
         expect(HEALTHCHECKS_MONITORED_JOBS).not.toContain('some-other-job');
 
         expect(

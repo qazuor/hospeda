@@ -95,3 +95,4 @@ export { vipOnlyPromotionsPauseJob } from './vip-only-promotions-pause.job.js';
 export { vipPromotionsWeeklyDigestJob } from './vip-promotions-weekly-digest.job.js';
 export { whatsappInboundRecoveryJob } from './whatsapp-inbound-recovery.job.js';
 export { whatsappMessageRetentionJob } from './whatsapp-message-retention.job.js';
+export { whatsappSpendAlertJob } from './whatsapp-spend-alert.job.js';

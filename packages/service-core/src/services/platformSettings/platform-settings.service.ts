@@ -22,7 +22,9 @@ import {
     type SessionRecordingRetentionDays,
     SessionRecordingValueSchema,
     type TrackingMode,
-    TrackingModeValueSchema
+    TrackingModeValueSchema,
+    type WhatsAppSpendAlertSettings,
+    WhatsAppSpendAlertSettingsSchema
 } from '@repo/schemas';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
@@ -60,6 +62,8 @@ import { ServiceError } from '../../types';
  *   - `analytics.publicStats` (read or write) → `ANALYTICS_TRACKING_MODE_MANAGE`
  *     (HOS-3217 D-6: the public sales stats screens reuse HOS-3216's permission; same
  *     read+write collapse).
+ *   - `whatsapp.spendAlert` (read or write) → `AI_SETTINGS_MANAGE` (HOS-3020: the permission
+ *     of the AI usage and WhatsApp cost reports the screen sits next to).
  *
  * Side effect (per tech-analysis D7; tag purge since HOS-369 W1-1): a
  * successful write to `seo.defaults` purges the `site-config` and `home`
@@ -98,7 +102,9 @@ const UpsertInputSchema = z.discriminatedUnion('key', [
     // A complete write: the value is one switch, there is nothing to merge.
     z.object({ key: z.literal('analytics.trackingMode'), value: TrackingModeValueSchema }),
     // A complete write (HOS-3217): visibility, minimums and rounding replace the stored value.
-    z.object({ key: z.literal('analytics.publicStats'), value: PublicStatsConfigValueSchema })
+    z.object({ key: z.literal('analytics.publicStats'), value: PublicStatsConfigValueSchema }),
+    // A complete write (HOS-3020): thresholds, prices and recipients replace the stored value.
+    z.object({ key: z.literal('whatsapp.spendAlert'), value: WhatsAppSpendAlertSettingsSchema })
     // `billing.providerWatchAuthorization` is deliberately absent: it is written only through
     // `setProviderWatchAuthorization`, after the API confirmed the provider account (HOS-1512 D5).
 ]);
@@ -123,6 +129,8 @@ function requiredReadPermission(key: PlatformSettingsKey): PermissionEnum {
         case 'analytics.trackingMode':
         case 'analytics.publicStats':
             return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
+        case 'whatsapp.spendAlert':
+            return PermissionEnum.AI_SETTINGS_MANAGE;
         default: {
             const exhaustive: never = key;
             return exhaustive;
@@ -147,6 +155,8 @@ function requiredWritePermission(key: PlatformSettingsKey): PermissionEnum {
         case 'analytics.trackingMode':
         case 'analytics.publicStats':
             return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
+        case 'whatsapp.spendAlert':
+            return PermissionEnum.AI_SETTINGS_MANAGE;
         default: {
             const exhaustive: never = key;
             return exhaustive;
@@ -351,6 +361,31 @@ export class PlatformSettingsService extends BaseService {
             return false;
         }
         return parsed.data.enabled;
+    }
+
+    /**
+     * The WhatsApp spend alert settings (HOS-3020): thresholds, prices per Meta
+     * category and recipients.
+     *
+     * **Why this method instead of `get`**: the caller is a cron job with no
+     * admin actor. A missing or invalid row answers `null` (and an invalid one
+     * logs a warning), so the caller can say loudly that nothing is watched
+     * instead of guessing thresholds.
+     *
+     * @returns The settings, or `null` when none are usable.
+     */
+    async getWhatsAppSpendAlertSettings(): Promise<WhatsAppSpendAlertSettings | null> {
+        const row = await this.model.findByKey('whatsapp.spendAlert');
+        if (!row) return null;
+        const parsed = WhatsAppSpendAlertSettingsSchema.safeParse(row.value);
+        if (!parsed.success) {
+            this.logger.warn(
+                { issues: parsed.error.issues },
+                'Stored whatsapp.spendAlert value failed schema validation'
+            );
+            return null;
+        }
+        return parsed.data;
     }
 
     /**

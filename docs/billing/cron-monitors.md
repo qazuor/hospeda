@@ -53,6 +53,10 @@ exist. Sentry check-ins (`cron-monitor-ping.ts`, `cron-heartbeat.ts`) stay exact
    `calendar-sync-google` `0 */6 * * *`, `newsletter-schedule-tick` `*/5 * * * *`), 10 jobs and
    20 checks in total; create `prod-<job>` and `staging-<job>` for each BEFORE deploying.
 
+   HOS-3020 adds one prod check, `prod-whatsapp-spend-alert` (`41 * * * *`, suggested grace 1 h).
+   Per the HOS-3015 owner decision no `staging-` check is created for it (free plan limit). Create
+   it BEFORE deploying.
+
    Time zone for all checks: `America/Argentina/Buenos_Aires`. Pick a grace period you are
    comfortable with; suggested: **1 h** for `billing-reconciliation-sweep` and the other two.
    Sentry's monitor remains `10 2 * * *` with its 170-minute margin.

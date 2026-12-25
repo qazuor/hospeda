@@ -858,6 +858,17 @@ export function createDbMock() {
             }
         },
 
+        // HOS-3020: imported at module load by the WhatsApp webhook ingestion and the
+        // spend alert cron. Writes reject, like any model with no database.
+        whatsappMessagePricingModel: {
+            recordStatus: vi.fn().mockRejectedValue(new Error('no database')),
+            countBillableByCategory: vi.fn().mockResolvedValue([])
+        },
+        whatsappSpendAlertModel: {
+            claim: vi.fn().mockResolvedValue(false),
+            listByMonth: vi.fn().mockResolvedValue([]),
+            markEmailSent: vi.fn().mockResolvedValue(undefined)
+        },
         /**
          * HOS-1057 — Mock ExperienceCertificateModel.
          *

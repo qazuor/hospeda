@@ -7,13 +7,16 @@
  * the ids of the NEWLY inserted rows to a fire-and-forget `dispatch` seam.
  *
  * Decisions where the spec was silent:
- * - Flag off (`HOSPEDA_WHATSAPP_ASSISTANT_ENABLED=false`): nothing is parsed or
- *   stored, not even for audit. A disabled feature should not accumulate phone
+ * - Flag off (`HOSPEDA_WHATSAPP_ASSISTANT_ENABLED=false`): no message or status
+ *   is stored, not even for audit. A disabled feature should not accumulate phone
  *   numbers and message text, and the retention job would have nothing to say
- *   about rows that were never going to be answered.
+ *   about rows that were never going to be answered. The ONE exception is what
+ *   Meta charges for (HOS-3020, `whatsapp/spend/record-pricing`): the spend alert
+ *   must see it either way, and it holds no phone number or text.
  * - A body that does not parse is logged (no content) and swallowed, so Meta
  *   does not retry it forever. Only a storage failure throws, which answers 500
- *   and lets Meta redeliver (inserts are idempotent).
+ *   and lets Meta redeliver (inserts are idempotent). The pricing write of the
+ *   spend alert is the exception: it never throws.
  * - `from` is stored as normalized E.164 (T-019). When it cannot be normalized
  *   the digits are kept as `+<digits>` so the row (and a reply) still exist.
  * - Message bodies and phone numbers are never logged: ids and counts only.
@@ -25,18 +28,25 @@ import {
     type WhatsappInboundMessageModel,
     type WhatsappOutboundMessageModel,
     whatsappInboundMessageModel,
+    whatsappMessagePricingModel,
     whatsappOutboundMessageModel
 } from '@repo/db';
-import { type WhatsAppInboundMessage, WhatsAppWebhookPayloadSchema } from '@repo/schemas';
+import {
+    type WhatsAppInboundMessage,
+    type WhatsAppWebhookPayload,
+    WhatsAppWebhookPayloadSchema
+} from '@repo/schemas';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
 import { createProcessInboundDispatch } from '../processing/inbound-processor';
+import { type PricingRecorder, recordStatusPricing } from '../spend/record-pricing';
 import { InvalidWhatsAppPhoneError, normalizeWhatsAppPhone } from './phone';
 
 /** Persistence ports used by ingestion. */
 export interface IngestDeps {
     readonly inbound: Pick<WhatsappInboundMessageModel, 'insertIfNew'>;
     readonly outbound: Pick<WhatsappOutboundMessageModel, 'updateStatusByWamid'>;
+    readonly pricing: PricingRecorder;
 }
 
 /**
@@ -54,7 +64,8 @@ export const defaultInboundDispatch: InboundDispatch = createProcessInboundDispa
 /** Resolves the real models lazily so importing this module needs no DB. */
 const defaultDeps = (): IngestDeps => ({
     inbound: whatsappInboundMessageModel,
-    outbound: whatsappOutboundMessageModel
+    outbound: whatsappOutboundMessageModel,
+    pricing: whatsappMessagePricingModel
 });
 
 /** Result of {@link ingestWhatsAppBody}. */
@@ -117,6 +128,48 @@ function toRowFields(message: WhatsAppInboundMessage): {
     return { type: 'other', body: null, buttonPayload: null, mediaId: null };
 }
 
+/** Parses a verified body, or `null` (logged, no content) when it is not usable. */
+function parseBody(rawBody: string): WhatsAppWebhookPayload | null {
+    let json: unknown;
+    try {
+        json = JSON.parse(rawBody);
+    } catch {
+        apiLogger.warn({ message: 'WhatsApp webhook body is not valid JSON' });
+        return null;
+    }
+    const parsed = WhatsAppWebhookPayloadSchema.safeParse(json);
+    if (!parsed.success) {
+        apiLogger.warn({
+            message: 'WhatsApp webhook payload failed validation',
+            issues: parsed.error.issues.map((issue) => issue.path.join('.'))
+        });
+        return null;
+    }
+    return parsed.data;
+}
+
+/**
+ * Records only what Meta charges for (flag off).
+ *
+ * @param input - The raw body and optional injected persistence port.
+ */
+export async function ingestWhatsAppPricing(input: {
+    readonly rawBody: string;
+    readonly pricing?: PricingRecorder;
+}): Promise<void> {
+    const payload = parseBody(input.rawBody);
+    if (!payload) return;
+
+    const pricing = input.pricing ?? whatsappMessagePricingModel;
+    for (const entry of payload.entry) {
+        for (const change of entry.changes) {
+            for (const status of change.value.statuses ?? []) {
+                await recordStatusPricing({ status, pricing });
+            }
+        }
+    }
+}
+
 /**
  * Ingests one verified webhook body.
  *
@@ -128,27 +181,14 @@ export async function ingestWhatsAppBody(input: {
     readonly rawBody: string;
     readonly deps?: IngestDeps;
 }): Promise<IngestResult> {
-    let json: unknown;
-    try {
-        json = JSON.parse(input.rawBody);
-    } catch {
-        apiLogger.warn({ message: 'WhatsApp webhook body is not valid JSON' });
-        return EMPTY;
-    }
-    const parsed = WhatsAppWebhookPayloadSchema.safeParse(json);
-    if (!parsed.success) {
-        apiLogger.warn({
-            message: 'WhatsApp webhook payload failed validation',
-            issues: parsed.error.issues.map((issue) => issue.path.join('.'))
-        });
-        return EMPTY;
-    }
+    const payload = parseBody(input.rawBody);
+    if (!payload) return EMPTY;
 
     const deps = input.deps ?? defaultDeps();
     const insertedIds: string[] = [];
     let statusesApplied = 0;
 
-    for (const entry of parsed.data.entry) {
+    for (const entry of payload.entry) {
         for (const change of entry.changes) {
             for (const message of change.value.messages ?? []) {
                 const { inserted, row } = await deps.inbound.insertIfNew({
@@ -165,6 +205,8 @@ export async function ingestWhatsAppBody(input: {
                     status: status.status
                 });
                 if (updated) statusesApplied += 1;
+                // HOS-3020: after the outbound update, and it never throws.
+                await recordStatusPricing({ status, pricing: deps.pricing });
                 if (status.status === 'failed') {
                     apiLogger.warn({
                         message: 'WhatsApp reported a failed delivery',
@@ -191,7 +233,10 @@ export function createWhatsAppSignedBodyHandler(
     const dispatch = input.dispatch ?? defaultInboundDispatch;
     return async ({ rawBody }) => {
         // Read lazily: `env` is a live binding.
-        if (!env?.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED) return;
+        if (!env?.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED) {
+            await ingestWhatsAppPricing({ rawBody, pricing: input.deps?.pricing });
+            return;
+        }
 
         const { insertedIds } = await ingestWhatsAppBody({ rawBody, deps: input.deps });
         if (insertedIds.length === 0) return;

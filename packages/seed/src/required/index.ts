@@ -1,5 +1,6 @@
 import { withTransaction } from '@repo/db';
 import { grantExperienceDepartures } from '../data-migrations/0233-hos-1040-experience-departures-grant.js';
+import { ensureWhatsAppSpendAlertSetting } from '../data-migrations/0256-hos-3020-whatsapp-spend-alert-setting.js';
 import { describeError } from '../utils/errorSerialization.js';
 import { STATUS_ICONS } from '../utils/icons.js';
 import { logger } from '../utils/logger.js';
@@ -112,6 +113,15 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
             name: 'ExperienceDepartureGrants',
             run: async () => {
                 await withTransaction(async (db) => grantExperienceDepartures({ db }));
+            }
+        },
+        // HOS-3020: monthly WhatsApp spend thresholds; `updatedBy` is the system user.
+        {
+            name: 'WhatsAppSpendAlert',
+            run: async () => {
+                await withTransaction(async (db) => {
+                    await ensureWhatsAppSpendAlertSetting({ db });
+                });
             }
         },
         {

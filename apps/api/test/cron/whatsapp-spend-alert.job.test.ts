@@ -1,0 +1,203 @@
+/**
+ * HOS-3020: whatsapp-spend-alert cron. Each threshold alerts once per month, the
+ * unpriced alert covers an empty price table, a failed email is retried, and a
+ * new month starts from zero.
+ */
+import type { SelectWhatsappSpendAlert } from '@repo/db';
+import type { WhatsAppSpendAlertSettings } from '@repo/schemas';
+import { describe, expect, it, vi } from 'vitest';
+import type { CronLockDecision } from '../../src/cron/cron-lock';
+import {
+    createWhatsAppSpendAlertJob,
+    type SpendAlertEmailInput,
+    type WhatsAppSpendAlertDeps
+} from '../../src/cron/jobs/whatsapp-spend-alert.job';
+import type { CronJobContext } from '../../src/cron/types';
+
+function context({ at = '2026-12-10T12:00:00Z', dryRun = false } = {}) {
+    return {
+        logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+        startedAt: new Date(at),
+        runId: 'run',
+        correlationId: 'corr',
+        executionMode: 'manual',
+        dryRun
+    } satisfies CronJobContext;
+}
+
+async function acquireLock<T>(args: {
+    readonly handler: () => Promise<T>;
+}): Promise<CronLockDecision<T>> {
+    return { acquired: true, completion: args.handler() };
+}
+
+/** Deps over an in-memory alert table; `counts` is per Argentina month. */
+function setup({
+    settings,
+    counts = {}
+}: {
+    readonly settings?: Partial<WhatsAppSpendAlertSettings> | null;
+    readonly counts?: Record<string, { category: string; messages: number }[]>;
+} = {}) {
+    const rows: SelectWhatsappSpendAlert[] = [];
+    const sendAlertEmail = vi.fn(async (_input: SpendAlertEmailInput) => true);
+    const deps: WhatsAppSpendAlertDeps = {
+        loadSettings: async () =>
+            settings === null
+                ? null
+                : {
+                      thresholdsMicroUsd: [5_000_000, 10_000_000, 50_000_000],
+                      pricesMicroUsd: { marketing: 1_000_000 },
+                      recipients: ['owner@example.com'],
+                      ...settings
+                  },
+        pricing: {
+            countBillableByCategory: async ({ from }) =>
+                counts[from.toISOString().slice(0, 7)] ?? []
+        },
+        alerts: {
+            claim: async (input) => {
+                const taken = rows.some(
+                    (r) =>
+                        r.month === input.month && r.thresholdMicroUsd === input.thresholdMicroUsd
+                );
+                if (taken) return false;
+                rows.push({
+                    id: `a${rows.length}`,
+                    month: input.month,
+                    thresholdMicroUsd: input.thresholdMicroUsd,
+                    spendMicroUsd: input.spendMicroUsd,
+                    unpricedMessages: input.unpricedMessages,
+                    emailSentAt: null,
+                    createdAt: new Date()
+                });
+                return true;
+            },
+            listByMonth: async ({ month, unsentOnly }) =>
+                rows.filter((r) => r.month === month && (!unsentOnly || r.emailSentAt === null)),
+            markEmailSent: async ({ id, sentAt }) => {
+                const row = rows.find((r) => r.id === id);
+                if (row) row.emailSentAt = sentAt;
+            }
+        },
+        resolveFallbackRecipients: () => ['ops@example.com'],
+        sendAlertEmail,
+        withCronLock: acquireLock
+    };
+    const job = createWhatsAppSpendAlertJob({ deps });
+    return { rows, sendAlertEmail, run: (ctx = context()) => job.handler(ctx), counts };
+}
+
+const marketing = (messages: number) => [{ category: 'marketing', messages }];
+const thresholds = (rows: SelectWhatsappSpendAlert[]) => rows.map((r) => r.thresholdMicroUsd);
+
+describe('whatsapp-spend-alert job', () => {
+    it('does nothing under the first threshold', async () => {
+        const { rows, sendAlertEmail, run } = setup({ counts: { '2026-12': marketing(4) } });
+
+        const result = await run();
+
+        expect(result.success).toBe(true);
+        expect(rows).toHaveLength(0);
+        expect(sendAlertEmail).not.toHaveBeenCalled();
+    });
+
+    it('alerts each threshold once in the month (AC-4)', async () => {
+        const counts = { '2026-12': marketing(5) };
+        const { rows, sendAlertEmail, run } = setup({ counts });
+
+        await run();
+        await run();
+        counts['2026-12'] = marketing(12);
+        await run();
+        await run();
+
+        expect(thresholds(rows)).toEqual([5_000_000, 10_000_000]);
+        expect(sendAlertEmail).toHaveBeenCalledTimes(2);
+        expect(sendAlertEmail.mock.calls[0]?.[0].recipientEmail).toBe('owner@example.com');
+    });
+
+    it('starts again in a new month (AC-5)', async () => {
+        const counts = { '2026-12': marketing(6), '2027-01': marketing(6) };
+        const { rows, run } = setup({ counts });
+
+        await run();
+        await run(context({ at: '2027-01-15T12:00:00Z' }));
+
+        expect(rows.map((r) => r.month)).toEqual(['2026-12', '2027-01']);
+    });
+
+    it('still evaluates the previous month on the first days of a month', async () => {
+        const { rows, run } = setup({ counts: { '2026-12': marketing(6) } });
+
+        await run(context({ at: '2027-01-01T12:00:00Z' }));
+
+        expect(rows.map((r) => r.month)).toEqual(['2026-12']);
+    });
+
+    it('takes the month from Argentina time, not UTC', async () => {
+        const { rows, run } = setup({ counts: { '2026-12': marketing(6) } });
+
+        // 01:00 UTC on the 1st is still December 31 in Argentina.
+        await run(context({ at: '2027-01-01T01:00:00Z' }));
+
+        expect(rows.map((r) => r.month)).toEqual(['2026-12']);
+    });
+
+    it('alerts billable messages with no price once per month (AC-6)', async () => {
+        const { rows, sendAlertEmail, run } = setup({
+            settings: { pricesMicroUsd: {} },
+            counts: { '2026-12': [{ category: 'utility', messages: 3 }] }
+        });
+
+        await run();
+        await run();
+
+        expect(thresholds(rows)).toEqual([0]);
+        expect(rows[0]?.unpricedMessages).toBe(3);
+        expect(sendAlertEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('retries a failed email on the next run (AC-7)', async () => {
+        const { rows, sendAlertEmail, run } = setup({ counts: { '2026-12': marketing(5) } });
+        sendAlertEmail.mockResolvedValueOnce(false);
+
+        const first = await run();
+        expect(first.errors).toBe(1);
+        expect(rows[0]?.emailSentAt).toBeNull();
+
+        await run();
+        await run();
+
+        expect(sendAlertEmail).toHaveBeenCalledTimes(2);
+        expect(rows[0]?.emailSentAt).toBeInstanceOf(Date);
+    });
+
+    it('falls back to the operations mailboxes when the setting names nobody', async () => {
+        const { sendAlertEmail, run } = setup({
+            settings: { recipients: [] },
+            counts: { '2026-12': marketing(5) }
+        });
+
+        await run();
+
+        expect(sendAlertEmail.mock.calls[0]?.[0].recipientEmail).toBe('ops@example.com');
+    });
+
+    it('writes and sends nothing on a dry run', async () => {
+        const { rows, sendAlertEmail, run } = setup({ counts: { '2026-12': marketing(60) } });
+
+        await run(context({ dryRun: true }));
+
+        expect(rows).toHaveLength(0);
+        expect(sendAlertEmail).not.toHaveBeenCalled();
+    });
+
+    it('fails loudly when the setting is missing', async () => {
+        const { run } = setup({ settings: null });
+
+        const result = await run();
+
+        expect(result.success).toBe(false);
+    });
+});

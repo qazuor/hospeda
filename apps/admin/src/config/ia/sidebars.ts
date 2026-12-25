@@ -1126,6 +1126,20 @@ const plataformaSidebar: SidebarInput = {
             permissions: ['AI_CONVERSATION_VIEW_ANY'],
             onMissing: 'hide'
         },
+        // HOS-3020: estimated Meta spend of the month and its alert settings.
+        {
+            type: 'link',
+            id: 'ai-whatsapp-spend',
+            label: {
+                es: 'Gasto de WhatsApp',
+                en: 'WhatsApp spend',
+                pt: 'Gasto do WhatsApp'
+            },
+            icon: 'MetricsIcon',
+            route: '/ai/whatsapp-spend',
+            permissions: ['AI_SETTINGS_MANAGE'],
+            onMissing: 'hide'
+        },
         // HOS-2939: numbers already linked to another account that ask to be freed.
         {
             type: 'link',

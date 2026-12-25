@@ -135,6 +135,19 @@ export const WhatsAppStatusSchema = z.looseObject({
     /** Unix seconds, as a string. */
     timestamp: z.string().min(1),
     recipient_id: z.string().min(1),
+    /**
+     * HOS-3020: what Meta charges for this message, sent on the `sent` callback
+     * and on one of `delivered`/`read`. An unexpected shape reads as absent, so
+     * it never rejects the whole batch.
+     */
+    pricing: z
+        .looseObject({
+            billable: z.boolean().nullish(),
+            category: z.string().nullish(),
+            type: z.string().nullish()
+        })
+        .nullish()
+        .catch(null),
     errors: z.array(z.looseObject({ code: z.number().nullish() })).nullish()
 });
 

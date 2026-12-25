@@ -23,7 +23,7 @@
 import { env } from './env.js';
 import { apiLogger } from './logger';
 
-/** Cron jobs that report to Healthchecks.io (HOS-1742; 7 more critical jobs added by HOS-3015). */
+/** Cron jobs that report to Healthchecks.io (HOS-1742; 7 more critical jobs added by HOS-3015, the WhatsApp spend alert by HOS-3020). */
 export const HEALTHCHECKS_MONITORED_JOBS = [
     'billing-reconciliation-sweep',
     'listing-coverage-reconciler',
@@ -34,7 +34,8 @@ export const HEALTHCHECKS_MONITORED_JOBS = [
     'trial-machine-expiry',
     'integration-relay',
     'calendar-sync-google',
-    'newsletter-schedule-tick'
+    'newsletter-schedule-tick',
+    'whatsapp-spend-alert'
 ] as const;
 
 /** Environment prefix that separates staging and prod checks in one project. */

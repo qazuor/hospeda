@@ -18,6 +18,7 @@ import { WhatsNewDashboardController } from '@/components/whats-new/WhatsNewDash
 import { SidebarProvider } from '@/contexts/sidebar-context';
 import { TourProvider } from '@/contexts/tour-context';
 import { WidgetActionHandlersProvider } from '@/contexts/widget-action-handlers-context';
+import { WhatsAppSpendBanner } from '@/features/whatsapp-spend';
 import { useWelcomeTourPending } from '@/hooks/use-tours';
 import { Header } from './header';
 import { Sidebar } from './sidebar';
@@ -56,7 +57,11 @@ function AppLayoutInner({ children }: AppLayoutProps) {
 
                 {/* Main content area. Bottom padding on mobile reserves room for the
                     fixed BottomNav (md:hidden) so it never overlaps page content. */}
-                <main className="min-w-0 flex-1 pb-16 md:pb-0">{children}</main>
+                <main className="min-w-0 flex-1 pb-16 md:pb-0">
+                    {/* HOS-3020: monthly WhatsApp (Meta) spend alert. */}
+                    <WhatsAppSpendBanner />
+                    {children}
+                </main>
             </div>
 
             {/* Mobile bottom navigation (hidden on md+) */}

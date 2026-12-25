@@ -12,7 +12,8 @@
  * POST reads the RAW body with `c.req.text()` before anything parses it, then
  * verifies `X-Hub-Signature-256` over those exact bytes. App secret unset
  * answers 500 (but 200 with the assistant flag off, AC-1: nothing is processed
- * and Meta must not retry), a bad or missing signature answers 401, and in
+ * and Meta must not retry). With the flag off a signed body stores only what
+ * Meta charges for (HOS-3020), and a failure of that write still answers 200. A bad or missing signature answers 401, and in
  * every case nothing reaches the ingestion seam, so nothing is stored (AC-2).
  *
  * Ingestion: {@link CreateWhatsAppWebhookRoutesInput.onSignedBody} receives the

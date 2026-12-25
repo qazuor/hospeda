@@ -67,7 +67,8 @@ const fakeDeps = (): IngestDeps => {
                 return { inserted: true, row: { id } as never };
             }
         },
-        outbound: { updateStatusByWamid: async () => null }
+        outbound: { updateStatusByWamid: async () => null },
+        pricing: { recordStatus: async () => undefined }
     };
 };
 

@@ -6,6 +6,7 @@ import {
     whatsAppWebhookRoutes
 } from '../../../src/routes/webhooks/whatsapp';
 import { env } from '../../../src/utils/env';
+import { apiLogger } from '../../../src/utils/logger';
 import {
     createWhatsAppSignedBodyHandler,
     type IngestDeps
@@ -59,6 +60,7 @@ const envelope = (value: Record<string, unknown>[]) =>
 const setup = () => {
     const rows: InRow[] = [];
     const statusCalls: { wamid: string; status: string }[] = [];
+    const pricingCalls: Record<string, unknown>[] = [];
     const deps: IngestDeps = {
         inbound: {
             async insertIfNew(args) {
@@ -82,6 +84,11 @@ const setup = () => {
                 statusCalls.push({ wamid: args.wamid, status: args.status });
                 return {} as never;
             }
+        },
+        pricing: {
+            async recordStatus(args) {
+                pricingCalls.push({ ...args });
+            }
         }
     };
     const dispatch = vi.fn(async (_input: { inboundIds: readonly string[] }) => undefined);
@@ -94,7 +101,7 @@ const setup = () => {
             body,
             headers: { 'x-hub-signature-256': sign(body) }
         });
-    return { rows, statusCalls, dispatch, post };
+    return { rows, statusCalls, pricingCalls, dispatch, post };
 };
 
 describe('WhatsApp webhook ingest', () => {
@@ -331,6 +338,81 @@ describe('WhatsApp webhook ingest', () => {
         expect(dispatch).not.toHaveBeenCalled();
     });
 
+    const pricedStatus = (status: string, extra: Record<string, unknown> = {}) => ({
+        id: 'wamid.OUT',
+        status,
+        timestamp: '1764936000',
+        recipient_id: '5493442123456',
+        ...extra
+    });
+
+    it('records what Meta charges for, keyed by a hash of the wamid (HOS-3020)', async () => {
+        const { pricingCalls, post } = setup();
+
+        await post(
+            envelope([
+                {
+                    statuses: [
+                        pricedStatus('sent', {
+                            pricing: {
+                                billable: true,
+                                category: 'authentication-international',
+                                type: 'regular'
+                            }
+                        }),
+                        pricedStatus('delivered')
+                    ]
+                }
+            ])
+        );
+
+        expect(pricingCalls).toHaveLength(2);
+        expect(pricingCalls[0]).toMatchObject({
+            billable: true,
+            category: 'authentication_international',
+            pricingType: 'regular',
+            deliveredAt: null
+        });
+        expect(pricingCalls[1]).toMatchObject({
+            billable: null,
+            category: null,
+            deliveredAt: new Date(1764936000 * 1000)
+        });
+        expect(pricingCalls[0]?.wamidHash).toMatch(/^[0-9a-f]{64}$/);
+        expect(pricingCalls[1]?.wamidHash).toBe(pricingCalls[0]?.wamidHash);
+    });
+
+    it('records pricing with the assistant flag off too (HOS-3020)', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = false;
+        const { rows, statusCalls, pricingCalls, post } = setup();
+
+        await post(
+            envelope([
+                {
+                    messages: [textMessage('wamid.A')],
+                    statuses: [
+                        pricedStatus('sent', {
+                            pricing: { billable: true, category: 'marketing' }
+                        })
+                    ]
+                }
+            ])
+        );
+
+        expect(pricingCalls).toHaveLength(1);
+        expect(rows).toHaveLength(0);
+        expect(statusCalls).toHaveLength(0);
+    });
+
+    it('keeps the batch when pricing has an unexpected shape (HOS-3020)', async () => {
+        const { statusCalls, pricingCalls, post } = setup();
+
+        await post(envelope([{ statuses: [pricedStatus('sent', { pricing: 'free' })] }]));
+
+        expect(statusCalls).toHaveLength(1);
+        expect(pricingCalls).toHaveLength(0);
+    });
+
     it('answers 200 and stores nothing for a malformed signed payload', async () => {
         const { rows, dispatch, post } = setup();
 
@@ -352,7 +434,8 @@ describe('WhatsApp webhook ingest', () => {
                             throw new Error('db down');
                         }
                     },
-                    outbound: { updateStatusByWamid: async () => null }
+                    outbound: { updateStatusByWamid: async () => null },
+                    pricing: { recordStatus: async () => undefined }
                 },
                 dispatch: async () => undefined
             })
@@ -375,6 +458,94 @@ describe('WhatsApp webhook ingest', () => {
         const res = await post(envelope([{ messages: [textMessage('wamid.A')] }]));
 
         expect(res.status).toBe(200);
+    });
+});
+
+describe('spend watch failures (HOS-3020)', () => {
+    beforeEach(() => {
+        mockEnv.HOSPEDA_WHATSAPP_APP_SECRET = 'app-secret';
+    });
+
+    const delivered = (pricing: Record<string, unknown>) => ({
+        id: 'wamid.P',
+        status: 'delivered',
+        timestamp: '1764936000',
+        recipient_id: '5493442123456',
+        pricing
+    });
+
+    const failingApp = () => {
+        const calls: string[] = [];
+        const deps: IngestDeps = {
+            inbound: {
+                async insertIfNew() {
+                    calls.push('inbound');
+                    return { inserted: false, row: null };
+                }
+            },
+            outbound: {
+                async updateStatusByWamid() {
+                    calls.push('outbound');
+                    return {} as never;
+                }
+            },
+            pricing: {
+                async recordStatus() {
+                    calls.push('pricing');
+                    throw new Error('db down');
+                }
+            }
+        };
+        const dispatch = vi.fn(async () => undefined);
+        const app = createWhatsAppWebhookRoutes({
+            onSignedBody: createWhatsAppSignedBodyHandler({ deps, dispatch })
+        });
+        const post = (body: string) =>
+            app.request('http://localhost/', {
+                method: 'POST',
+                body,
+                headers: { 'x-hub-signature-256': sign(body) }
+            });
+        return { calls, dispatch, post };
+    };
+
+    const body = envelope([{ statuses: [delivered({ billable: true, category: 'utility' })] }]);
+
+    it('answers 200 and does nothing else with the flag off', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = false;
+        const { calls, dispatch, post } = failingApp();
+
+        const res = await post(body);
+
+        expect(res.status).toBe(200);
+        expect(calls).toEqual(['pricing']);
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('still updates the outbound status with the flag on', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = true;
+        const { calls, post } = failingApp();
+
+        const res = await post(body);
+
+        expect(res.status).toBe(200);
+        expect(calls).toEqual(['outbound', 'pricing']);
+    });
+
+    it('warns, without the wamid, when pricing arrives without `billable`', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = false;
+        const warn = vi.spyOn(apiLogger, 'warn');
+        const { post } = failingApp();
+
+        await post(envelope([{ statuses: [delivered({ category: 'utility', type: 'regular' })] }]));
+
+        expect(warn).toHaveBeenCalledWith(
+            expect.objectContaining({
+                message: 'WhatsApp status pricing arrived without `billable`'
+            })
+        );
+        expect(JSON.stringify(warn.mock.calls)).not.toContain('wamid.P');
+        warn.mockRestore();
     });
 });
 
