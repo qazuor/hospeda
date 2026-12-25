@@ -142,6 +142,7 @@ export function AccountClaim({ locale }: AccountClaimProps) {
     const token = useClaimToken();
     const [state, setState] = useState<State>({ kind: 'loading' });
     const [password, setPassword] = useState('');
+    const [confirmation, setConfirmation] = useState('');
     const [accepted, setAccepted] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -213,6 +214,10 @@ export function AccountClaim({ locale }: AccountClaimProps) {
         if (busy || !token) return;
         if (!StrongPasswordSchema.safeParse(password).success) {
             setError(t('auth.signUp.errors.passwordWeak'));
+            return;
+        }
+        if (password !== confirmation) {
+            setError(t('auth.resetPassword.passwordMismatch'));
             return;
         }
         if (!accepted) {
@@ -314,6 +319,17 @@ export function AccountClaim({ locale }: AccountClaimProps) {
                     required
                     showStrength
                     showRuleChecklist
+                    i18n={passwordI18n}
+                />
+                <PasswordField
+                    id="account-claim-password-confirmation"
+                    name="passwordConfirmation"
+                    label={t('auth.signUp.confirmPassword')}
+                    value={confirmation}
+                    onChange={setConfirmation}
+                    placeholder={t('auth.signUp.confirmPasswordPlaceholder')}
+                    autoComplete="new-password"
+                    required
                     i18n={passwordI18n}
                 />
                 <label className={styles.terms}>
