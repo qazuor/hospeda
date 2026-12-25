@@ -1,5 +1,5 @@
 {
-  "contentHash": "59e36d501e487aab01422bbeef519606638cec77c3500abadaa0656169e248de",
+  "contentHash": "de85501ff417b1c33209f71b29fbe090d601696ed8bee53c23455f5d0a6284fe",
   "locales": {
     "es": [
       {
@@ -206,7 +206,7 @@
           "amenities",
           "help-center"
         ],
-        "reviewedAt": "2026-12-12",
+        "reviewedAt": "2026-12-25",
         "sections": {
           "canDo": "Conectar un asistente de IA a tu cuenta y desconectarlo cuando quieras, desde {{link:aiAssistants|Asistentes de IA}}.\n\nCon un asistente conectado podés, por ejemplo, {{article:reviews|leer tus reseñas}} o {{article:inquiries|responder consultas}}.\n\nTambién podés vincular tu WhatsApp para usar el asistente de Hospeda desde el chat, en la sección «Asistente por WhatsApp» de la misma pantalla. Consulta tus publicaciones, reseñas y consultas, y hace cambios en tus publicaciones después de que los confirmás.",
           "expect": "- Antes de aprobar el acceso, la pantalla te muestra qué puede hacer el asistente.\n- Al desconectarlo pierde el acceso de inmediato, y podés volver a conectarlo.\n- El asistente viene incluido en tu plan, sin costo extra y sin límite de uso. Si tu cuenta tiene solo el plan gratuito, el asistente te avisa y te muestra los planes, y en Mi cuenta → Asistentes de IA vas a ver el mismo aviso.\n- Antes de hacer cualquier cambio, el asistente por WhatsApp te muestra una vista previa con los botones «Enviar» y «Cancelar». No pasa nada hasta que tocás «Enviar»; con «Cancelar» no se hace el cambio, y si tardás demasiado la acción vence y tenés que pedirla de nuevo.\n- El asistente por WhatsApp está en los planes que lo incluyen y tiene un límite mensual de interacciones, que fija tu plan. Una interacción es una respuesta completa del asistente: tocar «Enviar» o «Cancelar» no cuenta. En «Asistentes de IA» ves cuántas usaste, te avisamos cuando te acercás al tope y, si llegás, el asistente te lo dice una vez y retoma el mes siguiente. Si tu plan no lo incluye, la sección te lo avisa.\n- Durante la prueba gratis el asistente por WhatsApp tiene su propio límite de interacciones para toda la prueba: no se renueva al empezar el mes y, si la prueba se extiende, lo que ya usaste sigue contando. Si llegás al tope, el asistente te lo dice una vez y te muestra los planes. Si además tenés un plan pago en otra vertical, primero se usa lo de la prueba y después lo del plan; en «Asistentes de IA» ves cuántas te quedan de cada uno.",
@@ -221,7 +221,7 @@
               "Cambiar o recuperar la contraseña no desconecta los asistentes: si querés que dejen de tener acceso, desconectalos acá.",
               "Si ves el aviso de que la conexión de nuevos asistentes está pausada, por ahora no se pueden conectar más, pero sí desconectar los que ya tenés.",
               "Para vincular tu WhatsApp, en «Asistente por WhatsApp» tocá «Vincular WhatsApp». Te mostramos un código con el formato `HOS-XXXX-XXXX` que vale 15 minutos y sirve una sola vez.",
-              "Tocá «Abrir WhatsApp con el código»: se abre una conversación con el número de Hospeda y el código ya escrito. Mandalo desde el número que querés vincular. La pantalla dice «Esperando tu mensaje...» y avisa cuando quedó vinculado.",
+              "Tocá «Abrir WhatsApp con el código»: se abre una conversación con el número de Hospeda y el código ya escrito. Mandalo desde el número que querés vincular. La pantalla dice «Esperando tu mensaje...» y avisa cuando quedó vinculado. Ahí también ves el número del asistente, para copiarlo.",
               "Para desvincularlo, tocá «Desvincular» en la misma sección y confirmá: el asistente deja de responderte desde ese número de inmediato y podés volver a vincularlo cuando quieras."
             ]
           },

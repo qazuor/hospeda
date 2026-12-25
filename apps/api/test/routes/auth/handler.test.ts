@@ -252,6 +252,24 @@ describe('maybeObserveOAuthFailure', () => {
         expect(options?.level).toBe('error');
     });
 
+    it('does not report an account that was just mailed its claim link', () => {
+        const res = maybeObserveOAuthFailure({
+            requestUrl: new URL('https://api.example/api/auth/callback/google?code=abc'),
+            userAgent: undefined,
+            response: new Response(null, {
+                status: 302,
+                headers: {
+                    Location: 'https://web.example/es/auth/signin/?error=account_unclaimed'
+                }
+            })
+        });
+
+        expect(mockCaptureMessage).not.toHaveBeenCalled();
+        const url = new URL(res.headers.get('Location') as string);
+        expect(url.searchParams.get('error')).toBe('account_unclaimed');
+        expect(url.searchParams.get('provider')).toBe('google');
+    });
+
     it('rewrites the Location header to inject &provider=<name>', () => {
         const res = maybeObserveOAuthFailure({
             requestUrl: new URL(

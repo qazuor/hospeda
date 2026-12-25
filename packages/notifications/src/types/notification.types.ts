@@ -116,6 +116,13 @@ export enum NotificationType {
      */
     AI_COST_THRESHOLD_ALERT = 'ai_cost_threshold_alert',
     /**
+     * HOS-3020 — monthly WhatsApp (Meta) spend alert, sent to the spend alert
+     * recipients when the estimate crosses a threshold, or when Meta charges
+     * messages of a category with no price loaded (threshold 0). Its own type
+     * rather than ADMIN_SYSTEM_EVENT, whose body is a dump of the raw details.
+     */
+    WHATSAPP_SPEND_ALERT = 'whatsapp_spend_alert',
+    /**
      * HOS-162 Phase 3 (spec §14.4) — sent to the host who connected an
      * external iCal feed (Airbnb / Booking.com / other) when a sync run
      * detects the feed is unreadable (fetch error, unparseable response, or
@@ -791,6 +798,56 @@ export interface AdminNotificationPayload extends BaseNotificationPayload {
     affectedUserId?: string;
     eventDetails: Record<string, unknown>;
     severity: 'info' | 'warning' | 'critical';
+}
+
+/** Spend of one Meta pricing category in a {@link WhatsAppSpendAlertPayload}. */
+export interface WhatsAppSpendAlertCategory {
+    /** Meta pricing category, as the admin price form names it (e.g. `utility`). */
+    readonly category: string;
+    /** Billable messages Meta reported as delivered. */
+    readonly messages: number;
+    /** Price of one message in micro-USD; `null` when none is loaded. */
+    readonly priceMicroUsd: number | null;
+    /** Estimated spend of the category in micro-USD. */
+    readonly spendMicroUsd: number;
+}
+
+/**
+ * Payload for the WHATSAPP_SPEND_ALERT notification (HOS-3020).
+ *
+ * Carries the numbers, never prose: the Spanish copy lives in the template and
+ * the subject builder. Money is integer micro-USD (1 USD = 1,000,000).
+ *
+ * @example
+ * ```ts
+ * const payload: WhatsAppSpendAlertPayload = {
+ *   type: NotificationType.WHATSAPP_SPEND_ALERT,
+ *   recipientEmail: 'ops@hospeda.com.ar',
+ *   recipientName: 'Admin',
+ *   userId: null,
+ *   month: '2026-12',
+ *   thresholdMicroUsd: 5_000_000,
+ *   estimatedSpendMicroUsd: 5_120_000,
+ *   unpricedMessages: 0,
+ *   categories: [{ category: 'marketing', messages: 80, priceMicroUsd: 64_000, spendMicroUsd: 5_120_000 }],
+ *   adminUrl: 'https://admin.hospeda.com.ar/ai/whatsapp-spend'
+ * };
+ * ```
+ */
+export interface WhatsAppSpendAlertPayload extends BaseNotificationPayload {
+    readonly type: NotificationType.WHATSAPP_SPEND_ALERT;
+    /** Argentina calendar month, `YYYY-MM`. */
+    readonly month: string;
+    /** Threshold crossed in micro-USD; `0` is the unpriced-messages alert. */
+    readonly thresholdMicroUsd: number;
+    /** Estimated spend of the month in micro-USD (priced messages only). */
+    readonly estimatedSpendMicroUsd: number;
+    /** Billable messages of categories with no price loaded. */
+    readonly unpricedMessages: number;
+    /** Per-category breakdown of the estimate. */
+    readonly categories: readonly WhatsAppSpendAlertCategory[];
+    /** Admin page of the WhatsApp spend. */
+    readonly adminUrl: string;
 }
 
 /**
@@ -1531,6 +1588,7 @@ export type NotificationPayload =
     | PlanDowngradeLimitWarningPayload
     | PaymentRetryWarningPayload
     | AiCostThresholdAlertPayload
+    | WhatsAppSpendAlertPayload
     | AllianceClaimInvitePayload
     | AllianceLeadDecisionPayload
     | HostTradeRevokedPayload

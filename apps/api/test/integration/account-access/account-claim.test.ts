@@ -491,6 +491,10 @@ describe('claiming it', () => {
             ])
         );
         expect(states).toEqual({ [account.listingId]: 'PUBLISHED', [second]: 'FAILED' });
+        const refused = response.body.data.listings.find(
+            (item: { id: string }) => item.id === second
+        );
+        expect(refused.reason).toMatch(/^PUBLISH_REQUIREMENTS_MISSING:capacity,/);
         expect(await templatesOf(account.op.userId)).toContain('account.claim-operator');
         expect((await accountOf(account.accountId))?.claimedAt).toBeInstanceOf(Date);
     });
