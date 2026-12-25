@@ -21,6 +21,8 @@ const propsSchema = z
         locale: z.enum(['es', 'en', 'pt']),
         price: listingContactPriceSchema,
         panelId: z.string().min(1),
+        /** Listing preview: shown disabled. The dock portal leaves any `inert` parent. */
+        inert: z.boolean().default(false),
         fallbackHref: z
             .string()
             .regex(/^#[\w-]+$/)
@@ -88,7 +90,7 @@ export type ListingContactBarProps = z.input<typeof propsSchema>;
 export function ListingContactBar(props: ListingContactBarProps) {
     const parsed = propsSchema.safeParse(props);
     if (!parsed.success) return null;
-    const { price, ...actions } = parsed.data;
+    const { price, inert, ...actions } = parsed.data;
     const display = getListingContactPrice({ price, locale: actions.locale });
 
     return (
@@ -96,6 +98,7 @@ export function ListingContactBar(props: ListingContactBarProps) {
             <div
                 className={styles.bar}
                 data-dock-item
+                inert={inert}
             >
                 {/* HOS-2964: with no price there is no price line. «Consultar precio»
                     next to a «Consultar» button said the same thing twice, so the

@@ -896,9 +896,9 @@ const headerProps = {
     {/* Floating comparison bar of this vertical (HOS-3128). Safe to mount unconditionally:
          it renders nothing until a selection exists, and is fixed-position. */}
     {!preview && (<CompareBar locale={locale} vertical="venue" client:idle />)}
-    <PreviewInert>
     <ListingContactBar
         client:idle
+        inert={preview !== undefined}
         vertical="venue"
         listingId={venue.id}
         listingName={venue.name}
@@ -916,7 +916,6 @@ const headerProps = {
         panelId={contactPanelId}
         fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`}
     />
-    </PreviewInert>
     {!preview && hasChannelsPanel && (
         <ListingChannelsPanel
             inquiryEnabled

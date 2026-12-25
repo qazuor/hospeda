@@ -2,6 +2,10 @@
     display: none;
 }
 
+.bar[inert] {
+    opacity: 0.55;
+}
+
 @media (max-width: 767px) {
     :global([data-mobile-dock]) .bar {
         /* The dock row contributes 8px padding on either side and the safe area.
