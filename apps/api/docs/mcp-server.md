@@ -376,10 +376,14 @@ The line holds `clientName`, `clientVersion`, `protocolVersion` (negotiated),
 `capabilityKeys`, `elicitation`, `elicitationModes`, `sampling` and `roots`, and
 nothing else: no user, token, IP, user-agent or content. It is emitted outside
 the request context, so the logger does not append the user id, roles or request
-ids that other lines carry: it cannot be joined to a request. Every value is
+ids that other lines carry. It holds no request identifier, although its
+timestamp can still line it up with the request's own lines. Every value is
 client-declared: a name or version over 100 characters, or with control
 characters, quotes or backslashes, is logged as `null`, and keys are filtered and
-capped. Bodies over 64 KB are not read. A declared `elicitation: {}`
+capped. A body that declares a `Content-Length` over 64 KB is not read; a chunked
+body with no `Content-Length` is read up to the global body limit. The logger's
+redaction also applies: a four-part version such as `1.0.0.0` matches its IPv4
+pattern and shows as `[REDACTED]`. A declared `elicitation: {}`
 shows as `elicitation: true` with no modes, which the MCP spec reads as form
 only.
 
