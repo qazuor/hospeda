@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5474, #5484
+    {
+        id: '2026-12-24-public-stats-page-for-sales',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Publicá una página de estadísticas para mostrar a clientes potenciales',
+            en: 'Publish a stats page to show prospective clients',
+            pt: 'Publique uma página de estatísticas para mostrar a clientes em potencial'
+        },
+        body: {
+            es: 'Ahora podés publicar /es/estadisticas/ con visitantes, páginas vistas, origen, dispositivos, cómo llega la gente, contactos y publicaciones, con 7 períodos predefinidos, filtro por Alojamientos, Comer y salir o Experiencias y descarga en PDF. La página no se indexa ni tiene enlaces desde el sitio: en Plataforma → Estadísticas públicas elegís qué cifras se publican (con mínimo y redondeo opcional) y ves una vista previa en vivo antes de guardar.',
+            en: 'You can now publish /es/estadisticas/ with visitors, page views, origin, devices, how people arrive, contacts and listings, with 7 preset periods, a filter by Accommodations, Eat and go out or Experiences, and a PDF download. The page is not indexed and has no links from the site: in Platform → Public statistics you choose which figures are published (with a minimum and optional rounding) and see a live preview before saving.',
+            pt: 'Agora você pode publicar /es/estadisticas/ com visitantes, páginas vistas, origem, dispositivos, como as pessoas chegam, contatos e anúncios, com 7 períodos predefinidos, filtro por Hospedagens, Comer e sair ou Experiências e download em PDF. A página não é indexada nem tem links a partir do site: em Plataforma → Estatísticas públicas você escolhe quais números são publicados (com mínimo e arredondamento opcional) e vê uma prévia ao vivo antes de salvar.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5475
     {
         id: '2026-12-24-personal-stats-links-for-prospects',
