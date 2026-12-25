@@ -66,7 +66,7 @@
         },
         "contactClicks": {
             "title": "Contactos con los negocios",
-            "help": "Veces que alguien tocó WhatsApp, teléfono o email de un negocio."
+            "help": "Veces que alguien tocó WhatsApp o el teléfono de un negocio."
         },
         "publishedReviews": {
             "title": "Reseñas publicadas",
@@ -167,6 +167,7 @@
         "customRange": "Rango propio",
         "exactNote": "Cifras exactas, sin redondeo ni mínimos.",
         "loadingDetail": "Calculando las cifras exactas…",
-        "presetLabel": "Atajo"
+        "presetLabel": "Atajo",
+        "contactClicksHelp": "Veces que alguien tocó una forma de contacto o un enlace de un negocio: teléfono, WhatsApp, sitio web, Instagram, cómo llegar o entradas."
     }
 }

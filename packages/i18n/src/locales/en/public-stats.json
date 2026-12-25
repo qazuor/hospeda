@@ -66,7 +66,7 @@
         },
         "contactClicks": {
             "title": "Contacts with businesses",
-            "help": "Times someone tapped a business WhatsApp, phone or email."
+            "help": "Times someone tapped a business WhatsApp or phone."
         },
         "publishedReviews": {
             "title": "Published reviews",
@@ -167,6 +167,7 @@
         "customRange": "Custom range",
         "exactNote": "Exact figures, no rounding or minimums.",
         "loadingDetail": "Computing the exact figures…",
-        "presetLabel": "Shortcut"
+        "presetLabel": "Shortcut",
+        "contactClicksHelp": "Times someone tapped a business contact option or link: phone, WhatsApp, website, Instagram, directions or tickets."
     }
 }

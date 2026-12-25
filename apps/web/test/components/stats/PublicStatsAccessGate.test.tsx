@@ -110,6 +110,24 @@ describe('PublicStatsAccessGate', () => {
         expect(`${lede} ${note}`.toLowerCase()).not.toContain('cifras significativas');
     });
 
+    it('explains that the detailed contacts card counts more than WhatsApp and phone', async () => {
+        serve();
+        const base = fetchMock.getMockImplementation();
+        fetchMock.mockImplementation(async (url: string) =>
+            url.endsWith('/stats-access/query')
+                ? reply(200, {
+                      ...detailView,
+                      metrics: { ...detailView.metrics, contactClicks: { value: 18 } }
+                  })
+                : base?.(url)
+        );
+        window.history.replaceState(null, '', `/es/estadisticas/#acceso=${TOKEN}`);
+        renderGate();
+        const card = await screen.findByTestId('stats-card-contactClicks');
+        expect(card).toHaveTextContent(es.detail.contactClicksHelp);
+        expect(card).not.toHaveTextContent(es.cards.contactClicks.help);
+    });
+
     it('keeps the rounding copy in the public view', async () => {
         serve();
         renderGate();

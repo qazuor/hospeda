@@ -39,6 +39,8 @@ export interface DetailCopy {
     readonly exactNote: string;
     readonly loadingDetail: string;
     readonly presetLabel: string;
+    /** Help of the contacts card: here it counts every contact and link tap, not only two. */
+    readonly contactClicksHelp: string;
 }
 
 /** Props of {@link DetailedStatsDashboard}. */
@@ -124,6 +126,17 @@ export function DetailedStatsDashboard({
     }, [apiUrl, token, scope, windowSel, attempt, onInvalid]);
 
     const view = state.status === 'ready' ? state.view : null;
+    // The public card counts WhatsApp and phone; the detailed one every kind (HOS-3231).
+    const detailedCopy: PublicStatsCopy = {
+        ...copy,
+        cards: {
+            ...copy.cards,
+            contactClicks: {
+                title: copy.cards.contactClicks?.title ?? '',
+                help: detail.contactClicksHelp
+            }
+        }
+    };
     const note = view
         ? resolveTrackingModeNote({
               history: view.trackingModeHistory,
@@ -277,7 +290,7 @@ export function DetailedStatsDashboard({
                     <StatsScopeView
                         scope={view.metrics}
                         vertical={view.scope}
-                        copy={copy}
+                        copy={detailedCopy}
                         locale={locale}
                         note={note}
                         emptyText={String(copy.emptyScope)}

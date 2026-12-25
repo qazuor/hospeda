@@ -66,7 +66,7 @@
         },
         "contactClicks": {
             "title": "Contatos com os negócios",
-            "help": "Vezes que alguém tocou no WhatsApp, telefone ou email de um negócio."
+            "help": "Vezes que alguém tocou no WhatsApp ou no telefone de um negócio."
         },
         "publishedReviews": {
             "title": "Avaliações publicadas",
@@ -167,6 +167,7 @@
         "customRange": "Intervalo próprio",
         "exactNote": "Números exatos, sem arredondamento nem mínimos.",
         "loadingDetail": "Calculando os números exatos…",
-        "presetLabel": "Atalho"
+        "presetLabel": "Atalho",
+        "contactClicksHelp": "Vezes que alguém tocou em uma forma de contato ou link de um negócio: telefone, WhatsApp, site, Instagram, como chegar ou ingressos."
     }
 }
