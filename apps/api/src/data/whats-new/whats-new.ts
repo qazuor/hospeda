@@ -221,7 +221,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'machine', pt: 'machine' }
     },
-    // origin: #5441
+    // origin: #5441, #5481
     {
         id: '2026-12-22-no-paying-twice-for-what-your-plan-includes',
         publishedAt: 'on-promotion',
@@ -233,9 +233,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Não cobramos um complemento que seu plano já inclui'
         },
         body: {
-            es: 'Si elegís sumar un complemento a un plan que ya te da eso, por ejemplo las promos solo para VIP, la compra se frena antes de pagar y no se genera ningún cobro.',
-            en: 'If you choose to add an add-on to a plan that already gives you that, for example VIP-only promotions, the purchase stops before payment and no charge is created.',
-            pt: 'Se você escolher somar um complemento a um plano que já te dá isso, por exemplo as promoções só para VIP, a compra para antes do pagamento e nenhuma cobrança é gerada.'
+            es: 'Al sumar un complemento, el plan que ya te da eso, por ejemplo las promos solo para VIP, aparece deshabilitado con el motivo «Tu plan ya incluye este complemento». Si ningún plan lo necesita, el complemento directamente no se ofrece, y si la compra llega igual se frena antes de pagar, sin ningún cobro.',
+            en: 'When you add an add-on, a plan that already gives you that, for example VIP-only promotions, shows as unavailable with the reason "Your plan already includes this add-on". If none of your plans needs it, the add-on is not offered at all, and if a purchase gets through anyway it stops before payment, with no charge.',
+            pt: 'Ao somar um complemento, o plano que já te dá isso, por exemplo as promoções só para VIP, aparece desabilitado com o motivo «Seu plano já inclui este complemento». Se nenhum plano precisar dele, o complemento nem é oferecido, e se a compra chegar mesmo assim ela para antes do pagamento, sem nenhuma cobrança.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
