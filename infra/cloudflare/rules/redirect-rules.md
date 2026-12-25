@@ -147,8 +147,15 @@ W1-4's scope — tracked separately.
 
 ## Production twin
 
-`HOS-369 W1-4 - prod root to default locale`, order 2, active since
-2026-08-12.
+- **Rule**: `HOS-369 W1-4 - prod root to default locale`
+- **Rule id**: `48d149ee850f4b4bb38c571f233e5376`
+- **Order**: 3 · **Status**: active since 2026-08-12
+- **Status code**: changed from 301 to 302 on 2026-12-25 with owner approval (HOS-3226)
+
+The 301 carried no `Cache-Control`, so browsers stored it and kept opening `/es/`
+even after the visitor chose another language. A browser that stored it before
+the change may keep it. If this rule is ever disabled and has to be re-enabled,
+keep it as 302. Disable it only once the HOS-3226 code runs in production.
 
 ### Expression
 
@@ -162,7 +169,7 @@ W1-4's scope — tracked separately.
 |---|---|
 | Target type | Static |
 | Target URL | `https://hospeda.com.ar/es/` |
-| Status code | 301 |
+| Status code | 302 (301 until 2026-12-25) |
 | Preserve query string | **on** |
 
 **The target URL is the one thing a duplicate does not fix for you.** Cloudflare's
@@ -193,3 +200,8 @@ string on the locale redirect, breaking UTMs" note. Measured immediately before
 this rule was added, the production origin already preserved it
 (`location: /es/?utm_source=test`). Whatever caused that is gone; the rule now
 makes it moot either way.
+
+### Verified after the change to 302 (2026-12-25)
+
+`/` answered `302` to `https://hospeda.com.ar/es/`, the query string was kept,
+`www` still answered its own 301, and `/es/` answered 200.
