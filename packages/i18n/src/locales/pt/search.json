@@ -42,11 +42,11 @@
     },
     "resultsPage": {
         "title": "Resultados da busca",
-        "description": "Encontre acomodações, destinos, eventos e publicações no Hospeda.",
+        "description": "Encontre hospedagens, destinos, eventos e publicações na Hospeda.",
         "heading": "Resultados para",
-        "placeholder": "Pesquisar acomodações, destinos, eventos...",
+        "placeholder": "Pesquisar hospedagens, destinos, eventos...",
         "categories": {
-            "accommodations": "Acomodações",
+            "accommodations": "Hospedagens",
             "destinations": "Destinos",
             "events": "Eventos",
             "posts": "Publicações"
@@ -57,7 +57,7 @@
         "resultsFound": "Resultados encontrados:",
         "noResults": "Nenhum resultado encontrado",
         "viewAll": {
-            "accommodations": "Ver todas as acomodações →",
+            "accommodations": "Ver todas as hospedagens →",
             "destinations": "Ver todos os destinos →",
             "events": "Ver todos os eventos →",
             "posts": "Ver todas as publicações →"

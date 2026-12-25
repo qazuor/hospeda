@@ -389,7 +389,7 @@ describe('destination fallback', () => {
     it.each([
         ['es', 'qué hacer y dónde dormir', 'Descubrí', 'Encontrá 2 alojamientos en Hospeda.'],
         ['en', 'things to do and where to stay', 'Explore', 'Find 2 places to stay on Hospeda.'],
-        ['pt', 'o que fazer e onde ficar', 'Conheça', 'Encontre 2 hospedagens no Hospeda.']
+        ['pt', 'o que fazer e onde ficar', 'Conheça', 'Encontre 2 hospedagens na Hospeda.']
     ] as const)('localizes the visit hook and verified positive count in %s', (locale, hook, verb, count) => {
         const input = {
             ...destination,

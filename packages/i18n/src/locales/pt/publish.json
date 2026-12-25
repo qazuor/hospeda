@@ -56,8 +56,8 @@
             "title": "Publique seu estabelecimento e seja encontrado",
             "body": "Comece pelo básico: o nome do seu estabelecimento, que tipo é e em qual destino fica. Depois, adicione fotos, opções de comida ou bebida e horários pelo seu painel."
         },
-        "trialCallout_one": "Experimente o Hospeda grátis por {{trialDays}} dia, sem cartão. O teste começa sozinho quando você publica seu primeiro estabelecimento.",
-        "trialCallout_other": "Experimente o Hospeda grátis por {{trialDays}} dias, sem cartão. O teste começa sozinho quando você publica seu primeiro estabelecimento.",
+        "trialCallout_one": "Experimente a Hospeda grátis por {{trialDays}} dia, sem cartão. O teste começa sozinho quando você publica seu primeiro estabelecimento.",
+        "trialCallout_other": "Experimente a Hospeda grátis por {{trialDays}} dias, sem cartão. O teste começa sozinho quando você publica seu primeiro estabelecimento.",
         "steps": {
             "step1": {
                 "title": "Preencha os dados básicos",
@@ -98,8 +98,8 @@
             "title": "Publique sua experiência e alcance mais viajantes",
             "body": "Comece aqui pelo básico: o que você oferece, de que tipo é e de qual destino sai. As fotos, o ponto de encontro e os horários você preenche depois, no seu painel."
         },
-        "trialCallout_one": "Experimente o Hospeda grátis por {{trialDays}} dia, sem cartão. O teste começa sozinho quando você publica sua primeira experiência.",
-        "trialCallout_other": "Experimente o Hospeda grátis por {{trialDays}} dias, sem cartão. O teste começa sozinho quando você publica sua primeira experiência.",
+        "trialCallout_one": "Experimente a Hospeda grátis por {{trialDays}} dia, sem cartão. O teste começa sozinho quando você publica sua primeira experiência.",
+        "trialCallout_other": "Experimente a Hospeda grátis por {{trialDays}} dias, sem cartão. O teste começa sozinho quando você publica sua primeira experiência.",
         "steps": {
             "step1": {
                 "title": "Conte o que você oferece",

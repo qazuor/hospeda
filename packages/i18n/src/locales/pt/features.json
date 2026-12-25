@@ -1,11 +1,11 @@
 {
     "meta": {
-        "title": "Tudo o que o Hospeda faz por você",
-        "description": "Descubra tudo o que o Hospeda oferece: para viajantes, para anfitriões, para gastronomia e experiências, e para marcas do Litoral entrerriano."
+        "title": "Tudo o que a Hospeda faz por você",
+        "description": "Descubra tudo o que a Hospeda oferece: para viajantes, para anfitriões, para gastronomia e experiências, e para marcas do Litoral entrerriano."
     },
     "popularBadge": "Popular",
     "seo": {
-        "collectionName": "Funcionalidades do Hospeda",
+        "collectionName": "Funcionalidades da Hospeda",
         "collectionDescription": "Catálogo completo do que a plataforma Hospeda oferece, organizado por público: viajantes, anfitriões, gastronomia e experiências, e marcas."
     },
     "hero": {
@@ -285,7 +285,7 @@
         "who": "Para o seu estabelecimento ou experiência",
         "eyebrow": "seu negócio, no mapa turístico",
         "title": "Gastronomia e experiências, onde as pessoas planejam a viagem.",
-        "description": "Um restaurante, uma vinícola, um passeio de caiaque ou uma degustação: seu negócio tem página própria dentro do Hospeda, visível para todos que estão planejando uma viagem pelo Litoral. Você mantém o conteúdo; nós colocamos na vitrine.",
+        "description": "Um restaurante, uma vinícola, um passeio de caiaque ou uma degustação: seu negócio tem página própria dentro da Hospeda, visível para todos que estão planejando uma viagem pelo Litoral. Você mantém o conteúdo; nós colocamos na vitrine.",
         "list": {
             "ownProfile": {
                 "title": "Página pública própria",
@@ -367,7 +367,7 @@
     },
     "proximamente": {
         "eyebrow": "o que vem por aí",
-        "title": "A caminho: o que você vai ver em breve no Hospeda.",
+        "title": "A caminho: o que você vai ver em breve na Hospeda.",
         "description": "Vamos ser sinceros: isto ainda não está disponível, mas já estamos construindo. Contamos para você saber para onde a plataforma está indo.",
         "badge": "Em breve",
         "items": {
@@ -399,10 +399,10 @@
     },
     "cta": {
         "tagline": "bora começar?",
-        "title": "Cadastre sua hospedagem ou seu negócio no Hospeda.",
+        "title": "Cadastre sua hospedagem ou seu negócio na Hospeda.",
         "description_one": "Experimente {{trialDays}} dia grátis na sua primeira assinatura se você aluga, ou fale com a gente para colocar seu estabelecimento, experiência ou marca no mapa turístico do Litoral. Sem compromisso: nada é cobrado até o teste terminar.",
         "description_other": "Experimente {{trialDays}} dias grátis na sua primeira assinatura se você aluga, ou fale com a gente para colocar seu estabelecimento, experiência ou marca no mapa turístico do Litoral. Sem compromisso: nada é cobrado até o teste terminar.",
-        "button": "Conhecer o Hospeda"
+        "button": "Conhecer a Hospeda"
     },
     "footer": {
         "tagline": "Turismo do Litoral · Entre Ríos",

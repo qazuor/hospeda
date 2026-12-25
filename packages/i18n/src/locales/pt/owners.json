@@ -1,19 +1,19 @@
 {
-    "title": "Publique seu alojamento",
-    "description": "Publique sua propriedade no Hospeda e alcance milhares de viajantes do Litoral entrerriano.",
+    "title": "Publique sua hospedagem",
+    "description": "Publique sua propriedade na Hospeda e alcance milhares de viajantes do Litoral entrerriano.",
     "page": {
-        "title": "Para Proprietários - Publique seu Alojamento",
-        "description": "Publique seu alojamento no Hospeda e alcance milhares de viajantes no Litoral argentino. Gestão profissional, estatísticas e ferramentas para proprietários.",
+        "title": "Para Proprietários - Publique sua Hospedagem",
+        "description": "Publique sua hospedagem na Hospeda e alcance milhares de viajantes no Litoral argentino. Gestão profissional, estatísticas e ferramentas para proprietários.",
         "breadcrumb": "Para Proprietários"
     },
     "hero": {
-        "title": "Publique seu alojamento e alcance milhares de viajantes",
+        "title": "Publique sua hospedagem e alcance milhares de viajantes",
         "tagline": "Para proprietários",
-        "desc": "O Hospeda conecta sua propriedade com viajantes que buscam experiências autênticas no Litoral entrerriano. Sem comissões ocultas e com ferramentas simples para gerenciá-la.",
+        "desc": "A Hospeda conecta sua propriedade com viajantes que buscam experiências autênticas no Litoral entrerriano. Sem comissões ocultas e com ferramentas simples para gerenciá-la.",
         "cta": "Começar agora"
     },
     "benefits": {
-        "tagline": "Por que o Hospeda?",
+        "tagline": "Por que a Hospeda?",
         "title": "Benefícios para proprietários",
         "1": {
             "title": "Visibilidade regional",
@@ -37,7 +37,7 @@
         },
         "2": {
             "title": "Publique",
-            "desc": "Carregue fotos, descrição, serviços e preços do seu alojamento."
+            "desc": "Carregue fotos, descrição, serviços e preços da sua hospedagem."
         },
         "3": {
             "title": "Receba consultas",
@@ -71,8 +71,8 @@
     },
     "cta": {
         "tagline": "Pronto para começar?",
-        "title": "Publique seu alojamento hoje",
-        "desc": "Junte-se às centenas de proprietários que já confiam no Hospeda para mostrar seus alojamentos ao mundo.",
+        "title": "Publique sua hospedagem hoje",
+        "desc": "Junte-se às centenas de proprietários que já confiam na Hospeda para mostrar suas hospedagens ao mundo.",
         "button": "Começar agora"
     }
 }

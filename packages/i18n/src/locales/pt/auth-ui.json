@@ -109,7 +109,7 @@
         "profile": "Meu Perfil",
         "settings": "Configurações",
         "dashboard": "Painel de Controle",
-        "myAccommodations": "Minhas Acomodações",
+        "myAccommodations": "Minhas Hospedagens",
         "notifications": "Notificações",
         "help": "Ajuda",
         "signOut": "Sair",
@@ -147,15 +147,15 @@
     "pages": {
         "signin": {
             "title": "Entrar",
-            "description": "Entre na sua conta do Hospeda para ver seus favoritos e suas consultas"
+            "description": "Entre na sua conta da Hospeda para ver seus favoritos e suas consultas"
         },
         "signup": {
             "title": "Registrar",
-            "description": "Crie sua conta no Hospeda para salvar favoritos, fazer consultas e descobrir o Litoral"
+            "description": "Crie sua conta na Hospeda para salvar favoritos, fazer consultas e descobrir o Litoral"
         },
         "forgotPassword": {
             "title": "Esqueci a senha",
-            "description": "Recupere sua senha do Hospeda. Enviaremos um link para redefinir sua senha"
+            "description": "Recupere sua senha da Hospeda. Enviaremos um link para redefinir sua senha"
         },
         "resetPassword": {
             "title": "Redefinir senha",
@@ -174,7 +174,7 @@
         },
         "verifyEmail": {
             "title": "Verificar email",
-            "description": "Verificando seu endereço de email no Hospeda"
+            "description": "Verificando seu endereço de email na Hospeda"
         },
         "verifyEmailSent": {
             "body": "Enviamos um e-mail com um link para verificar sua conta. Clique no link para ativar seu acesso. Se não estiver na caixa de entrada, verifique a pasta de spam ou promoções.",

@@ -62,7 +62,7 @@ describe('product names decided by the owner on 2026-11-22 (HOS-2479)', () => {
     const NAMES = {
         es: { updates: 'Novedades de Hospeda', newsletter: 'Newsletter por mail' },
         en: { updates: 'Hospeda updates', newsletter: 'Email newsletter' },
-        pt: { updates: 'Novidades do Hospeda', newsletter: 'Newsletter por e-mail' }
+        pt: { updates: 'Novidades da Hospeda', newsletter: 'Newsletter por e-mail' }
     } as const;
 
     it.each(

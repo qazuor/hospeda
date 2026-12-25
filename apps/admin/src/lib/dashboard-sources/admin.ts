@@ -563,7 +563,7 @@ registerDataSource('admin.moderation.pending', (ctx) => ({
         const kpis = [
             {
                 key: 'accommodations',
-                label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Alojamentos' },
+                label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' },
                 value: byEntity.accommodations ?? 0,
                 href: '/accommodations',
                 accent: 'river',

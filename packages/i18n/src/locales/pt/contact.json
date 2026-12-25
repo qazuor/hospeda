@@ -1,6 +1,6 @@
 {
     "title": "Contato",
-    "description": "Escreva por WhatsApp, e-mail, telefone ou formulário sobre acomodações, publicações, assinaturas e pagamentos. Respondemos em até 24 horas úteis.",
+    "description": "Escreva por WhatsApp, e-mail, telefone ou formulário sobre hospedagens, publicações, assinaturas e pagamentos. Respondemos em até 24 horas úteis.",
     "tagline": "Escreva-nos",
     "heading": "Fale conosco",
     "subheading": "Estamos aqui para te ajudar. Entre em contato conosco para qualquer consulta",
@@ -48,25 +48,25 @@
             "messageMinLength": "A mensagem deve ter pelo menos 20 caracteres"
         },
         "messagePlaceholder": "Escreva sua dúvida ou sugestão aqui...",
-        "accommodationIdPlaceholder": "UUID da acomodação (ex: 550e8400-...)",
+        "accommodationIdPlaceholder": "UUID da hospedagem (ex: 550e8400-...)",
         "successMessage": "Sua mensagem foi enviada com sucesso",
         "successMsg": "Obrigado por entrar em contato. Responderemos em breve.",
         "errorMessage": "Não foi possível enviar a mensagem. Tente novamente.",
         "ariaLabel": "Formulário de contato",
-        "accommodationId": "ID da acomodação",
+        "accommodationId": "ID da hospedagem",
         "lastNameError": "Informe seu sobrenome (pelo menos 2 letras)",
         "emailError": "Por favor insira um e-mail válido",
         "messageError": "A mensagem deve ter pelo menos 10 caracteres",
-        "accommodationIdError": "O ID da acomodação é obrigatório e deve ser um UUID válido",
+        "accommodationIdError": "O ID da hospedagem é obrigatório e deve ser um UUID válido",
         "errorGeneral": "Ocorreu um erro. Tente novamente mais tarde.",
         "errorRateLimit": "Muitas tentativas. Espere um minuto e tente novamente.",
         "sending": "Enviando...",
         "successTitle": "Mensagem enviada!",
         "type": "Tipo de consulta",
-        "typeAccommodation": "Consulta sobre acomodação",
+        "typeAccommodation": "Consulta sobre hospedagem",
         "typeGeneral": "Consulta geral",
         "typeSupport": "Suporte técnico",
-        "typePublishAccommodation": "Quero anunciar minha acomodação",
+        "typePublishAccommodation": "Quero anunciar minha hospedagem",
         "typeSubscriptions": "Assinaturas e pagamentos",
         "typeSuggestions": "Sugestões e melhorias",
         "typeReport": "Reportar um problema",
@@ -134,10 +134,10 @@
             },
             "accommodationIssue": {
                 "question": "Tenho um problema com uma reserva",
-                "answer": "Selecione \"Consulta sobre acomodação\" no formulário e adicione o ID da acomodação. Isso nos ajuda a te atender mais rápido."
+                "answer": "Selecione \"Consulta sobre hospedagem\" no formulário e adicione o ID da hospedagem. Isso nos ajuda a te atender mais rápido."
             },
             "ownerInquiry": {
-                "question": "Quero anunciar minha acomodação na Hospeda",
+                "question": "Quero anunciar minha hospedagem na Hospeda",
                 "answer": "Visite a página de proprietários para conhecer planos e começar o cadastro. Se precisar de ajuda, escreva pra gente."
             },
             "languages": {

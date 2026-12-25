@@ -23,7 +23,7 @@
             "views": {
                 "title": "Visualizações da plataforma",
                 "entityTypes": {
-                    "ACCOMMODATION": "Acomodações",
+                    "ACCOMMODATION": "Hospedagens",
                     "POST": "Posts",
                     "EVENT": "Eventos"
                 }
@@ -33,7 +33,7 @@
     "kpis": {
         "visitors": "Visitantes",
         "posts": "Publicações",
-        "accommodations": "Acomodações",
+        "accommodations": "Hospedagens",
         "events": "Eventos",
         "destinations": "Destinos",
         "attractions": "Atrações",
@@ -55,7 +55,7 @@
         "title": "Atividade recente",
         "items": {
             "newPost": "Nova publicação: Verão na Patagônia",
-            "accommodationUpdated": "Acomodação atualizada: Chalé Vista para a Montanha",
+            "accommodationUpdated": "Hospedagem atualizada: Chalé Vista para a Montanha",
             "newReview": "Nova avaliação em: Apartamento Loft Urbano",
             "eventCreated": "Evento criado: Noite de Jazz na Baía"
         }

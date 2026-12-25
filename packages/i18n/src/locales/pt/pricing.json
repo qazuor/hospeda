@@ -50,7 +50,7 @@
     "recommendedFor": {
         "label": "Recomendado para",
         "default": {
-            "owner": "quem publica sua hospedagem no Hospeda",
+            "owner": "quem publica sua hospedagem na Hospeda",
             "tourist": "quem viaja pelo Litoral e quer aproveitar melhor a plataforma",
             "experience": "quem organiza passeios e atividades para visitantes",
             "partner": "instituições e comércios que querem se associar à Hospeda",
@@ -105,9 +105,9 @@
     "monthlyOnly": "Apenas plano mensal",
     "index": {
         "title": "Planos e preços para turistas e anfitriões",
-        "description": "Planos para viajar, alugar sua acomodação, divulgar seu estabelecimento no Comer e sair ou suas experiências. Veja o que cada plano inclui e quanto custa.",
-        "descriptionWithTrial_one": "Planos para viajar, alugar sua acomodação, divulgar seu estabelecimento no Comer e sair ou suas experiências. Para publicar, {{count}} dia de teste grátis.",
-        "descriptionWithTrial_other": "Planos para viajar, alugar sua acomodação, divulgar seu estabelecimento no Comer e sair ou suas experiências. Para publicar, {{count}} dias de teste grátis.",
+        "description": "Planos para viajar, alugar sua hospedagem, divulgar seu estabelecimento no Comer e sair ou suas experiências. Veja o que cada plano inclui e quanto custa.",
+        "descriptionWithTrial_one": "Planos para viajar, alugar sua hospedagem, divulgar seu estabelecimento no Comer e sair ou suas experiências. Para publicar, {{count}} dia de teste grátis.",
+        "descriptionWithTrial_other": "Planos para viajar, alugar sua hospedagem, divulgar seu estabelecimento no Comer e sair ou suas experiências. Para publicar, {{count}} dias de teste grátis.",
         "tagline": "Planos e preços",
         "heading": "Um plano para cada público",
         "subtitle": "A Hospeda tem quatro formas de participar. Escolha a sua e veja o que cada uma inclui.",
@@ -118,23 +118,23 @@
         "trial_other": "{{count}} dias de teste grátis",
         "cards": {
             "host": {
-                "title": "Alugar minha acomodação",
+                "title": "Alugar minha hospedagem",
                 "audience": "Para anfitriões com casas, chalés, apartamentos ou hotéis para alugar.",
                 "cta": "Ver planos para anfitriões",
                 "highlights": {
-                    "item1": "Publique sua acomodação com fotos, comodidades e calendário de disponibilidade.",
+                    "item1": "Publique sua hospedagem com fotos, comodidades e calendário de disponibilidade.",
                     "item2": "Receba consultas por WhatsApp e responda às avaliações dos seus hóspedes.",
                     "item3": "Acompanhe as visitas do seu anúncio e crie promoções."
                 }
             },
             "tourist": {
                 "title": "Benefícios para viajar",
-                "audience": "Para viajantes que querem comparar acomodações, salvar favoritos e receber alertas de preço.",
+                "audience": "Para viajantes que querem comparar hospedagens, salvar favoritos e receber alertas de preço.",
                 "cta": "Ver planos para viajantes",
                 "highlights": {
                     "item1": "Salve favoritos e organize-os em coleções de viagem.",
                     "item2": "Descubra destinos e planeje suas viagens.",
-                    "item3": "Compare acomodações e escreva suas avaliações."
+                    "item3": "Compare hospedagens e escreva suas avaliações."
                 }
             },
             "venue": {
@@ -222,8 +222,8 @@
             "title": "Antes de começar",
             "1": {
                 "q": "Quanto custa usar a Hospeda?",
-                "a_one": "Criar sua conta é grátis: você guarda até 5 favoritos, compara acomodações, escreve avaliações e pode escrever pelo WhatsApp para quem cadastrou o número. O plano VIP soma favoritos e alertas de preço ilimitados, coleções e um comparador com mais capacidade, com {{count}} dia de teste.",
-                "a_other": "Criar sua conta é grátis: você guarda até 5 favoritos, compara acomodações, escreve avaliações e pode escrever pelo WhatsApp para quem cadastrou o número. O plano VIP soma favoritos e alertas de preço ilimitados, coleções e um comparador com mais capacidade, com {{count}} dias de teste."
+                "a_one": "Criar sua conta é grátis: você guarda até 5 favoritos, compara hospedagens, escreve avaliações e pode escrever pelo WhatsApp para quem cadastrou o número. O plano VIP soma favoritos e alertas de preço ilimitados, coleções e um comparador com mais capacidade, com {{count}} dia de teste.",
+                "a_other": "Criar sua conta é grátis: você guarda até 5 favoritos, compara hospedagens, escreve avaliações e pode escrever pelo WhatsApp para quem cadastrou o número. O plano VIP soma favoritos e alertas de preço ilimitados, coleções e um comparador com mais capacidade, com {{count}} dias de teste."
             },
             "2": {
                 "q": "Cobram comissão pela reserva?",

@@ -1,8 +1,8 @@
 {
     "vipGate": {
-        "title": "Viaje com o Hospeda VIP",
+        "title": "Viaje com a Hospeda VIP",
         "body": "VIP é o plano para turistas que querem aproveitar mais cada viagem.",
-        "priceAlert": "Ative alertas para suas acomodações favoritas e receba um aviso quando o preço baixar.",
+        "priceAlert": "Ative alertas para suas hospedagens favoritas e receba um aviso quando o preço baixar.",
         "benefit": "Você também tem acesso a promoções exclusivas para turistas VIP.",
         "monthlyPrice": "{{price}} por mês",
         "upgrade": "Quero ser VIP",
@@ -11,7 +11,7 @@
         "unavailable": "Não foi possível carregar o preço do plano VIP. Tente novamente.",
         "retry": "Tentar novamente"
     },
-    "accommodations": "Acomodações",
+    "accommodations": "Hospedagens",
     "redactedContact": {
         "email": "[e-mail oculto]",
         "phone": "[telefone oculto]",
@@ -322,10 +322,10 @@
     },
     "sitemap": {
         "title": "Mapa do Site",
-        "description": "Mapa do site da Hospeda. Encontre rapidamente todas as páginas, acomodações, destinos, eventos e recursos disponíveis em nossa plataforma",
+        "description": "Mapa do site da Hospeda. Encontre rapidamente todas as páginas, hospedagens, destinos, eventos e recursos disponíveis em nossa plataforma",
         "sections": {
             "principal": "Principal",
-            "alojamientos": "Acomodações",
+            "alojamientos": "Hospedagens",
             "destinos": "Destinos",
             "eventos": "Eventos",
             "blog": "Blog",
@@ -337,8 +337,8 @@
             "about": "Sobre Nós",
             "benefits": "Benefícios",
             "contact": "Contato",
-            "browseAccommodations": "Explorar Acomodações",
-            "searchAccommodations": "Buscar Acomodações",
+            "browseAccommodations": "Explorar Hospedagens",
+            "searchAccommodations": "Buscar Hospedagens",
             "byType": "Por Tipo",
             "browseDestinations": "Explorar Destinos",
             "browseEvents": "Explorar Eventos",

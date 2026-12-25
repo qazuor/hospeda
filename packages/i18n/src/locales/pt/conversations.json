@@ -40,16 +40,16 @@
     "empty": {
         "guestInbox": "Você não tem conversas ativas. Envie uma mensagem para um anfitrião para começar.",
         "guestInboxTitle": "Você ainda não tem consultas",
-        "guestInboxCta": "Explorar acomodações",
+        "guestInboxCta": "Explorar hospedagens",
         "ownerInbox": "Você ainda não tem mensagens de hóspedes.",
         "ownerInboxTitle": "Você ainda não tem mensagens"
     },
     "errors": {
-        "accommodationDeleted": "Esta acomodação não está mais disponível.",
+        "accommodationDeleted": "Esta hospedagem não está mais disponível.",
         "blockFailed": "Não foi possível bloquear a conversa.",
         "blockReasonTooLong": "O motivo do bloqueio não pode ultrapassar 1000 caracteres.",
         "conversationBlocked": "Esta conversa foi bloqueada.",
-        "conversationDuplicate": "Já existe uma conversa ativa para esta acomodação.",
+        "conversationDuplicate": "Já existe uma conversa ativa para esta hospedagem.",
         "conversationNotFound": "Conversa não encontrada.",
         "deleteFailed": "Não foi possível excluir a conversa.",
         "loadFailed": "Não foi possível carregar as conversas. Tente recarregar a página.",
@@ -111,7 +111,7 @@
     "inbox": {
         "guestSubtitle": "Acompanhe suas conversas com os anfitriões e consulte as respostas.",
         "ownerSubtitle": "Confira as consultas dos hóspedes e responda sobre suas hospedagens.",
-        "accommodation": "Acomodação",
+        "accommodation": "Hospedagem",
         "guest": "Hóspede",
         "guestInboxTitle": "Minhas consultas",
         "lastActivity": "Última atividade",

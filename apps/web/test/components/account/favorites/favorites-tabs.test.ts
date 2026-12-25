@@ -6,7 +6,7 @@ describe('favorite entity labels', () => {
     it.each([
         ['es', 'Alojamiento', 'Alojamientos'],
         ['en', 'Accommodation', 'Accommodations'],
-        ['pt', 'Hospedagem', 'Acomodações']
+        ['pt', 'Hospedagem', 'Hospedagens']
     ] as const)('uses singular cards and plural tabs in %s', (locale, singular, plural) => {
         const t = createT(locale);
         expect(t(entityTypeLabelKey({ entityType: 'ACCOMMODATION' }) ?? '')).toBe(singular);

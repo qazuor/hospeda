@@ -44,7 +44,7 @@ describe('buildDestinationDetailMetadata on a summary that fell back to Spanish'
         expect(description).toBe(
             locale === 'en'
                 ? 'Explore Concordia, Entre Ríos. Find 12 places to stay on Hospeda.'
-                : 'Conheça Concordia, Entre Ríos. Encontre 12 hospedagens no Hospeda.'
+                : 'Conheça Concordia, Entre Ríos. Encontre 12 hospedagens na Hospeda.'
         );
     });
 

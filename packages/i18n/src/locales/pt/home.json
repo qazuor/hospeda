@@ -51,7 +51,7 @@
         "description": "Lugares para se hospedar, escolhidos para você na costa do rio Uruguay.",
         "accentSubtitle": "O melhor do Litoral",
         "emptyState": "Nenhuma hospedagem disponível no momento",
-        "emptyAction": "Ver todas as acomodações",
+        "emptyAction": "Ver todas as hospedagens",
         "noReviews": "Sem avaliações",
         "seeAllAction": "Ver todas as hospedagens",
         "typesLabel": "Filtrar por tipo"
@@ -179,16 +179,16 @@
     },
     "about": {
         "accentSubtitle": "Sobre nós",
-        "title": "As melhores acomodações e informações para as suas férias",
-        "description": "Desde 2026, conectamos viajantes com as melhores acomodações da costa de Entre Ríos. Nossa equipe trabalha para que você descubra os recantos mais autênticos da região, com informações atualizadas e avaliações moderadas.",
+        "title": "As melhores hospedagens e informações para as suas férias",
+        "description": "Desde 2026, conectamos viajantes com as melhores hospedagens da costa de Entre Ríos. Nossa equipe trabalha para que você descubra os recantos mais autênticos da região, com informações atualizadas e avaliações moderadas.",
         "experienceBadge": "Descubra o Litoral",
-        "primaryPhotoAlt": "Acomodações e paisagens do Litoral argentino",
+        "primaryPhotoAlt": "Hospedagens e paisagens do Litoral argentino",
         "travelerPhotoAlt": "Viajantes aproveitando a costa de Entre Ríos",
         "cta": "Conheça mais sobre nós"
     },
     "ownerCta": {
         "accentSubtitle": "Para proprietários",
-        "title": "Publique sua hospedagem no Hospeda",
+        "title": "Publique sua hospedagem na Hospeda",
         "description": "Alcance milhares de viajantes que buscam hospedagens no Litoral argentino. Simples, rápido e eficaz.",
         "button": "Começar agora",
         "feature1": {
@@ -205,7 +205,7 @@
         },
         "feature4": {
             "title": "Sincronização com o Google Calendar",
-            "description": "Conecte seu Google Calendar para sincronizar a disponibilidade da sua acomodação e evitar reservas sobrepostas"
+            "description": "Conecte seu Google Calendar para sincronizar a disponibilidade da sua hospedagem e evitar reservas sobrepostas"
         },
         "statsLabel": "viajantes satisfeitos",
         "ctaButton": "Publique sua hospedagem"
@@ -221,7 +221,7 @@
         "accentSubtitle": "Descubra o Litoral",
         "headline": "Sua aventura começa na costa do Uruguai",
         "statsDestinations": "destinos",
-        "statsAccommodations": "acomodações",
+        "statsAccommodations": "hospedagens",
         "phrases": {
             "river": "Navegue o Rio Uruguai e descubra suas costas",
             "beach": "Relaxe em praias de areia dourada",
@@ -234,7 +234,7 @@
         }
     },
     "sections": {
-        "featuredAccommodations": "Acomodações em destaque",
+        "featuredAccommodations": "Hospedagens em destaque",
         "accommodationsSubtitle": "Descubra os melhores lugares para se hospedar em Entre Ríos. De cabanas à beira do rio até estâncias tradicionais.",
         "featuredDestinations": "Destinos populares",
         "upcomingEvents": "Próximos eventos",
@@ -246,11 +246,11 @@
             "label": "destinos"
         },
         "accommodations": {
-            "label": "acomodações"
+            "label": "hospedagens"
         }
     },
     "searchBar": {
-        "typePlaceholder": "Tipo de acomodação",
+        "typePlaceholder": "Tipo de hospedagem",
         "destinationPlaceholder": "Para onde você quer ir?",
         "datesPlaceholder": "Datas",
         "guestsPlaceholder": "Hóspedes",
@@ -265,7 +265,7 @@
         "ctaLabel": "Buscar",
         "loadingText": "Carregando...",
         "noDestinationsText": "Nenhum destino disponível",
-        "searchAriaLabel": "Buscar acomodações",
+        "searchAriaLabel": "Buscar hospedagens",
         "closePanelAriaLabel": "Fechar painel",
         "moreSelected_one": "& {{count}} mais",
         "moreSelected_other": "& {{count}} mais",

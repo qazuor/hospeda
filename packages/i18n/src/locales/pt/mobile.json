@@ -2,7 +2,7 @@
     "tourist": {
         "home": {
             "title": "Início turista",
-            "subtitle": "Explore acomodações na região"
+            "subtitle": "Explore hospedagens na região"
         },
         "tabs": {
             "home": "Início",
@@ -95,7 +95,7 @@
             "title": "Métricas de visualizações",
             "window7d": "Últimos 7 dias",
             "window30d": "Últimos 30 dias",
-            "accommodationLabel": "Acomodação",
+            "accommodationLabel": "Hospedagem",
             "uniqueLabel": "Visualizações únicas",
             "totalLabel": "Total de visualizações",
             "empty": "Sem dados de visualizações para este período.",

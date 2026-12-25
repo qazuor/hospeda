@@ -166,11 +166,11 @@
         },
         "favorites": {
             "title": "Seus favoritos",
-            "body": "Salve as acomodações que você gosta para encontrá-las facilmente depois."
+            "body": "Salve as hospedagens que você gosta para encontrá-las facilmente depois."
         },
         "alerts": {
             "title": "Alertas de preço",
-            "body": "Ative alertas para saber quando o preço de uma acomodação que te interessa baixar."
+            "body": "Ative alertas para saber quando o preço de uma hospedagem que te interessa baixar."
         },
         "reviews": {
             "title": "Suas avaliações",
@@ -183,7 +183,7 @@
         },
         "greetingHost": {
             "title": "Bem-vindo ao seu painel de hospedagem",
-            "body": "Daqui você pode gerenciar sua conta, seus imóveis e a atividade da sua acomodação."
+            "body": "Daqui você pode gerenciar sua conta, seus imóveis e a atividade da sua hospedagem."
         },
         "properties": {
             "title": "Seus imóveis",
@@ -191,7 +191,7 @@
         },
         "hostDashboard": {
             "title": "Painel do anfitrião",
-            "body": "Aqui você tem um resumo rápido da atividade das suas acomodações e consultas."
+            "body": "Aqui você tem um resumo rápido da atividade das suas hospedagens e consultas."
         },
         "messages": {
             "title": "Suas consultas",
@@ -281,7 +281,7 @@
         "home": "Início",
         "partner": "Minha ficha de parceiro",
         "administration": "Administração",
-        "manageAccommodations": "Gerenciar acomodações",
+        "manageAccommodations": "Gerenciar hospedagens",
         "manageVenues": "Gerenciar Comer e sair",
         "manageExperiences": "Gerenciar experiências",
         "manageEditorial": "Gerenciar conteúdo editorial",
@@ -292,7 +292,7 @@
         "subscription": "Minha assinatura",
         "preferences": "Preferências",
         "newsletter": "Newsletter por e-mail",
-        "whatsNew": "Novidades do Hospeda",
+        "whatsNew": "Novidades da Hospeda",
         "aiAssistants": "Assistentes de IA",
         "favorites": "Favoritos",
         "searchHistory": "Histórico de buscas",
@@ -300,7 +300,7 @@
         "exclusiveDeals": "Promoções",
         "reviews": "Minhas avaliações",
         "hostDashboard": "Painel do anfitrião",
-        "properties": "Meus alojamentos",
+        "properties": "Minhas hospedagens",
         "promotions": "Minhas promoções",
         "tradeDirectory": "Diretório de fornecedores",
         "benefitUsages": "Usos do benefício",
@@ -324,14 +324,14 @@
     "doors": {
         "sectionLabel": "Descubra mais",
         "publish": {
-            "title": "Publique no Hospeda",
-            "subtitle": "Escolha qual vertical você quer somar ao Hospeda e siga os passos para publicar.",
+            "title": "Publique na Hospeda",
+            "subtitle": "Escolha qual vertical você quer somar à Hospeda e siga os passos para publicar.",
             "seePlans": "Quer comparar antes? Ver os planos",
             "options": {
                 "accommodation": {
-                    "title": "Alojamento",
-                    "description": "Publique seu alojamento no Hospeda e alcance milhares de viajantes que buscam se hospedar na região.",
-                    "cta": "Publique seu alojamento"
+                    "title": "Hospedagem",
+                    "description": "Publique sua hospedagem na Hospeda e alcance milhares de viajantes que buscam se hospedar na região.",
+                    "cta": "Publique sua hospedagem"
                 },
                 "experience": {
                     "title": "Experiências",
@@ -347,15 +347,15 @@
         },
         "partner": {
             "title": "Seja parceiro",
-            "subtitle": "Seja parceiro do Hospeda: destaque sua marca ou seus serviços para milhares de viajantes e anfitriões.",
+            "subtitle": "Seja parceiro da Hospeda: destaque sua marca ou seus serviços para milhares de viajantes e anfitriões.",
             "options": {
                 "sponsor": {
                     "title": "Patrocinador de conteúdo",
-                    "description": "Destaque sua marca com conteúdo patrocinado: apareça em publicações e eventos do Hospeda."
+                    "description": "Destaque sua marca com conteúdo patrocinado: apareça em publicações e eventos da Hospeda."
                 },
                 "partner": {
                     "title": "Parceiro",
-                    "description": "Mostre sua marca em um espaço publicitário de destaque na home do Hospeda."
+                    "description": "Mostre sua marca em um espaço publicitário de destaque na home da Hospeda."
                 },
                 "serviceProvider": {
                     "title": "Prestador de serviços",
@@ -363,7 +363,7 @@
                 },
                 "editorPosts": {
                     "title": "Editor de artigos",
-                    "description": "Quer escrever artigos e notas no Hospeda? Candidate-se como editor de conteúdo.",
+                    "description": "Quer escrever artigos e notas na Hospeda? Candidate-se como editor de conteúdo.",
                     "cta": "Candidate-se como editor"
                 },
                 "editorEvents": {
@@ -613,7 +613,7 @@
             },
             "result": {
                 "done": "Feito",
-                "deniedByHospeda": "Recusado pelo Hospeda",
+                "deniedByHospeda": "Recusado pela Hospeda",
                 "declinedByYou": "Recusado por você",
                 "error": "Erro",
                 "unknown": "Resultado desconhecido"
@@ -659,7 +659,7 @@
                 "list_reviews": "Ver as avaliações dos seus anúncios",
                 "reply_review": "Responder uma avaliação",
                 "list_promotions": "Ver suas promoções",
-                "get_help": "Ver a ajuda do Hospeda",
+                "get_help": "Ver a ajuda da Hospeda",
                 "explain_restriction": "Ver por que algo não é feito pelo chat",
                 "get_plan_prices": "Ver os preços dos planos",
                 "list_inquiries": "Ver suas consultas",
@@ -846,7 +846,7 @@
         "cancelTitle": "Cancelar assinatura",
         "cancelWarning": "Ao cancelar sua assinatura você perderá acesso a:",
         "cancelConsequence1": "Recursos premium",
-        "cancelConsequence2": "Acomodações adicionais",
+        "cancelConsequence2": "Hospedagens adicionais",
         "cancelConsequence3": "Promoções ativas",
         "cancelConfirmButton": "Confirmar cancelamento",
         "cancelGoBack": "Voltar",
@@ -1246,7 +1246,7 @@
         },
         "tabs": {
             "all": "Todos",
-            "accommodation": "Acomodações",
+            "accommodation": "Hospedagens",
             "destination": "Destinos",
             "event": "Eventos",
             "experience": "Experiências",
@@ -1282,8 +1282,8 @@
             "move": "Mover",
             "move_button_aria": "Mover para coleção: {{name}}",
             "new_collection": "+ Criar nova coleção",
-            "bookmark_count_one": "{{count}} acomodação",
-            "bookmark_count_other": "{{count}} acomodações",
+            "bookmark_count_one": "{{count}} hospedagem",
+            "bookmark_count_other": "{{count}} hospedagens",
             "limit_reached_short": "Limite de coleções atingido",
             "moveSuccess": "Movido para {{name}}",
             "moveSuccessUncollected": "Removido da coleção",
@@ -1371,18 +1371,18 @@
     "reviews": {
         "tabs": {
             "all": "Todas",
-            "accommodation": "Acomodações",
+            "accommodation": "Hospedagens",
             "destination": "Destinos"
         },
-        "empty": "Visite uma acomodação e compartilhe sua experiência para ajudar outros viajantes.",
+        "empty": "Visite uma hospedagem e compartilhe sua experiência para ajudar outros viajantes.",
         "emptyTitle": "Você ainda não escreveu avaliações",
-        "emptyCta": "Explorar acomodações",
-        "emptyAction": "Visite acomodações e destinos para deixar suas primeiras avaliações",
+        "emptyCta": "Explorar hospedagens",
+        "emptyAction": "Visite hospedagens e destinos para deixar suas primeiras avaliações",
         "loading": "Carregando...",
         "fetchError": "Erro ao carregar avaliações",
         "loadMore": "Carregar mais",
         "ratingLabel": "Avaliação",
-        "accommodationReview": "Avaliação de acomodação",
+        "accommodationReview": "Avaliação de hospedagem",
         "destinationReview": "Avaliação de destino",
         "editButton": "Editar avaliação",
         "deleteButton": "Excluir avaliação",
@@ -1400,7 +1400,7 @@
         "deleting": "Excluindo...",
         "total_one": "Total: {{count}} avaliação",
         "total_other": "Total: {{count}} avaliações",
-        "typeAccommodation": "Acomodação",
+        "typeAccommodation": "Hospedagem",
         "typeDestination": "Destino",
         "listingGone": "Este anúncio não existe mais",
         "status": {
@@ -1430,7 +1430,7 @@
                 "editProfile": "Editar perfil",
                 "editProfileDesc": "Atualize suas informações pessoais e foto de perfil",
                 "myFavorites": "Meus favoritos",
-                "myFavoritesDesc": "Acomodações que você salvou",
+                "myFavoritesDesc": "Hospedagens que você salvou",
                 "myReviews": "Minhas avaliações",
                 "myReviewsDesc": "Avaliações que você escreveu",
                 "preferences": "Preferências",
@@ -1441,15 +1441,15 @@
                 "myMessagesDesc": "Conversas com anfitriões",
                 "newsletter": "Newsletter por e-mail",
                 "newsletterDesc": "Gerencie sua assinatura do boletim",
-                "whatsNew": "Novidades do Hospeda",
+                "whatsNew": "Novidades da Hospeda",
                 "whatsNewDesc": "Novidades e atualizações da plataforma",
-                "myProperties": "Meus alojamentos",
-                "myPropertiesDesc": "Gerencie suas acomodações publicadas",
+                "myProperties": "Minhas hospedagens",
+                "myPropertiesDesc": "Gerencie suas hospedagens publicadas",
                 "hostDashboard": "Painel do anfitrião",
                 "hostDashboardDesc": "Resumo da sua atividade como anfitrião",
                 "promotions": "Minhas promoções",
                 "recommendations": "Sugestões",
-                "recommendationsDesc": "Acomodações escolhidas para você",
+                "recommendationsDesc": "Hospedagens escolhidas para você",
                 "myListingDesc": "Gerencie sua ficha, suas fotos e sua assinatura",
                 "myMessagesListingDesc": "Consultas que você recebe sobre seu comércio",
                 "venueDashboardDesc": "Seus locais e as visitas deles",
@@ -1459,7 +1459,7 @@
                 "favorites": "Meus favoritos",
                 "reviews": "Minhas avaliações",
                 "subscription": "Minha assinatura",
-                "favoritesDesc": "Acomodações salvas",
+                "favoritesDesc": "Hospedagens salvas",
                 "unavailable": "Indisponível",
                 "reviewsDesc": "Avaliações publicadas",
                 "subscriptionDesc": "Plano atual",
@@ -1497,8 +1497,8 @@
                 "pendingSubscriptionsPart_one": "{{count}} pendente",
                 "pendingSubscriptionsPart_other": "{{count}} pendentes",
                 "subscriptionsSummary": "{{active}} · {{pending}}",
-                "properties": "Meus alojamentos",
-                "propertiesDesc": "Acomodações publicadas",
+                "properties": "Minhas hospedagens",
+                "propertiesDesc": "Hospedagens publicadas",
                 "messages": "Mensagens não lidas",
                 "messagesDesc": "Consultas de hóspedes",
                 "listings": "Minhas fichas",
@@ -1530,11 +1530,11 @@
         },
         "favorites": {
             "title": "Meus favoritos",
-            "description": "Gerencie suas acomodações, destinos, eventos e artigos favoritos no Hospeda"
+            "description": "Gerencie suas hospedagens, destinos, eventos e artigos favoritos na Hospeda"
         },
         "reviews": {
             "title": "Minhas avaliações",
-            "description": "Gerencie suas avaliações de acomodações e destinos no Hospeda",
+            "description": "Gerencie suas avaliações de hospedagens e destinos na Hospeda",
             "headingDesc": "Veja e gerencie as avaliações que você compartilhou sobre suas experiências."
         },
         "guestInbox": {
@@ -1545,9 +1545,9 @@
         },
         "preferences": {
             "title": "Preferências",
-            "description": "Configure suas preferências de conta no Hospeda",
+            "description": "Configure suas preferências de conta na Hospeda",
             "heading": "Preferências",
-            "headingDesc": "Personalize sua experiência no Hospeda",
+            "headingDesc": "Personalize sua experiência na Hospeda",
             "timezone": {
                 "section": "Fuso horário",
                 "description": "Fuso horário usado para exibir datas e horários",
@@ -1559,7 +1559,7 @@
         "subscription": {
             "title": "Minha assinatura",
             "titleListing": "Assinatura de comércio",
-            "description": "Gerencie seu plano e assinatura no Hospeda",
+            "description": "Gerencie seu plano e assinatura na Hospeda",
             "heading": "Minha assinatura",
             "headingDesc": "Gerencie seu plano e preferências de pagamento",
             "cancelModal": {
@@ -1577,25 +1577,25 @@
             }
         },
         "whatsNew": {
-            "title": "Novidades do Hospeda",
+            "title": "Novidades da Hospeda",
             "desc": "Novidades e atualizações da plataforma"
         },
         "searchHistory": {
             "title": "Histórico de buscas",
-            "description": "Revise e repita suas buscas recentes no Hospeda"
+            "description": "Revise e repita suas buscas recentes na Hospeda"
         },
         "alerts": {
             "title": "Alertas de preço",
-            "description": "Gerencie seus alertas de queda de preço no Hospeda"
+            "description": "Gerencie seus alertas de queda de preço na Hospeda"
         },
         "recommendations": {
             "title": "Sugestões para você",
-            "description": "Acomodações escolhidas especialmente para você, com base nos seus favoritos, buscas e atividade recente no Hospeda"
+            "description": "Hospedagens escolhidas especialmente para você, com base nos seus favoritos, buscas e atividade recente na Hospeda"
         },
         "receivedReviews": {
             "title": "Avaliações recebidas",
-            "description": "Veja e responda às avaliações que suas acomodações receberam na Hospeda",
-            "headingDesc": "Responda aos hóspedes que avaliaram suas acomodações."
+            "description": "Veja e responda às avaliações que suas hospedagens receberam na Hospeda",
+            "headingDesc": "Responda aos hóspedes que avaliaram suas hospedagens."
         },
         "trips": {
             "title": "Minhas viagens",
@@ -1603,7 +1603,7 @@
         },
         "profile": {
             "title": "Meu perfil",
-            "description": "Seus dados, sua assinatura e a ajuda do Hospeda.",
+            "description": "Seus dados, sua assinatura e a ajuda da Hospeda.",
             "dataTitle": "Meus dados",
             "helpTitle": "Ajuda",
             "discoverTitle": "Descubra mais",
@@ -1701,8 +1701,8 @@
     },
     "profileCompletion": {
         "pageTitle": "Complete seu perfil",
-        "pageDescription": "Complete suas informações para começar a usar o Hospeda",
-        "heading": "Bem-vindo ao Hospeda!",
+        "pageDescription": "Complete suas informações para começar a usar a Hospeda",
+        "heading": "Bem-vindo à Hospeda!",
         "subheading": "Antes de continuar, complete seu perfil para que possamos personalizar sua experiência.",
         "avatar": {
             "alt": "Avatar",
@@ -1896,8 +1896,8 @@
         "errorFetch": "Não foi possível carregar seus alertas de preço",
         "empty": {
             "title": "Sem alertas ativos",
-            "body": "Explore acomodações e ative alertas para saber quando os preços caírem.",
-            "cta": "Explorar acomodações"
+            "body": "Explore hospedagens e ative alertas para saber quando os preços caírem.",
+            "cta": "Explorar hospedagens"
         },
         "item": {
             "priceLabel": "Preço ao se inscrever",
@@ -1939,14 +1939,14 @@
             "type": "Do tipo que você prefere",
             "other": "Outras sugestões para você"
         },
-        "viewDetails": "Ver acomodação",
+        "viewDetails": "Ver hospedagem",
         "coldStart": {
             "title": "Ainda estamos conhecendo o seu gosto",
-            "body": "Enquanto isso, mostramos acomodações populares para você. Salve favoritos, veja acomodações ou faça uma busca para receber recomendações mais precisas."
+            "body": "Enquanto isso, mostramos hospedagens populares para você. Salve favoritos, veja hospedagens ou faça uma busca para receber recomendações mais precisas."
         },
         "empty": {
             "title": "Nenhuma recomendação por enquanto",
-            "body": "Volte mais tarde ou explore todo o nosso catálogo de acomodações.",
+            "body": "Volte mais tarde ou explore todo o nosso catálogo de hospedagens.",
             "cta": "Explorar hospedagens"
         },
         "upgrade": {
@@ -2414,7 +2414,7 @@
         "views": {
             "label": "Visitas à sua página",
             "help": "Pessoas que entraram na sua página de parceiro.",
-            "notApplicable": "O seu logo leva direto ao seu site, então não há visitas a uma página no Hospeda para contar. Se o seu plano passar a incluir uma, as visitas aparecem aqui."
+            "notApplicable": "O seu logo leva direto ao seu site, então não há visitas a uma página na Hospeda para contar. Se o seu plano passar a incluir uma, as visitas aparecem aqui."
         },
         "clicks": {
             "label": "Cliques no seu logo",
@@ -2499,7 +2499,7 @@
     },
     "help": {
         "landing": {
-            "title": "Ajuda para publicar no Hospeda",
+            "title": "Ajuda para publicar na Hospeda",
             "description": "Tudo o que você pode fazer, como fazer e o que esperar.",
             "tabsLabel": "Tipo de conta",
             "emptyAudience": "Ainda estamos escrevendo a ajuda para este tipo de conta."
@@ -2889,7 +2889,7 @@
         }
     },
     "receivedReviews": {
-        "sectionTitle": "Avaliações das suas acomodações",
+        "sectionTitle": "Avaliações das suas hospedagens",
         "listLabel": "Avaliações recebidas",
         "filterLabel": "Filtrar avaliações",
         "filterAll": "Todas as avaliações",
@@ -2897,7 +2897,7 @@
         "total_one": "{{count}} avaliação",
         "total_other": "{{count}} avaliações",
         "emptyTitle": "Você ainda não recebeu avaliações",
-        "empty": "Quando um hóspede avaliar sua acomodação, você a verá aqui para poder responder.",
+        "empty": "Quando um hóspede avaliar sua hospedagem, você a verá aqui para poder responder.",
         "emptyUnansweredTitle": "Nenhuma avaliação sem resposta",
         "emptyUnanswered": "Você já respondeu todas as avaliações que recebeu.",
         "loadError": {
@@ -2906,7 +2906,7 @@
         },
         "ratingAria": "Nota: {{value}} de {{max}}",
         "anonymous": "Hóspede",
-        "viewListing": "Ver acomodação",
+        "viewListing": "Ver hospedagem",
         "respond": "Responder avaliação",
         "edit": "Editar resposta",
         "delete": "Excluir resposta",
@@ -2960,7 +2960,7 @@
         },
         "owner_unread_messages": {
             "label": "Mensagens de hóspedes",
-            "description": "Consultas não lidas sobre suas acomodações"
+            "description": "Consultas não lidas sobre suas hospedagens"
         },
         "benefit_usages_to_confirm": {
             "label": "Usos do benefício",
@@ -2985,7 +2985,7 @@
     },
     "referrals": {
         "title": "Indicações",
-        "description": "Convide outras pessoas para o Hospeda com o seu link.",
+        "description": "Convide outras pessoas para a Hospeda com o seu link.",
         "intro_one": "Você ganha {{count}} mês grátis por cada indicado que se tornar cliente.",
         "intro_other": "Você ganha {{count}} meses grátis por cada indicado que se tornar cliente.",
         "capNote_one": "Você pode ganhar até {{count}} mês por ano.",
@@ -2994,10 +2994,10 @@
         "heroEyebrow": "Programa de indicações",
         "codeLabel": "Seu código",
         "share": "Compartilhar",
-        "shareTitle": "Venha para o Hospeda",
-        "shareText": "Convido você para o Hospeda com o meu link.",
+        "shareTitle": "Venha para a Hospeda",
+        "shareText": "Convido você para a Hospeda com o meu link.",
         "whatsapp": "Compartilhar no WhatsApp",
-        "whatsappMessage": "Convido você para o Hospeda. Cadastre-se com o meu link:",
+        "whatsappMessage": "Convido você para a Hospeda. Cadastre-se com o meu link:",
         "summaryTitle": "Seus meses",
         "summary": {
             "applied": "Meses aplicados",
@@ -3032,7 +3032,7 @@
             "title_one": "Convide um colega e ganhe um mês grátis",
             "title_other": "Convide um colega e ganhe {{count}} meses grátis",
             "description": "Compartilhe o seu link: para cada colega que virar cliente, você soma tempo grátis na sua assinatura.",
-            "descriptionAfterPayment": "Seu pagamento já foi creditado. Se o Hospeda é útil para você, compartilhe o seu link com um colega e ganhe tempo grátis.",
+            "descriptionAfterPayment": "Seu pagamento já foi creditado. Se a Hospeda é útil para você, compartilhe o seu link com um colega e ganhe tempo grátis.",
             "cta": "Ver o meu link"
         },
         "empty": {
@@ -3046,7 +3046,7 @@
     },
     "listingReviews": {
         "title": "Avaliações de {{name}}",
-        "description": "Veja e responda às avaliações que esta ficha recebeu no Hospeda.",
+        "description": "Veja e responda às avaliações que esta ficha recebeu na Hospeda.",
         "breadcrumb": "Avaliações",
         "sectionTitle": "Avaliações recebidas",
         "anonymous": "Avaliador",

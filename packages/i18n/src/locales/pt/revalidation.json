@@ -124,11 +124,11 @@
         "stale": "Desatualizado"
     },
     "entityType": {
-        "accommodation": "Acomodação",
+        "accommodation": "Hospedagem",
         "destination": "Destino",
         "event": "Evento",
         "post": "Publicação",
-        "accommodation_review": "Avaliação de acomodação",
+        "accommodation_review": "Avaliação de hospedagem",
         "destination_review": "Avaliação de destino",
         "tag": "Etiqueta",
         "amenity": "Comodidade"

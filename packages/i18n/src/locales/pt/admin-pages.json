@@ -1,17 +1,17 @@
 {
     "titles": {
-        "myAccommodations": "Minhas Acomodações",
+        "myAccommodations": "Minhas Hospedagens",
         "myProfile": "Meu Perfil",
         "mySettings": "Minhas Configurações",
         "notifications": "Notificações",
         "sponsors": "Patrocinadores",
-        "accommodationFeatures": "Características de Acomodações",
-        "accommodationAmenities": "Comodidades de Acomodações",
+        "accommodationFeatures": "Características de Hospedagens",
+        "accommodationAmenities": "Comodidades de Hospedagens",
         "destinationAttractions": "Atrações de Destinos",
         "eventOrganizers": "Organizadores de Eventos",
         "eventLocations": "Locais de Eventos",
-        "accommodationsList": "Acomodações - Lista",
-        "accommodationsNew": "Acomodações - Novo",
+        "accommodationsList": "Hospedagens - Lista",
+        "accommodationsNew": "Hospedagens - Novo",
         "attractionsList": "Atrações",
         "destinationsList": "Destinos - Lista",
         "destinationsNew": "Destinos - Novo",
@@ -46,7 +46,7 @@
             "redirecting": "Redirecionando...",
             "alreadyAuthenticated": "Você já está autenticado",
             "welcomeBack": "Bem-vindo de volta",
-            "manageAccommodations": "Gerencie suas acomodações com facilidade",
+            "manageAccommodations": "Gerencie suas hospedagens com facilidade",
             "title": "Entrar",
             "subtitle": "Bem-vindo de volta! Por favor, entre na sua conta",
             "emailLabel": "Email",
@@ -471,7 +471,7 @@
             "statusBreakdown": "Detalhamento por Status",
             "statusBreakdownDesc": "Análises detalhadas por status (rascunho, publicado, arquivado) em breve.",
             "totalCountNote": "Atualmente mostrando apenas contagens totais de entidades.",
-            "entityAccommodations": "Acomodações",
+            "entityAccommodations": "Hospedagens",
             "entityDestinations": "Destinos",
             "entityEvents": "Eventos",
             "entityPosts": "Publicações",
@@ -522,7 +522,7 @@
             "subtitle": "Estatísticas de visualizações por tipo de entidade",
             "summaryTitle": "Resumo de Visualizações",
             "top10Title": "Top 10 por Tipo",
-            "labelAccommodation": "Acomodações",
+            "labelAccommodation": "Hospedagens",
             "labelPost": "Publicações",
             "labelEvent": "Eventos",
             "labelVenue": "Comer e sair",
@@ -536,7 +536,7 @@
             "empty": "Sem visualizações neste período",
             "chart": {
                 "title": "Série diária (últimos 30 dias)",
-                "accommodation": "Acomodações",
+                "accommodation": "Hospedagens",
                 "post": "Publicações",
                 "event": "Eventos",
                 "venue": "Comer e sair",
@@ -642,7 +642,7 @@
                 "search": "Busca",
                 "support": "Suporte",
                 "translate": "Tradução",
-                "accommodation_import": "Importação de acomodação",
+                "accommodation_import": "Importação de hospedagem",
                 "post_generate": "Geração de publicação",
                 "faq_draft": "Rascunho de resposta FAQ"
             },
@@ -1025,11 +1025,11 @@
                 "postsShort": "Posts"
             },
             "accommodations": {
-                "title": "Acomodações do usuário",
-                "count_one": "{{count}} acomodação",
-                "count_other": "{{count}} acomodações",
-                "empty": "Este usuário não tem acomodações vinculadas.",
-                "error": "Não conseguimos carregar as acomodações deste usuário."
+                "title": "Hospedagens do usuário",
+                "count_one": "{{count}} hospedagem",
+                "count_other": "{{count}} hospedagens",
+                "empty": "Este usuário não tem hospedagens vinculadas.",
+                "error": "Não conseguimos carregar as hospedagens deste usuário."
             },
             "trialSummary": {
                 "title": "Teste grátis",
@@ -1038,7 +1038,7 @@
                 "consumedWithoutClock": "O teste já foi consumido; não tem relógio nem dias.",
                 "error": "Não foi possível ler o teste desta vertical.",
                 "vertical": {
-                    "accommodation": "Acomodações",
+                    "accommodation": "Hospedagens",
                     "venue": "Comer e sair",
                     "experience": "Experiências"
                 },
@@ -1409,11 +1409,11 @@
             }
         },
         "amenities": {
-            "empty": "Esta acomodação não tem comodidades atribuídas.",
+            "empty": "Esta hospedagem não tem comodidades atribuídas.",
             "editCta": "Adicionar comodidade"
         },
         "reviews": {
-            "noReviews": "Ainda não há avaliações para esta acomodação.",
+            "noReviews": "Ainda não há avaliações para esta hospedagem.",
             "summary": "Resumo de Avaliações",
             "averageRating": "Classificação Média",
             "totalReviews": "Total de Avaliações",
@@ -1449,7 +1449,7 @@
             }
         },
         "gallery": {
-            "noImages": "Nenhuma imagem disponível para esta acomodação.",
+            "noImages": "Nenhuma imagem disponível para esta hospedagem.",
             "featuredImage": "Imagem Destaque",
             "featuredImageAlt": "Imagem destaque",
             "title": "Galeria",
@@ -1457,7 +1457,7 @@
         },
         "occupancy": {
             "title": "Ocupação",
-            "empty": "Esta acomodação não tem datas ocupadas registradas.",
+            "empty": "Esta hospedagem não tem datas ocupadas registradas.",
             "loadError": "Não foi possível carregar o calendário de ocupação.",
             "noNote": "Sem nota",
             "columns": {
@@ -1898,7 +1898,7 @@
         "usage": {
             "title": "Uso do meu plano",
             "subtitle": "Quanto você consumiu dos limites do seu plano atual",
-            "accommodations": "Acomodações publicadas",
+            "accommodations": "Hospedagens publicadas",
             "unitOfLimit": "{{used}} de {{limit}}",
             "unlimited": "Sem limite",
             "noActive": "Contrate um plano para visualizar seu uso.",

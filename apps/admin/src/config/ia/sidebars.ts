@@ -90,7 +90,7 @@ const catalogoSidebar: SidebarInput = {
         {
             type: 'group',
             id: 'alojamientos',
-            label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Alojamentos' },
+            label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' },
             icon: 'AccommodationIcon',
             defaultOpen: true,
             permissions: ['ACCOMMODATION_VIEW_ALL', 'ACCOMMODATION_CREATE'],
@@ -109,7 +109,7 @@ const catalogoSidebar: SidebarInput = {
                     label: {
                         es: 'Crear alojamiento',
                         en: 'Create accommodation',
-                        pt: 'Criar alojamento'
+                        pt: 'Criar hospedagem'
                     },
                     icon: 'AddIcon',
                     route: '/accommodations/new',
@@ -1340,7 +1340,7 @@ const misAlojamientosSidebar: SidebarInput = {
         {
             type: 'link',
             id: 'mis-alojamientos-list',
-            label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Meus alojamentos' },
+            label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Minhas hospedagens' },
             icon: 'AccommodationIcon',
             route: '/me/accommodations',
             exact: true,
@@ -1352,7 +1352,7 @@ const misAlojamientosSidebar: SidebarInput = {
             label: {
                 es: 'Nuevo alojamiento',
                 en: 'New accommodation',
-                pt: 'Novo alojamento'
+                pt: 'Nova hospedagem'
             },
             icon: 'AddIcon',
             route: '/accommodations/new',

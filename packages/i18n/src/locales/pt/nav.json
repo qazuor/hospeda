@@ -36,7 +36,7 @@
         "publish": "Publicar"
     },
     "home": "Início",
-    "accommodations": "Acomodações",
+    "accommodations": "Hospedagens",
     "destinations": "Destinos",
     "events": "Eventos",
     "venue": "Comer e sair",
@@ -53,7 +53,7 @@
         "hosts": "Para anfitriões",
         "merchants": "Para comerciantes"
     },
-    "ownerCta": "Publique seu alojamento",
+    "ownerCta": "Publique sua hospedagem",
     "hostModeCta": "Modo anfitrião",
     "publishCta": "Publicar",
     "publishCtaAria": "Publicar: escolha o que publicar",
@@ -61,7 +61,7 @@
         "signIn": "Entrar",
         "myAccount": "Minha Conta",
         "editProfile": "Editar perfil",
-        "myProperties": "Meus alojamentos",
+        "myProperties": "Minhas hospedagens",
         "myMessages": "Minhas mensagens",
         "myFavorites": "Meus favoritos",
         "favorites": "Favoritos",

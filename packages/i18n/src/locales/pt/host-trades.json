@@ -1,7 +1,7 @@
 {
     "page": {
         "title": "Diretório de fornecedores",
-        "subtitle": "Fornecedores locais de confiança para sua acomodação",
+        "subtitle": "Fornecedores locais de confiança para sua hospedagem",
         "error": {
             "fetchError": "Não foi possível carregar a lista. Tente recarregar a página.",
             "retry": "Tentar de novo"
@@ -31,7 +31,7 @@
         "clear": "Limpar filtros"
     },
     "emptyState": {
-        "noAccommodations": "Você precisa ter acomodações registradas para ver este diretório.",
+        "noAccommodations": "Você precisa ter hospedagens registradas para ver este diretório.",
         "noTrades": "Não há fornecedores disponíveis para seus destinos por enquanto.",
         "filteredTitle": "Nenhum prestador nessas categorias",
         "titleNoTrades": "Ainda não há prestadores",
@@ -39,8 +39,8 @@
     },
     "accessDenied": {
         "title": "Esta seção é exclusiva para anfitriões",
-        "message": "O diretório é gratuito para quem anuncia na Hospeda. Publique sua acomodação e tenha acesso a fornecedores locais de confiança, com benefícios exclusivos para anfitriões.",
-        "cta": "Publique sua acomodação"
+        "message": "O diretório é gratuito para quem anuncia na Hospeda. Publique sua hospedagem e tenha acesso a fornecedores locais de confiança, com benefícios exclusivos para anfitriões.",
+        "cta": "Publique sua hospedagem"
     },
     "card": {
         "is24h": "Disponível 24h",

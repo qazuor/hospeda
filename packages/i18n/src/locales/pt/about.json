@@ -102,16 +102,16 @@
         "description": "Conheça as pessoas apaixonadas que tornam a Hospeda possível",
         "cta": {
             "title": "Pronto para sua próxima aventura?",
-            "description": "Descubra acomodações únicas e comece a planejar sua viagem perfeita",
-            "button": "Explorar acomodações"
+            "description": "Descubra hospedagens únicas e comece a planejar sua viagem perfeita",
+            "button": "Explorar hospedagens"
         }
     },
     "page": {
         "title": "Sobre Nós",
-        "description": "Descubra a missão, valores e propósito da Hospeda, a plataforma que conecta viajantes com acomodações autênticas no Litoral argentino",
-        "heroText": "Hospeda é a plataforma que conecta viajantes com acomodações autênticas e experiências únicas em Concepción del Uruguay e na região do Litoral argentino. Acreditamos no turismo responsável e no valor das conexões genuínas.",
+        "description": "Descubra a missão, valores e propósito da Hospeda, a plataforma que conecta viajantes com hospedagens autênticas no Litoral argentino",
+        "heroText": "Hospeda é a plataforma que conecta viajantes com hospedagens autênticas e experiências únicas em Concepción del Uruguay e na região do Litoral argentino. Acreditamos no turismo responsável e no valor das conexões genuínas.",
         "missionTitle": "Nossa Missão",
-        "missionText": "Conectar viajantes com acomodações autênticas na região do Litoral argentino, promovendo o turismo responsável e sustentável. Facilitamos a descoberta de experiências únicas e fomentamos o desenvolvimento econômico local através do turismo comunitário.",
+        "missionText": "Conectar viajantes com hospedagens autênticas na região do Litoral argentino, promovendo o turismo responsável e sustentável. Facilitamos a descoberta de experiências únicas e fomentamos o desenvolvimento econômico local através do turismo comunitário.",
         "valuesTitle": "Nossos Valores",
         "values": {
             "authenticity": {
@@ -129,9 +129,9 @@
         },
         "regionTitle": "Nossa Região",
         "regionText1": "Concepción del Uruguay e a região do Litoral argentino oferecem uma combinação única de história, natureza e cultura. Das margens do Rio Uruguai até as paisagens rurais, nossa região é o cenário perfeito para experiências turísticas autênticas.",
-        "regionText2": "A região se caracteriza por sua rica herança cultural, arquitetura colonial, festividades tradicionais, gastronomia local e a calidez de seu povo. Promovemos a descoberta destes tesouros através de acomodações que refletem a identidade local.",
+        "regionText2": "A região se caracteriza por sua rica herança cultural, arquitetura colonial, festividades tradicionais, gastronomia local e a calidez de seu povo. Promovemos a descoberta destes tesouros através de hospedagens que refletem a identidade local.",
         "ctaTitle": "Vamos Nos Conectar e Crescer Juntos",
-        "ctaText": "Tem perguntas ou deseja fazer parte da nossa rede de acomodações? Adoraríamos conhecê-lo e trabalhar juntos para fortalecer o turismo na região.",
+        "ctaText": "Tem perguntas ou deseja fazer parte da nossa rede de hospedagens? Adoraríamos conhecê-lo e trabalhar juntos para fortalecer o turismo na região.",
         "ctaButton": "Entre em Contato"
     },
     "vision": {

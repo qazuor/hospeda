@@ -212,7 +212,7 @@ const destinationTabs: TabsConfigInput = {
         },
         {
             id: 'accommodations',
-            label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Alojamentos' },
+            label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' },
             permissions: ['ACCOMMODATION_VIEW_ALL'],
             onMissing: 'disable'
         },

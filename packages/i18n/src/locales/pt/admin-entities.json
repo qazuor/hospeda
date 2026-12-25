@@ -21,9 +21,9 @@
     },
     "entities": {
         "accommodation": {
-            "singular": "Acomodação",
-            "plural": "Acomodações",
-            "description": "Gerencie hotéis, chalés, apartamentos e outras acomodações"
+            "singular": "Hospedagem",
+            "plural": "Hospedagens",
+            "description": "Gerencie hotéis, chalés, apartamentos e outras hospedagens"
         },
         "contentModerationTerm": {
             "singular": "Termo de moderação",
@@ -53,12 +53,12 @@
         "amenity": {
             "singular": "Comodidade",
             "plural": "Comodidades",
-            "description": "Gerencie comodidades de acomodações"
+            "description": "Gerencie comodidades de hospedagens"
         },
         "feature": {
             "singular": "Característica",
             "plural": "Características",
-            "description": "Gerencie características de acomodações"
+            "description": "Gerencie características de hospedagens"
         },
         "attraction": {
             "singular": "Atração",
@@ -247,7 +247,7 @@
         "rating": "Classificação",
         "averageRating": "Classificação Média",
         "reviewsCount": "Avaliações",
-        "accommodationsCount": "Acomodações",
+        "accommodationsCount": "Hospedagens",
         "attractionsCount": "Atrações",
         "views": "Visualizações",
         "viewCount": "Total de Visualizações",
@@ -382,8 +382,8 @@
         "viewPlans": "Ver planos"
     },
     "limits": {
-        "accommodationLimitReached": "Limite de acomodações atingido",
-        "accommodationLimitDesc": "Você atingiu o número máximo de acomodações permitidas no seu plano atual. Atualize seu plano para criar mais acomodações."
+        "accommodationLimitReached": "Limite de hospedagens atingido",
+        "accommodationLimitDesc": "Você atingiu o número máximo de hospedagens permitidas no seu plano atual. Atualize seu plano para criar mais hospedagens."
     },
     "confirmations": {
         "delete": {
@@ -689,7 +689,7 @@
         "columns": {
             "title": "Título",
             "owner": "Proprietário",
-            "accommodation": "Acomodação",
+            "accommodation": "Hospedagem",
             "discountType": "Tipo de Desconto",
             "discountValue": "Valor",
             "validFrom": "Válido Desde",
@@ -783,7 +783,7 @@
             "lngLabel": "Longitude",
             "privacyNotice": "Insira o endereço exato e marque o ponto preciso no mapa. Não se preocupe: o site público nunca mostra a localização exata, apenas uma área aproximada de cerca de 300 metros ao redor do ponto informado.",
             "mapLoading": "Carregando mapa...",
-            "emptyHint": "Clique no mapa ou insira as coordenadas para localizar a acomodação",
+            "emptyHint": "Clique no mapa ou insira as coordenadas para localizar a hospedagem",
             "activationHint": "Clique para ativar o zoom",
             "clearLabel": "Limpar coordenadas",
             "geocodingForwardLabel": "Localizar no mapa",
