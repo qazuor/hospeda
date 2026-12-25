@@ -233,6 +233,61 @@ describe('WhatsAppAssistantSection', () => {
         });
     });
 
+    describe("Hospeda's assistant number (HOS-3236)", () => {
+        const PHONE = '+54 9 343 543-1234';
+
+        it('shows the number with a copy button next to the code while linking', async () => {
+            api.getLinkStatus.mockResolvedValue(ok(statusData({ assistantPhone: PHONE })));
+            api.createLinkCode.mockResolvedValue(ok(codeData({ assistantPhone: PHONE })));
+            await renderSection();
+            await clickLink();
+
+            const field = screen.getByLabelText('Número del asistente de Hospeda');
+            expect((field as HTMLInputElement).value).toBe(PHONE);
+            expect(screen.getByText('Mandale el código a este número.')).toBeTruthy();
+            expect(screen.getAllByRole('button', { name: /Copiar/ })).toHaveLength(2);
+        });
+
+        it('falls back to the number of the status when the code response lacks it', async () => {
+            api.getLinkStatus.mockResolvedValue(ok(statusData({ assistantPhone: PHONE })));
+            api.createLinkCode.mockResolvedValue(ok(codeData({ assistantPhone: null })));
+            await renderSection();
+            await clickLink();
+
+            expect(screen.getByDisplayValue(PHONE)).toBeTruthy();
+        });
+
+        it('shows the number once linked so the owner can find the chat again', async () => {
+            api.getLinkStatus.mockResolvedValue(ok({ ...LINKED, assistantPhone: PHONE }));
+            await renderSection();
+
+            expect(screen.getByDisplayValue(PHONE)).toBeTruthy();
+            expect(
+                screen.getByText(`Escribile al asistente al ${PHONE} desde tu WhatsApp vinculado.`)
+            ).toBeTruthy();
+        });
+
+        it('renders nothing extra when the number is not configured', async () => {
+            api.getLinkStatus.mockResolvedValue(ok({ ...LINKED, assistantPhone: null }));
+            await renderSection();
+
+            expect(screen.queryByLabelText('Número del asistente de Hospeda')).toBeNull();
+            expect(screen.queryByText(/Escribile al asistente/)).toBeNull();
+            expect(screen.queryByRole('button', { name: /Copiar/ })).toBeNull();
+        });
+
+        it('renders nothing extra while linking when the number is not configured', async () => {
+            api.getLinkStatus.mockResolvedValue(ok(statusData({ assistantPhone: null })));
+            api.createLinkCode.mockResolvedValue(ok(codeData({ assistantPhone: null })));
+            await renderSection();
+            await clickLink();
+
+            expect(screen.getByDisplayValue('HOS-ABCD-2345')).toBeTruthy();
+            expect(screen.queryByLabelText('Número del asistente de Hospeda')).toBeNull();
+            expect(screen.getAllByRole('button', { name: /Copiar/ })).toHaveLength(1);
+        });
+    });
+
     it('shows the code without the button when there is no wa.me link', async () => {
         api.getLinkStatus.mockResolvedValue(ok(statusData()));
         api.createLinkCode.mockResolvedValue(ok(codeData({ waMeUrl: null })));

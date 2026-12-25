@@ -8,6 +8,11 @@
  * link status until the owner sends the code from their phone, then flips to
  * "linked". An expired code offers a new one. "Desvincular" asks first.
  *
+ * Hospeda's assistant number is shown as text with a copy button, both while
+ * linking and once linked, so the owner can find the chat again without the
+ * `wa.me` link (HOS-3236). Nothing is rendered for it when the API has no
+ * number configured.
+ *
  * Per-user data is read in the browser, so the Astro page stays session-blind.
  * When the assistant's feature flag is off the island renders nothing.
  *
@@ -276,6 +281,11 @@ export function WhatsAppAssistantSection({ locale }: WhatsAppAssistantSectionPro
     const { status } = load;
     const { minutes, seconds } = splitCountdown({ remainingMs });
     const waUrl = pending?.waMeUrl ? resolveSafeExternalUrl(pending.waMeUrl) : undefined;
+    const assistantPhone = pending?.assistantPhone ?? status.assistantPhone ?? null;
+    const assistantPhoneLabel = t(
+        'account.aiAssistants.whatsapp.assistantPhone.label',
+        'Número del asistente de Hospeda'
+    );
     const liveText =
         notice ??
         (expired
@@ -357,6 +367,18 @@ export function WhatsAppAssistantSection({ locale }: WhatsAppAssistantSectionPro
                                 )}
                             </p>
                         )}
+                        {assistantPhone && (
+                            <CopyField
+                                label={assistantPhoneLabel}
+                                value={assistantPhone}
+                                hint={t(
+                                    'account.aiAssistants.whatsapp.assistantPhone.linked',
+                                    'Escribile al asistente al {{phone}} desde tu WhatsApp vinculado.',
+                                    { phone: assistantPhone }
+                                )}
+                                locale={locale}
+                            />
+                        )}
                         <div className={styles.actions}>
                             <Button
                                 variant="danger-ghost"
@@ -394,6 +416,17 @@ export function WhatsAppAssistantSection({ locale }: WhatsAppAssistantSectionPro
                                     value={pending.code}
                                     locale={locale}
                                 />
+                                {assistantPhone && (
+                                    <CopyField
+                                        label={assistantPhoneLabel}
+                                        value={assistantPhone}
+                                        hint={t(
+                                            'account.aiAssistants.whatsapp.assistantPhone.linking',
+                                            'Mandale el código a este número.'
+                                        )}
+                                        locale={locale}
+                                    />
+                                )}
                                 <p className={styles.countdown}>
                                     {t(
                                         'account.aiAssistants.whatsapp.link.countdown',

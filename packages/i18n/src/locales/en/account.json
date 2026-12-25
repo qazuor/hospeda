@@ -731,6 +731,11 @@
             "title": "WhatsApp assistant",
             "description": "Check and manage your listings from WhatsApp, with the same Hospeda assistant.",
             "loading": "Loading your WhatsApp status...",
+            "assistantPhone": {
+                "label": "Hospeda assistant number",
+                "linking": "Send the code to this number.",
+                "linked": "Message the assistant at {{phone}} from your linked WhatsApp."
+            },
             "status": {
                 "linked": "Linked to {{phone}}",
                 "linkedSince": "Linked since {{date}}",
