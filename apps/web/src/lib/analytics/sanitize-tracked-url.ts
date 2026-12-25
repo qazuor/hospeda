@@ -9,7 +9,7 @@
  * (password reset, email verification, unsubscribe and notice tokens, signed
  * receipts, the newsletter confirmation page, payment-provider return params,
  * the owner FAQ prefill `pregunta`/`respuesta`/`mensaje`, the contact form
- * `message`, OAuth `error`/`error_description`, `referral`) would be stored in
+ * `message`, OAuth `error_description` and any unknown `error`, `referral`) would be stored in
  * Umami for people who never agreed to anything. The same holds for the
  * `referrer`, which carries the previous page's full URL.
  *
@@ -30,6 +30,56 @@
  * (`umami-before-send.ts`), which sees EVERY request (pageview, event,
  * identify).
  */
+
+/**
+ * The only values of `error` that reach Umami: machine codes of a failed sign-in,
+ * sign-up, verification or password reset. Anything else under that name (free
+ * text, an email, a provider message) is dropped. Matched exactly, case included.
+ */
+export const TRACKED_ERROR_CODES: readonly string[] = [
+    // OAuth provider codes (RFC 6749) and the sign-in banner keys (`auth-ui.signIn.errors.oauth`).
+    'access_denied',
+    'invalid_request',
+    'invalid_scope',
+    'redirect_uri_mismatch',
+    'server_error',
+    'temporarily_unavailable',
+    'unauthorized_client',
+    'unsupported_response_type',
+    'oauth_state_mismatch',
+    'unknown',
+    // Better Auth OAuth callback.
+    'account_already_linked_to_different_user',
+    'account_not_linked',
+    'banned',
+    'email_does_not_match',
+    'email_not_found',
+    'email_not_verified',
+    'internal_server_error',
+    'invalid_code',
+    'issuer_mismatch',
+    'issuer_missing',
+    'no_callback_url',
+    'no_code',
+    'nonce_binding_missing',
+    'oauth_provider_not_found',
+    'signup_disabled',
+    'state_invalid',
+    'state_mismatch',
+    'state_not_found',
+    'unable_to_create_session',
+    'unable_to_create_user',
+    'unable_to_get_user_info',
+    'unable_to_link_account',
+    'unable_to_update_account',
+    // Better Auth email verification and password reset redirects.
+    'INVALID_TOKEN',
+    'INVALID_USER',
+    'TOKEN_EXPIRED',
+    'USER_NOT_FOUND'
+] as const;
+
+const TRACKED_ERRORS = new Set(TRACKED_ERROR_CODES);
 
 /**
  * Query parameters removed from every tracked URL and referrer. Lowercase:
@@ -81,7 +131,8 @@ export const DENIED_QUERY_PARAMS: readonly string[] = [
     'respuesta',
     'mensaje',
     'message',
-    // OAuth error responses echo provider text.
+    // OAuth error responses echo provider text. `error` survives only with a
+    // value in TRACKED_ERROR_CODES.
     'error',
     'error_description',
     'acceso',
@@ -180,6 +231,8 @@ export function sanitizeTrackedUrl({ url }: { readonly url: string }): string {
         const parsed = new URL(url, PLACEHOLDER_ORIGIN);
         for (const [name, value] of [...parsed.searchParams.entries()]) {
             const lower = name.toLowerCase();
+            // `delete` removes every occurrence, so one unknown value drops them all.
+            if (lower === 'error' && TRACKED_ERRORS.has(value)) continue;
             if (
                 DENIED.has(lower) ||
                 DENIED_QUERY_PARAM_FRAGMENTS.some((f) => lower.includes(f)) ||

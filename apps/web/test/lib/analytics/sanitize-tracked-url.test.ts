@@ -11,9 +11,11 @@ import {
     DENIED_QUERY_PARAMS,
     REDACTED_PATH_SEGMENT,
     sanitizeTrackedUrl,
-    TOKEN_PATH_RULES
+    TOKEN_PATH_RULES,
+    TRACKED_ERROR_CODES
 } from '@/lib/analytics/sanitize-tracked-url';
 import { umamiBeforeSend } from '@/lib/analytics/umami-before-send';
+import authUi from '../../../../../packages/i18n/src/locales/es/auth-ui.json';
 
 /**
  * Independent copy of the params that MUST be removed. If someone drops one from
@@ -288,5 +290,45 @@ describe('param name fail-safe', () => {
         'my_secret'
     ])('drops `%s` by fragment', (param) => {
         expect(sanitizeTrackedUrl({ url: `/es/x/?${param}=1&page=2` })).toBe('/es/x/?page=2');
+    });
+});
+
+describe('sanitizeTrackedUrl and the auth `error` code', () => {
+    it.each(TRACKED_ERROR_CODES)('keeps the known code %s', (code) => {
+        const url = `/es/auth/signin/?error=${code}`;
+        expect(sanitizeTrackedUrl({ url })).toBe(url);
+    });
+
+    it.each([
+        'something_else',
+        'ACCESS_DENIED',
+        'El+pago+de+Juan+falló',
+        'juan.perez%40example.com',
+        'access_denied+juan@example.com',
+        ''
+    ])('drops the unknown value %j', (value) => {
+        expect(sanitizeTrackedUrl({ url: `/es/auth/signin/?error=${value}&page=2` })).toBe(
+            '/es/auth/signin/?page=2'
+        );
+    });
+
+    it('drops every `error` when any repeated value is unknown', () => {
+        expect(sanitizeTrackedUrl({ url: '/es/x/?error=access_denied&error=free+text' })).toBe(
+            '/es/x/'
+        );
+    });
+
+    it('keeps `error_description` out even next to a known code', () => {
+        expect(
+            sanitizeTrackedUrl({
+                url: '/es/auth/signin/?error=access_denied&error_description=x%40y.com'
+            })
+        ).toBe('/es/auth/signin/?error=access_denied');
+    });
+
+    it('covers every OAuth code the sign-in banner has a message for', () => {
+        expect(TRACKED_ERROR_CODES).toEqual(
+            expect.arrayContaining(Object.keys(authUi.signIn.errors.oauth))
+        );
     });
 });
