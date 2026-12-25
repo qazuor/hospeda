@@ -109,6 +109,13 @@ const isAuthenticatedHint = Astro.locals.user ? 'true' : 'false';
 		     (`isRecordingExcludedPath` excludes /auth/), and the URL sanitizer
 		     drops every token-like param. -->
 		<UmamiScript />
+		<!-- Leaving /auth/ is a full load, so a signed-in visitor is identified
+		     on the next page (see auth-exit-navigation.ts). -->
+		<script>
+			import { installAuthExitNavigation } from '@/lib/analytics/auth-exit-navigation';
+
+			installAuthExitNavigation();
+		</script>
 	</head>
 	<body class="auth-body">
 		<!-- Minimal header: logo only, centered -->

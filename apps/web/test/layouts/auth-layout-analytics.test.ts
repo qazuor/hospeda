@@ -25,6 +25,13 @@ describe('AuthLayout analytics', () => {
         expect(layout).not.toMatch(/<UmamiScript[^>]*awaitIdentity/);
     });
 
+    it('makes leaving the auth section a full page load', () => {
+        expect(layout).toContain(
+            "import { installAuthExitNavigation } from '@/lib/analytics/auth-exit-navigation';"
+        );
+        expect(layout).toMatch(/^\s*installAuthExitNavigation\(\);/m);
+    });
+
     it('keeps every auth page out of session recording', () => {
         for (const page of ['signin', 'signup', 'reset-password', 'verify-email']) {
             expect(isRecordingExcludedPath({ pathname: `/es/auth/${page}/` })).toBe(true);
