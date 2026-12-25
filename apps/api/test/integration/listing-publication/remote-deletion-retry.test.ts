@@ -89,6 +89,8 @@ afterAll(async () => {
         );
     }
     for (const userId of [fixture.ownerId, fixture.fanId].filter(Boolean)) {
+        // PB12 enqueues a notice; a pending row left here is claimed by later files.
+        await db.execute(sql`DELETE FROM email_outbox WHERE recipient_user_id = ${userId}::uuid`);
         await db.execute(
             sql`UPDATE users SET deleted_at = now() WHERE id = ${userId}::uuid AND deleted_at IS NULL`
         );

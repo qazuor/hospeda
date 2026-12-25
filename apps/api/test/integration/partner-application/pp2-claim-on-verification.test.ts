@@ -122,6 +122,12 @@ beforeEach(() => {
 });
 afterEach(async () => {
     env.HOSPEDA_EMAIL_API_KEY = oldEmailApiKey;
+    // Approval enqueues notices; pending rows left here are claimed by later files.
+    for (const value of emails) {
+        await getDb().execute(
+            sql`DELETE FROM email_outbox WHERE lower(recipient_email) = lower(${value})`
+        );
+    }
     for (const value of emails.splice(0)) await deleteApplications({ email: value });
     await deletePartners({ ids: partners.splice(0) });
     for (const id of users.splice(0)) {
