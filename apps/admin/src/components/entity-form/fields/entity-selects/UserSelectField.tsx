@@ -25,13 +25,15 @@ export interface UserSelectFieldProps {
     onChange: (value: string | string[] | undefined) => void;
     error?: string;
     className?: string;
+    /** Set inside a modal dialog, so the option list can be scrolled. */
+    modalPopover?: boolean;
 }
 
 /**
  * UserSelectField component with encapsulated user search logic
  */
 export const UserSelectField = React.forwardRef<HTMLButtonElement, UserSelectFieldProps>(
-    ({ config, value, onChange, error, className }, ref) => {
+    ({ config, value, onChange, error, className, modalPopover }, ref) => {
         // Extract configuration with defaults
         const {
             multiple = false,
@@ -84,6 +86,7 @@ export const UserSelectField = React.forwardRef<HTMLButtonElement, UserSelectFie
                 onChange={onChange}
                 hasError={!!error}
                 errorMessage={error}
+                modalPopover={modalPopover}
                 className={itemClassName ? `${className} ${itemClassName}` : className}
             />
         );

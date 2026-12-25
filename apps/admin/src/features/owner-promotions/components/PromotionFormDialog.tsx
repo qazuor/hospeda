@@ -4,8 +4,13 @@
  * Modal dialog for creating or editing owner promotions.
  */
 
-import { LifecycleStatusEnum } from '@repo/schemas';
-import { useState } from 'react';
+import {
+    ACCOMMODATION_PROMOTION_DISCOUNT_TYPES,
+    LifecycleStatusEnum,
+    OwnerPromotionDiscountTypeEnum,
+    VENUE_PROMOTION_DISCOUNT_TYPES
+} from '@repo/schemas';
+import { useEffect, useState } from 'react';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import { UserSelectField } from '@/components/entity-form/fields/entity-selects/UserSelectField';
 import { Button } from '@/components/ui/button';
@@ -20,6 +25,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { DISCOUNT_TYPE_LABEL_KEYS } from '@/features/owner-promotions/discount-type-labels';
 import {
     useCreateOwnerPromotionMutation,
     useUpdateOwnerPromotionMutation
@@ -52,7 +58,7 @@ export function PromotionFormDialog({
                 : undefined,
         title: promotion?.title || '',
         description: promotion?.description || '',
-        discountType: promotion?.discountType || 'PERCENTAGE',
+        discountType: promotion?.discountType ?? OwnerPromotionDiscountTypeEnum.PERCENTAGE,
         discountValue: promotion?.discountValue || 0,
         minNights: promotion?.minNights || undefined,
         validFrom: promotion?.validFrom || '',
@@ -65,6 +71,19 @@ export function PromotionFormDialog({
 
     const createMutation = useCreateOwnerPromotionMutation();
     const updateMutation = useUpdateOwnerPromotionMutation();
+
+    // The create mode only makes accommodation promotions (see hooks.ts).
+    const discountTypes =
+        promotion && promotion.entityType !== 'accommodation'
+            ? VENUE_PROMOTION_DISCOUNT_TYPES
+            : ACCOMMODATION_PROMOTION_DISCOUNT_TYPES;
+
+    // The create dialog stays mounted, so a closed one must forget its owner.
+    useEffect(() => {
+        if (open || mode !== 'create') return;
+        setOwnerError(undefined);
+        setFormData((prev) => ({ ...prev, ownerId: '' }));
+    }, [open, mode]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -128,6 +147,7 @@ export function PromotionFormDialog({
                                 }}
                                 value={formData.ownerId}
                                 error={ownerError}
+                                modalPopover
                                 onChange={(value) => {
                                     setOwnerError(undefined);
                                     setFormData((prev) => ({
@@ -187,32 +207,19 @@ export function PromotionFormDialog({
                                     onChange={(e) =>
                                         setFormData((prev) => ({
                                             ...prev,
-                                            discountType: e.target.value as
-                                                | 'PERCENTAGE'
-                                                | 'FIXED_AMOUNT'
-                                                | 'FREE_NIGHT'
-                                                | 'SPECIAL_PRICE'
+                                            discountType: e.target
+                                                .value as OwnerPromotionDiscountTypeEnum
                                         }))
                                     }
                                 >
-                                    <option value="PERCENTAGE">
-                                        {t(
-                                            'admin-billing.ownerPromotions.discountTypes.percentage'
-                                        )}
-                                    </option>
-                                    <option value="FIXED_AMOUNT">
-                                        {t(
-                                            'admin-billing.ownerPromotions.discountTypes.fixedAmount'
-                                        )}
-                                    </option>
-                                    <option value="FREE_NIGHT">
-                                        {t('admin-billing.ownerPromotions.discountTypes.freeNight')}
-                                    </option>
-                                    <option value="SPECIAL_PRICE">
-                                        {t(
-                                            'admin-billing.ownerPromotions.discountTypes.specialPrice'
-                                        )}
-                                    </option>
+                                    {discountTypes.map((discountType) => (
+                                        <option
+                                            key={discountType}
+                                            value={discountType}
+                                        >
+                                            {t(DISCOUNT_TYPE_LABEL_KEYS[discountType])}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
 

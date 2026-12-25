@@ -1095,7 +1095,7 @@
             "percentage": "Percentage",
             "fixedAmount": "Fixed amount",
             "freeNight": "Free night",
-            "specialPrice": "Special price"
+            "specialOffer": "Special offer"
         },
         "statusActive": "Active",
         "statusDraft": "Draft",

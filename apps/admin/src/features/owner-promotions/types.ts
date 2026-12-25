@@ -2,7 +2,7 @@
  * Owner Promotion Types
  */
 
-import type { LifecycleStatusEnum } from '@repo/schemas';
+import type { LifecycleStatusEnum, OwnerPromotionDiscountTypeEnum } from '@repo/schemas';
 
 export interface OwnerPromotion {
     id: string;
@@ -12,7 +12,7 @@ export interface OwnerPromotion {
     entityId: string | null;
     title: string;
     description: string | null;
-    discountType: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_NIGHT' | 'SPECIAL_PRICE';
+    discountType: OwnerPromotionDiscountTypeEnum;
     discountValue: number;
     minNights: number | null;
     validFrom: string;
@@ -37,7 +37,7 @@ export interface CreateOwnerPromotionInput {
     entityId?: string;
     title: string;
     description?: string;
-    discountType: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_NIGHT' | 'SPECIAL_PRICE';
+    discountType: OwnerPromotionDiscountTypeEnum;
     discountValue: number;
     minNights?: number;
     validFrom: string;

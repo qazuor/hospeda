@@ -5,7 +5,7 @@
  */
 
 import { AddIcon } from '@repo/icons';
-import { LifecycleStatusEnum, PermissionEnum } from '@repo/schemas';
+import { LifecycleStatusEnum, OwnerPromotionDiscountTypeEnum, PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PromotionDetailDialog } from '@/features/owner-promotions/components/PromotionDetailDialog';
 import { PromotionFormDialog } from '@/features/owner-promotions/components/PromotionFormDialog';
+import { DISCOUNT_TYPE_LABEL_KEYS } from '@/features/owner-promotions/discount-type-labels';
 import {
     useDeleteOwnerPromotionMutation,
     useOwnerPromotionsQuery,
@@ -46,6 +47,13 @@ export const Route = createFileRoute('/_authed/billing/owner-promotions')({
         requireAdminPermission(context, PermissionEnum.OWNER_PROMOTION_VIEW),
     component: BillingOwnerPromotionsPage
 });
+
+const DISCOUNT_TYPE_BADGE_COLORS = {
+    [OwnerPromotionDiscountTypeEnum.PERCENTAGE]: BadgeColor.BLUE,
+    [OwnerPromotionDiscountTypeEnum.FIXED]: BadgeColor.GREEN,
+    [OwnerPromotionDiscountTypeEnum.FREE_NIGHT]: BadgeColor.PURPLE,
+    [OwnerPromotionDiscountTypeEnum.SPECIAL_OFFER]: BadgeColor.ORANGE
+} as const;
 
 function BillingOwnerPromotionsPage() {
     const { t } = useTranslations();
@@ -131,28 +139,11 @@ function BillingOwnerPromotionsPage() {
             accessorKey: 'discountType',
             enableSorting: true,
             columnType: ColumnType.BADGE,
-            badgeOptions: [
-                {
-                    value: 'PERCENTAGE',
-                    label: t('admin-billing.ownerPromotions.discountTypes.percentage'),
-                    color: BadgeColor.BLUE
-                },
-                {
-                    value: 'FIXED_AMOUNT',
-                    label: t('admin-billing.ownerPromotions.discountTypes.fixedAmount'),
-                    color: BadgeColor.GREEN
-                },
-                {
-                    value: 'FREE_NIGHT',
-                    label: t('admin-billing.ownerPromotions.discountTypes.freeNight'),
-                    color: BadgeColor.PURPLE
-                },
-                {
-                    value: 'SPECIAL_PRICE',
-                    label: t('admin-billing.ownerPromotions.discountTypes.specialPrice'),
-                    color: BadgeColor.ORANGE
-                }
-            ]
+            badgeOptions: Object.values(OwnerPromotionDiscountTypeEnum).map((value) => ({
+                value,
+                label: t(DISCOUNT_TYPE_LABEL_KEYS[value]),
+                color: DISCOUNT_TYPE_BADGE_COLORS[value]
+            }))
         },
         {
             id: 'discountValue',
@@ -344,18 +335,14 @@ function BillingOwnerPromotionsPage() {
                             <option value="all">
                                 {t('admin-billing.ownerPromotions.filters.allTypes')}
                             </option>
-                            <option value="PERCENTAGE">
-                                {t('admin-billing.ownerPromotions.discountTypes.percentage')}
-                            </option>
-                            <option value="FIXED_AMOUNT">
-                                {t('admin-billing.ownerPromotions.discountTypes.fixedAmount')}
-                            </option>
-                            <option value="FREE_NIGHT">
-                                {t('admin-billing.ownerPromotions.discountTypes.freeNight')}
-                            </option>
-                            <option value="SPECIAL_PRICE">
-                                {t('admin-billing.ownerPromotions.discountTypes.specialPrice')}
-                            </option>
+                            {Object.values(OwnerPromotionDiscountTypeEnum).map((value) => (
+                                <option
+                                    key={value}
+                                    value={value}
+                                >
+                                    {t(DISCOUNT_TYPE_LABEL_KEYS[value])}
+                                </option>
+                            ))}
                         </select>
                     </div>
 
