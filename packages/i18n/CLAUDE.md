@@ -326,6 +326,19 @@ None - lightweight implementation using JSON files.
 - "Faturamento" for billing
 - Placeholder format: `{{variable}}`
 
+## Product Terms (HOS-3246)
+
+One term per concept. Use these in locale files and in inline `en` / `pt` copy.
+
+| Concept | es | en | pt |
+| --- | --- | --- | --- |
+| Alojamiento | alojamiento | accommodation | **hospedagem** (never "acomodação" or "alojamento") |
+| The brand | Hospeda | Hospeda | **a Hospeda**, feminine: da, na, à, pela Hospeda |
+| Comer y salir, as the section name | Comer y salir | **Food & nightlife** | Comer e sair |
+
+In a sentence, "places to eat and go out" is fine in English: it describes the
+places, it does not name the section.
+
 ## Related Documentation
 
 - [Package Documentation](./docs/README.md) — Complete i18n guide
