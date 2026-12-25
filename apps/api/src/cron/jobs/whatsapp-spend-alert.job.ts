@@ -25,7 +25,7 @@ import {
     whatsappMessagePricingModel,
     whatsappSpendAlertModel
 } from '@repo/db';
-import { NotificationType } from '@repo/notifications';
+import { NotificationType, type WhatsAppSpendAlertPayload } from '@repo/notifications';
 import type { WhatsAppSpendAlertSettings } from '@repo/schemas';
 import {
     estimateWhatsAppSpend,
@@ -51,6 +51,8 @@ const ADMIN_PAGE_PATH = '/ai/whatsapp-spend';
 export interface SpendAlertEmailInput {
     readonly recipientEmail: string;
     readonly alert: SelectWhatsappSpendAlert;
+    /** The month's estimate of this run, which the email itemizes. */
+    readonly estimate: WhatsAppSpendEstimate;
 }
 
 /** Collaborators of the job, injectable so tests drive every branch. */
@@ -65,17 +67,45 @@ export interface WhatsAppSpendAlertDeps {
     readonly withCronLock: typeof withCronLock;
 }
 
-/** Formats micro-USD as `USD 12.34`. */
-function usd(microUsd: number): string {
-    return `USD ${(microUsd / 1_000_000).toFixed(2)}`;
-}
-
-/** The sentence of one alert, used by the email. */
-function alertMessage(alert: SelectWhatsappSpendAlert): string {
-    if (alert.thresholdMicroUsd === 0) {
-        return `Meta is charging for WhatsApp messages with no price loaded (${alert.unpricedMessages} billable messages in ${alert.month}), so the spend estimate is incomplete. Load the category prices in the admin.`;
-    }
-    return `The estimated Meta spend of the Hospeda WhatsApp account reached ${usd(alert.spendMicroUsd)} in ${alert.month}, over the ${usd(alert.thresholdMicroUsd)} threshold. Nothing was blocked.`;
+/**
+ * Builds the alert email of one recipient: numbers only, the Spanish copy is
+ * the template's. Totals and the category table come from this run's estimate,
+ * so the table adds up even when a failed email is retried later in the month.
+ * The unpriced alert keeps the count it fired with if prices were loaded since,
+ * so it never reports zero messages.
+ *
+ * @param input.recipientEmail - Who gets it.
+ * @param input.alert - The claimed alert row.
+ * @param input.estimate - The month's estimate of this run.
+ * @param input.adminBaseUrl - Admin base URL, without the trailing slash.
+ * @returns The notification payload.
+ */
+export function buildSpendAlertPayload({
+    recipientEmail,
+    alert,
+    estimate,
+    adminBaseUrl
+}: SpendAlertEmailInput & { readonly adminBaseUrl: string }): WhatsAppSpendAlertPayload {
+    return {
+        type: NotificationType.WHATSAPP_SPEND_ALERT,
+        recipientEmail,
+        recipientName: 'Admin',
+        userId: null,
+        month: alert.month,
+        thresholdMicroUsd: alert.thresholdMicroUsd,
+        estimatedSpendMicroUsd: estimate.estimatedSpendMicroUsd,
+        unpricedMessages:
+            alert.thresholdMicroUsd === 0
+                ? Math.max(estimate.unpricedMessages, alert.unpricedMessages)
+                : estimate.unpricedMessages,
+        categories: estimate.categories.map((row) => ({
+            category: row.category,
+            messages: row.messages,
+            priceMicroUsd: row.priceMicroUsd,
+            spendMicroUsd: row.spendMicroUsd
+        })),
+        adminUrl: `${adminBaseUrl}${ADMIN_PAGE_PATH}`
+    };
 }
 
 /** Production collaborators. */
@@ -85,23 +115,10 @@ const defaultDeps: WhatsAppSpendAlertDeps = {
     pricing: whatsappMessagePricingModel,
     alerts: whatsappSpendAlertModel,
     resolveFallbackRecipients: resolveOpsRecipients,
-    sendAlertEmail: async ({ recipientEmail, alert }) => {
-        const outcome = await trySendNotification({
-            type: NotificationType.ADMIN_SYSTEM_EVENT,
-            recipientEmail,
-            recipientName: 'Admin',
-            userId: null,
-            severity: 'warning',
-            eventDetails: {
-                eventType: 'whatsapp_spend_threshold',
-                message: alertMessage(alert),
-                month: alert.month,
-                thresholdUsd: alert.thresholdMicroUsd / 1_000_000,
-                estimatedSpendUsd: alert.spendMicroUsd / 1_000_000,
-                adminUrl: `${env.HOSPEDA_ADMIN_URL}${ADMIN_PAGE_PATH}`,
-                timestamp: new Date().toISOString()
-            }
-        });
+    sendAlertEmail: async (input) => {
+        const outcome = await trySendNotification(
+            buildSpendAlertPayload({ ...input, adminBaseUrl: env.HOSPEDA_ADMIN_URL })
+        );
         const disposition = outcome.disposition ?? (outcome.delivered ? 'sent' : 'error');
         // `send-failed` is queued for retry by the notification layer itself.
         return disposition !== 'error' && disposition !== 'unavailable';
@@ -157,11 +174,13 @@ async function sendPending({
     ctx,
     deps,
     month,
+    estimate,
     recipients
 }: {
     readonly ctx: CronJobContext;
     readonly deps: WhatsAppSpendAlertDeps;
     readonly month: string;
+    readonly estimate: WhatsAppSpendEstimate;
     readonly recipients: readonly string[];
 }): Promise<{ readonly sent: number; readonly failed: number }> {
     const pending = await deps.alerts.listByMonth({ month, unsentOnly: true });
@@ -179,7 +198,7 @@ async function sendPending({
         for (const recipientEmail of recipients) {
             // One settled recipient settles the alert: resending to all would
             // double-send to the ones that already got it.
-            settled = (await deps.sendAlertEmail({ recipientEmail, alert })) || settled;
+            settled = (await deps.sendAlertEmail({ recipientEmail, alert, estimate })) || settled;
         }
         if (settled) {
             await deps.alerts.markEmailSent({ id: alert.id, sentAt: new Date() });
@@ -249,7 +268,13 @@ async function runAlert({
             estimate,
             thresholdsMicroUsd: settings.thresholdsMicroUsd
         });
-        const emails = await sendPending({ ctx, deps, month: period.month, recipients });
+        const emails = await sendPending({
+            ctx,
+            deps,
+            month: period.month,
+            estimate,
+            recipients
+        });
         sent += emails.sent;
         failed += emails.failed;
     }
