@@ -289,6 +289,11 @@ export const menuTree: readonly MenuItem[] = [
                 permission: PermissionEnum.AI_SETTINGS_MANAGE
             },
             {
+                titleKey: 'admin-menu.ai.whatsappSpend',
+                to: '/ai/whatsapp-spend',
+                permission: PermissionEnum.AI_SETTINGS_MANAGE
+            },
+            {
                 titleKey: 'admin-menu.ai.settings',
                 to: '/ai/settings',
                 permission: PermissionEnum.AI_SETTINGS_MANAGE

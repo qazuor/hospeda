@@ -2425,6 +2425,46 @@
         },
         "genericError": "No se pudo completar la acción."
     },
+    "whatsappSpend": {
+        "title": "Gasto de WhatsApp",
+        "description": "Gasto estimado de Meta en el mes y avisos por monto. Nada se bloquea.",
+        "loadError": "No se pudo cargar la información.",
+        "banner": {
+            "threshold": "El gasto de WhatsApp de este mes superó {{threshold}}. Estimado actual: {{spend}}.",
+            "unpriced": "Meta está cobrando mensajes de WhatsApp sin precio cargado.",
+            "view": "Ver gasto",
+            "close": "Cerrar"
+        },
+        "summary": {
+            "title": "Gasto estimado de {{month}}",
+            "estimateNote": "Estimación: mensajes que Meta marca como cobrables y entregados, por el precio cargado de su categoría.",
+            "unpriced": "Hay {{count}} mensajes cobrables sin precio: no están en el total.",
+            "none": "Este mes no hay mensajes cobrables.",
+            "category": "Categoría",
+            "messages": "Mensajes",
+            "price": "Precio",
+            "spend": "Gasto",
+            "alerts": "Avisos del mes",
+            "unpricedAlert": "Mensajes sin precio"
+        },
+        "form": {
+            "title": "Configuración del aviso",
+            "thresholds": "Umbrales (USD)",
+            "thresholdsHelp": "Separados por punto y coma. Cada uno avisa una vez por mes.",
+            "prices": "Precio por mensaje (USD)",
+            "pricesHelp": "Copialos de la tabla de tarifas de Meta. Vacío es sin precio.",
+            "recipients": "Destinatarios del mail",
+            "recipientsHelp": "Vacío usa las casillas de operaciones.",
+            "save": "Guardar",
+            "result": {
+                "saved": "Guardado.",
+                "failed": "No se pudo guardar.",
+                "thresholds": "Revisá los umbrales: números mayores a cero y distintos.",
+                "prices": "Revisá los precios.",
+                "recipients": "Revisá las direcciones de mail."
+            }
+        }
+    },
     "whatsappLinkReviews": {
         "title": "Vínculos de WhatsApp",
         "description": "Pedidos de personas que quieren vincular un número de WhatsApp que otra cuenta ya tiene vinculado. Revocar libera el número y le avisa a la cuenta anterior; rechazar deja todo como está.",

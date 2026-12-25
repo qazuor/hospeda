@@ -2425,6 +2425,46 @@
         },
         "genericError": "The action could not be completed."
     },
+    "whatsappSpend": {
+        "title": "WhatsApp spend",
+        "description": "Estimated Meta spend of the month and alerts by amount. Nothing is blocked.",
+        "loadError": "Could not load the information.",
+        "banner": {
+            "threshold": "This month WhatsApp spend went over {{threshold}}. Current estimate: {{spend}}.",
+            "unpriced": "Meta is charging WhatsApp messages with no price loaded.",
+            "view": "View spend",
+            "close": "Close"
+        },
+        "summary": {
+            "title": "Estimated spend for {{month}}",
+            "estimateNote": "Estimate: messages Meta marks as billable and delivered, times the price loaded for their category.",
+            "unpriced": "{{count}} billable messages have no price: they are not in the total.",
+            "none": "No billable messages this month.",
+            "category": "Category",
+            "messages": "Messages",
+            "price": "Price",
+            "spend": "Spend",
+            "alerts": "Alerts this month",
+            "unpricedAlert": "Messages with no price"
+        },
+        "form": {
+            "title": "Alert settings",
+            "thresholds": "Thresholds (USD)",
+            "thresholdsHelp": "Separated by semicolons. Each one alerts once per month.",
+            "prices": "Price per message (USD)",
+            "pricesHelp": "Copy them from Meta's rate card. Empty means no price.",
+            "recipients": "Email recipients",
+            "recipientsHelp": "Empty uses the operations mailboxes.",
+            "save": "Save",
+            "result": {
+                "saved": "Saved.",
+                "failed": "Could not save.",
+                "thresholds": "Check the thresholds: different numbers greater than zero.",
+                "prices": "Check the prices.",
+                "recipients": "Check the email addresses."
+            }
+        }
+    },
     "whatsappLinkReviews": {
         "title": "WhatsApp links",
         "description": "Requests from people who want to link a WhatsApp number that another account already holds. Revoking frees the number and notifies the previous account; rejecting leaves everything as it is.",

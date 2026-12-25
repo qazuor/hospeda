@@ -31,7 +31,8 @@ import type {
     PublicStatsConfigValue,
     SeoDefaultsValue,
     SessionRecordingValue,
-    TrackingModeValue
+    TrackingModeValue,
+    WhatsAppSpendAlertSettings
 } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
@@ -64,7 +65,9 @@ export type PlatformSettingValue<K extends PlatformSettingsKey> = K extends 'seo
                   ? PublicStatsConfigValue
                   : K extends 'billing.providerWatchAuthorization'
                     ? ProviderWatchAuthorizationValue
-                    : never;
+                    : K extends 'whatsapp.spendAlert'
+                      ? WhatsAppSpendAlertSettings
+                      : never;
 
 /**
  * Shape of a single row returned by `GET /api/v1/admin/platform-settings/{key}`.
