@@ -1121,6 +1121,9 @@
         "limitGateDescription": "Você atingiu o limite máximo de promoções ativas do seu plano",
         "createButton": "Criar promoção",
         "form": {
+            "ownerLabel": "Proprietário *",
+            "ownerPlaceholder": "Buscar usuários...",
+            "ownerRequired": "Escolha o proprietário da promoção",
             "createTitle": "Criar promoção",
             "editTitle": "Editar promoção",
             "createDescription": "Preencha os dados para criar uma nova promoção",

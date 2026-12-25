@@ -6,6 +6,8 @@
 
 import { LifecycleStatusEnum } from '@repo/schemas';
 import { useState } from 'react';
+import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { UserSelectField } from '@/components/entity-form/fields/entity-selects/UserSelectField';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -59,6 +61,8 @@ export function PromotionFormDialog({
         lifecycleState: promotion?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
     });
 
+    const [ownerError, setOwnerError] = useState<string>();
+
     const createMutation = useCreateOwnerPromotionMutation();
     const updateMutation = useUpdateOwnerPromotionMutation();
 
@@ -66,6 +70,12 @@ export function PromotionFormDialog({
         e.preventDefault();
 
         if (mode === 'create') {
+            // HOS-3243: the admin names the owner; an empty id is a 400 at the API.
+            if (!formData.ownerId) {
+                setOwnerError(t('admin-billing.ownerPromotions.form.ownerRequired'));
+                return;
+            }
+
             createMutation.mutate(formData, {
                 onSuccess: () => {
                     onOpenChange(false);
@@ -104,6 +114,30 @@ export function PromotionFormDialog({
 
                 <form onSubmit={handleSubmit}>
                     <div className="grid gap-4">
+                        {/* The owner is fixed once the promotion exists. */}
+                        {mode === 'create' && (
+                            <UserSelectField
+                                config={{
+                                    id: 'ownerId',
+                                    type: FieldTypeEnum.USER_SELECT,
+                                    required: true,
+                                    label: t('admin-billing.ownerPromotions.form.ownerLabel'),
+                                    placeholder: t(
+                                        'admin-billing.ownerPromotions.form.ownerPlaceholder'
+                                    )
+                                }}
+                                value={formData.ownerId}
+                                error={ownerError}
+                                onChange={(value) => {
+                                    setOwnerError(undefined);
+                                    setFormData((prev) => ({
+                                        ...prev,
+                                        ownerId: typeof value === 'string' ? value : ''
+                                    }));
+                                }}
+                            />
+                        )}
+
                         <div className="grid gap-2">
                             <Label htmlFor="title">
                                 {t('admin-billing.ownerPromotions.form.titleLabel')}
