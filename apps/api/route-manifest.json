@@ -3031,6 +3031,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/whatsapp-assistant/spend"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/ai/social/catalog"
         },
         {
