@@ -16,6 +16,11 @@
  * reaches a tool handler through `getMcpCaller`.
  */
 
+import {
+    CLIENT_CAPABILITIES_META_KEY,
+    CLIENT_INFO_META_KEY,
+    PROTOCOL_VERSION_META_KEY
+} from '@modelcontextprotocol/server';
 import { getDb } from '@repo/db';
 import type { Actor } from '@repo/service-core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,12 +105,15 @@ vi.mock('../../../src/middlewares/actor', async (importOriginal) => ({
 }));
 
 import { initApp } from '../../../src/app';
+import { MCP_CLIENT_LOG_MESSAGE } from '../../../src/lib/mcp/client-capabilities';
 import { MCP_TOOL_DEFINITIONS } from '../../../src/mcp/tools/registry';
 import { env, validateApiEnv } from '../../../src/utils/env';
+import { apiLogger } from '../../../src/utils/logger';
 
 const RESOURCE_URL = 'https://api.test/mcp';
 const MCP_ACCEPT = 'application/json, text/event-stream';
 const LEGACY_PROTOCOL_VERSION = '2025-06-18';
+const MODERN_PROTOCOL_VERSION = '2026-07-28';
 
 /** Points the global `getDb` mock at a live user row. */
 function givenLiveUser(): void {
@@ -299,6 +307,63 @@ describe('/mcp endpoint', () => {
                 serverInfo: { name: 'hospeda', title: 'Hospeda MCP', version: '1.0.0' },
                 capabilities: { tools: { listChanged: false } }
             });
+        });
+
+        it('logs the client capabilities of an initialize (HOS-2247)', async () => {
+            // Arrange
+            const info = vi.spyOn(apiLogger, 'info');
+
+            // Act
+            const res = await postMcp({ body: initializeRequest, token: VALID_TOKEN });
+            await res.text();
+
+            // Assert
+            await vi.waitFor(() =>
+                expect(info).toHaveBeenCalledWith(
+                    expect.stringContaining(
+                        `${MCP_CLIENT_LOG_MESSAGE} {"clientName":"vitest-client"`
+                    )
+                )
+            );
+            info.mockRestore();
+        });
+
+        it('logs a 2026-07-28 server/discover too (HOS-2247)', async () => {
+            // Arrange
+            const info = vi.spyOn(apiLogger, 'info');
+
+            // Act
+            const res = await postMcp({
+                body: {
+                    jsonrpc: '2.0',
+                    id: 4,
+                    method: 'server/discover',
+                    params: {
+                        _meta: {
+                            [PROTOCOL_VERSION_META_KEY]: MODERN_PROTOCOL_VERSION,
+                            [CLIENT_INFO_META_KEY]: { name: 'modern-client', version: '2' },
+                            [CLIENT_CAPABILITIES_META_KEY]: { elicitation: { url: {} } }
+                        }
+                    }
+                },
+                token: VALID_TOKEN,
+                headers: {
+                    'mcp-protocol-version': MODERN_PROTOCOL_VERSION,
+                    'mcp-method': 'server/discover'
+                }
+            });
+            await res.text();
+
+            // Assert
+            expect(res.status).toBe(200);
+            await vi.waitFor(() =>
+                expect(info).toHaveBeenCalledWith(
+                    expect.stringContaining(
+                        `${MCP_CLIENT_LOG_MESSAGE} {"clientName":"modern-client"`
+                    )
+                )
+            );
+            info.mockRestore();
         });
 
         it('lists exactly the registry tools the actor may see', async () => {

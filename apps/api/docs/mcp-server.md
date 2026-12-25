@@ -17,6 +17,7 @@ anyone adding a tool.
 - [Request checks](#request-checks)
 - [Rate limit](#rate-limit)
 - [Audit events](#audit-events)
+- [Client capability log](#client-capability-log)
 - [Tool catalog](#tool-catalog)
 - [create_listing and the Maps link resolver](#create_listing-and-the-maps-link-resolver)
 - [reply_inquiry and its security limit](#reply_inquiry-and-its-security-limit)
@@ -362,6 +363,36 @@ same as one with `step: 'commit'`. The web parser is tolerant where the API
 schema is strict: each item is validated on its own, an invalid one is left
 out, an unknown nested key is dropped and an unknown outcome renders as
 "Resultado desconocido", so a newer API never blanks the page.
+
+## Client capability log
+
+`lib/mcp/client-capabilities.ts` writes one `info` line per successful client
+initialization, to measure which clients support elicitation before shipping a
+confirmation built on it (HOS-2247). 2025-era clients are caught on
+`initialize`; 2026-07-28 clients have no handshake and are caught on
+`server/discover` (one that never sends it is not counted).
+
+The line holds `clientName`, `clientVersion`, `protocolVersion` (negotiated),
+`capabilityKeys`, `elicitation`, `elicitationModes`, `sampling` and `roots`, and
+nothing else: no user, token, IP, user-agent or content. It is emitted outside
+the request context, so the logger does not append the user id, roles or request
+ids that other lines carry. It holds no request identifier, although its
+timestamp can still line it up with the request's own lines. Every value is
+client-declared: a name or version over 100 characters, or with control
+characters, quotes or backslashes, is logged as `null`, and keys are filtered and
+capped. A body that declares a `Content-Length` over 64 KB is not read; a chunked
+body with no `Content-Length` is read up to the global body limit. The logger's
+redaction also applies: a four-part version such as `1.0.0.0` matches its IPv4
+pattern and shows as `[REDACTED]`. A declared `elicitation: {}`
+shows as `elicitation: true` with no modes, which the MCP spec reads as form
+only.
+
+Declaring the capability is not proof the server can use it: on the stateless
+2025-era path the server cannot send requests back to the client.
+
+```bash
+hops logs api --since 24h | grep mcp-client-initialized
+```
 
 ## Portal link locale
 
