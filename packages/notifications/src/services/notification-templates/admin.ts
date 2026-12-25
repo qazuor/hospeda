@@ -18,7 +18,8 @@ import {
     AiCostThresholdAlert,
     AiQuestionsWeeklyDigest,
     ContactSubmissionEmail,
-    FeedbackReportEmail
+    FeedbackReportEmail,
+    WhatsAppSpendAlert
 } from '../../templates/index.js';
 import type {
     AdminLeadReceivedPayload,
@@ -26,7 +27,8 @@ import type {
     AiCostThresholdAlertPayload,
     AiQuestionsWeeklyDigestPayload,
     ContactSubmissionPayload,
-    FeedbackReportPayload
+    FeedbackReportPayload,
+    WhatsAppSpendAlertPayload
 } from '../../types/notification.types.js';
 import type { NotificationTemplateSelectors } from './types.js';
 
@@ -105,6 +107,17 @@ export const ADMIN_NOTIFICATION_TEMPLATES: NotificationTemplateSelectors = {
             spentMicroUsd: p.spentMicroUsd,
             ceilingMicroUsd: p.ceilingMicroUsd,
             period: p.period
+        });
+    },
+    whatsapp_spend_alert: ({ payload }) => {
+        const p = payload as WhatsAppSpendAlertPayload;
+        return WhatsAppSpendAlert({
+            month: p.month,
+            thresholdMicroUsd: p.thresholdMicroUsd,
+            estimatedSpendMicroUsd: p.estimatedSpendMicroUsd,
+            unpricedMessages: p.unpricedMessages,
+            categories: p.categories,
+            adminUrl: p.adminUrl
         });
     },
     ai_questions_weekly_digest: ({ payload }) => {

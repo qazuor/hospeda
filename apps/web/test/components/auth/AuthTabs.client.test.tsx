@@ -391,6 +391,14 @@ describe('AuthTabs — shared OAuth block', () => {
 
         expect(screen.getByRole('alert')).toBeInTheDocument();
     });
+
+    it('HOS-3237 sends the person of an unclaimed account to their mailbox', () => {
+        renderAuthTabs({ initialOAuthError: { code: 'account_unclaimed', provider: 'google' } });
+
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            'Te mandamos un correo con el link para activarla.'
+        );
+    });
 });
 
 describe('AuthTabs — tab-switch URL rewrite (history.replaceState)', () => {

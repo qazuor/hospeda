@@ -36,8 +36,8 @@ const VIEW = {
     ],
     trials: [{ vertical: 'accommodation', days: 17 }]
 };
-const listing = (state: string, reason: string | null = null) => ({
-    vertical: 'accommodation',
+const listing = (state: string, reason: string | null = null, vertical = 'accommodation') => ({
+    vertical,
     id: 'l1',
     slug: 'cabanas-del-rio',
     name: 'Cabañas del Río',
@@ -124,6 +124,45 @@ describe('claiming the account', () => {
         expect(screen.getByRole('link', { name: 'Ingresar' })).toBeInTheDocument();
         expect(refresh).not.toHaveBeenCalled();
         expect(applyPreferences).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [
+            'accommodation',
+            'PUBLISH_REQUIREMENTS_MISSING:mainImage',
+            'Para publicar falta completar: la foto principal.'
+        ],
+        [
+            'accommodation',
+            'PUBLISH_REQUIREMENTS_MISSING:capacity,mainImage',
+            'Para publicar falta completar: huéspedes, la foto principal.'
+        ],
+        [
+            'venue',
+            'PUBLISH_REQUIREMENTS_MISSING:media.featuredImage,priceRange',
+            'Para publicar falta completar: Foto principal, Rango de precios.'
+        ],
+        [
+            'experience',
+            'PUBLISH_REQUIREMENTS_MISSING:description,priceFrom',
+            'Para publicar falta completar: Descripción, Precio.'
+        ],
+        ['venue', 'DUPLICATE_LOCATION', /Esta dirección ya tiene una ficha publicada tuya/],
+        ['experience', 'SUBSCRIPTION_REQUIRED', 'Necesitás un plan activo para publicar.'],
+        ['accommodation', 'LIMIT_REACHED', /Alcanzaste el límite de tu plan/],
+        ['venue', 'NO_PLANS_AVAILABLE', /No hay nada que contratar/],
+        ['accommodation', 'PUBLISH_REQUIREMENTS_MISSING:mystery', 'No pudimos publicarla.'],
+        ['venue', 'SOMETHING_NEW', 'No pudimos publicarla.']
+    ])('HOS-3237 says why a %s was not published (%s)', async (vertical, reason, text) => {
+        api.claim.mockResolvedValue({
+            ok: true,
+            data: { signedIn: true, listings: [listing('FAILED', reason, vertical)] }
+        });
+        render(<AccountClaim locale="es" />);
+
+        await accept();
+
+        expect(await screen.findByText(text)).toBeInTheDocument();
     });
 
     it('asks for a valid password and the terms before sending anything', async () => {

@@ -26,7 +26,14 @@ export const WhatsAppLinkCodeResponseSchema = z.object({
      * code prefilled, or `null` when the assistant's public number is not
      * configured (the panel then shows the code and asks the user to send it).
      */
-    waMeUrl: z.string().url().nullable()
+    waMeUrl: z.string().url().nullable(),
+    /**
+     * Hospeda's assistant number, formatted for people (e.g. `+54 9 343 543-1234`),
+     * so the user can find the chat without the `wa.me` link (HOS-3236). `null`
+     * when the number is not configured. Defaults to `null` when absent, so a
+     * client parsing a response from an API that predates the field keeps working.
+     */
+    assistantPhone: z.string().min(1).nullable().default(null)
 });
 
 /** TypeScript type inferred from {@link WhatsAppLinkCodeResponseSchema}. */
@@ -133,7 +140,14 @@ export const WhatsAppLinkStatusResponseSchema = z.object({
      */
     addonAvailable: z.boolean(),
     /** Interactions used this month against the limit. */
-    usage: WhatsAppUsageSchema
+    usage: WhatsAppUsageSchema,
+    /**
+     * Hospeda's assistant number, formatted for people (e.g. `+54 9 343 543-1234`),
+     * so the user can find the chat without the `wa.me` link (HOS-3236). `null`
+     * when the number is not configured. Defaults to `null` when absent, so a
+     * client parsing a response from an API that predates the field keeps working.
+     */
+    assistantPhone: z.string().min(1).nullable().default(null)
 });
 
 /** TypeScript type inferred from {@link WhatsAppLinkStatusResponseSchema}. */

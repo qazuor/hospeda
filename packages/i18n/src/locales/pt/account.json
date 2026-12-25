@@ -731,6 +731,11 @@
             "title": "Assistente pelo WhatsApp",
             "description": "Consulte e gerencie seus anúncios pelo WhatsApp, com o mesmo assistente da Hospeda.",
             "loading": "Carregando o status do seu WhatsApp...",
+            "assistantPhone": {
+                "label": "Número do assistente da Hospeda",
+                "linking": "Envie o código para este número.",
+                "linked": "Escreva para o assistente no {{phone}} pelo seu WhatsApp vinculado."
+            },
             "status": {
                 "linked": "Vinculado ao número {{phone}}",
                 "linkedSince": "Vinculado desde {{date}}",
