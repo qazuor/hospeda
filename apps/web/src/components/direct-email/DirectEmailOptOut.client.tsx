@@ -16,6 +16,11 @@ import { useEffect, useId, useState } from 'react';
 import { getApiUrl } from '@/lib/env';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import {
+    clearNewsletterConfirmationToken,
+    DIRECT_EMAIL_OPT_OUT_TOKEN_KEY,
+    readNewsletterConfirmationToken
+} from '@/lib/newsletter-confirmation-token';
 import styles from './DirectEmailOptOut.module.css';
 
 type Phase =
@@ -80,22 +85,37 @@ function stripTokenFromUrl(): void {
 export function DirectEmailOptOut({ token, locale }: DirectEmailOptOutProps) {
     const { t } = createTranslations(locale);
     const liveRegionId = useId();
-    const [phase, setPhase] = useState<Phase>(token ? { name: 'verifying' } : { name: 'invalid' });
+    const [phase, setPhase] = useState<Phase>({ name: 'verifying' });
+    // The page scrubs `?token=` before this island loads, so a reload arrives
+    // with an empty prop and the token comes back from tab storage.
+    const [credential, setCredential] = useState(token);
 
     useEffect(() => {
         stripTokenFromUrl();
     }, []);
 
     useEffect(() => {
-        if (!token) return;
+        if (token) return;
+        const stored = readNewsletterConfirmationToken({
+            storageKey: DIRECT_EMAIL_OPT_OUT_TOKEN_KEY
+        });
+        if (stored) setCredential(stored);
+        else setPhase({ name: 'invalid' });
+    }, [token]);
+
+    useEffect(() => {
+        if (!credential) return;
         const controller = new AbortController();
 
         void (async () => {
             try {
-                const response = await fetch(`${endpoint()}?token=${encodeURIComponent(token)}`, {
-                    method: 'GET',
-                    signal: controller.signal
-                });
+                const response = await fetch(
+                    `${endpoint()}?token=${encodeURIComponent(credential)}`,
+                    {
+                        method: 'GET',
+                        signal: controller.signal
+                    }
+                );
                 if (response.ok) {
                     const maskedEmail = await readMaskedEmail(response);
                     setPhase(maskedEmail ? { name: 'ready', maskedEmail } : { name: 'invalid' });
@@ -113,7 +133,7 @@ export function DirectEmailOptOut({ token, locale }: DirectEmailOptOutProps) {
         })();
 
         return () => controller.abort();
-    }, [token]);
+    }, [credential]);
 
     const submitOptOut = async (maskedEmail: string): Promise<void> => {
         setPhase({ name: 'submitting', maskedEmail });
@@ -121,9 +141,13 @@ export function DirectEmailOptOut({ token, locale }: DirectEmailOptOutProps) {
             const response = await fetch(endpoint(), {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ token })
+                body: JSON.stringify({ token: credential })
             });
             if (response.ok) {
+                clearNewsletterConfirmationToken({
+                    storageKey: DIRECT_EMAIL_OPT_OUT_TOKEN_KEY,
+                    token: credential
+                });
                 const confirmed = await readMaskedEmail(response);
                 setPhase({ name: 'done', maskedEmail: confirmed ?? maskedEmail });
                 return;
