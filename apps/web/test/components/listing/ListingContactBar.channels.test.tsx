@@ -42,6 +42,21 @@ describe('ListingContactBar for channel-only verticals', () => {
         expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument();
     });
 
+    it('HOS-354: is disabled as a whole in a listing preview, and only there', () => {
+        const { rerender } = render(<ListingContactBar {...experience} />);
+        const bar = () => screen.getByText(/15\.000/).closest('[data-dock-item]');
+        expect(bar()).not.toHaveAttribute('inert');
+
+        rerender(
+            <ListingContactBar
+                {...experience}
+                inert
+            />
+        );
+
+        expect(bar()).toHaveAttribute('inert');
+    });
+
     it('AC-2.8 / HOS-2964: asks for the price with one «Consultar» button and no price text', () => {
         render(
             <ListingContactBar

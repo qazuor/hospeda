@@ -945,9 +945,9 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
          persists across /alojamientos/* per clearCompareModeIfOutsideSection),
          and is fixed-position so its place in the DOM tree doesn't matter. -->
     {!preview && (<CompareBar locale={locale} client:idle />)}
-    <PreviewInert>
     <ListingContactBar
         client:idle
+        inert={preview !== undefined}
         vertical="accommodation"
         listingId={accommodation.id}
         locale={locale}
@@ -963,7 +963,6 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         }}
         panelId={panelId}
     />
-    </PreviewInert>
     {!preview && (<div id="contact">
         <ContactHostShell contactInfo={accommodation.contactInfo} locale={locale}>
             <ListingContactPanel

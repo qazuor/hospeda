@@ -97,7 +97,12 @@ export function ManagedAccesses({ locale }: ManagedAccessesProps) {
                     operator: item.operatorName ?? item.operatorEmail,
                     account: item.accountName ?? item.accountEmail
                 })}
-                description={item.reason}
+                description={
+                    // Creating the account opens the access with an internal code as its reason.
+                    item.origin === 'CREATED'
+                        ? t('account.clientAccounts.managed.created')
+                        : item.reason
+                }
                 wrapDescription
                 meta={
                     item.expiresAt

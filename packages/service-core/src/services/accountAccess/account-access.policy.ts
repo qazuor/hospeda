@@ -29,14 +29,26 @@ type AccountState = Pick<
     'deletedAt' | 'banned' | 'banExpires' | 'isSystemAccount'
 >;
 
-/** Whether an account is alive: not deleted, not under an active ban, not a system account. */
+/** Whether an account is alive: not deleted and not under an active ban. */
+export function isAccountLive(input: {
+    readonly account: Omit<AccountState, 'isSystemAccount'>;
+    readonly now: Date;
+}): boolean {
+    const { account, now } = input;
+    if (account.deletedAt) return false;
+    return !(account.banned === true && (!account.banExpires || account.banExpires > now));
+}
+
+/**
+ * Whether an account can be entered: alive, and not a system account. The system flag only
+ * limits the account that is entered. It says nothing about what its holder may do, so an
+ * operator is checked with {@link isAccountLive}.
+ */
 export function isAccountUsable(input: {
     readonly account: AccountState;
     readonly now: Date;
 }): boolean {
-    const { account, now } = input;
-    if (account.deletedAt || account.isSystemAccount) return false;
-    return !(account.banned === true && (!account.banExpires || account.banExpires > now));
+    return !input.account.isSystemAccount && isAccountLive(input);
 }
 
 /** Whether an operator created the account and its customer has not claimed it yet (§6.7). */
@@ -89,7 +101,7 @@ export function decideAccountEntry(input: {
         refusal
     });
     if (operator.id === subject.id) return refuse('SELF');
-    if (!isAccountUsable({ account: operator, now })) return refuse('OPERATOR_UNAVAILABLE');
+    if (!isAccountLive({ account: operator, now })) return refuse('OPERATOR_UNAVAILABLE');
     if (!isAccountUsable({ account: subject, now })) return refuse('SUBJECT_UNAVAILABLE');
     if (operator.permissions.includes(PermissionEnum.ACCOUNT_ACT_AS_MANAGE)) {
         return { allowed: true, grantId: null };

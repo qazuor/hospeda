@@ -55,9 +55,9 @@ describe('ProfileCompletion orchestrator layout (SPEC-113 polish)', () => {
             );
         });
 
-        it('keeps acceptedTerms default at FALSE', () => {
+        it('keeps acceptedTerms default at FALSE, unless accepted when claiming (HOS-354)', () => {
             expect(orchestrator).toMatch(
-                /const\s+\[\s*acceptedTerms\s*,\s*setAcceptedTerms\s*\]\s*=\s*useState\(\s*false\s*\)/
+                /const\s+\[\s*acceptedTerms\s*,\s*setAcceptedTerms\s*\]\s*=\s*useState\(\s*termsAccepted\s*\)/
             );
         });
     });

@@ -15,8 +15,9 @@ export const accountClaimApi = {
     view(body: { readonly token: string }): Promise<ApiResult<AccountClaimView>> {
         return apiClient.post({ path: `${BASE}/view`, body });
     },
+    /** With credentials: its answer signs the customer in, and the browser must keep that cookie. */
     claim(body: AccountClaimInput): Promise<ApiResult<AccountClaimResult>> {
-        return apiClient.post({ path: BASE, body });
+        return apiClient.postProtected({ path: BASE, body });
     },
     reject(body: { readonly token: string }): Promise<ApiResult<{ readonly removed: true }>> {
         return apiClient.post({ path: `${BASE}/reject`, body });

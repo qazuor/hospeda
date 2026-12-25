@@ -25,6 +25,8 @@ export interface ProfileCompletionConsentFieldsProps {
     readonly canChooseNewsletter: boolean;
     /** Whether newsletter opt-in is checked. */
     readonly newsletter: boolean;
+    /** Whether the terms still have to be accepted. */
+    readonly showTerms: boolean;
     /** Whether terms checkbox is checked. */
     readonly acceptedTerms: boolean;
     /** Field-level errors from the parent (`terms` aliases the schema's `acceptedTerms`). */
@@ -50,6 +52,7 @@ export function ProfileCompletionConsentFields({
     locale,
     canChooseNewsletter,
     newsletter,
+    showTerms,
     acceptedTerms,
     errors,
     submitting,
@@ -73,35 +76,37 @@ export function ProfileCompletionConsentFields({
             )}
 
             {/* ── Terms acceptance ──────────────────────────────────── */}
-            <div>
-                <Checkbox
-                    checked={acceptedTerms}
-                    onChange={(e) => onAcceptedTermsChange(e.target.checked)}
-                    aria-required="true"
-                    aria-describedby={errors.terms ? 'pc-terms-error' : undefined}
-                    invalid={Boolean(errors.terms)}
-                    disabled={submitting}
-                    label={
-                        <>
-                            {t('account.profileCompletion.fields.terms', 'Acepto los')}{' '}
-                            <TextLink
-                                href={`/${locale}/legal/terminos/`}
-                                external
-                                locale={locale}
-                            >
-                                {t(
-                                    'account.profileCompletion.fields.termsLink',
-                                    'términos y condiciones'
-                                )}
-                            </TextLink>
-                        </>
-                    }
-                />
-                <FieldError
-                    id="pc-terms-error"
-                    message={errors.terms}
-                />
-            </div>
+            {showTerms && (
+                <div>
+                    <Checkbox
+                        checked={acceptedTerms}
+                        onChange={(e) => onAcceptedTermsChange(e.target.checked)}
+                        aria-required="true"
+                        aria-describedby={errors.terms ? 'pc-terms-error' : undefined}
+                        invalid={Boolean(errors.terms)}
+                        disabled={submitting}
+                        label={
+                            <>
+                                {t('account.profileCompletion.fields.terms', 'Acepto los')}{' '}
+                                <TextLink
+                                    href={`/${locale}/legal/terminos/`}
+                                    external
+                                    locale={locale}
+                                >
+                                    {t(
+                                        'account.profileCompletion.fields.termsLink',
+                                        'términos y condiciones'
+                                    )}
+                                </TextLink>
+                            </>
+                        }
+                    />
+                    <FieldError
+                        id="pc-terms-error"
+                        message={errors.terms}
+                    />
+                </div>
+            )}
         </div>
     );
 }

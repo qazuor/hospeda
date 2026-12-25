@@ -125,7 +125,9 @@ describe('profile completion newsletter choice', () => {
             headers: requestHeaders
         });
         expect(status.status).toBe(200);
-        expect(await status.json()).toMatchObject({ data: { canChooseNewsletter: true } });
+        expect(await status.json()).toMatchObject({
+            data: { canChooseNewsletter: true, termsAccepted: false }
+        });
         const response = await app.request('/api/v1/protected/profile/complete', {
             method: 'POST',
             headers: requestHeaders,

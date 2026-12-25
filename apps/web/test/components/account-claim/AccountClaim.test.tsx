@@ -52,6 +52,7 @@ const open = (token: string | null = TOKEN) => {
 };
 const accept = async () => {
     await user.type(await screen.findByLabelText(/Elegí tu contraseña/), PASSWORD);
+    await user.type(screen.getByLabelText(/Confirmar contraseña/), PASSWORD);
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Aceptar y publicar mi ficha' }));
 };
@@ -132,6 +133,10 @@ describe('claiming the account', () => {
         await user.click(submit);
         expect(screen.getByRole('alert')).toBeInTheDocument();
         await user.type(screen.getByLabelText(/Elegí tu contraseña/), PASSWORD);
+        await user.type(screen.getByLabelText(/Confirmar contraseña/), `${PASSWORD}x`);
+        await user.click(submit);
+        expect(screen.getByRole('alert')).toHaveTextContent('Las contraseñas no coinciden');
+        await user.type(screen.getByLabelText(/Confirmar contraseña/), '{Backspace}');
         await user.click(submit);
 
         expect(screen.getByRole('alert')).toHaveTextContent('aceptá los términos');

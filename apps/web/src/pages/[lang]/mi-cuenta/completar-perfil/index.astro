@@ -78,6 +78,7 @@ const setPasswordUrl = buildSetPasswordRedirect({ locale, returnUrl });
         initialLastName={initialLastName}
         initialAvatarUrl={user.image ?? undefined}
         canChooseNewsletter={Astro.locals.canChooseProfileNewsletter === true}
+        termsAccepted={Astro.locals.termsAccepted === true}
         returnUrl={returnUrl}
         setPasswordUrl={setPasswordUrl}
     />

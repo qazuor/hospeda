@@ -3152,7 +3152,7 @@
             "remaining_one": "Queda {{count}} minuto",
             "remaining_other": "Quedan {{count}} minutos",
             "leave": "Salir",
-            "ended": "Terminó tu tiempo en la cuenta del cliente.",
+            "ended": "Ya no estás en la cuenta del cliente.",
             "return": "Volver a mi cuenta",
             "error": "No pudimos salir. Probá de nuevo."
         },
@@ -3210,7 +3210,8 @@
         "managed": {
             "pair": "{{operator}} en la cuenta de {{account}}",
             "noAccount": "Sin cuenta",
-            "staff": "Cuenta del equipo"
+            "staff": "Cuenta del equipo",
+            "created": "Cuenta creada para el cliente"
         },
         "anyAccount": {
             "title": "Entrar a una cuenta",
@@ -3371,7 +3372,7 @@
             "action": "Sí, borrar la cuenta",
             "invalid": "El link venció o la cuenta ya se borró. Si seguís recibiendo emails, escribinos.",
             "doneTitle": "Borramos la cuenta",
-            "doneText": "No quedó nada guardado con tu email. Perdón por la molestia."
+            "doneText": "La cuenta y todo lo que se preparó ya no existen. Perdón por la molestia."
         }
     }
 }

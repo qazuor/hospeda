@@ -70,6 +70,8 @@ export interface ProfileCompletionProps {
     readonly initialAvatarUrl?: string;
     /** Whether onboarding should offer a first newsletter choice. */
     readonly canChooseNewsletter: boolean;
+    /** The terms were accepted when claiming the account (HOS-354): do not ask again. */
+    readonly termsAccepted?: boolean;
     /**
      * Where to land once the profile is complete and no further gate applies.
      *
@@ -104,6 +106,7 @@ export function ProfileCompletion({
     initialLastName = '',
     initialAvatarUrl,
     canChooseNewsletter,
+    termsAccepted = false,
     returnUrl,
     setPasswordUrl
 }: ProfileCompletionProps) {
@@ -161,9 +164,10 @@ export function ProfileCompletion({
         setSelectedTheme(stored);
     }, []);
     // Newsletter defaults to TRUE — pre-checked so the user opts OUT explicitly.
-    // The terms checkbox stays unchecked: acceptance must be an explicit action.
+    // The terms checkbox stays unchecked: acceptance must be an explicit action. Whoever
+    // claimed the account already did it, and does not see the checkbox.
     const [newsletter, setNewsletter] = useState(true);
-    const [acceptedTerms, setAcceptedTerms] = useState(false);
+    const [acceptedTerms, setAcceptedTerms] = useState(termsAccepted);
 
     // ── "Más detalles" section ────────────────────────────────────────────────
 
@@ -413,22 +417,25 @@ export function ProfileCompletion({
                         />
                     </Section>
 
-                    <Section
-                        title={t('account.profileCompletion.sections.consent')}
-                        helpId="section:profile.completion-consent"
-                    >
-                        <ProfileCompletionConsentFields
-                            locale={locale}
-                            canChooseNewsletter={canChooseNewsletter}
-                            newsletter={newsletter}
-                            acceptedTerms={acceptedTerms}
-                            errors={consentFieldErrors}
-                            submitting={submitting}
-                            t={t}
-                            onNewsletterChange={setNewsletter}
-                            onAcceptedTermsChange={setAcceptedTerms}
-                        />
-                    </Section>
+                    {(canChooseNewsletter || !termsAccepted) && (
+                        <Section
+                            title={t('account.profileCompletion.sections.consent')}
+                            helpId="section:profile.completion-consent"
+                        >
+                            <ProfileCompletionConsentFields
+                                locale={locale}
+                                canChooseNewsletter={canChooseNewsletter}
+                                newsletter={newsletter}
+                                showTerms={!termsAccepted}
+                                acceptedTerms={acceptedTerms}
+                                errors={consentFieldErrors}
+                                submitting={submitting}
+                                t={t}
+                                onNewsletterChange={setNewsletter}
+                                onAcceptedTermsChange={setAcceptedTerms}
+                            />
+                        </Section>
+                    )}
 
                     {/* ── Form-level error banner ──────────────────────────── */}
                     {formError ? (

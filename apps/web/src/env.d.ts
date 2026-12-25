@@ -44,6 +44,8 @@ declare namespace App {
     interface Locals {
         /** Initial newsletter eligibility from the protected profile-status response. */
         canChooseProfileNewsletter?: boolean;
+        /** Terms already accepted when claiming the account (HOS-354), same response. */
+        termsAccepted?: boolean;
         /**
          * Current middleware pass depth for this request; depth 1 is the
          * initial pass and greater than 1 means an Astro rewrite pass.

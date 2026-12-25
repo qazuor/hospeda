@@ -674,9 +674,9 @@ const headerProps = {
     {/* Floating comparison bar of this vertical (HOS-3128). Safe to mount unconditionally:
          it renders nothing until a selection exists, and is fixed-position. */}
     {!preview && (<CompareBar locale={locale} vertical="experience" client:idle />)}
-    <PreviewInert>
     <ListingContactBar
         client:idle
+        inert={preview !== undefined}
         vertical="experience"
         listingId={experience.id}
         listingName={experience.name}
@@ -694,7 +694,6 @@ const headerProps = {
         panelId={panelId}
         fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
     />
-    </PreviewInert>
     {!preview && hasContactAction && (
         <ListingChannelsPanel
             inquiryEnabled
