@@ -2432,18 +2432,18 @@
         "banner": {
             "threshold": "O gasto do WhatsApp neste mês passou de {{threshold}}. Estimativa atual: {{spend}}.",
             "unpriced": "A Meta está cobrando mensagens do WhatsApp sem preço cadastrado.",
-            "view": "Ver gasto",
+            "view": "Ver detalhes",
             "close": "Fechar"
         },
         "summary": {
-            "title": "Gasto estimado de {{month}}",
+            "title": "Estimativa de gasto em {{month}}",
             "estimateNote": "Estimativa: mensagens que a Meta marca como cobráveis e entregues, pelo preço cadastrado da categoria.",
             "unpriced": "Há {{count}} mensagens cobráveis sem preço: não estão no total.",
             "none": "Não há mensagens cobráveis neste mês.",
             "category": "Categoria",
             "messages": "Mensagens",
             "price": "Preço",
-            "spend": "Gasto",
+            "spend": "Valor gasto",
             "alerts": "Avisos do mês",
             "unpricedAlert": "Mensagens sem preço"
         },
