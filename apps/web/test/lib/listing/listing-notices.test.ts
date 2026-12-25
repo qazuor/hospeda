@@ -120,7 +120,7 @@ describe('buildListingNoticeViews — one view per kind (HOS-1492)', () => {
         // Assert
         expect(text).toContain('No se borró nada');
         expect(text).toContain(
-            'Tenés 2 destaques recurrentes sobre esta ficha: se siguen cobrando aunque esté archivada, hasta que los des de baja.'
+            'Tenés 2 complementos recurrentes sobre esta ficha: no se vuelven a cobrar mientras esté archivada y terminan cuando se cumpla el período que ya pagaste. Si la sacás del archivo antes de esa fecha, siguen activos y se renuevan como siempre.'
         );
         expect(text).toContain('La seguís viendo y podés exportarla.');
         expect(text).toContain('Vuelve sola cuando recuperes la cobertura');
@@ -145,7 +145,7 @@ describe('buildListingNoticeViews — one view per kind (HOS-1492)', () => {
         expect(text).toContain('No se borró nada');
         expect(text).not.toContain('Vuelve sola');
         expect(text).not.toContain('Vuelve primero');
-        expect(text).not.toContain('destaque');
+        expect(text).not.toContain('complemento');
         expect(text).not.toContain('se borra a partir');
     });
 
@@ -163,7 +163,7 @@ describe('buildListingNoticeViews — one view per kind (HOS-1492)', () => {
             'Mientras tanto podés verla, exportarla, editarla y borrarla, pero no publicarla.'
         );
         expect(text).toContain(
-            'Tenés 1 destaque recurrente sobre esta ficha: se sigue cobrando hasta que lo des de baja.'
+            'Tenés 1 complemento recurrente sobre esta ficha: se sigue cobrando hasta que lo des de baja.'
         );
         for (const other of othersThan('MODERATED')) {
             expect(textOf(other)).not.toContain('levante la moderación');
@@ -295,11 +295,11 @@ describe('buildListingNoticeViews — one view per kind (HOS-1492)', () => {
         );
         expect(withBoosts).toContain('liberá lugar en tu cupo');
         expect(withBoosts).toContain(
-            'Los destaques recurrentes de las fichas que bajaron se siguen cobrando'
+            'Los complementos recurrentes de las fichas que bajaron no se vuelven a cobrar'
         );
         expect(withBoosts).not.toContain('simulamos');
         expect(withBoosts).not.toContain('ventana');
-        expect(withoutBoosts).not.toContain('Los destaques recurrentes');
+        expect(withoutBoosts).not.toContain('Los complementos recurrentes');
         for (const other of othersThan('SURPLUS')) {
             expect(textOf(other)).not.toContain('liberá lugar en tu cupo');
         }
@@ -447,7 +447,7 @@ describe('buildUnpublishConfirmNotes — rows 2 and 25', () => {
 
         // Assert
         expect(notes.recurringNote).toBe(
-            'Tenés 3 destaques recurrentes sobre esta ficha: se siguen cobrando aunque no esté publicada, hasta que los des de baja.'
+            'Tenés 3 complementos recurrentes sobre esta ficha: se siguen cobrando aunque no esté publicada, hasta que los des de baja.'
         );
         expect(notes.trialNote).toBeUndefined();
     });

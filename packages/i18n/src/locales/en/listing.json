@@ -726,7 +726,7 @@
     "notices": {
         "surplus": {
             "criterion": "The most recently published listings are unpublished first, until your plan limit is met. Nothing is deleted.",
-            "recurringFeatured": "Recurring featured placements for listings that were unpublished will keep being charged until you cancel them.",
+            "recurringFeatured": "Recurring add-ons for listings that were unpublished will not be charged again: they end when the period you already paid for is over. If the listing comes back before that date, the add-on stays active.",
             "noWindowDone": "We unpublished the most recent listings at the moment your plan stopped covering them. To get them back, change your plan or free up room in your quota."
         },
         "restitution": {
@@ -753,8 +753,8 @@
         "archived": {
             "title": "Listing archived",
             "nothingDeleted": "Nothing was deleted: the listing is archived and is not shown on the site.",
-            "recurring_one": "You have {{count}} recurring featured placement on this listing: it keeps being charged while archived, until you cancel it.",
-            "recurring_other": "You have {{count}} recurring featured placements on this listing: they keep being charged while archived, until you cancel them.",
+            "recurring_one": "You have {{count}} recurring add-on on this listing: it is not charged again while the listing is archived, and it ends when the period you already paid for is over. If you take the listing out of the archive before that date, the add-on stays active and renews as usual.",
+            "recurring_other": "You have {{count}} recurring add-ons on this listing: they are not charged again while the listing is archived, and they end when the period you already paid for is over. If you take the listing out of the archive before that date, the add-ons stay active and renew as usual.",
             "canSeeAndExport": "You can still see it and export it.",
             "returnsOnItsOwn": "It comes back on its own when you regain coverage, or when your quota allows it again, if there is room for it.",
             "backToDraft": "You can bring it back to draft whenever you want, at no cost.",
@@ -764,9 +764,9 @@
             "title": "Listing moderated",
             "hidden": "It is not shown on the site until an admin lifts the moderation.",
             "canDo": "Meanwhile you can see it, export it, edit it and delete it, but not publish it.",
-            "recurring_one": "You have {{count}} recurring featured placement on this listing: it keeps being charged until you cancel it.",
-            "recurring_other": "You have {{count}} recurring featured placements on this listing: they keep being charged until you cancel them.",
-            "withdrawLink": "Withdraw these featured add-ons"
+            "recurring_one": "You have {{count}} recurring add-on on this listing: it keeps being charged until you cancel it.",
+            "recurring_other": "You have {{count}} recurring add-ons on this listing: they keep being charged until you cancel them.",
+            "withdrawLink": "Cancel these add-ons"
         },
         "fixRequest": {
             "title": "You were asked to fix this listing",
