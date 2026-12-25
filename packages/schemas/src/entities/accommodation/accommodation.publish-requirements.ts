@@ -259,15 +259,36 @@ export const PUBLISH_REQUIREMENTS_MISSING_REASON_PREFIX = 'PUBLISH_REQUIREMENTS_
  * cannot spell the format differently — the same single-definition rule this
  * whole module exists to enforce.
  *
- * @param params - The unmet requirement ids.
+ * @param params - The unmet requirement ids: these, or the field names of
+ *   `resolveListingCompleteness` for a venue or an experience.
  * @returns The `reason` string to attach to the `ServiceError`.
  */
 export function buildPublishRequirementsReason({
     missing
 }: {
-    readonly missing: readonly AccommodationPublishRequirementId[];
+    readonly missing: readonly string[];
 }): string {
     return `${PUBLISH_REQUIREMENTS_MISSING_REASON_PREFIX}${missing.join(',')}`;
+}
+
+/**
+ * Reads every name a `reason` carries, whatever vertical it belongs to.
+ *
+ * @param params - The `reason` from the API payload, if any.
+ * @returns The names, or an empty list when the reason describes something else.
+ */
+export function readPublishRequirementNames({
+    reason
+}: {
+    readonly reason: string | null | undefined;
+}): readonly string[] {
+    if (!reason?.startsWith(PUBLISH_REQUIREMENTS_MISSING_REASON_PREFIX)) return [];
+
+    return reason
+        .slice(PUBLISH_REQUIREMENTS_MISSING_REASON_PREFIX.length)
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part !== '');
 }
 
 /**
@@ -285,11 +306,5 @@ export function parsePublishRequirementsReason({
 }: {
     readonly reason: string | null | undefined;
 }): readonly AccommodationPublishRequirementId[] {
-    if (!reason?.startsWith(PUBLISH_REQUIREMENTS_MISSING_REASON_PREFIX)) return [];
-
-    return reason
-        .slice(PUBLISH_REQUIREMENTS_MISSING_REASON_PREFIX.length)
-        .split(',')
-        .map((part) => part.trim())
-        .filter(isAccommodationPublishRequirementId);
+    return readPublishRequirementNames({ reason }).filter(isAccommodationPublishRequirementId);
 }
