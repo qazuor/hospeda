@@ -13,9 +13,11 @@
  *   their identity and capabilities in `params._meta`.
  *
  * Privacy: the record holds client name and version, protocol version and
- * capability KEYS. Nothing about the user, the token or the request. Every
- * value is client-declared, so it is validated and length-capped, and a value
- * that fails is dropped. Nothing here can throw into the request.
+ * capability KEYS. Nothing about the user, the token or the request: the line
+ * is emitted outside the request context, which the logger would otherwise
+ * merge into it (user id, roles, request ids). Every value is client-declared,
+ * so it is validated and length-capped, and a value that fails is dropped.
+ * Nothing here can throw into the request.
  */
 
 import {
@@ -25,22 +27,29 @@ import {
 } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { apiLogger } from '../../utils/logger';
+import { requestContextStorage } from '../request-context';
 
 /** Label of the log line. Filter `hops logs api` on it. */
 export const MCP_CLIENT_LOG_MESSAGE = 'mcp-client-initialized';
 
 // The caps keep the whole line under the logger's 1000-char truncation.
 const MAX_TEXT_LENGTH = 100;
-const MAX_KEY_LENGTH = 40;
+const MAX_PROTOCOL_VERSION_LENGTH = 32;
+const MAX_KEY_LENGTH = 32;
 const MAX_CAPABILITY_KEYS = 10;
 const MAX_ELICITATION_MODES = 4;
+/** An initialization is small: a bigger body is not parsed at all. */
+const MAX_INIT_BODY_BYTES = 64 * 1024;
 
-/** Printable text only: a control character could forge a second log line. */
+/**
+ * Printable text only: a control character could forge a second log line, and
+ * quotes and backslashes double in JSON, pushing the line past the truncation.
+ */
 const TextSchema = z
     .string()
     .min(1)
     .max(MAX_TEXT_LENGTH)
-    .regex(/^[^\p{C}\p{Zl}\p{Zp}]+$/u);
+    .regex(/^[^\p{C}\p{Zl}\p{Zp}"\\]+$/u);
 
 const KeySchema = z
     .string()
@@ -49,17 +58,20 @@ const KeySchema = z
 
 const ObjectSchema = z.record(z.string(), z.unknown());
 
-/** The only fields that are ever logged. */
+/**
+ * The only fields that are ever logged. They are serialized in this order, so
+ * the measured flags come before the free-form lists.
+ */
 export interface McpClientRecord {
     readonly clientName: string | null;
     readonly clientVersion: string | null;
     readonly protocolVersion: string | null;
-    readonly capabilityKeys: readonly string[];
     readonly elicitation: boolean;
     /** Sub-keys of `elicitation` (`form`, `url`). Empty for `elicitation: {}`. */
     readonly elicitationModes: readonly string[];
     readonly sampling: boolean;
     readonly roots: boolean;
+    readonly capabilityKeys: readonly string[];
 }
 
 const asObject = (value: unknown): Record<string, unknown> | null => {
@@ -72,10 +84,15 @@ const asText = (value: unknown): string | null => {
     return parsed.success ? parsed.data : null;
 };
 
+const asProtocolVersion = (value: unknown): string | null => {
+    const text = asText(value);
+    return text && text.length <= MAX_PROTOCOL_VERSION_LENGTH ? text : null;
+};
+
 const safeKeys = ({ value, max }: { readonly value: unknown; readonly max: number }): string[] =>
     Object.keys(asObject(value) ?? {})
-        .filter((key) => KeySchema.safeParse(key).success)
-        .slice(0, max);
+        .slice(0, max)
+        .filter((key) => KeySchema.safeParse(key).success);
 
 /**
  * Builds the record from a parsed JSON-RPC request.
@@ -113,15 +130,15 @@ export function extractMcpClientRecord({
     return {
         clientName: asText(info?.name),
         clientVersion: asText(info?.version),
-        protocolVersion: isHandshake ? null : asText(meta?.[PROTOCOL_VERSION_META_KEY]),
-        capabilityKeys: safeKeys({ value: capabilities, max: MAX_CAPABILITY_KEYS }),
+        protocolVersion: isHandshake ? null : asProtocolVersion(meta?.[PROTOCOL_VERSION_META_KEY]),
         elicitation: asObject(capabilities.elicitation) !== null,
         elicitationModes: safeKeys({
             value: capabilities.elicitation,
             max: MAX_ELICITATION_MODES
         }),
         sampling: asObject(capabilities.sampling) !== null,
-        roots: asObject(capabilities.roots) !== null
+        roots: asObject(capabilities.roots) !== null,
+        capabilityKeys: safeKeys({ value: capabilities, max: MAX_CAPABILITY_KEYS })
     };
 }
 
@@ -157,12 +174,26 @@ async function writeLog({
         if (!result) return;
         const entry: McpClientRecord = {
             ...record,
-            protocolVersion: record.protocolVersion ?? asText(result.protocolVersion)
+            protocolVersion: record.protocolVersion ?? asProtocolVersion(result.protocolVersion)
         };
-        apiLogger.info(`${MCP_CLIENT_LOG_MESSAGE} ${JSON.stringify(entry)}`);
+        // Outside the request context: the logger appends it to every line.
+        requestContextStorage.exit(() => {
+            apiLogger.info(`${MCP_CLIENT_LOG_MESSAGE} ${JSON.stringify(entry)}`);
+        });
     } catch {
         // Measurement only: a failure here must never affect the client.
     }
+}
+
+/**
+ * Cheap pre-check, before cloning the body. 2026-07-28 clients name the method
+ * in a header; 2025-era ones do not, so their small POSTs are parsed.
+ */
+function mayBeInitialization(request: Request): boolean {
+    if (request.method !== 'POST') return false;
+    const method = request.headers.get('mcp-method');
+    if (method && method !== 'server/discover' && method !== 'initialize') return false;
+    return Number(request.headers.get('content-length') ?? 0) <= MAX_INIT_BODY_BYTES;
 }
 
 /** Arguments for {@link withMcpClientLog}. RO-RO. */
@@ -191,7 +222,7 @@ export async function withMcpClientLog({
     handle
 }: WithMcpClientLogArgs): Promise<Response> {
     let record: McpClientRecord | null = null;
-    if (request.method === 'POST') {
+    if (mayBeInitialization(request)) {
         try {
             record = extractMcpClientRecord({ body: await request.clone().json() });
         } catch {

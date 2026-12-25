@@ -374,9 +374,12 @@ confirmation built on it (HOS-2247). 2025-era clients are caught on
 
 The line holds `clientName`, `clientVersion`, `protocolVersion` (negotiated),
 `capabilityKeys`, `elicitation`, `elicitationModes`, `sampling` and `roots`, and
-nothing else: no user, token, IP, user-agent or content. Every value is
-client-declared, so a text over 100 characters or with control characters is
-logged as `null`, and keys are filtered and capped. A declared `elicitation: {}`
+nothing else: no user, token, IP, user-agent or content. It is emitted outside
+the request context, so the logger does not append the user id, roles or request
+ids that other lines carry: it cannot be joined to a request. Every value is
+client-declared: a name or version over 100 characters, or with control
+characters, quotes or backslashes, is logged as `null`, and keys are filtered and
+capped. Bodies over 64 KB are not read. A declared `elicitation: {}`
 shows as `elicitation: true` with no modes, which the MCP spec reads as form
 only.
 

@@ -22,6 +22,7 @@ import {
     MCP_CLIENT_LOG_MESSAGE,
     withMcpClientLog
 } from '../../../src/lib/mcp/client-capabilities';
+import { getRequestContext, runWithRequestContext } from '../../../src/lib/request-context';
 
 const ALLOWED_KEYS = [
     'capabilityKeys',
@@ -153,7 +154,7 @@ describe('MCP client capability log', () => {
             // Arrange
             const body = initialize({
                 clientInfo: { name: 'x'.repeat(101), version: '1\n[ERROR] forged' },
-                capabilities: { ['k'.repeat(41)]: {}, 'bad key': {}, roots: {} }
+                capabilities: { ['k'.repeat(33)]: {}, 'bad key': {}, roots: {} }
             });
 
             // Act
@@ -165,6 +166,33 @@ describe('MCP client capability log', () => {
                 clientVersion: null,
                 capabilityKeys: ['roots']
             });
+        });
+
+        it.each(['a"b', 'a\\b'])('drops a name or version holding %s', (value) => {
+            // Arrange
+            const body = initialize({ clientInfo: { name: value, version: value } });
+
+            // Act
+            const record = extractMcpClientRecord({ body });
+
+            // Assert
+            expect(record).toMatchObject({ clientName: null, clientVersion: null });
+        });
+
+        it('caps the number of capability keys and elicitation modes', () => {
+            // Arrange
+            const many = (count: number) =>
+                Object.fromEntries(Array.from({ length: count }, (_, i) => [`key${i}`, {}]));
+            const body = initialize({
+                capabilities: { elicitation: many(20), ...many(20) }
+            });
+
+            // Act
+            const record = extractMcpClientRecord({ body });
+
+            // Assert
+            expect(record?.capabilityKeys).toHaveLength(10);
+            expect(record?.elicitationModes).toHaveLength(4);
         });
 
         it.each([
@@ -201,6 +229,86 @@ describe('MCP client capability log', () => {
             expect(JSON.stringify(mockInfo.mock.calls)).not.toMatch(/secret|a@b\.c/);
         });
 
+        it('logs outside the request context, so no user data is merged in', async () => {
+            // Arrange
+            const contextAtLog: unknown[] = [];
+            mockInfo.mockImplementation(() => contextAtLog.push(getRequestContext()));
+
+            // Act
+            await runWithRequestContext({
+                store: {
+                    requestId: 'req-1',
+                    correlationId: 'cor-1',
+                    method: 'POST',
+                    path: '/mcp',
+                    userId: 'USER-SECRET-ID',
+                    roles: ['HOST']
+                },
+                fn: async () => {
+                    await withMcpClientLog({
+                        request: post(JSON.stringify(initialize())),
+                        handle: async () => okResult()
+                    });
+                }
+            });
+            await loggedEntry();
+
+            // Assert
+            expect(contextAtLog).toEqual([undefined]);
+        });
+
+        it('keeps a worst-case line under the truncation limit', async () => {
+            // Arrange
+            const longKeys = (count: number) =>
+                Object.fromEntries(
+                    Array.from({ length: count }, (_, i) => [`${i}`.padStart(32, 'k'), {}])
+                );
+            const request = post(
+                JSON.stringify(
+                    initialize({
+                        clientInfo: { name: 'n'.repeat(100), version: 'v'.repeat(100) },
+                        capabilities: {
+                            elicitation: longKeys(4),
+                            sampling: {},
+                            roots: {},
+                            ...longKeys(10)
+                        }
+                    })
+                )
+            );
+            const answer = sse({ id: 1, result: { protocolVersion: 'p'.repeat(32) } });
+
+            // Act
+            await withMcpClientLog({ request, handle: async () => answer });
+            const entry = await loggedEntry();
+
+            // Assert
+            expect((mockInfo.mock.calls[0]?.[0] as string).length).toBeLessThan(1000);
+            expect(entry.elicitation).toBe(true);
+            expect(Object.keys(entry).indexOf('elicitation')).toBeLessThan(
+                Object.keys(entry).indexOf('capabilityKeys')
+            );
+        });
+
+        it.each([
+            ['an oversized body', { 'content-length': String(64 * 1024 + 1) }],
+            ['another method named in the header', { 'mcp-method': 'tools/call' }]
+        ])('does not read %s', async (_label, headers) => {
+            // Arrange
+            const request = new Request('https://api.test/mcp', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify(initialize())
+            });
+            const clone = vi.spyOn(request, 'clone');
+
+            // Act
+            await withMcpClientLog({ request, handle: async () => okResult() });
+
+            // Assert
+            expect(clone).not.toHaveBeenCalled();
+        });
+
         it('leaves the request and response bodies readable', async () => {
             // Arrange
             const body = JSON.stringify(initialize());
@@ -229,9 +337,9 @@ describe('MCP client capability log', () => {
                 () => sse({ jsonrpc: '2.0', id: 1, error: { code: -32602 } })
             ],
             [
-                'a rejected request',
+                'a non-OK response that carries a result',
                 JSON.stringify(initialize()),
-                () => new Response('{}', { status: 406 })
+                () => new Response(JSON.stringify({ id: 1, result: {} }), { status: 406 })
             ]
         ])('serves %s without logging', async (_label, body, answer) => {
             // Arrange
