@@ -34,6 +34,7 @@ import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { Context } from 'hono';
 import { readBearerToken } from '../../lib/mcp/bearer-token';
 import { buildMcpAuthInfo } from '../../lib/mcp/caller';
+import { withMcpClientLog } from '../../lib/mcp/client-capabilities';
 import { createHospedaMcpServer } from '../../lib/mcp/server';
 import { MCP_ENDPOINT_PATH } from '../../lib/mcp-well-known';
 import { createMcpAuthMiddleware } from '../../middlewares/mcp-auth';
@@ -65,7 +66,8 @@ const mcpRequestHandler = async (c: Context<AppBindings>): Promise<Response> => 
         throw new Error('MCP route reached without a verified MCP request');
     }
     const authInfo = buildMcpAuthInfo({ token, actor: c.get('actor'), mcpAuth, resourceUrl });
-    return mcpHandler.fetch(c.req.raw, { authInfo });
+    const request = c.req.raw;
+    return withMcpClientLog({ request, handle: () => mcpHandler.fetch(request, { authInfo }) });
 };
 
 const mcpRoutes = createRouter();
