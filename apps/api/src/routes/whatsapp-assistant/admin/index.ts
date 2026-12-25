@@ -10,11 +10,15 @@ import {
     rejectLinkReviewRoute,
     revokeLinkReviewRoute
 } from './link-reviews';
+import { getWhatsAppSpendRoute } from './spend';
 
 const app = createRouter();
 
 // GET /cost-report — staff pilot cost report
 app.route('/', getWhatsAppCostReportRoute);
+
+// GET /spend — monthly Meta spend estimate and fired alerts (HOS-3020)
+app.route('/', getWhatsAppSpendRoute);
 
 // Link review queue (HOS-2939), gated by WHATSAPP_LINK_REVIEW_MANAGE
 app.route('/', listLinkReviewsRoute);

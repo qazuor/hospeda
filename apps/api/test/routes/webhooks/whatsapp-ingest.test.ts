@@ -59,6 +59,7 @@ const envelope = (value: Record<string, unknown>[]) =>
 const setup = () => {
     const rows: InRow[] = [];
     const statusCalls: { wamid: string; status: string }[] = [];
+    const pricingCalls: Record<string, unknown>[] = [];
     const deps: IngestDeps = {
         inbound: {
             async insertIfNew(args) {
@@ -82,6 +83,11 @@ const setup = () => {
                 statusCalls.push({ wamid: args.wamid, status: args.status });
                 return {} as never;
             }
+        },
+        pricing: {
+            async recordStatus(args) {
+                pricingCalls.push({ ...args });
+            }
         }
     };
     const dispatch = vi.fn(async (_input: { inboundIds: readonly string[] }) => undefined);
@@ -94,7 +100,7 @@ const setup = () => {
             body,
             headers: { 'x-hub-signature-256': sign(body) }
         });
-    return { rows, statusCalls, dispatch, post };
+    return { rows, statusCalls, pricingCalls, dispatch, post };
 };
 
 describe('WhatsApp webhook ingest', () => {
@@ -331,6 +337,81 @@ describe('WhatsApp webhook ingest', () => {
         expect(dispatch).not.toHaveBeenCalled();
     });
 
+    const pricedStatus = (status: string, extra: Record<string, unknown> = {}) => ({
+        id: 'wamid.OUT',
+        status,
+        timestamp: '1764936000',
+        recipient_id: '5493442123456',
+        ...extra
+    });
+
+    it('records what Meta charges for, keyed by a hash of the wamid (HOS-3020)', async () => {
+        const { pricingCalls, post } = setup();
+
+        await post(
+            envelope([
+                {
+                    statuses: [
+                        pricedStatus('sent', {
+                            pricing: {
+                                billable: true,
+                                category: 'authentication-international',
+                                type: 'regular'
+                            }
+                        }),
+                        pricedStatus('delivered')
+                    ]
+                }
+            ])
+        );
+
+        expect(pricingCalls).toHaveLength(2);
+        expect(pricingCalls[0]).toMatchObject({
+            billable: true,
+            category: 'authentication_international',
+            pricingType: 'regular',
+            deliveredAt: null
+        });
+        expect(pricingCalls[1]).toMatchObject({
+            billable: null,
+            category: null,
+            deliveredAt: new Date(1764936000 * 1000)
+        });
+        expect(pricingCalls[0]?.wamidHash).toMatch(/^[0-9a-f]{64}$/);
+        expect(pricingCalls[1]?.wamidHash).toBe(pricingCalls[0]?.wamidHash);
+    });
+
+    it('records pricing with the assistant flag off too (HOS-3020)', async () => {
+        mockEnv.HOSPEDA_WHATSAPP_ASSISTANT_ENABLED = false;
+        const { rows, statusCalls, pricingCalls, post } = setup();
+
+        await post(
+            envelope([
+                {
+                    messages: [textMessage('wamid.A')],
+                    statuses: [
+                        pricedStatus('sent', {
+                            pricing: { billable: true, category: 'marketing' }
+                        })
+                    ]
+                }
+            ])
+        );
+
+        expect(pricingCalls).toHaveLength(1);
+        expect(rows).toHaveLength(0);
+        expect(statusCalls).toHaveLength(0);
+    });
+
+    it('keeps the batch when pricing has an unexpected shape (HOS-3020)', async () => {
+        const { statusCalls, pricingCalls, post } = setup();
+
+        await post(envelope([{ statuses: [pricedStatus('sent', { pricing: 'free' })] }]));
+
+        expect(statusCalls).toHaveLength(1);
+        expect(pricingCalls).toHaveLength(0);
+    });
+
     it('answers 200 and stores nothing for a malformed signed payload', async () => {
         const { rows, dispatch, post } = setup();
 
@@ -352,7 +433,8 @@ describe('WhatsApp webhook ingest', () => {
                             throw new Error('db down');
                         }
                     },
-                    outbound: { updateStatusByWamid: async () => null }
+                    outbound: { updateStatusByWamid: async () => null },
+                    pricing: { recordStatus: async () => undefined }
                 },
                 dispatch: async () => undefined
             })

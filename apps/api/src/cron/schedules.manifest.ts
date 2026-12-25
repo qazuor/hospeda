@@ -304,6 +304,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
         description: 'Weekly cleanup of E2E test assets uploaded to Cloudinary.'
     },
     {
+        name: 'whatsapp-spend-alert',
+        displayName: 'Vigilancia de gasto de WhatsApp',
+        category: 'billing',
+        schedule: '41 * * * *',
+        description:
+            'Hourly estimate of the monthly Meta WhatsApp spend; alerts by email and in the admin at each threshold of the whatsapp.spendAlert setting (HOS-3020).'
+    },
+    {
         name: 'cloudinary-usage-watch',
         displayName: 'Vigilancia de uso de Cloudinary',
         category: 'media',

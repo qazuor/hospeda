@@ -85,7 +85,8 @@ import {
     vipOnlyPromotionsPauseJob,
     vipPromotionsWeeklyDigestJob,
     whatsappInboundRecoveryJob,
-    whatsappMessageRetentionJob
+    whatsappMessageRetentionJob,
+    whatsappSpendAlertJob
 } from './jobs/index.js';
 import type { CronJobDefinition } from './types';
 
@@ -116,6 +117,7 @@ export const cronJobs: CronJobDefinition[] = [
     manualGraceExpiryJob,
     cloudinaryE2eCleanupJob,
     cloudinaryUsageWatchJob,
+    whatsappSpendAlertJob,
     conversationNotificationJob,
     conversationTokenReminderJob,
     conversationTokenCleanupJob,
