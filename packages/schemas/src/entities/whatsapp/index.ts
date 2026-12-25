@@ -8,4 +8,5 @@
 export * from './whatsapp-cost-report.schema.js';
 export * from './whatsapp-link.schema.js';
 export * from './whatsapp-link-review.schema.js';
+export * from './whatsapp-spend.schema.js';
 export * from './whatsapp-webhook.schema.js';
