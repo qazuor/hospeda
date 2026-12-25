@@ -19,6 +19,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { operatorOf } from '../../lib/auth-act-as-plugin';
 import { getAuthForSurface } from '../../lib/auth-instance';
 import { withSignupNewsletterIp } from '../../lib/auth-newsletter';
+import { OAUTH_UNCLAIMED_ERROR, sendClaimLinkOnOAuthRefusal } from '../../lib/auth-unclaimed-oauth';
 import { Sentry } from '../../lib/sentry';
 import {
     checkLockout,
@@ -244,23 +245,27 @@ export function maybeObserveOAuthFailure({
     // Everything else is a provider/system failure that operators should triage.
     const level: 'warning' | 'error' = errorCode === 'access_denied' ? 'warning' : 'error';
 
-    Sentry.captureMessage(`OAuth ${provider} signin failed: ${errorCode}`, {
-        level,
-        tags: {
-            module: 'auth.oauth',
-            provider,
-            error_code: errorCode
-        },
-        extra: {
-            error_code_raw: errorCodeRaw,
-            error_description: errorDescription,
-            provider_raw_query: providerRawQuery,
-            redirect_query: redirectQuery,
-            redirect_location: locationUrl.toString(),
-            request_id: response.headers.get('x-request-id') ?? undefined,
-            user_agent: userAgent
-        }
-    });
+    // HOS-3237: an unclaimed account that was just mailed its claim link is the designed
+    // outcome, not an incident.
+    if (errorCode !== OAUTH_UNCLAIMED_ERROR) {
+        Sentry.captureMessage(`OAuth ${provider} signin failed: ${errorCode}`, {
+            level,
+            tags: {
+                module: 'auth.oauth',
+                provider,
+                error_code: errorCode
+            },
+            extra: {
+                error_code_raw: errorCodeRaw,
+                error_description: errorDescription,
+                provider_raw_query: providerRawQuery,
+                redirect_query: redirectQuery,
+                redirect_location: locationUrl.toString(),
+                request_id: response.headers.get('x-request-id') ?? undefined,
+                user_agent: userAgent
+            }
+        });
+    }
 
     // Idempotent provider rewrite: skip if Better Auth (or a future version)
     // already includes provider, so a re-deploy with this wrapper doesn't
@@ -780,7 +785,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
         }
         const response = await withSignupNewsletterIp({
             c,
-            dispatch: () => auth.handler(c.req.raw)
+            dispatch: () => sendClaimLinkOnOAuthRefusal({ dispatch: () => auth.handler(c.req.raw) })
         });
         return maybeObserveOAuthFailure({
             requestUrl: new URL(c.req.url),
