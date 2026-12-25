@@ -11,6 +11,8 @@
 import { createHash } from 'node:crypto';
 import type { WhatsappMessagePricingModel } from '@repo/db';
 import type { WhatsAppStatus } from '@repo/schemas';
+import * as Sentry from '@sentry/node';
+import { apiLogger } from '../../utils/logger';
 
 /** Widths of the `category` and `pricing_type` columns. */
 const MAX_VALUE_LENGTH = 32;
@@ -34,9 +36,11 @@ function toDate(timestamp: string): Date {
  * Records one status callback. A callback with neither `pricing` nor a delivery
  * says nothing about money and is skipped.
  *
+ * Never throws: the spend watch must not break the webhook. A storage failure is
+ * logged and sent to Sentry, and that callback's pricing is lost.
+ *
  * @param input.status - The parsed status.
  * @param input.pricing - Persistence port.
- * @throws When storage fails.
  */
 export async function recordStatusPricing(input: {
     readonly status: WhatsAppStatus;
@@ -46,11 +50,31 @@ export async function recordStatusPricing(input: {
     const delivered = status.status === 'delivered' || status.status === 'read';
     if (!status.pricing && !delivered) return;
 
-    await input.pricing.recordStatus({
-        wamidHash: createHash('sha256').update(status.id).digest('hex'),
-        category: normalize(status.pricing?.category),
-        billable: status.pricing?.billable ?? null,
-        pricingType: normalize(status.pricing?.type),
-        deliveredAt: delivered ? toDate(status.timestamp) : null
-    });
+    const billable = status.pricing?.billable ?? null;
+    const category = normalize(status.pricing?.category);
+    const pricingType = normalize(status.pricing?.type);
+    if (status.pricing && billable === null) {
+        apiLogger.warn({
+            message: 'WhatsApp status pricing arrived without `billable`',
+            category,
+            pricingType
+        });
+    }
+
+    try {
+        await input.pricing.recordStatus({
+            wamidHash: createHash('sha256').update(status.id).digest('hex'),
+            category,
+            billable,
+            pricingType,
+            deliveredAt: delivered ? toDate(status.timestamp) : null
+        });
+    } catch (error) {
+        apiLogger.warn({
+            message: 'WhatsApp pricing could not be stored',
+            category,
+            error: error instanceof Error ? error.message : String(error)
+        });
+        Sentry.captureException(error, { tags: { area: 'whatsapp-spend' } });
+    }
 }

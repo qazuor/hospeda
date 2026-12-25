@@ -15,7 +15,8 @@
  *   must see it either way, and it holds no phone number or text.
  * - A body that does not parse is logged (no content) and swallowed, so Meta
  *   does not retry it forever. Only a storage failure throws, which answers 500
- *   and lets Meta redeliver (inserts are idempotent).
+ *   and lets Meta redeliver (inserts are idempotent). The pricing write of the
+ *   spend alert is the exception: it never throws.
  * - `from` is stored as normalized E.164 (T-019). When it cannot be normalized
  *   the digits are kept as `+<digits>` so the row (and a reply) still exist.
  * - Message bodies and phone numbers are never logged: ids and counts only.
@@ -151,7 +152,6 @@ function parseBody(rawBody: string): WhatsAppWebhookPayload | null {
  * Records only what Meta charges for (flag off).
  *
  * @param input - The raw body and optional injected persistence port.
- * @throws When storage fails (the route answers 500 so Meta redelivers).
  */
 export async function ingestWhatsAppPricing(input: {
     readonly rawBody: string;
@@ -200,12 +200,13 @@ export async function ingestWhatsAppBody(input: {
                 if (inserted && row) insertedIds.push(row.id);
             }
             for (const status of change.value.statuses ?? []) {
-                await recordStatusPricing({ status, pricing: deps.pricing });
                 const updated = await deps.outbound.updateStatusByWamid({
                     wamid: status.id,
                     status: status.status
                 });
                 if (updated) statusesApplied += 1;
+                // HOS-3020: after the outbound update, and it never throws.
+                await recordStatusPricing({ status, pricing: deps.pricing });
                 if (status.status === 'failed') {
                     apiLogger.warn({
                         message: 'WhatsApp reported a failed delivery',
