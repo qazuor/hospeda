@@ -196,7 +196,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Ahora podés publicar /es/estadisticas/ con visitantes, páginas vistas, origen, dispositivos, cómo llega la gente, contactos y publicaciones, con 7 períodos predefinidos, filtro por Alojamientos, Comer y salir o Experiencias y descarga en PDF. La página no se indexa ni tiene enlaces desde el sitio: en Plataforma → Estadísticas públicas elegís qué cifras se publican (con mínimo y redondeo opcional) y ves una vista previa en vivo antes de guardar.',
-            en: 'You can now publish /es/estadisticas/ with visitors, page views, origin, devices, how people arrive, contacts and listings, with 7 preset periods, a filter by Accommodations, Eat and go out or Experiences, and a PDF download. The page is not indexed and has no links from the site: in Platform → Public statistics you choose which figures are published (with a minimum and optional rounding) and see a live preview before saving.',
+            en: 'You can now publish /es/estadisticas/ with visitors, page views, origin, devices, how people arrive, contacts and listings, with 7 preset periods, a filter by Accommodations, Food & nightlife or Experiences, and a PDF download. The page is not indexed and has no links from the site: in Platform → Public stats you choose which figures are published (with a minimum and optional rounding) and see a live preview before saving.',
             pt: 'Agora você pode publicar /es/estadisticas/ com visitantes, páginas vistas, origem, dispositivos, como as pessoas chegam, contatos e anúncios, com 7 períodos predefinidos, filtro por Hospedagens, Comer e sair ou Experiências e download em PDF. A página não é indexada nem tem links a partir do site: em Plataforma → Estatísticas públicas você escolhe quais números são publicados (com mínimo e arredondamento opcional) e vê uma prévia ao vivo antes de salvar.'
         },
         translations: { en: 'machine', pt: 'machine' }
@@ -234,8 +234,8 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'En Plataforma → Configuración crítica → «Modo de medición» alternás entre «Solo con consentimiento» y «Todos los visitantes», con confirmación y registro de quién lo cambió y cuándo. El banner de cookies y las páginas de cookies y privacidad muestran solos el texto del modo vigente; la grabación de sesiones siempre exige consentimiento.',
-            en: 'In Platform → Critical settings → «Measurement mode» you switch between «Only with consent» and «All visitors», with a confirmation and a record of who changed it and when. The cookie banner and the cookies and privacy pages automatically show the text for the mode in force; session recording always requires consent.',
-            pt: 'Em Plataforma → Configuração crítica → «Modo de medição» você alterna entre «Somente com consentimento» e «Todos os visitantes», com confirmação e registro de quem alterou e quando. O banner de cookies e as páginas de cookies e privacidade mostram sozinhos o texto do modo vigente; a gravação de sessões sempre exige consentimento.'
+            en: 'In Platform → Critical settings → «Measurement mode» you switch between «Consent only» and «All visitors», with a confirmation and a record of who changed it and when. The cookie banner and the cookies and privacy pages automatically show the text for the mode in force; session recording always requires consent.',
+            pt: 'Em Plataforma → Configuração crítica → «Modo de medição» você alterna entre «Só com consentimento» e «Todos os visitantes», com confirmação e registro de quem alterou e quando. O banner de cookies e as páginas de cookies e privacidade mostram sozinhos o texto do modo vigente; a gravação de sessões sempre exige consentimento.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -253,7 +253,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         body: {
             es: 'Al sumar un complemento, el plan que ya te da eso, por ejemplo las promos solo para VIP, aparece deshabilitado con el motivo «Tu plan ya incluye este complemento». Si ningún plan lo necesita, el complemento directamente no se ofrece, y si la compra llega igual se frena antes de pagar, sin ningún cobro.',
             en: 'When you add an add-on, a plan that already gives you that, for example VIP-only promotions, shows as unavailable with the reason "Your plan already includes this add-on". If none of your plans needs it, the add-on is not offered at all, and if a purchase gets through anyway it stops before payment, with no charge.',
-            pt: 'Ao somar um complemento, o plano que já te dá isso, por exemplo as promoções só para VIP, aparece desabilitado com o motivo «Seu plano já inclui este complemento». Se nenhum plano precisar dele, o complemento nem é oferecido, e se a compra chegar mesmo assim ela para antes do pagamento, sem nenhuma cobrança.'
+            pt: 'Ao adicionar um complemento, o plano que já te dá isso, por exemplo as promoções só para VIP, aparece desabilitado com o motivo «Seu plano já inclui este complemento». Se nenhum plano precisar dele, o complemento nem é oferecido, e se a compra chegar mesmo assim ela para antes do pagamento, sem nenhuma cobrança.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -288,7 +288,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Si ya es muy tarde para recordarte un evento, la ficha del local te lo dice en lugar de ofrecerte «Avisame», y un aviso que ya no se va a poder enviar deja de mostrarse como «Te avisamos». Tampoco aparece en los locales que no envían avisos.',
-            en: "If it is too late to remind you about an event, the venue's page tells you so instead of offering «Notify me», and a reminder that can no longer be sent stops showing as «We'll notify you». It does not appear for venues that do not send reminders either.",
+            en: "If it is too late to remind you about an event, the venue's page tells you so instead of offering «Notify me», and a reminder that can no longer be sent stops showing as «We will notify you». It does not appear for venues that do not send reminders either.",
             pt: 'Se já for tarde demais para lembrar você de um evento, a página do local avisa em vez de oferecer «Me avise», e um aviso que não poderá mais ser enviado deixa de aparecer como «Vamos te avisar». Ele também não aparece nos locais que não enviam avisos.'
         },
         translations: { en: 'machine', pt: 'machine' }
@@ -302,12 +302,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         title: {
             es: 'Te mostramos los complementos que ya no te sirven',
             en: 'We show you the add-ons you no longer need',
-            pt: 'Mostramos os complementos que você não precisa mais'
+            pt: 'Mostramos os complementos de que você não precisa mais'
         },
         body: {
             es: 'En Mi cuenta → Complementos aparece «Complementos que ya no te sirven»: los packs que tu plan ya incluye o que tu rubro no usa, cada uno con su motivo y un botón para darlo de baja. No cancelamos nada solos: vos decidís.',
             en: 'In My account → Add-ons you now see «Add-ons that no longer help you»: the packs your plan already includes or your business type does not use, each with its reason and a button to withdraw it. We never cancel anything on our own: it is your call.',
-            pt: 'Em Minha conta → Complementos aparece «Complementos que você não precisa mais»: os pacotes que seu plano já inclui ou que seu ramo não usa, cada um com o motivo e um botão para cancelá-lo. Não cancelamos nada sozinhos: a decisão é sua.'
+            pt: 'Em Minha conta → Complementos aparece «Complementos que não ajudam mais»: os pacotes que seu plano já inclui ou que seu ramo não usa, cada um com o motivo e um botão para cancelá-lo. Não cancelamos nada sozinhos: a decisão é sua.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -362,7 +362,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'En las páginas en inglés y portugués de alojamientos, destinos, eventos y notas que todavía no están traducidos, la descripción que ven los buscadores y que aparece al compartir un link ahora está en el idioma de la página y no en español.',
-            en: 'On English and Portuguese pages of listings, destinations, events and articles that are not translated yet, the description shown in search engines and when sharing links is now in the page language instead of Spanish.',
+            en: 'On English and Portuguese pages of accommodations, destinations, events and articles that are not translated yet, the description shown in search engines and when sharing links is now in the page language instead of Spanish.',
             pt: 'Nas páginas em inglês e português de hospedagens, destinos, eventos e artigos ainda não traduzidos, a descrição exibida nos buscadores e ao compartilhar links agora está no idioma da página, e não em espanhol.'
         },
         translations: { en: 'machine', pt: 'machine' }
@@ -437,7 +437,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         body: {
             es: 'El mail con las bajas de precio de tus alojamientos guardados ahora llega en español, inglés o portugués, según el idioma de tu cuenta. El link «Administrar mis alertas» te lleva a la página en ese mismo idioma.',
             en: 'The email with price drops on your saved accommodations now arrives in Spanish, English or Portuguese, matching your account language. The «Manage my alerts» link opens the page in that same language.',
-            pt: 'O e-mail com as quedas de preço dos seus alojamentos salvos agora chega em espanhol, inglês ou português, conforme o idioma da sua conta. O link «Gerenciar meus alertas» abre a página nesse mesmo idioma.'
+            pt: 'O e-mail com as quedas de preço das suas hospedagens salvas agora chega em espanhol, inglês ou português, conforme o idioma da sua conta. O link «Gerenciar meus alertas» abre a página nesse mesmo idioma.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -472,7 +472,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Los planes con un límite ilimitado ya no ofrecen ampliarlo con un complemento, y el sello verificado de locales y experiencias se nombra igual en las tarjetas y en la tabla. Además, la opción «Repetir tour» de tus preferencias ya sale en inglés y portugués.',
-            en: 'Plans with an unlimited limit no longer offer to extend it with an add-on, and the verified badge for venues and experiences has the same name on the cards and in the table. The «Repeat tour» option in your preferences now also appears in English and Portuguese.',
+            en: 'When a plan has no cap on something, it no longer offers an add-on to extend it, and the verified badge for venues and experiences has the same name on the cards and in the table. The «Repeat tour» option in your preferences now also appears in English and Portuguese.',
             pt: 'Os planos com limite ilimitado não oferecem mais ampliá-lo com um complemento, e o selo verificado de locais e experiências tem o mesmo nome nos cartões e na tabela. Além disso, a opção «Repetir tour» das suas preferências agora aparece em inglês e português.'
         },
         translations: { en: 'machine', pt: 'machine' }
@@ -487,12 +487,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         title: {
             es: 'Descargá la imagen de tu badge para ponerla en tu web',
             en: 'Download your badge image to put it on your website',
-            pt: 'Baixe a imagem do seu badge para colocá-la no seu site'
+            pt: 'Baixe a imagem do seu selo para colocá-la no seu site'
         },
         body: {
             es: 'En «Badge para tu web» ahora tenés un botón «Descargar imagen» que baja el PNG del color y el tamaño que elegiste. Las instrucciones para Wix y otros armadores de sitios te piden usar ese botón, subir la imagen y ponerle el enlace, así el link cuenta en tu propia página.',
-            en: 'On the «Badge for your website» page there is now a «Download image» button that downloads the PNG of the color and size you chose. The instructions for Wix and other site builders now tell you to use that button, upload the image and put the link on it, so the link counts on your own page.',
-            pt: 'Em «Badge para o seu site» agora há um botão «Baixar imagem» que baixa o PNG da cor e do tamanho que você escolheu. As instruções para Wix e outros construtores de sites agora pedem para usar esse botão, enviar a imagem e colocar o link nela, assim o link conta na sua própria página.'
+            en: 'On the «Website badge» page there is now a «Download image» button that downloads the PNG of the color and size you chose. The instructions for Wix and other site builders now tell you to use that button, upload the image and put the link on it, so the link counts on your own page.',
+            pt: 'Em «Selo para o seu site» agora há um botão «Baixar imagem» que baixa o PNG da cor e do tamanho que você escolheu. As instruções para Wix e outros construtores de sites agora pedem para usar esse botão, enviar a imagem e colocar o link nela, assim o link conta na sua própria página.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -505,13 +505,13 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'all-owners',
         title: {
             es: 'Sumá el badge «Encontranos en Hospeda» a tu web',
-            en: 'Add the «Find us on Hospeda» badge to your website',
-            pt: 'Adicione o badge «Encontre-nos na Hospeda» ao seu site'
+            en: 'Add the «Encontranos en Hospeda» badge to your website',
+            pt: 'Adicione o selo «Encontranos en Hospeda» ao seu site'
         },
         body: {
             es: 'Cada ficha (alojamiento, comercio o experiencia) tiene ahora la página «Badge para tu web», enlazada desde su hub. Elegís el color (claro u oscuro) y el tamaño (chico, mediano o grande), mirás la vista previa y copiás con un botón el código HTML. Quien lo toca llega a tu ficha, y tu web suma un enlace a ella. Hay instrucciones para WordPress, Wix y otras webs, y si la ficha no está publicada, la página te pide publicarla primero.',
-            en: 'Every listing (accommodation, business or experience) now has a «Badge for your website» page, linked from its hub. You pick the color (light or dark) and the size (small, medium or large), see a preview and copy the HTML code with one button. Whoever taps it lands on your listing, and your website gains a link to it. There are instructions for WordPress, Wix and other sites, and if the listing is not published, the page asks you to publish it first.',
-            pt: 'Cada anúncio (hospedagem, comércio ou experiência) agora tem a página «Badge para o seu site», ligada a partir do seu hub. Você escolhe a cor (clara ou escura) e o tamanho (pequeno, médio ou grande), vê a pré-visualização e copia o código HTML com um botão. Quem tocar nele chega ao seu anúncio, e o seu site ganha um link para ele. Há instruções para WordPress, Wix e outros sites, e se o anúncio não estiver publicado, a página pede para publicá-lo primeiro.'
+            en: 'Every listing (accommodation, business or experience) now has a «Website badge» page, linked from its hub. You pick the color (light or dark) and the size (small, medium or large), see a preview and copy the HTML code with one button. Whoever taps it lands on your listing, and your website gains a link to it. There are instructions for WordPress, Wix and other sites, and if the listing is not published, the page asks you to publish it first.',
+            pt: 'Cada anúncio (hospedagem, comércio ou experiência) agora tem a página «Selo para o seu site», ligada a partir do seu hub. Você escolhe a cor (clara ou escura) e o tamanho (pequeno, médio ou grande), vê a pré-visualização e copia o código HTML com um botão. Quem tocar nele chega ao seu anúncio, e o seu site ganha um link para ele. Há instruções para WordPress, Wix e outros sites, e se o anúncio não estiver publicado, a página pede para publicá-lo primeiro.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -565,7 +565,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Las páginas de planes (anfitriones, comer y salir, experiencias y turistas) ahora publican el precio de cada plan pago para los buscadores, leído siempre del catálogo vigente.',
-            en: 'The plans pages (hosts, eat and drink, experiences and tourists) now publish the price of each paid plan for search engines, always read from the current catalog.',
+            en: 'The plans pages (hosts, food & nightlife, experiences and tourists) now publish the price of each paid plan for search engines, always read from the current catalog.',
             pt: 'As páginas de planos (anfitriões, comer e sair, experiências e turistas) agora publicam o preço de cada plano pago para os buscadores, sempre lido do catálogo vigente.'
         },
         translations: { en: 'machine', pt: 'machine' }
@@ -669,7 +669,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'editor',
         title: {
             es: 'SEO propio por idioma en destinos, eventos y notas',
-            en: 'Own SEO per language for destinations, events and posts',
+            en: 'Separate SEO per language for destinations, events and posts',
             pt: 'SEO próprio por idioma em destinos, eventos e posts'
         },
         body: {
@@ -712,8 +712,8 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'El botón «Traducir ahora» y la traducción masiva ahora traducen también el título y la descripción SEO al inglés y al portugués, respetando los límites de largo.',
-            en: 'The «Traducir ahora» button and the bulk translation now also translate the SEO title and description into English and Portuguese, within length limits.',
-            pt: 'O botão «Traducir ahora» e a tradução em massa agora também traduzem o título e a descrição de SEO para inglês e português, respeitando os limites de tamanho.'
+            en: 'The «Translate now» button and the bulk translation now also translate the SEO title and description into English and Portuguese, within length limits.',
+            pt: 'O botão «Traduzir agora» e a tradução em massa agora também traduzem o título e a descrição de SEO para inglês e português, respeitando os limites de tamanho.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -781,7 +781,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'traveler',
         title: {
             es: 'Información más precisa en destinos y guías',
-            en: 'More accurate information on destinations and guides',
+            en: 'More accurate information in destinations and guides',
             pt: 'Informações mais precisas em destinos e guias'
         },
         body: {
@@ -804,8 +804,8 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Los destinos principales (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain y Concepción del Uruguay), 5 guías de viaje (Cómo llegar a la Costa del Uruguay, Pesca deportiva, Colonias de inmigrantes, Ruta del vino y Parque Nacional El Palmar) y los eventos principales ya están traducidos por completo al portugués y al inglés.',
-            en: 'The main destinations (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain and Concepción del Uruguay), 5 travel guides (How to get to the Uruguay Coast, Sport fishing, Immigrant colonies, Wine route and El Palmar National Park) and the main events are now fully translated into Portuguese and English.',
-            pt: 'Os principais destinos (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain e Concepción del Uruguay), 5 guias de viagem (Como chegar à Costa do Uruguai, Pesca esportiva, Colônias de imigrantes, Rota do vinho e Parque Nacional El Palmar) e os principais eventos já estão totalmente traduzidos para o português e o inglês.'
+            en: 'The main destinations (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain and Concepción del Uruguay), 5 travel guides (Getting to the Uruguay River coast, Sport fishing, Immigrant colonies, Wine route and El Palmar National Park) and the main events are now fully translated into Portuguese and English.',
+            pt: 'Os principais destinos (Ceibas, Villaguay, Larroque, San Justo, Urdinarrain e Concepción del Uruguay), 5 guias de viagem (Como chegar à costa do rio Uruguai, Pesca esportiva, Colônias de imigrantes, Rota do vinho e Parque Nacional El Palmar) e os principais eventos já estão totalmente traduzidos para o português e o inglês.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -892,12 +892,12 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         title: {
             es: 'Te avisamos por mail antes de los eventos que guardaste con «Avisame»',
             en: 'We email you before the events you saved with «Notify me»',
-            pt: 'Avisamos você por e-mail antes dos eventos que salvou com «Avisar-me»'
+            pt: 'Avisamos você por e-mail antes dos eventos que salvou com «Me avise»'
         },
         body: {
             es: 'Si tocás «Avisame» en un evento de un local de «Comer y salir», te mandamos un recordatorio por mail: el día anterior a las 18:00 si el evento es antes de las 15:00, o el mismo día a las 12:00 si es más tarde. Trae la fecha, la hora, el local, el enlace a la ficha y «Comprar entrada» cuando el evento la tiene. Llega en tu idioma y podés dejar de recibir avisos de ese evento desde el enlace del mail. En los eventos semanales te avisamos solo de la próxima fecha.',
-            en: 'If you tap «Notify me» on an event at an «Eat & go out» venue, we send you a reminder email: the day before at 18:00 if the event is before 15:00, or the same day at 12:00 if it is later. It includes the date, the time, the venue, a link to the listing and «Buy tickets» when the event has one. It arrives in your language, and you can stop receiving notices for that event from the link in the email. For weekly events, we only remind you of the next date.',
-            pt: 'Se você tocar em «Avisar-me» em um evento de um estabelecimento de «Comer e sair», enviamos um lembrete por e-mail: no dia anterior às 18:00 se o evento for antes das 15:00, ou no mesmo dia às 12:00 se for mais tarde. Ele traz a data, o horário, o estabelecimento, o link da ficha e «Comprar ingresso» quando o evento tem um. Chega no seu idioma e você pode parar de receber avisos desse evento pelo link do e-mail. Nos eventos semanais, avisamos apenas da próxima data.'
+            en: 'If you tap «Notify me» on an event at an «Food & nightlife» venue, we send you a reminder email: the day before at 18:00 if the event is before 15:00, or the same day at 12:00 if it is later. It includes the date, the time, the venue, a link to the listing and «Buy tickets» when the event has one. It arrives in your language, and you can stop receiving notices for that event from the link in the email. For weekly events, we only remind you of the next date.',
+            pt: 'Se você tocar em «Me avise» em um evento de um estabelecimento de «Comer e sair», enviamos um lembrete por e-mail: no dia anterior às 18:00 se o evento for antes das 15:00, ou no mesmo dia às 12:00 se for mais tarde. Ele traz a data, o horário, o estabelecimento, o link da página do local e «Comprar ingresso» quando o evento tem um. Chega no seu idioma e você pode parar de receber avisos desse evento pelo link do e-mail. Nos eventos semanais, avisamos apenas da próxima data.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -933,8 +933,8 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'En «Comer y salir» y en «Experiencias», el panel de búsqueda con IA ahora muestra una vista previa de los 3 primeros resultados, con foto, nombre y un dato clave como el tipo o el precio («Desde $ 6.500 por persona»). Con «Ver todos» abrís el listado con los mismos filtros y los mismos primeros resultados, en el mismo orden. Si no hay resultados, el panel te lo dice y te ofrece «Ver todos» o reformular la búsqueda.',
-            en: 'In «Eat and go out» and «Experiences», the AI search panel now shows a preview of the first 3 results, with photo, name and a key fact such as the type or the price («From $ 6,500 per person»). «See all» opens the listing with the same filters and the same first results, in the same order. When there are no results, the panel says so and offers «See all» or to rephrase your search.',
-            pt: 'Em «Comer e sair» e em «Experiências», o painel de busca com IA agora mostra uma prévia dos 3 primeiros resultados, com foto, nome e um dado importante, como o tipo ou o preço («A partir de $ 6.500 por pessoa»). Com «Ver todos» você abre a lista com os mesmos filtros e os mesmos primeiros resultados, na mesma ordem. Se não houver resultados, o painel avisa e oferece «Ver todos» ou reformular a busca.'
+            en: 'In «Food & nightlife» and «Experiences», the AI search panel now shows a preview of the first 3 results, with photo, name and a key fact such as the type or the price («From $ 6,500 per person»). «See all» opens the full results list with the same filters and the same first results, in the same order. When there are no results, the panel says so and offers «See all» or to rephrase your search.',
+            pt: 'Em «Comer e sair» e em «Experiências», o painel de busca com IA agora mostra uma prévia dos 3 primeiros resultados, com foto, nome e um dado importante, como o tipo ou o preço («A partir de $ 6.500 por pessoa»). Com «Ver tudo» você abre a lista com os mesmos filtros e os mesmos primeiros resultados, na mesma ordem. Se não houver resultados, o painel avisa e oferece «Ver tudo» ou reformular a busca.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -952,8 +952,8 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         body: {
             es: 'Cuando alguien que invitaste se registra o paga, en «Para atender» de Mi cuenta aparece «Novedades de tus referidos», con un número que también ves en el menú. Al tocarlo vas a Referidos, donde las filas que cambiaron desde tu última visita están marcadas «Nuevo».',
-            en: 'When someone you invited signs up or pays, «Referral updates» appears under «To do» in My account, with a count you also see in the menu. Tap it to go to Referrals, where the rows that changed since your last visit are marked «New».',
-            pt: 'Quando alguém que você convidou se cadastra ou paga, aparece «Novidades das suas indicações» em «Para resolver» de Minha conta, com um número que você também vê no menu. Ao tocar, você vai para Indicações, onde as linhas que mudaram desde a sua última visita estão marcadas como «Novo».'
+            en: 'When someone you invited signs up or pays, «Referral updates» appears under «To take care of» in My account, with a count you also see in the menu. Tap it to go to Referrals, where the rows that changed since your last visit are marked «New».',
+            pt: 'Quando alguém que você convidou se cadastra ou paga, aparece «Novidades dos seus indicados» em «Para resolver» de Minha conta, com um número que você também vê no menu. Ao tocar, você vai para Indicações, onde as linhas que mudaram desde a sua última visita estão marcadas como «Novo».'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
@@ -991,7 +991,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         body: {
             es: 'Si tenés una suscripción paga activa o estás en tu prueba gratis, ahora tenés una sección «Referidos» en Mi cuenta (`/mi-cuenta/referidos/`). Ahí encontrás tu enlace personal con un botón para copiarlo, un botón «Compartir por WhatsApp» y un contador con tus meses aplicados, pendientes y los que todavía te quedan este año (hasta 6 por año).\n\nCuando alguien se registra con tu enlace y paga, ganás 1 mes gratis: tu suscripción se pausa ese mes y seguís con el servicio. Si todavía estás en prueba gratis, en lugar del mes recibís 30 días más de prueba.',
             en: 'If you have an active paid subscription or are in your free trial, you now have a «Referrals» section in My account (`/mi-cuenta/referidos/`). There you find your personal link with a Copy button, a «Share on WhatsApp» button, and a counter of your applied months, pending months and the months you still have available this year (up to 6 per year).\n\nWhen someone signs up with your link and pays, you earn 1 free month: your subscription is paused for that month and you keep the service. If you are still in your free trial, you get 30 more trial days instead of the month.',
-            pt: 'Se você tem uma assinatura paga ativa ou está no período de teste grátis, agora tem uma seção «Indicações» em Minha conta (`/mi-cuenta/referidos/`). Lá você encontra seu link pessoal com um botão para copiá-lo, um botão «Compartilhar pelo WhatsApp» e um contador com seus meses aplicados, pendentes e os que ainda restam neste ano (até 6 por ano).\n\nQuando alguém se cadastra pelo seu link e paga, você ganha 1 mês grátis: sua assinatura fica pausada nesse mês e você continua com o serviço. Se você ainda está no teste grátis, em vez do mês recebe mais 30 dias de teste.'
+            pt: 'Se você tem uma assinatura paga ativa ou está no período de teste grátis, agora tem uma seção «Indicações» em Minha conta (`/mi-cuenta/referidos/`). Lá você encontra seu link pessoal com um botão para copiá-lo, um botão «Compartilhar no WhatsApp» e um contador com seus meses aplicados, pendentes e os que ainda restam neste ano (até 6 por ano).\n\nQuando alguém se cadastra pelo seu link e paga, você ganha 1 mês grátis: sua assinatura fica pausada nesse mês e você continua com o serviço. Se você ainda está no teste grátis, em vez do mês recebe mais 30 dias de teste.'
         },
         translations: { en: 'machine', pt: 'machine' }
     },
