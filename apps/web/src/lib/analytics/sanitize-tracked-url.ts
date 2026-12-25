@@ -48,6 +48,8 @@ export const TRACKED_ERROR_CODES: readonly string[] = [
     'unsupported_response_type',
     'oauth_state_mismatch',
     'unknown',
+    // Hospeda: Google sign-in on an account that still has to be claimed.
+    'account_unclaimed',
     // Better Auth OAuth callback.
     'account_already_linked_to_different_user',
     'account_not_linked',
