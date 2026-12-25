@@ -103,8 +103,12 @@ Sólo cuando `ensure-ready` acaba de crear la base desde el template:
    se informa el paso y el comando sale distinto de cero.
 
 Una segunda corrida después de un fallo encuentra la base ya creada, con lo cual no
-entraría en este camino. Por eso el estado registra que la puesta al día quedó
-pendiente (`dbHealPending: true`) antes de empezar, y se reintenta mientras siga ahí.
+entraría en este camino. Por eso, apenas se crea la base, el estado guarda su nombre en
+`dbHealPending`. Si la corrida siguiente lo encuentra, descarta esa base y empieza de
+nuevo desde el template. Se guarda el nombre y no un booleano para que la marca nunca
+habilite a borrar otra base.
+
+Si el template no existe, la base se construye desde cero (6.3).
 
 ### 6.3 Verificación y divergencia
 
@@ -154,7 +158,8 @@ Antes de borrar o crear ninguna base:
 ### 6.6 `template.sh`: registrar la causa del fallo
 
 `build-candidate` guarda la salida completa en `.qz/wt-logs/template-<candidato>.log`
-(ya ignorado por git) del clone principal, para que sobreviva al worktree. Si falla,
+(ya ignorado por git) del clone principal, para que sobreviva al worktree. Si sale bien
+lo borra, porque pesa unos 20 MB. Si falla,
 imprime el paso, las últimas líneas y la ruta. Deja además un `COMMENT ON DATABASE`
 en el candidato con el paso que falló y la ruta del log, así quien lo encuentre meses
 después sabe qué es sin buscar en transcripciones.
@@ -162,7 +167,8 @@ después sabe qué es sin buscar en transcripciones.
 ## 7. Data model / contracts
 
 - Sin cambios en el esquema de la aplicación, sin migraciones y sin env vars nuevas.
-- `worktree-state.local.json`: nuevo campo opcional `dbHealPending: boolean`.
+- `worktree-state.local.json`: nuevo campo opcional `dbHealPending: string | null`,
+  el nombre de la base que quedó a medio preparar.
 - Salida de `build-candidate`: `2` si se niega en los chequeos previos (no tocó
   ninguna base), `1` si falló construyendo.
 
