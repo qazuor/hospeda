@@ -180,7 +180,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             en: "You can now use the Hospeda assistant from WhatsApp. Link your number in My account → AI assistants: we give you a code, you send it to the assistant's number and you are done. The number is shown there too, so you can find the chat again whenever you want.\n\nFrom the chat you can check your listings, reviews and inquiries, and ask it to change your listings. Before making any change it shows you a preview, and nothing happens until you confirm it.\n\nThe assistant depends on your plan or the add-on and has a monthly interaction limit. If your plan does not include it, the section tells you.",
             pt: 'Agora você pode usar o assistente da Hospeda pelo WhatsApp. Vincule seu número em Minha conta → Assistentes de IA: damos um código, você o envia para o número do assistente e pronto. O número também aparece ali, para você encontrar a conversa de novo quando quiser.\n\nPelo chat você consulta seus anúncios, avaliações e consultas, e pode pedir alterações nos seus anúncios. Antes de fazer qualquer alteração ele mostra uma prévia, e nada acontece até você confirmar.\n\nO assistente depende do seu plano ou do complemento e tem um limite mensal de interações. Se o seu plano não o inclui, a seção avisa você.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #5479
     {
@@ -1042,14 +1042,14 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         title: {
             es: 'Elegí qué calendario de Google sincronizar con tu alojamiento',
             en: 'Choose which Google calendar to sync with your listing',
-            pt: 'Escolha qual calendário do Google sincronizar com sua acomodação'
+            pt: 'Escolha qual calendário do Google sincronizar com sua hospedagem'
         },
         body: {
             es: 'Al conectar Google Calendar ahora elegís cuál de tus calendarios usar, podés ver cuál está sincronizado y cambiarlo después sin volver a conectar. Si no encontramos reservas, te avisamos para que revises que sea el correcto.\n\nCualquier calendario externo que conectes (Google, Airbnb, Booking u otro) se sincroniza al instante y tu calendario de ocupación se actualiza en pantalla sin recargar. Además, ahora trae los días ya pasados del mes y las estadías en curso desde su fecha de inicio real.',
-            en: 'When you connect Google Calendar you now choose which of your calendars to use, you can see which one is synced and change it later without reconnecting. If we find no bookings, we let you know so you can check it is the right one.\n\nAny external calendar you connect (Google, Airbnb, Booking or another) syncs right away and your occupancy calendar updates on screen without reloading. It also now brings in the past days of the month and ongoing stays from their real start date.',
+            en: 'When you connect Google Calendar you now choose which of your calendars to use, see which one is synced, and change it later without reconnecting. If we find no bookings, we let you know so you can check it is the right one.\n\nAny external calendar you connect (Google, Airbnb, Booking or another) syncs right away and your occupancy calendar updates on screen without reloading. It also now brings in the past days of the month and ongoing stays from their real start date.',
             pt: 'Ao conectar o Google Calendar, agora você escolhe qual dos seus calendários usar, vê qual está sincronizado e pode trocá-lo depois sem reconectar. Se não encontrarmos reservas, avisamos para você conferir se é o calendário certo.\n\nQualquer calendário externo que você conectar (Google, Airbnb, Booking ou outro) sincroniza na hora e seu calendário de ocupação atualiza na tela sem recarregar. Além disso, agora ele traz os dias já passados do mês e as estadias em andamento desde a data de início real.'
         },
-        translations: { en: 'machine', pt: 'machine' }
+        translations: { en: 'declared', pt: 'declared' }
     },
     // origin: #4938, #4946
     {
