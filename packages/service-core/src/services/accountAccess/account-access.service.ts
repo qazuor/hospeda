@@ -34,6 +34,7 @@ import type { ServiceLogger } from '../../utils/service-logger.js';
 import {
     type AccountEntryRefusal,
     decideAccountEntry,
+    isAccountLive,
     isAccountUnclaimed,
     isAccountUsable,
     isStaffAccount
@@ -263,7 +264,7 @@ export class AccountAccessService {
         const operator = await accountAccessGrantModel.findAccountByEmail({
             email: data.operatorEmail
         });
-        if (!operator || !isAccountUsable({ account: operator, now })) {
+        if (!operator || !isAccountLive({ account: operator, now })) {
             throw conflict('OPERATOR_NOT_FOUND', 'The operator email is not an active account.');
         }
         const permissions = await this.readPermissions({ userId: operator.id });

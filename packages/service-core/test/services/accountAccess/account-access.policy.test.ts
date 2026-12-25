@@ -39,6 +39,13 @@ describe('decideAccountEntry', () => {
         expect(decide(MANAGER, {}, 'grant')).toEqual({ allowed: true, grantId: null });
     });
 
+    it('lets a system account operate: the flag only limits the account entered', () => {
+        expect(decide({ ...MANAGER, isSystemAccount: true }, {}, null)).toEqual({
+            allowed: true,
+            grantId: null
+        });
+    });
+
     it.each([
         ['WITHOUT_GRANT', {}, {}, null],
         ['WITHOUT_PERMISSION', { permissions: [] }, {}, 'grant'],
