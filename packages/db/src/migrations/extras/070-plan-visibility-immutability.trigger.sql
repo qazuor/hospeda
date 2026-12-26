@@ -18,6 +18,12 @@ BEGIN
        OR EXISTS (SELECT 1 FROM plan WHERE id = NEW.origin_plan_id AND visibility <> 'PUBLIC') THEN
       RAISE EXCEPTION 'plan origin must be PUBLIC' USING ERRCODE = 'P0001';
     END IF;
+    -- Fail closed for a forward reference in a multi-row INSERT: the later row
+    -- could be PRIVATE. Keep the foreign-key SQLSTATE for a missing origin.
+    IF NOT EXISTS (SELECT 1 FROM plan WHERE id = NEW.origin_plan_id AND visibility = 'PUBLIC') THEN
+      RAISE EXCEPTION 'plan origin must reference an existing PUBLIC plan'
+        USING ERRCODE = '23503', CONSTRAINT = 'fk_plan_origin';
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -53,5 +59,5 @@ END;
 $$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trg_billing_option_public_version ON billing_option;
-CREATE TRIGGER trg_billing_option_public_version BEFORE INSERT ON billing_option
+CREATE TRIGGER trg_billing_option_public_version BEFORE INSERT OR UPDATE OF plan_version_id ON billing_option
 FOR EACH ROW EXECUTE FUNCTION reject_billing_option_on_private_version();

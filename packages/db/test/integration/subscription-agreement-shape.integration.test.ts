@@ -152,6 +152,24 @@ describe('subscription agreement shape (HOS-3522)', () => {
         });
     });
 
+    it('rejects a COMPLEMENTO payer of the same user independently of the ownership guard', async () => {
+        await rollback(async (client) => {
+            const f = await agreementFixture(client);
+            const payerId = crypto.randomUUID();
+            await client.query(
+                "INSERT INTO subscription(id, user_id, vertical, class, payment_method, status) VALUES ($1, $2, 'venue', 'COMPLEMENTO', 'CARD', 'ACTIVE')",
+                [payerId, f.userId]
+            );
+            const error = await rejection(
+                client,
+                "INSERT INTO subscription(user_id, vertical, class, payment_method, status, payer_subscription_id, plan_version_id) VALUES ($1, 'venue', 'PRINCIPAL', 'AGREEMENT', 'PENDING_AUTHORIZATION', $2, $3)",
+                [f.userId, payerId, f.planVersionId]
+            );
+            expect(error?.code).toBe('P0001');
+            expect(error?.message).toContain('requires an ACUERDO payer');
+        });
+    });
+
     it('requires an existing ACUERDO payer of the same user and a private child plan', async () => {
         await rollback(async (client) => {
             const f = await fixture(client);

@@ -2308,6 +2308,19 @@
             "update": {
                 "empty": "Informe pelo menos um campo para atualizar"
             }
+        },
+        "commercialProposal": {
+            "email": {
+                "invalid": "Informe um e-mail válido."
+            },
+            "subject": {
+                "singleLine": "O assunto deve ficar em uma única linha."
+            },
+            "text": {
+                "controlCharacters": "O texto contém caracteres que não podem ser usados.",
+                "max": "O texto é longo demais.",
+                "min": "Preencha este campo."
+            }
         }
     },
     "entityComment": {

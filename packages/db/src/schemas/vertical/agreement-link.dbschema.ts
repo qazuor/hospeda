@@ -37,6 +37,10 @@ export const agreementLinks = pgTable(
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
     },
     (t) => ({
+        tokenHashCheck: check(
+            'ck_agreement_link_token_hash',
+            sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`
+        ),
         localeCheck: check('ck_agreement_link_locale', sql`${t.locale} IN ('es','en','pt')`),
         reasonCheck: check(
             'ck_agreement_link_revoke_reason',

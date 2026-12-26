@@ -213,6 +213,18 @@ are evaluated for that owner. V5.7 adds `UNAUTHENTICATED` as 401 `UNAUTHORIZED`.
 
 The public Partner application form (`POST /api/v1/protected/partner-applications`) tells the applicant the exact cause of a 409 (HOS-2242, owner decision; accepted cost: anyone can learn whether an address has a pending or a rejected application). `PARTNER_APPLICATION_PENDING` means the email already has a pending application. `PARTNER_APPLICATION_WAIT_ACTIVE` means it is inside the wait after a rejection, and publishes `error.details.reapplyAfter` (ISO instant); if that date cannot be computed the answer is `PARTNER_APPLICATION_UNAVAILABLE` instead, with no details.
 
+### Public plan publication (ACC:18, HOS-3532)
+
+`POST /api/v1/admin/plan-catalog/plans/{planId}/versions/preview` and
+`POST /api/v1/admin/plan-catalog/plans/{planId}/versions` authorize
+`system.maintenanceMode.write` before reading the plan. After input validation and
+the missing-plan check, a PRIVATE plan is refused before publication validation
+or writes. No current version is changed and no new version is created.
+
+| `error.reason` | Status | `error.code` |
+|---|---:|---|
+| `PRIVATE_PLAN_VERSION_NOT_ALLOWED` | 422 | `VALIDATION_ERROR` |
+
 ### Cycle price (ACC:19, HOS-1515)
 
 `POST /api/v1/admin/billing-prices/preview` previews the confirmation;
@@ -220,7 +232,7 @@ The public Partner application form (`POST /api/v1/protected/partner-application
 401 authentication, then 403 route permission (`FORBIDDEN`; actors other than
 `SUPER_ADMIN` lack the exclusive permission), then 400 input shape
 (`VALIDATION_ERROR`). Business rejections follow this order: 404 unknown plan
-version; 422 non-sellable version; 422 below provider minimum; 422 above provider
+version; 422 private version; 422 non-sellable version; 422 below provider minimum; 422 above provider
 maximum; 422 cycle no longer than grace; 409 version with customers; 409 price
 changed since preview; 422 unchanged price. A `current=false` version remains
 eligible when it is sellable. Service-only `INVALID_CYCLE_PRICE_INPUT` maps to
@@ -230,6 +242,7 @@ eligible when it is sellable. Service-only `INVALID_CYCLE_PRICE_INPUT` maps to
 |---|---:|---|
 | `ADMINISTRATIVE_ACTION_FORBIDDEN` | 403 | `FORBIDDEN` |
 | `PLAN_VERSION_NOT_FOUND` | 404 | `NOT_FOUND` |
+| `PRIVATE_PLAN_VERSION_NOT_ALLOWED` | 422 | `VALIDATION_ERROR` |
 | `PLAN_VERSION_NOT_SELLABLE` | 422 | `VALIDATION_ERROR` |
 | `CYCLE_PRICE_BELOW_PROVIDER_MINIMUM` | 422 | `VALIDATION_ERROR` |
 | `CYCLE_PRICE_ABOVE_PROVIDER_MAXIMUM` | 422 | `VALIDATION_ERROR` |
@@ -251,25 +264,29 @@ records them in the spec after merge.
 `POST /api/v1/admin/plan-migrations/{id}/cancel` require `billing.migratePlan`. The order is
 401 (missing session or guest), 403 (missing permission), 400 (invalid input),
 404 (unknown version or migration), then business rules. A version outside the eligible
-catalog is reported as 404 only when it does not exist. Each owned rejection
-uses its literal reason as `error.code` and `error.reason`.
+catalog is reported as 404 only when it does not exist. A PRIVATE source or target
+is rejected in both preview and launch, immediately after existence checks and
+before any writes. Each owned rejection uses its literal reason as `error.code`
+and `error.reason`, except `PRIVATE_PLAN_VERSION_NOT_ALLOWED`, whose code is
+`VALIDATION_ERROR`.
 
-| `error.code` | Status |
-|---|---:|
-| `ADMINISTRATIVE_ACTION_FORBIDDEN` | 403 |
-| `INVALID_PLAN_MIGRATION_INPUT` | 400 |
-| `PLAN_VERSION_NOT_FOUND` | 404 |
-| `PLAN_MIGRATION_SOURCE_NOT_RETIRED` | 422 |
-| `PLAN_MIGRATION_TARGET_NOT_SELLABLE` | 422 |
-| `PLAN_MIGRATION_VERTICAL_MISMATCH` | 422 |
-| `PLAN_MIGRATION_SAME_VERSION` | 422 |
-| `PLAN_MIGRATION_INCREASE_OTHER_PLAN` | 422 |
-| `PLAN_MIGRATION_INCREASE_SOURCE_CURRENT` | 422 |
-| `PLAN_MIGRATION_INCREASE_CYCLE_MISSING` | 422 |
-| `PLAN_MIGRATION_COHORT_CHANGED` | 409 |
-| `PLAN_MIGRATION_EMPTY_COHORT` | 409 |
-| `PLAN_MIGRATION_NOT_FOUND` | 404 |
-| `PLAN_MIGRATION_ALREADY_CANCELLED` | 409 |
+| `error.reason` | Status | `error.code` |
+|---|---:|---|
+| `ADMINISTRATIVE_ACTION_FORBIDDEN` | 403 | `ADMINISTRATIVE_ACTION_FORBIDDEN` |
+| `INVALID_PLAN_MIGRATION_INPUT` | 400 | `INVALID_PLAN_MIGRATION_INPUT` |
+| `PLAN_VERSION_NOT_FOUND` | 404 | `PLAN_VERSION_NOT_FOUND` |
+| `PRIVATE_PLAN_VERSION_NOT_ALLOWED` | 422 | `VALIDATION_ERROR` |
+| `PLAN_MIGRATION_SOURCE_NOT_RETIRED` | 422 | `PLAN_MIGRATION_SOURCE_NOT_RETIRED` |
+| `PLAN_MIGRATION_TARGET_NOT_SELLABLE` | 422 | `PLAN_MIGRATION_TARGET_NOT_SELLABLE` |
+| `PLAN_MIGRATION_VERTICAL_MISMATCH` | 422 | `PLAN_MIGRATION_VERTICAL_MISMATCH` |
+| `PLAN_MIGRATION_SAME_VERSION` | 422 | `PLAN_MIGRATION_SAME_VERSION` |
+| `PLAN_MIGRATION_INCREASE_OTHER_PLAN` | 422 | `PLAN_MIGRATION_INCREASE_OTHER_PLAN` |
+| `PLAN_MIGRATION_INCREASE_SOURCE_CURRENT` | 422 | `PLAN_MIGRATION_INCREASE_SOURCE_CURRENT` |
+| `PLAN_MIGRATION_INCREASE_CYCLE_MISSING` | 422 | `PLAN_MIGRATION_INCREASE_CYCLE_MISSING` |
+| `PLAN_MIGRATION_COHORT_CHANGED` | 409 | `PLAN_MIGRATION_COHORT_CHANGED` |
+| `PLAN_MIGRATION_EMPTY_COHORT` | 409 | `PLAN_MIGRATION_EMPTY_COHORT` |
+| `PLAN_MIGRATION_NOT_FOUND` | 404 | `PLAN_MIGRATION_NOT_FOUND` |
+| `PLAN_MIGRATION_ALREADY_CANCELLED` | 409 | `PLAN_MIGRATION_ALREADY_CANCELLED` |
 
 Route-level authentication and validation retain the standard `UNAUTHORIZED`,
 `FORBIDDEN` and `VALIDATION_ERROR` codes. Successful launch records one
@@ -824,10 +841,13 @@ The three previews reject for the same reasons, in the same order, as their corr
 | `PERMANENT_GRANT_ALREADY_LIVE` | 409 | `ALREADY_EXISTS` |
 | `PERMANENT_GRANT_REFERENCE_NOT_FOUND` | 422 | `VALIDATION_ERROR` |
 | `PERMANENT_GRANT_FLOOR_NOT_CURRENT` | 422 | `VALIDATION_ERROR` |
+| `PRIVATE_PLAN_VERSION_NOT_ALLOWED` | 422 | `VALIDATION_ERROR` |
 | `PERMANENT_GRANT_LISTING_SOFT_DELETED` | 409 | `ALREADY_EXISTS` |
 | `INVALID_PERMANENT_GRANT_INPUT` | 422 | `VALIDATION_ERROR` |
 
-The floor is validated with `políticaDePlan(v).vigente` before writing.
+The floor is validated before writing: missing reference, then private visibility,
+then `políticaDePlan(v).vigente`. A PRIVATE floor is refused by grant and anchor
+acts and their previews with the status, code and reason above.
 
 The permission is the route scope (`billing.grantComplimentary`); the service
 decides the action permission, subject, system actor and `actor = subject`, so a

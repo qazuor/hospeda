@@ -290,6 +290,59 @@ describe('agreement schema (HOS-3531)', () => {
         });
     });
 
+    it('rejects a PUBLIC plan version through the visibility FK with default PRIVATE visibility', async () => {
+        await rollback(async (client) => {
+            const f = await agreementFixture(client);
+            const planId = crypto.randomUUID();
+            const publicVersionId = crypto.randomUUID();
+            await client.query(
+                "INSERT INTO plan(id, vertical, slug, name) VALUES ($1::uuid, 'tourist', $1::text, 'Public tourist')",
+                [planId]
+            );
+            await client.query(
+                "INSERT INTO plan_version(id, plan_id, vertical, rank, sellable, current, trial_days, allows_pause) VALUES ($1, $2, 'tourist', 0, false, false, 0, false)",
+                [publicVersionId, planId]
+            );
+            // The vertical matches and its slot is empty; only visibility can reject this line.
+            const error = await rejection(
+                client,
+                "INSERT INTO agreement_version_line(agreement_version_id, vertical, plan_version_id) VALUES ($1, 'tourist', $2)",
+                [f.versionId, publicVersionId]
+            );
+            expect(error?.code).toBe('23503');
+            expect(error?.constraint).toBe('fk_agreement_line_version_visibility');
+        });
+    });
+
+    it('stores only a 64-character lowercase hexadecimal link hash, never a raw token', async () => {
+        await rollback(async (client) => {
+            const f = await agreementFixture(client);
+            const insert =
+                "INSERT INTO agreement_link(token_hash, customer_user_id, agreement_version_id, expires_at, locale, created_by) VALUES ($1, $2, $3, now(), 'es', $2)";
+            for (const value of [
+                '',
+                'raw-token',
+                'A'.repeat(43),
+                'a'.repeat(63),
+                'A'.repeat(64),
+                'g'.repeat(64),
+                `${'a'.repeat(63)} `,
+                `${'a'.repeat(63)}\n`
+            ]) {
+                const error = await rejection(client, insert, [value, f.userId, f.versionId]);
+                expect(error?.code).toBe('23514');
+                expect(error?.constraint).toBe('ck_agreement_link_token_hash');
+            }
+            const digest = '0123456789abcdef'.repeat(4);
+            await client.query(insert, [digest, f.userId, f.versionId]);
+            const stored = await client.query<{ token_hash: string }>(
+                'SELECT token_hash FROM agreement_link WHERE agreement_version_id = $1',
+                [f.versionId]
+            );
+            expect(stored.rows).toEqual([{ token_hash: digest }]);
+        });
+    });
+
     it('checks link pairs, locale, reasons, consumption FK and open uniqueness', async () => {
         await rollback(async (client) => {
             const f = await agreementFixture(client);

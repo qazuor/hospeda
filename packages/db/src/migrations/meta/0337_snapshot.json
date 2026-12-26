@@ -1,6 +1,6 @@
 {
-  "id": "577815ac-23a9-4d2d-8534-9c12a1712f73",
-  "prevId": "a07363a1-5cf5-47af-b3f6-509b5df4652c",
+  "id": "9e3e0751-57b0-4228-9e01-2ae9ab95cef6",
+  "prevId": "31670e19-2e72-420a-b2be-17bcfde384b8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6717,6 +6717,514 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.commercial_proposal_document": {
+      "name": "commercial_proposal_document",
+      "schema": "",
+      "columns": {
+        "version_id": {
+          "name": "version_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "pdf": {
+          "name": "pdf",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "char(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "byte_size": {
+          "name": "byte_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "commercial_proposal_document_version_id_commercial_proposal_version_id_fk": {
+          "name": "commercial_proposal_document_version_id_commercial_proposal_version_id_fk",
+          "tableFrom": "commercial_proposal_document",
+          "tableTo": "commercial_proposal_version",
+          "columnsFrom": [
+            "version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ck_commercial_proposal_document_byte_size": {
+          "name": "ck_commercial_proposal_document_byte_size",
+          "value": "\"commercial_proposal_document\".\"byte_size\" = octet_length(\"commercial_proposal_document\".\"pdf\") AND \"commercial_proposal_document\".\"byte_size\" <= 5242880"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.commercial_proposal_version": {
+      "name": "commercial_proposal_version",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "proposal_id": {
+          "name": "proposal_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_number": {
+          "name": "version_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locale": {
+          "name": "locale",
+          "type": "varchar(2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_name": {
+          "name": "recipient_name",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_email": {
+          "name": "recipient_email",
+          "type": "varchar(254)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_company": {
+          "name": "recipient_company",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "content": {
+          "name": "content",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_minor": {
+          "name": "amount_minor",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'ARS'"
+        },
+        "cycle": {
+          "name": "cycle",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payment_method": {
+          "name": "payment_method",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "validity_days": {
+          "name": "validity_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conditions_text": {
+          "name": "conditions_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valid_until": {
+          "name": "valid_until",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issued_at": {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "issued_by": {
+          "name": "issued_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "commercial_proposal_version_one_draft_uidx": {
+          "name": "commercial_proposal_version_one_draft_uidx",
+          "columns": [
+            {
+              "expression": "proposal_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"commercial_proposal_version\".\"status\" = 'DRAFT'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "commercial_proposal_version_recipient_email_idx": {
+          "name": "commercial_proposal_version_recipient_email_idx",
+          "columns": [
+            {
+              "expression": "recipient_email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "commercial_proposal_version_proposal_id_commercial_proposal_id_fk": {
+          "name": "commercial_proposal_version_proposal_id_commercial_proposal_id_fk",
+          "tableFrom": "commercial_proposal_version",
+          "tableTo": "commercial_proposal",
+          "columnsFrom": [
+            "proposal_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "commercial_proposal_version_issued_by_users_id_fk": {
+          "name": "commercial_proposal_version_issued_by_users_id_fk",
+          "tableFrom": "commercial_proposal_version",
+          "tableTo": "users",
+          "columnsFrom": [
+            "issued_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "commercial_proposal_version_created_by_users_id_fk": {
+          "name": "commercial_proposal_version_created_by_users_id_fk",
+          "tableFrom": "commercial_proposal_version",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "commercial_proposal_version_number_unique": {
+          "name": "commercial_proposal_version_number_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "proposal_id",
+            "version_number"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "ck_commercial_proposal_version_number": {
+          "name": "ck_commercial_proposal_version_number",
+          "value": "\"commercial_proposal_version\".\"version_number\" > 0"
+        },
+        "ck_commercial_proposal_version_status": {
+          "name": "ck_commercial_proposal_version_status",
+          "value": "\"commercial_proposal_version\".\"status\" IN ('DRAFT', 'ISSUED')"
+        },
+        "ck_commercial_proposal_version_amount": {
+          "name": "ck_commercial_proposal_version_amount",
+          "value": "\"commercial_proposal_version\".\"amount_minor\" > 0"
+        },
+        "ck_commercial_proposal_version_currency": {
+          "name": "ck_commercial_proposal_version_currency",
+          "value": "\"commercial_proposal_version\".\"currency\" = 'ARS'"
+        },
+        "ck_commercial_proposal_version_validity_days": {
+          "name": "ck_commercial_proposal_version_validity_days",
+          "value": "\"commercial_proposal_version\".\"validity_days\" BETWEEN 1 AND 365"
+        },
+        "ck_commercial_proposal_version_issued_complete": {
+          "name": "ck_commercial_proposal_version_issued_complete",
+          "value": "(\"commercial_proposal_version\".\"status\" = 'ISSUED' AND \"commercial_proposal_version\".\"valid_until\" IS NOT NULL AND \"commercial_proposal_version\".\"issued_at\" IS NOT NULL AND \"commercial_proposal_version\".\"issued_by\" IS NOT NULL) OR (\"commercial_proposal_version\".\"status\" <> 'ISSUED' AND \"commercial_proposal_version\".\"valid_until\" IS NULL AND \"commercial_proposal_version\".\"issued_at\" IS NULL AND \"commercial_proposal_version\".\"issued_by\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.commercial_proposal": {
+      "name": "commercial_proposal",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "commercial_proposal_number_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "linked_user_id": {
+          "name": "linked_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome_version_id": {
+          "name": "outcome_version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome_note": {
+          "name": "outcome_note",
+          "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome_at": {
+          "name": "outcome_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome_by": {
+          "name": "outcome_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_activity_at": {
+          "name": "last_activity_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erased_at": {
+          "name": "erased_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "commercial_proposal_last_activity_idx": {
+          "name": "commercial_proposal_last_activity_idx",
+          "columns": [
+            {
+              "expression": "last_activity_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"commercial_proposal\".\"erased_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "commercial_proposal_linked_user_id_users_id_fk": {
+          "name": "commercial_proposal_linked_user_id_users_id_fk",
+          "tableFrom": "commercial_proposal",
+          "tableTo": "users",
+          "columnsFrom": [
+            "linked_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "commercial_proposal_outcome_version_id_commercial_proposal_version_id_fk": {
+          "name": "commercial_proposal_outcome_version_id_commercial_proposal_version_id_fk",
+          "tableFrom": "commercial_proposal",
+          "tableTo": "commercial_proposal_version",
+          "columnsFrom": [
+            "outcome_version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "commercial_proposal_outcome_by_users_id_fk": {
+          "name": "commercial_proposal_outcome_by_users_id_fk",
+          "tableFrom": "commercial_proposal",
+          "tableTo": "users",
+          "columnsFrom": [
+            "outcome_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "commercial_proposal_created_by_users_id_fk": {
+          "name": "commercial_proposal_created_by_users_id_fk",
+          "tableFrom": "commercial_proposal",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "commercial_proposal_number_unique": {
+          "name": "commercial_proposal_number_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "number"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "ck_commercial_proposal_outcome": {
+          "name": "ck_commercial_proposal_outcome",
+          "value": "\"commercial_proposal\".\"outcome\" IS NULL OR \"commercial_proposal\".\"outcome\" IN ('ACCEPTED', 'REJECTED')"
+        },
+        "ck_commercial_proposal_outcome_complete": {
+          "name": "ck_commercial_proposal_outcome_complete",
+          "value": "(\"commercial_proposal\".\"outcome\" IS NULL AND \"commercial_proposal\".\"outcome_version_id\" IS NULL AND \"commercial_proposal\".\"outcome_at\" IS NULL AND \"commercial_proposal\".\"outcome_by\" IS NULL AND \"commercial_proposal\".\"outcome_note\" IS NULL) OR (\"commercial_proposal\".\"outcome\" IS NOT NULL AND \"commercial_proposal\".\"outcome_version_id\" IS NOT NULL AND \"commercial_proposal\".\"outcome_at\" IS NOT NULL AND \"commercial_proposal\".\"outcome_by\" IS NOT NULL)"
+        },
+        "ck_commercial_proposal_erased": {
+          "name": "ck_commercial_proposal_erased",
+          "value": "\"commercial_proposal\".\"erased_at\" IS NULL OR (\"commercial_proposal\".\"linked_user_id\" IS NULL AND \"commercial_proposal\".\"outcome_note\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.content_moderation_terms": {
       "name": "content_moderation_terms",
       "schema": "",
@@ -10122,6 +10630,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "commercial_proposal_version_id": {
+          "name": "commercial_proposal_version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -10168,6 +10682,21 @@
           "method": "btree",
           "with": {}
         },
+        "direct_email_message_proposal_version_idx": {
+          "name": "direct_email_message_proposal_version_idx",
+          "columns": [
+            {
+              "expression": "commercial_proposal_version_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "direct_email_message_idempotency_key_uidx": {
           "name": "direct_email_message_idempotency_key_uidx",
           "columns": [
@@ -10204,6 +10733,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "sent_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "direct_email_message_commercial_proposal_version_id_commercial_proposal_version_id_fk": {
+          "name": "direct_email_message_commercial_proposal_version_id_commercial_proposal_version_id_fk",
+          "tableFrom": "direct_email_message",
+          "tableTo": "commercial_proposal_version",
+          "columnsFrom": [
+            "commercial_proposal_version_id"
           ],
           "columnsTo": [
             "id"
@@ -39162,793 +39704,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.agreement_version_item": {
-      "name": "agreement_version_item",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "agreement_version_id": {
-          "name": "agreement_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "varchar(300)",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "uq_agreement_version_item_position": {
-          "name": "uq_agreement_version_item_position",
-          "columns": [
-            {
-              "expression": "agreement_version_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "agreement_version_item_agreement_version_id_agreement_version_id_fk": {
-          "name": "agreement_version_item_agreement_version_id_agreement_version_id_fk",
-          "tableFrom": "agreement_version_item",
-          "tableTo": "agreement_version",
-          "columnsFrom": [
-            "agreement_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.agreement_version_line": {
-      "name": "agreement_version_line",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "agreement_version_id": {
-          "name": "agreement_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vertical": {
-          "name": "vertical",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "plan_version_id": {
-          "name": "plan_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "plan_visibility": {
-          "name": "plan_visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PRIVATE'"
-        }
-      },
-      "indexes": {
-        "uq_agreement_version_line_vertical": {
-          "name": "uq_agreement_version_line_vertical",
-          "columns": [
-            {
-              "expression": "agreement_version_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "vertical",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "agreement_version_line_agreement_version_id_agreement_version_id_fk": {
-          "name": "agreement_version_line_agreement_version_id_agreement_version_id_fk",
-          "tableFrom": "agreement_version_line",
-          "tableTo": "agreement_version",
-          "columnsFrom": [
-            "agreement_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_version_line_vertical_vertical_id_fk": {
-          "name": "agreement_version_line_vertical_vertical_id_fk",
-          "tableFrom": "agreement_version_line",
-          "tableTo": "vertical",
-          "columnsFrom": [
-            "vertical"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fk_agreement_line_version_vertical": {
-          "name": "fk_agreement_line_version_vertical",
-          "tableFrom": "agreement_version_line",
-          "tableTo": "plan_version",
-          "columnsFrom": [
-            "plan_version_id",
-            "vertical"
-          ],
-          "columnsTo": [
-            "id",
-            "vertical"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fk_agreement_line_version_visibility": {
-          "name": "fk_agreement_line_version_visibility",
-          "tableFrom": "agreement_version_line",
-          "tableTo": "plan_version",
-          "columnsFrom": [
-            "plan_version_id",
-            "plan_visibility"
-          ],
-          "columnsTo": [
-            "id",
-            "visibility"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ck_agreement_line_private": {
-          "name": "ck_agreement_line_private",
-          "value": "\"agreement_version_line\".\"plan_visibility\" = 'PRIVATE'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.agreement_version": {
-      "name": "agreement_version",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "agreement_id": {
-          "name": "agreement_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_number": {
-          "name": "version_number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payment_method": {
-          "name": "payment_method",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount_minor": {
-          "name": "amount_minor",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
-          "type": "varchar(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'ARS'"
-        },
-        "cycle": {
-          "name": "cycle",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "grace_days": {
-          "name": "grace_days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "change_kind": {
-          "name": "change_kind",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "activated_at": {
-          "name": "activated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_agreement_version_number": {
-          "name": "uq_agreement_version_number",
-          "columns": [
-            {
-              "expression": "agreement_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "version_number",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_agreement_version_one_offered": {
-          "name": "uq_agreement_version_one_offered",
-          "columns": [
-            {
-              "expression": "agreement_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"agreement_version\".\"status\" = 'OFFERED'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_agreement_version_one_applying": {
-          "name": "uq_agreement_version_one_applying",
-          "columns": [
-            {
-              "expression": "agreement_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"agreement_version\".\"status\" = 'APPLYING'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_agreement_version_one_active": {
-          "name": "uq_agreement_version_one_active",
-          "columns": [
-            {
-              "expression": "agreement_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"agreement_version\".\"status\" = 'ACTIVE'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "agreement_version_agreement_id_agreement_id_fk": {
-          "name": "agreement_version_agreement_id_agreement_id_fk",
-          "tableFrom": "agreement_version",
-          "tableTo": "agreement",
-          "columnsFrom": [
-            "agreement_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_version_created_by_users_id_fk": {
-          "name": "agreement_version_created_by_users_id_fk",
-          "tableFrom": "agreement_version",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ck_agreement_version_payment_method": {
-          "name": "ck_agreement_version_payment_method",
-          "value": "\"agreement_version\".\"payment_method\" IN ('CARD','MANUAL')"
-        },
-        "ck_agreement_version_status": {
-          "name": "ck_agreement_version_status",
-          "value": "\"agreement_version\".\"status\" IN ('OFFERED', 'APPLYING', 'ACTIVE', 'SUPERSEDED', 'WITHDRAWN', 'FAILED', 'ENDED')"
-        },
-        "ck_agreement_version_change_kind": {
-          "name": "ck_agreement_version_change_kind",
-          "value": "\"agreement_version\".\"change_kind\" IN ('INITIAL', 'DECREASE')"
-        },
-        "ck_agreement_version_kind_status": {
-          "name": "ck_agreement_version_kind_status",
-          "value": "NOT (\"agreement_version\".\"change_kind\" = 'INITIAL' AND \"agreement_version\".\"status\" = 'APPLYING') AND NOT (\"agreement_version\".\"change_kind\" = 'DECREASE' AND \"agreement_version\".\"status\" = 'OFFERED')"
-        },
-        "ck_agreement_version_closed_at": {
-          "name": "ck_agreement_version_closed_at",
-          "value": "(\"agreement_version\".\"status\" IN ('SUPERSEDED','WITHDRAWN','FAILED','ENDED')) = (\"agreement_version\".\"closed_at\" IS NOT NULL)"
-        },
-        "ck_agreement_version_activated_at": {
-          "name": "ck_agreement_version_activated_at",
-          "value": "(\"agreement_version\".\"status\" IN ('ACTIVE','SUPERSEDED','ENDED')) = (\"agreement_version\".\"activated_at\" IS NOT NULL)"
-        },
-        "ck_agreement_version_amount": {
-          "name": "ck_agreement_version_amount",
-          "value": "\"agreement_version\".\"amount_minor\" > 0 AND (\"agreement_version\".\"payment_method\" <> 'CARD' OR \"agreement_version\".\"amount_minor\" BETWEEN 1500 AND 200000000)"
-        },
-        "ck_agreement_version_currency": {
-          "name": "ck_agreement_version_currency",
-          "value": "\"agreement_version\".\"currency\" = 'ARS'"
-        },
-        "ck_agreement_version_cycle": {
-          "name": "ck_agreement_version_cycle",
-          "value": "\"agreement_version\".\"cycle\" IN ('monthly','annual')"
-        },
-        "ck_agreement_version_grace_days": {
-          "name": "ck_agreement_version_grace_days",
-          "value": "\"agreement_version\".\"grace_days\" >= 0"
-        },
-        "ck_agreement_version_grace_method": {
-          "name": "ck_agreement_version_grace_method",
-          "value": "(\"agreement_version\".\"payment_method\" = 'CARD') = (\"agreement_version\".\"grace_days\" IS NOT NULL)"
-        },
-        "ck_agreement_version_grace_below_cycle": {
-          "name": "ck_agreement_version_grace_below_cycle",
-          "value": "(\"agreement_version\".\"cycle\" = 'monthly' AND \"agreement_version\".\"grace_days\" < 28) OR (\"agreement_version\".\"cycle\" = 'annual' AND \"agreement_version\".\"grace_days\" < 365)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.agreement": {
-      "name": "agreement",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "customer_user_id": {
-          "name": "customer_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "trade_name": {
-          "name": "trade_name",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "end_reason": {
-          "name": "end_reason",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ended_at": {
-          "name": "ended_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "internal_notes": {
-          "name": "internal_notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_agreement_one_offered_per_customer": {
-          "name": "uq_agreement_one_offered_per_customer",
-          "columns": [
-            {
-              "expression": "customer_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"agreement\".\"status\" = 'OFFERED'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_agreement_one_active_per_customer": {
-          "name": "uq_agreement_one_active_per_customer",
-          "columns": [
-            {
-              "expression": "customer_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"agreement\".\"status\" = 'ACTIVE'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "agreement_customer_user_id_users_id_fk": {
-          "name": "agreement_customer_user_id_users_id_fk",
-          "tableFrom": "agreement",
-          "tableTo": "users",
-          "columnsFrom": [
-            "customer_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_created_by_users_id_fk": {
-          "name": "agreement_created_by_users_id_fk",
-          "tableFrom": "agreement",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ck_agreement_status": {
-          "name": "ck_agreement_status",
-          "value": "\"agreement\".\"status\" IN ('OFFERED', 'ACTIVE', 'ENDED', 'WITHDRAWN')"
-        },
-        "ck_agreement_end_reason": {
-          "name": "ck_agreement_end_reason",
-          "value": "\"agreement\".\"end_reason\" IN ('CUSTOMER_CANCELLED', 'STAFF_CANCELLED', 'ARREARS', 'CHARGEBACK', 'REVOKED', 'PROVIDER_CANCELLED', 'FIRST_CHARGE_DECLINED', 'WITHDRAWN')"
-        },
-        "ck_agreement_end_pair": {
-          "name": "ck_agreement_end_pair",
-          "value": "(\"agreement\".\"status\" IN ('ENDED','WITHDRAWN')) = (\"agreement\".\"ended_at\" IS NOT NULL) AND (\"agreement\".\"ended_at\" IS NULL) = (\"agreement\".\"end_reason\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.agreement_link": {
-      "name": "agreement_link",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "char(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "customer_user_id": {
-          "name": "customer_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agreement_version_id": {
-          "name": "agreement_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "locale": {
-          "name": "locale",
-          "type": "varchar(2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "consumed_at": {
-          "name": "consumed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "consumed_subscription_id": {
-          "name": "consumed_subscription_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "revoke_reason": {
-          "name": "revoke_reason",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_agreement_link_open_agreement_version": {
-          "name": "uq_agreement_link_open_agreement_version",
-          "columns": [
-            {
-              "expression": "agreement_version_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"agreement_link\".\"revoked_at\" IS NULL AND \"agreement_link\".\"consumed_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "agreement_link_customer_user_id_users_id_fk": {
-          "name": "agreement_link_customer_user_id_users_id_fk",
-          "tableFrom": "agreement_link",
-          "tableTo": "users",
-          "columnsFrom": [
-            "customer_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_link_agreement_version_id_agreement_version_id_fk": {
-          "name": "agreement_link_agreement_version_id_agreement_version_id_fk",
-          "tableFrom": "agreement_link",
-          "tableTo": "agreement_version",
-          "columnsFrom": [
-            "agreement_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_link_consumed_subscription_id_subscription_id_fk": {
-          "name": "agreement_link_consumed_subscription_id_subscription_id_fk",
-          "tableFrom": "agreement_link",
-          "tableTo": "subscription",
-          "columnsFrom": [
-            "consumed_subscription_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "agreement_link_created_by_users_id_fk": {
-          "name": "agreement_link_created_by_users_id_fk",
-          "tableFrom": "agreement_link",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "agreement_link_token_hash_unique": {
-          "name": "agreement_link_token_hash_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "ck_agreement_link_locale": {
-          "name": "ck_agreement_link_locale",
-          "value": "\"agreement_link\".\"locale\" IN ('es','en','pt')"
-        },
-        "ck_agreement_link_revoke_reason": {
-          "name": "ck_agreement_link_revoke_reason",
-          "value": "\"agreement_link\".\"revoke_reason\" IN ('REGENERATED', 'VERSION_CLOSED', 'STAFF_REVOKED', 'ACTIVATED')"
-        },
-        "ck_agreement_link_consumed_pair": {
-          "name": "ck_agreement_link_consumed_pair",
-          "value": "(\"agreement_link\".\"consumed_at\" IS NULL) = (\"agreement_link\".\"consumed_subscription_id\" IS NULL)"
-        },
-        "ck_agreement_link_revoked_pair": {
-          "name": "ck_agreement_link_revoked_pair",
-          "value": "(\"agreement_link\".\"revoked_at\" IS NULL) = (\"agreement_link\".\"revoke_reason\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.billing_deadline_version": {
       "name": "billing_deadline_version",
       "schema": "",
@@ -41402,13 +41157,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "visibility": {
-          "name": "visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PUBLIC'"
-        },
         "vertical": {
           "name": "vertical",
           "type": "varchar(32)",
@@ -41515,7 +41263,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"plan_version\".\"sellable\" AND \"plan_version\".\"current\" AND \"plan_version\".\"visibility\" = 'PUBLIC'",
+          "where": "\"plan_version\".\"sellable\" AND \"plan_version\".\"current\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -41536,21 +41284,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "fk_plan_version_plan_visibility": {
-          "name": "fk_plan_version_plan_visibility",
-          "tableFrom": "plan_version",
-          "tableTo": "plan",
-          "columnsFrom": [
-            "plan_id",
-            "visibility"
-          ],
-          "columnsTo": [
-            "id",
-            "visibility"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -41561,14 +41294,6 @@
           "columns": [
             "id",
             "plan_id"
-          ]
-        },
-        "uq_plan_version_id_visibility": {
-          "name": "uq_plan_version_id_visibility",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "visibility"
           ]
         },
         "uq_plan_version_id_vertical": {
@@ -41645,19 +41370,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "visibility": {
-          "name": "visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PUBLIC'"
-        },
-        "origin_plan_id": {
-          "name": "origin_plan_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -41710,19 +41422,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "fk_plan_origin": {
-          "name": "fk_plan_origin",
-          "tableFrom": "plan",
-          "tableTo": "plan",
-          "columnsFrom": [
-            "origin_plan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -41742,125 +41441,13 @@
             "id",
             "vertical"
           ]
-        },
-        "uq_plan_id_visibility": {
-          "name": "uq_plan_id_visibility",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "visibility"
-          ]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "ck_plan_visibility": {
-          "name": "ck_plan_visibility",
-          "value": "\"plan\".\"visibility\" IN ('PUBLIC', 'PRIVATE')"
-        },
-        "ck_plan_private_has_no_role": {
-          "name": "ck_plan_private_has_no_role",
-          "value": "\"plan\".\"visibility\" = 'PUBLIC' OR \"plan\".\"role\" IS NULL"
-        },
-        "ck_plan_private_origin": {
-          "name": "ck_plan_private_origin",
-          "value": "(\"plan\".\"visibility\" = 'PRIVATE') = (\"plan\".\"origin_plan_id\" IS NOT NULL)"
-        },
         "ck_plan_role": {
           "name": "ck_plan_role",
           "value": "\"plan\".\"role\" IS NULL OR \"plan\".\"role\" IN ('trial', 'pre_trial', 'floor')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.private_plan_complement": {
-      "name": "private_plan_complement",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "plan_version_id": {
-          "name": "plan_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "plan_visibility": {
-          "name": "plan_visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PRIVATE'"
-        },
-        "addon_version_id": {
-          "name": "addon_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "private_plan_complement_addon_version_id_addon_version_id_fk": {
-          "name": "private_plan_complement_addon_version_id_addon_version_id_fk",
-          "tableFrom": "private_plan_complement",
-          "tableTo": "addon_version",
-          "columnsFrom": [
-            "addon_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fk_private_plan_complement_visibility": {
-          "name": "fk_private_plan_complement_visibility",
-          "tableFrom": "private_plan_complement",
-          "tableTo": "plan_version",
-          "columnsFrom": [
-            "plan_version_id",
-            "plan_visibility"
-          ],
-          "columnsTo": [
-            "id",
-            "visibility"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "uq_private_plan_complement_version_addon": {
-          "name": "uq_private_plan_complement_version_addon",
-          "nullsNotDistinct": false,
-          "columns": [
-            "plan_version_id",
-            "addon_version_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "ck_private_plan_complement_private": {
-          "name": "ck_private_plan_complement_private",
-          "value": "\"private_plan_complement\".\"plan_visibility\" = 'PRIVATE'"
-        },
-        "ck_private_plan_complement_quantity": {
-          "name": "ck_private_plan_complement_quantity",
-          "value": "\"private_plan_complement\".\"quantity\" >= 1"
         }
       },
       "isRLSEnabled": false
@@ -48763,6 +48350,7 @@
         "billing.pauseSubscription",
         "billing.changeSubscriptionPlan",
         "billing.manageReferrals",
+        "commercialProposal.manage",
         "user.update.self",
         "ai.settings.manage",
         "aiConversation.viewAny",
