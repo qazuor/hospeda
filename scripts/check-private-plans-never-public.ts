@@ -103,6 +103,8 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Agreement selector deliberately lists PRIVATE current sellable versions for all customers.',
     'packages/db/src/models/agreement/agreement.model.ts#findVersionWithLines':
         'Reads the lines of one agreement version by ID; fk_agreement_line_version_visibility makes every line PRIVATE. Callers own authorization.',
+    [`${SERVICES}billing/agreement/resolve-authorization-terms.ts#resolveAuthorizationTerms`]:
+        'Resolves one subscription by ID and its anchored billing-option/version pair, not catalog offers. Agreement terms are version-bound; agreement line plans are PRIVATE by fk_agreement_line_version_visibility. Callers own authorization.',
     'apps/api/src/routes/owner-promotion/tourist-promotion-access.ts#readFloorPlanLimit':
         'Reads role=floor. ck_plan_private_has_no_role excludes private plans.',
     'apps/api/src/routes/plan-catalog/public/read-sellable-catalog.ts#readSellablePlanCatalog':

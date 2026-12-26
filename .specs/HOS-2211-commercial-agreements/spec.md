@@ -2430,8 +2430,11 @@ state machine and children never run it) and no pause (D15), so:
   (asserted by the same SQL-versus-constants unit test as the amount bounds). With `grace_days`
   NULL it evaluates to NULL, which a CHECK accepts, so it binds CARD only.
 - **Amount of one installment.** `manual_payment` stores no amount, so every reader that needs one
-  (installment mail, own-installment read, receipt, refund) asks `agreementAmountAt({ agreementId,
-  at })` (new) with `at` = the installment's `period_start`: the version in force at that instant,
+  (installment mail, own-installment read, receipt, refund) asks
+  `agreementAmountAt({ versions, payer, at, purpose: { kind: 'INSTALLMENT' } })` with
+  `at` = the installment's `period_start` and the payer's version identity (which resolves the
+  single INITIAL candidate: the payer's own version when it is `INITIAL`, else the agreement's
+  activated `INITIAL`): the version in force at that instant,
   by the same rule as the `PERIOD` purpose of `expected-amount.ts` ("Class gates"), where the
   `INITIAL` version of a MANUAL payer has no lower bound.
 - Extras `071-agreement-version-immutability.trigger.sql`: an UPDATE may change only
@@ -2855,6 +2858,8 @@ export type AgreementScopeLock = { readonly [agreementScopeLockBrand]: true; rea
 export async function propagatePayerTransition(input: {
     readonly tx: DrizzleClient;
     readonly payerSubscriptionId: string;
+    /** Required: status read under the payer lock BEFORE the caller writes the transition. */
+    readonly payerPreviousStatus: SubscriptionStatus;
     readonly transition: PayerTransition;
     readonly now: Date;
     /** MARK for every writer; FORCE only for the terminal staff acts (rule 1, AC-6.13). */
@@ -2873,8 +2878,8 @@ export async function propagatePayerTransition(input: {
 
 Rules:
 
-1. The payer writer locks the payer (in the global order of "Lock order"), writes it, then
-   calls the propagation in the same `tx`.
+1. The payer writer locks the payer (in the global order of "Lock order"), retains its status
+   as the required `payerPreviousStatus`, writes it, then calls the propagation in the same `tx`.
    Per child: already in the target state (and, for `CANCEL_SCHEDULED`, `REACTIVATED` to
    `CANCEL_SCHEDULED` and `SERVICE_END_MOVED`, already carrying the target `service_ends_at`)
    -> no-op; in an expected source state (table above) -> guarded UPDATE
@@ -2893,7 +2898,13 @@ Rules:
    `CANCELLED` in the same transaction (coverage loss for its vertical), and MOT:25 is opened
    (or accumulated) and lifted through S15 (`liftReconciliationMark`,
    `reconciliation/lift-reconciliation-mark.service.ts:71`, which takes a `tx`) with
-   `liftedBy` = the staff actor (AC-6.13); a drifted child already terminal is left as is.
+    `liftedBy` = the staff actor (AC-6.13); a drifted child already terminal is left as is.
+   **Terminal FORCE drift detection (coordinator decision, implementation review round 2):**
+   before testing the transition's origin set, compare each live child's status with
+   `payerPreviousStatus`. A differing status takes the FORCE repair path even when S49's
+   "any live" origin set would otherwise accept it. This applies to both `CANCELLED` and
+   `ABANDONED`; aligned children follow the normal transition without a new mark. Already-terminal
+   children remain untouched, including repeated calls after a completed terminal transition.
    Every other writer MARKs. A non-terminal drift is repaired by the realign act (AC-6.12).
    Payer and children commit together.
 
@@ -2908,7 +2919,16 @@ Rules:
    a `CANCELLED` or `ABANDONED` transition; any other combination is a programming error the
    unit tests pin).
 2. `recordCoverageLossIfUncovered` (`coverage/coverage-loss.ts:34-69`) runs once per child
-   vertical, never for the payer. Existing call sites that pass `subscription.vertical ?? ''`
+   vertical that loses a source, never for the payer, with the same rule the common subscription
+   writers use. The child's **previous** status must have had coverage — every live status except
+   `PENDING_AUTHORIZATION`, `SUSPENDED` included — and its written status must no longer emit it.
+   A pending child never had coverage: first-charge rejection, pending cancellation and
+   abandonment record no loss or changed vertical. A suspended child becoming terminal records
+   the loss, advancing its clock through the `GREATEST` upsert (no duplicate row). FORCE follows
+   the same child-local rule, even when the payer itself was pending or suspended. Grace
+   entry/exit keep coverage; activation, reactivation, suspension, terminal source loss and
+   service-end changes return the affected verticals only when an old or new source exists.
+   Existing call sites that pass `subscription.vertical ?? ''`
    use a shared `recordCoverageLossForRow` that skips `ACUERDO`.
 3. Post-commit: one `CoverageChangedEvent` per changed vertical through `coverageNotices`;
    the daily `listing-coverage-reconciler` catches any lost event. The existing single-row emitters
@@ -3608,7 +3628,15 @@ Sites:
   `effective_from` is computed, not stored: for the `INITIAL` version it is the `created_at`
   of the payer being compared (the charge belongs to that payer, and with credited-pending the
   first charge is created BEFORE the activation, so `activated_at` would always answer
-  `NO_VERSION`, AC-8.11); for a `DECREASE` version it is its `activated_at` (AV4 or AV9), and the
+  `NO_VERSION`, AC-8.11). The pure helper's signature is
+  `agreementAmountAt({ versions, payer: { paymentMethod, createdAt, agreementVersionId }, at, purpose })`.
+  For a charge or installment, the single `INITIAL` candidate is the payer's own version when it
+  is still `INITIAL`, including a `WITHDRAWN` initial version when the compared instant lies in
+  its half-open interval; once a `DECREASE` has moved `agreement_version_id` to it, the candidate
+  is the agreement's activated `INITIAL` (the one that opened the chain, whose `activated_at` is
+  not null). A replacement offer's INITIAL (never activated) must never supply the
+  old payer's price. No matching candidate returns `NO_VERSION`, not another payer's amount.
+  For a `DECREASE` version, `effective_from` is its `activated_at` (AV4 or AV9), and the
   `APPLYING` interval before it is the `VERSION_APPLYING` case below. For `agreementAmountAt`, and
   for `PERIOD` on a MANUAL payer, the `INITIAL` version has no lower bound: it covers every instant
   before the first `DECREASE`'s `activated_at` (the first installment's `period_start` is taken from
@@ -4515,8 +4543,11 @@ so from March 20 it would answer April 20. Sites:
 `complement-s21-charge.ts:55` never sees a payer. A static test lists the callers of
 `billingPeriodEnd`, so a new caller must state what it does with an `ACUERDO` row.
 
-**Installment amount.** `agreementAmountAt({ agreementId, at })` (new) resolves the version in force:
-the `INITIAL` version covers everything before the first decrease, and a `DECREASE` covers from its
+**Installment amount.** `agreementAmountAt({ versions, payer, at, purpose: { kind: 'INSTALLMENT' } })`
+resolves the version in force. `payer` includes `paymentMethod`, `createdAt` and the compared
+payer's `agreementVersionId`; when that version is `INITIAL` it is the single INITIAL candidate,
+including a withdrawn one within its interval, and once a `DECREASE` has moved
+`agreement_version_id` to it the candidate is the agreement's activated `INITIAL`. This `INITIAL` version covers everything before the first decrease, and a `DECREASE` covers from its
 `activated_at`. `at` is the installment's `period_start`. It is the `ACUERDO` branch of
 `createCutExpectedAmountPolicy` (`BIL/reconciliation/sweep/comparisons/expected-amount.ts:173-174`),
 so the installment mail and the reconciliation get it through the policy they already call.
