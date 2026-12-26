@@ -88,6 +88,7 @@ interface LockedPreconditions extends AccountClosurePreconditions {
  *
  * Mail log (HOS-4494): in the same transaction the address is replaced by a keyed
  * fingerprint on the rows that bounced, so it stays suppressed without staying written.
+ * If none did, a mark with the fingerprint makes a later bounce be recorded without it.
  *
  * Outbound integrations (HOS-2780 spec 7.12, AC-22): in the same transaction it
  * pseudonymises the account's past `user.*` and `listing.*` integration events and
@@ -218,11 +219,12 @@ export class AccountClosureService {
                 at
             });
             await this.pseudonymiseIntegrationData({ tx, userId });
-            // HOS-4494: a bounced address outlives the account; keep only its fingerprint.
-            await notificationLogModel.replaceBouncedRecipient({
+            // HOS-4494: bounces outlive the account, also the ones still to come.
+            await notificationLogModel.forgetClosedAccountAddress({
                 tx,
                 recipient: read.email,
-                recipientFingerprint: fingerprintAddress({ address: read.email })
+                recipientFingerprint: fingerprintAddress({ address: read.email }),
+                at
             });
             await domainEventModel.insert({
                 tx,

@@ -11,6 +11,7 @@ import {
     notificationLogModel
 } from '@repo/db';
 import {
+    EmailHardBounceError,
     type EmailTransport,
     processEmailOutboxBatch,
     recordProviderHardBounce
@@ -80,14 +81,16 @@ const close = async (input: { readonly userId: string; readonly permissions?: Pe
     });
 
 /** Queues a mail to an address and runs the sender once. */
-const sendTo = async (recipientEmail: string) => {
+const sendTo = async (
+    recipientEmail: string,
+    send = vi.fn<EmailTransport['send']>(async () => ({ messageId: 'm' }))
+) => {
     const { row } = await emailOutboxModel.enqueue({
         recipientUserId: null,
         recipientEmail,
         template: 'verticals.listing-purged',
         dedupKey: `hos4494:${crypto.randomUUID()}`
     });
-    const send = vi.fn<EmailTransport['send']>(async () => ({ messageId: 'm' }));
     await processEmailOutboxBatch({
         deps: {
             outbox: emailOutboxModel,
@@ -154,6 +157,55 @@ describe('the bounced address of a closed account (HOS-4494)', () => {
         expect((await logRows()).filter((row) => row.status === 'bounced')).toHaveLength(1);
     });
 
+    describe('when the first bounce arrives after the closure', () => {
+        const closeCleanAccount = async () => {
+            const owner = await createOwner();
+            expect((await close({ userId: owner.id })).status).toBe(200);
+            return { ...owner, recipientFingerprint: fingerprintAddress({ address: owner.email }) };
+        };
+        const bounced = async () => (await logRows()).filter((row) => row.status === 'bounced');
+
+        it('the mark of the closure suppresses nothing by itself', async () => {
+            const { email, recipientFingerprint } = await closeCleanAccount();
+
+            expect(await logRows()).toMatchObject([
+                { status: 'account_closed', recipient: '', recipientFingerprint }
+            ]);
+            expect(await sendTo(email)).toEqual({ sent: 1, status: 'sent' });
+        });
+
+        it('the notice of the provider is recorded once, without the address', async () => {
+            const { email, recipientFingerprint } = await closeCleanAccount();
+
+            expect(await reportBounce(email.toUpperCase())).toMatchObject({ inserted: true });
+            expect(await reportBounce(email)).toMatchObject({ inserted: false });
+
+            const rows = await bounced();
+            expect(rows).toMatchObject([
+                { recipient: '', recipientFingerprint, errorMessage: null }
+            ]);
+            expect(rows[0]?.metadata).not.toHaveProperty('idempotencyKey');
+            expect(JSON.stringify(await logRows()).toLowerCase()).not.toContain(email);
+            expect(await sendTo(email)).toEqual({ sent: 0, status: 'failed' });
+        });
+
+        it('the bounce the sender sees is recorded without the address', async () => {
+            const { email, recipientFingerprint } = await closeCleanAccount();
+
+            const refuse = vi.fn<EmailTransport['send']>(async () => {
+                throw new EmailHardBounceError(`550 no mailbox ${email}`);
+            });
+            expect(await sendTo(email, refuse)).toEqual({ sent: 1, status: 'failed' });
+
+            const rows = await bounced();
+            expect(rows).toMatchObject([
+                { recipient: '', recipientFingerprint, errorMessage: null }
+            ]);
+            expect(JSON.stringify(rows)).not.toContain(email);
+            expect(await sendTo(email)).toEqual({ sent: 0, status: 'failed' });
+        });
+    });
+
     it('is untouched while the account is open, also when the closure is refused', async () => {
         const owner = await createOwner();
         await reportBounce(owner.email);
@@ -174,9 +226,10 @@ describe('the bounced address of a closed account (HOS-4494)', () => {
 
         expect((await close({ userId: owner.id })).status).toBe(404);
         await expect(
-            notificationLogModel.replaceBouncedRecipient({
+            notificationLogModel.forgetClosedAccountAddress({
                 recipient: owner.email,
-                recipientFingerprint: fingerprintAddress({ address: owner.email })
+                recipientFingerprint: fingerprintAddress({ address: owner.email }),
+                at
             })
         ).resolves.toEqual({ replaced: 0 });
         expect(await logRows()).toEqual(after);

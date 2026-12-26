@@ -1,9 +1,14 @@
-import { and, count, eq, gte, or, sql } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, or, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { notificationLog } from '../../schemas/notification-log/notification_log.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { DbError, toSafeDbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
+import {
+    ADDRESS_FREE_METADATA_KEYS,
+    CLOSED_ACCOUNT_LOG_MARK,
+    withoutAddress
+} from './closedAccountAddress.ts';
 
 /** Row type inferred from the notification_log table */
 type NotificationLogRow = typeof notificationLog.$inferSelect;
@@ -40,6 +45,11 @@ export interface RecordEmailAttemptInput {
     readonly outboxId: string;
     /** Address the mail went (or would have gone) to. */
     readonly recipient: string;
+    /**
+     * Fingerprint of the same address (HOS-4494). A `bounced` record of a closed account
+     * keeps it instead of the address.
+     */
+    readonly recipientFingerprint?: string;
     /** Template identifier of the outbox row. */
     readonly template: string;
     /** Rendered subject, or the template id when nothing was rendered. */
@@ -89,12 +99,14 @@ export interface HasHardBounceInput {
     readonly tx?: DrizzleClient;
 }
 
-/** Input of {@link NotificationLogModel.replaceBouncedRecipient}. */
-export interface ReplaceBouncedRecipientInput {
+/** Input of {@link NotificationLogModel.forgetClosedAccountAddress}. */
+export interface ForgetClosedAccountAddressInput {
     /** Address of the account that closes. */
     readonly recipient: string;
     /** Its keyed fingerprint. */
     readonly recipientFingerprint: string;
+    /** Instant of the closure. */
+    readonly at: Date;
     readonly tx?: DrizzleClient;
 }
 
@@ -104,7 +116,7 @@ export interface RecordProviderHardBounceInput {
     readonly recipient: string;
     /**
      * Fingerprint of the same address (HOS-4494). When a closed account left it, the bounce
-     * is already recorded and writing it again would store the address in clear.
+     * is recorded with it, once, and the address is not written.
      */
     readonly recipientFingerprint?: string;
     /** Email provider that reported the bounce (e.g. `brevo`). */
@@ -161,26 +173,36 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
         const db = this.getClient(input.tx);
         const logContext = { outboxId: input.outboxId, status: input.status };
         try {
+            const closed =
+                input.status === 'bounced' && (await this.readFingerprint(input)) !== null;
+            const values = {
+                type: input.template,
+                channel: 'email',
+                recipient: input.recipient,
+                subject: input.subject,
+                templateId: input.template,
+                status: input.status,
+                sentAt: input.status === 'sent' ? input.at : null,
+                errorMessage: input.errorMessage ?? null,
+                createdAt: input.at,
+                metadata: {
+                    ...(input.metadata ?? {}),
+                    source: 'email_outbox',
+                    outboxId: input.outboxId,
+                    emailClass: input.emailClass,
+                    messageId: input.providerMessageId ?? null
+                }
+            };
             const rows = await db
                 .insert(notificationLog)
-                .values({
-                    type: input.template,
-                    channel: 'email',
-                    recipient: input.recipient,
-                    subject: input.subject,
-                    templateId: input.template,
-                    status: input.status,
-                    sentAt: input.status === 'sent' ? input.at : null,
-                    errorMessage: input.errorMessage ?? null,
-                    createdAt: input.at,
-                    metadata: {
-                        ...(input.metadata ?? {}),
-                        source: 'email_outbox',
-                        outboxId: input.outboxId,
-                        emailClass: input.emailClass,
-                        messageId: input.providerMessageId ?? null
-                    }
-                })
+                .values(
+                    closed
+                        ? withoutAddress({
+                              values,
+                              recipientFingerprint: input.recipientFingerprint
+                          })
+                        : values
+                )
                 .returning();
             const row = rows[0];
             if (!row) {
@@ -189,7 +211,7 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
             this.logOk('recordEmailAttempt', logContext, row.id);
             return row;
         } catch (error) {
-            this.fail('recordEmailAttempt', logContext, error);
+            this.fail('recordEmailAttempt', logContext, toSafeDbError(error));
         }
     }
 
@@ -252,37 +274,39 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
         const db = this.getClient(input.tx);
         const logContext = { op: 'recordProviderHardBounce', provider: input.provider };
         try {
-            if (input.recipientFingerprint) {
-                const [known] = await db
-                    .select({ id: notificationLog.id })
-                    .from(notificationLog)
-                    .where(eq(notificationLog.recipientFingerprint, input.recipientFingerprint))
-                    .limit(1);
-                if (known) {
-                    this.logOk('recordProviderHardBounce', logContext, false);
-                    return { inserted: false };
-                }
+            const known = await this.readFingerprint(input);
+            if (known === 'bounced') {
+                this.logOk('recordProviderHardBounce', logContext, false);
+                return { inserted: false };
             }
+            const values = {
+                type: 'email_hard_bounce',
+                channel: 'email',
+                recipient: input.recipient,
+                subject: 'hard_bounce',
+                templateId: null,
+                status: 'bounced',
+                sentAt: null,
+                errorMessage: input.reason ?? null,
+                createdAt: input.at,
+                metadata: {
+                    source: 'provider_webhook',
+                    kind: 'provider_bounce',
+                    provider: input.provider,
+                    messageId: input.providerMessageId ?? null,
+                    idempotencyKey: input.idempotencyKey
+                }
+            };
             const rows = await db
                 .insert(notificationLog)
-                .values({
-                    type: 'email_hard_bounce',
-                    channel: 'email',
-                    recipient: input.recipient,
-                    subject: 'hard_bounce',
-                    templateId: null,
-                    status: 'bounced',
-                    sentAt: null,
-                    errorMessage: input.reason ?? null,
-                    createdAt: input.at,
-                    metadata: {
-                        source: 'provider_webhook',
-                        kind: 'provider_bounce',
-                        provider: input.provider,
-                        messageId: input.providerMessageId ?? null,
-                        idempotencyKey: input.idempotencyKey
-                    }
-                })
+                .values(
+                    known
+                        ? withoutAddress({
+                              values,
+                              recipientFingerprint: input.recipientFingerprint
+                          })
+                        : values
+                )
                 .onConflictDoNothing()
                 .returning({ id: notificationLog.id });
             const inserted = rows.length > 0;
@@ -336,26 +360,29 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
     }
 
     /**
-     * Replaces the address on the `bounced` rows of an account that closes by its
-     * fingerprint (HOS-4494). Those rows are never purged, so this is what keeps the
-     * address suppressed without keeping it written.
+     * Forgets the address of an account that closes (HOS-4494). `bounced` rows are never
+     * purged, so on them the address is replaced by its fingerprint: it stays suppressed
+     * without staying written. With none, it leaves a mark that suppresses nothing and makes
+     * a later bounce be recorded by fingerprint (`CLOSED_ACCOUNT_LOG_MARK`).
      *
      * Everything else that can name the person goes too: the subject, the provider's text,
      * and every `metadata` key outside a short list (`idempotencyKey` is built with the
      * address). Rows of any other status are left alone: retention purges them.
      *
-     * Safe to repeat: a replaced row has no address left to match.
+     * Safe to repeat: a replaced row has no address left to match, and a fingerprint already
+     * stored is not marked again.
      *
-     * @param input - The address and its fingerprint.
+     * @param input - The address, its fingerprint and the instant of the closure.
      * @returns How many rows were replaced.
-     * @throws DbError if the update fails. The error carries no value of the row.
+     * @throws DbError if a write fails. The error carries no value of the row.
      */
-    async replaceBouncedRecipient(
-        input: ReplaceBouncedRecipientInput
+    async forgetClosedAccountAddress(
+        input: ForgetClosedAccountAddressInput
     ): Promise<{ readonly replaced: number }> {
-        const logContext = { op: 'replaceBouncedRecipient' };
+        const db = this.getClient(input.tx);
+        const logContext = { op: 'forgetClosedAccountAddress' };
         try {
-            const rows = await this.getClient(input.tx)
+            const rows = await db
                 .update(notificationLog)
                 .set({
                     recipient: '',
@@ -365,9 +392,7 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
                     metadata: sql`(
                         SELECT coalesce(jsonb_object_agg(entry.key, entry.value), '{}'::jsonb)
                         FROM jsonb_each(coalesce(${notificationLog.metadata}, '{}'::jsonb)) AS entry
-                        WHERE entry.key IN (
-                            'source', 'kind', 'provider', 'messageId', 'outboxId', 'emailClass', 'attempt'
-                        )
+                        WHERE ${inArray(sql`entry.key`, [...ADDRESS_FREE_METADATA_KEYS])}
                     )`
                 })
                 .where(
@@ -377,11 +402,39 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
                     )
                 )
                 .returning({ id: notificationLog.id });
-            this.logOk('replaceBouncedRecipient', logContext, rows.length);
+            if ((await this.readFingerprint(input)) === null) {
+                await db.insert(notificationLog).values({
+                    type: CLOSED_ACCOUNT_LOG_MARK,
+                    channel: 'email',
+                    recipient: '',
+                    recipientFingerprint: input.recipientFingerprint,
+                    subject: CLOSED_ACCOUNT_LOG_MARK,
+                    status: CLOSED_ACCOUNT_LOG_MARK,
+                    createdAt: input.at
+                });
+            }
+            this.logOk('forgetClosedAccountAddress', logContext, rows.length);
             return { replaced: rows.length };
         } catch (error) {
-            this.fail('replaceBouncedRecipient', logContext, toSafeDbError(error));
+            this.fail('forgetClosedAccountAddress', logContext, toSafeDbError(error));
         }
+    }
+
+    /**
+     * What a closed account left for a fingerprint: a `bounced` row, only the mark, or
+     * nothing.
+     */
+    private async readFingerprint(input: {
+        readonly recipientFingerprint?: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<'bounced' | 'marked' | null> {
+        if (!input.recipientFingerprint) return null;
+        const rows = await this.getClient(input.tx)
+            .selectDistinct({ status: notificationLog.status })
+            .from(notificationLog)
+            .where(eq(notificationLog.recipientFingerprint, input.recipientFingerprint));
+        if (rows.length === 0) return null;
+        return rows.some((row) => row.status === 'bounced') ? 'bounced' : 'marked';
     }
 
     /**

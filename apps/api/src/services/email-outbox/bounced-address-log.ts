@@ -2,8 +2,9 @@
  * The mail log, able to recognise the bounced address of a closed account (HOS-4494).
  *
  * Bounced rows are kept forever so that nobody writes again to a mailbox that does not
- * exist. When the account closes, its address is replaced there by a fingerprint; whoever
- * asks for or records a bounce has to go through this log, which adds the fingerprint.
+ * exist. When the account closes, its address is replaced there by a fingerprint, and a later
+ * bounce is recorded with it too; whoever asks for or records a bounce has to go through this
+ * log, which adds the fingerprint.
  *
  * @module services/email-outbox/bounced-address-log
  */
@@ -38,7 +39,11 @@ export const bouncedAddressLog: Pick<
     NotificationLogModel,
     'recordEmailAttempt' | 'hasHardBounce' | 'countSentByClassSince' | 'recordProviderHardBounce'
 > = {
-    recordEmailAttempt: (input) => notificationLogModel.recordEmailAttempt(input),
+    recordEmailAttempt: (input) =>
+        notificationLogModel.recordEmailAttempt({
+            ...input,
+            recipientFingerprint: fingerprintAddress({ address: input.recipient })
+        }),
     countSentByClassSince: (input) => notificationLogModel.countSentByClassSince(input),
     hasHardBounce: (input) =>
         notificationLogModel.hasHardBounce({

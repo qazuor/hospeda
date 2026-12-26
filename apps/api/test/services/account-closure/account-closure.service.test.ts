@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => {
         lockPartnerPresence: vi.fn(),
         closeAccount: vi.fn(),
         pseudonymise: vi.fn(),
-        replaceBouncedRecipient: vi.fn(),
+        forgetClosedAccountAddress: vi.fn(),
         relayLock: vi.fn(),
         insert: vi.fn(),
         canCharge: vi.fn(),
@@ -53,9 +53,9 @@ vi.mock('@repo/db', () => ({
         }
     },
     notificationLogModel: {
-        replaceBouncedRecipient: (...args: unknown[]) => {
-            mocks.calls.push('replaceBouncedRecipient');
-            return mocks.replaceBouncedRecipient(...args);
+        forgetClosedAccountAddress: (...args: unknown[]) => {
+            mocks.calls.push('forgetClosedAccountAddress');
+            return mocks.forgetClosedAccountAddress(...args);
         }
     },
     domainEventModel: {
@@ -247,7 +247,7 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
             'canCharge',
             'closeAccount',
             'pseudonymise',
-            'replaceBouncedRecipient',
+            'forgetClosedAccountAddress',
             'insert',
             'insert'
         ]);
@@ -256,10 +256,11 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         expect(mocks.relayLock).toHaveBeenCalledWith({ tx: { tx: true } });
         expect(mocks.pseudonymise).toHaveBeenCalledWith({ tx: { tx: true }, userId: JUAN });
         // HOS-4494: the bounced address is replaced in the closure transaction.
-        expect(mocks.replaceBouncedRecipient).toHaveBeenCalledWith({
+        expect(mocks.forgetClosedAccountAddress).toHaveBeenCalledWith({
             tx: { tx: true },
             recipient: 'juan@example.com',
-            recipientFingerprint: 'fingerprint:juan@example.com'
+            recipientFingerprint: 'fingerprint:juan@example.com',
+            at: new Date('2026-10-12T12:00:00.000Z')
         });
         expect(mocks.lockKeys).toEqual([
             `trial-start:${JUAN}:accommodation`,

@@ -31,9 +31,9 @@ export const notificationLog = pgTable(
         channel: varchar('channel', { length: 50 }).notNull(),
         recipient: varchar('recipient', { length: 255 }).notNull(),
         /**
-         * Keyed fingerprint of the address, only on the `bounced` rows of a closed account
-         * (HOS-4494): `recipient` is then empty and this is what keeps the address
-         * suppressed. Never return it nor log it.
+         * Keyed fingerprint of the address of a closed account (HOS-4494), with `recipient`
+         * empty: on its `bounced` rows it keeps the address suppressed; on its
+         * `account_closed` mark it suppresses nothing. Never return it nor log it.
          */
         recipientFingerprint: varchar('recipient_fingerprint', { length: 64 }),
         subject: varchar('subject', { length: 500 }).notNull(),

@@ -1,7 +1,11 @@
 /** HOS-4494: the fingerprint of a bounced address, and who adds it. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const model = vi.hoisted(() => ({ hasHardBounce: vi.fn(), recordProviderHardBounce: vi.fn() }));
+const model = vi.hoisted(() => ({
+    hasHardBounce: vi.fn(),
+    recordEmailAttempt: vi.fn(),
+    recordProviderHardBounce: vi.fn()
+}));
 vi.mock('@repo/db', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     notificationLogModel: model
@@ -47,7 +51,16 @@ describe('bouncedAddressLog', () => {
             idempotencyKey: 'k',
             at: new Date()
         });
-        for (const spy of [model.hasHardBounce, model.recordProviderHardBounce]) {
+        await bouncedAddressLog.recordEmailAttempt({
+            outboxId: 'o',
+            recipient: ADDRESS,
+            template: 't',
+            subject: 's',
+            status: 'bounced',
+            emailClass: 'transactional',
+            at: new Date()
+        });
+        for (const spy of Object.values(model)) {
             expect(spy).toHaveBeenCalledWith(
                 expect.objectContaining({ recipient: ADDRESS, recipientFingerprint })
             );
