@@ -1,0 +1,265 @@
+/**
+ * Unit tests for `buildRouteContracts` (HOS-3967, F1.82a, AC-F1-10.2).
+ *
+ * A synthetic `OpenAPIHono` app registers five admin routes — one per schema
+ * shape the contracts must read (list, object, strict body, component
+ * reference, union) — plus one non-admin route the contracts must ignore. The
+ * manifest passed to the builder names all of them plus a route OpenAPI never
+ * rendered, which must come out as `documented: false`. The real app's full
+ * document is exercised by `test/routes/openapi-doc-generation.test.ts`; these
+ * cases pin the READING rules.
+ */
+
+import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { describe, expect, it } from 'vitest';
+import {
+    buildRouteContracts,
+    type RouteContract,
+    type RouteManifest
+} from '../../src/utils/build-route-contracts';
+
+function makeApp(): OpenAPIHono {
+    const app = new OpenAPIHono();
+
+    app.openapi(
+        createRoute({
+            method: 'get',
+            path: '/api/v1/admin/widgets',
+            request: {
+                query: z.object({
+                    state: z.string().optional(),
+                    limit: z.string().optional()
+                })
+            },
+            responses: {
+                200: {
+                    content: { 'application/json': { schema: z.array(z.string()) } },
+                    description: 'widget names'
+                }
+            }
+        }),
+        (c) => c.json(['one', 'two'], 200)
+    );
+
+    app.openapi(
+        createRoute({
+            method: 'post',
+            path: '/api/v1/admin/widgets',
+            request: {
+                body: {
+                    content: {
+                        'application/json': {
+                            schema: z.object({
+                                name: z.string(),
+                                note: z.string().optional()
+                            })
+                        }
+                    }
+                }
+            },
+            responses: {
+                200: {
+                    content: {
+                        'application/json': {
+                            schema: z.object({ id: z.string(), name: z.string() })
+                        }
+                    },
+                    description: 'created widget'
+                }
+            }
+        }),
+        (c) => c.json({ id: 'w1', name: 'Widget' }, 200)
+    );
+
+    app.openapi(
+        createRoute({
+            method: 'post',
+            path: '/api/v1/admin/widgets/strict',
+            request: {
+                body: {
+                    content: {
+                        'application/json': { schema: z.strictObject({ level: z.number() }) }
+                    }
+                }
+            },
+            responses: {
+                200: {
+                    content: {
+                        'application/json': { schema: z.object({ ok: z.boolean() }) }
+                    },
+                    description: 'acknowledgement'
+                }
+            }
+        }),
+        (c) => c.json({ ok: true }, 200)
+    );
+
+    const WidgetSchema = z
+        .object({ id: z.string() })
+        .openapi('AdminWidget', { description: 'the widget component' });
+
+    app.openapi(
+        createRoute({
+            method: 'get',
+            path: '/api/v1/admin/widgets/{wid}',
+            request: {
+                params: z.object({
+                    wid: z.string().openapi({ param: { name: 'wid', in: 'path' } })
+                })
+            },
+            responses: {
+                200: {
+                    content: { 'application/json': { schema: WidgetSchema } },
+                    description: 'one widget'
+                }
+            }
+        }),
+        (c) => c.json({ id: c.req.param('wid') }, 200)
+    );
+
+    app.openapi(
+        createRoute({
+            method: 'get',
+            path: '/api/v1/admin/widgets-status',
+            responses: {
+                200: {
+                    content: {
+                        'application/json': {
+                            schema: z.union([
+                                z.object({ a: z.string() }),
+                                z.object({ b: z.number() })
+                            ])
+                        }
+                    },
+                    description: 'status in one of two shapes'
+                }
+            }
+        }),
+        (c) => c.json({ a: 'ready' }, 200)
+    );
+
+    app.openapi(
+        createRoute({
+            method: 'get',
+            path: '/api/v1/public/ping',
+            responses: {
+                200: {
+                    content: {
+                        'application/json': { schema: z.object({ pong: z.boolean() }) }
+                    },
+                    description: 'liveness'
+                }
+            }
+        }),
+        (c) => c.json({ pong: true }, 200)
+    );
+
+    return app;
+}
+
+const MANIFEST: RouteManifest = {
+    routes: [
+        { method: 'GET', path: '/api/v1/admin/widgets' },
+        { method: 'POST', path: '/api/v1/admin/widgets' },
+        { method: 'POST', path: '/api/v1/admin/widgets/strict' },
+        { method: 'GET', path: '/api/v1/admin/widgets/:wid' },
+        { method: 'GET', path: '/api/v1/admin/widgets-status' },
+        { method: 'POST', path: '/api/v1/admin/only-in-manifest' },
+        { method: 'GET', path: '/api/v1/public/ping' }
+    ]
+};
+
+function findContract(contracts: readonly RouteContract[], method: string, path: string) {
+    const contract = contracts.find((entry) => entry.method === method && entry.path === path);
+    expect(contract, `${method} ${path} must be in the contracts`).toBeDefined();
+    return contract as RouteContract;
+}
+
+describe('buildRouteContracts (HOS-3967)', () => {
+    it('lists one contract per admin route, sorted by path then method, ignoring other surfaces', () => {
+        const contracts = buildRouteContracts({ app: makeApp(), manifest: MANIFEST });
+        const manifestOnly = contracts.filter((entry) => !entry.documented);
+        expect(contracts.length).toBe(5 + manifestOnly.length);
+        expect(contracts.every((entry) => entry.path.startsWith('/api/v1/admin/'))).toBe(true);
+        const paths = contracts.map((entry) => entry.path);
+        expect([...paths].sort()).toEqual(paths);
+        expect(contracts.some((entry) => entry.path === '/api/v1/public/ping')).toBe(false);
+    });
+
+    it('reads the query parameter names the route filters by', () => {
+        const contracts = buildRouteContracts({ app: makeApp(), manifest: MANIFEST });
+        expect(findContract(contracts, 'GET', '/api/v1/admin/widgets').query).toEqual([
+            'limit',
+            'state'
+        ]);
+    });
+
+    it('reads an array response as an array of item contracts', () => {
+        const contracts = buildRouteContracts({ app: makeApp(), manifest: MANIFEST });
+        const response = findContract(contracts, 'GET', '/api/v1/admin/widgets').response;
+        expect(response).toEqual({
+            kind: 'array',
+            items: { kind: 'scalar', type: 'string' }
+        });
+    });
+
+    it('reads an object response with keys and required names', () => {
+        const contracts = buildRouteContracts({ app: makeApp(), manifest: MANIFEST });
+        const response = findContract(contracts, 'POST', '/api/v1/admin/widgets').response;
+        expect(response).toEqual({
+            kind: 'object',
+            keys: ['id', 'name'],
+            required: ['id', 'name'],
+            strict: false
+        });
+    });
+
+    it('resolves a $ref response to the component it names', () => {
+        const contracts = buildRouteContracts({ app: makeApp(), manifest: MANIFEST });
+        const response = findContract(contracts, 'GET', '/api/v1/admin/widgets/:wid').response;
+        expect(response).toEqual({
+            kind: 'object',
+            keys: ['id'],
+            required: ['id'],
+            strict: false
+        });
+    });
+
+    it('renders a union response as a list of variants, not a mix of keys no route accepts', () => {
+        const contracts = buildRouteContracts({ app: makeApp(), manifest: MANIFEST });
+        const response = findContract(contracts, 'GET', '/api/v1/admin/widgets-status').response;
+        expect(response).toEqual({
+            kind: 'union',
+            variants: [
+                { kind: 'object', keys: ['a'], required: ['a'], strict: false },
+                { kind: 'object', keys: ['b'], required: ['b'], strict: false }
+            ]
+        });
+    });
+
+    it('reads body keys, required subset and strict mode from additionalProperties', () => {
+        const contracts = buildRouteContracts({ app: makeApp(), manifest: MANIFEST });
+        expect(findContract(contracts, 'POST', '/api/v1/admin/widgets').body).toEqual({
+            keys: ['name', 'note'],
+            required: ['name'],
+            strict: false
+        });
+        expect(findContract(contracts, 'POST', '/api/v1/admin/widgets/strict').body).toEqual({
+            keys: ['level'],
+            required: ['level'],
+            strict: true
+        });
+    });
+
+    it('marks a manifest-only route as documented: false with an unreadable contract', () => {
+        const contracts = buildRouteContracts({ app: makeApp(), manifest: MANIFEST });
+        expect(findContract(contracts, 'POST', '/api/v1/admin/only-in-manifest')).toEqual({
+            method: 'POST',
+            path: '/api/v1/admin/only-in-manifest',
+            documented: false,
+            query: [],
+            body: null,
+            response: { kind: 'unknown' }
+        });
+    });
+});
