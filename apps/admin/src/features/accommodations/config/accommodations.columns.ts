@@ -12,6 +12,7 @@ import type {
 import { Views30dCell } from '@/components/entity-list/Views30dCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publication-status-options';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { AccommodationTypeBadge } from '../components/AccommodationTypeBadge';
 import { useAccommodationQuery } from '../hooks/useAccommodationQuery';
 import type { Accommodation } from '../schemas/accommodations.schemas';
@@ -63,7 +64,7 @@ export const createAccommodationsColumns = (
                 color: BadgeColor.BLUE
             },
             linkHandler: (row) => ({
-                to: '/accommodations/$id',
+                to: ADMIN_ROUTES.accommodations.detail,
                 params: { id: row.id }
             })
         },
@@ -88,7 +89,7 @@ export const createAccommodationsColumns = (
             linkHandler: (row) =>
                 row.cityDestination?.id
                     ? {
-                          to: '/destinations/$id',
+                          to: ADMIN_ROUTES.destinations.detail,
                           params: { id: row.cityDestination.id }
                       }
                     : undefined
@@ -106,7 +107,7 @@ export const createAccommodationsColumns = (
             linkHandler: (row) =>
                 row.owner?.id
                     ? {
-                          to: '/access/users/$id',
+                          to: ADMIN_ROUTES.users.detail,
                           params: { id: row.owner.id }
                       }
                     : undefined
