@@ -18,14 +18,9 @@
  */
 
 import { DropdownIcon } from '@repo/icons';
-import { useLocation } from '@tanstack/react-router';
 import { useCallback, useId, useState } from 'react';
 import { useLocalizedLabel } from '@/hooks/use-localized-label';
-import type {
-    VisibleGroupItem,
-    VisibleLinkItem,
-    VisibleSeparatorItem
-} from '@/hooks/use-visible-sidebar-items';
+import type { VisibleGroupItem, VisibleLinkItem } from '@/hooks/use-visible-sidebar-items';
 import { resolveNavIcon } from '@/lib/nav-icon-map';
 import { cn } from '@/lib/utils';
 import { SidebarItem } from './SidebarItem';
@@ -33,25 +28,12 @@ import { SidebarItem } from './SidebarItem';
 export interface SidebarGroupProps {
     /** The annotated group item from `useVisibleSidebarItems`. */
     item: VisibleGroupItem;
+    /** The item selected by the shared navigation resolver. */
+    activeItemId?: string;
     /** Callback when any child item is clicked (e.g. close mobile drawer). */
     onItemClick?: () => void;
     /** Additional CSS classes */
     className?: string;
-}
-
-/**
- * Checks whether any direct-child link in the group is active for the current
- * pathname (prefix or exact match per the child's `exact` field).
- */
-function hasActiveChild(
-    items: ReadonlyArray<VisibleLinkItem | VisibleSeparatorItem>,
-    pathname: string
-): boolean {
-    return items.some((child) => {
-        if (child.type !== 'link') return false;
-        if (child.exact) return pathname === child.route;
-        return pathname === child.route || pathname.startsWith(`${child.route}/`);
-    });
 }
 
 /**
@@ -61,13 +43,14 @@ function hasActiveChild(
  * or when `item.defaultOpen` is `true`. Disabled groups are rendered
  * greyed-out and prevent interaction.
  */
-export function SidebarGroup({ item, onItemClick, className }: SidebarGroupProps) {
-    const location = useLocation();
+export function SidebarGroup({ item, activeItemId, onItemClick, className }: SidebarGroupProps) {
     const contentId = useId();
     const label = useLocalizedLabel(item.label);
     const IconComponent = item.icon ? resolveNavIcon({ iconName: item.icon }) : undefined;
 
-    const groupHasActiveChild = hasActiveChild(item.items, location.pathname);
+    const groupHasActiveChild = item.items.some(
+        (child) => child.type === 'link' && child.id === activeItemId
+    );
     const [isExpanded, setIsExpanded] = useState(item.defaultOpen || groupHasActiveChild);
 
     const handleToggle = useCallback(() => {
@@ -163,6 +146,7 @@ export function SidebarGroup({ item, onItemClick, className }: SidebarGroupProps
                             <SidebarItem
                                 key={child.id}
                                 item={child as VisibleLinkItem}
+                                isActive={child.id === activeItemId}
                                 onClick={onItemClick}
                             />
                         );

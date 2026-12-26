@@ -44,14 +44,6 @@ export interface AuthState {
      */
     readonly languageWeb: string | null;
     /**
-     * The account's saved admin-panel locale preference
-     * (`user.settings.languageAdmin`, falling back to the legacy
-     * `user.settings.language`), read off the same session `settings` field
-     * (HOS-992). `null` when nothing is stored. Seeds the panel's locale on the
-     * server render; the live value comes from the user profile.
-     */
-    readonly languageAdmin: string | null;
-    /**
      * The session, or the permissions that come with it, could not be read: the
      * API did not answer, timed out or failed with a 5xx (HOS-4465). Always
      * comes with `isAuthenticated: false` and no permissions, so a caller that
@@ -81,8 +73,7 @@ const UNAUTHENTICATED_STATE: AuthState = {
     email: null,
     avatar: null,
     emailVerified: false,
-    languageWeb: null,
-    languageAdmin: null
+    languageWeb: null
 } as const;
 
 /** The closed state of a session that could not be read (HOS-4465). */
@@ -174,21 +165,6 @@ function parseSettings(rawSettings: unknown): Record<string, unknown> | null {
 function extractLanguageWeb(rawSettings: unknown): string | null {
     const languageWeb = parseSettings(rawSettings)?.languageWeb;
     return typeof languageWeb === 'string' ? languageWeb : null;
-}
-
-/**
- * Extracts the admin-panel locale out of the session `settings` (HOS-992):
- * `languageAdmin`, else the legacy single `language` field, else `null`. The
- * fallback mirrors the preferences page, which shows the legacy value as the
- * selected one until a per-surface value is saved.
- *
- * @param rawSettings - The session user's raw `settings` value, of unknown shape.
- * @returns The saved admin-locale preference, or `null`.
- */
-function extractLanguageAdmin(rawSettings: unknown): string | null {
-    const settings = parseSettings(rawSettings);
-    const value = settings?.languageAdmin ?? settings?.language;
-    return typeof value === 'string' ? value : null;
 }
 
 /**
@@ -320,8 +296,7 @@ export async function resolveAuthSession({
         email: user.email || null,
         avatar: user.image || null,
         emailVerified: user.emailVerified ?? false,
-        languageWeb: extractLanguageWeb(user.settings),
-        languageAdmin: extractLanguageAdmin(user.settings)
+        languageWeb: extractLanguageWeb(user.settings)
     };
 }
 

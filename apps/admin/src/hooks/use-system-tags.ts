@@ -175,6 +175,7 @@ export function useCreateSystemTag() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: Omit<TagCreateInput, 'type'>) =>
             createSystemTagRequest({ ...data, type: TagTypeEnum.SYSTEM }),
         onSuccess: () => {
@@ -193,6 +194,7 @@ export function useUpdateSystemTag(id: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: TagUpdateInput) => updateSystemTagRequest(id, data),
         onSuccess: (updated) => {
             queryClient.setQueryData(systemTagQueryKeys.detail(id), updated);

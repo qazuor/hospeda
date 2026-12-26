@@ -54,8 +54,7 @@ const VALID = {
     email: null,
     avatar: null,
     emailVerified: true,
-    languageWeb: null,
-    languageAdmin: 'es'
+    languageWeb: null
 } satisfies AuthState;
 const NO_SESSION = {
     ...VALID,

@@ -15,6 +15,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { validatedConfig } from '@/config/ia/validate';
 import type { VisibleGroupItem, VisibleLinkItem } from '@/hooks/use-visible-sidebar-items';
 
 // ── TanStack Router mock ──────────────────────────────────────────────────────
@@ -38,7 +39,7 @@ vi.mock('@tanstack/react-router', () => ({
             {children}
         </a>
     ),
-    useLocation: () => ({ pathname: '/dashboard' }),
+    useLocation: () => ({ pathname: mockPathname }),
     useParams: () => ({})
 }));
 
@@ -57,6 +58,7 @@ vi.mock('@/features/conversations/hooks/useUnreadCount', () => ({
 
 // ── Sidebar context mock ──────────────────────────────────────────────────────
 let mockIsMobileOpen = false;
+let mockPathname = '/dashboard';
 const mockCloseMobile = vi.fn();
 const mockOpenMobile = vi.fn();
 
@@ -135,6 +137,27 @@ describe('Sidebar', () => {
         mockCurrentSidebar = undefined;
         mockVisibleItems = [];
         mockIsMobileOpen = false;
+        mockPathname = '/dashboard';
+    });
+
+    it.each([
+        ['/platform/host-trades/abc/edit', 'host-trades'],
+        ['/platform/host-trades/usages', 'host-trade-usages'],
+        ['/platform/host-trades/usages/abc', 'host-trade-usages']
+    ])('marks only the owning entry on %s', (pathname, activeId) => {
+        mockPathname = pathname;
+        mockCurrentSidebar = validatedConfig.sidebars.plataformaSidebar;
+        mockVisibleItems = (validatedConfig.sidebars.plataformaSidebar?.items ?? []).flatMap(
+            (item) =>
+                item.type === 'link' && ['host-trades', 'host-trade-usages'].includes(item.id)
+                    ? [{ ...item, disabled: false }]
+                    : []
+        );
+
+        render(<Sidebar />);
+        expect(
+            screen.getAllByRole('link', { current: 'page' }).map((link) => link.dataset.itemId)
+        ).toEqual([activeId]);
     });
 
     // ── visibility ────────────────────────────────────────────────────────────
