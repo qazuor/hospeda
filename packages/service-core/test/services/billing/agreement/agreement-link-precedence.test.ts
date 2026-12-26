@@ -148,11 +148,74 @@ describe('decideAgreementLinkDeadEnd (AC-4.14 rows 1-6)', () => {
         });
         expect(result).toEqual({ kind: 'GONE', cause: 'USED' });
     });
+
+    it('row 2 edge: a revoked link with no reason answers the neutral REVOKED', () => {
+        const result = decideAgreementLinkDeadEnd({
+            facts: facts({ link: link({ revokedAt: now, revokeReason: null }) }),
+            now
+        });
+        expect(result).toEqual({ kind: 'GONE', cause: 'REVOKED' });
+    });
+
+    it('row 3 edge: a link that expires exactly now is already EXPIRED (<= not <)', () => {
+        const result = decideAgreementLinkDeadEnd({
+            facts: facts({ link: link({ expiresAt: now }) }),
+            now
+        });
+        expect(result).toEqual({ kind: 'GONE', cause: 'EXPIRED' });
+    });
+
+    it('row 3 edge: a link that expires a moment after now is still alive', () => {
+        const result = decideAgreementLinkDeadEnd({
+            facts: facts({ link: link({ expiresAt: new Date(now.getTime() + 1) }) }),
+            now
+        });
+        expect(result).toBeNull();
+    });
+
+    it('pairs: row 4 (USED) wins over row 5 (VERSION_CLOSED)', () => {
+        const result = decideAgreementLinkDeadEnd({
+            facts: facts({
+                link: link({ consumedAt: now }),
+                versionStatus: 'ACTIVE',
+                livePayerStatus: 'ACTIVE'
+            }),
+            now
+        });
+        expect(result).toEqual({ kind: 'GONE', cause: 'USED' });
+    });
+
+    it('pairs: row 5 (VERSION_CLOSED) wins over row 6 (USED)', () => {
+        const result = decideAgreementLinkDeadEnd({
+            facts: facts({
+                link: link({ consumedAt: now }),
+                versionStatus: 'ACTIVE',
+                livePayerStatus: null
+            }),
+            now
+        });
+        expect(result).toEqual({ kind: 'GONE', cause: 'VERSION_CLOSED' });
+    });
 });
 
 describe('decideAgreementLinkState (AC-4.14 rows 7-9 and MANUAL)', () => {
     it('row 7: a refused dry run answers BLOCKED', () => {
         expect(decideAgreementLinkState({ facts: facts(), blocked: true })).toBe('BLOCKED');
+    });
+
+    it('pairs: row 7 (BLOCKED) wins over row 8 (CHECKOUT_PENDING)', () => {
+        expect(
+            decideAgreementLinkState({ facts: facts({ checkoutPending: true }), blocked: true })
+        ).toBe('BLOCKED');
+    });
+
+    it('pairs: MANUAL wins over row 7 (BLOCKED) and still answers MANUAL_PAYMENT_DUE', () => {
+        expect(
+            decideAgreementLinkState({
+                facts: facts({ paymentMethod: 'MANUAL', livePayerStatus: 'PENDING_AUTHORIZATION' }),
+                blocked: true
+            })
+        ).toBe('MANUAL_PAYMENT_DUE');
     });
 
     it('row 8: a pending checkout answers CHECKOUT_PENDING', () => {

@@ -94,7 +94,12 @@ export function decideAgreementLinkDeadEnd(input: {
 
     // Row 2: revoked_at IS NOT NULL -> 410, cause from revoke_reason.
     if (link.revokedAt !== null) {
-        return { kind: 'GONE', cause: revokeReasonToCause(link.revokeReason ?? 'REGENERATED') };
+        // A revoked link with no stored reason answers the neutral cause: inventing REGENERATED
+        // ("we sent you a new link") would describe something that may not have happened.
+        return {
+            kind: 'GONE',
+            cause: link.revokeReason === null ? 'REVOKED' : revokeReasonToCause(link.revokeReason)
+        };
     }
 
     // Row 3: expires_at <= now -> 410 EXPIRED.
