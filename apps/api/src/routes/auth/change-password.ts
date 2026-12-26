@@ -18,6 +18,7 @@ import { HTTPException } from 'hono/http-exception';
 import { declareActAs } from '../../middlewares/act-as-class';
 import { getClientIp } from '../../middlewares/rate-limit';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
+import { describeErrorSafely } from '../../utils/describe-error-safely';
 import { apiLogger } from '../../utils/logger';
 import { createSimpleRoute } from '../../utils/route-factory';
 
@@ -109,7 +110,7 @@ export const changePasswordRoute = createSimpleRoute({
             } catch (error) {
                 apiLogger.warn({
                     message: 'Failed to clear passwordChangeRequired / mustChangePassword flags',
-                    error
+                    error: describeErrorSafely(error)
                 });
                 // Non-fatal: password update must still commit even if flag clear fails
             }
