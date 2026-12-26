@@ -2,7 +2,7 @@ import type { Clock } from '@repo/billing-verticals-contract';
 import type { DrizzleClient } from '@repo/db';
 import { and, eq, getDb, providerLinks, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
+import type { PaymentProvider } from '@repo/payments';
 import { CancellationReasonSchema, PermissionEnum, VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
 import type { Actor } from '../../../types/index.js';
@@ -13,29 +13,29 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5.js';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports.js';
+import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock.ts';
+import {
+    type AgreementPayerCancellation,
+    cancelAgreementPayerInTx
+} from '../agreement/cancel-agreement-payer.ts';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes.ts';
 import { recordCoverageLossForRow } from '../coverage/coverage-loss.js';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
-import {
-    type CancelOurAuthorizationOutcome,
-    cancelOurAuthorization
-} from '../reconciliation/cancel-our-authorization.js';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision.js';
 import {
     type CancelActiveCall,
     cancelActiveRejection
 } from './cancel-active-subscription.service.js';
+import { cancelDirectAuthorizationAtProvider } from './cancel-direct-provider.ts';
 import { resolveCancellationAuthority } from './cancellation-authorization.js';
 import { closeAwaitingManualInstallmentsInTx } from './manual-installment-close.js';
 import { discardScheduledChange } from './scheduled-change-discard.js';
-import type { BeforeCancelNotice, BeforeCancelNoticeStatus } from './start-subscription.service.js';
+import type { BeforeCancelNotice } from './start-subscription.service.js';
 import {
     type CancellationSeenAnnotator,
-    noCancellationSeenAnnotation,
-    recordAuthorizationSeenAlive,
-    recordCancellationSeen,
     type SuccessionCloser,
     unimplementedSuccessionCloser
 } from './subscription-billing-ports.js';
@@ -108,14 +108,9 @@ interface Reading {
     readonly authorizationId: string | null;
     readonly cancellationReason: z.infer<typeof CancellationReasonSchema> | null;
     readonly actorKind: 'USER' | 'ADMIN';
+    /** Only for an agreement payer (S49). */
+    readonly agreement: AgreementPayerCancellation | null;
 }
-const CANCEL_CALL_BY_OUTCOME: Readonly<Record<CancelOurAuthorizationOutcome, CancelActiveCall>> = {
-    ALREADY_CANCELLED: 'NOT_NEEDED',
-    NOTICE_PENDING: 'NOTICE_PENDING',
-    CALL_FAILED: 'FAILED',
-    CONFIRMED: 'SENT',
-    SENT_UNCONFIRMED: 'SENT'
-};
 const DECIDE_BY_ORIGIN: Readonly<
     Record<
         DirectCancellationOrigin,
@@ -185,6 +180,8 @@ async function writeDirectCancellation(input: {
  * are retained. Within one transaction it locks and authorizes, writes the terminal state,
  * decides the provider cancellation, closes S18, runs A5 and records coverage loss; after commit
  * it emits REMOVED, cancels the provider authorization, then processes addon notices/cancellations.
+ * On an agreement payer the children and the agreement end with it (S49, AG4); it has neither
+ * add-ons nor a succession.
  *
  * @param input - Actor and subscription id
  * @param ports - Provider, notice, coverage, orphanhood and clock ports
@@ -204,6 +201,11 @@ export async function cancelDirectSubscription(
         throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
     const now = ports.clock.now();
     const committed = await getDb().transaction(async (tx) => {
+        // The agreement goes before its payer in the global lock order; a common row locks nothing.
+        const scopeLock = await lockAgreementScopeForPayer({
+            tx,
+            payerSubscriptionId: parsed.subscriptionId
+        });
         const [row] = await tx
             .select()
             .from(subscriptions)
@@ -220,7 +222,7 @@ export async function cancelDirectSubscription(
                 throw cancelActiveRejection('CANCELLATION_FORBIDDEN', 'Cancellation is forbidden');
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         }
-        if (row.class !== 'PRINCIPAL')
+        if (row.class !== 'PRINCIPAL' && !scopeLock)
             throw cancelActiveRejection(
                 'CANCELLATION_NOT_PRINCIPAL',
                 'Only principal subscriptions can be cancelled'
@@ -270,14 +272,30 @@ export async function cancelDirectSubscription(
                 { subscriptionId: row.id },
                 'Directly cancelled card subscription has no provider link'
             );
-        const succession = await closeSuccessionIfPredecessor(
-            { predecessorSubscriptionId: row.id, tx },
-            { successionCloser: ports.successionCloser ?? unimplementedSuccessionCloser }
-        );
-        const { cancelled } = await runOrphanhood(
-            { tx, subscriptionId: row.id, now },
-            ports.orphanhood
-        );
+        const agreement = scopeLock
+            ? await cancelAgreementPayerInTx({
+                  tx,
+                  payer: row,
+                  transition: {
+                      kind: 'CANCELLED',
+                      cause: authority.as === 'OWNER' ? 'CUSTOMER_CANCELLED' : 'STAFF_CANCELLED',
+                      scopeLock
+                  },
+                  notice: { kind: 'DIRECT_CANCELLATION' },
+                  now,
+                  onMismatch: 'MARK',
+                  staffActorId: authority.as === 'ADMIN' ? parsed.actor.id : undefined
+              })
+            : null;
+        const succession = agreement
+            ? { called: false }
+            : await closeSuccessionIfPredecessor(
+                  { predecessorSubscriptionId: row.id, tx },
+                  { successionCloser: ports.successionCloser ?? unimplementedSuccessionCloser }
+              );
+        const { cancelled } = agreement
+            ? { cancelled: [] }
+            : await runOrphanhood({ tx, subscriptionId: row.id, now }, ports.orphanhood);
         if (row.userId)
             await recordCoverageLossForRow({
                 tx,
@@ -296,7 +314,8 @@ export async function cancelDirectSubscription(
                 cardPayer,
                 authorizationId: link?.providerId ?? null,
                 cancellationReason: parsed.reason ?? null,
-                actorKind: parsed.actor.id === row.userId ? ('USER' as const) : ('ADMIN' as const)
+                actorKind: parsed.actor.id === row.userId ? ('USER' as const) : ('ADMIN' as const),
+                agreement
             } satisfies Reading,
             cancelled,
             successionClosed: succession.called
@@ -310,15 +329,19 @@ export async function cancelDirectSubscription(
         };
     const { reading, cancelled } = committed;
     const vertical = VerticalEnumSchema.safeParse(reading.vertical);
-    if (reading.userId && vertical.success && !isAgreementChild(reading))
+    const factSubject = reading.agreement
+        ? { subscriptionClass: 'ACUERDO' as const, ...reading.agreement.lines }
+        : vertical.success && !isAgreementChild(reading)
+          ? { subscriptionClass: 'PRINCIPAL' as const, vertical: vertical.data }
+          : null;
+    if (reading.userId && factSubject)
         emitBillingFact({
             sink: ports.billingFacts,
             fact: {
                 kind: 'SUBSCRIPTION_CANCELLED',
                 userId: reading.userId,
-                vertical: vertical.data,
                 subscriptionId: reading.subscriptionId,
-                subscriptionClass: 'PRINCIPAL',
+                ...factSubject,
                 actorKind: reading.actorKind,
                 occurredAt: now,
                 cancelledBy: reading.actorKind,
@@ -330,7 +353,12 @@ export async function cancelDirectSubscription(
                 ...(reading.cancellationReason ? { reason: reading.cancellationReason } : {})
             }
         });
-    if (reading.userId && vertical.success)
+    if (reading.userId && reading.agreement)
+        await emitAgreementCoverageChanges(
+            { userId: reading.userId, verticals: reading.agreement.changedVerticals },
+            ports.coverageNotices
+        );
+    else if (reading.userId && vertical.success)
         try {
             await ports.coverageNotices.emitCoverageChanged({
                 userId: reading.userId,
@@ -349,7 +377,7 @@ export async function cancelDirectSubscription(
             { subscriptionId: reading.subscriptionId, vertical: reading.vertical },
             'Direct cancellation has no valid coverage subject'
         );
-    const provider = await cancelAtProvider({ reading, ports });
+    const provider = await cancelDirectAuthorizationAtProvider({ reading, ports });
     let addonCancelCalls: readonly AddonProviderCancellationResult[] = [];
     let addonProviderRan = false;
     const addonProviderHalf = async () => {
@@ -406,76 +434,4 @@ export async function cancelDirectSubscription(
         addonCancelCalls,
         ...(provider.escalated ? { escalated: provider.escalated } : {})
     };
-}
-
-async function cancelAtProvider(input: {
-    reading: Reading;
-    ports: CancelDirectSubscriptionPorts;
-}): Promise<{
-    readonly cancelCall: CancelActiveCall;
-    readonly escalated?: 'NO_RECIPIENT' | 'DELIVERY_EXHAUSTED';
-}> {
-    const { reading, ports } = input;
-    if (!reading.cardPayer || !reading.authorizationId) return { cancelCall: 'NOT_APPLICABLE' };
-    const annotator = ports.cancellationSeen ?? noCancellationSeenAnnotation;
-    try {
-        const act = { kind: 'decision' as const, startedAt: ports.clock.now() };
-        actStartInstant({ act });
-        const read = await ports.provider.readAuthorization({
-            authorizationId: reading.authorizationId
-        });
-        const fresh = assertFreshForAct({ read, act });
-        if (fresh.snapshot.status === 'cancelled')
-            await recordCancellationSeen({
-                annotator,
-                subscriptionId: reading.subscriptionId,
-                seenAt: fresh.readAt
-            });
-        else
-            await recordAuthorizationSeenAlive({
-                annotator,
-                subscriptionId: reading.subscriptionId,
-                seenAt: fresh.readAt
-            });
-        let notice: BeforeCancelNoticeStatus | undefined;
-        const observedNotice: BeforeCancelNotice = {
-            async beforeCancel(args) {
-                notice = await ports.beforeCancelNotice.beforeCancel(args);
-                return notice;
-            }
-        };
-        const { outcome } = await cancelOurAuthorization(
-            {
-                subscriptionId: reading.subscriptionId,
-                userId: reading.userId,
-                authorizationId: reading.authorizationId,
-                kind: 'DIRECT_CANCELLATION',
-                prior: { read, act }
-            },
-            { provider: ports.provider, clock: ports.clock, beforeCancelNotice: observedNotice }
-        );
-        if (outcome === 'CONFIRMED')
-            await recordCancellationSeen({
-                annotator,
-                subscriptionId: reading.subscriptionId,
-                seenAt: ports.clock.now()
-            });
-        const cancelCall = CANCEL_CALL_BY_OUTCOME[outcome];
-        const escalated =
-            cancelCall !== 'NOTICE_PENDING' &&
-            (notice === 'NO_RECIPIENT' || notice === 'DELIVERY_EXHAUSTED')
-                ? notice
-                : undefined;
-        return { cancelCall, ...(escalated ? { escalated } : {}) };
-    } catch (error) {
-        logger.error(
-            {
-                subscriptionId: reading.subscriptionId,
-                authorizationId: reading.authorizationId,
-                error
-            },
-            'Direct cancellation could not cancel authorization; sweep retries'
-        );
-        return { cancelCall: 'FAILED' };
-    }
 }
