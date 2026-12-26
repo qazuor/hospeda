@@ -12,7 +12,7 @@ const { findAllMock } = vi.hoisted(() => ({ findAllMock: vi.fn() }));
 
 vi.mock('@repo/db', () => ({
     RUserPermissionModel: vi.fn(function () {
-        return { findAll: findAllMock };
+        return { findAllRows: findAllMock };
     })
 }));
 
@@ -34,12 +34,10 @@ describe('user-permissions-cache (SPEC-170)', () => {
 
     describe('getUserPermissionsWithEffect', () => {
         it('splits rows into grants and denies by effect', async () => {
-            findAllMock.mockResolvedValue({
-                items: [
-                    { permission: PermissionEnum.USER_CREATE, effect: 'grant' },
-                    { permission: PermissionEnum.USER_DELETE, effect: 'deny' }
-                ]
-            });
+            findAllMock.mockResolvedValue([
+                { permission: PermissionEnum.USER_CREATE, effect: 'grant' },
+                { permission: PermissionEnum.USER_DELETE, effect: 'deny' }
+            ]);
 
             const result = await getUserPermissionsWithEffect({ userId: 'u1' });
 
@@ -48,7 +46,7 @@ describe('user-permissions-cache (SPEC-170)', () => {
         });
 
         it('returns empty arrays when the user has no overrides', async () => {
-            findAllMock.mockResolvedValue({ items: [] });
+            findAllMock.mockResolvedValue([]);
 
             const result = await getUserPermissionsWithEffect({ userId: 'u2' });
 
@@ -56,14 +54,34 @@ describe('user-permissions-cache (SPEC-170)', () => {
         });
 
         it('treats rows with a grant effect as grants', async () => {
-            findAllMock.mockResolvedValue({
-                items: [{ permission: PermissionEnum.POST_CREATE, effect: 'grant' }]
-            });
+            findAllMock.mockResolvedValue([
+                { permission: PermissionEnum.POST_CREATE, effect: 'grant' }
+            ]);
 
             const result = await getUserPermissionsWithEffect({ userId: 'u3' });
 
             expect(result.grants).toEqual([PermissionEnum.POST_CREATE]);
             expect(result.denies).toEqual([]);
+        });
+
+        it('preserves the deny override in position 250', async () => {
+            const permissions = Object.values(PermissionEnum).slice(0, 251);
+            findAllMock.mockResolvedValue(
+                permissions.map((permission, index) => ({
+                    permission,
+                    effect: index === 249 ? 'deny' : 'grant'
+                }))
+            );
+
+            const result = await getUserPermissionsWithEffect({ userId: 'u250' });
+
+            expect(result.denies).toEqual([permissions[249]]);
+            expect(result.grants).toHaveLength(250);
+            expect(findAllMock).toHaveBeenCalledExactlyOnceWith({
+                where: { userId: 'u250' },
+                maxRows: 2000,
+                sortBy: 'permission'
+            });
         });
 
         // TEST:M1674:1 — a failed read must never degrade to "no overrides":
@@ -81,9 +99,11 @@ describe('user-permissions-cache (SPEC-170)', () => {
         // TEST:M1674:2 (a) — an error is never cached.
         it('does not cache a failed read: the next call re-queries and caches its success', async () => {
             // Arrange
-            findAllMock.mockRejectedValueOnce(new Error('db down')).mockResolvedValueOnce({
-                items: [{ permission: PermissionEnum.USER_DELETE, effect: 'deny' }]
-            });
+            findAllMock
+                .mockRejectedValueOnce(new Error('db down'))
+                .mockResolvedValueOnce([
+                    { permission: PermissionEnum.USER_DELETE, effect: 'deny' }
+                ]);
 
             // Act
             await expect(getUserPermissionsWithEffect({ userId: 'u7' })).rejects.toThrow('db down');
@@ -112,18 +132,18 @@ describe('user-permissions-cache (SPEC-170)', () => {
             expect(results.map((result) => result.status)).toEqual(['rejected', 'rejected']);
             expect(findAllMock).toHaveBeenCalledTimes(1);
 
-            findAllMock.mockResolvedValueOnce({
-                items: [{ permission: PermissionEnum.USER_DELETE, effect: 'deny' }]
-            });
+            findAllMock.mockResolvedValueOnce([
+                { permission: PermissionEnum.USER_DELETE, effect: 'deny' }
+            ]);
             const after = await getUserPermissionsWithEffect({ userId: 'u8' });
             expect(after.denies).toEqual([PermissionEnum.USER_DELETE]);
             expect(findAllMock).toHaveBeenCalledTimes(2);
         });
 
         it('caches the result so a second call does not re-query', async () => {
-            findAllMock.mockResolvedValue({
-                items: [{ permission: PermissionEnum.USER_CREATE, effect: 'grant' }]
-            });
+            findAllMock.mockResolvedValue([
+                { permission: PermissionEnum.USER_CREATE, effect: 'grant' }
+            ]);
 
             await getUserPermissionsWithEffect({ userId: 'u5' });
             await getUserPermissionsWithEffect({ userId: 'u5' });
@@ -134,12 +154,10 @@ describe('user-permissions-cache (SPEC-170)', () => {
 
     describe('getUserPermissions (backward compat)', () => {
         it('returns only the grant overrides as a flat array', async () => {
-            findAllMock.mockResolvedValue({
-                items: [
-                    { permission: PermissionEnum.USER_CREATE, effect: 'grant' },
-                    { permission: PermissionEnum.USER_DELETE, effect: 'deny' }
-                ]
-            });
+            findAllMock.mockResolvedValue([
+                { permission: PermissionEnum.USER_CREATE, effect: 'grant' },
+                { permission: PermissionEnum.USER_DELETE, effect: 'deny' }
+            ]);
 
             const result = await getUserPermissions({ userId: 'u6' });
 
