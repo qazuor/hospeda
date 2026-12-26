@@ -128,7 +128,8 @@ export function resolveServiceErrorOverride(error: {
     | undefined {
     if (
         error.code === ServiceErrorCode.VALIDATION_ERROR &&
-        error.reason === 'PRIVATE_PLAN_VERSION_NOT_ALLOWED'
+        (error.reason === 'PRIVATE_PLAN_VERSION_NOT_ALLOWED' ||
+            error.reason === 'AGREEMENT_TOURIST_VIP_REDUNDANT')
     ) {
         return { statusCode: 422, code: ServiceErrorCode.VALIDATION_ERROR };
     }
