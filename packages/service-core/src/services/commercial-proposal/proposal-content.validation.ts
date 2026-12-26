@@ -127,6 +127,18 @@ function assertLineKeys({
 }
 
 /**
+ * The rules that need no catalog (400): one line per vertical and only
+ * printable text. Exposed so a caller can answer them before looking anything up.
+ *
+ * @param input - The draft as the builder sends it
+ * @throws {ServiceError} With the first reason that applies and its `path`
+ */
+export function assertProposalDraftShape(input: CommercialProposalDraftInput): void {
+    assertOneLinePerVertical(input.lines);
+    assertPrintable(input);
+}
+
+/**
  * Validates a draft before it is saved: the shape of the whole draft first (400),
  * then each line against the catalog (422).
  *
@@ -144,8 +156,7 @@ export function validateProposalDraft({
     readonly stored: CommercialProposalContent | null;
     readonly catalog: ProposalCatalog;
 }): void {
-    assertOneLinePerVertical(input.lines);
-    assertPrintable(input);
+    assertProposalDraftShape(input);
 
     for (const [index, line] of input.lines.entries()) {
         const path = `lines.${index}`;

@@ -29,10 +29,15 @@ import {
 import {
     type CommercialProposalAdminSearch,
     CommercialProposalAdminSearchSchema,
+    type CommercialProposalCreateInput,
+    CommercialProposalCreateInputSchema,
+    type CommercialProposalDraftUpdateInput,
+    CommercialProposalDraftUpdateInputSchema,
     type CommercialProposalOptions,
     type CommercialProposalOptionsQuery,
     CommercialProposalOptionsQuerySchema
 } from '@repo/schemas';
+import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { assertCanManageProposals } from './commercial-proposal.permissions.js';
@@ -42,6 +47,13 @@ import type {
     ProposalPdfRendererPort,
     ProposalSettingsReaderPort
 } from './commercial-proposal.ports.js';
+import {
+    createProposal,
+    type DiscardedProposalDraft,
+    discardProposalDraft,
+    type SavedProposalDraft,
+    saveProposalDraft
+} from './proposal-drafts.js';
 import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
 import { readProposalOptions } from './proposal-options.js';
 
@@ -65,6 +77,13 @@ export type CommercialProposalServiceDeps = Required<
     Omit<CommercialProposalServiceOptions, 'renderer'>
 > &
     Pick<CommercialProposalServiceOptions, 'renderer'>;
+
+/** Input of the operations that only name a proposal. */
+const proposalIdSchema = z.object({ id: z.string().uuid() }).strict();
+
+const saveDraftSchema = CommercialProposalDraftUpdateInputSchema.extend({
+    id: z.string().uuid()
+});
 
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
@@ -143,5 +162,76 @@ export class CommercialProposalService extends BaseService {
         });
         if (result.error) return { error: result.error };
         return { data: found as CommercialProposalOptions };
+    }
+
+    /**
+     * Creates a proposal with version 1 as its draft (HOS-3287).
+     *
+     * @param input - The actor, the draft and the optional linked account
+     * @param ctx - Optional service context
+     * @returns The new proposal, its number and the draft date
+     */
+    async create(
+        input: { readonly actor: Actor } & CommercialProposalCreateInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<SavedProposalDraft>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'create',
+            input: { ...input },
+            schema: CommercialProposalCreateInputSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { linkedUserId: input.linkedUserId },
+            execute: (data, actor, context) =>
+                createProposal({ deps: this.deps, actorId: actor.id, data, tx: context.tx })
+        });
+    }
+
+    /**
+     * Replaces the content of a draft, unless it changed since it was read
+     * (HOS-3287).
+     *
+     * @param input - The actor, the proposal, the draft and its expected date
+     * @param ctx - Optional service context
+     * @returns The saved draft and its new date
+     */
+    async saveDraft(
+        input: { readonly actor: Actor; readonly id: string } & CommercialProposalDraftUpdateInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<SavedProposalDraft>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'saveDraft',
+            input: { ...input },
+            schema: saveDraftSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: ({ id, ...data }, _actor, context) =>
+                saveProposalDraft({ deps: this.deps, id, data, tx: context.tx })
+        });
+    }
+
+    /**
+     * Discards a draft, and the proposal when nothing was ever issued
+     * (HOS-3287).
+     *
+     * @param input - The actor and the proposal
+     * @param ctx - Optional service context
+     * @returns What was deleted
+     */
+    async discardDraft(
+        input: { readonly actor: Actor; readonly id: string },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<DiscardedProposalDraft>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'discardDraft',
+            input: { ...input },
+            schema: proposalIdSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: ({ id }, _actor, context) =>
+                discardProposalDraft({ deps: this.deps, id, tx: context.tx })
+        });
     }
 }
