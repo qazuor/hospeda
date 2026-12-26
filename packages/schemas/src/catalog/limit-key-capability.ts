@@ -22,7 +22,9 @@ export const LIMIT_KEY_CAPABILITY: Readonly<Partial<Record<LimitKeyEnum, Entitle
         EntitlementKeyEnum.VENUE_EVENT_NOTIFICATIONS,
     [LimitKeyEnum.MAX_ACTIVE_PRIVATE_GALLERIES]:
         EntitlementKeyEnum.MANAGE_EXPERIENCE_PRIVATE_GALLERIES,
-    [LimitKeyEnum.MAX_STAFF_ACCOUNTS]: EntitlementKeyEnum.STAFF_MANAGEMENT
+    [LimitKeyEnum.MAX_STAFF_ACCOUNTS]: EntitlementKeyEnum.STAFF_MANAGEMENT,
+    // HOS-3253: the +150 WhatsApp interactions pack needs the assistant (plan or enabler add-on).
+    [LimitKeyEnum.MAX_WHATSAPP_INTERACTIONS_PER_MONTH]: EntitlementKeyEnum.WHATSAPP_ASSISTANT_ACCESS
 };
 
 const BY_KEY: ReadonlyMap<string, EntitlementKeyEnum> = new Map(

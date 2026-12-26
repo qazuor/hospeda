@@ -6,7 +6,7 @@ import {
 } from '../../src/catalog/limit-key-capability.js';
 
 describe('LIMIT_KEY_CAPABILITY (HOS-2292)', () => {
-    it('seeds exactly the seven limit→capability pairs the spec names', () => {
+    it('seeds exactly the eight limit→capability pairs the specs name (HOS-3253 adds WhatsApp)', () => {
         expect(LIMIT_KEY_CAPABILITY).toEqual({
             max_venue_active_events: 'manage_venue_events',
             max_experience_departures: 'manage_experience_departures',
@@ -14,7 +14,8 @@ describe('LIMIT_KEY_CAPABILITY (HOS-2292)', () => {
             max_venue_guest_list_size: 'venue_guest_list',
             max_venue_event_notifications_per_month: 'venue_event_notifications',
             max_active_private_galleries: 'manage_experience_private_galleries',
-            max_staff_accounts: 'staff_management'
+            max_staff_accounts: 'staff_management',
+            max_whatsapp_interactions_per_month: 'whatsapp_assistant_access'
         });
     });
 
@@ -31,6 +32,9 @@ describe('LIMIT_KEY_CAPABILITY (HOS-2292)', () => {
         );
         expect(getLimitKeyCapability({ key: 'max_experience_departures' })).toBe(
             'manage_experience_departures'
+        );
+        expect(getLimitKeyCapability({ key: 'max_whatsapp_interactions_per_month' })).toBe(
+            'whatsapp_assistant_access'
         );
         expect(getLimitKeyCapability({ key: 'not_a_key' })).toBeUndefined();
     });
