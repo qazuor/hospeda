@@ -442,9 +442,24 @@ the FINAL status:
 | 503, 504 | yes, `warning` |
 | any other 5xx | yes, `error` |
 
-Always pass the object that was thrown, never a wrapper: Sentry skips an error
-object it has already captured, which is what keeps a route that reported it by
-hand from producing a second event. `createErrorResponse` does not capture, so a
+Always pass the object that was thrown, never a wrapper. Sentry marks an error
+OBJECT when it captures it and skips it afterwards, with two consequences:
+
+- **One cause, one event.** Two responses that throw the same `Error` instance (a
+  cached rejected promise, for example) send one event, not two. This is
+  intended. Distinct instances always send their own.
+- **The first capture decides the level and the tags.** An error captured before
+  its final status is known keeps `error` and has no `http_status`, whatever it
+  ends up answering. So the formatters are the only ones that capture an error
+  thrown on a route: a route that captures by hand must answer by hand too, as
+  the media routes do, and never rethrow what it captured.
+
+The `catch` in `sentryMiddleware` does not compete with them: Hono hands a thrown
+`Error` to `app.onError` before it can get there. It only sees what no formatter
+answers (a thrown non-`Error`, or an error rethrown because response formatting is
+disabled).
+
+ `createErrorResponse` does not capture, so a
 route that answers a 5xx by hand, without throwing, reports nothing unless it
 does so itself. A database error leaves the process without its message: only
 SQLSTATE and schema names travel, as `db_*` tags

@@ -9,6 +9,7 @@ import type { ErrorEvent } from '@sentry/node';
 import * as Sentry from '@sentry/node';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -22,8 +23,10 @@ vi.mock('@sentry/node', async (importOriginal) => {
 });
 
 import { createErrorHandler } from '../../src/middlewares/response';
+import { sentryMiddleware } from '../../src/middlewares/sentry';
 import { captureServerError } from '../../src/utils/capture-server-error';
 import { apiLogger } from '../../src/utils/logger';
+import { handleRouteError } from '../../src/utils/response-helpers';
 import { createSimpleRoute } from '../../src/utils/route-factory';
 
 const captureException = vi.mocked(Sentry.captureException);
@@ -189,5 +192,65 @@ describe('one event per 5xx, through the real SDK (AC-F0-4.1, AC-F0-4.2)', () =>
 
         expect(captureException).toHaveBeenCalledTimes(2);
         expect(events).toHaveLength(1);
+    });
+
+    it.each([
+        '/factory/boom',
+        '/global/boom'
+    ])('%s sends one event when two responses throw the same instance', async (path) => {
+        // One cause, one event: intended, see rule R6 in docs/error-contract.md.
+        const shared = new TypeError('cached initialization failure');
+        const app = buildApp({
+            beforeThrow: () => {
+                throw shared;
+            }
+        });
+
+        const first = await app.request(path);
+        const second = await app.request(path);
+        await Sentry.flush(1000);
+
+        expect([first.status, second.status]).toEqual([500, 500]);
+        expect(events).toHaveLength(1);
+    });
+
+    it('sends one event per response when the instances differ', async () => {
+        const app = buildApp();
+
+        await app.request('/global/boom');
+        await app.request('/global/boom');
+        await Sentry.flush(1000);
+
+        expect(events).toHaveLength(2);
+    });
+
+    it('keeps the level of the FIRST capture, which is why only the formatters capture', async () => {
+        const error = new HTTPException(503, { message: 'down' });
+        Sentry.captureException(error);
+
+        captureServerError({ error, status: 503, c: contextFor() });
+        await Sentry.flush(1000);
+
+        expect(events).toHaveLength(1);
+        expect(events[0]?.level).not.toBe('warning');
+        expect(events[0]?.tags?.http_status).toBeUndefined();
+    });
+
+    it('is the only capturer behind sentryMiddleware, so the level is the final one', async () => {
+        const app = new Hono();
+        app.use(sentryMiddleware());
+        app.onError(createErrorHandler());
+        app.get('/factory', (c) => handleRouteError(new HTTPException(503), c));
+        app.get('/global', () => {
+            throw new HTTPException(503);
+        });
+
+        for (const path of ['/factory', '/global']) {
+            await app.request(path);
+        }
+        await Sentry.flush(1000);
+
+        expect(captureException).toHaveBeenCalledTimes(2);
+        expect(events.map(({ level }) => level)).toEqual(['warning', 'warning']);
     });
 });
