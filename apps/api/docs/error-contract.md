@@ -180,7 +180,7 @@ An administrative action with actor and subject on the same account receives
 from the listing row; coverage, entitlements and limits (steps 5 through 7)
 are evaluated for that owner. V5.7 adds `UNAUTHENTICATED` as 401 `UNAUTHORIZED`.
 
-## Five rules
+## Six rules
 
 ### Promo code redemption
 
@@ -428,6 +428,27 @@ every code.
 The server log keeps all of it. The client gets the code and a message. This is
 also what makes the 404-for-foreign-rows rule tolerable: support still sees
 `Ownership denied` with the actor and the id.
+
+### R6 — a thrown 5xx reaches Sentry once (HOS-3617)
+
+Both formatters report the original error through
+[`utils/capture-server-error.ts`](../src/utils/capture-server-error.ts), keyed on
+the FINAL status:
+
+| Final status | Sentry event |
+|---|---|
+| below 500 | no |
+| 501 | no |
+| 503, 504 | yes, `warning` |
+| any other 5xx | yes, `error` |
+
+Always pass the object that was thrown, never a wrapper: Sentry skips an error
+object it has already captured, which is what keeps a route that reported it by
+hand from producing a second event. `createErrorResponse` does not capture, so a
+route that answers a 5xx by hand, without throwing, reports nothing unless it
+does so itself. A database error leaves the process without its message: only
+SQLSTATE and schema names travel, as `db_*` tags
+([`lib/sentry-sql-scrub.ts`](../src/lib/sentry-sql-scrub.ts)).
 
 ## Why a foreign resource answers 404
 
