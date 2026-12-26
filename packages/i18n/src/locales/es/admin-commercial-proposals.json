@@ -1,0 +1,68 @@
+{
+    "common": {
+        "title": "Propuestas comerciales",
+        "cancel": "Cancelar",
+        "confirm": "Confirmar",
+        "remove": "Quitar",
+        "unlimited": "Ilimitado",
+        "changed": "Cambiado"
+    },
+    "status": {
+        "CONVERTED": "Convertida",
+        "ERASED": "Datos borrados",
+        "DRAFT": "Borrador",
+        "ACCEPTED": "Aceptada",
+        "REJECTED": "Rechazada",
+        "EXPIRED": "Vencida",
+        "ISSUED": "Emitida"
+    },
+    "cycle": {
+        "monthly": "Mensual",
+        "annual": "Anual"
+    },
+    "paymentMethod": {
+        "CARD": "Tarjeta",
+        "MANUAL": "Manual"
+    },
+    "sendStatus": {
+        "sent": "Enviado",
+        "failed": "Falló",
+        "suppressed": "Omitido",
+        "skipped": "No enviado",
+        "unknown": "Sin confirmar",
+        "delivered": "Entregado",
+        "opened": "Abierto",
+        "bounced": "Rebotó"
+    },
+    "errors": {
+        "proposalNotFound": "Esta propuesta no existe o ya no está disponible. Volvé al listado y actualizalo.",
+        "proposalUserNotFound": "La cuenta vinculada ya no existe. Desvinculala o elegí otra cuenta.",
+        "proposalDuplicateVertical": "Una vertical está repetida. Quitá la línea duplicada para continuar.",
+        "proposalTextNotPrintable": "El texto contiene caracteres que el PDF no puede mostrar. Reemplazalos para continuar.",
+        "proposalPlanNotAvailable": "Ese plan ya no está disponible. Elegí otro plan.",
+        "proposalKeyNotAllowed": "Una función o límite ya no está disponible. Restaurá los valores del plan.",
+        "proposalComplementNotAllowed": "Un complemento ya no está disponible. Quitalo o elegí otro.",
+        "proposalPdfTooLarge": "El PDF supera el tamaño permitido. Reducí el contenido de la propuesta.",
+        "proposalNoDraft": "Esta propuesta no tiene un borrador editable. Creá una nueva versión.",
+        "proposalDraftChanged": "Otra persona modificó el borrador. Actualizá la página antes de continuar.",
+        "proposalDraftExists": "Ya existe un borrador. Abrilo y continuá desde ahí.",
+        "proposalNotIssued": "La propuesta todavía no fue emitida. Emitila antes de realizar esta acción.",
+        "proposalExpired": "Esta propuesta venció. Renovala para poder aceptarla.",
+        "proposalNotLatestVersion": "Esa no es la versión vigente. Usá la versión más reciente.",
+        "proposalSendKeyConflict": "Este intento de envío ya se usó con otro contenido. Cerrá el diálogo y volvé a intentar.",
+        "proposalOutcomeAlreadySet": "La respuesta ya fue registrada. Deshacela antes de cambiarla.",
+        "proposalNoOutcome": "La propuesta no tiene una respuesta para deshacer.",
+        "proposalNotAccepted": "La propuesta todavía no fue aceptada. Registrá la aceptación primero.",
+        "proposalAlreadyConverted": "Esta propuesta ya se convirtió en un acuerdo. Abrí el acuerdo existente.",
+        "proposalErased": "Los datos personales de esta propuesta fueron borrados. Ya no se puede modificar.",
+        "senderEmailMissing": "Tu usuario no tiene un email asociado. Agregalo antes de enviar.",
+        "emailNotConfigured": "El envío de correos no está configurado en este entorno. Descargá el PDF o avisá a soporte.",
+        "generic": "No pudimos completar la acción. Actualizá la página e intentá de nuevo."
+    },
+    "list": {},
+    "builder": {},
+    "detail": {},
+    "send": {},
+    "settings": {},
+    "convert": {}
+}

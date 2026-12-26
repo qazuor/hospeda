@@ -1,0 +1,68 @@
+{
+    "common": {
+        "title": "Commercial proposals",
+        "cancel": "Cancel",
+        "confirm": "Confirm",
+        "remove": "Remove",
+        "unlimited": "Unlimited",
+        "changed": "Changed"
+    },
+    "status": {
+        "CONVERTED": "Converted",
+        "ERASED": "Data erased",
+        "DRAFT": "Draft",
+        "ACCEPTED": "Accepted",
+        "REJECTED": "Rejected",
+        "EXPIRED": "Expired",
+        "ISSUED": "Issued"
+    },
+    "cycle": {
+        "monthly": "Monthly",
+        "annual": "Annual"
+    },
+    "paymentMethod": {
+        "CARD": "Card",
+        "MANUAL": "Manual"
+    },
+    "sendStatus": {
+        "sent": "Sent",
+        "failed": "Failed",
+        "suppressed": "Suppressed",
+        "skipped": "Skipped",
+        "unknown": "Unconfirmed",
+        "delivered": "Delivered",
+        "opened": "Opened",
+        "bounced": "Bounced"
+    },
+    "errors": {
+        "proposalNotFound": "This proposal does not exist or is no longer available. Return to the list and refresh it.",
+        "proposalUserNotFound": "The linked account no longer exists. Unlink it or choose another account.",
+        "proposalDuplicateVertical": "A vertical is repeated. Remove the duplicate line to continue.",
+        "proposalTextNotPrintable": "The text contains characters the PDF cannot display. Replace them to continue.",
+        "proposalPlanNotAvailable": "That plan is no longer available. Choose another plan.",
+        "proposalKeyNotAllowed": "A feature or limit is no longer available. Restore the plan values.",
+        "proposalComplementNotAllowed": "A complement is no longer available. Remove it or choose another one.",
+        "proposalPdfTooLarge": "The PDF exceeds the size limit. Reduce the proposal content.",
+        "proposalNoDraft": "This proposal has no editable draft. Create a new version.",
+        "proposalDraftChanged": "Someone else changed the draft. Refresh the page before continuing.",
+        "proposalDraftExists": "A draft already exists. Open it and continue there.",
+        "proposalNotIssued": "The proposal has not been issued yet. Issue it before this action.",
+        "proposalExpired": "This proposal expired. Renew it before accepting it.",
+        "proposalNotLatestVersion": "That is not the current version. Use the latest version.",
+        "proposalSendKeyConflict": "This send attempt was already used with different content. Close the dialog and try again.",
+        "proposalOutcomeAlreadySet": "The response is already recorded. Undo it before changing it.",
+        "proposalNoOutcome": "The proposal has no response to undo.",
+        "proposalNotAccepted": "The proposal has not been accepted yet. Record its acceptance first.",
+        "proposalAlreadyConverted": "This proposal was already converted into an agreement. Open the existing agreement.",
+        "proposalErased": "This proposal's personal data was erased. It can no longer be changed.",
+        "senderEmailMissing": "Your user has no email address. Add one before sending.",
+        "emailNotConfigured": "Email delivery is not configured in this environment. Download the PDF or contact support.",
+        "generic": "We could not complete the action. Refresh the page and try again."
+    },
+    "list": {},
+    "builder": {},
+    "detail": {},
+    "send": {},
+    "settings": {},
+    "convert": {}
+}
