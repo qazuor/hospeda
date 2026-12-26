@@ -27,8 +27,8 @@ describe('PartnerMentionChannelEnum', () => {
         });
 
         it('should reject "X" — this enum names the platform TWITTER', () => {
-            // SocialPlatformEnum uses `X` for the same platform. The two lists are
-            // independent on purpose; accepting `X` here would let the wrong one leak in.
+            // The platform is stored as TWITTER; accepting `X` too would split
+            // one channel into two values.
             expect(PartnerMentionChannelEnumSchema.safeParse('X').success).toBe(false);
         });
     });

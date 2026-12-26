@@ -13,9 +13,6 @@
 import { describe, expect, it } from 'vitest';
 import { HostTradeOwnerUpdateSchema } from '../src/entities/host-trade/host-trade.owner.schema.js';
 import { updatePartnerSchema } from '../src/entities/partner/partner.update.schema.js';
-import { SocialCampaignUpdateSchema } from '../src/entities/social/social-campaign.crud.schema.js';
-import { SocialPlatformFormatUpdateSchema } from '../src/entities/social/social-platform-format.crud.schema.js';
-import { SocialPostFooterUpdateSchema } from '../src/entities/social/social-post-footer.crud.schema.js';
 
 describe('a partial PATCH must not carry fields the caller never sent', () => {
     it('partner: editing the name does not wipe accumulated analytics', () => {
@@ -38,43 +35,11 @@ describe('a partial PATCH must not carry fields the caller never sent', () => {
         expect(Object.hasOwn(parsed, 'is24h')).toBe(false);
     });
 
-    it('social post footer: renaming it does not strip its default-footer status', () => {
-        // `isDefault` defaults to false, so renaming the footer marked as the
-        // default demoted it — an inverted effect, and invisible until someone
-        // noticed posts had stopped carrying a footer.
-        const parsed = SocialPostFooterUpdateSchema.parse({ name: 'Pie institucional' });
-
-        expect(Object.hasOwn(parsed, 'isDefault')).toBe(false);
-        expect(Object.hasOwn(parsed, 'active')).toBe(false);
-        expect(Object.hasOwn(parsed, 'priority')).toBe(false);
-    });
-
-    it('social campaign: editing a paused campaign does not restart it', () => {
-        // `active` defaults to true. Editing any other field on a campaign an
-        // admin had deliberately paused turned it back on, potentially resuming
-        // publication nobody asked to resume.
-        const parsed = SocialCampaignUpdateSchema.parse({ name: 'Campaña primavera' });
-
-        expect(Object.hasOwn(parsed, 'active')).toBe(false);
-    });
-
-    it('social platform format: editing a caption limit does not disable its validations', () => {
-        // The worst of the set: `requiresPublicUrl` and `requiresMedia` both
-        // default to false, so an unrelated edit re-enabled a disabled format AND
-        // switched off the checks that stop the pipeline publishing without the
-        // media or URL that format requires.
-        const parsed = SocialPlatformFormatUpdateSchema.parse({ maxCaptionLength: 2200 });
-
-        expect(Object.hasOwn(parsed, 'enabled')).toBe(false);
-        expect(Object.hasOwn(parsed, 'requiresPublicUrl')).toBe(false);
-        expect(Object.hasOwn(parsed, 'requiresMedia')).toBe(false);
-    });
-
     it('an explicitly sent false is still honoured — absence and false differ', () => {
         // The fix removes invented values, not intentional ones. Without this
         // case, "nothing is ever written" would also pass.
-        const parsed = SocialCampaignUpdateSchema.parse({ active: false });
+        const parsed = HostTradeOwnerUpdateSchema.parse({ is24h: false });
 
-        expect(parsed.active).toBe(false);
+        expect(parsed.is24h).toBe(false);
     });
 });

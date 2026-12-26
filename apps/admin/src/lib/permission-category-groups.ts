@@ -6,7 +6,7 @@
  * branches that listed the categories of each group by hand and had NO final
  * `else`: a category no branch claimed was not put in an "other" bucket, it was
  * dropped. Thirty-four of the enum's eighty-one categories — `HOST_TRADE`,
- * `PARTNER`, `MEDIA`, `MODERATION`, every `SOCIAL_*`, and more —
+ * `PARTNER`, `MEDIA`, `MODERATION`, and more —
  * fell through that hole.
  *
  * What that costs, stated precisely: this page is a READ-ONLY catalogue. It
@@ -154,15 +154,6 @@ export const CATEGORY_GROUP: Record<PermissionCategoryEnum, PermissionCategoryGr
     [PermissionCategoryEnum.NEWSLETTER_SCHEDULE]: 'Marketing & Advertising',
     [PermissionCategoryEnum.NEWSLETTER_SUBSCRIBER]: 'Marketing & Advertising',
     [PermissionCategoryEnum.DIRECT_EMAIL]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_POST]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_HASHTAG]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_CAMPAIGN]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_BATCH]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_AUDIENCE]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_PLATFORM]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_FOOTER]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_SETTINGS]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_AUDIT]: 'Marketing & Advertising',
 
     // ---- Services & Listings -----------------------------------------------
     [PermissionCategoryEnum.ACCOMMODATION_LISTING]: 'Services & Listings',

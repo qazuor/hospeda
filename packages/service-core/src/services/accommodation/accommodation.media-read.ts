@@ -45,7 +45,6 @@
  * media, so they call {@link composeAccommodationMedia} (or the batch model finder
  * `findByAccommodations` + the composer) directly instead of these attach helpers,
  * which expect a full `Accommodation` entity. Known direct consumers:
- *   - `SocialPublicDataService.fetchAccommodations` (HOS-66 T-024).
  *   - `apps/api/src/routes/accommodation/public/similar.ts` (HOS-963 — this route
  *     was overlooked in the original P2 migration, not deliberately deferred; its
  *     raw query never read the (dropped) `media` JSONB column at all).

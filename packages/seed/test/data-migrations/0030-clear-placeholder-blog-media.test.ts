@@ -1,9 +1,7 @@
 /**
  * @fileoverview
  * Unit tests for the `0030-clear-placeholder-blog-media` data migration,
- * using a fully mocked `ctx.db` (no real database connection) — the same
- * "mock the drizzle chain" style as
- * `0007-remove-legacy-make-webhook-url-setting.test.ts`.
+ * using a fully mocked `ctx.db` (no real database connection).
  *
  * The contract these tests protect is the migration's safety guard: it must
  * match the two `placehold.co` URLs `0025-seed-real-blog-posts` wrote

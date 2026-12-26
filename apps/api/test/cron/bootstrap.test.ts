@@ -10,6 +10,7 @@
 import { currentTrafficContext, ProviderTrafficGovernor } from '@repo/payments';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CRON_SCHEDULES } from '../../src/cron/schedules.manifest';
+import { APP_IMPORT_TIMEOUT_MS } from '../helpers/app-import-timeout';
 
 // ---------------------------------------------------------------------------
 // Hoisted mock variables — must be declared before any vi.mock factory
@@ -79,22 +80,26 @@ vi.mock('node-cron', () => ({
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../../src/cron/types';
 
 describe('startup with the live cron inventory', () => {
-    it('does not register or schedule the retired social dispatch job', async () => {
-        const { cronJobs, getEnabledCronJobs } =
-            await vi.importActual<typeof import('../../src/cron/registry')>(
-                '../../src/cron/registry'
-            );
-        const { startCronScheduler } = await import('../../src/cron/bootstrap');
-        const retiredJob = 'social-publish-dispatch';
-        mockSchedule.mockClear();
-        mockGetEnabledCronJobs.mockReturnValue(getEnabledCronJobs());
+    it(
+        'does not register or schedule the retired social dispatch job',
+        async () => {
+            const { cronJobs, getEnabledCronJobs } =
+                await vi.importActual<typeof import('../../src/cron/registry')>(
+                    '../../src/cron/registry'
+                );
+            const { startCronScheduler } = await import('../../src/cron/bootstrap');
+            const retiredJob = 'social-publish-dispatch';
+            mockSchedule.mockClear();
+            mockGetEnabledCronJobs.mockReturnValue(getEnabledCronJobs());
 
-        await startCronScheduler();
+            await startCronScheduler();
 
-        expect(mockSchedule).toHaveBeenCalled();
-        expect(cronJobs.map(({ name }) => name)).not.toContain(retiredJob);
-        expect(CRON_SCHEDULES.map(({ name }) => name)).not.toContain(retiredJob);
-    });
+            expect(mockSchedule).toHaveBeenCalled();
+            expect(cronJobs.map(({ name }) => name)).not.toContain(retiredJob);
+            expect(CRON_SCHEDULES.map(({ name }) => name)).not.toContain(retiredJob);
+        },
+        APP_IMPORT_TIMEOUT_MS
+    );
 });
 
 /** HOS-1424: every schedule is registered on the Buenos Aires wall clock, never via TZ. */
@@ -275,58 +280,6 @@ describe('scheduled cron traffic context', () => {
             retained: true,
             providerTraffic: { requests: 1, status2xx: 1 }
         });
-    });
-});
-
-describe('startCronScheduler — resolveSchedule (HOS-64 T-013)', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        mockEnv.HOSPEDA_CRON_ADAPTER = 'node-cron';
-        mockRecordCronRun.mockResolvedValue(undefined);
-    });
-
-    afterEach(() => {
-        vi.restoreAllMocks();
-    });
-
-    it('registers with the static schedule when resolveSchedule is absent', async () => {
-        const job = makeJob('dunning', () => Promise.resolve(makeSuccessResult()));
-        mockGetEnabledCronJobs.mockReturnValue([job]);
-
-        const { startCronScheduler } = await import('../../src/cron/bootstrap');
-        await startCronScheduler();
-
-        expect(mockSchedule).toHaveBeenCalledWith('* * * * *', expect.any(Function), BA_TIMEZONE);
-    });
-
-    it('registers with the resolveSchedule output when present', async () => {
-        const job: CronJobDefinition = {
-            ...makeJob('newsletter-schedule-tick', () => Promise.resolve(makeSuccessResult())),
-            resolveSchedule: vi.fn().mockResolvedValue('*/10 * * * *')
-        };
-        mockGetEnabledCronJobs.mockReturnValue([job]);
-
-        const { startCronScheduler } = await import('../../src/cron/bootstrap');
-        await startCronScheduler();
-
-        expect(mockSchedule).toHaveBeenCalledWith(
-            '*/10 * * * *',
-            expect.any(Function),
-            BA_TIMEZONE
-        );
-    });
-
-    it('falls back to the static schedule when resolveSchedule throws', async () => {
-        const job: CronJobDefinition = {
-            ...makeJob('newsletter-schedule-tick', () => Promise.resolve(makeSuccessResult())),
-            resolveSchedule: vi.fn().mockRejectedValue(new Error('settings read failed'))
-        };
-        mockGetEnabledCronJobs.mockReturnValue([job]);
-
-        const { startCronScheduler } = await import('../../src/cron/bootstrap');
-        await startCronScheduler();
-
-        expect(mockSchedule).toHaveBeenCalledWith('* * * * *', expect.any(Function), BA_TIMEZONE);
     });
 });
 

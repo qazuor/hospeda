@@ -390,9 +390,9 @@ describe('HOS-1117: admin search never resolves to zero columns', () => {
     it('finds the CRUD services of this package', () => {
         // A discovery that silently returns nothing — or a barrel regression
         // that drops a folder of services — would make the sweep below vacuous
-        // without failing anything. The floor sits just under the measured 47
+        // without failing anything. The floor sits just under the measured 44
         // so that losing more than a couple of services is caught, not excused.
-        expect(concrete.length).toBeGreaterThanOrEqual(45);
+        expect(concrete.length).toBeGreaterThanOrEqual(42);
         expect(discovered.has('AccommodationService')).toBe(true);
     });
 

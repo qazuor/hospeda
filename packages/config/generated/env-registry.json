@@ -2114,25 +2114,9 @@
       "howToObtainEs": "Expresión cron estándar de 5 campos para el job de actualización de snippets de reputación externa. Por defecto \"0 2 * * 1\" (semanal, lunes 02:00 UTC). Ajustá la frecuencia según la cuota de Google Places y la cantidad de alojamientos."
     },
     {
-      "name": "HOSPEDA_SOCIAL_VAULT_MASTER_KEY",
-      "description": "AES-256-GCM master key for the social credentials vault (apps/api only). Encrypts/decrypts make_webhook_url, make_api_key, ai_social_key, and operator_pin at rest. Min 32 chars (Zod). Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY — do not reuse. REQUIRED in production (enforced by the env.ts superRefine): without it the API boots but every social credential save/rotate fails with a 500. Optional only in local/test.",
-      "descriptionEs": "Clave maestra AES-256-GCM para el vault de credenciales sociales (solo apps/api). Cifra/descifra make_webhook_url, make_api_key, ai_social_key y operator_pin en reposo. Mínimo 32 caracteres (Zod). Radio de impacto separado de HOSPEDA_AI_VAULT_MASTER_KEY — no reutilizar. REQUERIDA en producción (la impone el superRefine de env.ts): sin ella la API arranca pero todo guardado/rotación de credencial social falla con un 500. Opcional solo en local/test.",
-      "type": "string",
-      "required": false,
-      "requiredScope": "production",
-      "secret": true,
-      "exampleValue": "your-aes-256-gcm-master-key-min-32-chars-yyyyyyyy",
-      "apps": [
-        "api"
-      ],
-      "category": "social-automation",
-      "howToObtain": "Generate a random 32+ char base64 key with:  openssl rand -base64 32  — keep it STABLE across deploys (rotating it invalidates all vault-encrypted credentials). Each environment (dev/staging/prod) MUST have its own value, set in Coolify.",
-      "howToObtainEs": "Generá una clave aleatoria de 32+ chars en base64 con:  openssl rand -base64 32  — mantenela ESTABLE entre deploys (si la rotás, invalidás todas las credenciales cifradas del vault). Cada entorno (dev/staging/prod) DEBE tener la suya, seteada en Coolify."
-    },
-    {
       "name": "HOSPEDA_INTEGRATION_VAULT_MASTER_KEY",
-      "description": "Master key of the outbound integrations vault (apps/api only, HOS-2780). Encrypts the signing secret of each integration client (AES-256-GCM, same helper as the AI and social vaults) and derives the pepper of the client API key hashes. Min 32 chars (Zod). Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY and HOSPEDA_SOCIAL_VAULT_MASTER_KEY: never reuse either. Needed in staging and production as soon as any integration client exists: without it creating or rotating a client fails and the relay cannot sign deliveries. Rotating it invalidates every client key and secret.",
-      "descriptionEs": "Clave maestra del vault de integraciones salientes (solo apps/api, HOS-2780). Cifra el secreto de firma de cada cliente de integración (AES-256-GCM, el mismo helper que los vaults de IA y social) y deriva el pepper de los hashes de las API keys de los clientes. Mínimo 32 caracteres (Zod). Radio de impacto separado de HOSPEDA_AI_VAULT_MASTER_KEY y HOSPEDA_SOCIAL_VAULT_MASTER_KEY: no reutilizar ninguna. Hace falta en staging y producción apenas exista un cliente de integración: sin ella crear o rotar un cliente falla y el relay no puede firmar las entregas. Rotarla invalida la key y el secreto de todos los clientes.",
+      "description": "Master key of the outbound integrations vault (apps/api only, HOS-2780). Encrypts the signing secret of each integration client (AES-256-GCM, same helper as the AI vault) and derives the pepper of the client API key hashes. Min 32 chars (Zod). Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY: never reuse it. Needed in staging and production as soon as any integration client exists: without it creating or rotating a client fails and the relay cannot sign deliveries. Rotating it invalidates every client key and secret.",
+      "descriptionEs": "Clave maestra del vault de integraciones salientes (solo apps/api, HOS-2780). Cifra el secreto de firma de cada cliente de integración (AES-256-GCM, el mismo helper que el vault de IA) y deriva el pepper de los hashes de las API keys de los clientes. Mínimo 32 caracteres (Zod). Radio de impacto separado de HOSPEDA_AI_VAULT_MASTER_KEY: no reutilizarla. Hace falta en staging y producción apenas exista un cliente de integración: sin ella crear o rotar un cliente falla y el relay no puede firmar las entregas. Rotarla invalida la key y el secreto de todos los clientes.",
       "type": "string",
       "required": false,
       "secret": true,
@@ -3588,8 +3572,8 @@
         "api"
       ],
       "category": "api-config",
-      "howToObtain": "Default true. High-throughput bucket for /webhooks/ paths. Also governs the ai-inbound (/api/v1/ai/*) and make-callback (/api/v1/integrations/make/*) tiers, which map to this same bucket — tuning it moves all three.",
-      "howToObtainEs": "Por defecto true. Bucket de alto throughput para rutas /webhooks/. También gobierna los tiers ai-inbound (/api/v1/ai/*) y make-callback (/api/v1/integrations/make/*), que mapean a este mismo bucket: tocarlo mueve los tres."
+      "howToObtain": "Default true. High-throughput bucket for /webhooks/ paths.",
+      "howToObtainEs": "Por defecto true. Bucket de alto throughput para rutas /webhooks/."
     },
     {
       "name": "API_RATE_LIMIT_WEBHOOK_WINDOW_MS",

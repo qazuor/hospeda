@@ -512,10 +512,8 @@ export const PartnerTypePgEnum = pgEnum('partner_type_enum', enumToTuple(Partner
 /**
  * Channels a manual partner promotion can be logged against (HOS-377).
  *
- * Distinct from {@link SocialPlatformPgEnum}: that one names the targets of the
- * automated Make.com publishing pipeline, this one names where a human on the
- * team promoted a partner. They overlap in wording, not in meaning — note this
- * list says `TWITTER` where the social pipeline says `X`, deliberately.
+ * Names where a human on the team promoted a partner. The list says `TWITTER`,
+ * not `X`, deliberately.
  */
 export const PartnerMentionChannelPgEnum = pgEnum(
     'partner_mention_channel_enum',

@@ -47,11 +47,12 @@ const ADMIN_BASELINE: readonly PermissionEnum[] = [
 ];
 
 /**
- * Rows frozen at 2026-12-13 (`origin/staging` ab43995d83). The manifest may grow; it may
+ * Rows frozen at 2026-12-13 (`origin/staging` ab43995d83); `admin` again at 2026-12-26, when
+ * the social publishing routes were removed (HOS-3625). The manifest may grow; it may
  * not shrink more than {@link SHRINK_TOLERANCE}. A collector that stops reading
  * `app.routes` correctly fails here before anything else.
  */
-const FROZEN_ROW_COUNT = { public: 140, protected: 387, admin: 712, none: 39 } as const;
+const FROZEN_ROW_COUNT = { public: 140, protected: 387, admin: 680, none: 39 } as const;
 const SHRINK_TOLERANCE = 0.02;
 /** AC-F6-1. */
 const MIN_COVERAGE = 0.95;
@@ -364,7 +365,7 @@ describe('HOS-2807 T-6.1 — tier gates for every route of the manifest', () => 
 
     it('admin: an admin-panel user lacking the declared permission gets 403', () => {
         const checked = rows.filter(assertsDeclared);
-        expect(checked.length).toBeGreaterThan(600);
+        expect(checked.length).toBeGreaterThan(580);
         const failures = checked
             .filter((row) => !isExcepted({ row, check: 'lacksDeclared' }))
             .filter((row) => lacksDeclared.get(row.key) !== 403)

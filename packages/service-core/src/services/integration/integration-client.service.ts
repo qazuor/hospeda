@@ -47,8 +47,8 @@ export const INTEGRATION_CREDENTIAL_BYTES = 32;
 
 /**
  * Crypto port of the client service, implemented in `apps/api` over
- * `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY` (its own blast radius, like the AI and social
- * vaults). Implementations throw when the master key is not configured.
+ * `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY` (its own blast radius, like the AI
+ * vault). Implementations throw when the master key is not configured.
  */
 export interface IntegrationClientVault {
     /** `HMAC-SHA256(pepper, apiKey)` hex, the pepper derived from the master key. */

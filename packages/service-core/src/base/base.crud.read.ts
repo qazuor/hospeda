@@ -520,7 +520,7 @@ export abstract class BaseCrudRead<
                 // unknown key and answered with the WHOLE table looking
                 // filtered, or, where there was no `deletedAt` to keep it
                 // company, threw on the lone unknown key and answered 500
-                // (HOS-1379, reproducible on GET /admin/social/settings).
+                // (HOS-1379).
                 //
                 // So resolve it to the column that actually exists, and refuse
                 // when there is none. `status: 'all'` is the schema default and

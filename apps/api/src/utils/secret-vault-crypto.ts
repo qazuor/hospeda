@@ -2,19 +2,18 @@
  * Shared secret-vault crypto util (HOS-64 / SPEC-297a G-4, T-014).
  *
  * Symmetric AES-256-GCM encryption/decryption for secrets at rest, shared
- * between the AI credential vault (`ai-vault.ts`, SPEC-173) and the social
- * credentials vault (SPEC-297a). Extracted verbatim from `ai-vault.ts` —
+ * between the AI credential vault (`ai-vault.ts`, SPEC-173), the OAuth
+ * credential vault and the integrations vault. Extracted verbatim from `ai-vault.ts` —
  * same algorithm, IV size, and auth tag length — with one change: the
  * master key is passed in by the caller instead of being read from env
  * here. This module never touches `env` directly, so each vault stays
- * isolated to its own master-key env var (`HOSPEDA_AI_VAULT_MASTER_KEY` /
- * `HOSPEDA_SOCIAL_VAULT_MASTER_KEY`) with a separate blast radius.
+ * isolated to its own master-key env var (`HOSPEDA_AI_VAULT_MASTER_KEY`,
+ * `HOSPEDA_OAUTH_VAULT_MASTER_KEY`, `HOSPEDA_INTEGRATION_VAULT_MASTER_KEY`) with a separate blast radius.
  *
- * Output shape mirrors the `ciphertext`/`iv`/`authTag` columns used by both
+ * Output shape mirrors the `ciphertext`/`iv`/`authTag` columns used by the
  * vault tables, all stored as base64 strings.
  *
- * Decision (owner-approved 2026-06-04, extended to the social vault
- * 2026-07-02): the 32-byte AES key is derived as `sha256(masterKey)`. This
+ * Decision (owner-approved 2026-06-04): the 32-byte AES key is derived as `sha256(masterKey)`. This
  * always yields exactly 32 bytes regardless of the operator-supplied
  * string, is robust to non-base64 input, and is consistent with the repo's
  * existing sha256 usage. Changing this derivation later would make all
@@ -48,7 +47,7 @@ export interface EncryptedSecret {
  * Derives the 32-byte AES-256 key from a caller-supplied master key.
  *
  * @param masterKey - The raw master key value (e.g. `env.HOSPEDA_AI_VAULT_MASTER_KEY`
- * or `env.HOSPEDA_SOCIAL_VAULT_MASTER_KEY`).
+ * or `env.HOSPEDA_INTEGRATION_VAULT_MASTER_KEY`).
  * @param masterKeyName - The env var name to name in the error message, so
  * each vault's error stays actionable (e.g. `'HOSPEDA_AI_VAULT_MASTER_KEY'`).
  * @returns The 32-byte key buffer.

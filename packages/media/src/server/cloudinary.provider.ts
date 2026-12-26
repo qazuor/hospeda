@@ -53,8 +53,8 @@ interface CloudinaryUploadResponse {
     /**
      * Video duration in seconds, reported by Cloudinary only for video uploads
      * (`resource_type: 'video'`). Undefined for images. Surfaced up to
-     * {@link UploadResult.durationSeconds} so the social pipeline can enforce
-     * the VIDEO_POST duration limit (HOS-65).
+     * {@link UploadResult.durationSeconds} so callers can enforce
+     * their own duration limit (HOS-65).
      */
     duration?: number;
 }

@@ -20,7 +20,7 @@
  * them over a table with no `lifecycleState` column. Twelve of those twenty had
  * a reachable admin endpoint — a route that calls `adminList` and whose
  * `requestQuery` accepts `status` — so eleven answered `?status=ACTIVE` with an
- * unfiltered page and one, `GET /api/v1/admin/social/settings`, answered 500.
+ * unfiltered page and one (a settings table, since retired) answered 500.
  *
  * ---------------------------------------------------------------------------
  * WHY A GUARD AND NOT A REVIEW HABIT
@@ -413,8 +413,8 @@ describe('HOS-1379: adminList never builds a where key the table lacks', () => {
     it('finds the CRUD services of this package', () => {
         // A discovery that silently returns nothing — or a barrel regression
         // dropping a folder of services — would make the sweep vacuous without
-        // failing anything. The floor sits just under the measured 47.
-        expect(concrete.length).toBeGreaterThanOrEqual(45);
+        // failing anything. The floor sits just under the measured 44.
+        expect(concrete.length).toBeGreaterThanOrEqual(42);
         expect(discovered.has('AccommodationService')).toBe(true);
     });
 

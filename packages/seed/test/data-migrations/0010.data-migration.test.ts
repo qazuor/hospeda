@@ -3,8 +3,7 @@
  * Unit tests for the `0010 (remove panel admin from the retired owner role)` data
  * migration, using a fully mocked `ctx.models.RRolePermissionModel` class (no
  * real database connection) — the same "mock the ctx, no real DB" style
- * `0007-remove-legacy-make-webhook-url-setting.test.ts` and
- * `0009-hos-113-points-of-interest.test.ts` use.
+ * `0009-hos-113-points-of-interest.test.ts` uses.
  *
  * The migration constructs exactly ONE `RRolePermissionModel` instance and
  * calls `.hardDelete({ role, permission }, ctx.db)` on it once per targeted

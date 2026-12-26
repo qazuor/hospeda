@@ -31,7 +31,6 @@ import { seedRevalidationConfig } from './revalidationConfig.seed.js';
 import { seedRolePermissions } from './rolePermissions.seed.js';
 import type { FailedRequiredSeedStep, RequiredSeedStep } from './runSteps.js';
 import { runRequiredSteps } from './runSteps.js';
-import { seedSocialAutomation } from './socialAutomation.seed.js';
 import { seedSponsorshipLevels } from './sponsorshipLevels.seed.js';
 import { seedSponsorshipPackages } from './sponsorshipPackages.seed.js';
 import { seedSystemTags } from './systemTags.seed.js';
@@ -89,7 +88,6 @@ import { seedWhatsNewNewsletter } from './whatsNewNewsletter.seed.js';
  * // 15. Revalidation config
  * // 16. AI prompt versions (default system prompts)
  * // 17. AI settings costCeilings defaults (SPEC-211 T-002)
- * // 18. Social automation catalog (SPEC-254 T-015)
  * ```
  *
  * @throws {Error} The first failing step's error, when continueOnError is false
@@ -224,12 +222,7 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
 
         // 14. Seed AI settings costCeilings defaults (SPEC-211 T-002)
         //     Idempotent: skips if costCeilings is already set by an operator.
-        { name: 'AiSettings', run: () => seedAiSettings() },
-
-        // 15. Seed social automation catalog (SPEC-254 T-015)
-        //     Platforms, platform-formats, settings, campaign, batch, audiences,
-        //     footer, hashtag-sets, hashtags. All idempotent, model-direct.
-        { name: 'SocialAutomation', run: () => seedSocialAutomation() }
+        { name: 'AiSettings', run: () => seedAiSettings() }
     ];
 
     let failedSteps: readonly FailedRequiredSeedStep[] = [];

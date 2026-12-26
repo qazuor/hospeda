@@ -108,10 +108,9 @@ describe('PartnerMentionChannelPgEnum', () => {
         expect(PartnerMentionChannelPgEnum.enumValues).toHaveLength(8);
     });
 
-    it('carries TWITTER, not X — the social pipeline naming must not leak in', () => {
-        // `SocialPlatformEnum` calls the same platform `X`. These literals are
-        // written into a Postgres type by the migration, so correcting a wrong
-        // one later is a data migration, not an edit.
+    it('carries TWITTER, not X', () => {
+        // These literals are written into a Postgres type by the migration, so
+        // correcting a wrong one later is a data migration, not an edit.
         expect(PartnerMentionChannelPgEnum.enumValues).toContain('TWITTER');
         expect(PartnerMentionChannelPgEnum.enumValues).not.toContain('X');
     });
