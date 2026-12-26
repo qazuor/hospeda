@@ -544,6 +544,24 @@
         },
         "max_free_visible_promotions": {
             "title": "Visible promotions limit reached"
+        },
+        "max_complex_units": {
+            "title": "You've reached your unit limit",
+            "message_one": "You have {{currentCount}} of the {{maxAllowed}} published unit your plan allows. Change plan to publish more.",
+            "message_other": "You have {{currentCount}} of the {{maxAllowed}} published units your plan allows. Change plan to publish more.",
+            "cta": "View my subscription"
+        },
+        "max_hotel_rooms": {
+            "title": "You've reached your room limit",
+            "message_one": "You have {{currentCount}} of the {{maxAllowed}} published room your plan allows. Change plan to publish more.",
+            "message_other": "You have {{currentCount}} of the {{maxAllowed}} published rooms your plan allows. Change plan to publish more.",
+            "cta": "View my subscription"
+        },
+        "max_photos_per_unit": {
+            "title": "You've reached the photo limit for this unit",
+            "message_one": "You've uploaded {{currentCount}} of the {{maxAllowed}} photo per unit your plan allows. Change plan to upload more.",
+            "message_other": "You've uploaded {{currentCount}} of the {{maxAllowed}} photos per unit your plan allows. Change plan to upload more.",
+            "cta": "View my subscription"
         }
     },
     "limits": {
@@ -739,7 +757,8 @@
         "ai_faq_draft": "AI FAQ answer drafts",
         "vip_only_promotions": "\"VIP only\" promotions",
         "ai_assistant_access": "AI assistant (ChatGPT, Claude)",
-        "whatsapp_assistant_access": "WhatsApp assistant"
+        "whatsapp_assistant_access": "WhatsApp assistant",
+        "view_unit_stats": "Statistics per unit"
     },
     "entitlementByAudience": {
         "venue": {
@@ -950,7 +969,10 @@
             "max_ai_faq_draft_per_month": "AI FAQ answer drafts per month",
             "max_free_visible_promotions": "Promotions visible on the free plan",
             "max_whatsapp_interactions_per_month": "WhatsApp interactions per month",
-            "max_whatsapp_interactions_per_trial": "WhatsApp interactions during the trial"
+            "max_whatsapp_interactions_per_trial": "WhatsApp interactions during the trial",
+            "max_complex_units": "Published units in complexes",
+            "max_hotel_rooms": "Published rooms in hotels",
+            "max_photos_per_unit": "Photos per unit"
         },
         "lineMark": "For listings in the {{rubro}} category"
     },
@@ -986,7 +1008,10 @@
         "max_ai_faq_draft_per_month": "How many AI answer drafts you can generate each month for questions about your listings. It is a calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or from your first use.",
         "max_free_visible_promotions": "How many \"for everyone\" promotions a tourist on the free plan sees in full per page. The rest appear blurred, with an invitation to become VIP.",
         "max_whatsapp_interactions_per_month": "How many interactions you can have per month with the WhatsApp assistant. It follows the calendar month: it renews on the 1st of each month at 00:00 (Argentina time), not from when you subscribed or first used it.",
-        "max_whatsapp_interactions_per_trial": "How many interactions you can have with the WhatsApp assistant during your whole free trial of that vertical. It does not renew when a new month starts: it lasts as long as the trial, even if the trial is extended."
+        "max_whatsapp_interactions_per_trial": "How many interactions you can have with the WhatsApp assistant during your whole free trial of that vertical. It does not renew when a new month starts: it lasts as long as the trial, even if the trial is extended.",
+        "max_complex_units": "How many units you can have published in your complexes. At the cap you have to unpublish one to publish another.",
+        "max_hotel_rooms": "How many rooms you can have published in your hotels. At the cap you have to unpublish one to publish another.",
+        "max_photos_per_unit": "How many photos you can upload to each unit. At the cap you have to delete one to upload another."
     },
     "addon": {
         "extra-accommodations-5": {

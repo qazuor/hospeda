@@ -357,7 +357,8 @@ describe('reference rows survive the integration clean slate', () => {
             // + can_upload_venue_video + can_upload_experience_video (HOS-3066).
             // + 6 venue nightlife entitlements and 3 venue limits (HOS-2259).
             // + featured_event (HOS-2288).
-            expect(keys.rowCount).toBe(105);
+            // + view_unit_stats, max_complex_units, max_hotel_rooms, max_photos_per_unit (HOS-55).
+            expect(keys.rowCount).toBe(109);
         });
     });
 });

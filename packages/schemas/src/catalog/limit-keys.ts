@@ -95,7 +95,11 @@ const ROWS: readonly LimitKeyRow[] = [
     ],
     // HOS-2589 M-4: how many «para todos» promotions a non-VIP tourist sees in full
     // per page. A value on the TOURIST floor plan, never a code constant.
-    ['max_free_visible_promotions', 'vertical', 'MAX', 'NONE', 'COMMERCIAL', 'calendar_month']
+    ['max_free_visible_promotions', 'vertical', 'MAX', 'NONE', 'COMMERCIAL', 'calendar_month'],
+    // HOS-55: published units per plan family (complex units, hotel rooms) and photos per unit.
+    ['max_complex_units', 'vertical', 'SUM', 'UNPUBLISH', 'COMMERCIAL', 'calendar_month'],
+    ['max_hotel_rooms', 'vertical', 'SUM', 'UNPUBLISH', 'COMMERCIAL', 'calendar_month'],
+    ['max_photos_per_unit', 'vertical', 'SUM', 'ARCHIVE', 'COMMERCIAL', 'calendar_month']
 ];
 
 /** Every limit (numeric) key the new design keeps. */
