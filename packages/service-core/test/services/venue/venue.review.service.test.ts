@@ -126,6 +126,7 @@ function makeVenueModel() {
         findById: vi.fn().mockResolvedValue({
             id: VENUE_ID,
             ownerId: OTHER_USER,
+            businessLines: ['food'],
             publicationStatus: PublicationStatusEnum.PUBLISHED
         }),
         update: vi.fn().mockResolvedValue({ id: VENUE_ID, averageRating: 4.0 })
@@ -349,7 +350,7 @@ describe('VenueReviewService._beforeCreate', () => {
             })
             .mockResolvedValueOnce(null);
         const beforeCreate = (service as AnyService)._beforeCreate.bind(service);
-        const input = { venueId: VENUE_ID, overallRating: 4 };
+        const input = { venueId: VENUE_ID, rating: { food: 4, service: 4, ambiance: 4, value: 4 } };
         const capture = async () => {
             try {
                 await beforeCreate(input, reviewerActor, { hookState: {} });
@@ -370,9 +371,13 @@ describe('VenueReviewService._beforeCreate', () => {
 
         const beforeCreate = (service as AnyService)._beforeCreate.bind(service);
         await expect(
-            beforeCreate({ venueId: VENUE_ID, overallRating: 4 }, reviewerActor, {
-                hookState: {}
-            })
+            beforeCreate(
+                { venueId: VENUE_ID, rating: { food: 4, service: 4, ambiance: 4, value: 4 } },
+                reviewerActor,
+                {
+                    hookState: {}
+                }
+            )
         ).rejects.toMatchObject({ code: ServiceErrorCode.ALREADY_EXISTS });
     });
 
@@ -381,9 +386,13 @@ describe('VenueReviewService._beforeCreate', () => {
         (service as AnyService).model.findOne.mockResolvedValue(null);
 
         const beforeCreate = (service as AnyService)._beforeCreate.bind(service);
-        const patch = await beforeCreate({ venueId: VENUE_ID, overallRating: 4 }, reviewerActor, {
-            hookState: {}
-        });
+        const patch = await beforeCreate(
+            { venueId: VENUE_ID, rating: { food: 4, service: 4, ambiance: 4, value: 4 } },
+            reviewerActor,
+            {
+                hookState: {}
+            }
+        );
 
         expect(patch.moderationState).toBe(ModerationStatusEnum.APPROVED);
         expect(patch.userId).toBe(REVIEWER_ID);
@@ -404,7 +413,7 @@ describe('VenueReviewService permission hooks', () => {
         const service = makeService();
         const result = await service.create(
             { ...reviewerActor, permissions: [PermissionEnum.EXPERIENCE_REVIEW_CREATE] },
-            { venueId: VENUE_ID, overallRating: 4 }
+            { venueId: VENUE_ID, rating: { food: 4, service: 4, ambiance: 4, value: 4 } }
         );
         expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
     });
@@ -532,11 +541,11 @@ describe('VenueReviewService.search pagination (HOS-1900)', () => {
 });
 
 describe('VenueReviewService rating recompute dimension votes', () => {
-    it('passes only explicitly voted dimensions and retains overallRating', async () => {
+    it('passes only the rated dimensions and the stored review average', async () => {
         const service = makeService(null);
         const model = (service as AnyService).model;
         model.findAll.mockResolvedValue({
-            items: [makeReview({ rating: { service: 3 }, overallRating: 4 })],
+            items: [makeReview({ rating: { service: 3 }, averageRating: 4 })],
             total: 1
         });
         const recompute = (service as AnyService)._venueService.recomputeRating;
@@ -545,7 +554,7 @@ describe('VenueReviewService rating recompute dimension votes', () => {
 
         expect(recompute).toHaveBeenCalledWith(
             VENUE_ID,
-            [{ service: 3, overallRating: 4 }],
+            [{ service: 3, averageRating: 4 }],
             undefined
         );
     });
@@ -561,7 +570,7 @@ describe('VenueReviewService delete/restore rating recompute (HOS-2089)', () => 
             id: '00000000-0000-4000-a000-0000000000ff',
             moderationState: ModerationStatusEnum.APPROVED,
             rating: { service: 3 },
-            overallRating: 4
+            averageRating: 4
         });
 
     const cases = [
@@ -601,7 +610,7 @@ describe('VenueReviewService delete/restore rating recompute (HOS-2089)', () => 
         expect(recompute).toHaveBeenCalledTimes(1);
         expect(recompute).toHaveBeenCalledWith(
             VENUE_ID,
-            [{ service: 3, overallRating: 4 }],
+            [{ service: 3, averageRating: 4 }],
             undefined
         );
     });
@@ -618,5 +627,57 @@ describe('VenueReviewService delete/restore rating recompute (HOS-2089)', () => 
         await service.softDelete(staffActor, REVIEW_ID);
 
         expect(recompute).toHaveBeenCalledWith(VENUE_ID, [], undefined);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// HOS-3255: computed averages on create and update
+// ---------------------------------------------------------------------------
+
+describe('VenueReviewService computed averages (HOS-3255)', () => {
+    const five = { food: 5, service: 4, ambiance: 4, value: 4 };
+
+    it('stores the mean of the dimensions as averageRating and overallRating', async () => {
+        const service = makeService();
+
+        const patch = await (service as AnyService)._beforeCreate(
+            { venueId: VENUE_ID, rating: five },
+            reviewerActor,
+            { hookState: {} }
+        );
+
+        expect(patch).toMatchObject({ averageRating: 4.25, overallRating: 4.25 });
+    });
+
+    it('recomputes the review and the listing when the rating is updated', async () => {
+        const service = makeService(makeReview());
+
+        const result = await service.update(staffActor, REVIEW_ID, {
+            rating: { food: 2, service: 2, ambiance: 3, value: 3 }
+        });
+
+        expect(result.error).toBeUndefined();
+        const payload = (service as AnyService).model.update.mock.calls[0]?.[1];
+        expect(payload).toMatchObject({ averageRating: 2.5, overallRating: 2.5 });
+        expect((service as AnyService)._venueService.recomputeRating).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects an incomplete rating on update and writes nothing', async () => {
+        const service = makeService(makeReview());
+
+        const result = await service.update(staffActor, REVIEW_ID, { rating: { food: 2 } });
+
+        expect(result.error?.reason).toBe('DIMENSION_REQUIRED');
+        expect((service as AnyService).model.update).not.toHaveBeenCalled();
+    });
+
+    it('leaves the averages alone when the update carries no rating', async () => {
+        const service = makeService(makeReview());
+
+        await service.update(staffActor, REVIEW_ID, { title: 'A new title' });
+
+        const payload = (service as AnyService).model.update.mock.calls[0]?.[1];
+        expect(payload).not.toHaveProperty('averageRating');
+        expect(payload).not.toHaveProperty('overallRating');
     });
 });

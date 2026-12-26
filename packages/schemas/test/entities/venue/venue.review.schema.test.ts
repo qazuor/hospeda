@@ -44,7 +44,7 @@ describe('VenueReviewSchema', () => {
         expect(() => VenueReviewSchema.parse(data)).not.toThrow();
     });
 
-    it('should accept a breakdown that omits a dimension (votedOnly: absent key = not voted)', () => {
+    it('should accept a breakdown that omits a dimension (stored reviews keep the dimensions of their lines)', () => {
         const data = {
             ...validReviewBase(),
             rating: { service: 4, ambiance: 3, value: 4 }
@@ -52,7 +52,7 @@ describe('VenueReviewSchema', () => {
         expect(() => VenueReviewSchema.parse(data)).not.toThrow();
     });
 
-    it('should reject a zero-valued dimension (votedOnly: 0 is a shape failure)', () => {
+    it('should reject a zero-valued dimension (0 is a shape failure)', () => {
         const data = { ...validReviewBase(), rating: { food: 0 } };
         expect(() => VenueReviewSchema.parse(data)).toThrow(ZodError);
     });
@@ -67,8 +67,8 @@ describe('VenueReviewSchema', () => {
         expect(() => VenueReviewSchema.parse(data)).not.toThrow();
     });
 
-    it('should reject overallRating below 1', () => {
-        const data = { ...validReviewBase(), overallRating: 0 };
+    it('should reject a negative overallRating', () => {
+        const data = { ...validReviewBase(), overallRating: -1 };
         expect(() => VenueReviewSchema.parse(data)).toThrow(ZodError);
     });
 
@@ -127,7 +127,7 @@ describe('VenueReviewCreateInputSchema', () => {
     it('should validate a minimal create input (only required fields)', () => {
         const data = {
             venueId,
-            overallRating: 5
+            rating: { food: 4, service: 4, ambiance: 4, value: 3 }
         };
         expect(() => VenueReviewCreateInputSchema.parse(data)).not.toThrow();
     });
@@ -135,7 +135,6 @@ describe('VenueReviewCreateInputSchema', () => {
     it('should validate a full create input', () => {
         const data = {
             venueId,
-            overallRating: 4,
             rating: { food: 4, service: 4, ambiance: 4, value: 3 },
             title: 'Great dinner',
             content: 'Great dining experience!',
@@ -145,7 +144,7 @@ describe('VenueReviewCreateInputSchema', () => {
     });
 
     it('should validate create with title and content both absent (both optional)', () => {
-        const data = { venueId, overallRating: 5 };
+        const data = { venueId, rating: { food: 4, service: 4, ambiance: 4, value: 3 } };
         expect(() => VenueReviewCreateInputSchema.parse(data)).not.toThrow();
     });
 
@@ -157,11 +156,11 @@ describe('VenueReviewCreateInputSchema', () => {
     });
 
     it('should reject missing venueId', () => {
-        const data = { overallRating: 4 };
+        const data = { rating: { food: 4, service: 4, ambiance: 4, value: 3 } };
         expect(() => VenueReviewCreateInputSchema.parse(data)).toThrow(ZodError);
     });
 
-    it('should reject missing overallRating', () => {
+    it('should reject missing rating', () => {
         const data = { venueId };
         expect(() => VenueReviewCreateInputSchema.parse(data)).toThrow(ZodError);
     });
@@ -172,13 +171,13 @@ describe('VenueReviewUpdateInputSchema', () => {
         expect(() => VenueReviewUpdateInputSchema.parse({})).not.toThrow();
     });
 
-    it('should validate a partial update with just overallRating', () => {
-        const data = { overallRating: 3 };
-        expect(() => VenueReviewUpdateInputSchema.parse(data)).not.toThrow();
+    it('should not accept overallRating from the client (HOS-3255)', () => {
+        const keys = Object.keys(VenueReviewUpdateInputSchema.shape ?? {});
+        expect(keys).not.toContain('overallRating');
     });
 
-    it('should reject overallRating out of range on update', () => {
-        expect(() => VenueReviewUpdateInputSchema.parse({ overallRating: 0 })).toThrow(ZodError);
+    it('should reject a dimension out of range on update', () => {
+        expect(() => VenueReviewUpdateInputSchema.parse({ rating: { food: 0 } })).toThrow(ZodError);
     });
 
     it('should not include venueId in update (FK is immutable)', () => {
