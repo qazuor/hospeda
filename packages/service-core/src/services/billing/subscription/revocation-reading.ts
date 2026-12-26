@@ -51,6 +51,7 @@ function isRevocationOrigin(status: string): status is RevocationOrigin {
 /** Everything steps a–f decided, read inside one transaction. */
 export interface RevocationReading {
     readonly subscriptionId: string;
+    readonly class: string;
     readonly userId: string | null;
     readonly vertical: string | null;
     readonly origin: RevocationOrigin;
@@ -123,6 +124,7 @@ export async function readRevocation(input: {
         .limit(1);
     return {
         subscriptionId: subscription.id,
+        class: subscription.class,
         userId: subscription.userId,
         vertical: subscription.vertical,
         origin: subscription.status,

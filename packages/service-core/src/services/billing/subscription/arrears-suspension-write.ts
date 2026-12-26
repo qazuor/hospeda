@@ -1,7 +1,7 @@
 import { and, type DrizzleClient, eq, getDb, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { VerticalEnumSchema } from '@repo/schemas';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { hasOpenRetention } from './succession-retained-payment';
 
@@ -47,6 +47,7 @@ export async function writeArrearsSuspensionInTx(
           readonly kind: 'SUSPENDED';
           readonly row: {
               readonly id: string;
+              readonly class: string;
               readonly userId: string | null;
               readonly vertical: string | null;
           };
@@ -76,18 +77,17 @@ export async function writeArrearsSuspensionInTx(
         )
         .returning({
             id: subscriptions.id,
+            class: subscriptions.class,
             userId: subscriptions.userId,
             vertical: subscriptions.vertical
         });
     if (!row) return { kind: 'LOST_RACE' as const };
     // Coverage loss belongs to the same transaction as the suspension.
     if (row.userId)
-        await recordCoverageLossIfUncovered({
+        await recordCoverageLossForRow({
             tx,
-            userId: row.userId,
-            vertical: row.vertical ?? '',
-            lostAt: input.now,
-            clock: { now: () => input.now }
+            row: { class: row.class, userId: row.userId, vertical: row.vertical },
+            now: input.now
         });
     return { kind: 'SUSPENDED' as const, row };
 }
@@ -133,7 +133,7 @@ export async function emitArrearsSuspensionCoverageChanged(input: {
  * authorization was already cancelled by then. S19 locks the same row, so the two
  * serialize. A notice failure is logged and undoes nothing. When no source is left,
  * the same transaction records the coverage-loss instant
- * (`recordCoverageLossIfUncovered`, contract §4.1) right after the `UPDATE`, so it
+ * (`recordCoverageLossForRow`, contract §4.1) right after the `UPDATE`, so it
  * survives a lost notice. From `GRACE_PERIOD`, the grace clock written by S4 is
  * kept. From `ACTIVE` (the second event only), S6 writes the authorization
  * provider-read instant

@@ -13,7 +13,7 @@ import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision';
 import { isSuccessorOfPayingPredecessor } from './paying-predecessor-successor';
@@ -240,11 +240,10 @@ export async function declineFirstCharge(
             });
         // coberturaPerdidaEn in the same transaction as the drop (contract §4.1; I-5).
         if (sourceStatus === 'ACTIVE' && updated.userId)
-            await recordCoverageLossIfUncovered({
+            await recordCoverageLossForRow({
                 tx,
-                userId: updated.userId,
-                vertical: updated.vertical ?? '',
-                lostAt: declinedAt,
+                row: { class: updated.class, userId: updated.userId, vertical: updated.vertical },
+                now: declinedAt,
                 clock: ports.clock
             });
         return { successionClosed: Boolean(successor), subject };
