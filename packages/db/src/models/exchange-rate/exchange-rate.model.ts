@@ -5,10 +5,30 @@ import type {
     PriceCurrencyEnum
 } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
-import { and, count, desc, eq, gte, lte, max } from 'drizzle-orm';
+import {
+    and,
+    asc,
+    count,
+    desc,
+    eq,
+    getTableColumns,
+    gt,
+    gte,
+    isNull,
+    lte,
+    max,
+    or,
+    sql
+} from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { exchangeRates } from '../../schemas/exchange-rate/exchange-rate.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+
+/** Filters of the current rates. They select among the rates in force, never which one is. */
+export type CurrentExchangeRateFilters = Pick<
+    ExchangeRateSearchInput,
+    'fromCurrency' | 'toCurrency' | 'rateType' | 'source' | 'isManualOverride'
+>;
 
 export class ExchangeRateModel extends BaseModelImpl<ExchangeRate> {
     protected table = exchangeRates;
@@ -120,6 +140,88 @@ export class ExchangeRateModel extends BaseModelImpl<ExchangeRate> {
 
         // DRIZZLE-LIMITATION: select with subquery join returns row.exchange_rates as joined-table shape with branded enum (PriceCurrencyEnum) columns; ExchangeRate entity uses unbranded domain enum types.
         return results.map((row) => row.exchange_rates) as unknown as ExchangeRate[];
+    }
+
+    /**
+     * Lists the exchange rate in force of every currency pair and type, one row each.
+     *
+     * Same precedence as the public conversion (`ExchangeRateFetcher.getRate`): the newest
+     * non-expired manual override wins; without one, the non-manual rate with the latest
+     * `fetchedAt`. Ties go to the highest `id`. The winner is picked first; filters, count and
+     * page apply to the winners.
+     *
+     * @param input - Filters over the rates in force, and the page to return.
+     * @param tx - Optional transaction client.
+     * @returns The page, ordered by pair and type, and the total of rates in force that match.
+     */
+    async findCurrentRates(
+        input: {
+            readonly filters?: CurrentExchangeRateFilters;
+            readonly page: number;
+            readonly pageSize: number;
+        },
+        tx?: DrizzleClient
+    ): Promise<{ items: ExchangeRate[]; total: number }> {
+        const db = this.getClient(tx);
+        const { filters = {}, page, pageSize } = input;
+
+        const ranked = db
+            .select({
+                ...getTableColumns(exchangeRates),
+                position: sql<number>`row_number() over (
+                    partition by ${exchangeRates.fromCurrency}, ${exchangeRates.toCurrency}, ${exchangeRates.rateType}
+                    order by ${exchangeRates.isManualOverride} desc,
+                        case when ${exchangeRates.isManualOverride}
+                            then ${exchangeRates.createdAt} else ${exchangeRates.fetchedAt} end desc,
+                        ${exchangeRates.id} desc
+                )`.as('position')
+            })
+            .from(exchangeRates)
+            .where(
+                or(
+                    eq(exchangeRates.isManualOverride, false),
+                    isNull(exchangeRates.expiresAt),
+                    gt(exchangeRates.expiresAt, new Date())
+                )
+            )
+            .as('ranked');
+
+        const whereClauses: SQL[] = [eq(ranked.position, 1)];
+        if (filters.fromCurrency) {
+            whereClauses.push(eq(ranked.fromCurrency, filters.fromCurrency));
+        }
+        if (filters.toCurrency) {
+            whereClauses.push(eq(ranked.toCurrency, filters.toCurrency));
+        }
+        if (filters.rateType) {
+            whereClauses.push(eq(ranked.rateType, filters.rateType));
+        }
+        if (filters.source) {
+            whereClauses.push(eq(ranked.source, filters.source));
+        }
+        if (filters.isManualOverride !== undefined) {
+            whereClauses.push(eq(ranked.isManualOverride, filters.isManualOverride));
+        }
+        const whereClause = and(...whereClauses);
+
+        const [rows, totalResult] = await Promise.all([
+            db
+                .select()
+                .from(ranked)
+                .where(whereClause)
+                .orderBy(asc(ranked.fromCurrency), asc(ranked.toCurrency), asc(ranked.rateType))
+                .limit(pageSize)
+                .offset((page - 1) * pageSize),
+            db.select({ count: count() }).from(ranked).where(whereClause)
+        ]);
+
+        return {
+            // DRIZZLE-LIMITATION: Drizzle infers branded pgEnum types for currency/rate columns; ExchangeRate entity uses domain enum unions identical at runtime.
+            items: rows.map(
+                ({ position: _position, ...rate }) => rate
+            ) as unknown as ExchangeRate[],
+            total: Number(totalResult[0]?.count ?? 0)
+        };
     }
 
     /**
