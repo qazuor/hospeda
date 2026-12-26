@@ -97,11 +97,13 @@
         },
         "validation": {
             "number": "Digite um número inteiro entre {{min}} e {{max}}.",
+            "numberMinimum": "Digite um número inteiro maior ou igual a {{min}}.",
             "amount": "Digite um valor positivo sem separadores de milhares, por exemplo 1234,56.",
             "printable": "Use somente caracteres compatíveis com o PDF.",
             "itemTooLong": "Cada item pode ter até 300 caracteres."
         },
         "lines": {
+            "unavailablePlan": "Plano retirado ou indisponível",
             "removeComplement": "Remover {{label}}",
             "unavailableComplement": "Complemento indisponível",
             "title": "Verticais",

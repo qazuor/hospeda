@@ -1,12 +1,14 @@
-import { useState } from 'react';
 import { Input } from '@/components/ui/input';
+import { parseProposalInteger } from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { useTranslations } from '@/hooks/use-translations';
 
-/** A numeric editor that retains unfinished text until blur or Enter. */
+/** Controlled numeric editor: pending text lives in the form, including invalid edits. */
 export function ProposalNumberInput({
     id,
     value,
     onCommit,
+    draft,
+    onDraftChange,
     min = 0,
     max,
     nullable = false,
@@ -18,6 +20,8 @@ export function ProposalNumberInput({
     readonly id: string;
     readonly value: number | null;
     readonly onCommit: (value: number | null) => void;
+    readonly draft?: string;
+    readonly onDraftChange: (text: string) => void;
     readonly min?: number;
     readonly max?: number;
     readonly nullable?: boolean;
@@ -27,20 +31,14 @@ export function ProposalNumberInput({
     readonly onFocus?: () => void;
 }) {
     const { t } = useTranslations();
-    const [draft, setDraft] = useState({
-        source: value,
-        text: value === null ? '' : String(value)
-    });
-    if (draft.source !== value)
-        setDraft({ source: value, text: value === null ? '' : String(value) });
-    const parsed = draft.text === '' ? null : Number(draft.text);
-    const valid =
-        parsed === null
-            ? nullable
-            : Number.isSafeInteger(parsed) && parsed >= min && (max === undefined || parsed <= max);
+    const text = draft ?? (value === null ? '' : String(value));
+    const parsed = parseProposalInteger({ text, min, max });
+    const valid = parsed !== undefined || (draft === undefined && value === null && nullable);
     const error = valid
         ? undefined
-        : t('admin-commercial-proposals.builder.validation.number', { min, max: max ?? '∞' });
+        : max === undefined
+          ? t('admin-commercial-proposals.builder.validation.numberMinimum', { min })
+          : t('admin-commercial-proposals.builder.validation.number', { min, max });
     return (
         <div className="space-y-1">
             <Input
@@ -50,7 +48,7 @@ export function ProposalNumberInput({
                 max={max ?? Number.MAX_SAFE_INTEGER}
                 step={1}
                 required={!nullable}
-                value={draft.text}
+                value={text}
                 disabled={disabled}
                 onFocus={onFocus}
                 onKeyDown={(event) => {
@@ -59,9 +57,9 @@ export function ProposalNumberInput({
                 aria-label={label}
                 aria-invalid={invalid || !valid}
                 aria-describedby={error ? `${id}-error` : undefined}
-                onChange={(event) => setDraft({ source: value, text: event.target.value })}
+                onChange={(event) => onDraftChange(event.target.value)}
                 onBlur={() => {
-                    if (valid) onCommit(parsed);
+                    if (valid) onCommit(parsed ?? null);
                 }}
             />
             {error ? (

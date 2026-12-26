@@ -3,11 +3,18 @@ import { type CommercialProposalOptions, UNLIMITED_LIMIT_VALUE } from '@repo/sch
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import type { ProposalFormLine } from '@/features/billing-proposals/lib/proposal-form-line';
+import {
+    getProposalNumericText,
+    type ProposalNumericDraft,
+    type ProposalNumericField
+} from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalNumberInput } from './ProposalNumberInput';
 
 /** Props for one line's commercial limit controls. */
 export interface ProposalLineLimitsProps {
+    readonly numericDrafts?: readonly ProposalNumericDraft[];
+    readonly onNumericDraft: (field: ProposalNumericField, text: string) => void;
     readonly line: ProposalFormLine;
     readonly option: CommercialProposalOptions['verticals'][number];
     readonly lineIndex: number;
@@ -17,6 +24,8 @@ export interface ProposalLineLimitsProps {
 
 /** Catalog-keyed numeric and unlimited limit controls. */
 export function ProposalLineLimits({
+    numericDrafts,
+    onNumericDraft,
     line,
     option,
     lineIndex,
@@ -64,6 +73,16 @@ export function ProposalLineLimits({
                                 </span>
                             ) : (
                                 <ProposalNumberInput
+                                    draft={getProposalNumericText({
+                                        form: { numericDrafts },
+                                        field: { kind: 'limit', vertical: line.vertical, key }
+                                    })}
+                                    onDraftChange={(text) =>
+                                        onNumericDraft(
+                                            { kind: 'limit', vertical: line.vertical, key },
+                                            text
+                                        )
+                                    }
                                     id={id}
                                     value={current}
                                     invalid={hasError}

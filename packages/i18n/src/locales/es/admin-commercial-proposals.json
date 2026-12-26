@@ -96,12 +96,14 @@
             "useCurrent": "Usar las condiciones actuales"
         },
         "validation": {
-            "number": "Introduce un número entero entre {{min}} y {{max}}.",
-            "amount": "Introduce un importe positivo sin separadores de miles, por ejemplo 1234,56.",
+            "number": "Ingresá un número entero entre {{min}} y {{max}}.",
+            "numberMinimum": "Ingresá un número entero mayor o igual a {{min}}.",
+            "amount": "Ingresá un importe positivo sin separadores de miles, por ejemplo 1234,56.",
             "printable": "Usá sólo caracteres compatibles con el PDF.",
             "itemTooLong": "Cada ítem puede tener hasta 300 caracteres."
         },
         "lines": {
+            "unavailablePlan": "Plan retirado o no disponible",
             "removeComplement": "Quitar {{label}}",
             "unavailableComplement": "Complemento no disponible",
             "title": "Verticales",

@@ -71,6 +71,7 @@ export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProp
                                     variant="outline"
                                     size="icon"
                                     aria-disabled={index === 0}
+                                    className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                                     aria-label={t(
                                         'admin-commercial-proposals.builder.items.moveUp',
                                         { number: index + 1 }
@@ -86,6 +87,7 @@ export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProp
                                     variant="outline"
                                     size="icon"
                                     aria-disabled={index === form.items.length - 1}
+                                    className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                                     aria-label={t(
                                         'admin-commercial-proposals.builder.items.moveDown',
                                         { number: index + 1 }

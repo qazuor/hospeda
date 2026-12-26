@@ -30,7 +30,8 @@ export interface ProposalPriceSectionProps extends ProposalFormSectionProps {
 export function ProposalPriceSection({ form, options, onChange }: ProposalPriceSectionProps) {
     const { t } = useTranslations();
     const parsedAmount = parseAmountMinor({ amount: form.amount });
-    const amountError = parsedAmount === null || parsedAmount <= 0;
+    const amountError =
+        (form.amountTouched || form.amount !== '') && (parsedAmount === null || parsedAmount <= 0);
     const hasCardWarning = getProposalFormWarnings({ form, options }).includes(
         'CARD_AMOUNT_OUT_OF_BOUNDS'
     );
@@ -50,7 +51,10 @@ export function ProposalPriceSection({ form, options, onChange }: ProposalPriceS
                         value={form.amount}
                         aria-invalid={amountError}
                         aria-describedby={amountError ? 'proposal-amount-error' : undefined}
-                        onChange={(event) => onChange({ ...form, amount: event.target.value })}
+                        onChange={(event) =>
+                            onChange({ ...form, amount: event.target.value, amountTouched: true })
+                        }
+                        onBlur={() => onChange({ ...form, amountTouched: true })}
                     />
                     {amountError ? (
                         <p

@@ -270,7 +270,7 @@ describe('proposal form (HOS-3301)', () => {
         expect(form.lines).toMatchObject([
             { vertical: VerticalEnum.PARTNER, planVersionId: null, suggested: true }
         ]);
-        expect(getProposalFormBlockers({ form })).toEqual(['lines.0.planVersionId']);
+        expect(getProposalFormBlockers({ form })).toEqual(['lines.0.planVersionId', 'amount']);
         expect(() => toDraftInput({ form })).toThrow('lines.0.planVersionId');
 
         const removed = removeLine({ form, index: 0 });

@@ -13,6 +13,12 @@ import {
     lineWithPlan,
     type ProposalFormLine
 } from './proposal-form-line';
+import {
+    discardProposalNumericDrafts,
+    getProposalNumericBlockers,
+    type ProposalNumericDraft,
+    parseAmountMinor
+} from './proposal-form-numbers';
 
 /** Complete controlled state of the commercial proposal builder. */
 export interface ProposalForm {
@@ -26,6 +32,8 @@ export interface ProposalForm {
     readonly itemIds?: readonly string[];
     readonly nextItemId?: number;
     readonly amount: string;
+    readonly numericDrafts?: readonly ProposalNumericDraft[];
+    readonly amountTouched?: boolean;
     readonly cycle: CommercialProposalCycle;
     readonly paymentMethod: CommercialProposalPaymentMethod;
     readonly validityDays: number;
@@ -108,7 +116,11 @@ export function removeLine({
     readonly form: ProposalForm;
     readonly index: number;
 }) {
-    return { ...form, lines: form.lines.filter((_, lineIndex) => lineIndex !== index) };
+    const line = form.lines[index];
+    return {
+        ...(line ? discardProposalNumericDrafts({ form, vertical: line.vertical }) : form),
+        lines: form.lines.filter((_, lineIndex) => lineIndex !== index)
+    };
 }
 
 function replaceLine({
@@ -141,7 +153,13 @@ export function changeBasePlan({
     const line = form.lines[index];
     if (!line) return form;
     const plan = findPlanOption({ options, vertical: line.vertical, planVersionId });
-    return plan ? replaceLine({ form, index, line: lineWithPlan({ line, plan }) }) : form;
+    return plan
+        ? replaceLine({
+              form: discardProposalNumericDrafts({ form, vertical: line.vertical }),
+              index,
+              line: lineWithPlan({ line, plan })
+          })
+        : form;
 }
 
 /** Enables or disables an allowed entitlement. */
@@ -261,7 +279,11 @@ export function restoreLine({
     const line = form.lines[index];
     return line && !line.baseUnavailable
         ? replaceLine({
-              form,
+              form: discardProposalNumericDrafts({
+                  form,
+                  vertical: line.vertical,
+                  kinds: ['quota', 'limit']
+              }),
               index,
               line: {
                   ...line,
@@ -317,7 +339,12 @@ export function removeComplement({
     const line = form.lines[index];
     return line
         ? replaceLine({
-              form,
+              form: discardProposalNumericDrafts({
+                  form,
+                  vertical: line.vertical,
+                  kinds: ['quantity'],
+                  key: addonVersionId
+              }),
               index,
               line: {
                   ...line,
@@ -422,9 +449,12 @@ export function getProposalFormBlockers({
 }: {
     readonly form: ProposalForm;
 }): readonly string[] {
-    return form.lines.flatMap((line, index) =>
-        line.planVersionId ? [] : [`lines.${index}.planVersionId`]
-    );
+    return [
+        ...form.lines.flatMap((line, index) =>
+            line.planVersionId ? [] : [`lines.${index}.planVersionId`]
+        ),
+        ...getProposalNumericBlockers({ form })
+    ];
 }
 
 /** Non-blocking commercial warnings for the current state. */
@@ -454,14 +484,7 @@ export function getProposalFormWarnings({
     ];
 }
 
-/** Parses a peso text amount into integer centavos without floating-point arithmetic. */
-export function parseAmountMinor({ amount }: { readonly amount: string }): number | null {
-    const match = amount.trim().match(/^(\d+)(?:[.,](\d{1,2}))?$/);
-    if (!match?.[1]) return null;
-    const pesos = Number.parseInt(match[1], 10);
-    const cents = Number.parseInt((match[2] ?? '').padEnd(2, '0'), 10) || 0;
-    return pesos * 100 + cents;
-}
+export { parseAmountMinor } from './proposal-form-numbers';
 
 /** Whether one line differs from its selected base plan. */
 export { isProposalLineAdjusted };

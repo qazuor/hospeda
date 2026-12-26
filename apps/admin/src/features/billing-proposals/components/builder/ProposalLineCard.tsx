@@ -16,6 +16,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { isProposalLineAdjusted } from '@/features/billing-proposals/lib/proposal-form';
 import type { ProposalFormLine } from '@/features/billing-proposals/lib/proposal-form-line';
+import type {
+    ProposalNumericDraft,
+    ProposalNumericField
+} from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { PROPOSAL_VERTICAL_KEYS } from '@/features/billing-proposals/lib/proposal-vertical-labels';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalLineComplements } from './ProposalLineComplements';
@@ -27,6 +31,8 @@ type VerticalOption = CommercialProposalOptions['verticals'][number];
 
 /** Controlled callbacks for one proposal line card. */
 export interface ProposalLineCardProps {
+    readonly numericDrafts?: readonly ProposalNumericDraft[];
+    readonly onNumericDraft: (field: ProposalNumericField, text: string) => void;
     readonly line: ProposalFormLine;
     readonly option: VerticalOption;
     readonly lineIndex: number;
@@ -47,6 +53,9 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
     const { t } = useTranslations();
     const [pendingPlan, setPendingPlan] = useState<string | null>(null);
     const adjusted = isProposalLineAdjusted({ line: props.line });
+    const unavailablePlan =
+        props.line.planVersionId &&
+        !props.option.plans.some((plan) => plan.planVersionId === props.line.planVersionId);
     const choosePlan = (planVersionId: string) => {
         if (planVersionId === props.line.planVersionId) return;
         if (props.line.planVersionId && (adjusted || props.line.complements.length > 0))
@@ -102,10 +111,23 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                         value={props.line.planVersionId ?? ''}
                         invalid={props.errorPath === `lines.${props.lineIndex}.planVersionId`}
                         onChange={choosePlan}
-                        options={props.option.plans.map((plan) => ({
-                            value: plan.planVersionId,
-                            label: plan.name
-                        }))}
+                        options={[
+                            ...(unavailablePlan && props.line.planVersionId
+                                ? [
+                                      {
+                                          value: props.line.planVersionId,
+                                          label: t(
+                                              'admin-commercial-proposals.builder.lines.unavailablePlan'
+                                          ),
+                                          disabled: true
+                                      }
+                                  ]
+                                : []),
+                            ...props.option.plans.map((plan) => ({
+                                value: plan.planVersionId,
+                                label: plan.name
+                            }))
+                        ]}
                     />
                 </div>
                 {props.line.planVersionId ? (
@@ -121,6 +143,8 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                             </Button>
                         ) : null}
                         <ProposalLineEntitlements
+                            numericDrafts={props.numericDrafts}
+                            onNumericDraft={props.onNumericDraft}
                             line={props.line}
                             option={props.option}
                             lineIndex={props.lineIndex}
@@ -129,6 +153,8 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                             onQuotaChange={props.onQuotaChange}
                         />
                         <ProposalLineLimits
+                            numericDrafts={props.numericDrafts}
+                            onNumericDraft={props.onNumericDraft}
                             line={props.line}
                             option={props.option}
                             lineIndex={props.lineIndex}
@@ -136,6 +162,8 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                             onChange={props.onLimitChange}
                         />
                         <ProposalLineComplements
+                            numericDrafts={props.numericDrafts}
+                            onNumericDraft={props.onNumericDraft}
                             line={props.line}
                             option={props.option}
                             lineIndex={props.lineIndex}

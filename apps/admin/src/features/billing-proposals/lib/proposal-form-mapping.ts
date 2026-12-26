@@ -8,6 +8,7 @@ import type {
 } from '@repo/schemas';
 import { getProposalFormBlockers, type ProposalForm, parseAmountMinor } from './proposal-form';
 import { findPlanOption, type ProposalFormLine } from './proposal-form-line';
+import { ProposalFormValidationError, resolveProposalNumbers } from './proposal-form-numbers';
 
 const formLineFromVersion = ({
     line,
@@ -77,11 +78,16 @@ export function proposalFormFromDetail({
 }
 
 /** Serializes fields shared by create and full-replacement update bodies. */
-function toDraftFields({ form }: { readonly form: ProposalForm }): CommercialProposalDraftInput {
-    const blockers = getProposalFormBlockers({ form });
-    if (blockers.length > 0) throw new Error(`Proposal form has blockers: ${blockers.join(', ')}`);
+function toDraftFields({
+    form: draft
+}: {
+    readonly form: ProposalForm;
+}): CommercialProposalDraftInput {
+    const blockers = getProposalFormBlockers({ form: draft });
+    if (blockers.length > 0) throw new ProposalFormValidationError(blockers);
+    const form = resolveProposalNumbers({ form: draft });
     const amountMinor = parseAmountMinor({ amount: form.amount });
-    if (amountMinor === null) throw new Error('Proposal amount is invalid');
+    if (amountMinor === null || amountMinor <= 0) throw new ProposalFormValidationError(['amount']);
     return {
         recipientName: form.recipientName,
         recipientEmail: form.recipientEmail,

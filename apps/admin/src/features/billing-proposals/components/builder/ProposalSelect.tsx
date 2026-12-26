@@ -20,7 +20,11 @@ export function ProposalSelect({
     readonly label: string;
     readonly placeholder: string;
     readonly value: string;
-    readonly options: readonly { readonly value: string; readonly label: string }[];
+    readonly options: readonly {
+        readonly value: string;
+        readonly label: string;
+        readonly disabled?: boolean;
+    }[];
     readonly onChange: (value: string) => void;
     readonly invalid?: boolean;
 }) {
@@ -41,6 +45,7 @@ export function ProposalSelect({
                     <SelectItem
                         key={option.value}
                         value={option.value}
+                        disabled={option.disabled}
                     >
                         {option.label}
                     </SelectItem>

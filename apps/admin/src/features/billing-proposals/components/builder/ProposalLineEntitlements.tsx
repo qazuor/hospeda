@@ -5,6 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import type { ProposalFormLine } from '@/features/billing-proposals/lib/proposal-form-line';
+import {
+    getProposalNumericText,
+    type ProposalNumericDraft,
+    type ProposalNumericField
+} from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalNumberInput } from './ProposalNumberInput';
 
@@ -12,6 +17,8 @@ type VerticalOption = CommercialProposalOptions['verticals'][number];
 
 /** Props for one line's commercial entitlement controls. */
 export interface ProposalLineEntitlementsProps {
+    readonly numericDrafts?: readonly ProposalNumericDraft[];
+    readonly onNumericDraft: (field: ProposalNumericField, text: string) => void;
     readonly line: ProposalFormLine;
     readonly option: VerticalOption;
     readonly lineIndex: number;
@@ -22,6 +29,8 @@ export interface ProposalLineEntitlementsProps {
 
 /** One stable catalog list: collapsing and adjustment changes never reparent a row. */
 export function ProposalLineEntitlements({
+    numericDrafts,
+    onNumericDraft,
     line,
     option,
     lineIndex,
@@ -31,6 +40,7 @@ export function ProposalLineEntitlements({
 }: ProposalLineEntitlementsProps) {
     const { t } = useTranslations();
     const [expanded, setExpanded] = useState(false);
+    const [activeKey, setActiveKey] = useState<string | null>(null);
     return (
         <section className="space-y-2">
             <h4 className="font-medium">
@@ -52,7 +62,7 @@ export function ProposalLineEntitlements({
                 const changed =
                     current?.quota !== base?.quota || Boolean(current) !== Boolean(base);
                 const index = line.entitlements.findIndex(({ key }) => key === entry.key);
-                const path = index >= 0 ? `lines.${lineIndex}.entitlements.${index}` : undefined;
+                const path = `lines.${lineIndex}.entitlements.${index >= 0 ? index : entry.key}`;
                 const hasError = Boolean(
                     path && (errorPath === path || errorPath?.startsWith(`${path}.`))
                 );
@@ -60,13 +70,19 @@ export function ProposalLineEntitlements({
                 return (
                     <div
                         key={entry.key}
-                        hidden={catalogIndex >= 4 && !expanded && !changed && !hasError}
+                        hidden={
+                            catalogIndex >= 4 &&
+                            !expanded &&
+                            !changed &&
+                            !hasError &&
+                            activeKey !== entry.key
+                        }
                         className="rounded-md border p-3"
                         data-changed={changed || undefined}
                     >
                         <div
                             className="flex items-center justify-between gap-3"
-                            data-error-path={path}
+                            data-error-path={entry.metered && !current ? `${path}.quota` : path}
                         >
                             <Label htmlFor={`${id}-enabled`}>{entry.label}</Label>
                             <div className="flex items-center gap-2">
@@ -77,7 +93,7 @@ export function ProposalLineEntitlements({
                                     </span>
                                 ) : null}
                                 <Switch
-                                    onFocus={() => setExpanded(true)}
+                                    onFocus={() => setActiveKey(entry.key)}
                                     id={`${id}-enabled`}
                                     checked={Boolean(current)}
                                     aria-invalid={hasError}
@@ -91,8 +107,26 @@ export function ProposalLineEntitlements({
                                 data-error-path={`${path}.quota`}
                             >
                                 <ProposalNumberInput
+                                    draft={getProposalNumericText({
+                                        form: { numericDrafts },
+                                        field: {
+                                            kind: 'quota',
+                                            vertical: line.vertical,
+                                            key: entry.key
+                                        }
+                                    })}
+                                    onDraftChange={(text) =>
+                                        onNumericDraft(
+                                            {
+                                                kind: 'quota',
+                                                vertical: line.vertical,
+                                                key: entry.key
+                                            },
+                                            text
+                                        )
+                                    }
                                     id={`${id}-quota`}
-                                    onFocus={() => setExpanded(true)}
+                                    onFocus={() => setActiveKey(entry.key)}
                                     value={current.quota}
                                     nullable
                                     label={t('admin-commercial-proposals.builder.lines.quota', {

@@ -97,11 +97,13 @@
         },
         "validation": {
             "number": "Enter a whole number between {{min}} and {{max}}.",
+            "numberMinimum": "Enter a whole number greater than or equal to {{min}}.",
             "amount": "Enter a positive amount without thousands separators, for example 1234.56.",
             "printable": "Use only characters supported by the PDF.",
             "itemTooLong": "Each item can contain up to 300 characters."
         },
         "lines": {
+            "unavailablePlan": "Retired or unavailable plan",
             "removeComplement": "Remove {{label}}",
             "unavailableComplement": "Unavailable complement",
             "title": "Verticals",
