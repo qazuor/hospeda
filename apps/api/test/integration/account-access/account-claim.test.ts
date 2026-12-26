@@ -313,7 +313,10 @@ describe('creating the account', () => {
         const rows = await getDb().select().from(users).where(eq(users.email, email));
         expect(rows).toHaveLength(1);
         expect(
-            await getDb().select().from(userRole).where(eq(userRole.userId, rows[0].id))
+            await getDb()
+                .select()
+                .from(userRole)
+                .where(eq(userRole.userId, rows[0]?.id ?? ''))
         ).toHaveLength(1);
     });
 
