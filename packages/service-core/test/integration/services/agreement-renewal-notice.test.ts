@@ -273,6 +273,28 @@ describe('the renewal notice of an ordinary subscription', () => {
         });
     });
 
+    it('skips the subscription of an add-on even when it is applied directly', async () => {
+        await inRollback(async (tx) => {
+            const { subscriptionId, userId } = await seedRenewalSubscription(tx, {
+                nextChargeAt: renewalNow(CHARGE_DAY)
+            });
+            await tx
+                .update(subscriptions)
+                .set({ class: 'COMPLEMENTO' })
+                .where(eq(subscriptions.id, subscriptionId));
+
+            const direct = await applyRenewalNotice({
+                tx,
+                subscriptionId,
+                now: renewalNow('2001-06-26'),
+                current: currentVersion()
+            });
+
+            expect(direct).toEqual({ outcome: 'SKIPPED', milestone: null, stamped: false });
+            expect(await readMailsTo(tx, userId)).toEqual([]);
+        });
+    });
+
     it.each([
         'plan_version_id',
         'vertical'
