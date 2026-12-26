@@ -11,14 +11,14 @@
  */
 
 import type { DrizzleClient } from '@repo/db';
-import { users, venueReviewModel } from '@repo/db';
+import { sql, users, VenueModel, venueReviewModel } from '@repo/db';
 import {
     ModerationStatusEnum,
     PermissionEnum,
     PublicationStatusEnum,
     RoleEnum
 } from '@repo/schemas';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { VenueReviewService } from '../../../src/services/venue/venue.review.service';
 import { VenueService } from '../../../src/services/venue/venue.service';
@@ -98,6 +98,45 @@ describe('SPEC-239 — Venue review moderation (integration)', () => {
     // -----------------------------------------------------------------------
     // T-8: Review submit (APPROVED at once, HOS-3116) → rating recompute → admin reject → recompute
     // -----------------------------------------------------------------------
+
+    it('keeps a saved review and the previous rating when the rating query fails', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { venueId } = await seedVenue(tx, {
+                publicationStatus: PublicationStatusEnum.PUBLISHED
+            });
+            const actor = createTouristActor(await seedTouristUser(tx));
+            const model = new VenueModel();
+            await model.update({ id: venueId }, { reviewsCount: 3, averageRating: 4 }, tx);
+            const read = vi
+                .spyOn(venueReviewModel, 'findAllRows')
+                .mockImplementation(async (options) => {
+                    if (!options.tx) throw new Error('expected a transaction');
+                    await options.tx.execute(sql`select 1 / 0`);
+                    return [];
+                });
+            try {
+                const result = await reviewService.create(
+                    actor,
+                    {
+                        venueId,
+                        rating: { food: 5, service: 4, ambiance: 4, value: 4 },
+                        title: 'Excellent place!',
+                        content: 'Great food, fast service, lovely ambiance.'
+                    },
+                    { tx }
+                );
+                expect(read).toHaveBeenCalledOnce();
+                expect(result.error).toBeUndefined();
+                expect(await venueReviewModel.count({ venueId }, { tx })).toBe(1);
+                expect(await model.findById(venueId, tx)).toMatchObject({
+                    reviewsCount: 3,
+                    averageRating: 4
+                });
+            } finally {
+                read.mockRestore();
+            }
+        });
+    });
 
     it('T-8: review lifecycle — published on create → listing rating recomputed → rejection recomputes', async () => {
         await withServiceTestTransaction(async (tx) => {

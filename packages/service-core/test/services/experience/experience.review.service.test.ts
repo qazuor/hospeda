@@ -98,6 +98,7 @@ function makeReviewModel(review: ExperienceReview | null = null) {
         entityName: 'experience_reviews',
         findById: vi.fn().mockResolvedValue(review),
         findOne: vi.fn().mockResolvedValue(null), // default: no duplicate
+        findAllRows: vi.fn().mockResolvedValue([]),
         findAll: vi
             .fn()
             .mockResolvedValue({ items: review ? [review] : [], total: review ? 1 : 0 }),
@@ -592,7 +593,7 @@ describe('ExperienceReviewService delete/restore rating recompute (HOS-2089)', (
         model.hardDelete.mockResolvedValue(1);
         model.restore.mockResolvedValue(1);
         model.softDelete.mockResolvedValue(1);
-        model.findAll.mockResolvedValue({ items: [remaining()], total: 1 });
+        model.findAllRows.mockResolvedValue([remaining()]);
         const recompute = (service as AnyService)._experienceService.recomputeRating;
 
         // Act
@@ -600,8 +601,8 @@ describe('ExperienceReviewService delete/restore rating recompute (HOS-2089)', (
 
         // Assert
         expect(result.error).toBeUndefined();
-        expect(model.findAll).toHaveBeenCalledTimes(1);
-        expect(model.findAll.mock.calls[0]?.[0]).toEqual({
+        expect(model.findAllRows).toHaveBeenCalledTimes(1);
+        expect(model.findAllRows.mock.calls[0]?.[0].where).toEqual({
             experienceId: EXPERIENCE_ID,
             moderationState: ModerationStatusEnum.APPROVED,
             deletedAt: null
@@ -620,7 +621,7 @@ describe('ExperienceReviewService delete/restore rating recompute (HOS-2089)', (
         );
         const model = (service as AnyService).model;
         model.softDelete.mockResolvedValue(1);
-        model.findAll.mockResolvedValue({ items: [], total: 0 });
+        model.findAllRows.mockResolvedValue([]);
         const recompute = (service as AnyService)._experienceService.recomputeRating;
 
         await service.softDelete(staffActor, REVIEW_ID);

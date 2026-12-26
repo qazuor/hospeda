@@ -69,12 +69,11 @@ import { checkVenueCanEditFaqs } from './venue.permissions';
 /**
  * Upper bound on the rows one read pulls back.
  *
- * `findAll` paginates, and the carta is read whole — so an unstated page size
- * would silently truncate a long menu rather than fail. Sized to the schema's
- * own ceilings (`30` sections × `100` dishes) with room to spare, so a menu
- * that passed validation on the way in can always be read back out.
+ * The editor needs the whole document before it can replace it. The read
+ * fails rather than returning a partial document. The bound leaves room above
+ * the schema's ceiling of 30 sections × 100 dishes.
  */
-const MENU_READ_PAGE_SIZE = 4000;
+const MENU_MAX_ROWS = 4000;
 
 /**
  * Loads a venue listing by ID or throws NOT_FOUND.
@@ -142,41 +141,15 @@ export async function getVenueMenu(
 
         const venue = await requireVenue(model, venueId, ctx?.tx, true);
 
-        const sectionModel = new VenueMenuSectionModel();
-        const itemModel = new VenueMenuItemModel();
+        const { sections: snapshot } = await new VenueMenuSectionModel().findMenuSnapshot({
+            venueId,
+            maxRows: MENU_MAX_ROWS,
+            tx: ctx?.tx
+        });
 
-        const { items: sectionRows } = await sectionModel.findAll(
-            { venueId },
-            { pageSize: MENU_READ_PAGE_SIZE },
-            undefined,
-            ctx?.tx
-        );
-
-        // One read for EVERY dish of the listing, then grouped in memory —
-        // rather than one read per section. This is why `venue_id` is
-        // denormalized onto the item table: without it this would be a query
-        // per course, which is the classic N+1 on a page that renders the whole
-        // menu at once.
-        const { items: itemRows } = await itemModel.findAll(
-            { venueId },
-            { pageSize: MENU_READ_PAGE_SIZE },
-            undefined,
-            ctx?.tx
-        );
-
-        const itemsBySection = new Map<string, typeof itemRows>();
-        for (const item of itemRows) {
-            const bucket = itemsBySection.get(item.sectionId);
-            if (bucket) {
-                bucket.push(item);
-            } else {
-                itemsBySection.set(item.sectionId, [item]);
-            }
-        }
-
-        const sections = [...sectionRows].sort(byDisplayOrder).map((section) => ({
+        const sections = snapshot.sort(byDisplayOrder).map((section) => ({
             ...section,
-            items: [...(itemsBySection.get(section.id) ?? [])].sort(byDisplayOrder)
+            items: section.items.sort(byDisplayOrder)
         }));
 
         // `url` and `kind` are reported as ONE object or as `null`, never as a
