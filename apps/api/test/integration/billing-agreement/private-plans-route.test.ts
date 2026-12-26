@@ -1,5 +1,5 @@
 /** HOS-3534: the four private plan routes of administrative action 28 (HOS-2211). */
-import { eq, getDb, plans, planVersionLimits, planVersions } from '@repo/db';
+import { eq, getDb, max, plans, planVersionLimits, planVersions } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app.js';
@@ -45,6 +45,15 @@ async function call(input: {
     return { status: response.status, json: await response.json() };
 }
 
+/** The rank after the highest one a venue version holds, so reruns never collide. */
+async function nextVenueRank(db: Pick<ReturnType<typeof getDb>, 'select'>): Promise<number> {
+    const [row] = await db
+        .select({ highest: max(planVersions.rank) })
+        .from(planVersions)
+        .where(eq(planVersions.vertical, 'venue'));
+    return (row?.highest ?? 0) + 1;
+}
+
 async function seedBasePlan() {
     return getDb().transaction(async (tx) => {
         const slug = `route-base-${crypto.randomUUID().slice(0, 8)}`;
@@ -58,7 +67,7 @@ async function seedBasePlan() {
             .values({
                 planId: plan.id,
                 vertical: 'venue',
-                rank: 1_000_000 + Math.floor(Math.random() * 900_000_000),
+                rank: await nextVenueRank(tx),
                 sellable: true,
                 current: true,
                 graceDays: 5,
