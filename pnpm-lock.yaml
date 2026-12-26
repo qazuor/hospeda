@@ -186,9 +186,6 @@ importers:
       '@faker-js/faker':
         specifier: 10.5.0
         version: 10.5.0
-      '@pablotheblink/flashyjs':
-        specifier: ^1.0.5
-        version: 1.0.5
       '@radix-ui/react-accordion':
         specifier: ^1.2.20
         version: 1.2.20(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -4344,10 +4341,6 @@ packages:
 
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
-
-  '@pablotheblink/flashyjs@1.0.5':
-    resolution: {integrity: sha512-KhZKRvNadWBhAPROVluYxGewSvp9yc2bY1Fbn2v3oApBu/xlQgJ9zQzo87EkuxzibTyLUuCNGzPQ/YQK66UJCw==}
-    engines: {node: '>=12.0.0'}
 
   '@paulirish/trace_engine@0.0.67':
     resolution: {integrity: sha512-AWZSKQDwbWKIO//xGvM8isSyDgEDZWDq12SbMQMxl6eE9ZgWaoc9n/2d7REjwcRANyA1Zjo1rVfJiSRFFGKUww==}
@@ -15577,8 +15570,6 @@ snapshots:
   '@oxc-project/types@0.152.0': {}
 
   '@oxc-project/types@0.156.0': {}
-
-  '@pablotheblink/flashyjs@1.0.5': {}
 
   '@paulirish/trace_engine@0.0.67':
     dependencies:

@@ -43,14 +43,6 @@ export interface AuthState {
      * fall through to the next precedence step.
      */
     readonly languageWeb: string | null;
-    /**
-     * The account's saved admin-panel locale preference
-     * (`user.settings.languageAdmin`, falling back to the legacy
-     * `user.settings.language`), read off the same session `settings` field
-     * (HOS-992). `null` when nothing is stored. Seeds the panel's locale on the
-     * server render; the live value comes from the user profile.
-     */
-    readonly languageAdmin: string | null;
 }
 
 /**
@@ -74,8 +66,7 @@ const UNAUTHENTICATED_STATE: AuthState = {
     email: null,
     avatar: null,
     emailVerified: false,
-    languageWeb: null,
-    languageAdmin: null
+    languageWeb: null
 } as const;
 
 /**
@@ -118,21 +109,6 @@ function parseSettings(rawSettings: unknown): Record<string, unknown> | null {
 function extractLanguageWeb(rawSettings: unknown): string | null {
     const languageWeb = parseSettings(rawSettings)?.languageWeb;
     return typeof languageWeb === 'string' ? languageWeb : null;
-}
-
-/**
- * Extracts the admin-panel locale out of the session `settings` (HOS-992):
- * `languageAdmin`, else the legacy single `language` field, else `null`. The
- * fallback mirrors the preferences page, which shows the legacy value as the
- * selected one until a per-surface value is saved.
- *
- * @param rawSettings - The session user's raw `settings` value, of unknown shape.
- * @returns The saved admin-locale preference, or `null`.
- */
-function extractLanguageAdmin(rawSettings: unknown): string | null {
-    const settings = parseSettings(rawSettings);
-    const value = settings?.languageAdmin ?? settings?.language;
-    return typeof value === 'string' ? value : null;
 }
 
 /**
@@ -266,8 +242,7 @@ export async function resolveAuthSession({
             email: sessionData.user.email || null,
             avatar: sessionData.user.image || null,
             emailVerified: sessionData.user.emailVerified ?? false,
-            languageWeb: extractLanguageWeb(sessionData.user.settings),
-            languageAdmin: extractLanguageAdmin(sessionData.user.settings)
+            languageWeb: extractLanguageWeb(sessionData.user.settings)
         };
     } catch {
         return UNAUTHENTICATED_STATE;

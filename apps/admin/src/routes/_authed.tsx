@@ -106,10 +106,7 @@ function AuthedLayout() {
 
     return (
         <AuthProvider initialAuthState={authState}>
-            <AdminLocaleProvider
-                userId={authState.userId ?? undefined}
-                initialLanguage={authState.languageAdmin}
-            >
+            <AdminLocaleProvider>
                 <AppLayout>
                     <Outlet />
                 </AppLayout>

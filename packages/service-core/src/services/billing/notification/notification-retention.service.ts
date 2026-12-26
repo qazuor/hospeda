@@ -1,13 +1,9 @@
 /**
  * Notification Log Retention Service
  *
- * Manages lifecycle of notification log entries for all email types.
- * - Marks entries older than 90 days as expired (sets expired_at)
- * - Deletes entries that have been expired for more than 30 days
- *
- * This implements a soft delete + hard delete retention policy:
- * 1. Records older than retention period are marked expired (soft delete)
- * 2. Records expired for longer than grace period are permanently deleted (hard delete)
+ * Marks notification log entries as expired after 90 days, then permanently
+ * deletes them after a 30-day grace period. Bounced entries are excluded from
+ * both steps so hard-bounce suppression survives retention (HOS-3772).
  *
  * Typical cron schedule: daily at 02:00
  *
@@ -16,7 +12,7 @@
 
 import type { QueryContext } from '@repo/db';
 import { and, getDb, isNotNull, isNull, notificationLog, sql } from '@repo/db';
-import { lt } from 'drizzle-orm';
+import { lt, ne } from 'drizzle-orm';
 import { withServiceTransaction } from '../../../utils/transaction.js';
 
 /**
@@ -61,6 +57,7 @@ export class NotificationRetentionService {
      * Sets expired_at = NOW() for notifications where:
      * - created_at < NOW() - retention_days
      * - expired_at IS NULL (not already marked)
+     * - status <> 'bounced'
      *
      * @param retentionDays - Number of days to retain active records (default: 90)
      * @param ctx - Optional query context for transaction support
@@ -80,7 +77,8 @@ export class NotificationRetentionService {
             .where(
                 and(
                     lt(notificationLog.createdAt, sql`NOW() - ${retentionDays} * INTERVAL '1 day'`),
-                    isNull(notificationLog.expiredAt)
+                    isNull(notificationLog.expiredAt),
+                    ne(notificationLog.status, 'bounced')
                 )
             );
 
@@ -95,6 +93,7 @@ export class NotificationRetentionService {
      * Deletes notifications where:
      * - expired_at IS NOT NULL
      * - expired_at < NOW() - grace_days
+     * - status <> 'bounced' (including rows already marked expired)
      *
      * @param graceDays - Number of days to keep expired records before deletion (default: 30)
      * @param ctx - Optional query context for transaction support
@@ -113,6 +112,7 @@ export class NotificationRetentionService {
             .where(
                 and(
                     isNotNull(notificationLog.expiredAt),
+                    ne(notificationLog.status, 'bounced'),
                     lt(notificationLog.expiredAt, sql`NOW() - ${graceDays} * INTERVAL '1 day'`)
                 )
             );

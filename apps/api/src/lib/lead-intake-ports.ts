@@ -40,6 +40,7 @@
  * @module lib/lead-intake-ports
  */
 
+import { type AdminPanelTarget, buildAdminPanelUrl } from '@repo/config';
 import { allianceLeads, getDb } from '@repo/db';
 import { NotificationType } from '@repo/notifications';
 import type { AllianceLeadKind } from '@repo/schemas';
@@ -98,8 +99,8 @@ const ALLIANCE_PROGRAM_LABELS: Record<AllianceLeadKind, string> = {
 };
 
 /** Where each funnel's queue lives in the admin. */
-const ADMIN_QUEUE_PATHS: Record<LeadFunnel, string> = {
-    alliance: '/platform/alliance-leads'
+const ADMIN_QUEUES: Record<LeadFunnel, AdminPanelTarget> = {
+    alliance: { screen: 'allianceLeads' }
 };
 
 /** How the funnel is named to a human reading the alert. */
@@ -176,7 +177,10 @@ export async function announceLeadToOps(params: { readonly alert: LeadIntakeAler
         return { delivered: false };
     }
 
-    const adminUrl = new URL(ADMIN_QUEUE_PATHS[alert.funnel], env.HOSPEDA_ADMIN_URL).toString();
+    const adminUrl = buildAdminPanelUrl({
+        adminUrl: env.HOSPEDA_ADMIN_URL,
+        target: ADMIN_QUEUES[alert.funnel]
+    });
 
     const outcomes = await Promise.all(
         recipients.map((recipientEmail) =>

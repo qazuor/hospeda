@@ -348,8 +348,8 @@ const MUTATIONS: Readonly<Record<string, readonly OverlayEdit[]>> = {
     'admin-signin-errors-i18n': [
         jsonSet(`${LOC}/es/admin-pages.json`, 'auth.signin.errors.generic', '')
     ],
-    'admin-tour-i18n': [jsonSet(`${LOC}/en/admin-common.json`, 'tour.plantedExtra', 'extra')],
-    'admin-whats-new-i18n': [jsonSet(`${LOC}/pt/admin-whats-new.json`, 'badge.label', 'novo')],
+    'admin-tour-i18n': [jsonSet(`${LOC}/es/admin-common.json`, 'tour.skip', undefined)],
+    'admin-whats-new-i18n': [jsonSet(`${LOC}/es/admin-whats-new.json`, 'badge.label', 'nuevo')],
     'regional-generic-copy': [
         jsonSet(
             `${LOC}/es/contact.json`,
@@ -470,5 +470,23 @@ describe('check:package-scanners — one failing fixture per rule', () => {
         expect(exitCode).toBe(1);
         expect(violations.length).toBeGreaterThan(0);
         expect(violations.join('\n')).not.toMatch(/^the rule threw/m);
+    });
+
+    it.each([
+        ['admin-signin-errors-i18n', 'admin-pages', 'auth.signin.errors.generic'],
+        ['admin-tour-i18n', 'admin-common', 'tour.skip'],
+        ['admin-whats-new-i18n', 'admin-whats-new', 'badge.label']
+    ])('%s asks the panel texts only in es', (id, ns, key) => {
+        const { results, exitCode } = run({
+            rules: PACKAGE_SCANNER_RULES.filter((rule) => rule.id === id),
+            overrides: overlay([
+                { path: `${LOC}/pt/${ns}.json`, remove: true },
+                jsonSet(`${LOC}/en/${ns}.json`, key, undefined)
+            ]),
+            cache: SHARED_CACHE
+        });
+        expect(results).toHaveLength(1);
+        expect(results[0]?.violations).toEqual([]);
+        expect(exitCode).toBe(0);
     });
 });

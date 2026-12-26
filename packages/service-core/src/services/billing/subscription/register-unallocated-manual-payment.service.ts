@@ -11,7 +11,12 @@ import {
     type ReconciliationMarkReason,
     subscriptions
 } from '@repo/db';
-import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    PermissionEnum,
+    type RegisterUnallocatedManualPaymentRejection,
+    RoleEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
@@ -36,15 +41,7 @@ const coverageIndex = 'uq_covered_period_open_subscription_period';
 const uncovered = Symbol('uncovered');
 
 /** Stable MP6 rejection reasons. */
-export const REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS = [
-    'SUBSCRIPTION_NOT_FOUND',
-    'ADMINISTRATIVE_ACTION_FORBIDDEN',
-    'MANUAL_PAYMENT_NOT_MANUAL',
-    'MANUAL_PAYMENT_NO_PERIOD',
-    'MANUAL_PAYMENT_OPEN_INSTALLMENT',
-    'MANUAL_PAYMENT_PERIOD_NOT_COVERED',
-    'MANUAL_PAYMENT_NOT_ALLOCATABLE'
-] as const;
+export { REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS } from '@repo/schemas';
 
 /** The MP6 mark selected from the subscription and installment state. */
 export type UnallocatedManualPaymentMark = 'COBRO_DUPLICADO' | 'COBRO_POSTERIOR_A_LA_BAJA';
@@ -58,7 +55,7 @@ export interface RegisterUnallocatedManualPaymentPorts {
 
 type Input = { readonly actor: Actor; readonly subscriptionId: string; readonly proofRef?: string };
 
-function reject(reason: (typeof REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS)[number]): never {
+function reject(reason: RegisterUnallocatedManualPaymentRejection): never {
     const code =
         reason === 'SUBSCRIPTION_NOT_FOUND'
             ? ServiceErrorCode.NOT_FOUND

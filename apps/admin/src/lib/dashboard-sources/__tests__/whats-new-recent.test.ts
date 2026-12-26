@@ -143,7 +143,7 @@ describe('whats-new.recent dashboard source', () => {
         await runSource(ctx);
 
         expect(mockFetchApi).toHaveBeenCalledWith(
-            expect.objectContaining({ path: '/api/v1/protected/whats-new' })
+            expect.objectContaining({ path: '/api/v1/protected/whats-new?locale=es' })
         );
     });
 

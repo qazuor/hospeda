@@ -9,6 +9,7 @@ import { DataTable } from '@/components/table/DataTable';
 import { Button } from '@/components/ui/button';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useTranslations } from '@/hooks/use-translations';
+import { isApiContractError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import type { AdminSubscriptionStatus } from '../hooks/useAdminSubscriptions';
 import { useAdminSubscriptions } from '../hooks/useAdminSubscriptions';
@@ -237,7 +238,11 @@ function SubscriptionsBody() {
                     role="alert"
                     className="space-y-2"
                 >
-                    <p>{t('admin-billing.subscriptionAdmin.error')}</p>
+                    <p>
+                        {isApiContractError(query.error)
+                            ? query.error.message
+                            : t('admin-billing.subscriptionAdmin.error')}
+                    </p>
                     <Button onClick={() => void query.refetch()}>
                         {t('admin-billing.subscriptionAdmin.retry')}
                     </Button>

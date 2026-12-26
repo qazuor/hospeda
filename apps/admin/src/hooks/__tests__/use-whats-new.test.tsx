@@ -183,7 +183,7 @@ describe('useWhatsNew', () => {
 
             // Assert — first call is the GET
             expect(mockedFetchApi).toHaveBeenCalledWith(
-                expect.objectContaining({ path: '/api/v1/protected/whats-new' })
+                expect.objectContaining({ path: '/api/v1/protected/whats-new?locale=es' })
             );
         });
 

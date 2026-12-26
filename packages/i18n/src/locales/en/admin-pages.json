@@ -1212,54 +1212,6 @@
         "localeTabs": "SEO language",
         "translatedLocaleNote": "This title and description only show on the page in this language. If you leave them empty, the page uses the text generated in this language, never the Spanish one."
     },
-    "events": {
-        "attendees": {
-            "managementTitle": "Attendee Management",
-            "eventCapacity": "Event Capacity",
-            "attendeesUnit": "attendees",
-            "underDevelopment": "The attendee registration and tracking system is currently under development.",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "The full attendee management system will be available in a future update. Features will include:",
-            "featureViewManage": "View and manage all registered attendees",
-            "featureCheckin": "Check-in functionality with QR code scanning",
-            "featureExport": "Export attendee lists and reports",
-            "featureNotifications": "Send notifications and updates to attendees",
-            "featureStats": "Track attendance statistics and trends",
-            "featureWaitlists": "Manage waitlists when events reach capacity"
-        },
-        "tickets": {
-            "pricingInfo": "Pricing Information",
-            "eventType": "Event Type",
-            "freeEvent": "Free Event",
-            "paidEvent": "Paid Event",
-            "ticketPrice": "Ticket Price",
-            "capacity": "Capacity",
-            "maxAttendees": "Maximum Attendees",
-            "people": "people",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "Advanced ticket management features will be available in a future update. You will be able to:",
-            "featureTicketTypes": "Create multiple ticket types and tiers",
-            "featureDynamicPricing": "Set dynamic pricing and early bird discounts",
-            "featureAvailability": "Configure ticket availability windows",
-            "featureInventory": "Manage ticket inventory and sales",
-            "featureQr": "Generate QR codes for ticket validation",
-            "featureSalesTracking": "Track ticket sales and revenue"
-        },
-        "locationEvents": {
-            "eventsAt": "Events at",
-            "noEvents": "No events found at this location.",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "This tab will display all events held at this location, including past, current, and upcoming events with quick actions.",
-            "defaultLocationName": "Location"
-        },
-        "organizerEvents": {
-            "eventsBy": "Events by",
-            "noEvents": "No events found for this organizer.",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "This tab will display all events organized by this organizer, including past, current, and upcoming events with quick actions.",
-            "defaultOrganizerName": "Organizer"
-        }
-    },
     "accommodations": {
         "contactInfo": {
             "primaryContact": "Primary Contact",

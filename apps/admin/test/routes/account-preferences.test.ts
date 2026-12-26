@@ -2,7 +2,7 @@
  * @file mi-cuenta-preferencias.test.ts
  * @description Source-based tests for the preferences page extracted from
  * the legacy /me/settings route as part of SPEC-156 PR-2 (T-013). Covers
- * the four per-surface theme/language fields, the timezone read-only block,
+ * both theme fields, the web language, the timezone read-only block,
  * and verifies the notifications block was NOT included (T-014 owns it).
  */
 
@@ -27,7 +27,7 @@ describe('account/preferences.tsx (T-013)', () => {
     });
 
     describe('per-surface controls', () => {
-        const fields = ['themeWeb', 'themeAdmin', 'languageWeb', 'languageAdmin'];
+        const fields = ['themeWeb', 'themeAdmin', 'languageWeb'];
 
         for (const field of fields) {
             it(`exposes a handler that writes ${field}`, () => {
@@ -40,9 +40,9 @@ describe('account/preferences.tsx (T-013)', () => {
             expect(preferenciasSrc).toContain('idPrefix="admin-theme"');
         });
 
-        it('renders separate LanguagePicker instances for web and admin', () => {
+        it('renders the LanguagePicker only for the web', () => {
             expect(preferenciasSrc).toContain('idPrefix="web-lang"');
-            expect(preferenciasSrc).toContain('idPrefix="admin-lang"');
+            expect(preferenciasSrc).not.toContain('languageAdmin');
         });
     });
 
