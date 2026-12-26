@@ -69,12 +69,11 @@ import { checkVenueCanEditFaqs } from './venue.permissions';
 /**
  * Upper bound on the rows one read pulls back.
  *
- * `findAll` paginates, and the carta is read whole — so an unstated page size
- * would silently truncate a long menu rather than fail. Sized to the schema's
- * own ceilings (`30` sections × `100` dishes) with room to spare, so a menu
- * that passed validation on the way in can always be read back out.
+ * The editor needs the whole document before it can replace it. `findAllRows`
+ * fails rather than returning a partial document. The bound leaves room above
+ * the schema's ceiling of 30 sections × 100 dishes.
  */
-const MENU_READ_PAGE_SIZE = 4000;
+const MENU_MAX_ROWS = 4000;
 
 /**
  * Loads a venue listing by ID or throws NOT_FOUND.
@@ -145,24 +144,22 @@ export async function getVenueMenu(
         const sectionModel = new VenueMenuSectionModel();
         const itemModel = new VenueMenuItemModel();
 
-        const { items: sectionRows } = await sectionModel.findAll(
-            { venueId },
-            { pageSize: MENU_READ_PAGE_SIZE },
-            undefined,
-            ctx?.tx
-        );
+        const sectionRows = await sectionModel.findAllRows({
+            where: { venueId },
+            maxRows: MENU_MAX_ROWS,
+            tx: ctx?.tx
+        });
 
         // One read for EVERY dish of the listing, then grouped in memory —
         // rather than one read per section. This is why `venue_id` is
         // denormalized onto the item table: without it this would be a query
         // per course, which is the classic N+1 on a page that renders the whole
         // menu at once.
-        const { items: itemRows } = await itemModel.findAll(
-            { venueId },
-            { pageSize: MENU_READ_PAGE_SIZE },
-            undefined,
-            ctx?.tx
-        );
+        const itemRows = await itemModel.findAllRows({
+            where: { venueId },
+            maxRows: MENU_MAX_ROWS,
+            tx: ctx?.tx
+        });
 
         const itemsBySection = new Map<string, typeof itemRows>();
         for (const item of itemRows) {
