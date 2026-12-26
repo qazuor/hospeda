@@ -2,7 +2,6 @@
 // children do, and the propagation records theirs), so it neither reads nor writes; every other
 // class behaves exactly as `recordCoverageLossIfUncovered` always did.
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import type { DrizzleClient } from '@repo/db';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -10,6 +9,7 @@ import {
     recordCoverageLossIfUncovered
 } from '../../../../src/services/billing/coverage/coverage-loss';
 
+const BILLING_SOURCES = new URL('../../../../src/services/billing/', import.meta.url);
 const USER = '11111111-1111-4111-8111-111111111111';
 /** 23:30 of 2026-11-30 in Argentina, already December in UTC. */
 const now = new Date('2026-12-01T02:30:00.000Z');
@@ -159,10 +159,7 @@ describe('HOS-3539 recordCoverageLossForRow', () => {
         'notice/mirror-cancelled-on-grace.ts'
     ])('%s, which a payer can reach, records the loss by row', (file) => {
         // Arrange
-        const source = readFileSync(
-            resolve(process.cwd(), 'src/services/billing', file),
-            'utf8'
-        );
+        const source = readFileSync(new URL(file, BILLING_SOURCES), 'utf8');
 
         // Assert
         expect(source.match(/await recordCoverageLossForRow\(/g)).toHaveLength(1);
