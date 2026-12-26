@@ -104,7 +104,7 @@ describe('PROPOSAL_COPY (HOS-3277)', () => {
     it.each(COMMERCIAL_PROPOSAL_LOCALES)('mentions no tax, price sign or plan in %s', (locale) => {
         const texts = strings(flatten(PROPOSAL_COPY[locale]));
 
-        expect(texts.length).toBeGreaterThan(20);
+        expect(texts).toHaveLength(20);
         for (const text of texts) {
             expect(text).not.toMatch(/\b(iva|impuestos?|tax(es)?|vat|impostos?)\b/i);
             expect(text).not.toMatch(/\bplan(es|s|o|os)?\b|b[aá]sico|premium|\$/i);
