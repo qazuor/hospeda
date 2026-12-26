@@ -9,6 +9,7 @@ import {
     DUPLICATE_LOCATION_REASON,
     isVenueReservationReason,
     LOCATION_EXCEPTION_REASONS,
+    MODERATION_ALREADY_RESOLVED_REASON,
     ServiceErrorCode
 } from '@repo/schemas';
 import type { ErrorLogLevel } from '@repo/service-core';
@@ -534,6 +535,7 @@ const logRouteError = (
  * {@link PUBLIC_DETAILS_ERROR_CODES}, the `SECTION_ABSENT`, `DUPLICATE_LOCATION` and
  * `PARTNER_APPLICATION_WAIT_ACTIVE` (the public form shows its `reapplyAfter` date) reasons, the
  * stable venue reservation reasons (HOS-2275, `details.reason` is what the client branches on), the
+ * `MODERATION_ALREADY_RESOLVED` reason (HOS-4141, `details.currentState` refreshes the card), the
  * `VALIDATION_ERROR` + `NO_SOURCE_TEXT` reason of "Traducir con IA" (HOS-2658 AC-20), and the
  * business-lines invalid reason, whose `{ field, reason }` payload the owner
  * form needs to render the cause of the rejection in production. The
@@ -731,6 +733,7 @@ const buildRouteErrorResponse = (error: unknown, c: Context) => {
                     error.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT ||
                     error.reason === BUSINESS_LINES_INVALID_REASON ||
                     error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
+                    error.reason === MODERATION_ALREADY_RESOLVED_REASON ||
                     isVenueReservationReason(error.reason) ||
                     (error.code === ServiceErrorCode.VALIDATION_ERROR &&
                         error.reason === NO_SOURCE_TEXT_REASON)

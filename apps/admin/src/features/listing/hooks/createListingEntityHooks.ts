@@ -179,6 +179,7 @@ export function createListingEntityHooks<TData extends { id: string }, TReview =
         const queryClient = useQueryClient();
 
         return useMutation({
+            meta: { errorNotice: 'silent' },
             mutationFn: async ({ id, isVerified }: VerifyListingInput) => {
                 const response = await fetchApi<{ data: TData }>({
                     path: `${apiEndpoint}/${id}/verify`,
@@ -213,6 +214,7 @@ export function createListingEntityHooks<TData extends { id: string }, TReview =
         const queryClient = useQueryClient();
 
         return useMutation({
+            meta: { errorNotice: 'silent' },
             mutationFn: async ({ reviewId, decision, reason }: ModerateReviewInput) => {
                 const body: Record<string, unknown> = { decision };
                 if (reason !== undefined) {

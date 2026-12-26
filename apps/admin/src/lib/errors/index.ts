@@ -35,6 +35,13 @@
  * ```
  */
 
+// Error of an answer that does not have the declared shape (HOS-4318)
+export {
+    ApiContractError,
+    type ApiContractErrorReason,
+    type ApiContractIssue,
+    isApiContractError
+} from './api-contract-error';
 // ApiError class and type guards
 export {
     ApiError,

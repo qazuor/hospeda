@@ -192,6 +192,22 @@ function BadgeWithAutoTrigger() {
     );
 }
 
+/**
+ * A button of a dialog, once the dialog has finished opening.
+ *
+ * Radix sets `pointer-events: none` on <body> in an effect and gives `auto` back to the
+ * dialog on the next render. Until then a click on the button is refused, although its text
+ * is already in the page.
+ */
+async function findReadyButton(name: RegExp): Promise<HTMLElement> {
+    return waitFor(() => {
+        const button = screen.getByRole('button', { name });
+        const dialog = button.closest<HTMLElement>('[role="dialog"]');
+        expect(dialog?.style.pointerEvents).toBe('auto');
+        return button;
+    });
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -237,9 +253,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             });
 
             // Act — click "Entendido" to close modal
-            const closeBtn = screen.getByRole('button', {
-                name: /admin-whats-new\.modal\.close/i
-            });
+            const closeBtn = await findReadyButton(/admin-whats-new\.modal\.close/i);
             await user.click(closeBtn);
 
             // Assert — markSeen PATCH was fired with the highlight's id
@@ -297,9 +311,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             expect(pillBefore?.textContent).toBe('2');
 
             // Act — click "mark all read"
-            const markAllBtn = screen.getByRole('button', {
-                name: /admin-whats-new\.panel\.markAllRead/i
-            });
+            const markAllBtn = await findReadyButton(/admin-whats-new\.panel\.markAllRead/i);
             await user.click(markAllBtn);
 
             // Assert — after server refetch, badge pill is hidden (unseenCount=0)
@@ -345,33 +357,19 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             });
 
             // Act — click the UNSEEN_REGULAR row button (row buttons have aria-label)
-            const rowBtn = screen.getByRole('button', {
-                name: new RegExp(UNSEEN_REGULAR.title)
-            });
+            const rowBtn = await findReadyButton(new RegExp(UNSEEN_REGULAR.title));
             await user.click(rowBtn);
 
             // The modal now opens with entryId=UNSEEN_REGULAR.id.
             // The WhatsNewModal renders the entry title inside a dialog.
-            // Wait for the "Entendido" close button to appear (proves modal is open).
-            await waitFor(() => {
-                expect(
-                    screen.getByRole('button', { name: /admin-whats-new\.modal\.close/i })
-                ).toBeInTheDocument();
-            });
-
-            // Act — click "Entendido" to close the single-entry modal
-            await user.click(
-                screen.getByRole('button', { name: /admin-whats-new\.modal\.close/i })
-            );
+            // Act — click "Entendido" to close the single-entry modal, once it is open
+            await user.click(await findReadyButton(/admin-whats-new\.modal\.close/i));
 
             // Wait for PATCH to fire
             await waitFor(() => {
-                return mockedFetchApi.mock.calls.some(
-                    ([arg]) =>
-                        typeof arg === 'object' &&
-                        arg !== null &&
-                        'method' in arg &&
-                        (arg as { method: string }).method === 'PATCH'
+                // `waitFor` only retries on a throw, so the check has to be an assertion.
+                expect(mockedFetchApi).toHaveBeenCalledWith(
+                    expect.objectContaining({ method: 'PATCH' })
                 );
             });
 
@@ -475,9 +473,7 @@ describe('SPEC-175 T-020 — whats-new cross-surface integration', () => {
             ).length;
 
             // Act — close modal
-            await user.click(
-                screen.getByRole('button', { name: /admin-whats-new\.modal\.close/i })
-            );
+            await user.click(await findReadyButton(/admin-whats-new\.modal\.close/i));
 
             // Assert — optimistic unseenCount on badge reflects mark + eventual server state
             await waitFor(() => {

@@ -129,6 +129,7 @@
         "packages/config/src/__tests__/env-examples.guard.test.ts",
         "packages/config/src/__tests__/env-registry-json.guard.test.ts",
         "packages/config/src/__tests__/env-required-in-prod.guard.test.ts",
+        "packages/config/test/admin-panel-paths.test.ts",
         "packages/db/test/integration/purged-closed-list-from-empty.test.ts",
         "packages/db/test/models/restore-keeps-lifecycle.guard.test.ts",
         "packages/db/test/schemas/business-lines.guard.test.ts",
