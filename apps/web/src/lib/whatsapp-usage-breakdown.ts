@@ -36,8 +36,18 @@ export interface WhatsAppUsageView {
     readonly breakdown: string | null;
     /** Warning shown under the line, if any. */
     readonly warning: string | null;
-    /** For a trial warning, the vertical whose plans to link; otherwise `null`. */
+    /**
+     * For a warning, the vertical whose plans to link; otherwise `null`. Set when moving
+     * up a plan can raise the cap: during a trial, and when the monthly access comes only
+     * from add-ons (the plan does not include the assistant).
+     */
     readonly plansVertical: WhatsAppTrialVertical | null;
+    /**
+     * For a warning over a monthly quota, `true` to link the extra-interactions pack
+     * (HOS-3253 add-on B), which raises the monthly cap whether the access comes from a
+     * plan or from the enabler add-on. `false` otherwise, including a trial alone.
+     */
+    readonly offerExtraPack: boolean;
 }
 
 const TRIAL_VERTICALS: readonly WhatsAppTrialVertical[] = [
@@ -133,7 +143,8 @@ export function describeWhatsAppUsage(input: {
             countLine: t(`${base}.unlimited`, 'Interacciones ilimitadas'),
             breakdown: null,
             warning: null,
-            plansVertical: null
+            plansVertical: null,
+            offerExtraPack: false
         };
     }
 
@@ -171,6 +182,7 @@ export function describeWhatsAppUsage(input: {
             : null;
 
     const firstTrial = terms.find((term) => term.kind === 'trial');
+    const monthlyTerm = terms.find((term) => term.kind === 'monthly');
     const suffix = kind === 'trial_period' ? 'Trial' : kind === 'mixed' ? 'Mixed' : '';
     const warning = limitReached
         ? t(`${base}.limitReached${suffix}`, 'Llegaste al límite de interacciones de este mes.')
@@ -189,8 +201,26 @@ export function describeWhatsAppUsage(input: {
         breakdown,
         warning,
         plansVertical:
-            warning !== null && kind === 'trial_period' && firstTrial
-                ? trialVerticalOf(firstTrial)
-                : null
+            warning === null
+                ? null
+                : kind === 'trial_period' && firstTrial
+                  ? trialVerticalOf(firstTrial)
+                  : addonOnlyVerticalOf(monthlyTerm),
+        offerExtraPack: warning !== null && monthlyTerm !== undefined
     };
+}
+
+/**
+ * The vertical whose plans to offer when the monthly access comes only from add-ons: the
+ * plan does not include the assistant, so a plan that does can raise the cap. `null` when
+ * any source is a plan, a courtesy or a permanent grant: those already carry the
+ * assistant from a plan, and today no higher plan grants more (only Premium includes it).
+ */
+function addonOnlyVerticalOf(term: WhatsAppQuotaTerm | undefined): WhatsAppTrialVertical | null {
+    if (!term || term.sources.length === 0) return null;
+    if (!term.sources.every((source) => source.sourceKind === 'ADDON')) return null;
+    const vertical = term.sources[0]?.vertical;
+    return (TRIAL_VERTICALS as readonly string[]).includes(vertical ?? '')
+        ? (vertical as WhatsAppTrialVertical)
+        : null;
 }
