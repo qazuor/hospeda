@@ -770,8 +770,16 @@
             "path": "/api/v1/admin/comments/recent"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/commercial-proposals"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/commercial-proposals"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/commercial-proposals/:id"
         },
         {
             "method": "DELETE",

@@ -7,16 +7,20 @@
  */
 
 import { createRouter } from '../../../utils/create-app';
+import { adminProposalDetailRoute } from './detail';
 import {
     adminCreateProposalRoute,
     adminDiscardProposalDraftRoute,
     adminSaveProposalDraftRoute
 } from './drafts';
+import { adminListProposalsRoute } from './list';
 import { adminProposalOptionsRoute } from './options';
 
 /** `/api/v1/admin/commercial-proposals`. */
 export const commercialProposalAdminRoutes = createRouter()
     .route('/', adminProposalOptionsRoute)
+    .route('/', adminListProposalsRoute)
     .route('/', adminCreateProposalRoute)
     .route('/', adminSaveProposalDraftRoute)
-    .route('/', adminDiscardProposalDraftRoute);
+    .route('/', adminDiscardProposalDraftRoute)
+    .route('/', adminProposalDetailRoute);
