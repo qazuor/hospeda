@@ -26,7 +26,11 @@ const PAGE_SIZE = 20;
  *
  * @returns The section element.
  */
-export function ReplyQueueSection() {
+export function ReplyQueueSection({
+    stateFilter = 'PENDING'
+}: {
+    stateFilter?: 'PENDING' | 'APPROVED' | 'REJECTED';
+}) {
     const { t } = useTranslations();
     const [page, setPage] = useState(1);
     const [decidingId, setDecidingId] = useState<string | null>(null);
@@ -34,7 +38,7 @@ export function ReplyQueueSection() {
     const { data, isLoading, error } = useHostTradeRepliesQueue({
         page,
         pageSize: PAGE_SIZE,
-        moderationState: 'PENDING'
+        moderationState: stateFilter
     });
     const moderate = useModerateHostTradeReply();
 

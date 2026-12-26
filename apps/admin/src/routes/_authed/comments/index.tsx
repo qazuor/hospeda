@@ -12,8 +12,8 @@
 
 import type { TranslationKey } from '@repo/i18n';
 import { PermissionEnum } from '@repo/schemas';
-import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
+import { createFileRoute, type SearchSchemaInput } from '@tanstack/react-router';
+import { z } from 'zod';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { Button } from '@/components/ui/button';
 import { useCommentsList } from '@/hooks/use-comment-moderation';
@@ -23,6 +23,18 @@ import { CommentsFilters, type CommentsFiltersValue } from './-components/Commen
 import { CommentsTable } from './-components/CommentsTable';
 
 export const Route = createFileRoute('/_authed/comments/')({
+    validateSearch: (
+        search: Partial<CommentsFiltersValue & { page: number }> & SearchSchemaInput
+    ) =>
+        z
+            .object({
+                entityType: z.enum(['POST', 'EVENT', '']).catch(''),
+                moderationState: z.enum(['PENDING', 'APPROVED', 'REJECTED', '']).catch(''),
+                search: z.string().catch(''),
+                includeDeleted: z.boolean().catch(false),
+                page: z.number().int().positive().catch(1)
+            })
+            .parse(search),
     component: CommentsQueuePage,
     errorComponent: createErrorComponent('CommentsQueue'),
     pendingComponent: createPendingComponent()
@@ -38,8 +50,14 @@ const EMPTY_FILTERS: CommentsFiltersValue = {
 /** Comment moderation queue page. */
 function CommentsQueuePage() {
     const { t, tPlural } = useTranslations();
-    const [page, setPage] = useState(1);
-    const [filters, setFilters] = useState<CommentsFiltersValue>(EMPTY_FILTERS);
+    const { page, ...filters } = Route.useSearch();
+    const navigate = Route.useNavigate();
+    const updateFilters = (next: CommentsFiltersValue) => {
+        void navigate({ search: { ...next, page: 1 } });
+    };
+    const setPage = (next: number) => {
+        void navigate({ search: (prev) => ({ ...prev, page: next }) });
+    };
 
     const { data, isLoading, error } = useCommentsList({
         page,
@@ -79,8 +97,7 @@ function CommentsQueuePage() {
                 <CommentsFilters
                     value={filters}
                     onChange={(next) => {
-                        setFilters(next);
-                        setPage(1);
+                        updateFilters(next);
                     }}
                 />
 
@@ -113,8 +130,7 @@ function CommentsQueuePage() {
                             <Button
                                 variant="outline"
                                 onClick={() => {
-                                    setFilters(EMPTY_FILTERS);
-                                    setPage(1);
+                                    updateFilters(EMPTY_FILTERS);
                                 }}
                             >
                                 {t('comments.list.clearFilters' as TranslationKey)}
@@ -141,7 +157,7 @@ function CommentsQueuePage() {
                                 variant="outline"
                                 size="sm"
                                 disabled={pagination.page <= 1}
-                                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                onClick={() => setPage(Math.max(1, page - 1))}
                             >
                                 {t('comments.list.prevPage' as TranslationKey)}
                             </Button>
@@ -149,7 +165,7 @@ function CommentsQueuePage() {
                                 variant="outline"
                                 size="sm"
                                 disabled={pagination.page >= pagination.totalPages}
-                                onClick={() => setPage((p) => p + 1)}
+                                onClick={() => setPage(page + 1)}
                             >
                                 {t('comments.list.nextPage' as TranslationKey)}
                             </Button>
