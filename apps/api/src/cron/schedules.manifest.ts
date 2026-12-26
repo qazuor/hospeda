@@ -113,6 +113,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Recover unanswered subscription creations and cancel duplicates (HOS-1610, AC:B11:23).'
     },
     {
+        name: 'billing-agreement-consistency-check',
+        displayName: 'Control de consistencia de acuerdos',
+        category: 'billing',
+        schedule: '38 * * * *',
+        description:
+            'Compare agreement children with their payer, promote or mark stale APPLYING versions, and mark add-ons on agreement verticals (HOS-2211).'
+    },
+    {
         name: 'billing-deferred-cancellation-retry',
         displayName: 'Reintento de cancelaciones diferidas por el aviso',
         category: 'billing',

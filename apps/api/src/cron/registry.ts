@@ -12,6 +12,7 @@ import {
     alertsDigestJob,
     appLogPurgeJob,
     archiveExpiredPromotionsJob,
+    billingAgreementConsistencyCheckJob,
     billingCreationsSweepJob,
     billingDeferredCancellationRetryJob,
     billingPromoEndingNoticeJob,
@@ -97,6 +98,7 @@ import type { CronJobDefinition } from './types';
 export const cronJobs: CronJobDefinition[] = [
     billingReconciliationSweepJob,
     billingReconciliationSummaryJob,
+    billingAgreementConsistencyCheckJob,
     billingCreationsSweepJob,
     billingDeferredCancellationRetryJob,
     billingPromoEndingNoticeJob,

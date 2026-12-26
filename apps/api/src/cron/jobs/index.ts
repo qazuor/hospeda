@@ -20,6 +20,7 @@ export { aiQuestionsWeeklyDigestJob } from './ai-questions-weekly-digest.job.js'
 export { alertsDigestJob } from './alerts-digest.job.js';
 export { appLogPurgeJob } from './app-log-purge.job.js';
 export { archiveExpiredPromotionsJob } from './archive-expired-promotions.job.js';
+export { billingAgreementConsistencyCheckJob } from './billing-agreement-consistency-check.job.js';
 export { billingCreationsSweepJob } from './billing-creations-sweep.job.js';
 export { billingDeferredCancellationRetryJob } from './billing-deferred-cancellation-retry.job.js';
 export { billingPromoEndingNoticeJob } from './billing-promo-ending-notice.job.js';
