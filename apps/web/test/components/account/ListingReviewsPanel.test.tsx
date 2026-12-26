@@ -93,8 +93,10 @@ describe.each(['venue', 'experience'] as const)('ListingReviewsPanel (%s)', (ver
                 content: 'Gracias por tu visita'
             })
         );
-        expect(await screen.findByText('Gracias por tu visita')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Editar respuesta' })).toBeInTheDocument();
+        // Wait for the form to close first: its textarea holds the same text, and a match
+        // on it is detached by the time the assertion runs.
+        expect(await screen.findByRole('button', { name: 'Editar respuesta' })).toBeInTheDocument();
+        expect(screen.getByText('Gracias por tu visita')).toBeInTheDocument();
     });
 });
 
