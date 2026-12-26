@@ -8,7 +8,7 @@ exports[`ENV_REGISTRY > var count per category > should match expected distribut
   "billing": 10,
   "build": 5,
   "cache": 2,
-  "client-admin": 28,
+  "client-admin": 27,
   "client-web": 14,
   "core": 10,
   "cron": 3,
