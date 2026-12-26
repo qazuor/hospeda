@@ -57,7 +57,7 @@ export const startCronScheduler = async (): Promise<void> => {
         apiLogger.error({
             message:
                 '[cron] Failed to load node-cron — in-process scheduling disabled. ' +
-                'Install with: pnpm add node-cron @types/node-cron',
+                'Install with: pnpm add node-cron',
             error: errorMessage
         });
         return;
