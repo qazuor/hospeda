@@ -770,8 +770,14 @@ export class EventService extends BaseCrudService<
         params: AdminSearchExecuteParams<EventEntityFilters>
     ): Promise<PaginatedListOutput<Event>> {
         const { entityFilters, ...rest } = params;
-        const { startDateAfter, startDateBefore, endDateAfter, endDateBefore, ...simpleFilters } =
-            entityFilters;
+        const {
+            destinationId,
+            startDateAfter,
+            startDateBefore,
+            endDateAfter,
+            endDateBefore,
+            ...simpleFilters
+        } = entityFilters;
 
         const extraConditions: SQL[] = [
             ...(params.extraConditions ?? []),
@@ -782,6 +788,16 @@ export class EventService extends BaseCrudService<
                 endDateBefore
             })
         ];
+
+        if (destinationId) {
+            const locationIds = await this._resolveLocationIdsForDestination({
+                destinationId,
+                ancestorId: undefined,
+                ctx: params.ctx
+            });
+            if (!locationIds?.length) return { items: [], total: 0 };
+            extraConditions.push(inArray(eventTable.locationId, locationIds));
+        }
 
         return super._executeAdminSearch({
             ...rest,
@@ -806,14 +822,17 @@ export class EventService extends BaseCrudService<
      * @param input - Object wrapper (RO-RO).
      * @param input.destinationId - Exact destination UUID, or undefined.
      * @param input.ancestorId - Subtree root UUID, or undefined.
+     * @param input.ctx - Optional service context carrying the caller's transaction.
      * @returns Array of location UUIDs, or null when the filter should be skipped.
      */
     private async _resolveLocationIdsForDestination({
         destinationId,
-        ancestorId
+        ancestorId,
+        ctx
     }: {
         readonly destinationId: string | undefined;
         readonly ancestorId: string | undefined;
+        readonly ctx?: ServiceContext;
     }): Promise<string[] | null> {
         if (!destinationId && !ancestorId) return null;
 
@@ -830,7 +849,7 @@ export class EventService extends BaseCrudService<
             );
         }
 
-        const db = getDb();
+        const db = ctx?.tx ?? getDb();
         const rows = await db
             .select({ id: eventLocationsTable.id })
             .from(eventLocationsTable)

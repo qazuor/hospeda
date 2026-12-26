@@ -1,5 +1,5 @@
 {
-  "id": "b31d7e2d-3f8b-4570-be89-cb7eaca53ac8",
+  "id": "4a502e8c-fa32-407e-8785-96200b7d710a",
   "prevId": "06e3cab5-4e71-4af6-92aa-24d6377870be",
   "version": "7",
   "dialect": "postgresql",
@@ -1115,6 +1115,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "uploaded_by_id": {
+          "name": "uploaded_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_by_id": {
+          "name": "reviewed_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rejection_reason": {
+          "name": "rejection_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1229,6 +1253,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "accommodationMedia_pendingReview_idx": {
+          "name": "accommodationMedia_pendingReview_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "moderation_state = 'PENDING' AND deleted_at IS NULL AND state = 'visible'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1243,6 +1283,32 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "accommodation_media_uploaded_by_id_users_id_fk": {
+          "name": "accommodation_media_uploaded_by_id_users_id_fk",
+          "tableFrom": "accommodation_media",
+          "tableTo": "users",
+          "columnsFrom": [
+            "uploaded_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "accommodation_media_reviewed_by_id_users_id_fk": {
+          "name": "accommodation_media_reviewed_by_id_users_id_fk",
+          "tableFrom": "accommodation_media",
+          "tableTo": "users",
+          "columnsFrom": [
+            "reviewed_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -13649,6 +13715,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "uploaded_by_id": {
+          "name": "uploaded_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_by_id": {
+          "name": "reviewed_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rejection_reason": {
+          "name": "rejection_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -13763,6 +13853,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "experienceMedia_pendingReview_idx": {
+          "name": "experienceMedia_pendingReview_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "moderation_state = 'PENDING' AND deleted_at IS NULL AND state = 'visible'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -13777,6 +13883,32 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "experience_media_uploaded_by_id_users_id_fk": {
+          "name": "experience_media_uploaded_by_id_users_id_fk",
+          "tableFrom": "experience_media",
+          "tableTo": "users",
+          "columnsFrom": [
+            "uploaded_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "experience_media_reviewed_by_id_users_id_fk": {
+          "name": "experience_media_reviewed_by_id_users_id_fk",
+          "tableFrom": "experience_media",
+          "tableTo": "users",
+          "columnsFrom": [
+            "reviewed_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -36251,6 +36383,30 @@
           "primaryKey": false,
           "notNull": false
         },
+        "uploaded_by_id": {
+          "name": "uploaded_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_by_id": {
+          "name": "reviewed_by_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rejection_reason": {
+          "name": "rejection_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -36365,6 +36521,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "venueMedia_pendingReview_idx": {
+          "name": "venueMedia_pendingReview_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "moderation_state = 'PENDING' AND deleted_at IS NULL AND state = 'visible'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -36379,6 +36551,32 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "venue_media_uploaded_by_id_users_id_fk": {
+          "name": "venue_media_uploaded_by_id_users_id_fk",
+          "tableFrom": "venue_media",
+          "tableTo": "users",
+          "columnsFrom": [
+            "uploaded_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "venue_media_reviewed_by_id_users_id_fk": {
+          "name": "venue_media_reviewed_by_id_users_id_fk",
+          "tableFrom": "venue_media",
+          "tableTo": "users",
+          "columnsFrom": [
+            "reviewed_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -47167,6 +47365,15 @@
         "HOST_TRADE",
         "PARTNER",
         "ALLIANCE_LEAD",
+        "SOCIAL_POST",
+        "SOCIAL_HASHTAG",
+        "SOCIAL_CAMPAIGN",
+        "SOCIAL_BATCH",
+        "SOCIAL_AUDIENCE",
+        "SOCIAL_PLATFORM",
+        "SOCIAL_FOOTER",
+        "SOCIAL_SETTINGS",
+        "SOCIAL_AUDIT",
         "INTEGRATION",
         "QR_CODE",
         "DIRECT_EMAIL"
@@ -47870,6 +48077,30 @@
         "hostTrade.review.moderate",
         "hostTrade.usage.viewAll",
         "hostTrade.usage.manage",
+        "socialPost.view",
+        "socialPost.create",
+        "socialPost.update",
+        "socialPost.approve",
+        "socialPost.schedule",
+        "socialPost.pause",
+        "socialPost.archive",
+        "socialPost.hardDelete",
+        "socialPost.viewLogs",
+        "socialHashtag.view",
+        "socialHashtag.manage",
+        "socialHashtagSet.manage",
+        "socialFooter.manage",
+        "socialCampaign.manage",
+        "socialBatch.manage",
+        "socialAudience.manage",
+        "socialPlatform.manage",
+        "socialPlatformFormat.view",
+        "socialAsset.view",
+        "socialAsset.manage",
+        "socialSettings.manage",
+        "socialPublishLog.view",
+        "socialAuditLog.view",
+        "socialDispatch.manage",
         "integration.mercadolibre.manage",
         "integrationClient.view",
         "integrationClient.manage",

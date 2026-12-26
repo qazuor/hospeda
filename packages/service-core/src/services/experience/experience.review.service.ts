@@ -43,6 +43,7 @@ import {
 import { BaseCrudService } from '../../base/base.crud.service';
 import type {
     Actor,
+    AdminSearchExecuteParams,
     PaginatedListOutput,
     ServiceConfig,
     ServiceContext,
@@ -152,6 +153,19 @@ export class ExperienceReviewService extends BaseCrudService<
 
     protected override getDefaultListRelations(): Record<string, boolean> {
         return { experience: true, user: true };
+    }
+
+    /**
+     * Breaks ties by `id`, so reviews that share the sorted value (usually `createdAt`)
+     * are neither repeated nor lost between two pages of the moderation queue (HOS-4156).
+     */
+    protected override async _executeAdminSearch(
+        params: AdminSearchExecuteParams
+    ): Promise<PaginatedListOutput<ExperienceReview>> {
+        return super._executeAdminSearch({
+            ...params,
+            sort: { ...params.sort, thenSortBy: 'id' }
+        });
     }
 
     /**
