@@ -2,18 +2,13 @@ import type { EventLocation } from '@repo/schemas';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { fetchApi } from '@/lib/api/client';
+import { createEntityQueryKeys } from '@/lib/query-keys/factory';
 
 /**
- * Query keys for event location queries
+ * Query keys for event location queries. The name is the one of `eventLocationsConfig`: with any
+ * other, invalidating the lists here would not reach the list on screen (HOS-3818).
  */
-export const eventLocationQueryKeys = {
-    all: ['event-locations'] as const,
-    lists: () => [...eventLocationQueryKeys.all, 'list'] as const,
-    list: (filters: Record<string, unknown>) =>
-        [...eventLocationQueryKeys.lists(), filters] as const,
-    details: () => [...eventLocationQueryKeys.all, 'detail'] as const,
-    detail: (id: string) => [...eventLocationQueryKeys.details(), id] as const
-};
+export const eventLocationQueryKeys = createEntityQueryKeys('eventLocations');
 
 /**
  * Fetch a single event location by ID
@@ -56,6 +51,18 @@ async function deleteEventLocation(id: string) {
     await fetchApi<{ success: boolean }>({
         path: `/api/v1/admin/event-locations/${id}`,
         method: 'DELETE'
+    });
+    return true;
+}
+
+/**
+ * Restore a deleted event location. The API answers 200 too when somebody else had already
+ * restored it.
+ */
+async function restoreEventLocation(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/event-locations/${id}/restore`,
+        method: 'POST'
     });
     return true;
 }
@@ -116,6 +123,21 @@ export const useDeleteEventLocationMutation = () => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: eventLocationQueryKeys.detail(id) });
             // Invalidate list queries
+            queryClient.invalidateQueries({ queryKey: eventLocationQueryKeys.lists() });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted event location
+ */
+export const useRestoreEventLocationMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restoreEventLocation(id),
+        onSuccess: (_data, id) => {
+            queryClient.invalidateQueries({ queryKey: eventLocationQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: eventLocationQueryKeys.lists() });
         }
     });
