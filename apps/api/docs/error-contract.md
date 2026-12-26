@@ -180,6 +180,22 @@ An administrative action with actor and subject on the same account receives
 from the listing row; coverage, entitlements and limits (steps 5 through 7)
 are evaluated for that owner. V5.7 adds `UNAUTHENTICATED` as 401 `UNAUTHORIZED`.
 
+### Commercial proposals (HOS-3250)
+
+`/api/v1/admin/commercial-proposals`. Refusals follow the order above: 401, 403,
+400 input shape, 404, then business rules. The reason travels in `error.reason`.
+The content reasons (all but `PROPOSAL_PDF_TOO_LARGE` in the 422 and 400 rows)
+publish `error.details` `{ path }` (for example `lines.0.complements.1`), in
+every environment; the path never carries the text typed. No other proposal
+refusal publishes `details`.
+
+| `error.reason` | Status | `error.code` |
+|---|---:|---|
+| `PROPOSAL_NOT_FOUND`, `PROPOSAL_USER_NOT_FOUND` | 404 | `NOT_FOUND` |
+| `PROPOSAL_DUPLICATE_VERTICAL`, `PROPOSAL_TEXT_NOT_PRINTABLE` | 400 | `VALIDATION_ERROR` |
+| `PROPOSAL_PLAN_NOT_AVAILABLE`, `PROPOSAL_KEY_NOT_ALLOWED`, `PROPOSAL_COMPLEMENT_NOT_ALLOWED`, `PROPOSAL_PDF_TOO_LARGE` | 422 | `VALIDATION_ERROR` |
+| `PROPOSAL_NO_DRAFT`, `PROPOSAL_DRAFT_CHANGED`, `PROPOSAL_DRAFT_EXISTS`, `PROPOSAL_NOT_ISSUED`, `PROPOSAL_EXPIRED`, `PROPOSAL_NOT_LATEST_VERSION`, `PROPOSAL_SEND_KEY_CONFLICT`, `PROPOSAL_OUTCOME_ALREADY_SET`, `PROPOSAL_NO_OUTCOME`, `PROPOSAL_NOT_ACCEPTED`, `PROPOSAL_ALREADY_CONVERTED`, `PROPOSAL_ERASED` | 409 | `ALREADY_EXISTS` |
+
 ## Five rules
 
 ### Promo code redemption

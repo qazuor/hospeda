@@ -28,6 +28,7 @@ import { env } from './env';
 import { resolveErrorCodeForStatus, resolveServiceErrorOverride } from './http-error-codes';
 import { resolveHttpStatusLogLevel } from './http-status-log-level';
 import { apiLogger } from './logger';
+import { isProposalReason, readProposalPublicDetails } from './proposal-error-details';
 import { redactSecretPaths } from './redact-secret-path';
 import { RefinedBodyValidationError } from './refined-body';
 import { maskServerErrorPayload } from './server-error-masking';
@@ -722,19 +723,23 @@ export const handleRouteError = (error: unknown, c: Context) => {
             debugErrors: env.HOSPEDA_API_DEBUG_ERRORS,
             payload: {
                 message: error.message,
-                details:
-                    env.HOSPEDA_API_DEBUG_ERRORS ||
-                    PUBLIC_DETAILS_ERROR_CODES.has(error.code) ||
-                    error.reason === 'SECTION_ABSENT' ||
-                    error.reason === DUPLICATE_LOCATION_REASON ||
-                    error.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT ||
-                    error.reason === BUSINESS_LINES_INVALID_REASON ||
-                    error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
-                    isVenueReservationReason(error.reason) ||
-                    (error.code === ServiceErrorCode.VALIDATION_ERROR &&
-                        error.reason === NO_SOURCE_TEXT_REASON)
-                        ? error.details
-                        : undefined
+                details: isProposalReason(error.reason)
+                    ? readProposalPublicDetails({
+                          reason: error.reason,
+                          details: error.details
+                      })
+                    : env.HOSPEDA_API_DEBUG_ERRORS ||
+                        PUBLIC_DETAILS_ERROR_CODES.has(error.code) ||
+                        error.reason === 'SECTION_ABSENT' ||
+                        error.reason === DUPLICATE_LOCATION_REASON ||
+                        error.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT ||
+                        error.reason === BUSINESS_LINES_INVALID_REASON ||
+                        error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
+                        isVenueReservationReason(error.reason) ||
+                        (error.code === ServiceErrorCode.VALIDATION_ERROR &&
+                            error.reason === NO_SOURCE_TEXT_REASON)
+                      ? error.details
+                      : undefined
             }
         });
 
