@@ -5,6 +5,7 @@ import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from
 import { z } from 'zod';
 import type { Actor } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
 import type { RefundSource } from '../refund/refund-source';
 import {
     type RevocablePayment,
@@ -84,6 +85,8 @@ export async function readRevocation(input: {
         .limit(1);
     const [subscription] = input.lock ? await query.for('update') : await query;
     if (!subscription) throw reject('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
+    // a2. an agreement row also needs the agreements permission, before any other rule (HOS-2211 D25)
+    assertAgreementStaffAccess({ actor: input.actor, subject: subscription });
 
     // b. step 3 of the administrative action, with the subject read in THIS transaction
     const permitted = isAdministrativeActionPermitted({

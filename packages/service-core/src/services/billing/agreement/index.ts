@@ -2,6 +2,7 @@ export * from './agreement-amount-at.ts';
 export * from './agreement-errors.ts';
 export * from './agreement-notice-subject.ts';
 export * from './agreement-scope-lock.ts';
+export * from './assert-agreement-staff-access.ts';
 export * from './emit-agreement-coverage-changes.ts';
 export * from './manual-agreement-calendar.ts';
 export * from './map-payer-status.ts';
