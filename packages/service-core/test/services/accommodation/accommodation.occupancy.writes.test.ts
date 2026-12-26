@@ -45,6 +45,7 @@ vi.mock('@repo/db', () => ({
     AccommodationModel: vi.fn().mockImplementation(function () {
         return { findById: mockFindById };
     }),
+    findFullyOccupiedDates: vi.fn(),
     accommodationOccupancyModel: {
         findByAccommodationAndRange: mockFindByAccommodationAndRange,
         findByAccommodation: mockFindByAccommodation,
@@ -68,6 +69,7 @@ vi.mock('@repo/db', () => ({
 
 import {
     addOccupancy,
+    assertUnitNotRequired,
     batchToggleOccupancy,
     removeOccupancy,
     updateOccupancyEvent
@@ -783,5 +785,67 @@ describe('removeOccupancy', () => {
             date: '2026-07-10'
         });
         expect(result).toEqual({ deleted: true });
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Listings with several units (HOS-4090)
+// ---------------------------------------------------------------------------
+
+describe('writes without a unit in a multi-unit listing (AC-6.12)', () => {
+    const at = { accommodationId: ACCOMMODATION_ID };
+    const day = '2026-07-10';
+    type WriteActor = typeof ownerActor;
+    const writes: readonly [string, (actor: WriteActor) => Promise<unknown>][] = [
+        ['addOccupancy', (actor) => addOccupancy({ actor, input: { ...at, date: day } })],
+        [
+            'batchToggleOccupancy (block)',
+            (actor) =>
+                batchToggleOccupancy({ actor, input: { ...at, dates: [day], isBlocked: true } })
+        ],
+        [
+            'batchToggleOccupancy (unblock)',
+            (actor) =>
+                batchToggleOccupancy({ actor, input: { ...at, dates: [day], isBlocked: false } })
+        ],
+        [
+            'updateOccupancyEvent',
+            (actor) =>
+                updateOccupancyEvent({
+                    actor,
+                    ...at,
+                    oldStartDate: day,
+                    oldEndDate: day,
+                    newStartDate: day,
+                    newEndDate: day
+                })
+        ],
+        ['removeOccupancy', (actor) => removeOccupancy({ actor, ...at, date: day })]
+    ];
+
+    const expectNothingWritten = () => {
+        expect(mockBatchUpsertManual).not.toHaveBeenCalled();
+        expect(mockDeleteManualByDate).not.toHaveBeenCalled();
+        expect(mockDeleteManualByDates).not.toHaveBeenCalled();
+    };
+
+    it.each(writes)('%s answers UNIT_REQUIRED and writes nothing', async (_name, write) => {
+        for (const family of ['COMPLEX', 'HOTEL']) {
+            mockFindById.mockResolvedValue({ ...ownedAccommodation, family });
+            await expectServiceError(() => write(ownerActor), ServiceErrorCode.UNIT_REQUIRED);
+        }
+        expectNothingWritten();
+    });
+
+    it.each(writes)('%s answers the access error first', async (_name, write) => {
+        mockFindById.mockResolvedValue({ ...ownedAccommodation, family: 'COMPLEX' });
+        for (const actor of [foreignHostActor, noManagePermissionOwnerActor]) {
+            await expectServiceError(() => write(actor), ServiceErrorCode.FORBIDDEN);
+        }
+        expectNothingWritten();
+    });
+
+    it('assertUnitNotRequired lets a common listing through', () => {
+        expect(() => assertUnitNotRequired({ accommodation: ownedAccommodation })).not.toThrow();
     });
 });
