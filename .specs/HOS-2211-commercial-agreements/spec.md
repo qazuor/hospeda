@@ -1,6 +1,8 @@
 ---
 title: Commercial agreements V1 (one payer, several free verticals, private plans)
 linear: HOS-2211
+parent: HOS-3258
+umbrella: epic/HOS-3258-acuerdos-comerciales
 statusSource: linear
 type: feature
 areas:
@@ -17,11 +19,14 @@ smoke:
 
 # Commercial agreements (V1)
 
-> Realigned on 2026-12-25 with the owner's new decisions (D27-D43) and with `origin/staging`
-> `f0bfe55712`, the baseline of every code reference. Line numbers drift; symbol names are the
-> stable anchor. Migration, extras and seed numbers (0334, 0335, 070-072, 0257) are the next free
-> ones at that commit: take the next free ones at implementation time. The review notes at the
+> Realigned on 2026-12-26 with the owner's decisions D27-D48 and with `origin/staging`
+> `f0bfe55712`, the baseline of every code reference (what D44 to D48 add was checked at
+> `f5a7901d57`). Line numbers drift; symbol names are the stable anchor. The review notes at the
 > end predate this realignment and keep the old numbers and names.
+>
+> Parent epic: **HOS-3258**. Umbrella branch: `epic/HOS-3258-acuerdos-comerciales`. Every phase
+> merges into the umbrella, never into `staging`, until the MVP is complete ("Implementation
+> Approach").
 >
 > This is the V1 cut decided by the owner. The full design (succession of prior
 > subscriptions, automatic compensation, re-authorization) is preserved in
@@ -49,14 +54,16 @@ smoke:
   (action 6, `configurePartnerBilling`, card or manual, `partner-billing-setup.service.ts:256`)
   is Partner-only and sells a public plan.
 - **Success metrics**:
-  - A SUPER_ADMIN builds and offers an agreement in under 10 minutes without touching code.
+  - Staff builds and offers an agreement in under 10 minutes without touching code.
   - CARD: the customer authorizes once and is charged once per cycle. MANUAL: one installment
     per cycle, and the agreement is active only while its payments are registered.
   - The CRM receives the complete agreement, its verticals and its payments (D41).
   - No agreement is ever created over a live paid subscription (enforced by
     `findAgreementBlockers`; INV:8 backs it in the DB only against origin rows, "`subscription`").
   - Zero private plans leak to any public surface (guarded).
-- **Target users**: SUPER_ADMIN staff (sales and billing ops); multi-vertical customers.
+  - A customer without an account can receive, pay and use an agreement without registering (D47).
+- **Target users**: staff with `BILLING_MANAGE_AGREEMENTS` (sales and billing ops, D46);
+  multi-vertical customers.
 - **What comes before**: a commercial proposal (HOS-3250) may precede the agreement. This spec
   only exposes the wizard with prefilled data; the proposal, its PDF and the conversion belong to
   HOS-3250.
@@ -69,15 +76,16 @@ smoke:
 | Agreement version | `agreement_version` row: immutable commercial terms (payment method, amount, cycle, grace days for CARD, lines, free items). Only its `status` and timestamps change. |
 | Line | `agreement_version_line`: one `(vertical, private plan version)` pair of a version. Its complements are those of its private plan version (D39). |
 | Payer | The single `subscription` row of class `ACUERDO` (vertical NULL, no plan anchors), with payment method `CARD` or `MANUAL`, always its version's. It holds the payments, covered periods and receipts; a CARD payer also holds the preapproval (`provider_link`), a MANUAL payer its installments (`manual_payment`) and never a `provider_link`. |
-| Child | An ordinary `PRINCIPAL` subscription, one per line, anchored to the line's private plan version, payment method `AGREEMENT`, pointing to the payer through `payer_subscription_id`. Coverage, My account, Tourist VIP and INV:8 keep working because children are PRINCIPALs. Analytics is the exception: a child emits NO billing fact; the agreement's facts come from the payer only (D23). The CRM feed follows the same rule (D41). |
+| Child | An ordinary `PRINCIPAL` subscription, one per line, anchored to the line's private plan version, payment method `AGREEMENT`, pointing to the payer through `payer_subscription_id`. Coverage, My account, Tourist VIP and INV:8 keep working because children are PRINCIPALs. Example: one agreement with four children: accommodation, venue, experience and partner (D48). Analytics is the exception: a child emits NO billing fact; the agreement's facts come from the payer only (D23). The CRM feed follows the same rule (D41). |
 | Blocking subscription | A `PRINCIPAL` of the customer in a line's vertical whose status is live (`LIVE_SUBSCRIPTION_STATUSES`, `subscription.dbschema.ts:44-51`: `PENDING_AUTHORIZATION`, `ACTIVE`, `GRACE_PERIOD`, `PAUSED`, `SUSPENDED`, `CANCEL_SCHEDULED`), whatever its payment method; plus a live `COMPLEMENTO` whose add-on targets a line's vertical by SCOPE (its `addon_instance` anchors an `addon_version` with `scope_type` `VERTICAL_SUBSCRIPTION` or `LISTING` whose target is in that vertical; a live `USER`-scope add-on never blocks, whatever `subscription.vertical` says, AC-1.7); plus a live tourist PRINCIPAL when a line inherits VIP (D18). Three exclusions, all on `AGREEMENT` children only: at OFFER (and preview), the children of the customer's own agreement whose payer is `CANCEL_SCHEDULED` (AC-1.7, D14; CARD offers only, a MANUAL offer is refused until that agreement is `ENDED`, D34); at AUTHORIZE, the children of the version being authorized, that is, children whose `payer_subscription_id` is a live payer of that same `agreement_version` (AC-3.10); at REPLACE (`at: 'OFFER'` with `replacingVersionId`), the children of a live payer of the version being replaced, which the same act abandons (AC-8.15). Nothing else is excluded. |
-| Private plan | `plan` with `visibility = 'PRIVATE'`: reusable across customers, never sellable through public checkout, never ranked. It stores its public plan of origin (`origin_plan_id`, D38). |
+| Private plan | `plan` with `visibility = 'PRIVATE'`: reusable across customers, never sellable through public checkout, never ranked. It stores its public plan of origin (`origin_plan_id`), and receives by default what is later added to it (D45). |
 | Signed link | `agreement_link` row: an expiring, hashed token, for agreements only (D43), that shows the offer without logging in. CARD: single use, it lets the customer authorize. MANUAL: read-only and never consumed. |
 | Installment | `manual_payment` row of a MANUAL payer: one cycle's payment, `AWAITING` until staff registers it. The first one is the acceptance (D28). |
 | Manual calendar | The payment term of a MANUAL agreement: installments open on the 1st, are payable from the 1st to the 10th, and the agreement is suspended on the 11th without a registered payment, Argentina time (D29). |
 | Complement | An existing add-on, with a quantity, folded into a line's private plan (`private_plan_complement`, D39). Its entitlements and limits are already in the private plan version; the row only names it for the customer. |
 | Free item | A free text line of the agreement version (`agreement_version_item`, D40), shown to the customer and fulfilled by the team; the system tracks nothing. |
 | How to pay | The text of the setting `billing.manualPaymentInstructions` (D30), shown for MANUAL agreements on the link page and in My account. |
+| Unclaimed account | A `users` row that staff created for a customer and that the customer has not opened yet (HOS-354): role USER, no password, unverified email. It can hold and pay an agreement (D47). |
 
 ### Binding owner decisions (do not reopen)
 
@@ -105,14 +113,14 @@ smoke:
 | D20 | (P7, approved 2026-11-15) No add-ons on children: purchase refused with `AGREEMENT_ADDONS_NOT_AVAILABLE`; staff puts the benefit in the private plan. P7b: an existing USER-scope add-on bought through another (non-agreement) title stays alive and keeps charging, but does NOT extend to agreement verticals (only the private plan governs those). No automatic cancel. Staff includes add-ons in the negotiation as complements of the private plan (D39), which sells nothing on top of the agreement. |
 | D21 | (P8, approved 2026-11-15) The public signed-link page shows the customer's TRADE NAME (nombre comercial, never the first name), each line (vertical + private plan name, and its complements by name, D39), the free items (D40), the amount and the cycle. CARD adds the link expiry date, an empty required field for the MercadoPago email (D31) and the button to MercadoPago; MANUAL adds the last day to pay and how to pay (D30) and has no button and no email field. It never shows a stored email, tax id, staff notes or entitlement detail. A used, expired or regenerated link shows only a generic "this link is no longer valid, ask Hospeda for a new one", with no agreement data. |
 | D22 | (P9, approved 2026-11-15) CARD only (a MANUAL link is never consumed, D43): dedicated email `billing.agreement-link-used` to the account email when a signed link was consumed and the agreement is authorized (activated): date, agreement name, "if you don't recognize this, contact us". It cannot say who paid: MP returns `payer_email` empty on preapproval reads and `declared_payer_email` is never identity. Link consumption is known from `agreement_link`. Locales es/en/pt. |
-| D23 | (P10, revised 2026-11-15) Analytics events of an agreement are always the agreement's own: only the payer emits billing facts, with subscription class `ACUERDO` and `vertical` OMITTED (not null). Children emit NO billing facts at all (no activation, cancel scheduled, cancelled, grace, suspension, recovery, charge credited/rejected). Every payer fact carries two informational properties: `agreement_verticals` (the agreement's line verticals, sorted ascending and comma-joined, e.g. `accommodation,venue`) and `line_count` (integer). Consequence accepted by the owner: agreement verticals do not appear in per-vertical analytics counts; filter by class ACUERDO and `agreement_verticals` contains X. Per-vertical revenue split stays out of scope (V2); a revenue dashboard is a separate follow-up. Detail in "Analytics (D23)". |
+| D23 | (P10, revised 2026-11-15) Analytics events of an agreement are always the agreement's own: only the payer emits billing facts, with subscription class `ACUERDO` and `vertical` OMITTED (not null). Children emit NO billing facts at all (no activation, cancel scheduled, cancelled, grace, suspension, recovery, charge credited/rejected). Every payer fact carries two informational properties: `agreement_verticals` (the agreement's line verticals, sorted ascending and comma-joined, e.g. `accommodation,partner,venue`) and `line_count` (integer). Consequence accepted by the owner: agreement verticals do not appear in per-vertical analytics counts; filter by class ACUERDO and `agreement_verticals` contains X. Per-vertical revenue split stays out of scope (V2); a revenue dashboard is a separate follow-up. Detail in "Analytics (D23)". |
 | D24 | (approved 2026-11-16) Staff revocation S36 on an agreement payer is allowed and automatically refunds the payer's last credited charge in full (the whole multi-vertical charge), exactly as S36 does for a normal subscription (`revocation-reading.ts:24-43`: the preview shows the payment and `requestsRefund: true`); the preview shows the refund amount before staff confirms. For a MANUAL agreement the refund stays unsettled (`REQUESTED`) until staff returns the money by hand and settles it (D37). S51 IMMEDIATE stays the no-refund termination (D14). Children are forced terminal as in AC-6.13. Detail in AC-6.16. |
-| D25 | (approved 2026-11-16) Every staff act on an agreement payer or its children requires `BILLING_MANAGE_AGREEMENTS` (SUPER_ADMIN only) IN ADDITION to the act's usual permission: S36 revoke with refund (D24), staff S11 and direct cancel through ACC_8, S51 end, realign, abandon/apply, withdraw/replace, link issue/revoke, registering or declaring unpaid a manual payment, and any other admin endpoint touching an agreement. An ADMIN without it gets 403, and the admin hides those actions from users without it. Detail in AC-10.3. |
+| D25 | (approved 2026-11-16) Every staff act on an agreement payer or its children requires `BILLING_MANAGE_AGREEMENTS` (D46) IN ADDITION to the act's usual permission: S36 revoke with refund (D24), staff S11 and direct cancel through ACC_8, S51 end, realign, abandon/apply, withdraw/replace, link issue/revoke, registering or declaring unpaid a manual payment, and any other admin endpoint touching an agreement. Any actor without it gets 403, and the admin hides those actions from users without it. Detail in AC-10.3. |
 | D26 | (approved 2026-11-16) Once the customer has a live agreement tourist child (pending authorization included), a standalone purchase (S1 checkout, manual start, or a plan change through `startSuccession`) of a plan whose version `inherits_tourist_vip` is refused with 422 and the same reason and spirit as D18 at signing (`AGREEMENT_TOURIST_VIP_REDUNDANT`): the customer would pay twice for Tourist VIP, and `cancelInheritedTouristVips` never cancels an agreement child. Detail in AC-7.10. |
 | D27 | (approved 2026-12-25) Agreements are paid by CARD (MercadoPago) or MANUAL (transfer or cash), from V1. The method is a term of the agreement version, chosen in the wizard's charging step, and applies to all lines, Partner included. `plan_version.payment_methods` of the private plans is never read inside an agreement. The setting `billing.partnerCardCharging` does not exist (replaces P and D6). |
 | D28 | (approved 2026-12-25) MANUAL: the payment IS the acceptance. Staff offers, the first installment opens, the customer sees the terms and how to pay (link or My account), and the agreement activates when staff registers that payment. No accept button, no activation without a registered payment. |
 | D29 | (approved 2026-12-25) MANUAL calendar: every installment opens on the 1st and is payable from the 1st to the 10th; with no registered payment the agreement is SUSPENDED on the 11th. Always whole installments, never prorated. The entry day is the day staff registers the first payment, Argentina time (`America/Argentina/Buenos_Aires`). Entry 1-14: the next installment is in the following cycle month; entry 15-31: one month later. It applies to agreements here; Partner and the other manual signups follow in HOS-3251. |
-| D30 | (approved 2026-12-25) "How to pay" is ONE text in platform settings, edited by SUPER_ADMIN only, shown on the link page and in My account. Empty means today's copy ("the team sends you the details"). |
+| D30 | (approved 2026-12-25) "How to pay" is ONE text in platform settings, edited with `BILLING_MANAGE_AGREEMENTS` (D46), shown on the link page and in My account. Empty means today's copy ("the team sends you the details"). |
 | D31 | (approved 2026-12-25) CARD: the MercadoPago email is REQUIRED and typed by the customer. It starts empty on the link page (D21); in My account it is prefilled with the last MercadoPago email that worked and, if none, the account email, and stays editable. It reuses the checkout's field and rejection notices. An agreement's email is NOT remembered for other purchases. While a checkout is already pending, the page and the card offer it first, with no field (AC-3.18, AC-4.18). |
 | D32 | (approved 2026-12-25) Pressing "Authorize" again with a different MercadoPago email REPLACES the pending attempt, as S1 does, from My account and from the link. |
 | D33 | (approved 2026-12-25) Referrals: the payer's first payment (a card charge, or a registered manual payment, the latter for agreements ONLY) qualifies the customer's referral with today's hold (second payment or 30 days). Other manual subscriptions do not change. The agreement customer gets no referee discount and cannot refer while the agreement is the only title: the link is not shown, new signups with already shared codes do not count, and the history and banked months stay visible and are kept. Detail in US-13. |
@@ -120,12 +128,17 @@ smoke:
 | D35 | (approved 2026-12-25) Changing the payment method of a live agreement is end and recreate (V1-b). While `OFFERED`, replacing the offer may change it. |
 | D36 | (approved 2026-12-25) The paid-signups freeze (D16) and the cap (D10) are CARD only: neither blocks offering nor registering a MANUAL agreement. |
 | D37 | (approved 2026-12-25) Revoking a MANUAL agreement (D24) leaves the refund unsettled (`REQUESTED`) until staff settles it: staff transfers the money by hand and closes it with the existing external settlement. |
-| D38 | (approved 2026-12-25) When a feature is added to public plans, each launch decides whether it also goes to the private plans based on that plan; the default is NO. A private plan stores its public plan of origin. |
+| D38 | Replaced 2026-12-26 by D45 (the default is now YES). |
 | D39 | (approved 2026-12-25) Complements: staff adds existing add-ons, with a quantity, to a line; they are folded into the PRIVATE PLAN (D20 stands). Quantities add to limits. Featured means all listings of that vertical while the agreement lasts. The customer sees the complements by name. Detail in US-14. |
 | D40 | (approved 2026-12-25) Free items: free text lines on the agreement, shown to the customer on the link page and in My account (the PDF is HOS-3250). The team fulfils them; the system tracks nothing. Detail in US-14. |
 | D41 | (approved 2026-12-25) The CRM feed (HOS-2780) reports the COMPLETE agreement (verticals and payments) from V1: an additive extension of contract v1, plus work on the CRM side, both ready before the first agreement is created in production. Detail in US-15. |
 | D42 | (approved 2026-12-25) An open MANUAL installment is a pending item in My account, one per agreement. |
 | D43 | (approved 2026-12-25) The signed link serves agreements only (no generic mechanism). For MANUAL it is read-only and never consumed. |
+| D44 | (approved 2026-12-26) An agreement gets, from V1, the same automatic notices as a subscription bought separately, by CARD and by MANUAL: one per agreement, on the payer, never one per child. Notices that no vertical has today (price review, proposal expiry) stay out (V2). Detail in US-16. |
+| D45 | (approved 2026-12-26, replaces D38) A feature added to a public plan also goes, BY DEFAULT, to the private plans based on it. A launch may exclude them, explicitly and with a reason. Every customer with a running agreement on an affected private plan gets one email that says what was added. The change only adds or raises: it never removes a feature nor lowers a limit. A private plan stores its public plan of origin. Detail in US-17. |
+| D46 | (approved 2026-12-26) Access is decided by the permission `BILLING_MANAGE_AGREEMENTS`, never by role. It is seeded to SUPER_ADMIN only. Granting it later to another role or user is a data change and needs no code. Detail in AC-10.5 and AC-10.6. |
+| D47 | (decided by the team on the owner's delegation, 2026-12-26) The customer is never asked to create an account. A proposal needs none. An agreement needs a `users` row: staff picks an existing account or, when that email has none, the offer creates an unclaimed one (HOS-354) in its own transaction. The customer can pay without ever claiming it. Detail in US-18. |
+| D48 | (approved 2026-12-26) Partner is an ordinary child, listed wherever the children are. The wizard starts with a Partner line that staff can remove. It is a UX default, not a rule of the server. |
 
 ### User Stories & Acceptance Criteria
 
@@ -137,10 +150,12 @@ methods unless they say otherwise.
 
 #### US-1: Staff builds and offers an agreement
 
-**As a** SUPER_ADMIN, **I want** a 4-step wizard (customer, verticals, charging, review),
-**so that** I can offer one negotiated price for several verticals, paid by card or manually.
+**As** staff with `BILLING_MANAGE_AGREEMENTS`, **I want** a 4-step wizard (customer, verticals,
+charging, review), **so that** I can offer one negotiated price for several verticals, paid by card
+or manually.
 
-- **AC-1.1** **Given** a SUPER_ADMIN, a customer with no `OFFERED` agreement, one or more
+- **AC-1.1** **Given** staff with `BILLING_MANAGE_AGREEMENTS`, a customer, existing or new
+  (US-18), with no `OFFERED` agreement, one or more
   lines whose plan versions are current PRIVATE versions of the line's vertical, no blocking
   subscription in any line's vertical, a payment method and, for CARD, a per-charge amount
   between `PROVIDER_AMOUNT_FLOOR_MINOR` and the configured cap, **When** the wizard is submitted,
@@ -160,7 +175,7 @@ methods unless they say otherwise.
   top-level `error.reason`, as every `reason` in this spec, "API Design"). A MANUAL amount only
   has to be greater than zero and fit the column; neither the floor nor the cap applies (D36,
   AC-12.8).
-- **AC-1.4** **Given** customer C with agreement A1 in `OFFERED`, **When** a SUPER_ADMIN submits
+- **AC-1.4** **Given** customer C with agreement A1 in `OFFERED`, **When** staff submits
   a new agreement for C, **Then** the API answers 409 `ALREADY_EXISTS`, `reason:
   'AGREEMENT_ALREADY_OFFERED'`, `details.existingAgreementId = A1`, and C's `agreement` and
   `agreement_version` row counts are unchanged. **Given** C with no `OFFERED` agreement and
@@ -228,15 +243,24 @@ methods unless they say otherwise.
   lists only the other method in `payment_methods`, **Then** the offer succeeds: that column is
   never read inside an agreement (AC-12.3). **Given** a submitted body without a payment method,
   **Then** 400 `VALIDATION_ERROR`.
-- **AC-1.11** (prefilled wizard) **Given** the wizard is opened with prefilled data (customer,
-  trade name, lines, complements, free items, method, amount, cycle), **Then** every field is
+- **AC-1.11** (prefilled wizard) **Given** prefilled data (customer, existing or new, trade name,
+  lines, complements, free items, method, amount, cycle), **When** the wizard opens with it, **Then**
+  every field is
   editable, nothing is written until "Offer", and the submission runs exactly the validations of
   `POST /`. The source of the data (a proposal) belongs to HOS-3250.
+- **AC-1.12** (Partner line, D48) **Given** a new agreement for a customer with Partner free,
+  **When** the verticals step opens, **Then** it has a Partner line, marked as suggested, with no plan
+  chosen, which I can complete or remove; if I remove it, the agreement is offered without Partner.
+  **Given** Partner is blocked for that customer, or the wizard was prefilled, or I am replacing an
+  offer, **When** the step opens, **Then** no Partner line is added.
+- **AC-1.13** (Partner profile) **Given** a Partner line and a customer with no Partner profile (no
+  `partners` row with that `owner_user_id`), **When** I open the verticals step or the agreement
+  detail, **Then** the line and the detail show a notice, and the offer is not blocked.
 
 #### US-2: Staff defines reusable private plans
 
-**As a** SUPER_ADMIN, **I want** to create a private plan "based on plan X" and edit its
-keys, **so that** the agreement grants exactly what was negotiated and I can reuse it.
+**As** staff with `BILLING_MANAGE_AGREEMENTS`, **I want** to create a private plan "based on plan
+X" and edit its keys, **so that** the agreement grants exactly what was negotiated and I can reuse it.
 
 - **AC-2.1** **Given** a base plan version, **When** a private plan is created from it, **Then**
   a `plan` with `visibility = 'PRIVATE'`, `role = NULL` and one `plan_version` (`current`,
@@ -257,8 +281,8 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   builds customer B's agreement, **Then** the same version can be chosen.
 - **AC-2.5** **Given** a PRIVATE plan version, **When** a `billing_option` is inserted for
   it, **Then** the database raises.
-- **AC-2.6** **Given** a PRIVATE plan and a PUBLIC plan of the same vertical with the same
-  `rank`, both current and sellable, **Then** no unique violation.
+- **AC-2.6** **Given** a PUBLIC current sellable plan version, **When** a PRIVATE one of the same
+  vertical and the same `rank` is inserted current and sellable, **Then** no unique violation.
 - **AC-2.7** **Given** a base version with `trial_days = 10`, `allows_pause = true` and a metered
   entitlement with `trial_quota = 3`, **When** a private plan is created from it, **Then** the
   private version stores `trial_days = 0`, `allows_pause = false` (D15), the base's `grace_days`
@@ -277,18 +301,17 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   `reason: 'PRIVATE_PLAN_SLUG_TAKEN'`, nothing written; the same slug in another vertical
   succeeds. **Given** `POST /private-plans/:planId/versions` on a PUBLIC plan, **Then** 404
   `NOT_FOUND` (ACC_28 never writes a public plan).
-- **AC-2.10** (seventh review minor 5, concurrent publish) **Given** two staff
-  `POST /private-plans/:planId/versions` calls on the same plan at once, **Then** the `plan` row
+- **AC-2.10** (seventh review minor 5, concurrent publish) **Given** one private plan, **When** staff
+  sends two `POST /private-plans/:planId/versions` calls at once, **Then** the `plan` row
   lock serializes them: both answer 201 and exactly one version of the plan is `current`; a 23505
   on `uq_plan_version_one_current_per_plan` (unreachable under the lock) answers 409
   `reason: 'PRIVATE_PLAN_CONCURRENT_PUBLISH'`, never 500. Rule: "Versioning" under "Private plan
   fields".
-- **AC-2.11** (D38, origin) **Given** a private plan created from a version of PUBLIC plan X,
-  **Then** `plan.origin_plan_id = X`; **given** the base is itself a PRIVATE plan, **Then** the
-  new plan copies that base's `origin_plan_id`, so the origin is always a PUBLIC plan. **Given**
-  a feature is later added to plan X by a launch that does not name private plans, **Then** no
-  private plan of origin X changes; a launch that does include them finds them by
-  `origin_plan_id`. A live child keeps its anchored version either way (AC-2.8).
+- **AC-2.11** (D45, origin) **Given** a version of PUBLIC plan X as base, **When** a private plan is
+  created from it, **Then** `plan.origin_plan_id = X`; **given** the base is itself a PRIVATE plan,
+  **Then** the
+  new plan copies that base's `origin_plan_id`, so the origin is always a PUBLIC plan. What
+  happens when plan X gains a feature later is US-17.
 - **AC-2.12** (acts that take a plan version by id) **Given** a PRIVATE plan version, **When**
   staff sends it as the floor of a permanent grant (S13), as a plan migration source or target,
   or to the cycle price act (ACC_19), **Then** the act answers 422 `VALIDATION_ERROR`,
@@ -306,11 +329,11 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   a preapproval is created with `amount = version amount`, `everyMonths = 1 | 12`, reference =
   payer id, `payer_email` = the typed email (AC-3.18), no `start_date` and no `free_trial`, and
   the browser is redirected to the checkout.
-- **AC-3.3** **Given** two concurrent or repeated presses (either path) with the same payer
-  email, **Then** exactly one payer and one preapproval exist for the version, never two.
-  **While** the first press's creation is in flight (its `PREAPPROVAL_CREATE` key is open during
-  the provider call, step 6), the other press answers 409 `ALREADY_EXISTS`, `reason:
-  'PREVIOUS_ATTEMPT_IN_PROGRESS'` (the open-key rule S1 applies,
+- **AC-3.3** **Given** an `OFFERED` CARD version, **When** it is authorized by two concurrent or
+  repeated presses (either path) with the same payer email, **Then** exactly one payer and one
+  preapproval exist for the version, never two. **While** the first press's creation is in flight
+  (its `PREAPPROVAL_CREATE` key is open during the provider call, step 6), the other press answers
+  409 `ALREADY_EXISTS`, `reason: 'PREVIOUS_ATTEMPT_IN_PROGRESS'` (the open-key rule S1 applies,
   `resolve-live-commitment.ts:422`); **once** the first creation completed, a later press reuses
   the payer and returns the same checkout URL (`reused: true`), also when it carries no email
   ("Continue to MercadoPago", AC-3.18, AC-4.18); with a different email it replaces the attempt
@@ -432,8 +455,8 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   the payer's `declared_payer_email` and sent as `payer_email`; it is never identity. **Given** a
   charge of the payer is credited, **Then** `users.last_successful_payer_email` does not change
   (`remember-payer-email.ts:29` keeps admitting only `PRINCIPAL` and `COMPLEMENTO`).
-- **AC-3.19** (provider errors, both paths) **Given** the provider refuses or fails the creation,
-  **Then** authorize answers what S1 answers today
+- **AC-3.19** (provider errors, both paths) **Given** an authorizable CARD version, **When** the
+  provider refuses or fails the creation, **Then** authorize answers what S1 answers today
   (`apps/api/src/routes/billing-subscription/index.ts:127-172`): 422 `VALIDATION_ERROR`, `reason:
   'PROVIDER_REJECTED'`, `details.cause` = `PAYER_EMAIL_NOT_ACCEPTED`, `PAYER_SITE_MISMATCH` or
   `CREATION_FAILED`; 503 `PROVIDER_RATE_LIMITED`, `reason: 'PROVIDER_BUSY'`, or 503
@@ -484,8 +507,8 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   whatever session the browser has (or none). The MANUAL page is AC-12.13.
 - **AC-4.3** **Given** a regenerated link, **When** the old token is used, **Then** 410
   `GONE`, `reason: 'AGREEMENT_LINK_NO_LONGER_VALID'`, `details.cause: 'REPLACED'`.
-- **AC-4.4** **Given** an expired link **Then** 410 with `cause: 'EXPIRED'`; **given** an
-  unknown token **Then** 404 `NOT_FOUND`.
+- **AC-4.4** **Given** an expired link, **When** it is resolved or authorized, **Then** 410 with
+  `cause: 'EXPIRED'`; **given** an unknown token, **Then** 404 `NOT_FOUND`.
 - **AC-4.5** **Given** a link whose payer is still `PENDING_AUTHORIZATION`, **When** it is
   authorized again from any browser with the same payer email, or with none while its checkout is
   pending (AC-4.18), **Then** the same checkout URL is returned (no new preapproval, M3); with a different email the attempt is replaced (D32,
@@ -504,16 +527,16 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   replacement made from My account. Only a payer in `PENDING_AUTHORIZATION` on a version
   still `OFFERED` returns the checkout; a payer in any other live state answers 410 `USED`
   (AC-4.14).
-- **AC-4.6** **Given** the link page and the result page, **Then** they read no session (rule
-  `cacheable-pages-are-session-blind` of `check:web-cache-contract`) and load no analytics tag
-  and no recorder (`StandaloneLayout` with `analytics={false}`), the token travels only in the
-  URL fragment and in a POST body, API responses carry `Cache-Control: no-store`, and no log line
-  contains the token.
-- **AC-4.7** **Given** a version that becomes `SUPERSEDED`, `WITHDRAWN`, `ENDED` or `ACTIVE`
-  through another path, **Then** its open link is revoked (`VERSION_CLOSED`) and answers 410
-  with `cause: 'VERSION_CLOSED'`; a CONSUMED link of a version that activates is revoked with
-  `ACTIVATED` and answers 410 `cause: 'USED'` (AC-4.15). Every answer follows the precedence of
-  AC-4.14.
+- **AC-4.6** **Given** the link page and the result page, **When** they load, **Then** they read no
+  session (rule `cacheable-pages-are-session-blind` of `check:web-cache-contract`) and load no
+  analytics tag and no recorder (`StandaloneLayout` with `analytics={false}`), the token travels
+  only in the URL fragment and in a POST body, API responses carry `Cache-Control: no-store`, and
+  no log line contains the token.
+- **AC-4.7** **Given** a version with an open link, **When** it becomes `SUPERSEDED`, `WITHDRAWN`,
+  `ENDED` or `ACTIVE` through another path, **Then** its open link is revoked (`VERSION_CLOSED`)
+  and answers 410 with `cause: 'VERSION_CLOSED'`; a CONSUMED link of a version that activates is
+  revoked with `ACTIVATED` and answers 410 `cause: 'USED'` (AC-4.15). Every answer follows the
+  precedence of AC-4.14.
 - **AC-4.8** **Given** a version with a consumed `agreement_link`
   (`consumed_at IS NOT NULL`, CARD only), **When** the payer that
   link created (`consumed_subscription_id` = the activated payer's id) is activated (AC-5.1),
@@ -643,8 +666,8 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   (`PayerEmailInput.tsx`, AC-3.19). In no case does a public response or the page show a stored
   email back (D21). **Given** a MANUAL version, **Then** the page has no email field. The My
   account field is AC-3.18. Rule: "Payer email" under "Authorization flow".
-- **AC-4.19** (sixth review minor 7, concurrent link issue) **Given** two staff `POST
-  /:id/payment-link` calls on the same `OFFERED` version at once, **Then** the version lock
+- **AC-4.19** (sixth review minor 7, concurrent link issue) **Given** an `OFFERED` version,
+  **When** staff sends two `POST /:id/payment-link` calls at once, **Then** the version lock
   serializes them: both answer 201, the first link is revoked `REGENERATED` and exactly one open
   link remains; **given** the version stopped being `OFFERED` before the second takes its lock,
   **Then** that call answers 409 `AGREEMENT_VERSION_NOT_OFFERED`; a 23505 on
@@ -665,20 +688,20 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   `PENDING_AUTHORIZATION` under the locks (AC-5.7). A MANUAL payer reaches the same funnel from a
   fourth site, the registration of its first installment (`register-manual-payment.service.ts`),
   which is the only thing that activates it (D28, AC-12.17, AC-12.20).
-- **AC-5.2** **Given** the payer's authorization window expires, **Then** the payer and all
-  children become `ABANDONED` (S42), the agreement stays `OFFERED`, a link CONSUMED by that
-  attempt answers 410 `USED` (AC-4.14 row 6), and an open, never-consumed link of the version
+- **AC-5.2** **Given** a pending payer, **When** its authorization window expires, **Then** the
+  payer and all children become `ABANDONED` (S42), the agreement stays `OFFERED`, a link CONSUMED
+  by that attempt answers 410 `USED` (AC-4.14 row 6), and an open, never-consumed link of the version
   stays usable (row 9, `AUTHORIZABLE`).
   For a MANUAL payer the window is the first installment's and the link then answers 410
   `EXPIRED` (AC-12.10, AC-4.14).
-- **AC-5.3** **Given** a CARD payer whose first charge is declined (payer
-  `PENDING_AUTHORIZATION`, or `ACTIVE` with no credited payment), **Then** S16 moves the payer to
+- **AC-5.3** **Given** a CARD payer `PENDING_AUTHORIZATION`, or `ACTIVE` with no credited payment,
+  **When** its first charge is declined, **Then** S16 moves the payer to
   `CHARGE_DECLINED` and the children follow (S43); a coverage loss per child vertical is recorded
   only when the payer was `ACTIVE` (from `PENDING_AUTHORIZATION` there was never coverage,
   matching `decline-first-charge.service.ts:242-243`); an agreement that had activated becomes
   `ENDED` (`FIRST_CHARGE_DECLINED`), one still `OFFERED` stays `OFFERED`.
-- **AC-5.4** **Given** the payer's first payment is credited (a card charge, or the registration of
-  the first MANUAL installment), **Then** one
+- **AC-5.4** **Given** a payer with no credited payment, **When** its first payment is credited (a
+  card charge, or the registration of the first MANUAL installment), **Then** one
   `CoverageChangedEvent` per child vertical is emitted (their `charged` flips to true) and a
   trial in a child vertical converts through the existing listener.
 - **AC-5.5** **Given** a CARD payer still `PENDING_AUTHORIZATION` under the activation locks
@@ -757,8 +780,8 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
 
 #### US-6: Lifecycle of the children follows the payer
 
-- **AC-6.1** **When** the payer enters grace (S4), **Then** every child enters
-  `GRACE_PERIOD` with the payer's grace clock (S44), with
+- **AC-6.1** **Given** an `ACTIVE` agreement, **When** the payer enters grace (S4), **Then** every
+  child enters `GRACE_PERIOD` with the payer's grace clock (S44), with
   `grace_ends_at = grace_started_at + agreement_version.grace_days` for CARD, and the
   end of the installment's ten payable days for MANUAL (00:00 Argentina time of the 11th when it
   opened on the 1st, D29); **when** the payer exits
@@ -766,15 +789,16 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   A MANUAL payer makes this round trip in every cycle: it enters `GRACE_PERIOD` when the
   installment opens on the 1st and returns when staff registers it, with no loss of coverage
   (US-12).
-- **AC-6.2** **When** the payer is suspended (S6 arrears, an unpaid MANUAL installment on the 11th or
-  declared unpaid by staff, provider pause arrears, chargeback),
+- **AC-6.2** **Given** a live agreement, **When** the payer is suspended (S6 arrears, an unpaid
+  MANUAL installment on the 11th or declared unpaid by staff, provider pause arrears, chargeback),
   **Then** children become `SUSPENDED` (S46) with a coverage loss per child vertical;
   **when** S7 reactivates it to `ACTIVE` or to `CANCEL_SCHEDULED`, **then** children move to
   the SAME target state with the same `service_ends_at` (S47).
-- **AC-6.3** **When** the payer's service ends (S12 or S12 chargeback), the provider cancels,
-  the payer is cancelled directly from `GRACE_PERIOD`/`SUSPENDED`, staff ends the agreement
-  IMMEDIATE (S51) or the payer is revoked (S36, with the full refund of AC-6.16, D24, D37), **Then**
-  payer and children become `CANCELLED` (S49), coverage loss per vertical, agreement `ENDED`.
+- **AC-6.3** **Given** a live agreement, **When** the payer's service ends (S12 or S12 chargeback),
+  the provider cancels, the payer is cancelled directly from `GRACE_PERIOD`/`SUSPENDED`, staff ends
+  the agreement IMMEDIATE (S51) or the payer is revoked (S36, with the full refund of AC-6.16, D24,
+  D37), **Then** payer and children become `CANCELLED` (S49), coverage loss per vertical, agreement
+  `ENDED`.
 - **AC-6.4** **Given** a child whose status disagrees with the status the payer maps to,
   **When** the hourly `billing-agreement-consistency-check` job runs, **Then** it opens a
   reconciliation mark `HIJA_DE_ACUERDO_DESALINEADA` (MOT:25, subject = that child) and writes
@@ -788,7 +812,7 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   and `findExpiredAuthorizationWindows` select rows, **Then** they never select a child: S12 runs
   once on the payer and propagates, exactly one grace reminder and one access-ending reminder are
   sent per agreement (naming the agreement, not a vertical), S42 runs once.
-- **AC-6.7** **Given** a `CANCEL_SCHEDULED` payer whose crossing charge extends its
+- **AC-6.7** **Given** a `CANCEL_SCHEDULED` payer, **When** a crossing charge extends its
   `service_ends_at`, **Then** every child's `service_ends_at` moves to the same instant (S50)
   and each child's coverage `until` follows.
 - **AC-6.8** **Given** a child already in the propagation's target state, **Then** it is a
@@ -800,10 +824,10 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   every notice, sweep and cron MARK; the TERMINAL staff acts (S51, S36, withdraw, replace)
   FORCE the children instead (AC-6.13); a non-terminal drift is repaired by the realign act
   (AC-6.12). The reason `AGREEMENT_CHILD_STATE_MISMATCH` is retired (no endpoint answers it).
-- **AC-6.9** **Given** an `ACTIVE` agreement becomes `ENDED` while a `DECREASE` version is
-  `APPLYING`, **Then** that version becomes `FAILED` (AV7, recorded as `agreement_version.failed`)
-  and an open MOT:27 on the payer is lifted in the same transaction ("Lifting MOT:27"). An
-  `ACTIVE` agreement never holds
+- **AC-6.9** **Given** an `ACTIVE` agreement with a `DECREASE` version `APPLYING`, **When** the
+  agreement becomes `ENDED`, **Then** that version becomes `FAILED` (AV7, recorded as
+  `agreement_version.failed`) and an open MOT:27 on the payer is lifted in the same transaction
+  ("Lifting MOT:27"). An `ACTIVE` agreement never holds
   an `OFFERED` version (an `INITIAL` replace needs an `OFFERED` agreement, and
   `ck_agreement_version_kind_status` forbids an `OFFERED` `DECREASE`), so AG4 has no
   `OFFERED -> WITHDRAWN` step; a separate `OFFERED` agreement of the same customer (D14) is not
@@ -814,8 +838,8 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   answer `PREVIOUS_ATTEMPT_CLOSING` forever, `close-declined-attempts.ts:18-21`) and the
   checkout proceeds.
 - **AC-6.11** (M2) **Given** the cron registry, **Then** `billing-agreement-consistency-check` is
-  registered in `registry.ts` and in `schedules.manifest.ts` (category `billing`, schedule `38 *
-  * * *`), the MP stagger guard (`apps/api/test/cron/mp-cron-stagger.guard.test.ts`) and the
+  registered in `registry.ts` and in `schedules.manifest.ts` (category `billing`, schedule
+  `38 * * * *`), the MP stagger guard (`apps/api/test/cron/mp-cron-stagger.guard.test.ts`) and the
   manifest sync test stay green in BOTH phases of "Agreement consistency check job" (Phase 2:
   non-exclusive, minute 38 reserved by a pending placeholder; Phase 4: `exclusive: true` once it
   reads the provider). **Given** Phase 4 and a tick while another run holds the lock, **Then**
@@ -823,7 +847,7 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   **When** the next run sees the same condition, **Then** the open mark accumulates (no second
   mark, the `uq_reconciliation_mark_open_subscription_reason` index) and nothing else is written.
 - **AC-6.12** (M3, realign) **Given** a payer `ACTIVE` with one child `GRACE_PERIOD` (open
-  MOT:25 on it) and one child `ACTIVE`, **When** a SUPER_ADMIN calls
+  MOT:25 on it) and one child `ACTIVE`, **When** staff calls
   `POST /api/v1/admin/billing/agreements/:id/realign-children`, **Then** in ONE transaction
   under the payer lock the drifted child is written to `mapPayerStatus(payer)` (here `ACTIVE`,
   grace columns cleared), its open MOT:25 is lifted through S15 (`liftReconciliationMark`,
@@ -1132,8 +1156,8 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   that charge, **Then** it is `COMPARABLE` against the `INITIAL` version's amount (source
   `AGREEMENT_VERSION`), never `NOT_COMPARABLE` `NO_VERSION`: the `INITIAL` version's window
   opens at the compared payer's `created_at`.
-- **AC-8.12** (M2, abandon) **Given** a `DECREASE` version `APPLYING` (any age), **When** a
-  SUPER_ADMIN calls `POST /api/v1/admin/billing/agreements/:id/versions/:versionId/abandon`,
+- **AC-8.12** (M2, abandon) **Given** a `DECREASE` version `APPLYING` (any age), **When** staff
+  calls `POST /api/v1/admin/billing/agreements/:id/versions/:versionId/abandon`,
   **Then** the act first does a fresh provider read of the payer's preapproval, outside any
   transaction (its writing transaction re-validates per AC-8.18), and branches: **given** the
   read shows the `APPLYING` version's amount, **Then** it promotes instead (AV5 then AV4, the
@@ -1255,10 +1279,10 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
 - **AC-9.2**: removed 2026-12-25 (D27).
 - **AC-9.3** **Given** an ADMIN (who holds `BILLING_SETTINGS_WRITE`,
   `rolePermissions.seed.ts:835`) or any actor without `BILLING_MANAGE_AGREEMENTS`, **When**
-  writing `billing.agreementDefaults` or `billing.manualPaymentInstructions`, **Then** 403.
-  **Given** a SUPER_ADMIN saves an empty `billing.manualPaymentInstructions`, **Then** it is
-  accepted and customers see today's copy (D30); a text above 2000 characters answers 400
-  `VALIDATION_ERROR`.
+  reading or writing `billing.agreementDefaults` or `billing.manualPaymentInstructions`, **Then** 403.
+  **Given** an actor with `BILLING_MANAGE_AGREEMENTS`, whatever their role, **When** they save an
+  empty `billing.manualPaymentInstructions`, **Then** it is accepted and customers see today's copy
+  (D30); a text above 2000 characters answers 400 `VALIDATION_ERROR`.
 - **AC-9.4** (seventh review minor 3, S13 versus authorize) **Given** S13 granting vertical V and
   an authorize whose version has a line in V running at once for the same customer, **Then** both
   take the customer's `users` row `FOR NO KEY UPDATE` first ("Lock order"), so exactly one wins:
@@ -1291,11 +1315,11 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   several payers shows no history sub-list (older payers stay reachable in the admin subscription
   list through `agreementId`, AC-10.1).
 - **AC-10.3** (D25, agreement staff gate) **Given** an actor holding an act's usual permission but
-  not `BILLING_MANAGE_AGREEMENTS` (an ADMIN), **When** it calls any admin write endpoint or preview
-  whose subject resolves to a payer, a child, a payment of a payer, or a reconciliation mark whose
-  subject is a payer or a child (S36 preview and confirm, ACC_8 cancel and its preview, pending
-  attempt cancel, courtesy, its revoke and the revoke preview, pause, its preview and resume, plan
-  change and `plan-change-options`, refund, mark lift, and registering, registering late
+  not `BILLING_MANAGE_AGREEMENTS` (an ADMIN today), **When** it calls any admin write endpoint or
+  preview whose subject resolves to a payer, a child, a payment of a payer, or a reconciliation
+  mark whose subject is a payer or a child (S36 preview and confirm, ACC_8 cancel and its preview,
+  pending attempt cancel, courtesy, its revoke and the revoke preview, pause, its preview and
+  resume, plan change and `plan-change-options`, refund, mark lift, and registering, registering late
   or as unallocated, or declaring unpaid a manual payment, with their previews (AC-12.37); the
   `/api/v1/admin/billing/agreements*` endpoints are already route-gated, AC-1.2), **Then** it
   answers 403 `FORBIDDEN`, `reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN'` (the existing admin reason,
@@ -1305,10 +1329,10 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   only then this gate, as the FIRST business rule (step 6, "403-gate"), before any other refusal
   of the act (the refusal table, S36's window, courtesy and pause refusals). **Given** an unknown
   id, **Then** 404 as today; **given** a non-agreement row, **Then** the act runs unchanged;
-  **given** a SUPER_ADMIN, **Then** the act runs. Read endpoints (admin subscription list and
-  detail, mark listings) are not gated. **Given** the admin subscription detail of a payer or
-  child, **When** the user lacks the permission, **Then** it renders no write action for that row.
-  Rule: "Permissions and administrative action".
+  **given** an actor holding both permissions, **Then** the act runs. Read endpoints (admin
+  subscription list and detail, mark listings) are not gated. **Given** the admin subscription
+  detail of a payer or child, **When** the user lacks the permission, **Then** it renders no write
+  action for that row. Rule: "Permissions and administrative action".
 - **AC-10.4** (actions per row) **Given** the admin subscription detail of a CHILD, **Then**
   `SubscriptionActionLinks` renders none of its six actions, only the link to the agreement.
   **Given** the detail of a PAYER and a user holding `BILLING_MANAGE_AGREEMENTS`, **Then** it
@@ -1316,11 +1340,15 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   (D19). **Given** a Partner whose owner has a Partner line in a live agreement, **When** the
   Partner admin page loads, **Then** its billing card (`PartnerBillingSetupCard.tsx`) says that
   the Partner is covered by an agreement, links to it and offers no setup action (AC-7.6).
-- **AC-10.5** (SUPER_ADMIN only, D25) **Given** a SUPER_ADMIN editing one user's permission
-  overrides, **When** they try to give `BILLING_MANAGE_AGREEMENTS` to a user who is not
-  SUPER_ADMIN, **Then** it is refused, as for every SUPER_ADMIN-exclusive
-  permission: the permission is in the exclusive list and `ACC_28` in
-  `SUPER_ADMIN_ONLY_ACTION_KEYS` (`permission.super-admin-exclusive.schema.ts:70`).
+- **AC-10.5** (permission, not role, D46) **Given** `BILLING_MANAGE_AGREEMENTS`, **When** it is
+  granted to a role or to one user other than SUPER_ADMIN, **Then** the assignment is accepted, and
+  from the next request that person can list, build and offer agreements, publish private plans and
+  edit the two settings, with no code change. **Given** the seeded database, **When** the grants are
+  read, **Then** only SUPER_ADMIN holds it.
+- **AC-10.6** (no hidden second permission, D46) **Given** a non-SUPER_ADMIN with panel access and
+  only that permission, **When** they complete the wizard for a CARD agreement, private plan and
+  complements included, **Then** no request answers 403. **When** they open a MANUAL agreement,
+  **Then** "Register payment" is not offered, and the block says which permission is missing.
 
 #### US-11: Agreement revenue in analytics (D23)
 
@@ -1339,7 +1367,7 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   (the key is absent, not `null` nor `undefined`); the payload parses against
   `BillingAnalyticsEventSchemas`. Every such fact carries `agreement_verticals` (the verticals of
   the lines of the payer's `agreement_version_id`, sorted ascending and comma-joined, e.g.
-  `accommodation,venue`) and `line_count` (the number of those lines, an integer). The
+  `accommodation,partner,venue`) and `line_count` (the number of those lines, an integer). The
   `CANCELLED` fact from an IMMEDIATE end (S51) carries `path: 'AGREEMENT_ENDED'`. The test drives
   the fact through `createAnalyticsFactSink`
   (`apps/api/src/utils/analytics/analytics-facts.ts:267`) with a capture spy and asserts the spy
@@ -1356,17 +1384,17 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   cancellation on any path including S51/S49, grace, suspension, recovery, a charge credited
   or rejected on the payer), **Then** ZERO billing facts are emitted with the child's
   `subscriptionId` (the capture spy over the whole act records no call for it).
-- **AC-11.3** **Given** any billing event, **Then** `subscription_class` is present; **given**
-  `subscription_class` is `PRINCIPAL` or `COMPLEMENTO` and `vertical` is absent, **Then** the
-  catalog schema rejects the payload; **given** `PRINCIPAL`/`COMPLEMENTO` with
-  `agreement_verticals` or `line_count`, **Then** it rejects it; **given** `ACUERDO` with a
-  `vertical`, or without `agreement_verticals` or `line_count`, **Then** it rejects it too;
-  **given** `line_count` above 50 or `agreement_verticals` longer than 500 characters,
-  **Then** it rejects it; **given** `billing_subscription_cancelled` with
+- **AC-11.3** **Given** any billing event, **When** its payload is validated, **Then**
+  `subscription_class` is present; **given** `subscription_class` is `PRINCIPAL` or `COMPLEMENTO`
+  and `vertical` is absent, **Then** the catalog schema rejects the payload; **given**
+  `PRINCIPAL`/`COMPLEMENTO` with `agreement_verticals` or `line_count`, **Then** it rejects it;
+  **given** `ACUERDO` with a `vertical`, or without `agreement_verticals` or `line_count`, **Then**
+  it rejects it too; **given** `line_count` above 50 or `agreement_verticals` longer than 500
+  characters, **Then** it rejects it; **given** `billing_subscription_cancelled` with
   `path: 'AGREEMENT_ENDED'`, **Then** the catalog accepts it (the `path` enum in
   `catalog-billing.ts` and in `billing-fact-sink.ts` both list it).
-- **AC-11.4** **Given** the analytics catalog, **Then** the `vertical` enum still equals
-  `Object.values(VerticalEnum)` (no fake agreement value), no billing event key matches
+- **AC-11.4** **Given** the analytics catalog, **When** its tests run, **Then** the `vertical` enum
+  still equals `Object.values(VerticalEnum)` (no fake agreement value), no billing event key matches
   `FORBIDDEN_PROPERTY_KEY_REGEX`, and no billing event carries `pf_entity_id`.
 - **AC-11.5** **Given** a payer, **When** it activates through any of the four activation sites
   (AC-5.1), **Then** exactly ONE `SUBSCRIPTION_ACTIVATED` fact is emitted (class `ACUERDO`, from
@@ -1378,14 +1406,14 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
 
 #### US-12: Staff collects an agreement by transfer or cash
 
-**As a** SUPER_ADMIN, **I want** to sell an agreement that the customer pays by transfer or cash,
-**so that** a customer without a card gets the same package, and the registered payment is the
-acceptance (D27 to D30, D34 to D37).
+**As** staff with `BILLING_MANAGE_AGREEMENTS`, **I want** to sell an agreement that the customer
+pays by transfer or cash, **so that** a customer without a card gets the same package, and the
+registered payment is the acceptance (D27 to D30, D34 to D37).
 
 Rules: "Manual payment (D27-D30, D34-D37)". Every date below is Argentina time (D29). "Registered"
 means the instant staff presses Register, never the date of the transfer.
 
-*Data*
+*Data:*
 
 - **AC-12.1** **Given** a version with `payment_method = 'MANUAL'`, **When** any `UPDATE` changes
   the method, **Then** extras 071 raises.
@@ -1395,14 +1423,14 @@ means the instant staff presses Register, never the date of the transfer.
   `MANUAL`) in `payment_methods`, **When** the agreement is offered with the other method, **Then**
   it is accepted.
 
-*Offer*
+*Offer:*
 
 - **AC-12.4** **Given** a customer with no blockers, **When** staff offers a MANUAL agreement with 3
   lines, **Then** in one transaction the agreement and version are `OFFERED`, one `MANUAL` payer
   and 3 children are `PENDING_AUTHORIZATION`, one `AWAITING` installment exists on the payer, and
   the staff notice and the customer mail are enqueued; the provider fake records zero calls.
-- **AC-12.5** **Given** any insert of AC-12.4 fails, **Then** nothing is stored and no mail is
-  enqueued.
+- **AC-12.5** **Given** a MANUAL offer, **When** any insert of AC-12.4 fails, **Then** nothing is
+  stored and no mail is enqueued.
 - **AC-12.6** **Given** a line vertical with a live subscription, **When** a MANUAL offer is sent,
   **Then** 409 `AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION` and nothing is written. **Given** a
   previous agreement of the customer that is `ACTIVE`, **Then** 409, whether or not the two share a
@@ -1411,13 +1439,14 @@ means the instant staff presses Register, never the date of the transfer.
 - **AC-12.7** **Given** the paid-signups freeze is on, **When** staff offers a MANUAL agreement or
   registers its first payment, **Then** both succeed (D36); **When** a customer authorizes a CARD
   one, **Then** `NEW_PAID_SIGNUPS_FROZEN`.
-- **AC-12.8** **Given** MANUAL and an amount above `maxChargeMinor`, **Then** the offer succeeds
-  (D36); **given** CARD, **Then** 422 `AGREEMENT_AMOUNT_OUT_OF_RANGE`. A MANUAL amount of 0 is
-  refused with 422.
-- **AC-12.9** **Given** a concurrent permanent grant (S13) on a line vertical, **Then** exactly one
+- **AC-12.8** **Given** an amount above `maxChargeMinor`, **When** the offer is MANUAL, **Then** it
+  succeeds (D36); **when** it is CARD, **Then** 422 `AGREEMENT_AMOUNT_OUT_OF_RANGE`. A MANUAL
+  amount of 0 is refused with 422.
+- **AC-12.9** **Given** a customer with nothing in a vertical, **When** a MANUAL offer with a line in it
+  and a permanent grant (S13) of it run at once, **Then** exactly one
   of the two acts commits (D8, AC-9.4).
 
-*First installment window*
+*First installment window:*
 
 - **AC-12.10** **Given** a pending MANUAL payer past its window (`PLAZO:10.manualDays`, 7 days),
   **When** S3 runs, **Then** payer and children are `ABANDONED`, the installment is
@@ -1428,7 +1457,7 @@ means the instant staff presses Register, never the date of the transfer.
 - **AC-12.12** **Given** AC-12.10, **When** the transfer arrives late, **Then** staff registers it as
   unallocated on the abandoned payer, `COBRO_POSTERIOR_A_LA_BAJA` opens, and nothing activates.
 
-*Link page and My account*
+*Link page and My account:*
 
 - **AC-12.13** **Given** a pending MANUAL offer and its link, **When** it is opened, **Then**
   `/resolve` answers `MANUAL_PAYMENT_DUE` and the page shows trade name, lines with their
@@ -1444,22 +1473,23 @@ means the instant staff presses Register, never the date of the transfer.
 - **AC-12.16** **Given** a MANUAL version, **When** `authorize` is called through the session or the
   link, **Then** 409 `AGREEMENT_NOT_CARD` and nothing is written.
 
-*Activation*
+*Activation:*
 
 - **AC-12.17** **Given** a pending MANUAL payer, **When** staff registers the first installment,
   **Then** in one commit payer, children, version and agreement are `ACTIVE`, a receipt exists on
   the payer, `next_charge_at` follows the calendar (AC-12.43), every open link is revoked, one
   `billing.agreement-confirmed` is enqueued, and no signup mail is.
-- **AC-12.18** **Given** two concurrent registrations of one installment, **Then** one succeeds, the
-  other answers 409, and there is one receipt and one covered period.
-- **AC-12.19** **Given** a registration that races S3 or a withdraw, **Then** exactly one wins, with
+- **AC-12.18** **Given** one open installment, **When** it is registered twice at once, **Then**
+  one succeeds, the other answers 409, and there is one receipt and one covered period.
+- **AC-12.19** **Given** a pending first installment, **When** its registration races S3 or a withdraw,
+  **Then** exactly one wins, with
   no `40P01` and no partial state.
-- **AC-12.20** **Given** a payment that is not registered, **Then** no act of staff or customer
-  activates the agreement (D28).
+- **AC-12.20** **Given** a first payment that is not registered, **When** staff or the customer do
+  anything else, **Then** the agreement does not activate (D28).
 - **AC-12.21** **Given** a child id, **When** any manual payment act targets it, **Then** 409
   `AGREEMENT_CHILD_ACT_ON_PAYER` with `details.payerSubscriptionId`.
 
-*Recurring installments*
+*Recurring installments:*
 
 - **AC-12.22** **Given** an `ACTIVE` MANUAL payer whose `next_charge_at` (a 1st) has arrived,
   **When** the opening job runs, **Then** one installment with `period_start` = that 1st opens on the
@@ -1469,14 +1499,15 @@ means the instant staff presses Register, never the date of the transfer.
   12th, **Then** the installment opens that day with the same `period_start` (the 1st) and still gives
   ten payable days: `grace_ends_at` = 00:00 of the 14th, or of the 22nd, and the mail names the 13th,
   or the 21st (interpretation, told to the owner: it happens only after an outage of the job).
-- **AC-12.23** **Given** the opening job runs twice, **Then** there is still one installment and one
-  mail.
+- **AC-12.23** **Given** a due installment, **When** the opening job runs twice, **Then** there is
+  still one installment and one mail.
 - **AC-12.24** **Given** AC-12.22, **When** staff registers the payment, **Then** payer and children
   are `ACTIVE` and `next_charge_at` is the 1st of the next cycle.
-- **AC-12.25** **Given** private plans with `grace_days = 3`, **Then** the installment opened on the 1st is still
-  payable until the 10th: neither the plan nor the version supplies a grace for MANUAL.
+- **AC-12.25** **Given** private plans with `grace_days = 3`, **When** an installment opens on the
+  1st, **Then** it is still payable until the 10th: neither the plan nor the version supplies a
+  grace for MANUAL.
 
-*Unpaid, late, unallocated*
+*Unpaid, late, unallocated:*
 
 - **AC-12.26** **Given** a payer whose term has passed, **When** the expiry job runs, or **when** staff
   declares the installment unpaid before that, **Then** payer and children are `SUSPENDED`, one
@@ -1487,7 +1518,7 @@ means the instant staff presses Register, never the date of the transfer.
 - **AC-12.28** **Given** an `ACTIVE` payer with its period paid, **When** a second transfer is
   registered, **Then** it is unallocated, `COBRO_DUPLICADO` opens on the payer and no state changes.
 
-*Price decrease*
+*Price decrease:*
 
 - **AC-12.29** **Given** an `ACTIVE` MANUAL agreement, **When** staff publishes a lower amount,
   **Then** the old version is `SUPERSEDED` and the new one `ACTIVE` (AV9) at the same instant, one
@@ -1500,9 +1531,10 @@ means the instant staff presses Register, never the date of the transfer.
   the "Lower the price" dialog of a MANUAL agreement, **Then** before confirming it states that rule and
   the date from which the new amount applies, and while an installment is due or open it says to
   register that payment first and offers no confirm.
-- **AC-12.31** **Given** a receipt issued before the decrease, **Then** it still shows the old amount.
+- **AC-12.31** **Given** a receipt issued before the decrease, **When** it is opened later,
+  **Then** it still shows the old amount.
 
-*Withdraw, cancel, end, revoke, receipt*
+*Withdraw, cancel, end, revoke, receipt:*
 
 - **AC-12.32** **Given** a pending MANUAL offer, **When** staff withdraws it, **Then** payer and
   children are `ABANDONED`, the installment `DECLARED_UNPAID`, the agreement `WITHDRAWN`, with zero
@@ -1519,18 +1551,20 @@ means the instant staff presses Register, never the date of the transfer.
 - **AC-12.36** **Given** a 3-line MANUAL agreement, **When** a payment is registered, **Then** the
   receipt shows the three lines, the version's amount, the covered period and the manual method.
 
-*Permissions, analytics, admin*
+*Permissions, analytics, admin:*
 
 - **AC-12.37** **Given** an actor with `BILLING_REGISTER_MANUAL_PAYMENT` but not
   `BILLING_MANAGE_AGREEMENTS`, **When** they preview or register on a payer, **Then** 403 and nothing
   is written; the same for declare unpaid, late and unallocated.
-- **AC-12.38** **Given** one full cycle, **Then** exactly one `GRACE_STARTED` and one `RECOVERED` are
-  emitted, on the payer, with class `ACUERDO`, and none for a child.
+- **AC-12.38** **Given** a MANUAL agreement, **When** one full cycle passes, **Then** exactly one
+  `GRACE_STARTED` and one `RECOVERED` are emitted, on the payer, with class `ACUERDO`, and none for
+  a child.
 - **AC-12.39** **Given** an offered MANUAL agreement, **When** staff opens its detail, **Then** they
   register the first payment there and see the agreement `ACTIVE` without leaving the page.
-- **AC-12.40** **Given** a CARD agreement, **Then** the "Payments" block is not shown.
+- **AC-12.40** **Given** a CARD agreement, **When** its detail loads, **Then** the "Payments" block
+  is not shown.
 
-*Changing the method*
+*Changing the method:*
 
 - **AC-12.41** **Given** an `OFFERED` CARD agreement, **When** staff replaces it with MANUAL, **Then**
   the AC-8.6 card sequence closes the old payer first and the MANUAL offer is created after it, never
@@ -1538,7 +1572,7 @@ means the instant staff presses Register, never the date of the transfer.
 - **AC-12.42** **Given** an `ACTIVE` agreement, **When** a version with the other method is published,
   **Then** 409 `AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT` (D35).
 
-*Calendar (D29)*
+*Calendar (D29):*
 
 - **AC-12.43** **Given** a monthly MANUAL agreement, **When** staff registers the first payment on
   March 1, March 6 or March 14, **Then** `next_charge_at` is April 1 and that installment is payable
@@ -1550,40 +1584,43 @@ means the instant staff presses Register, never the date of the transfer.
 - **AC-12.45** **Given** an annual MANUAL agreement, **When** the first payment is registered on March
   14, 2027, **Then** the next installment opens on March 1, 2028; registered on March 15, 2027,
   **Then** it opens on April 1, 2028.
-- **AC-12.46** **Given** a first payment registered on March 14 at 23:59:59.999 Argentina time (March
-  15, 02:59:59.999 UTC), **Then** the entry day is 14; one millisecond later it is 15. The result is
-  the same with the process running in UTC and in `America/Argentina/Buenos_Aires`.
+- **AC-12.46** **Given** a pending first installment, **When** it is registered on March 14 at
+  23:59:59.999 Argentina time (March 15, 02:59:59.999 UTC), **Then** the entry day is 14; one
+  millisecond later it is 15. The result is the same with the process running in UTC and in
+  `America/Argentina/Buenos_Aires`.
 - **AC-12.47** **Given** an installment opened on the 1st, **When** staff registers it on the 10th at 23:59:59.999,
   **Then** it is on time. **Given** it is still unregistered at 00:00 of the 11th, **When** the next
   hourly expiry run executes, **Then** the agreement is `SUSPENDED`. A registration that commits
   between 00:00 of the 11th and that run is still on time, as for every manual subscription.
-- **AC-12.48** **Given** a transfer sent on the 10th and registered by staff on the 12th, **Then** the
-  agreement was suspended on the 11th and the registration is a late payment (AC-12.51): the date of
-  the transfer never decides.
+- **AC-12.48** **Given** a transfer sent on the 10th, **When** staff registers it on the 12th,
+  **Then** the agreement was suspended on the 11th and the registration is a late payment
+  (AC-12.51): the date of the transfer never decides.
 - **AC-12.49** (year wrap) **Given** a monthly agreement, **When** the first payment is registered on
   December 14, 2027, **Then** the next installment opens on January 1, 2028; on December 15 or
   December 31, 2027, **Then** on February 1, 2028. **Given** an annual one registered on December 15,
   2027, **Then** on January 1, 2029.
-- **AC-12.50** **Given** a first payment registered 5 days after the offer, **Then** the installment's
-  `period_start`, set at the offer, becomes the registration instant in the same transaction, and the
-  covered period and the receipt run from that instant to `next_charge_at`. A recurring installment
-  keeps its 1st as `period_start` whatever day it is registered.
+- **AC-12.50** **Given** a MANUAL offer, **When** its first payment is registered 5 days later,
+  **Then** the installment's `period_start`, set at the offer, becomes the registration instant in
+  the same transaction, and the covered period and the receipt run from that instant to
+  `next_charge_at`. A recurring installment keeps its 1st as `period_start` whatever day it is
+  registered.
 - **AC-12.51** (interpretation, told to the owner) **Given** a monthly agreement suspended on April 11,
   **When** the payment is registered on April 12, **Then** the period is re-dated to that instant and
   the next installment opens on May 1; registered on April 20, **Then** on June 1; registered on May
   5, **Then** on June 1. The late registration day is a new entry day.
-- **AC-12.52** **Given** a MANUAL payer that is cancelled at period end, **Then** `service_ends_at` is
-  the `next_charge_at` the calendar gave, never `period_start` plus a number of UTC months.
+- **AC-12.52** **Given** a MANUAL payer, **When** it is cancelled at period end, **Then**
+  `service_ends_at` is the `next_charge_at` the calendar gave, never `period_start` plus a number
+  of UTC months.
 - **AC-12.53** **Given** an open MANUAL installment, the first one included, **When** the customer
   opens My account, **Then** exactly one pending item exists for the agreement, linking to the
   "Agreed plan" card, and the same payer is not also counted as an overdue plan payment (D42,
   AC-3.21). **When** it is registered, declared unpaid or abandoned, **Then** the item disappears.
-- **AC-12.54** (how to pay, D30) **Given** SUPER_ADMIN saves a text in "How to pay an agreement",
-  **Then** the link page, My account and the installment mail show it as plain text with its line
-  breaks, in every locale as written. **Given** it is empty or was never set, **Then** they show
-  today's copy ("the team sends you the details"). **Given** an ADMIN without
-  `BILLING_MANAGE_AGREEMENTS`, **When** they write it, **Then** 403. A text over 2000 characters is a
-  400, and markup in the text is shown literally.
+- **AC-12.54** (how to pay, D30) **Given** an actor with `BILLING_MANAGE_AGREEMENTS`, **When**
+  they save a text in "How to pay an agreement", **Then** the link page, My account and the
+  installment mail show it as plain text with its line breaks, in every locale as written.
+  **Given** it is empty or was never set, **Then** they show today's copy ("the team sends you the
+  details"). **Given** an actor without `BILLING_MANAGE_AGREEMENTS`, **When** they write it,
+  **Then** 403. A text over 2000 characters is a 400, and markup in the text is shown literally.
 
 #### US-13: Referrals and agreements
 
@@ -1607,9 +1644,10 @@ Rules: "Referrals (D33)". The hold is today's: a second payment, or `referral_pr
 - **AC-13.5** **Given** a referral in `QUALIFYING`, **When** the first payment is refunded in full or
   in part before the hold is met, by the provider or by an external settlement of a manual payment,
   **Then** it is `VOIDED` with `REFUNDED`. A refund still in `REQUESTED` voids nothing.
-- **AC-13.6** **Given** the referral step fails while a payment is credited or registered, **Then** the
-  payment still commits, and the hourly sweep repairs the referral from the payer's first covered
-  period. **Given** the void step fails, **Then** the sweep repairs the void.
+- **AC-13.6** **Given** a referred customer, **When** the referral step fails while a payment is
+  credited or registered, **Then** the payment still commits, and the hourly sweep repairs the
+  referral from the payer's first covered period. **When** the void step fails, **Then** the sweep
+  repairs the void.
 - **AC-13.7** **Given** a customer who already paid another subscription by card, or a previous
   agreement by either method, **When** the first payment of the new agreement arrives, **Then** the
   referral is `VOIDED` with `PRIOR_SUBSCRIBER`.
@@ -1628,13 +1666,15 @@ Rules: "Referrals (D33)". The hold is today's: a second payment, or `referral_pr
   ordinary subscription or a running trial, **Then** link, attribution and rewards work again with no
   staff act.
 - **AC-13.12** **Given** a customer with an agreement and also an ordinary paying subscription in
-  another vertical, or a running trial, **Then** nothing in AC-13.9 to AC-13.11 applies: the
+  another vertical, or a running trial, **When** they open the referral screen or somebody uses their
+  code, **Then** nothing in AC-13.9 to AC-13.11 applies: the
   agreement is not their only title.
 
 #### US-14: Complements and free items
 
-**As a** SUPER_ADMIN, **I want** to add existing add-ons and free text extras to an agreement,
-**so that** the customer sees everything that was negotiated in one place and one price (D39, D40).
+**As** staff with `BILLING_MANAGE_AGREEMENTS`, **I want** to add existing add-ons and free text
+extras to an agreement, **so that** the customer sees everything that was negotiated in one place
+and one price (D39, D40).
 
 Rules: "Complements and free items (D39, D40)". Nothing is sold on top of an agreement (D20).
 
@@ -1644,7 +1684,7 @@ Rules: "Complements and free items (D39, D40)". Nothing is sold on top of an agr
 - **AC-14.2** **Given** a base value that is unlimited, **When** any quantity is added, **Then** the
   stored value stays unlimited. **Given** the base has no row for the key, **Then** the base counts
   as 0.
-- **AC-14.3** **Given** a sum that reaches or passes the unlimited value without any unlimited source,
+- **AC-14.3** **Given** no unlimited source, **When** the sum reaches or passes the unlimited value,
   **Then** 422 `VALIDATION_ERROR` and nothing is written.
 - **AC-14.4** **Given** the "featured" add-on of 7 or 30 days, **When** it is added to a line, **Then**
   every listing of that vertical of the customer is featured from activation until the agreement stops
@@ -1655,8 +1695,8 @@ Rules: "Complements and free items (D39, D40)". Nothing is sold on top of an agr
   **When** the quantity is 2 or more, **Then** 422 `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE`.
 - **AC-14.6** **Given** an add-on of `USER` scope, one that is not compatible with the line's vertical,
   a retired one, a version that is not the one on sale, or one that needs a capability the resulting
-  plan does not grant, **Then** 422 `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE` with `details.why`, and
-  nothing is written.
+  plan does not grant, **When** staff adds it as a complement, **Then** 422
+  `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE` with `details.why`, and nothing is written.
 - **AC-14.7** **Given** a private version with complements, **When** staff publishes a new version from
   it without touching anything, **Then** the stored values are identical: complements are never added
   twice. **Given** staff drops a complement from the new version, **Then** its additive limits are
@@ -1667,15 +1707,15 @@ Rules: "Complements and free items (D39, D40)". Nothing is sold on top of an agr
 - **AC-14.9** **Given** an agreement with complements, **When** the customer opens the link page or My
   account, **Then** each line lists them by their customer-facing name with the quantity when it is
   above 1, never as catalog keys; the installment and confirmation mails list them the same way.
-- **AC-14.10** **Given** an add-on is retired, renamed or gets a new version after the agreement was
-  offered, **Then** what the agreement grants does not change.
+- **AC-14.10** **Given** an offered agreement, **When** one of its add-ons is retired, renamed or gets a
+  new version, **Then** what the agreement grants does not change.
 - **AC-14.11** **Given** staff types free items ("Photo session", "Banner in the July newsletter"),
   **When** the offer is saved, **Then** they are stored in order on the version and shown on the link
   page, in My account and in the admin detail. No job, notice or state follows them.
 - **AC-14.12** **Given** 21 items, an empty item or one over 300 characters, **Then** 400. **Given** an
   offered or active version, **When** an item is updated or deleted, **Then** extras 071 raises.
-- **AC-14.13** **Given** a price decrease, **Then** the new version has the same items in the same
-  order, and the same plan versions, so the same complements.
+- **AC-14.13** **Given** an `ACTIVE` agreement, **When** its price is lowered, **Then** the new
+  version has the same items in the same order, and the same plan versions, so the same complements.
 
 #### US-15: The CRM sees the agreement
 
@@ -1688,40 +1728,167 @@ Rules: "CRM feed (D41)". The payer is reported as one subscription; children are
   offer for MANUAL), **Then** exactly one `subscription.created` is emitted, with `class: 'ACUERDO'`,
   `subject.vertical: null`, `plan: null`, `addon: null`, the payment method, and `agreement` with
   trade name, amount, cycle, the three lines with their complements, and the items.
-- **AC-15.2** **Given** the same agreement through activation, grace, suspension, return and end,
-  **Then** every payer status change emits one `subscription.status_changed` with
+- **AC-15.2** **Given** the same agreement, **When** it goes through activation, grace, suspension,
+  return and end, **Then** every payer status change emits one `subscription.status_changed` with
   `subject.vertical: null`, and children emit no event at all, `subscription.plan_changed` included.
-- **AC-15.3** **Given** a credited charge or a registered payment, **Then** one `payment.credited` with
-  `subscriptionClass: 'ACUERDO'`, `plan: null`, `addonInstanceId: null`, `source` `card` or `manual`,
-  `sequence` counted on the payer, and `chargedAmountMinor` = the charged amount (CARD) or the amount
-  of the version in force for the period (MANUAL).
-- **AC-15.4** **Given** a MANUAL first payment registered on March 20, **Then** `periodStart` is the
-  registration instant and `periodEnd` is May 1 at 00:00 Argentina time.
-- **AC-15.5** **Given** a refund, a chargeback or a reversed chargeback of the payer, **Then**
-  `payment.refunded`, `payment.released` and `payment.chargeback_reversed` are emitted with a null
-  vertical and the payer's `subscriptionId`; no fact ends in `PAYMENT_WITHOUT_OWNER`.
-- **AC-15.6** **Given** a price decrease that takes effect, CARD or MANUAL, **Then** exactly one
-  `agreement.version_changed` is emitted with both versions, both amounts and the effective instant.
-  A decrease that fails or is abandoned emits nothing.
-- **AC-15.7** **Given** a private plan version is published or stops being current, **Then** no
-  `catalog.changed` is emitted and the integration catalog does not list it.
+- **AC-15.3** **Given** a payer, **When** a charge is credited or a payment is registered, **Then**
+  one `payment.credited` with `subscriptionClass: 'ACUERDO'`, `plan: null`,
+  `addonInstanceId: null`, `source` `card` or `manual`, `sequence` counted on the payer, and
+  `chargedAmountMinor` = the charged amount (CARD) or the amount of the version in force for the
+  period (MANUAL).
+- **AC-15.4** **Given** a MANUAL agreement, **When** its first payment is registered on March 20,
+  **Then** `periodStart` is the registration instant and `periodEnd` is May 1 at 00:00 Argentina time.
+- **AC-15.5** **Given** a payer, **When** it has a refund, a chargeback or a reversed chargeback,
+  **Then** `payment.refunded`, `payment.released` and `payment.chargeback_reversed` are emitted
+  with a null vertical and the payer's `subscriptionId`; no fact ends in `PAYMENT_WITHOUT_OWNER`.
+- **AC-15.6** **Given** an `ACTIVE` agreement, CARD or MANUAL, **When** a price decrease takes
+  effect, **Then** exactly one `agreement.version_changed` is emitted with both versions, both
+  amounts and the effective instant. A decrease that fails or is abandoned emits nothing.
+- **AC-15.7** **Given** a private plan, **When** a version of it is published or stops being
+  current, **Then** no `catalog.changed` is emitted and the integration catalog does not list it.
 - **AC-15.8** **Given** an ordinary subscription event, **When** its `subject.vertical` is null, **Then**
   the envelope schema still refuses it: only `ACUERDO` may omit the vertical.
-- **AC-15.9** **Given** the historical backfill runs over an agreement whose events were already
-  emitted, **Then** no event is duplicated, and an agreement never emitted produces its
+- **AC-15.9** **Given** an agreement whose events were already emitted, **When** the historical backfill
+  runs, **Then** no event is duplicated, and an agreement never emitted produces its
   `subscription.created`, credits and version changes, with no child event.
-- **AC-15.10** **Given** the customer closes the account, **Then** the trade name and the items of past
-  agreement events are overwritten, and later events carry neither.
+- **AC-15.10** **Given** past agreement events, **When** the customer closes the account, **Then**
+  the trade name and the items of past agreement events are overwritten, and later events carry neither.
 - **AC-15.11** (release gate) **Given** the CRM does not yet accept class `ACUERDO`, a null vertical and
-  `agreement.version_changed`, **Then** no agreement is created in production. The code may be merged
-  and tried in staging before that.
+  `agreement.version_changed`, **When** the feature reaches production, **Then** no agreement is
+  created there. The code may be merged
+  into the umbrella and, once the umbrella is promoted, tried in staging before that.
+
+#### US-16: The agreement customer gets the usual notices
+
+**As an** agreement customer, **I want** the same reminders as with a separate subscription, **so
+that** I am never surprised by a charge or a suspension (D44).
+
+Rules: "Automatic notices of an agreement (D44)". "Sent" means one mail per agreement, on the payer,
+to the account email and in the account locale.
+
+- **AC-16.1** (CARD, renewal) **Given** an `ACTIVE` CARD payer, monthly or annual, **When** the
+  renewal job runs 5 days and 1 day before `next_charge_at` (the PLAZO:13 offsets in force), **Then**
+  each run enqueues exactly one `billing.renewal-upcoming` to the account email, naming the trade
+  name, the verticals and the charge date.
+- **AC-16.2** (MANUAL, renewal) **Given** an `ACTIVE` MANUAL payer whose next installment opens on the
+  1st, **When** the job runs at the same offsets, **Then** one mail per offset says that the
+  installment opens on the 1st, is payable until the 10th, and how to pay.
+- **AC-16.3** (CARD, failed charge) **Given** a CARD payer, **When** it enters `GRACE_PERIOD`,
+  **Then** the customer gets one `billing.grace-started`, one `billing.grace-reminder` per PLAZO:20
+  offset that falls inside the grace, and one `billing.arrears-suspension` if the grace ends unpaid.
+- **AC-16.4** (MANUAL, a whole month) **Given** a MANUAL agreement and PLAZO:20 = `[3]`, **When** the
+  clock goes from 25 March to 11 April with no payment, **Then** the customer gets, in this order: the
+  renewal mails of the PLAZO:13 offsets, one `billing.manual-installment-opened` on 1 April, one grace
+  reminder that names 10 April as the last day, and one `billing.arrears-suspension` on 11 April. No
+  `billing.grace-started` leaves. Staff gets its own `billing.manual-installment-unpaid` on 1 April.
+- **AC-16.5** (never one per child) **Given** an agreement with five lines, **When** any notice job or
+  any payer transition runs, **Then** the outbox gains at most one row per notice, recipient and
+  moment, and none whose subject is a child.
+- **AC-16.6** (idempotent) **Given** a day with a notice due, **When** the job runs twice, or stops
+  halfway and runs again, **Then** no second mail is enqueued.
+- **AC-16.7** (paid in time) **Given** a MANUAL installment registered on the 2nd, **When** the reminder
+  job runs later, **Then** no grace reminder leaves.
+- **AC-16.8** (no PLAZO:20) **Given** no PLAZO:20 value in the deadline version in force, **When** the
+  reminder job runs, **Then** no grace reminder leaves, for an agreement or for any other
+  subscription, and the job does not fail.
+
+#### US-17: Private plans keep up with public launches
+
+**As an** agreement customer, **I want** my plan to receive what Hospeda adds to the plan it is based
+on, **so that** a negotiated plan never falls behind (D45).
+
+Rules: "Public launches reach private plans (D45)".
+
+- **AC-17.1** (seed, default) **Given** private plan P based on X, with a live child on an old version
+  of P, **When** a data-migration adds an entitlement to X without excluding private plans, **Then**
+  every version of P has it, the child has it with the same `plan_version_id`, and no line, agreement
+  version or `provider_link` changes.
+- **AC-17.2** (admin, default) **Given** the same P, **When** staff publishes a version of X with one
+  new entitlement and one higher limit, **Then** P receives both in the same transaction and the
+  customer's next request sees them. **When** the publication fails, **Then** P does not change and no
+  mail is enqueued.
+- **AC-17.3** (opt out) **Given** a launch that excludes private plans with a reason, **When** it runs,
+  **Then** no private plan changes and no mail leaves; the reason is in the migration's `meta` or in
+  the audit entry. **When** an admin request excludes them without a reason, **Then** 400
+  `VALIDATION_ERROR`.
+- **AC-17.4** (guard) **Given** a new data-migration that adds a key to a public plan and declares
+  neither mode, **When** `check:catalog-additive-grant` runs, **Then** it fails and names the file.
+- **AC-17.5** (raise) **Given** private plans based on X with 5, 10, 15, 30 and unlimited, **When** X
+  raises that limit from 10 to 20, **Then** those with 10 and 15 get 20, the one with 30 keeps 30, the
+  one with 5 keeps 5, and the unlimited one stays unlimited.
+- **AC-17.6** (complements) **Given** a private plan with 10 of its own plus a complement of 40 (stored
+  50) and a `SUM` limit, **When** X goes from 10 to 20, **Then** the stored value is 60, and its own
+  value reads 20.
+- **AC-17.7** (never less) **Given** a private plan based on X, **When** X loses an entitlement or
+  lowers a limit, **Then** the private plan does not change.
+- **AC-17.8** (database) **Given** a published PRIVATE version, **When** a statement lowers a limit,
+  changes a key, deletes a row, or raises a limit without the signal, **Then** the database raises.
+  **Given** a PUBLIC version, **When** any UPDATE reaches its limits or entitlements, **Then** it
+  raises, with or without the signal.
+- **AC-17.9** (one mail) **Given** an agreement with three lines, **When** a launch adds features to the
+  plans of two of them, **Then** the customer gets one mail listing what was added per vertical, by its
+  public name in the account's language, and saying that the price does not change. No catalog key
+  appears.
+- **AC-17.10** (who gets it) **Given** agreements `OFFERED`, `ACTIVE`, in grace, scheduled to end,
+  suspended and ended on the same private plan, **When** a launch adds something to it, **Then** only
+  the `ACTIVE`, in-grace and scheduled-to-end ones get the mail.
+- **AC-17.11** (idempotent) **Given** a launch that already ran, **When** it runs again, **Then**
+  nothing changes and no second mail is enqueued. **Given** a launch that changes nothing in a
+  private plan, **When** it runs, **Then** no mail leaves for it.
+- **AC-17.12** (concurrency) **Given** a private plan, **When** a launch and a new version of it are
+  published at once, **Then** the `plan` row lock serializes them, without `40P01`.
+
+#### US-18: The customer does not need to create an account
+
+**As** staff with `BILLING_MANAGE_AGREEMENTS`, **I want** to offer an agreement to somebody without an
+account, **so that** they can pay without registering (D47).
+
+Rules: "Customer account (D47)".
+
+- **AC-18.1** **Given** an email with no account, **When** I offer the agreement with that email and a
+  name, **Then** one transaction creates an unclaimed account (role USER, no password, unverified
+  email) and the agreement, and no account mail leaves.
+- **AC-18.2** **Given** an email with no account, **When** I leave the wizard, preview, or the offer is
+  refused for any reason, **Then** no account exists.
+- **AC-18.3** **Given** the email already has an account, in any letter case, **When** I submit it as
+  new, **Then** 409 `AGREEMENT_CUSTOMER_EXISTS` with its id, that account does not change, and the
+  wizard offers to continue with it. **Given** an email with no account, **When** two offers for it are
+  submitted at once, **Then** one is 201, the other gets that 409, and there is one account.
+- **AC-18.4** (pay without an account) **Given** an unclaimed customer, **When** they authorize a CARD
+  agreement from the signed link, or staff registers the MANUAL payment, **Then** it activates and
+  covers its verticals. No step asks them to sign in.
+- **AC-18.5** **Given** an unclaimed customer, **When** the agreement is activated, **Then** the claim
+  link leaves once. **Given** the process stopped before sending it, **When** the next daily run
+  executes, **Then** it sends it. **Given** a claimed customer, **When** the agreement is activated,
+  **Then** no claim mail leaves.
+- **AC-18.6** **Given** an unclaimed account with an agreement `OFFERED`, `ACTIVE` or `ENDED`,
+  **When** 60 days pass, or the customer presses "I did not ask for this", **Then** the account,
+  its listings and its agreement stay. The second case answers 409 `ACCOUNT_HAS_AGREEMENT`, and
+  staff is told. **Given** its only agreement is `WITHDRAWN`, **When** either happens, **Then** it
+  is removed as today.
+- **AC-18.7** **Given** an unclaimed customer, **When** they later sign up with that email, by
+  password or Google, **Then** they get the claim link and, once claimed, see the agreement in My
+  account. No second account is created.
+- **AC-18.8** **Given** an unclaimed customer, **When** staff with access prepares listings,
+  **Then** they stay unpublished until the claim, and the agreement detail says it. **When** the
+  customer claims, **Then** the chosen listings are published under the agreement, and no trial is
+  announced or started in a covered vertical.
+- **AC-18.9** **Given** a banned or system account, **When** it is chosen, **Then** 422
+  `AGREEMENT_CUSTOMER_UNAVAILABLE`.
+- **AC-18.10** **Given** an unclaimed customer, **When** an agreement mail is sent, **Then** it has no
+  button to My account.
 
 ### UX Considerations
 
-- **Admin wizard** (Billing -> Agreements -> New, SUPER_ADMIN only; Tailwind + Shadcn,
-  TanStack Form, schemas from `@repo/schemas` validated with `safeParse` in handlers):
-  1. *Customer*: search users; shows live subscriptions per vertical, live grants and any
-     live agreement; a required "Trade name" field stored as `agreement.trade_name`, used by
+- **Admin wizard** (Billing -> Agreements -> New, shown with `BILLING_MANAGE_AGREEMENTS`;
+  Tailwind + Shadcn, TanStack Form, schemas from `@repo/schemas` validated with `safeParse` in
+  handlers):
+  1. *Customer*: one search by email or name. A match selects that account, with the badge "Account
+     not activated yet" when it is unclaimed. An email with no match shows "No account with that
+     email: it will be created when you offer", with the customer's name and a required checkbox where
+     staff declares that the customer asked for it (US-18). For an existing account it shows live
+     subscriptions per vertical, live grants and any live agreement; a new one has none. Then
+     a required "Trade name" field stored as `agreement.trade_name`, used by
      the link page (D21) and as the agreement name in emails (D22). It starts EMPTY and is
      never prefilled from `users.display_name`: that field is often a personal name, D21
      forbids showing the first name, and the link page is reachable by anyone holding the
@@ -1730,16 +1897,25 @@ Rules: "CRM feed (D41)". The payer is reported as one subscription; children are
      proposal (AC-1.11, HOS-3250).
      The live rows, the current agreement and the locale come from
      `GET /customers/:userId/eligibility`, which steps 1 and 2 share (AC-1.7).
-  2. *Verticals*: per vertical, pick an existing private plan version or "based on plan X",
-     which opens the existing key editor from `apps/admin/src/features/billing-plan-catalog/`.
+  2. *Verticals*: a new agreement starts with a Partner line already added and marked as suggested.
+     Staff picks its plan or removes it with one click; it does not come back during that session. It
+     is not added when Partner is blocked for that customer (blocking subscription or live grant), when
+     the wizard was prefilled from a proposal or a previous offer, or when replacing an offer (D48,
+     AC-1.12). It arrives without a plan, because Gold and Silver sell different things, and "Next"
+     stays disabled while any line has no plan. When the customer has no `partners` row, the line shows
+     a non-blocking notice: "This customer has no Partner profile yet; create it so the service is
+     visible" (AC-1.13). Per vertical, pick an existing private plan version or "based on plan X",
+     which opens the existing key editor from `apps/admin/src/features/billing-plan-catalog/`. Base
+     plans and add-ons come only from `GET /private-plans/options` (AC-10.6). When a key of the current
+     version is missing from what the editor would send, it shows "changed since you opened it"
+     (US-17).
      In the editor of a private plan, "Complements" adds existing add-ons with a quantity (only the
      ones that fit the vertical; featured has no quantity, US-14) and shows the resulting limits.
      Dropping one warns which keys it granted stay in the plan unless staff removes them (AC-14.7).
      Below the verticals, "Free items": up to 20 text lines of at most 300 characters, with the
-     hint that the customer sees them and the team fulfils them (D40). Partner is offered like any
-     other vertical. Verticals with a blocking subscription or a live permanent grant are disabled
-     with the reason and a link to that subscription in the admin, so staff can cancel or refund it
-     first.
+     hint that the customer sees them and the team fulfils them (D40). Verticals with a blocking
+     subscription or a live permanent grant are disabled with the reason and a link to that
+     subscription in the admin, so staff can cancel or refund it first.
   3. *Charging*: payment method first, "Card (MercadoPago)" or "Manual (transfer or cash)", for all
      lines (D27); then amount (ARS, integer pesos in the UI, stored in centavos) and cycle (monthly |
      annual). Card adds grace days (prefilled) and live validation against the cap and the floor.
@@ -1763,11 +1939,23 @@ Rules: "CRM feed (D41)". The payer is reported as one subscription; children are
   disagrees with `mapPayerStatus`, AC-6.12), and "End agreement" (scheduled or immediate, D14). A
   Manual agreement adds a "Payments" block (AC-12.39): the open installment with amount and last
   day to pay, "Register payment" (preview, then confirm), "Declare unpaid", late payment and
-  unallocated payment, on the payer, without leaving the page. The admin subscription detail of a
-  payer or child shows its write actions only to users holding `BILLING_MANAGE_AGREEMENTS` (D25,
-  AC-10.3) and only those of AC-10.4. The sidebar entry sits next to Subscriptions
-  (`apps/admin/src/config/ia/sidebars.ts:621`). Platform settings gain two SUPER_ADMIN cards: the
-  agreement defaults and the "how to pay" text.
+  unallocated payment, on the payer, without leaving the page. Each money or cancellation act is shown
+  only when the actor also holds that act's own permission; otherwise the block says which permission
+  is missing (AC-10.6). For an unclaimed customer the detail shows "Account not activated yet", says
+  that the listings stay unpublished until the customer activates the account, and offers "Send
+  activation link" plus a link to the existing HOS-354 screen to correct the email. The admin
+  subscription detail of a payer or child shows its write actions only to users holding
+  `BILLING_MANAGE_AGREEMENTS` (D25, AC-10.3) and only those of AC-10.4. The sidebar entry sits next
+  to Subscriptions (`apps/admin/src/config/ia/sidebars.ts:621`). A page of the same section,
+  Billing -> Agreements -> Settings, holds two cards, shown with the permission: the agreement
+  defaults and the "how to pay" text.
+- **Plan publication (ACC_18)**: the confirmation of a public plan version gains a block "Private
+  plans based on this plan", with the plans affected, what they gain, how many agreements will be told
+  by email, and a switch that starts on. Turning it off asks for a reason (10 to 300 characters).
+  Removals and reductions say "private plans keep what they have" (US-17).
+- **Claim page** (`/{lang}/cuenta/reclamar/`, HOS-354): it announces no free trial for a vertical
+  covered by an agreement. "I did not ask for this" (`/{lang}/cuenta/cancelar/`) on an account with an
+  agreement answers "This account has an agreement with Hospeda. Write to us" (AC-18.6).
 - **Customer, My account**: an "Agreed plan" card at the top of the "Plan" tab of
   `/{lang}/mi-cuenta/suscripcion/`, above `MySubscriptions.astro` (a client island inside a kit
   `Section`, whose `helpId` needs a help article). Every state shows the verticals with their plan
@@ -1843,6 +2031,9 @@ Rules: "CRM feed (D41)". The payer is reported as one subscription; children are
 - An accept button, prorated installments and automatic matching of transfers for MANUAL (D28, D29).
 - Switching the payment method of a live agreement in place (D35).
 - Emailing the signed link automatically: staff sends it by their own channel.
+- Publishing the listings of an unclaimed customer: accepting the terms is the customer's act
+  (HOS-354), so an agreement can be active and paid with nothing published (AC-18.8).
+- A feature added to an ADD-ON reaching the agreements that have it as a complement (AC-14.10).
 
 ### Deferred to V2 (HOS-2226)
 
@@ -1861,6 +2052,17 @@ Design preserved in `docs/full-design-pre-v1.md`.
 - Courtesy pauses on the payer (staff courtesy and compensation), and S35 on agreements.
 - Offering a MANUAL agreement while the previous one is scheduled to end (D34).
 
+V2 items of the decisions of 2026-12-26, not part of `docs/full-design-pre-v1.md`:
+
+- Notices (D44): a price review reminder every 6 months, a proposal expiry reminder, and WhatsApp or
+  push versions of the notices of US-16.
+- Public launches (D45): choosing private plan by private plan, applying later a launch that had
+  excluded them, and the same mail for public subscribers.
+- Permission (D46): separate view and edit permissions, and choosing the recipients of
+  `billing.manual-installment-unpaid` by permission (today it goes to every SUPER_ADMIN by role).
+- Customer account (D47): cancelling from the signed link without an account, and moving an agreement
+  to another account.
+
 ## Part 2: Technical Analysis
 
 ### Architecture
@@ -1877,7 +2079,10 @@ Design preserved in `docs/full-design-pre-v1.md`.
     `issue-manual-agreement-payer.ts`, `manual-agreement-calendar.ts`,
     `activate-agreement-payer.ts`, `propagate-payer-transition.ts`, `authorization-terms.ts`,
     `agreement-version-change.service.ts`, `agreement-end.service.ts`,
-    `agreement-consistency-check.ts`, `agreement-errors.ts`, `agreement-link.service.ts`.
+    `agreement-consistency-check.ts`, `agreement-errors.ts`, `agreement-link.service.ts`,
+    `agreement-notice-subject.ts` (the trade name and lines of a notice, D44).
+  - `packages/service-core/src/services/plan-catalog/propagate-additions-to-private-plans.ts` (D45)
+    and `packages/seed/src/data-migrations/helpers/grantToPlansBasedOn.ts`, its seed wrapper.
   - `packages/service-core/src/services/billing/subscription/activate-pending-funnel.ts`
     (the single activation funnel).
   - `packages/schemas/src/api/billing/agreement*.schema.ts`.
@@ -1890,6 +2095,9 @@ Design preserved in `docs/full-design-pre-v1.md`.
   - Web: `apps/web/src/pages/[lang]/acuerdo/index.astro`, `.../acuerdo/resultado/index.astro`,
     `apps/web/src/components/billing/agreement/AgreementLink.client.tsx`,
     `.../AgreedPlanCard.client.tsx`.
+- **Accounts**: `@repo/service-core` cannot import `apps/api`, where the unclaimed account of HOS-354
+  is created, so the offer receives that step as the port `createCustomerAccount` ("Customer account
+  (D47)").
 - **Package boundaries**: everything lives on the billing side. `@repo/verticals` only gains
   `ACC_28` in `authorization/administrative-actions.ts` and never imports `@repo/db` (G14
   untouched).
@@ -1929,6 +2137,7 @@ sequenceDiagram
   participant C as Customer
   participant MP as MercadoPago
   S->>API: offer agreement (ACC_28), verticals free
+  Note over S,API: a new customer's account is created in the offer transaction (D47)
   C->>API: authorize (My account or signed link)
   API->>API: re-check blockers; tx: payer PENDING + children PENDING
   API->>MP: POST /preapproval (amount, everyMonths, no start_date)
@@ -1957,31 +2166,33 @@ sequenceDiagram
 
 ### Data Model Changes
 
-All structural changes go in Drizzle migration **0334** (`pnpm db:generate`). The new
-permission value goes in its own migration **0335** (pattern
+All structural changes go in Drizzle migration **0335** (`pnpm db:generate`). The new
+permission value goes in its own migration **0336** (pattern
 `0223_hos1612_migrate_plan_permission.sql`: `ALTER TYPE ... ADD VALUE` cannot share a
 transaction with its use). Triggers go in extras **070-072**. The role grant goes in seed
 data-migration **0257** (pattern `0176-hos1612-migrate-plan-permission.ts`). These numbers are
-the next free ones at 2026-12-25; take the next free ones at implementation.
+indicative (the next free ones at 2026-12-26): each is taken at implementation, and whoever of
+this spec and HOS-3250 lands second takes the following ones.
 
 | Table | Change | Carril |
 |---|---|---|
-| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0334 |
-| `plan_version` | `visibility` + composite FK + unique + rank index change | 0334 |
-| `private_plan_complement` | new | 0334 |
+| `plan` | `visibility`, `origin_plan_id` + CHECKs + `uq_plan_id_visibility` | 0335 |
+| `plan_version` | `visibility` + composite FK + unique + rank index change | 0335 |
+| `private_plan_complement` | new | 0335 |
 | `plan`, `plan_version` | visibility and origin immutable, origin always PUBLIC; `billing_option` insert refused on PRIVATE | extras 070 |
-| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0334 |
+| `agreement`, `agreement_version`, `agreement_version_line`, `agreement_version_item` | new | 0335 |
 | `agreement_version`, `agreement_version_line`, `agreement_version_item`, `private_plan_complement` | terms immutable | extras 071 |
-| `agreement_link` | new | 0334 |
-| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0334 |
+| `agreement_link` | new | 0335 |
+| `subscription` | class `ACUERDO`, method `AGREEMENT`, `payer_subscription_id`, `agreement_version_id`, CHECKs, indexes | 0335 |
 | `subscription`, `provider_link` | agreement shape triggers | extras 072 |
-| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0334 |
-| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0334 |
-| `permission_enum` | `billing.manageAgreements` | 0335 |
-| `role_permission` | SUPER_ADMIN grant | seed 0257 |
-| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0334 |
-| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0334 |
+| `reconciliation_mark` | `ck_reconciliation_mark_reason` regenerated with MOT:25-29 (it is built from `RECONCILIATION_MARK_REASONS` through `quotedList`, `reconciliation-mark.dbschema.ts:52-55`, so `db:generate` emits the drop and re-add) | 0335 |
+| `domain_event` | `DOMAIN_EVENT_TYPES` (`domain_event.dbschema.ts:94-131`) gains `agreement_version.failed` (AV7, M4), so `domain_event_event_type_check` (`:232-235`, built from the list) is regenerated | 0335 |
+| `permission_enum` | `billing.manageAgreements` | 0336 |
+| `role_permission` | grant of `billing.manageAgreements` to SUPER_ADMIN only (D46) | seed 0257 |
+| `referral` | `first_charge_manual_payment_id` + CHECK + partial unique | 0335 |
+| `integration_event`, `integration_client` | `integration_event_type_check` and `integration_client_event_types_check` regenerated with `agreement.version_changed` ("CRM feed (D41)") | 0335 |
 | `subscription`, `plan_version` | integration capture lists: `agreement_version_id` watched, `visibility` in the keys | extras 061 (edited) |
+| `plan_version_entitlement`, `plan_version_limit` | a PRIVATE version admits a signalled raise in place (D45) | extras 041 (edited) |
 | `platform_settings` | keys `billing.agreementDefaults`, `billing.manualPaymentInstructions` (rows written by the app) | none |
 
 `manual_payment`, `covered_period`, `refund` and `receipt` do not change: a `manual_payment` hangs
@@ -1999,16 +2210,14 @@ clause so children can succeed predecessors. Each is an additive change on top o
   `visibility IN ('PUBLIC','PRIVATE')`; `ck_plan_private_has_no_role`:
   `visibility = 'PUBLIC' OR role IS NULL`.
 - `uq_plan_id_visibility UNIQUE (id, visibility)`.
-- `origin_plan_id uuid NULL` FK `plan(id)` (D38): the PUBLIC plan a private plan is based on.
+- `origin_plan_id uuid NULL` FK `plan(id)` (D45): the PUBLIC plan a private plan is based on.
   `ck_plan_private_origin`: `(visibility = 'PRIVATE') = (origin_plan_id IS NOT NULL)`. A base that
   is itself PRIVATE hands down its own origin, so the origin is always a PUBLIC plan (checked by
   the service and by extras 070).
 - Immutable: extras `070-plan-visibility-immutability.trigger.sql`, same shape as
   `045-plan-role-immutability.trigger.sql`, covers `visibility` and `origin_plan_id`.
-- **Features added later to public plans (D38).** A data-migration that adds a feature to a
-  published public plan matches it by plan slug, so it never reaches a private plan. Each such
-  launch states whether the feature also goes to the private plans whose `origin_plan_id` is that
-  plan; the default is NO.
+- **Features added later to public plans (D45).** They reach, by default, the private plans whose
+  `origin_plan_id` is that plan: "Public launches reach private plans (D45)" (US-17).
 
 #### `plan_version` (modify)
 
@@ -2019,7 +2228,8 @@ clause so children can succeed predecessors. Each is an additive change on top o
   `WHERE sellable AND current AND visibility = 'PUBLIC'`; private versions store `rank = 0`.
 - Extras 041 (`plan-catalog-immutability`) must cover `visibility` and keep its
   `payment_methods` clause (`NOT (NEW.payment_methods @> OLD.payment_methods)`: that column may
-  grow in place); extras 070 also rejects a `visibility` change (tested).
+  grow in place); extras 070 also rejects a `visibility` change (tested). The limits and entitlements
+  of a PRIVATE version admit the bounded raise of US-17.
 - Every writer that clones a `plan_version` (`publishPlanVersion`, seed data-migrations that
   republish a plan) must copy `visibility` and `payment_methods`; noted in
   `packages/seed/CLAUDE.md`.
@@ -2070,7 +2280,8 @@ state machine and children never run it) and no pause (D15), so:
   limits, inheritsTouristVip, complements }`; without a base it starts from the plan's current
   version) follows `publishPlanVersion` (`plan-publication.service.ts:110` onward, insert at
   `:130-148`): in ONE transaction,
-  first `SELECT ... FROM plan WHERE id = :planId FOR UPDATE` (seventh review minor 5: two
+  first `SELECT ... FROM plan WHERE id = :planId FOR UPDATE` (creation locks the plan of origin
+  `FOR SHARE` first, US-17; seventh review minor 5: two
   concurrent publishes serialize on it, AC-2.10; a residual 23505 on
   `uq_plan_version_one_current_per_plan`, `plan-catalog.dbschema.ts:138`, maps to 409
   `PRIVATE_PLAN_CONCURRENT_PUBLISH`), then
@@ -2081,7 +2292,8 @@ state machine and children never run it) and no pause (D15), so:
   `plan-publication.service.ts:49`; ACC_18 refuses PRIVATE, see "Permissions"); it is
   ACC_28's own writer with the same order. `origin_plan_id` belongs to the plan, so a new
   version never changes it, whatever its base. Children and offered lines keep the version they
-  name (versions are immutable, extras 041). A PUBLIC or unknown `planId` -> 404.
+  name (versions are immutable, extras 041, except the additions of US-17, which reach every version
+  of the plan in place). A PUBLIC or unknown `planId` -> 404.
 - **GET `/private-plans?vertical=`** -> `{ plans: [{ planId, vertical, slug, name, originPlan:
   { planId, name }, currentVersion: { planVersionId, createdAt, inheritsTouristVip,
   entitlements: [{ key, planQuota }], limits: [{ key, value }],
@@ -2151,7 +2363,7 @@ state machine and children never run it) and no pause (D15), so:
 | Column | Type | Notes |
 |---|---|---|
 | `id` | uuid PK | |
-| `customer_user_id` | uuid NOT NULL FK `users.id` | |
+| `customer_user_id` | uuid NOT NULL FK `users.id` | an existing account, or the unclaimed one the offer creates in the same transaction (D47) |
 | `trade_name` | varchar(120) NOT NULL | the customer's trade name (nombre comercial), entered by staff; shown on the link page (D21) and used as the agreement name in emails (D22). No `users` column holds a trade name today (only `display_name`, `user.dbschema.ts:104`). Set at offer; V1 exposes no edit. |
 | `status` | varchar(16) NOT NULL | `OFFERED`, `ACTIVE`, `ENDED`, `WITHDRAWN` |
 | `end_reason` | varchar(32) NULL | `CUSTOMER_CANCELLED`, `STAFF_CANCELLED`, `ARREARS`, `CHARGEBACK`, `REVOKED`, `PROVIDER_CANCELLED`, `FIRST_CHARGE_DECLINED`, `WITHDRAWN` |
@@ -2200,7 +2412,7 @@ state machine and children never run it) and no pause (D15), so:
 - `ck_agreement_version_closed_at`: `(status IN ('SUPERSEDED','WITHDRAWN','FAILED','ENDED')) =
   (closed_at IS NOT NULL)`; `ck_agreement_version_activated_at`: `(status IN
   ('ACTIVE','SUPERSEDED','ENDED')) = (activated_at IS NOT NULL)` (`SUPERSEDED` and `ENDED` are
-  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0334; they
+  reached only from `ACTIVE`; `WITHDRAWN` and `FAILED` never were active). Both in 0335; they
   pin the AV timestamp rule.
 - `uq_agreement_version_one_offered ... WHERE status = 'OFFERED'`,
   `uq_agreement_version_one_applying ... WHERE status = 'APPLYING'`,
@@ -2403,14 +2615,12 @@ child (kept in sync by propagation). The ledger already counts a `REGISTERED` ma
 #### Settings (no migration; `platform_settings`)
 
 Two keys in `PlatformSettingsKeySchema` and the upsert union in
-`packages/service-core/src/services/platformSettings/platform-settings.service.ts`, read with
-`BILLING_SETTINGS_VIEW` and written with `BILLING_MANAGE_AGREEMENTS` (new cases in
-`requiredWritePermission`, `:141`). ADMIN holds `BILLING_SETTINGS_WRITE`
-(`rolePermissions.seed.ts:834-835`), so that permission is not enough for a SUPER_ADMIN-only
-setting (AC-9.3, D30). `BILLING_MANAGE_AGREEMENTS` itself joins
-`SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS` and `ACC_28` joins `SUPER_ADMIN_ONLY_ACTION_KEYS`
-(`permission.super-admin-exclusive.schema.ts:13,70`), or a per-user override could hand it to an
-ADMIN (D25).
+`packages/service-core/src/services/platformSettings/platform-settings.service.ts`, read and
+written with `BILLING_MANAGE_AGREEMENTS`: new cases in both switches, `requiredReadPermission`
+(`:116`) and `requiredWritePermission` (`:141`). Each switch returns one permission per key, and
+only the agreement screens read these two, so a holder of that single permission needs no other
+(AC-9.3, AC-10.5, D46). `BILLING_SETTINGS_VIEW` and `BILLING_SETTINGS_WRITE`, which ADMIN holds
+(`rolePermissions.seed.ts:834-835`), do not open them.
 
 - `billing.manualPaymentInstructions`: `{ text: string (max 2000) }` (D30). ONE text for every
   MANUAL agreement, shown on the link page and in My account. Absent or empty = today's copy ("the
@@ -2461,7 +2671,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   `admin-billing.reconciliationMarks.reasons.*` keys in `packages/i18n` es/en/pt) and the
   summary copy (`packages/notifications/src/templates/billing/reconciliation-summary-enrichment.ts:107`).
 - `packages/db/test/integration/reconciliation-mark-from-empty.test.ts:115` (CHECK literals
-  equal the list; passes once 0334 regenerates the CHECK) and
+  equal the list; passes once 0335 regenerates the CHECK) and
   `packages/service-core/test/services/billing/reconciliation/actionable-marks.test.ts:9`
   (`it.each` over the reasons, picks up the new ones).
 - The "MOT:1–MOT:24" docblocks (`reconciliation-mark.dbschema.ts:23`,
@@ -2471,7 +2681,7 @@ Everything that must move with the catalog (frozen counts recounted, never a new
   requires catalog literals at every S14 call: the new call sites pass the literals.
 - `04-catalogos.md` gains MOT:25-29.
 
-**Migrations needed**: 0334, 0335, extras 070-072, seed 0257. The from-empty suites in
+**Migrations needed**: 0335, 0336, extras 070-072, seed 0257. The from-empty suites in
 `packages/db/test/integration/` (for example `migrate-from-scratch-single-transaction.test.ts`)
 build with all of them; `check-catalog-sql` (G18) stays green.
 
@@ -2712,7 +2922,9 @@ Rules:
    list after the sites). Required decisions:
    - `end-scheduled-services.service.ts:91-104`: admit `ACUERDO`, exclude children.
    - `send-grace-reminders.service.ts:52` + `grace-reminder-notice.ts:81-87`: admit payer
-     (one email listing the verticals), exclude children.
+     (one email listing the verticals), exclude children with an explicit
+     `payment_method <> 'AGREEMENT'`: both filter by class only today, so every child would get its
+     own reminder. `send-renewal-notices.service.ts:95-97` already leaves children out by method.
    - `declined-signup-notices.ts:255` (`readOwnPrincipalCandidates`, which feeds the retry and
      expired notices and `countOverdueForUser`, `:185-194`): exclude children, or a declined
      agreement shows one notice per vertical; its inner joins on `planVersions` and `plans`
@@ -3176,8 +3388,8 @@ What the MANUAL writers need besides the propagation call:
 Every transaction that touches agreement rows takes its row locks (`FOR UPDATE`) in ONE order
 and skips the levels it does not need: **customer `users` row -> agreement -> its versions (id
 order) -> payer -> open installment -> children (id order) -> links (id order)**. Three acts take the
-`users` row: authorize (first explicit lock of its transaction), the MANUAL offer or replacement
-(the same, because its children are born there) and S13 (first explicit lock of
+`users` row: authorize (first explicit lock of its transaction), every offer, CARD or MANUAL, plus
+the MANUAL replacement (whose children are born there), and S13 (first explicit lock of
 `runS13InTransaction`, `permanent-grant-s13.ts:179`, before its subscription locks at `:107`). It
 serializes the D8 check of each against
 the other's write (seventh review minor 3, AC-9.4). They take it `SELECT ... FOR NO KEY UPDATE`,
@@ -3188,20 +3400,25 @@ with it. "Explicit" matters for S13: the grant insert (`permanent-grant.service.
 already holds `KEY SHARE` on the customer before `runS13InTransaction` runs, and the S13 preview
 (`permanent-grant-preview.ts:110,235`) runs the same transaction and takes the same lock. That
 `KEY SHARE` does not block the `NO KEY UPDATE` of authorize or of the MANUAL offer, and S13's own
-`NO KEY UPDATE` still queues behind it, so AC-9.4's serialization holds. Users of the rest:
-activation (both methods), AG4 (inside the propagation its payer writer calls, rule 8),
-DECREASE publish, `apply`, `abandon`, withdraw, replace, `endAgreement` (S51), realign, the
-consistency job's (c) and (d), link `issue`/`revoke` (agreement -> version -> links, "Agreement
-link") and authorize (steps 1 to 5, "Authorization flow").
+`NO KEY UPDATE` still queues behind it, so AC-9.4's serialization holds. The offer takes it for D47
+too: the removal of an unclaimed account locks the same row `FOR UPDATE`
+(`accountClosureModel.lockAccount`), so either the agreement exists and the removal stops, or the
+account is already closed and the offer, which checks its availability after the lock, answers 422
+`AGREEMENT_CUSTOMER_UNAVAILABLE` (AC-18.6). An account created by the offer itself is a row of its
+own transaction and needs no lock. Users of the rest: activation (both methods), AG4 (inside the
+propagation its payer writer calls, rule 8), DECREASE publish, `apply`, `abandon`, withdraw,
+replace, `endAgreement` (S51), realign, the consistency job's (c) and (d), link `issue`/`revoke`
+(agreement -> version -> links, "Agreement link") and authorize (steps 1 to 5, "Authorization flow").
 
 The installment level (`manual_payment`) exists for MANUAL payers only and keeps today's order
 "subscription, then installment" (`register-manual-payment.service.ts:102`). The full order for a
-MANUAL act is: customer `users` row (offer only) -> agreement -> versions -> payer -> open installment
--> children -> links -> referral. Every act on an installment calls `lockAgreementScopeForPayer` before
-it locks the payer: register (first or recurring), late, unallocated, declare unpaid and the grace
-expiry job. Only a first registration needs the agreement rows, but one entry point for all of them
-leaves no second order to get wrong. The opening job writes no agreement or version row and takes
-payer -> installment -> children, a stretch of the same order.
+MANUAL act is: customer `users` row (offer and replacement only) -> agreement -> versions -> payer
+-> open installment -> children -> links -> referral. Every act on an installment calls
+`lockAgreementScopeForPayer` before it locks the payer: register (first or recurring), late,
+unallocated, declare unpaid and the grace expiry job. Only a first registration needs the agreement
+rows, but one entry point for all of them leaves no second order to get wrong. The opening job
+writes no agreement or version row and takes payer -> installment -> children, a stretch of the
+same order.
 
 The referral step of a first payment locks the `referral` row
 (`referral/referral-lock.ts`) after all of these, as the last act before commit, where
@@ -3247,7 +3464,7 @@ never AV5 without AV4 or AV9), and the flow answers as on a re-validation mismat
 their own rule: child UPDATEs inside the propagation MARK and never abort (propagation rule 1),
 and the funnel's payer UPDATE treats 0 rows as the resolved no-op (AC-5.7). Invariant: an
 `ACTIVE` agreement has exactly one `ACTIVE` version: at most one by
-`uq_agreement_version_one_active` (0334), at least one because AG2 commits with AV3, AV5 never
+`uq_agreement_version_one_active` (0335), at least one because AG2 commits with AV3, AV5 never
 commits without AV4 or AV9, and AG4 leaves `ACTIVE` together with AV8.
 
 #### Writers that must refuse an AGREEMENT child or the payer
@@ -3448,8 +3665,10 @@ Sites:
   the agreement flow uses `resolveAgreementPayerReuse` instead (`agreement_link` section).
 - `authorizePendingSubscription` (`start-subscription.service.ts:179-325`): for `ACUERDO` it skips
   `assertPlanAcceptsPaymentMethod` (`:198`, D27) and the promo composition of the amount (`:213`).
-- Notices: `renewal-notice.ts:142` (annual PLAZO:13 notice lists the verticals),
-  `send-renewal-notices.service.ts:95`; the MANUAL method is already admitted there. The
+- Notices: `renewal-notice.ts:142` (the PLAZO:13 notice, monthly and annually, lists the verticals),
+  `send-renewal-notices.service.ts:95`; the MANUAL method is already admitted there. Its two inner
+  joins on `planVersions` and `plans` (`:131-132`) would make the payer disappear: "Automatic notices
+  of an agreement (D44)". The
   installment notices `manual-installment-unpaid-notice.ts:52-59` (required `vertical`) and
   `manual-installment-opened-notice.ts:118-129` (without a plan the mail is silently not sent), and
   `signup-incomplete-notice.ts:63-69`, take the trade name and the lines instead.
@@ -3696,8 +3915,8 @@ injected clock, America/Argentina/Buenos_Aires) is the only source of a MANUAL a
   (day >= 15 ? 1 : 0)`, with `M` and `day` the Argentina month and day of `entryAt`. Monthly: Mar 1,
   6 or 14 -> Apr 1; Mar 15, 20 or 31 -> May 1. Annual: Mar 14 2027 -> Mar 1 2028; Mar 15 2027 ->
   Apr 1 2028.
-- `installmentTerm({ openedAt })` = `{ suspendsAt, lastPayableDay }`: start of the opening day in ART
-  + 10 days, and the day before it. Opened on the 1st: 00:00 of the 11th, and the 10th.
+- `installmentTerm({ openedAt })` = `{ suspendsAt, lastPayableDay }`: start of the opening day in
+  ART plus 10 days, and the day before it. Opened on the 1st: 00:00 of the 11th, and the 10th.
 - `agreementPeriodEnd` ("Cancellation and service end"), for both methods.
 - First covered period: `[registration instant, nextInstallmentAt)`; `next_charge_at` is its end.
 - Recurring installment: opens at `next_charge_at` with that 1st as `period_start`; `grace_ends_at`
@@ -4031,7 +4250,8 @@ LINK path a closed version or agreement answers 410 `VERSION_CLOSED`, never 409
 - Agreement `OFFERED`: the new version replaces the offer (`INITIAL`; AV6 on the old row
   first, then AV1; link revoked). **Validation first (M4, AC-8.15):** under the agreement lock
   and before anything else, the new terms run the SAME validator as `POST /` (one function,
-  `validateAgreementTerms({ customerUserId, terms, at: 'OFFER', replacingVersionId })`, shared
+  `validateAgreementTerms({ customerUserId, terms, at: 'OFFER', replacingVersionId })`, with
+  `customerUserId` null only when previewing a new customer (D47), who has nothing to block; shared
   by `POST /`, `POST /preview`, `POST /:id/versions/preview` and the replace): `AGREEMENT_NO_LINES`,
   `AGREEMENT_LINE_NOT_PRIVATE`, `AGREEMENT_LINE_NOT_CURRENT`, `AGREEMENT_AMOUNT_OUT_OF_RANGE`
   and `AGREEMENT_GRACE_NOT_BELOW_CYCLE` (both CARD only), `AGREEMENT_TOURIST_VIP_REDUNDANT` (422) and `AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION`,
@@ -4308,9 +4528,10 @@ so the installment mail and the reconciliation get it through the policy they al
 `SUB/start-manual-subscription.service.ts:113-150` but cannot call it, because that service needs a
 `billingOptionId` (:53) and a plan that accepts MANUAL (:63-70).
 
-1. Outside any transaction, `closeDeclinedAttempts` for the line verticals, as the manual start does
-   (:77). It may answer 409 `PREVIOUS_ATTEMPT_CLOSING`, here to staff.
-2. One transaction. Lock the customer's `users` row `FOR NO KEY UPDATE`, because the children are
+1. For an existing customer, outside any transaction, `closeDeclinedAttempts` for the line verticals,
+   as the manual start does (:77). It may answer 409 `PREVIOUS_ATTEMPT_CLOSING`, here to staff.
+2. One transaction. For a new customer, create the unclaimed account first (D47); for an existing one,
+   lock the customer's `users` row `FOR NO KEY UPDATE`, because the children are
    born here and the race with a permanent grant (AC-9.4) moves here. Then lock the agreement and its
    versions when replacing.
 3. Run the offer validator plus the checks that CARD runs at authorize: blockers without the
@@ -4366,12 +4587,15 @@ The link's `linkExpiryDays` is a separate clock. The page shows the installment'
 **Setting (D30).** `billing.manualPaymentInstructions` `{ text }`, at most 2000 characters, trimmed:
 a new key in `PlatformSettingsKeySchema`
 (`packages/schemas/src/entities/platformSettings/platform-settings.schema.ts:30`), a new case in
-`requiredWritePermission` (`packages/service-core/src/services/platformSettings/platform-settings.service.ts:141`)
+`requiredReadPermission` and `requiredWritePermission`
+(`packages/service-core/src/services/platformSettings/platform-settings.service.ts:116,141`)
 returning `BILLING_MANAGE_AGREEMENTS`, and one card on
-`apps/admin/src/routes/_authed/billing/settings.tsx`, which already requires `BILLING_SETTINGS_VIEW`.
-The card says that the text is public: whoever holds a link reads it. The API resolves it on the
-server and returns `howToPay: string | null`; there is no public settings endpoint for it. `null`
-(unset or blank) makes the web show the copy of `account.partner.installment.howToPay`
+`apps/admin/src/routes/_authed/billing/agreements/settings.tsx` (new), gated by that same
+permission. It is not on `billing/settings.tsx`, because that page requires `BILLING_SETTINGS_VIEW`
+and would leave out a holder of `BILLING_MANAGE_AGREEMENTS` alone (AC-10.5). The card says that the
+text is public: whoever holds a link reads it. The API resolves it on the server and returns
+`howToPay: string | null`; there is no public settings endpoint for it. `null` (unset or blank)
+makes the web show the copy of `account.partner.installment.howToPay`
 (`packages/i18n/src/locales/es/account.json:2397`) through a new key of the agreement card in the
 three locales. The text is rendered as text with `white-space: pre-line`, never as HTML.
 
@@ -4433,11 +4657,11 @@ unpaid agreement is suspended at 00:43 of the 11th, as long as the jobs run on t
 | same, `dueAt` and the `GRACE_STARTED` fact | use `suspendsAt`, not `now + graceDays`; class `ACUERDO`, no vertical |
 | `SUB/manual-installment-unpaid-notice.ts:52-59` | trade name and lines instead of `vertical` |
 | `SUB/manual-installment-opened-notice.ts:118-129` | agreement branch before the plan read: with no plan the mail is silently not sent today |
-| `SUB/renewal-notice.ts:131-132, :142, :193`, `SUB/send-renewal-notices.service.ts:95` | admit the payer, no plan join and no vertical check |
-| `SUB/grace-reminder-notice.ts:83, :132`, `SUB/send-grace-reminders.service.ts:52` | admit the payer; the date printed is `lastPayableDay` |
+| `SUB/renewal-notice.ts:131-132, :142, :193`, `SUB/send-renewal-notices.service.ts:95` | admit the payer; plan joins become LEFT joins; the plan and the vertical are required for a `PRINCIPAL` only; the MANUAL payload adds `lastPayableDay` and `howToPay` (AC-16.2) |
+| `SUB/grace-reminder-notice.ts:83, :132`, `SUB/send-grace-reminders.service.ts:52` | admit the payer, exclude `payment_method = 'AGREEMENT'`; the date printed is `lastPayableDay` (AC-16.4) |
 
 `grace_started_at` stays the instant of the run, and `grace_ends_at` is the start of that Argentina day
-+ 10 days, so `ck_subscription_grace_clock_pair` (`subscription.dbschema.ts:171-173`) holds for any
+plus 10 days, so `ck_subscription_grace_clock_pair` (`subscription.dbschema.ts:171-173`) holds for any
 run. A late run needs no special case: the customer still gets ten payable days, the suspension moves
 with them, and `period_start` keeps its calendar start (the 1st), so the period and the next
 installment do not move (AC-12.22; interpretation, told to the owner).
@@ -4564,7 +4788,9 @@ preview and confirmation. It calls the existing routes with the payer id
 (`apps/api/src/routes/billing-subscription/admin/manual-payment.ts:148-286`,
 `manual-payment-late.ts`) and reuses `LateManualPaymentSection`.
 
-The extra permission check lives in the services, because the routes do not know the class.
+The extra permission check lives in the services, because the routes do not know the class. The
+block shows Register only to an actor who also holds `BILLING_REGISTER_MANUAL_PAYMENT`, Declare unpaid
+with `BILLING_DECLARE_MANUAL_UNPAID`, and otherwise names the missing permission (AC-10.6).
 
 #### Edge cases
 
@@ -4787,9 +5013,11 @@ the complements again, 50 photos would become 90. So:
   `complements: [{ addonVersionId, quantity }]` (required, may be empty; no repeated version), and
   their `entitlements` and `limits` are always the values **without** complements. The server folds
   once and stores both.
-- `GET /private-plans` returns, for the current version, the stored values, `complements:
+- `GET /private-plans/options` lists the add-ons that fit the vertical, and `GET /private-plans`
+  returns, for the current version, the stored values, `complements:
   [{ addonVersionId, addonId, slug, name, quantity }]`, and `ownEntitlements` and `ownLimits`: the
-  values without complements, which fill the form.
+  values without complements, which fill the form. US-17 derives the same own values before it
+  applies an addition and folds the complements again.
 - `ownLimits` for a `SUM` key is the stored value minus each complement's value times its quantity.
   An unlimited stored value stays unlimited. A `SUM` result of 0 is returned as 0.
 - An entitlement, or a `MAX` limit, granted by a complement cannot be separated from the plan's own
@@ -4843,6 +5071,142 @@ effective value as holding the plan and the add-on. This proves the equivalence 
 the arithmetic. Also overflow, unlimited, missing base, and a round trip: `GET`, then `POST` with what
 it returned, stores identical rows. Integration: AC-14.4 through activation, suspension and return,
 and the extras 071 refusals.
+
+### Public launches reach private plans (D45)
+
+#### How public plans gain features today
+
+1. **Seed data-migration, additive lane.** It INSERTs the new key into the versions already published,
+   with the transaction-local signal `hospeda.catalog_additive_grant` (extras 041). It matches plans by
+   slug, so on its own it never reaches a private plan.
+2. **Seed data-migration, new version**, plus `reanchorSubscriptionsToVersion`.
+3. **Admin (ACC_18)**, `publishPlanVersion` (`plan-publication.service.ts:110`). Existing public
+   subscribers stay on their old version until a plan migration (ACC_17).
+
+Extras 041 allows adding an ABSENT key to a published version and refuses every UPDATE, so raising an
+existing limit in place is impossible today.
+
+#### One function, in place
+
+`propagateAdditionsToPrivatePlans` (new,
+`packages/service-core/src/services/plan-catalog/propagate-additions-to-private-plans.ts`). The three
+paths call it inside their own transaction:
+
+```ts
+propagateAdditionsToPrivatePlans({
+    tx,
+    launchKey: string,          // data-migration name, or `plan-version:<id>` from the admin
+    now: Date,
+    changes: readonly {
+        originPlanId: string;   // the PUBLIC plan
+        entitlements: readonly { key: string; planQuota: number | null; previousQuota?: number }[];
+        limits: readonly { key: string; value: number; previousValue?: number }[];
+    }[]
+}): Promise<{ affectedPlanIds: readonly string[]; affectedAgreementIds: readonly string[] }>
+```
+
+1. Lock the public `plan` rows of `changes`, then the PRIVATE ones with those `origin_plan_id`, all
+   `FOR UPDATE` and each set in id order. Publishing a private version takes the same lock on its plan
+   (AC-2.10), so the two never cross. Creating a private plan locks its plan of origin `FOR SHARE`
+   before it reads the base, so a plan created during a launch either has the addition already or is
+   reached by the launch.
+2. For **every** version of those plans, current or not, apply the additions to the plan's OWN values
+   (`ownEntitlements`, `ownLimits`, "Editing without counting twice") and fold the complements again
+   with `foldPrivatePlanComplements`. Every version, because live children, offers and reused plans each
+   point at their own one, and all must gain the feature without moving any anchor.
+3. Write only the differences: INSERT for an absent key, UPDATE for a raise.
+4. Enqueue one email per agreement (below).
+
+| Case in the private plan | Result |
+|---|---|
+| Entitlement absent | added, with the public plan's `plan_quota`; `trial_quota` is 0 when metered |
+| Entitlement present | unchanged, except a quota raise (below) |
+| Limit absent | added with the public value, plus its complements if the strategy is `SUM`, or the greater one if it is `MAX` |
+| Limit or quota raised in the public plan, own value equal to or above the old public value and below the new one | raised to the new value |
+| Limit or quota raised, own value below the old public value | unchanged: staff lowered it on purpose |
+| Key new in the public plan, which the private plan already had | unchanged: staff set it |
+| Own value already equal or higher, or unlimited | unchanged |
+| Key removed or lowered in the public plan | unchanged, always |
+| `inherits_tourist_vip`, rank, grace, payment methods | never propagated (Tourist VIP would break D18) |
+
+A change that leaves the stored value as it was is not an addition and is not mailed.
+
+**Why in place and not a new private version.** A new version would require moving each child to it.
+Agreement lines are immutable and name their plan version, so the agreement and its child would
+disagree. In place, no anchor, line or preapproval changes. This is the only way ACC_18 touches a
+private plan: as a publication target it still refuses one.
+
+#### Immutability (extras 041, edited)
+
+`trg_plan_version_limit_immutable` and `trg_plan_version_entitlement_immutable` stop using
+`reject_catalog_version_change`, which the add-on tables keep, and call
+`reject_plan_version_grant_change` (new). An UPDATE passes only when ALL of these hold:
+`hospeda.catalog_additive_grant` is not empty; the parent `plan_version.visibility = 'PRIVATE'`; only
+`value` (or `plan_quota`) changes; the new value is greater than the old one. Everything else still
+raises P0001, and so does every DELETE. One shape needs care: a metered entitlement that becomes
+unlimited sets `plan_quota` and `trial_quota` to NULL together, because
+`ck_plan_version_entitlement_quotas_together` requires it; the function admits exactly that pair as a
+raise. PUBLIC versions keep the rule they have, and adding an absent key needs no change.
+
+`propagateAdditionsToPrivatePlans` sets the signal to `private-plans:<launchKey>` and resets it to empty
+before returning. The function reads `plan_version.visibility`, so the edited file ships with migration
+0335 or later.
+
+#### Each path, and how a launch opts out
+
+- **Seed.** `grantToPlansBasedOn` (new, `packages/seed/src/data-migrations/helpers/`) is a thin wrapper
+  that resolves the public plan by vertical and slug. A migration that adds or raises something on a
+  public plan declares it in its `meta` (`SeedMigrationMeta`,
+  `packages/seed/src/data-migrations/types.ts:57`, gains the optional field):
+  `privatePlans: { mode: 'INCLUDE' } | { mode: 'EXCLUDE', reason: string }`. With `INCLUDE` it must call
+  the helper. `check:catalog-additive-grant` fails when a migration numbered after this feature's own
+  writes `plan_version_entitlement` or `plan_version_limit` and declares nothing, or declares `INCLUDE`
+  without the call. So the default is YES, and forgetting is a red CI, not a silent omission. Older
+  migrations are exempt by number.
+- **Admin.** `publishPlanVersion` compares the previous current version with the new one, inside its
+  transaction, and calls the function with the keys added and the values raised.
+  `PublishPlanVersionRequestSchema` gains `includePrivatePlans: boolean` (default `true`) and
+  `excludePrivatePlansReason: string` (required when it is `false`, 10 to 300 characters; stored in the
+  audit entry). `PlanPublicationConfirmationSchema` gains `privatePlans: { affectedPlans: [{ planId,
+  name }], additions: [{ kind: 'FEATURE' | 'LIMIT', key, value }], agreementsToNotify: number }`
+  (both in `packages/schemas/src/catalog/plan-publication.schema.ts:76,102`), and the confirmation
+  screen shows it with the switch on.
+- **Difference to know.** After an admin publication, a private-plan customer has the feature at once,
+  while a public subscriber waits for a plan migration, as today. This is what D45 asks for.
+- **Cache.** The admin route already calls `invalidateAllEffectiveSets()` after publishing
+  (`apps/api/src/routes/plan-catalog/admin/index.ts:155`). The seed has no cache client: entries expire
+  on their own within 30 minutes, as for public plans.
+- **Not covered:** a feature added to an ADD-ON. AC-14.10 stands.
+
+Accepted limit of AC-17.12: if staff had the private plan editor open before the launch and saves after
+it, the new version carries the list from the screen, without the new feature. The editor shows
+"changed since you opened it" when a key of the current version is missing from what it sends.
+
+#### The email
+
+`billing.agreement-features-added` (new), es, en and pt.
+
+- **Recipients:** agreements with a line on any version of an affected private plan whose payer is
+  `ACTIVE`, `GRACE_PERIOD` or `CANCEL_SCHEDULED`. Not `OFFERED` (its confirmation will show the final
+  content), `SUSPENDED` or ended ones: the plan gains the feature anyway.
+- **One per agreement and launch**, whatever the number of lines. Dedupe:
+  `buildEventOccurrence({ eventId: 'agreement-additions:<launchKey>:<agreementId>' })`.
+- **Payload:** `{ locale, tradeName, accountUnclaimed, lines: [{ vertical, additions: [{ kind:
+  'FEATURE' | 'LIMIT', label, value }] }] }`. The labels are resolved when it is enqueued, with
+  `@repo/i18n` (already a dependency of service-core): `billing.entitlementByAudience.<vertical>.<key>`,
+  then `billing.entitlement.<key>`, then `billing.comparison.limitLabel.<key>`. A data-migration runs
+  before the new API is deployed, so an old sender could not name a key it does not know. A key with no
+  label stops the launch; a test over the whole catalog prevents that.
+- **`sendAfter`:** 10:00 Argentina time of the next day, so the feature is deployed by the time the mail
+  arrives.
+- **Category:** transactional, like the rest of `billing.*`: it reports a change to a paid service and
+  cannot be turned off. It sells nothing, states that the price does not change, and has one button to
+  "My plan" (none for an unclaimed account, AC-18.10).
+
+#### Tests
+
+Unit: the rule table. Integration: AC-17.1, AC-17.2, AC-17.5 to AC-17.12 and the trigger. Guard
+self-tests with a good, a silent and an excluded migration.
 
 ### CRM feed (D41)
 
@@ -5005,6 +5369,98 @@ Unit tests per translator, with fixtures for payer and child in each operation. 
 MANUAL and a full CARD agreement and asserts the exact list of events: a missing event and an extra
 child event both fail. Backfill after the live run adds zero events.
 
+### Customer account (D47)
+
+An agreement hangs from a `users` row: `agreement.customer_user_id`, `subscription.user_id`, listings,
+coverage, receipts and the CRM feed. So a customer without an account gets an unclaimed one (HOS-354)
+when the agreement is offered, never before. What HOS-354 already gives:
+
+- `createClientAccount` (`apps/api/src/services/account-claim/client-account.service.ts:61`) creates a
+  user with role USER, no password, an unverified email and **no mail**, and gives its creator access.
+- `apps/api/src/lib/auth-unclaimed-guard.ts`: signing up, resetting the password or using Google with
+  that email later sends the claim link instead, so there is no duplicate account.
+- The claim proves the email, sets the password, accepts the terms and publishes the chosen listings.
+
+The signed link authorizes a CARD agreement and staff activates a MANUAL one. Neither needs a login.
+
+#### Lookup and creation
+
+- **Request.** `customer` in `AgreementCreateRequestSchema` is `EXISTING` with a `userId`, or `NEW` with
+  `email`, `name` and `customerAsked: true`, the same declaration as HOS-354
+  (`AccountCreateInputSchema`). `POST /` and `POST /preview` take it. The preview never creates
+  anything; for `NEW` there are no blockers to look for.
+- **Lookup.** `POST /customers/lookup`, body `{ email }`. It is a POST so that the email never reaches a
+  URL or a log. `available` is `isAccountUsable`
+  (`packages/service-core/src/services/accountAccess/account-access.policy.ts:47`): false for a banned
+  or system account.
+- **Creation.** `createClientAccount` splits into the public function and `createClientAccountInTx({ tx,
+  operatorId, data, now })` (new). `agreement-offer.service.ts` receives it as the port
+  `createCustomerAccount`, because service-core cannot import `apps/api`. Inside the offer transaction:
+  create the account, then validate and write the agreement. If anything fails, no account remains.
+- **The email already has an account:** 409 `ALREADY_EXISTS`, `reason: 'AGREEMENT_CUSTOMER_EXISTS'`,
+  `details.userId` (`createAccount` inserts with `ON CONFLICT DO NOTHING`, so a race ends here too).
+  The wizard switches to that account and shows its blockers. The server never picks an existing
+  account on its own, because its subscriptions could change the offer.
+- **`EXISTING` with an unavailable account:** 422 `VALIDATION_ERROR`,
+  `reason: 'AGREEMENT_CUSTOMER_UNAVAILABLE'`, checked after the `users` lock ("Lock order").
+- **Permission.** `BILLING_MANAGE_AGREEMENTS` is enough; `ACCOUNT_ACT_AS_CREATE` is not required (D46).
+  The access given to the creator works only if they also hold `ACCOUNT_ACT_AS`: the policy checks that
+  permission first (`account-access.policy.ts:109`). An existing account is never modified and gives no
+  access to staff, who ask for it as today.
+
+#### Mails to an unclaimed customer
+
+- At the offer, no mail about the account. A MANUAL offer still sends "installment opened", with the
+  terms and how to pay.
+- While the account is unclaimed, the agreement mails replace the "My account" button with the sentence
+  "To manage it online, activate your account with the link we sent you" (no sentence before
+  activation, when no link was sent). The payload carries `accountUnclaimed: boolean`, read when
+  the mail is enqueued.
+- When the agreement is activated, the claim link leaves once, after the commit, through
+  `resendClaimLink`. If the process dies in between, the daily `unclaimed-account-sweep` sends it to any
+  unclaimed account with an `ACTIVE` agreement and no invite. That needs its own read: `listUnclaimed`
+  starts at day 30 (`unclaimed-account-sweep.ts:39`).
+- `account.claim-invite` with no listings already has its own copy; it gains an agreement variant: "Your
+  agreement is active. Create your password to see it. You do not need it to keep paying."
+- The agreement detail offers "Send activation link" (`POST /:id/customer/claim-link`). It goes through
+  `resendClaimLink`, which repeats nothing sent in the last 10 minutes.
+
+#### The two rules that would delete a paying customer
+
+- `apps/api/src/services/account-claim/unclaimed-account-sweep.ts` removes an unclaimed account after 60
+  days.
+- `rejectClaim` ("I did not ask for this", `account-claim.service.ts:177`) removes it at once, from a
+  link in a mail.
+
+Both end in `removeUnclaimedAccount` (`:147`), which never asks about billing. Change: inside its
+transaction, after `lockAccount`, it returns without removing when the account has an agreement in
+`OFFERED`, `ACTIVE` or `ENDED`. Only a `WITHDRAWN` one does not count. The offer locks the same `users`
+row, so the two cannot cross.
+
+- **Sweep:** `accountClaimModel.listUnclaimed` excludes those accounts from the removal branch, so
+  they do not fill the batch of 200 either. They still get the 30-day reminder once. The operator
+  mail of kind `EXPIRING` is not sent for them, because nothing expires.
+- **`rejectClaim`:** it answers 404 for any `false` today; `removeUnclaimedAccount` therefore
+  returns why it did not remove, and an agreement answers 409 `reason: 'ACCOUNT_HAS_AGREEMENT'`.
+  The link stays usable, and the person who created the account is notified with
+  `account.claim-operator`, kind `REJECTED_WITH_AGREEMENT` (new kind, no new template).
+
+#### Limits
+
+- **Listings.** Publishing on an unclaimed account is refused, because nobody has accepted the terms
+  (`ACCOUNT_UNCLAIMED`, `apps/api/src/middlewares/act-as-guard.ts`, HOS-354 §6.7). Staff can prepare the
+  listings and choose which ones go live, and they go live when the customer claims. So an agreement
+  can be active and paid with nothing published, and the detail says so. This rule is NOT relaxed.
+- **Claim page.** `viewClaim` (`account-claim.service.ts:44`) announces a free trial for each
+  vertical of the chosen listings. Verticals covered by the customer's agreement are skipped.
+- **Cancelling.** The button lives in My account. An unclaimed customer asks staff, or activates the
+  account first. The link page and the mails give the contact.
+
+#### Tests
+
+Integration: AC-18.1 to AC-18.7, including the race of two offers for one new email and a rollback after
+the account insert; AC-18.6 with the test clock at day 61.
+
 ### Agreement link
 
 One table, `agreement_link`, for agreements only (D43). For a CARD version the link lets the
@@ -5109,8 +5565,8 @@ the codes in `PUBLIC_DETAILS_ERROR_CODES` and for a closed list of named reasons
 every agreement reason whose details this spec promises (`details.cause` of the 410s,
 `details.blocking`, `details.payerSubscriptionId`, `existingAgreementId`, `allowedModes`,
 `versionId`, `offeredVersionId`, `previousAgreementId`, `inheritingSubscriptionId`,
-`providerAmountMinor`, `addonVersionId` and `why`) is added
-to that list by reason, and to the "R4" table of `apps/api/docs/error-contract.md` in the same PR;
+`providerAmountMinor`, `addonVersionId`, `why`, and the `userId` of `AGREEMENT_CUSTOMER_EXISTS`) is
+added to that list by reason, and to the "R4" table of `apps/api/docs/error-contract.md` in the same PR;
 the public LINK path still never attaches `blocking` or ids (D21).
 
 Every `/:id` route answers 404 `NOT_FOUND` for an unknown agreement, and
@@ -5120,9 +5576,10 @@ Every `/:id` route answers 404 `NOT_FOUND` for an unknown agreement, and
 |---|---|---|---|
 | GET `/` | `page`, `pageSize`, `q`, `status` | `AdminAgreementListResponseSchema` (below) | 400 unknown param |
 | GET `/:id` | | `AdminAgreementDetailResponseSchema` (below; never the token) | 404 |
+| POST `/customers/lookup` | `{ email }` (closed) | `{ found: false } \| { found: true, userId, displayName, claimed, available }` (D47) | 400 body |
 | GET `/customers/:userId/eligibility` | | `AdminAgreementEligibilityResponseSchema` (below; `blocking` comes from `findAgreementBlockers({ at: 'OFFER' })` evaluated over every vertical; the method is not chosen yet, so it uses the CARD rule of AC-1.7 for a `CANCEL_SCHEDULED` agreement, and step 3 shows the MANUAL refusal of D34; the VIP rule of D18 needs the chosen lines, so only `/preview` applies it) | 400 malformed id; 404 customer |
-| POST `/preview` | `AgreementCreateRequestSchema` (below) | `AdminAgreementPreviewResponseSchema` `{ valid, problems, blocking }` (below; no writes; runs the same `validateAgreementTerms` as `POST /`) | 400 body; 404 customer |
-| POST `/` | `AgreementCreateRequestSchema` (below) | 201 `{ agreementId, versionId }` | 400 body (incl. duplicate verticals); 422 `AGREEMENT_AMOUNT_OUT_OF_RANGE`, `_GRACE_NOT_BELOW_CYCLE` (both CARD), `_TOURIST_VIP_REDUNDANT`, `_LINE_NOT_PRIVATE`, `_LINE_NOT_CURRENT`, `_NO_LINES`; 409 `AGREEMENT_ALREADY_OFFERED`, `_ALREADY_LIVE`, `_VERTICAL_HAS_PERMANENT_GRANT`, `_VERTICAL_HAS_LIVE_SUBSCRIPTION`; MANUAL also 409 `AGREEMENT_PREVIOUS_NOT_ENDED` (D34, `details.previousAgreementId`) and `PREVIOUS_ATTEMPT_CLOSING` (a declined card attempt is still closing); 404. Never `NEW_PAID_SIGNUPS_FROZEN` (D36) |
+| POST `/preview` | `AgreementCreateRequestSchema` (below) | `AdminAgreementPreviewResponseSchema` `{ valid, problems, blocking }` (below; no writes; runs the same `validateAgreementTerms` as `POST /`) | 400 body; 404 customer (`EXISTING`) |
+| POST `/` | `AgreementCreateRequestSchema` (below) | 201 `{ agreementId, versionId }` | 400 body (incl. duplicate verticals); 422 `AGREEMENT_AMOUNT_OUT_OF_RANGE`, `_GRACE_NOT_BELOW_CYCLE` (both CARD), `_TOURIST_VIP_REDUNDANT`, `_LINE_NOT_PRIVATE`, `_LINE_NOT_CURRENT`, `_NO_LINES`; 409 `AGREEMENT_ALREADY_OFFERED`, `_ALREADY_LIVE`, `_VERTICAL_HAS_PERMANENT_GRANT`, `_VERTICAL_HAS_LIVE_SUBSCRIPTION`; MANUAL also 409 `AGREEMENT_PREVIOUS_NOT_ENDED` (D34, `details.previousAgreementId`) and `PREVIOUS_ATTEMPT_CLOSING` (a declined card attempt is still closing); any method also 409 `AGREEMENT_CUSTOMER_EXISTS` (`details.userId`) and 422 `AGREEMENT_CUSTOMER_UNAVAILABLE` (D47); 404 customer (`EXISTING`). Never `NEW_PAID_SIGNUPS_FROZEN` (D36) |
 | POST `/:id/versions` | `AgreementVersionTermsSchema` (below: `{ paymentMethod, cycle, amountMinor, graceDays, lines, items }`, with lines; no `tradeName`/`internalNotes`) | 201 `{ versionId, changeKind, applied: true, status }` (`INITIAL` replace -> `OFFERED`; confirmed or MANUAL `DECREASE` -> `ACTIVE`); 202 `{ versionId, changeKind: 'DECREASE', applied: false, status: 'APPLYING' }` (CARD, outcome unknown, AC-8.14) | replacing an `OFFERED` offer: exactly the 422/409 of `POST /` except `_ALREADY_OFFERED`/`_ALREADY_LIVE` (AC-8.15), plus 409 `AGREEMENT_PAYER_AUTHORIZING`, `PREVIOUS_ATTEMPT_IN_PROGRESS` (AC-8.6); on an `ACTIVE` agreement: 422 `AGREEMENT_VERSION_NO_CHANGE` (AC-8.10), `AGREEMENT_GRACE_NOT_BELOW_CYCLE`, `AGREEMENT_AMOUNT_OUT_OF_RANGE`, `AGREEMENT_PROVIDER_REJECTED_AMOUNT` (`details.versionId`, version `FAILED`, AC-8.13); 409 `AGREEMENT_PAYER_NOT_ACTIVE`, `_VERSION_CHANGE_IN_PROGRESS`, `_CHANGE_REQUIRES_NEW_AGREEMENT`, `_VERSION_NOT_APPLYING` (closed by a concurrent abandon or AG4 during the provider call, AC-8.18); any state: 409 `AGREEMENT_NOT_LIVE`; never 503 |
 | POST `/:id/versions/preview` | `AgreementVersionTermsSchema` (below) | `AdminAgreementPreviewResponseSchema` (no writes; `validateAgreementTerms` with `replacingVersionId` = the `OFFERED` version, AC-8.15) | 400 body; 404; 409 `AGREEMENT_VERSION_NOT_OFFERED` |
 | POST `/:id/versions/:versionId/apply` | `{ confirmResendOverAmountMinor?: int }` (closed; empty body allowed) | 200 `{ versionId, status }` (`ACTIVE` when the read shows the new amount; `APPLYING` after a re-send whose outcome is still unknown) | 409 `AGREEMENT_VERSION_NOT_APPLYING`, `AGREEMENT_PAYER_NOT_ACTIVE`, `AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED` (third amount without a matching confirmation, `details.providerAmountMinor`, AC-8.17); 422 `AGREEMENT_PROVIDER_REJECTED_AMOUNT` (`details.versionId`, version `FAILED`, AC-8.17); 503 read failed |
@@ -5132,6 +5589,8 @@ Every `/:id` route answers 404 `NOT_FOUND` for an unknown agreement, and
 | POST `/:id/realign-children` | | 200 `{ realigned: [{ childId, from, to }] }` (AC-6.12) | 404; 409 `AGREEMENT_NO_PAYER`, `AGREEMENT_PAYER_STATE_UNSUPPORTED` |
 | POST `/:id/payment-link` | `{ locale?: 'es' \| 'en' \| 'pt' }` (default: the customer's account locale) | 201 `{ url, expiresAt, locale }` | 409 `AGREEMENT_VERSION_NOT_OFFERED`, `AGREEMENT_LINK_CONCURRENT_ISSUE` (AC-4.19) |
 | DELETE `/:id/payment-link` | | 204 (revokes every non-revoked link of the offered version, open and consumed, with `STAFF_REVOKED`, AC-4.16) | |
+| POST `/:id/customer/claim-link` | | 202 (sends the HOS-354 claim link, "Customer account (D47)") | 404; 409 `ACCOUNT_ALREADY_CLAIMED` |
+| GET `/private-plans/options` | `vertical` | `{ basePlans: [{ planId, planVersionId, slug, name, visibility, entitlements, limits, inheritsTouristVip }], complements: [{ addonVersionId, slug, name, maxQuantity, grants }] }`: the plans that can be a base and the add-ons that fit the vertical. The wizard uses only this, because `GET` of the public plan catalog requires `MAINTENANCE_MODE_WRITE`, which only SUPER_ADMIN can hold (`plan-catalog/admin/index.ts:102`, D46) | 400 |
 | GET `/private-plans` | `vertical?` | `{ plans: [...] }` ("Private plan fields"; each with `originPlan: { planId, name }`, the stored values, its `complements`, and `ownEntitlements` and `ownLimits`, the values without them) | |
 | POST `/private-plans` | `{ vertical, name, slug, description?, basePlanVersionId, entitlements: [{ key, planQuota? }], limits: [{ key, value }], inheritsTouristVip, complements: [{ addonVersionId, quantity }] }` (closed) | 201 `{ planId, planVersionId }` | 400; 404 base; 409 `PRIVATE_PLAN_SLUG_TAKEN`; 422 `PRIVATE_PLAN_BASE_VERTICAL_MISMATCH`, `PRIVATE_PLAN_BASE_HAS_ROLE`, `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE` (`details.addonVersionId`, `details.why`), `VALIDATION_ERROR` (unknown key, G3; overflow, AC-14.3) |
 | POST `/private-plans/:planId/versions` | `{ basePlanVersionId?, entitlements, limits, inheritsTouristVip, complements }` (closed) | 201 `{ planId, planVersionId }` (previous version `current = false`) | 400; 404 plan (unknown or PUBLIC) or base; 409 `PRIVATE_PLAN_CONCURRENT_PUBLISH` (AC-2.10); 422 as above |
@@ -5153,9 +5612,9 @@ it returns one entry per line (AC-12.27).
 **Settings.** `billing.agreementDefaults` and `billing.manualPaymentInstructions` (`{ text }`, at
 most 2000 characters, D30) use the existing `platform-settings` admin routes (`GET` and `PATCH`
 `/{key}`); the per-key gate of the service (`platform-settings.service.ts`) requires
-`BILLING_MANAGE_AGREEMENTS` to write either. The customer never reads the setting itself: its text travels
-as `howToPay` in the two responses below, `null` when empty, and with an open installment the client
-then shows the default copy ("the team sends you the details").
+`BILLING_MANAGE_AGREEMENTS` to read or write either. The customer never reads the setting itself:
+its text travels as `howToPay` in the two responses below, `null` when empty, and with an open
+installment the client then shows the default copy ("the team sends you the details").
 
 Protected tier: `GET /api/v1/protected/billing/agreements/mine` (response below;
 `emailUnverifiedOperation: 'READ_OWN'`, like `read-mine.ts`) and
@@ -5394,11 +5853,22 @@ export const AgreementVersionTermsSchema = z
     .strictObject(agreementTermsShape)
     .refine(graceMatchesMethod, { path: ['graceDays'] });
 
+/** An existing account, or the data of the unclaimed one the offer creates (D47). */
+const AgreementCustomerSchema = z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('EXISTING'), userId: z.string().uuid() }),
+    z.strictObject({
+        kind: z.literal('NEW'),
+        email: AccountAccessEmailSchema, // existing: trims and lowercases
+        name: z.string().trim().min(2).max(100),
+        customerAsked: z.literal(true) // same declaration as HOS-354
+    })
+]);
+
 /** POST / and POST /preview. tradeName and internalNotes are agreement-level, set once at offer. */
 export const AgreementCreateRequestSchema = z
     .strictObject({
         ...agreementTermsShape,
-        customerUserId: z.string().uuid(),
+        customer: AgreementCustomerSchema,
         tradeName: z.string().trim().min(1).max(120), // agreement.trade_name varchar(120) NOT NULL
         internalNotes: z.string().max(2000).optional() // agreement.internal_notes
     })
@@ -5494,6 +5964,10 @@ export const AdminAgreementDetailResponseSchema = z.strictObject({
         userId: z.string().uuid(),
         email: z.string(),
         displayName: z.string().nullable(),
+        /** false: unclaimed account; the detail shows "Account not activated yet" (D47). */
+        claimed: z.boolean(),
+        /** A `partners` row has this owner; with a Partner line and false, the detail shows a notice (AC-1.13). */
+        hasPartnerProfile: z.boolean(),
         /** Default of the link's language select. */
         accountLocale: z.enum(['es', 'en', 'pt'])
     }),
@@ -5550,7 +6024,10 @@ const AgreementProblemCodeSchema = z.enum([
     'AGREEMENT_ALREADY_OFFERED',
     'AGREEMENT_ALREADY_LIVE',
     /** MANUAL only (D34). */
-    'AGREEMENT_PREVIOUS_NOT_ENDED'
+    'AGREEMENT_PREVIOUS_NOT_ENDED',
+    /** The customer (D47); the first one carries `userId` in `params`. */
+    'AGREEMENT_CUSTOMER_EXISTS',
+    'AGREEMENT_CUSTOMER_UNAVAILABLE'
 ]);
 
 /**
@@ -5570,6 +6047,9 @@ export const AgreementBlockingRowSchema = z.strictObject({
 /** GET /customers/:userId/eligibility: what wizard steps 1 and 2 show before any terms exist. */
 export const AdminAgreementEligibilityResponseSchema = z.strictObject({
     accountLocale: z.enum(['es', 'en', 'pt']),
+    claimed: z.boolean(),
+    /** Drives the notice of the Partner line (AC-1.13); a new customer has none. */
+    hasPartnerProfile: z.boolean(),
     /** findAgreementBlockers({ at: 'OFFER' }) over every vertical. */
     blocking: z.array(AgreementBlockingRowSchema),
     /** The customer's OFFERED or ACTIVE agreement; with both (D14), the OFFERED one. */
@@ -5613,6 +6093,11 @@ keys in `.../billing.json` (namespace `billing`).
 |---|---|
 | `admin-billing.agreements.reasons.<REASON>` | every agreement error reason the admin can receive: the `AgreementProblemCodeSchema` values plus `AGREEMENT_NOT_LIVE`, `AGREEMENT_VERSION_NOT_OFFERED`, `AGREEMENT_VERSION_NOT_APPLYING`, `AGREEMENT_VERSION_ALREADY_APPLIED`, `AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED`, `AGREEMENT_PROVIDER_REJECTED_AMOUNT`, `AGREEMENT_LINK_CONCURRENT_ISSUE`, `AGREEMENT_PAYER_NOT_ACTIVE`, `AGREEMENT_VERSION_CHANGE_IN_PROGRESS`, `AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT`, `AGREEMENT_VERSION_NO_CHANGE`, `AGREEMENT_END_MODE_NOT_AVAILABLE`, `AGREEMENT_PAYER_AUTHORIZING`, `AGREEMENT_NO_PAYER`, `AGREEMENT_PAYER_STATE_UNSUPPORTED`, `AGREEMENT_CHILD_ACT_ON_PAYER`, `AGREEMENT_COURTESY_NOT_AVAILABLE`, `AGREEMENT_PAUSE_NOT_AVAILABLE`, `AGREEMENT_MANAGED` (staff plan change, refusal table), `PREVIOUS_ATTEMPT_IN_PROGRESS`, `PREVIOUS_ATTEMPT_CLOSING`, `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE`, `PRIVATE_PLAN_SLUG_TAKEN`, `PRIVATE_PLAN_CONCURRENT_PUBLISH`, `PRIVATE_PLAN_BASE_VERTICAL_MISMATCH`, `PRIVATE_PLAN_BASE_HAS_ROLE`, `PRIVATE_PLAN_VERSION_NOT_ALLOWED` (AC-2.12), `PERMANENT_GRANT_VERTICAL_IN_AGREEMENT`, `VERTICAL_IN_AGREEMENT` (staff manual signup and Partner setup, AC-7.6) |
 | `admin-billing.agreements.wizard.amountOutOfRange` | AC-1.3 field message |
+| `admin-billing.agreements.wizard.partner.<suggested\|noProfile>` | the mark of the suggested Partner line and its notice, also used by the detail (AC-1.12, AC-1.13) |
+| `admin-billing.agreements.customer.<willBeCreated\|name\|customerAsked\|useExisting\|notActivated\|listingsWait\|sendClaimLink\|claimLinkSent>` | the customer step and the unclaimed block of the detail (US-18) |
+| `admin-billing.agreements.missingPermission` | the act the actor cannot do, with the permission interpolated (AC-10.6) |
+| `admin-billing.agreements.privatePlan.changedSinceOpened` | the editor notice of US-17 |
+| `admin-billing.planCatalogEditor.privatePlans.<title\|include\|excludeReason\|affected\|additions\|agreementsToNotify\|keepWhatTheyHave>` | the confirmation block of a public publication (US-17) |
 | `admin-billing.agreements.decrease.<manualDueRule\|manualDueBlocked>` | the "Lower the price" dialog of a MANUAL agreement (AC-12.30) |
 | `admin-billing.agreements.paymentMethod.<CARD\|MANUAL>` | wizard charging step, list and detail |
 | `admin-billing.agreements.status.<OFFERED\|ACTIVE\|ENDED\|WITHDRAWN>` | agreement status |
@@ -5630,6 +6115,9 @@ keys in `.../billing.json` (namespace `billing`).
 | `billing.agreements.result.confirming` | `/{lang}/acuerdo/resultado/` |
 | `billing.agreements.pricingSituation.<included\|pending\|pendingManual>` | "Included in your agreed plan", "Pending authorization of your agreement" and "Pending payment of your agreement" (`agreementState` and `paymentMethod`, AC-7.5) |
 | `billing.agreements.errors.<reason>` | the protected and public authorize 409/422 reasons not already in `billing.agreements.blocked.*` (`AGREEMENT_VERSION_NOT_OFFERED`, `AGREEMENT_NOT_LIVE`, `AGREEMENT_NOT_CARD`, `PREVIOUS_ATTEMPT_IN_PROGRESS`, `PREVIOUS_ATTEMPT_CLOSING`, `COMMITMENT_TAKEN`, `PAYER_EMAIL_REQUIRED`) and the customer-facing reasons of the refusal table (`AGREEMENT_CHILD_ACT_ON_PAYER`, `AGREEMENT_MANAGED`, `AGREEMENT_ADDONS_NOT_AVAILABLE`, `VERTICAL_IN_AGREEMENT`, `AGREEMENT_PAUSE_NOT_AVAILABLE`) |
+| `account.claim.reject.hasAgreement` (namespace `account`) | "This account has an agreement with Hospeda. Write to us" on the claim page (AC-18.6) |
+| `notifications.agreementFeaturesAdded.*` (namespace `notifications`) | the mail of US-17 |
+| the `agreement` variants of the existing notice keys (namespace `notifications`) | every notice of "Automatic notices of an agreement (D44)", the claim invite of an active agreement, `REJECTED_WITH_AGREEMENT`, and the sentence that replaces the My account button (AC-18.10) |
 | `billing.agreements.processing.<title\|retry>` | the "processing" state of the card and the link page (AC-3.3: title and retry button; its body line is `billing.agreements.errors.PREVIOUS_ATTEMPT_IN_PROGRESS` or `..._CLOSING`) |
 
 All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_ERROR`.
@@ -5637,21 +6125,28 @@ All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_
 ### Permissions and administrative action
 
 - `PermissionEnum.BILLING_MANAGE_AGREEMENTS = 'billing.manageAgreements'` (camelCase family;
-  naming guard green), SUPER_ADMIN-only in `rolePermissions.seed.ts` and seed 0257; migration
-  0335 adds the enum value (migration, extras and seed numbers are the next free ones at
-  2026-12-25; take the next free ones at implementation). It also joins the SUPER_ADMIN-exclusive
-  lists (`packages/schemas/src/entities/permission/permission.super-admin-exclusive.schema.ts`),
-  or a per-user override could give it to an ADMIN and break D25: the permission goes in
-  `SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS` and `ACC_28` in `SUPER_ADMIN_ONLY_ACTION_KEYS`. The
-  role dialog (`SuperAdminRoleDialog.tsx:100-102`) renders one row per key, so it gains
-  `admin-pages.access.users.roles.superAdmin.rows.ACC_28` in es, en and pt. The
-  cross-check `packages/verticals/test/authorization/super-admin-exclusive.test.ts` goes from nine
-  action rows to ten.
+  naming guard green); migration 0336 adds the enum value. `rolePermissions.seed.ts` and seed 0257
+  grant it to SUPER_ADMIN only, as `0253-hos-3216-tracking-mode-permission.ts` does for another
+  permission.
+- **Permission, never role (D46).** It is in NO SUPER_ADMIN-exclusive list, and neither is `ACC_28`
+  (`packages/schemas/src/entities/permission/permission.super-admin-exclusive.schema.ts`). A permission
+  in one of them cannot be assigned to another role or user, and `apps/api/src/middlewares/actor.ts:201`
+  removes it at runtime from every actor that is not SUPER_ADMIN. One assertion in that schema's test
+  keeps it out. Granting it to somebody else is a data change (AC-10.5).
+- **What another holder needs.** Panel access (`ACCESS_PANEL_ADMIN` and `ACCESS_API_ADMIN`) plus this
+  permission is enough to build and offer, private plans and settings included. The money and
+  cancellation acts on the payer also ask for their own permission (D25):
+  `BILLING_REGISTER_MANUAL_PAYMENT`, `BILLING_DECLARE_MANUAL_UNPAID`,
+  `BILLING_CANCEL_SUBSCRIPTION`, `BILLING_REFUND` and `BILLING_SETTLE_EXTERNAL`. Only SUPER_ADMIN
+  is seeded with them and none is in an exclusive list. So to run MANUAL agreements end to end a
+  person needs `BILLING_REGISTER_MANUAL_PAYMENT` too: without it they can offer one, but not start
+  it. The customer search uses `GET /admin/users/options`, which asks for panel access only.
 - `ACC_28` in `packages/verticals/src/authorization/administrative-actions.ts`
   (`permissions: [BILLING_MANAGE_AGREEMENTS]`); catalog count 26 -> 27. ACC_18 refuses PRIVATE. Every
   route of the action is bound in
   `apps/api/test/routes/administrative-action-route-permissions.guard.fixtures.ts` in the PR that
-  adds it, from the first private-plan endpoints on.
+  adds it, from the first private-plan endpoints on; the private-plan options, the customer lookup and
+  the claim link included.
 - **Agreement staff gate (D25, AC-10.3).** One service-core helper,
   `assertAgreementStaffAccess({ actor, subject })` in `agreement/agreement-errors.ts` (subject: a
   subscription, payment or reconciliation mark id already loaded by the act), throws 403
@@ -5673,12 +6168,13 @@ All new codes go to `apps/api/docs/error-contract.md`; a 4xx is never `INTERNAL_
   (AC-12.37).
 - **Acting as another account (HOS-354).** Protected and public agreement writes declare
   `actAs: 'DENY'` (`act-as-declaration.guard.test.ts`), like every billing write: an operator
-  acting as the customer cannot authorize for them. The new admin pages call
+  acting as the customer cannot authorize for them. The unclaimed account of a new customer is
+  "Customer account (D47)". The new admin pages call
   `requireAdminPermission` in `beforeLoad` (`check:admin-route-permissions`).
 
 ### Notifications (outbox)
 
-Recipient and locale of every new template (minor 12): the customer's ACCOUNT email
+Recipient and locale of every new customer template (minor 12): the customer's ACCOUNT email
 (`agreement.customer_user_id` -> `users.email`; never `declared_payer_email`, never a provider
 email), in the customer's account locale read as in authorization step 7 (by-user-id sibling of
 `readAccountLocaleByEmail`, `es` when absent or unsupported); never the link's `locale`, because
@@ -5705,13 +6201,14 @@ New emails (es/en/pt). They are `billing.*` outbox entries, like every billing e
   one a consumed link records in `consumed_subscription_id`, "Which payer a link records"), to the
   ACCOUNT email; authorization date, agreement name = `agreement.trade_name`, "if you don't
   recognize this, contact us"; never the token, any payer email or a claim about who paid, because
-  MP returns `payer_email` empty on preapproval reads and `declared_payer_email` is never identity.
+  MP returns `payer_email` empty on preapproval reads and `declared_payer_email` is never identity;
+- `billing.agreement-features-added` (D45, "Public launches reach private plans (D45)").
 
 Adapted, because the subject may be a payer with no plan and a NULL vertical. Each lists the trade
 name and the verticals:
 
-- grace started, grace reminder, arrears suspension, chargeback suspension (CARD), renewal notice,
-  access ending (`subscription/access-ending-notice.ts:181`: one email for the payer, none per
+- grace started (CARD), grace reminder, arrears suspension, chargeback suspension (CARD), renewal
+  notice, access ending (`subscription/access-ending-notice.ts:181`: one email for the payer, none per
   child), cancellation confirmed, first charge declined;
 - `billing.paid-after-cancellation` (S7 toward `CANCEL_SCHEDULED`;
   `subscription/paid-after-cancellation-notice.ts:60-65`, renderer
@@ -5719,7 +6216,9 @@ name and the verticals:
   the trade name and the verticals;
 - `billing.signup-incomplete` (S3) and the before-cancel kinds `AUTHORIZATION_EXPIRED` (S3),
   `ATTEMPT_CANCELLED` (S40, withdraw, AC-5.5) and `ATTEMPT_REPLACED` (S39);
-- `billing.manual-installment-opened` and `billing.manual-installment-unpaid`. The first one's
+- `billing.manual-installment-opened`, to the customer, and `billing.manual-installment-unpaid`, to
+  staff: despite its name, it tells every SUPER_ADMIN that an installment waits to be registered
+  (`subscription/manual-installment-unpaid-notice.ts`). The first one's
   payload requires `planSlug` and `planName`, and with no plan the email is silently not sent
   (`subscription/manual-installment-opened-notice.ts:118-129`); the payload gains an agreement
   variant (trade name, lines, amount, `lastPayableDay`, how to pay, link to My account). It is the email a
@@ -5729,13 +6228,58 @@ name and the verticals:
   an `ACUERDO` branch prints the trade name, the lines, the version's amount and the method
   (AC-12.36).
 
+#### Automatic notices of an agreement (D44)
+
+"Sent" always means: on the payer, one per agreement, in the account locale, to the account email,
+naming the trade name and the verticals. A child never triggers any of them. `SUB/` is
+`packages/service-core/src/services/billing/subscription/`.
+
+| Notice | Trigger | CARD agreement | MANUAL agreement |
+|---|---|---|---|
+| `billing.renewal-upcoming` (`SUB/renewal-notice.ts`, cron `subscription-renewal-notice`) | PLAZO:13 offsets (5 and 1 days) before `next_charge_at`, monthly and annual | Sent (AC-16.1) | Sent: "your next installment opens on the 1st, payable until the 10th" (AC-16.2) |
+| `billing.manual-installment-opened` | installment opens | Not applicable | Sent at the offer and on each 1st (AC-12.4, AC-12.22) |
+| `billing.grace-started` (`SUB/grace-started-notice.ts`) | card charge failed | Sent (AC-16.3) | Not sent: `GRACE_PERIOD` is the normal month, and "installment opened" takes its place, as for manual subscriptions |
+| `billing.grace-reminder` (`SUB/grace-reminder-notice.ts`, cron `subscription-grace-reminder`) | PLAZO:20 days before `grace_ends_at` | Sent (AC-16.3) | Sent, naming the 10th (AC-16.4) |
+| `billing.arrears-suspension` | grace ended unpaid, or staff declares the installment unpaid | Sent | Sent; it is the mail of AC-12.26 |
+| `billing.manual-installment-unpaid` | installment opens | Not applicable | Sent to staff, not to the customer. One per agreement and staff recipient |
+| `billing.chargeback-suspension` | chargeback | Sent | Not applicable |
+| `billing.access-ending` (`SUB/access-ending-notice.ts`) | largest PLAZO:13 offset before a scheduled end | Sent | Sent |
+| `billing.signup-incomplete`, `billing.signup-declined`, before-cancel family, `billing.paid-after-cancellation` | as for a subscription | Sent | Only the ones the MANUAL flow can reach (US-12) |
+| `billing.direct-cancellation`, `billing.scheduled-cancellation` | end | Sent | Sent |
+| `billing.payment-credited` and the receipt | payment credited or registered | Sent by the payer's own payment, with the receipt | Receipt with its `ACUERDO` branch (AC-12.36) |
+| `billing.signup-confirmed` | activation | Replaced by `billing.agreement-confirmed` | Same |
+| Pending items and in-app warnings | grace, open installment | One per agreement (AC-3.21) | One per agreement (AC-12.53) |
+| `billing.promo-ending`, `billing.plan-migration-*`, `billing.redundant-addons-notice`, `billing.courtesy-revoked`, trial notices | promo, plan migration, add-on, courtesy, trial | Not applicable: an agreement has none of them | Same |
+
+- `SUB/renewal-notice.ts` and `SUB/send-renewal-notices.service.ts` admit `class = 'ACUERDO'`. The plan
+  and plan version joins become LEFT joins, or an agreement payer would silently disappear; the
+  "recipient is incomplete" check requires a plan and a vertical for a `PRINCIPAL` only.
+- `SUB/grace-reminder-notice.ts` and `SUB/send-grace-reminders.service.ts` admit the payer and exclude
+  `payment_method = 'AGREEMENT'`, or every child would get its own reminder.
+- The payloads of `billing.renewal-upcoming`, `billing.grace-reminder`, `billing.grace-started`,
+  `billing.arrears-suspension`, `billing.chargeback-suspension` and `billing.access-ending` become a
+  union of their shape and one with `agreement: { tradeName, lines: [{ vertical, planName }] }`, the
+  variant that `billing.manual-installment-opened` also uses. One shared Zod schema,
+  `AgreementNoticeSubjectSchema` (new), in `packages/notifications/src/services/outbox/`.
+- For MANUAL, `billing.renewal-upcoming` adds `lastPayableDay` and `howToPay`.
+- Every agreement variant, and the three customer templates above that link to My account, carry
+  `accountUnclaimed` ("Customer account (D47)", AC-18.10).
+- No new template and no new cron for these notices. Dedupe keeps `subjectKind: 'sub'` with the payer's
+  id. A grace reminder needs a PLAZO:20 value in the deadline version in force; migration
+  `0178_dry_starhawk.sql` publishes `[3, 1]` when it is missing, and with none nobody is reminded
+  (AC-16.8).
+
+Account mails (HOS-354): `account.claim-invite` gains the agreement variant and
+`account.claim-operator` the kind `REJECTED_WITH_AGREEMENT`; neither is a new template (D47).
+
 ### Guards and frozen counts
 
 Existing (recount, never add one): administrative-action catalog guard (26 -> 27),
 `apps/api/test/routes/administrative-action-route-permissions.catalog.guard.test.ts` (26 -> 27 actions
 and bound rows; its 83 bindings are recounted in each PR that binds a route),
-`packages/schemas/test/entities/permission/permission.super-admin-exclusive.schema.test.ts:35-57` (both
-lists, in order) and the label mock of `SuperAdminRoleDialog.test.tsx` (`ACC_28`),
+`packages/schemas/test/entities/permission/permission.super-admin-exclusive.schema.test.ts` (its lists
+do not change; one new assertion that `BILLING_MANAGE_AGREEMENTS` is not in
+`SUPER_ADMIN_EXCLUSIVE_PERMISSIONS`, D46),
 `packages/schemas/src/api/billing/subscription-start.schema.test.ts:76-90` (the two new S1 reasons),
 `packages/schemas/test/api/user/pending-items.schema.test.ts:14-22` and
 `packages/service-core/test/services/pending-items/pending-items.service.test.ts:199-228`
@@ -5748,22 +6292,24 @@ lists, in order) and the label mock of `SuperAdminRoleDialog.test.tsx` (`ACC_28`
 `packages/service-core/test/services/billing/reconciliation/before-cancel-notice-kinds.guard.test.ts`), `catalog-parity.test.ts` (vertical becomes
 optional: `.unwrap()`), `packages/analytics/test/billing-catalog.test.ts` (`ACUERDO` cases),
 `packages/analytics/test/umami-limits.test.ts` (numeric properties bounded),
-`apps/api/route-manifest.json` (`check:api-calls-registered`), `check-clock-transitions-never-grant` (S41-S50 classified like their
-payer counterparts; S51 and S52 are staff acts, never clock), `source-off-writers.json` (propagation), `live-term-inventories.json`,
-`transition-tables.json` + `04-catalogos.md`, `check-catalog-sql` (G18), `check-catalog-key-usage`
-(G3), billing-fact-sink / analytics emitters (`check:analytics-catalog-emitters` and
-`docs/analytics/event-catalog.md`), the schema tests of `packages/db/test/integration/`
-(`b5-schema-from-empty.test.ts`, `b3-schema-over-data.test.ts`,
-`reconciliation-mark-from-empty.test.ts`),
-`subscription-admin.schema.test.ts`, `b9a-sources-composition.guard.test.ts` (`charged` via payer),
-the rule `activation-after-commit` of `check:package-scanners`
-(`scripts/package-scanners/rules-billing.ts:103`; it learns the funnel and the fourth activation
-site, `register-manual-payment.service.ts`),
+`apps/api/route-manifest.json` (`check:api-calls-registered`; the admin routes include the plan
+options, the customer lookup and the claim link, all bound to `ACC_28`),
+`check-clock-transitions-never-grant` (S41-S50 classified like their payer counterparts; S51 and
+S52 are staff acts, never clock), `source-off-writers.json` (propagation),
+`live-term-inventories.json`, `transition-tables.json` + `04-catalogos.md`, `check-catalog-sql`
+(G18), `check-catalog-key-usage` (G3), billing-fact-sink / analytics emitters
+(`check:analytics-catalog-emitters` and `docs/analytics/event-catalog.md`), the schema tests of
+`packages/db/test/integration/` (`b5-schema-from-empty.test.ts`, `b3-schema-over-data.test.ts`,
+`reconciliation-mark-from-empty.test.ts`), `subscription-admin.schema.test.ts`,
+`b9a-sources-composition.guard.test.ts` (`charged` via payer), the rule `activation-after-commit`
+of `check:package-scanners` (`scripts/package-scanners/rules-billing.ts:103`; it learns the funnel
+and the fourth activation site, `register-manual-payment.service.ts`),
 the email catalog counts (`packages/notifications/test/catalog/catalog-completeness.test.ts:68`,
-80 -> 83 outbox entries; the 63 `notification` entries and the 15 staff keys do not change), the
+80 -> 84 outbox entries; the 63 `notification` entries and the 15 staff keys do not change), the
 email preview tests in `apps/api/test/services/email-preview/`,
 subject-coverage and pricing-card guards (`AGREEMENT`), effective-set invalidation,
-permission naming and role counts, the SUPER_ADMIN-exclusive cross-check (nine -> ten rows),
+permission naming and role counts (the SUPER_ADMIN-exclusive cross-check,
+`packages/verticals/test/authorization/super-admin-exclusive.test.ts`, stays at nine rows),
 `act-as-declaration.guard.test.ts`, the rule `cacheable-pages-are-session-blind` of
 `check:web-cache-contract` (`scripts/web-source-contracts/rules-cache-session.ts:217`; the
 `/{lang}/acuerdo/` pages join no session-parsing family of
@@ -5781,7 +6327,11 @@ the admin sidebar test (`comercial-sidebar.config.test.ts`), `check:help-coverag
 `check:account-css-literals`, `check:additive-migrations`, `check:migration-when-order`,
 `check:local-date-math` (the MANUAL calendar), the static test that lists the callers of
 `billingPeriodEnd` (new, "Calendar"), `check-verticals-no-addon-product-write` (complements only read), `check:integration-outbox-writers` (D41) and
-`check:catalog-additive-grant` (D38: a new additive grant states whether it reaches private plans).
+`check:catalog-additive-grant` (D45): a new data-migration that writes `plan_version_entitlement` or
+`plan_version_limit` must declare `meta.privatePlans`, with `INCLUDE` it must call
+`grantToPlansBasedOn`, and an UPDATE of either table is accepted only in
+`propagate-additions-to-private-plans.ts`, which joins the files it scans (AC-17.4). It reads SQL-like
+text, so a dynamic statement escapes it; extras 041 is the runtime proof.
 
 New (own step in ONE of the two CI Guards jobs, `guards-1` or `guards-2`, AND `pnpm check:guards`;
 `check:ci-guard-wiring` fails otherwise):
@@ -5832,8 +6382,8 @@ and the propagation emit no fact and are not in it.
 ### Spec-consolidada amendments (same PR as the code)
 
 - **DEC-ARCH-013**: `ACC_28` is a second door for PRIVATE plans and agreements only.
-- **DEC-ARCH-001**: children anchor immutable private versions; agreement versions are
-  immutable.
+- **DEC-ARCH-001**: children anchor immutable private versions, except the additions of US-17, which
+  only add or raise; agreement versions are immutable.
 - **04-catalogos.md**: `ACC_28` in the action catalog; S41-S50 (children), S51-S52 (payer), AG1-AG4,
   AV1-AV9, the manual triggers of the activation, grace, suspension and reactivation of an `ACUERDO`
   payer, and the mark
@@ -5861,6 +6411,8 @@ Other issues:
 
 | Issue | Relation |
 |---|---|
+| HOS-3258 (epic) | parent of this spec and HOS-3250; both merge into its umbrella |
+| HOS-354 (client accounts) | shipped; D47 builds on its unclaimed account, claim link and sweep, and changes `removeUnclaimedAccount` |
 | HOS-2196 (Partner paid by card), HOS-2119 (Umami) | shipped; this spec builds on them |
 | HOS-2780 (outgoing integrations) | shipped; D41 extends its contract v1. The CRM side is a release gate, not a merge gate |
 | HOS-3250 (commercial proposals) | opens the wizard with prefilled data (AC-1.11); its tables, PDF and conversion are not here |
@@ -5882,6 +6434,9 @@ Other issues:
 | Customer buys a subscription between offer and authorize | M | M | re-check at authorize + INV:8 23505 mapping |
 | Coverage gap when changing package (scheduled end) | H | M | D14 offers the immediate mode; staff compensates by hand |
 | Link token leakage | L | H | fragment + POST + no-store + no-referrer + hash-only + log test |
+| The 60-day sweep or "I did not ask for this" deletes a paying unclaimed customer | M | H | `removeUnclaimedAccount` stops at an agreement, under the `users` row lock that the offer also takes (AC-18.6) |
+| A public launch lowers or removes something in a private plan | L | H | the function only adds or raises; extras 041 refuses anything else (AC-17.7, AC-17.8) |
+| A public launch forgets the private plans | M | M | the default includes them, and the guard fails a migration that declares nothing (AC-17.4) |
 | New enum values trip frozen guards | H | L | run all guards before the PR |
 | Decrease lost in flight or not announced (M5) | L | M | `APPLYING`, fresh read, mark, own email, expected-amount check (CARD) |
 | Double press refused by the version's own pending children (B1) | M | H | `findAgreementBlockers({ at: 'AUTHORIZE' })` skips them (AC-3.10), double-click test with an outside blocker |
@@ -5930,43 +6485,53 @@ errors. The hourly consistency job reads tens of payers and at most a handful of
 | MANUAL: offer refused because the previous agreement is `CANCEL_SCHEDULED` | 409 `AGREEMENT_PREVIOUS_NOT_ENDED`; staff waits for its end or ends it IMMEDIATE (D34) |
 | MANUAL: the first payment never arrives | S3 abandons payer and children after 7 days; the agreement stays `OFFERED`; the customer sees that the payment window ended and to contact Hospeda, with no amount due or how to pay (AC-12.14); staff replaces the offer with the same terms (AC-12.10, AC-12.11) |
 | MANUAL: the transfer arrives after the offer lapsed | registered as unallocated, `COBRO_POSTERIOR_A_LA_BAJA`; nothing activates (AC-12.12) |
-| A public plan gains a feature | private plans based on it do not, unless that launch says so (D38, `plan.origin_plan_id`) |
+| A public plan gains a feature | private plans based on it gain it too, and their customers are told, unless the launch excludes them (D45, `plan.origin_plan_id`) |
+| Staff had lowered a limit in a private plan, and the public plan raises it | the private plan keeps the lower value (AC-17.5) |
+| The customer has no account | the offer creates an unclaimed one; they can pay without claiming it (AC-18.1, AC-18.4) |
+| The email typed as new already has an account | 409 `AGREEMENT_CUSTOMER_EXISTS`; the wizard continues with that account (AC-18.3) |
+| Agreement `ACTIVE` with an unclaimed account | paid and covered, but its listings stay unpublished until the customer claims (AC-18.8) |
+| Unclaimed customer, 60 days or "I did not ask for this" | the account stays while it has an agreement that is not `WITHDRAWN` (AC-18.6) |
+| Partner line and no Partner profile | the agreement covers Partner, but nothing shows until the profile exists; the wizard and the detail say so (AC-1.13) |
 | Private plan version retired while anchored | children keep their anchor; an offered version stays authorizable; new offers need current versions |
 | Customer asks to close the account | action 24 is refused while the account can still be charged (`ACCOUNT_CAN_STILL_BE_CHARGED`, `apps/api/src/services/account-closure/account-closure-rejection.ts:30`); the customer cancels the agreement first (or staff ends it IMMEDIATE), then closes the account |
 | Trial in a line's vertical | converts on the payer's first credit, or on its first registered manual payment (`charged` via payer) |
 
 ## Implementation Approach
 
-Every phase is an independently mergeable PR; no agreement can be created until Phase 6
-exposes the admin endpoint, so earlier phases ship dormant code with full tests.
+Every phase is one or more PRs into the umbrella `epic/HOS-3258-acuerdos-comerciales` (cut from
+`staging`), never into `staging`. `staging` is merged into the umbrella periodically. Only when the
+MVP is complete (Phases 1 to 7 here, plus the MVP of HOS-3250) does the umbrella go to `staging`, in
+one PR of its own. No agreement can be created until Phase 6 exposes the admin endpoint, so the
+earlier phases are dormant code with full tests. Everything listed in "Deferred to V2" stays out of
+the umbrella.
 
-**Release gate (D41).** Phase 6 can merge and reach staging without the CRM, but no agreement is
+**Release gate (D41).** Phase 6 can merge into the umbrella without the CRM, but no agreement is
 created in production until the CRM accepts contract v1 with class `ACUERDO`, the null vertical
 and `agreement.version_changed`. The production smoke of Phase 7 is the first agreement created
 there. It is an operational gate the owner checks, not a CI check.
 
 ### Phase 1: Schema and private plans
 
-1. [ ] Migrations 0334 (incl. `agreement_version.payment_method`, `agreement_version_item`,
+1. [ ] Migrations 0335 (incl. `agreement_version.payment_method`, `agreement_version_item`,
    `private_plan_complement`, `plan.origin_plan_id`, `referral.first_charge_manual_payment_id` and
    `agreement_version.failed` in `DOMAIN_EVENT_TYPES`, and `agreement.version_changed` in the
-   integration event types, whose two CHECKs move with it), 0335,
+   integration event types, whose two CHECKs move with it), 0336,
    extras 070-072, seed 0257 + `rolePermissions.seed.ts`.
 2. [ ] `@repo/schemas`: enums, admin subscription schema (incl. `agreementId`, AC-10.1),
-   the two settings keys with their per-key gate, the permission and its SUPER_ADMIN-exclusive
-   lists, and the role dialog's `ACC_28` row in es, en and pt.
+   the two settings keys with their per-key read and write gate, and the permission, with the
+   assertion that keeps it out of the SUPER_ADMIN-exclusive lists (D46, AC-10.5).
 3. [ ] PRIVATE filtering on sellable listings only (`plan-catalog.model.ts`
    `findSellableCurrentVersions` and siblings) + `findAgreementSelectableVersions`; the readers
    that bypass the model (admin plan catalog, publication validation, plan migration options) and
    the acts by version id (permanent grant floor, cycle price, plan migration; AC-2.12); ACC_18
    refuses PRIVATE.
 4. [ ] `check-private-plans-never-public` + integration test; recount schema tests.
-4b. [ ] `private-plan.service.ts` and its three admin endpoints (`GET /private-plans`,
-   `POST /private-plans`, `POST /private-plans/:planId/versions` with the `plan` row lock,
-   AC-2.1 to AC-2.12, with the plan of origin and the complements folded into its keys and limits,
-   US-14), gated by
-   `BILLING_MANAGE_AGREEMENTS` (0335 lands in this phase) and bound to `ACC_28`; a private plan alone sells nothing,
-   so this does not break the "no agreement before Phase 6" rule.
+4b. [ ] `private-plan.service.ts` and its four admin endpoints (`GET /private-plans/options`,
+   `GET /private-plans`, `POST /private-plans`, `POST /private-plans/:planId/versions` with the
+   `plan` row lock, AC-2.1 to AC-2.12, with the plan of origin and the complements folded into its
+   keys and limits, US-14), gated by
+   `BILLING_MANAGE_AGREEMENTS` (0336 lands in this phase) and bound to `ACC_28`; a private plan
+   alone sells nothing, so this does not break the "no agreement before Phase 6" rule.
 
 ### Phase 2: Payer and children core
 
@@ -5983,7 +6548,8 @@ there. It is an operational gate the owner checks, not a CI check.
    direct cancel, revocation with its refund (D24, AC-6.16), provider mirrors; first-credit `ACUERDO` branch;
    the crossing MARK for a charge on an `ABANDONED` payer (MOT:2, AC-5.8), extended to every
    terminal `ACUERDO` status; the
-   `billing.agreement-confirmed` template (es/en/pt, catalog), which `activateAgreementPayer` enqueues.
+   `billing.agreement-confirmed` template (es/en/pt, catalog), which `activateAgreementPayer` enqueues;
+   the CARD notices and their shared agreement subject (AC-16.1, AC-16.3, AC-16.5, AC-16.6, AC-16.8).
 7. [ ] Refusals (child acts, courtesy, S35, pauses, add-ons, promos, S1, S13; S13 under the
    customer `users` row lock, AC-9.4); the D26 S1/manual-start/succession refusal and S37 cohort exclusion (AC-7.10); the D25 staff
    gate `assertAgreementStaffAccess` in every admin write service or handler keyed by a payer, child,
@@ -6029,7 +6595,9 @@ there. It is an operational gate the owner checks, not a CI check.
    (AC-5.6), the step 3 declined re-read and its transaction boundaries; the "Which payer a link
    records" rule (AC-4.8); link `issue`/`revoke` under the agreement -> version locks (AC-4.19);
    the `users` row lock first in authorize (AC-9.4), the step 5 23505 mapping and the authorize
-   dry run without the declined re-read (AC-3.15).
+   dry run without the declined re-read (AC-3.15); the customer account (D47): `createClientAccountInTx`
+   behind the port, the removal block and `ACCOUNT_HAS_AGREEMENT`, the claim link after activation, the
+   sweep changes and the `accountUnclaimed` mail variants (AC-18.1 to AC-18.7, AC-18.9, AC-18.10).
 9. [ ] Protected and public endpoints (dormant, `POST /resolve` shape per D21, closed
    `AgreementLinkResolveResponseSchema` and `AgreementsMineResponseSchema`, both complete although
    `MANUAL_PAYMENT_DUE` is first produced in Phase 4b, public authorize
@@ -6070,11 +6638,13 @@ there. It is an operational gate the owner checks, not a CI check.
     the registration instant).
 10c. [ ] Recurring cycle: every B row of the audit under "Manual" (selectors, opening, expiry,
     declare unpaid, late, unallocated), their propagation, the staff gate, the agreement variants of
-    the installment emails, the receipt, the late preview per line, the pending item (D42); MANUAL decrease (AV9, refused while an installment is due, AC-12.30), withdraw,
-    replace, S51, S11 decision and revocation with its `REQUESTED` refund.
-    **Exit criterion:** integration tests run one full MANUAL life on the real services with the
-    test clock: offer, first payment on the 14th and on the 15th, opening on the 1st, payment on the
-    10th, suspension on the 11th, late payment, decrease, scheduled end; zero provider calls.
+    the installment emails, the MANUAL notices (AC-16.2, AC-16.4, AC-16.7), the receipt, the late
+    preview per line, the pending item (D42); MANUAL decrease (AV9, refused while an installment is
+    due, AC-12.30), withdraw, replace, S51, S11 decision and revocation with its `REQUESTED`
+    refund. **Exit criterion:** integration tests run one full MANUAL life on the real services
+    with the test clock: offer, first payment on the 14th and on the 15th, opening on the 1st,
+    payment on the 10th, suspension on the 11th, late payment, decrease, scheduled end, and the
+    mail sequence of AC-16.4; zero provider calls.
 
 ### Phase 4c: Referrals and CRM feed (US-13, US-15)
 
@@ -6093,31 +6663,48 @@ there. It is an operational gate the owner checks, not a CI check.
     field, AC-3.18, the MANUAL installment and how to pay, AC-12.14, complements and free items);
     the agreement-only customer across the site (AC-3.20) and the pending items (AC-3.21);
     `/{lang}/acuerdo/` and `/{lang}/acuerdo/resultado/` (noindex, no-referrer and
-    `NON_SITEMAP_STATIC_PAGES`); the help article and i18n es/en/pt.
+    `NON_SITEMAP_STATIC_PAGES`); the claim page (no trial announced for a covered vertical, AC-18.8;
+    the `ACCOUNT_HAS_AGREEMENT` answer, AC-18.6); the help article and i18n es/en/pt.
 
 ### Phase 6: Admin (enables creation)
 
 12. [ ] The admin agreement endpoints of "API Design" over the Phase 3-4 services (`POST /`
     and `/preview` on `agreement-offer.service.ts`, `GET /customers/:userId/eligibility`,
-    `POST /:id/versions/preview`, list, detail, withdraw, versions, apply,
-    abandon, end, realign, payment link; the private-plan endpoints shipped in Phase 1);
-    wizard (payment method, private plans with complements, free items, prefill of AC-1.11), list,
-    detail (admin response schemas) with "Replace offer" (AC-8.15) and the MANUAL "Payments" block (AC-12.39), link copy and revoke, decrease with
-    retry/abandon, realign children, end, private-plan editor reuse, the two settings; the
-    `admin-billing.agreements.*` keys of "i18n keys"; the subscription detail hides payer and
-    child write actions without `BILLING_MANAGE_AGREEMENTS` (D25, AC-10.3); `SubscriptionActionLinks`
-    receives `class`, `paymentMethod` and `agreementId` from the detail and applies AC-10.4 (a declared
-    exception to its Q4 rule that the state never hides a link); `PartnerBillingSetupCard` gets the
-    agreement state of AC-10.4; the `ACC_28` row of the role dialog ships with the permission (Phase 1).
+    `POST /customers/lookup`, `POST /:id/customer/claim-link`, `POST /:id/versions/preview`, list,
+    detail, withdraw, versions, apply, abandon, end, realign, payment link; the private-plan
+    endpoints shipped in Phase 1); wizard (existing or new customer, US-18; the suggested Partner
+    line, AC-1.12, AC-1.13; payment method, private plans with complements, free items, prefill of
+    AC-1.11), list, detail (admin response schemas) with "Replace offer" (AC-8.15) and the MANUAL
+    "Payments" block (AC-12.39), link copy and revoke, decrease with retry/abandon, realign
+    children, end, private-plan editor reuse, the two settings; the `admin-billing.agreements.*`
+    keys of "i18n keys"; the subscription detail hides payer and child write actions without
+    `BILLING_MANAGE_AGREEMENTS` (D25, AC-10.3); `SubscriptionActionLinks` receives `class`,
+    `paymentMethod` and `agreementId` from the detail and applies AC-10.4 (a declared exception to
+    its Q4 rule that the state never hides a link); `PartnerBillingSetupCard` gets the agreement
+    state of AC-10.4; the money acts hidden, and named, without their permission (AC-10.6).
+
+### Phase 6b: Public launches reach private plans (US-17)
+
+12b. [ ] `propagateAdditionsToPrivatePlans` with the rule table, extras 041 edited, and its use in
+    `publishPlanVersion` with the preview, the switch and the reason (AC-17.2, AC-17.3).
+12c. [ ] `grantToPlansBasedOn`, `meta.privatePlans` and the guard (AC-17.1, AC-17.4);
+    `billing.agreement-features-added` and the label test over the whole catalog (AC-17.9 to AC-17.11);
+    the "changed since you opened it" notice of the private plan editor.
+
+It depends on Phase 1 (plan of origin and folding) and on `agreement` existing. It is MVP: until it
+ships, a public launch does not reach any private plan.
 
 ### Phase 7: Docs, guards, smoke
 
 13. [ ] Spec-consolidada amendments, `apps/api/docs/route-architecture.md`, error contract,
     `docs/billing/smoke-checklist.md` agreement section, `packages/seed/CLAUDE.md` (a republished
-    plan version copies `visibility` and `payment_methods`; additive grants and private plans, D38), CLAUDE.md billing block (including
+    plan version copies `visibility` and `payment_methods`; additive grants and private plans,
+    D45), `docs/guides/migrations.md` and `docs/guides/managing-billing-plans.md` (the default of
+    US-17 and how to exclude), CLAUDE.md billing block (including
     `billing-agreement-consistency-check` under "Crons", "Payments and reconciliation").
-14. [ ] `pnpm check:guards`, staging smoke, the CRM release gate (D41), production smoke (the real 1st
-    and 11th are a production follow-up that does not block closing).
+14. [ ] `pnpm check:guards`; the umbrella's PR to `staging`; then the staging smoke, the CRM
+    release gate (D41), PLAZO:20 read in production and set if it is missing (AC-16.8), and the
+    production smoke (the real 1st and 11th are a production follow-up that does not block closing).
 
 ## Testing Strategy
 
@@ -6135,9 +6722,9 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
   23505 mapping; each payer writer through its real service asserting S41-S50; the four
   activation sites through the funnel (lie M15 on for the card ones); S11/S12 payer branches; crons and selectors never pick
   a child; first credit emits one event per child vertical and converts a trial; private plan
-  absent from sellable listings and present by id; ADMIN 403 on settings writes; the MANUAL life on
-  the test clock with zero fake calls, and real concurrency for S13, double registration and
-  registration against S3 or a withdraw (AC-12.9, AC-12.18, AC-12.19).
+  absent from sellable listings and present by id; 403 on settings reads and writes without the
+  permission; the MANUAL life on the test clock with zero fake calls, and real concurrency for S13,
+  double registration and registration against S3 or a withdraw (AC-12.9, AC-12.18, AC-12.19).
 - **API**: auth order, shapes, every error code; public endpoints `no-store`, rate limit,
   token never logged.
 - **Admin / Web**: wizard (blocked verticals with reasons), link copy shown once, decrease and
@@ -6160,6 +6747,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-1.9 | 422 in-agreement and outside VIP inheritance (API, integration) |
 | AC-1.10 | body without `paymentMethod` -> 400; CARD and MANUAL stored on the version; a Partner line whose version lists only the other method -> 201 (API, admin) |
 | AC-1.11 | wizard opened with prefilled data: every field editable, no request before "Offer" (admin) |
+| AC-1.12, AC-1.13 | Partner line suggested, removed and not re-added; absent when blocked, prefilled or replacing; "Next" disabled without a plan; notice without a Partner profile and offer accepted; the API accepts both shapes (admin, API) |
 | AC-2.1 to AC-2.6 | private plan creation, guard test, extras 070, rank index; a PRIVATE current sellable version is absent from each reader AC-2.2 lists, one case per reader (integration, guard) |
 | AC-3.1 | card render (web) |
 | AC-3.2 | payer + children + fake preapproval without start date (integration, E2E) |
@@ -6203,12 +6791,13 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-8.8 | full mode x payer-state matrix, incl. an `OFFERED` agreement with no payer and with a pending payer -> 409 `allowedModes: []` for both modes; S51 creates no refund, writes before the provider cancel, failed cancel retried by the sweep; S51 with a drifted child proceeds and forces it (integration) |
 | AC-8.9 | stale `APPLYING` promoted on a matching read with MOT:27 lifted by `SYSTEM_USER_ID`; marked on a mismatching or failed read; young `APPLYING` ignored; threshold read from the setting (integration, fake) |
 | AC-9.1 | S13 refusal (integration) |
-| AC-9.3 | ADMIN 403 (API) |
+| AC-9.3 | an actor with only `BILLING_SETTINGS_WRITE` -> 403 on read and write of both keys; one with only `BILLING_MANAGE_AGREEMENTS` -> 200, empty text included (API) |
 | AC-10.1, AC-10.2 | admin list/detail; a payer shows the amount and cycle of its agreement version and a null `planVersion`, a child a null `price` and its private version; `agreementId` set for the payer and each child, `null` for other rows, and the "via agreement" link uses it (API, admin) |
 | AC-10.2 (payer shown) | agreement whose version had an `ABANDONED` payer and then a live one: detail `payer` and list `payerStatus` show the live one and `children` only its children; with no live payer, the newest by `created_at DESC, id DESC` (API) |
-| AC-10.3 | table-driven over every gated admin write endpoint and preview: ADMIN with the route permission on a payer id and on a child id -> 403 `ADMINISTRATIVE_ACTION_FORBIDDEN`, no `details`, nothing written, zero fake calls; unknown id -> 404; non-agreement row -> unchanged; SUPER_ADMIN -> the act runs; the gate answers before any other refusal (a child id gets 403, not `AGREEMENT_CHILD_ACT_ON_PAYER`; courtesy revoke and resume with a stale `expectedStatus` get 403, not 409); a mutation that removes one gate call fails `agreement-staff-gate-declared`; the subscription detail renders no write action for an ADMIN on a payer or child (API, integration, admin, guard) |
+| AC-10.3 | table-driven over every gated admin write endpoint and preview: ADMIN with the route permission on a payer id and on a child id -> 403 `ADMINISTRATIVE_ACTION_FORBIDDEN`, no `details`, nothing written, zero fake calls; unknown id -> 404; non-agreement row -> unchanged; an actor with both permissions -> the act runs; the gate answers before any other refusal (a child id gets 403, not `AGREEMENT_CHILD_ACT_ON_PAYER`; courtesy revoke and resume with a stale `expectedStatus` get 403, not 409); a mutation that removes one gate call fails `agreement-staff-gate-declared`; the subscription detail renders no write action for an ADMIN on a payer or child (API, integration, admin, guard) |
 | AC-10.4 | a child's detail renders none of the six actions; a payer's hides pause, plan change and courtesy; the Partner card shows the agreement instead of the setup action (admin) |
-| AC-10.5 | giving `BILLING_MANAGE_AGREEMENTS` to a non-SUPER_ADMIN by override is refused; cross-check ten rows; the role dialog shows a translated `ACC_28` row (API, unit, admin) |
+| AC-10.5 | the permission is in no exclusive list; granted to ADMIN by role and to one user by override -> accepted, and that actor lists, offers, publishes a private plan and edits both settings; seeded database: only SUPER_ADMIN has it (unit, API, integration) |
+| AC-10.6 | a non-SUPER_ADMIN with panel access and only this permission runs the whole CARD wizard with no 403; MANUAL detail without Register, naming the missing permission (API, admin) |
 | AC-11.1, AC-11.2 | payer facts with class `ACUERDO`, no `vertical` key, and `agreement_verticals` (sorted, comma-joined, also when the emitter reads the lines unsorted) plus `line_count` for activation, credit, rejection, grace, suspension, recovery, cancel scheduled (S11 by the customer and by staff via ACC_8; S7 to `CANCEL_SCHEDULED` emits `RECOVERED` only; the S48 mirror emits nothing), cancelled (S51 -> `path: 'AGREEMENT_ENDED'`); each fact goes through `createAnalyticsFactSink` with a capture spy: the spy is called, `!('vertical' in properties)` and both agreement properties match; across every one of those acts the spy records ZERO calls with a child's `subscriptionId` (integration, unit on `apps/api/src/utils/analytics/analytics-facts.ts`); per listed emitter a unit test that an `AGREEMENT` child row produces no fact; rule `agreement-child-emits-no-fact` of `check:package-scanners` (guard, with a mutation that removes one `isAgreementChild` call, and an allowlist test that pins its five entries) |
 | AC-11.3, AC-11.4 | catalog `.superRefine` accepts/rejects per class (`vertical` vs `agreement_verticals`/`line_count`, `plan_version_id`/`billing_option_id` on activation); `line_count` 51 and a 501-character `agreement_verticals` rejected; `AGREEMENT_ENDED` accepted (new case next to `billing-catalog.test.ts:144-158`; no frozen enum count changes); parity with `VerticalEnum` via `.shape.vertical.unwrap()`; forbidden-key and `pf_entity_id` checks; no `z.intersection`/`.and()`/`z.record`/`z.tuple`/`z.lazy` in the catalog (`umami-limits.test.ts`) (unit in `packages/analytics`, `catalog-parity.test.ts`) |
 | AC-2.7 to AC-2.9 | fixed defaults written (`rank`, `trial_days`, `allows_pause`, `grace_days`, `payment_methods`); a body with `paymentMethods` -> 400; extra field -> 400; second version flips `current`; duplicate slug -> 409 `PRIVATE_PLAN_SLUG_TAKEN`; PUBLIC `planId` -> 404; base version with a role or another vertical -> 422 (API, integration) |
@@ -6239,7 +6828,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-8.11 | PERIOD comparison for an INITIAL version uses the payer's `created_at` as `effective_from` (CARD); `agreementAmountAt` with a `period_start` earlier than a MANUAL payer's `created_at` answers the `INITIAL` amount, never `NO_VERSION` (unit, integration) |
 | AC-11.5, AC-11.6 | activation through each of the four sites yields exactly one `SUBSCRIPTION_ACTIVATED` (payer, `ACUERDO`) and none for children; a 3-line agreement entering grace yields exactly one `GRACE_STARTED` in total (`line_count: 3`) (integration) |
 | Notices (verticals) | grace started/reminder, arrears and chargeback suspension, renewal, cancellation confirmed, first charge declined, paid after cancellation (S7 to `CANCEL_SCHEDULED`), signup incomplete and the before-cancel kinds list the verticals for a payer and never send a NULL vertical (email template render, integration) |
-| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0334 CHECK accepts 25-29 (unit, integration) |
+| Mark catalog | MOT:25-29 in `RECONCILIATION_MARK_REASONS`, the schemas vocabulary, admin labels, enrichment labels; recount tests 24 -> 29, `refundConfirmation` count 9 -> 10, `defaultProposal` counts `REFUND` 8 -> 9 and `NONE` 14 -> 18; migration 0335 CHECK accepts 25-29 (unit, integration) |
 | AC-5.6 | declined payer with a `DEFERRED` cancel (fake keeps the preapproval live): re-authorize -> 409 `PREVIOUS_ATTEMPT_CLOSING`, one before-cancel notice and one fake cancel, nothing written; next press after the fake reports `cancelled` -> P2 created; never two live preapprovals; the same through a regenerated link, while P1's consumed link answers 410 `USED`; a standalone PRINCIPAL declined (cancel deferred) between step 2b and step 3 -> 409 `PREVIOUS_ATTEMPT_CLOSING`, nothing written (integration, fake) |
 | AC-5.7 | two activations of one pending payer run concurrently (notice and credited-pending sweep): exactly one activation, the other returns `{ activated: false, terminal: true }`; zero fake cancels, zero MOT:26, version and agreement `ACTIVE`, one `SUBSCRIPTION_ACTIVATED`; activation of an `ABANDONED` payer on a still-`OFFERED` version -> no-op, no AV3/AG2, links untouched, no email (integration, fake) |
 | AC-5.8 | withdraw with a failed fake cancel, then the fake charges and the charge is credited: the payment hangs on MOT:2 on the payer, the mark cannot be lifted while it is unresolved, staff refund from the mark resolves it; the same after an AC-5.5 abandon (a second, later charge), on a payer `CHARGE_DECLINED` by S16 with a `DEFERRED` and with a `FAILED` cancel, and on one `CANCELLED` by S36 with a failed cancel; a `PRINCIPAL` row in each of those cases keeps today's `NONE` (unit on `cancellation-crossing-rule.ts`, integration, fake) |
@@ -6285,7 +6874,7 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-12.47, AC-12.48 | registered at the end of the 10th -> on time; unregistered on the 11th -> `SUSPENDED` by the next run; transfer of the 10th registered on the 12th -> late (integration, test clock) |
 | AC-12.50 to AC-12.52 | first installment re-dated to the registration instant in the same transaction; late payment re-dated, next installment by the entry rule; `service_ends_at` = the calendar's `next_charge_at` (unit, integration) |
 | AC-12.53 | one pending item while the installment is open, none after, never also counted as overdue (integration, web) |
-| AC-12.54 | text shown on page, card and email as plain text; empty -> default copy; ADMIN write -> 403; 2001 characters -> 400; markup shown literally (API, web, email template render) |
+| AC-12.54 | text shown on page, card and email as plain text; empty -> default copy; read or write without `BILLING_MANAGE_AGREEMENTS` -> 403; 2001 characters -> 400; markup shown literally (API, web, email template render) |
 | AC-13.1 to AC-13.3 | first card charge and first registered manual payment move the referral to `QUALIFYING` with only one column set; a Partner manual payment changes no referral (integration) |
 | AC-13.4 to AC-13.7 | second payment or hold -> `QUALIFIED`; refund before the hold -> `VOIDED`, `REQUESTED` voids nothing; a failing referral port does not stop the payment and the sweep repairs it; prior payer -> `PRIOR_SUBSCRIBER` (unit, integration) |
 | AC-13.8 | no promotion on an agreement; `referee-discount` not eligible with a live or past paid one (integration, API) |
@@ -6298,11 +6887,26 @@ skip is not a pass). Provider behaviour uses `@repo/payments/fake` with lies ON;
 | AC-15.6 to AC-15.8 | one `agreement.version_changed` per effective decrease; private versions emit no `catalog.changed`; the envelope refuses a null vertical outside `ACUERDO` (unit, integration) |
 | AC-15.9, AC-15.10 | backfill adds zero events after a live run; closing the account overwrites trade name and items (integration) |
 | AC-15.11 | operational gate, no automated test: production section of the smoke checklist |
+| AC-16.1 to AC-16.3, AC-16.5 | real services on the test clock, counting outbox rows, monthly and annual; the never-per-child case uses one agreement with the five verticals (integration) |
+| AC-16.4, AC-16.7 | the whole March to April sequence in order, and the same month paid on the 2nd (integration) |
+| AC-16.6, AC-16.8 | second and interrupted runs add no row; a deadline version without PLAZO:20 -> no reminder and no failure (integration) |
+| AC-17.1, AC-17.2, AC-17.7, AC-17.11 | launch by data-migration and by publication over live children on old and current versions; failed publication rolls back; second run changes nothing (integration) |
+| AC-17.3, AC-17.4 | excluded with a reason, without one -> 400; guard self-tests with a good, a silent and an excluded migration (API, guard) |
+| AC-17.5, AC-17.6 | the rule table, own values and complements (unit, integration) |
+| AC-17.8 | each refused statement on PRIVATE and PUBLIC versions, with and without the signal, and the metered to unlimited pair (integration) |
+| AC-17.9, AC-17.10 | one mail per agreement and launch, by payer status; no catalog key in es, en or pt; every catalog key has a label (integration, unit, email template render) |
+| AC-17.12 | launch against private version publish, and against private plan creation: no `40P01`, the addition is present in both orders (integration) |
+| AC-18.1 to AC-18.3 | account and agreement in one transaction; rollback after the account insert; preview creates nothing; letter case; two offers for one new email (integration, API) |
+| AC-18.4, AC-18.5 | CARD by link and MANUAL registration with an unclaimed customer; one claim mail, sent by the sweep if the process stopped (integration) |
+| AC-18.6, AC-18.7 | test clock at day 61 and `rejectClaim`, per agreement status, and an offer against a removal; sign-up by password and Google (integration) |
+| AC-18.8 | publication refused before the claim and done with it; no trial announced in a covered vertical (integration, web) |
+| AC-18.9, AC-18.10 | banned and system accounts -> 422; mails with and without the My account button (API, email template render) |
 
-**Smoke**: staging (MP sandbox: offer, authorize from My account and from link, first charge,
+**Smoke**: staging, once the umbrella is promoted (MP sandbox: offer, once to an email without an
+account that later claims it, authorize from My account and from link, first charge,
 price decrease, cancel, end and re-offer; MANUAL: offer, link, register the first payment, decrease,
 end, with the opening and the suspension forced by moving the dates in the data and running the two
-jobs by hand; and the agreement
+jobs by hand; a public launch that reaches a private plan and its email; and the agreement
 arrives in the staging CRM as one file with its lines, first payment and one decrease, no delivery
 `failed`) and production (after the release gate of D41: one
 low-amount CARD agreement end to end, then cancel; the CRM shows it complete), recorded in `docs/billing/smoke-checklist.md`; labels
@@ -7172,3 +7776,4 @@ Four fixes from a scoped review of the seventh pass:
 | 2026-12-25 | spec-realign against `f0bfe55712` | Owner decisions D27-D43: manual payment and its calendar, required MercadoPago email, referrals, complements, free items, CRM feed, origin plan. P and D6 removed. New US-12 to US-15 and their technical sections. Code references, migration numbers, guards and frozen counts updated; `signed_action_link` became `agreement_link`. |
 | 2026-12-26 | consistency pass | One rule each for the omitted MercadoPago email, the ten payable days of an installment (late opening included), the lock order of manual acts, the MANUAL branch of withdraw and replace, and the refusal of changed free items. |
 | 2026-12-26 | two review reports (money; API and UI) | Every closed `ACUERDO` payer marks a later credited charge. A MANUAL decrease is refused while an installment is due. The public link gives one generic refusal and no reason. A missing payer email is 422 `PAYER_EMAIL_REQUIRED`. A lapsed MANUAL offer shows no amount due nor how to pay. Added customer eligibility, "Replace offer" with its preview, S1 reason wiring, the staff gate rule, 404 rows, admin payer price, the single-row emitters, the paid-after-cancellation notice and the missing frozen tests. Admin schemas use `AdminSubscriptionStatusSchema`. |
+| 2026-12-26 | owner decisions D44-D48 (epic HOS-3258) | New US-16 (automatic notices), US-17 (public launches reach private plans, replaces D38) and US-18 (customer without an account), AC-1.12, AC-1.13 and AC-10.6. AC-2.11 and AC-10.5 changed: access goes by `BILLING_MANAGE_AGREEMENTS`, in no SUPER_ADMIN-exclusive list. New Phase 6b, plan options, customer lookup and claim link endpoints. Migrations are 0335 and 0336. Phases merge into the umbrella `epic/HOS-3258-acuerdos-comerciales`. ACs without a Given or a When were completed, with no change of meaning. |
