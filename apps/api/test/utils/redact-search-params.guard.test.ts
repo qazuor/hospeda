@@ -19,23 +19,17 @@ const NOT_PERSONAL: ReadonlySet<string> = new Set([
     'sortBy',
     'context',
     'city',
-    'category',
     'categories',
     'type',
     'key',
     'scenarioId',
     'slug',
-    'pillar',
     'utmCampaign',
     'tagIds',
     'roles',
     'authProvider',
-    'entityType',
-    'entityId',
     'entityIds',
-    'eventType',
-    'publicId',
-    'cloudinaryPublicId'
+    'publicId'
 ]);
 
 /** Text formats that cannot carry what a person typed. */
