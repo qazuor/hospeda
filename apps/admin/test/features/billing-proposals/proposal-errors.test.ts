@@ -21,6 +21,13 @@ const valueAtPath = ({ source, path }: { readonly source: unknown; readonly path
 };
 
 describe('commercial proposal errors (HOS-3299)', () => {
+    it.each([
+        ['DIRECT_EMAIL_SENDER_EMAIL_MISSING', 'senderEmailMissing'],
+        ['DIRECT_EMAIL_NOT_CONFIGURED', 'emailNotConfigured']
+    ])('maps sender failure %s to actionable copy', (reason, key) => {
+        const error = new ApiError('Send failed', { status: 400, body: { error: { reason } } });
+        expect(getProposalErrorKey({ error })).toBe(`admin-commercial-proposals.errors.${key}`);
+    });
     it('has actionable localized copy for every API reason', () => {
         for (const reason of Object.values(COMMERCIAL_PROPOSAL_REASONS)) {
             const key = COMMERCIAL_PROPOSAL_ERROR_KEYS[reason];

@@ -51,6 +51,10 @@ export function getProposalErrorKey({ error }: { readonly error: unknown }): Tra
     if (!isApiError(error)) return 'admin-commercial-proposals.errors.generic';
     const body = error.body as { error?: { reason?: unknown } } | null | undefined;
     const reason = body?.error?.reason;
+    if (reason === 'DIRECT_EMAIL_SENDER_EMAIL_MISSING')
+        return 'admin-commercial-proposals.errors.senderEmailMissing';
+    if (reason === 'DIRECT_EMAIL_NOT_CONFIGURED')
+        return 'admin-commercial-proposals.errors.emailNotConfigured';
     if (typeof reason !== 'string' || !(reason in COMMERCIAL_PROPOSAL_ERROR_KEYS)) {
         return 'admin-commercial-proposals.errors.generic';
     }
