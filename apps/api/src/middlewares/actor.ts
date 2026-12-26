@@ -9,7 +9,12 @@
  * @module actor-middleware
  */
 
-import { PermissionEnum, RoleEnum, withoutSuperAdminExclusivePermissions } from '@repo/schemas';
+import {
+    PermissionEnum,
+    RoleEnum,
+    withoutPanelAccessForOtherRoles,
+    withoutSuperAdminExclusivePermissions
+} from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { getUserRoles } from '@repo/service-core';
 import type { MiddlewareHandler } from 'hono';
@@ -198,8 +203,11 @@ export async function resolveEffectivePermissions(input: {
         effectivePermissions.delete(deniedPermission);
     }
     return {
-        permissions: withoutSuperAdminExclusivePermissions({
-            permissions: Array.from(effectivePermissions)
+        permissions: withoutPanelAccessForOtherRoles({
+            roles: input.roles,
+            permissions: withoutSuperAdminExclusivePermissions({
+                permissions: Array.from(effectivePermissions)
+            })
         })
     };
 }

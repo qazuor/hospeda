@@ -133,6 +133,7 @@ export * from './billing/grant/permanent-grant-preview.js';
 export * from './billing/grant/permanent-grant-revoke.js';
 export * from './billing/grant/permanent-grant-s13.js';
 export * from './billing/grant/permanent-grant-s20.js';
+export * from './billing/insights/manual-installment-due-at.js';
 export * from './billing/insights/price-subscriptions.js';
 export * from './billing/insights/resolve-manual-payment-amounts.js';
 export * from './billing/notice/complement-authorized.js';

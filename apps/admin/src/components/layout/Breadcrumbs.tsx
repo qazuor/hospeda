@@ -9,6 +9,7 @@ import {
 } from '@/lib/breadcrumb-labels';
 import { getRoutePaths, isRegisteredPath, matchesRoutePattern } from '@/lib/breadcrumb-routes';
 import { menuTree } from '@/lib/menu';
+import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 import { adminLogger } from '@/utils/logger';
 
 /**
@@ -143,7 +144,7 @@ export const Breadcrumbs = ({ entityContext }: BreadcrumbsProps = {}) => {
                         </span>
                     ) : (
                         <Link
-                            to="/dashboard"
+                            to={ADMIN_HOME_PATH}
                             activeOptions={ANCESTOR_LINK_ACTIVE_OPTIONS}
                             className="block max-w-[24ch] truncate hover:underline"
                             title={t('ui.navigation.home')}

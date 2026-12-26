@@ -344,12 +344,8 @@ function buildAuth() {
             admin({
                 // Default role for new sign-ups. Tourist (USER) is the safer
                 // assumption because the public web is where the vast majority
-                // of organic sign-ups happen, and permissions are gated by
-                // `access.panelAdmin` (only HOST/ADMIN/SUPER_ADMIN have it).
-                // Hosts who sign up from the admin form do NOT auto-promote
-                // here — they go through the host-onboarding funnel on first
-                // publish, which atomically flips them to HOST + grants admin
-                // panel access.
+                // of organic sign-ups happen. Panel access is resolved separately
+                // and only ADMIN and SUPER_ADMIN are eligible for it.
                 //
                 // HOS-296: this value is now inert as far as persistence goes —
                 // the injected `role` is stripped before the insert, and the
