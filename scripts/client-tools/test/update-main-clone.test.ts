@@ -248,7 +248,9 @@ describe('hops update --auto', () => {
     function auto(...flags: readonly string[]) {
         const result = spawnSync(process.execPath, [ENTRY, 'update', ...flags, '--json'], {
             cwd: staging,
-            encoding: 'utf8'
+            encoding: 'utf8',
+            // spawnSync blocks the runner, whose own timeout then never fires.
+            timeout: 20_000
         });
         return { code: result.status, report: JSON.parse(result.stdout || '{}') };
     }
