@@ -15,6 +15,7 @@ import type {
     ApiSuccessResponse,
     PaginationData
 } from '../schemas/response-schemas';
+import { captureServerError } from '../utils/capture-server-error';
 import { buildConstraintViolationResponse } from '../utils/constraint-violation';
 import { readEntitlementCause } from '../utils/entitlement-cause';
 import { env, getResponseConfig } from '../utils/env';
@@ -582,6 +583,9 @@ export const createErrorHandler = () => {
                 (errorDetails as Record<string, unknown>).retryAfter as number
             );
         }
+
+        // HOS-3617: same rule as `handleRouteError`, with the original error.
+        captureServerError({ error, status: statusCode, c });
 
         return c.json(formattedError, statusCode as ContentfulStatusCode, headers);
     };
