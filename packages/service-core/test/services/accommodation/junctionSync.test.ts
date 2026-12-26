@@ -33,6 +33,12 @@ import {
 } from '../../../src/services/accommodation/accommodation.junction-sync';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
 
+// The function of complexes and hotels is off, as today: these fixtures are common listings of
+// class HOTEL, the only ones that ask for it (HOS-4470).
+vi.mock('../../../src/services/accommodation-unit/accommodation-families-flag', () => ({
+    canUseAccommodationFamilies: async () => false
+}));
+
 /**
  * FIX 1 (SPEC-204): AccommodationService.create() now opens a transaction when
  * `media` is present. Mock withServiceTransaction so the R-1 regression test

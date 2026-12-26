@@ -5,15 +5,16 @@
  * `POST /host-onboarding/start` calls inside one second and created four drafts.
  * `/start` has no natural unique key (a host may own many drafts, even with the
  * same name), so the guard keys on the request itself: same owner, same
- * name/type/destination, DRAFT, created moments ago. Serialisation comes from a
- * per-owner `pg_advisory_xact_lock`, so it holds across API instances (a Coolify
- * rollout runs two for a while) and needs no schema change or client cooperation.
+ * name/type/destination, same family, word and planned count (HOS-55), DRAFT,
+ * created moments ago. Serialisation comes from a per-owner
+ * `pg_advisory_xact_lock`, so it holds across API instances (a Coolify rollout
+ * runs two for a while) and needs no schema change or client cooperation.
  *
  * @module accommodation.onboarding-dedupe
  */
 import type { DrizzleClient } from '@repo/db';
 import { accommodations, and, desc, eq, isNull, sql } from '@repo/db';
-import { PublicationStatusEnum } from '@repo/schemas';
+import { type AccommodationFamily, PublicationStatusEnum, type UnitNoun } from '@repo/schemas';
 
 /**
  * Window in which an identical draft from the same owner counts as the same
@@ -31,6 +32,11 @@ export interface FindRecentOnboardingDraftInput {
     readonly name: string;
     readonly type: string;
     readonly destinationId: string;
+    readonly family: AccommodationFamily;
+    /** `null` in a common listing. */
+    readonly unitNoun: UnitNoun | null;
+    /** `null` when the owner did not say how many units they have. */
+    readonly plannedUnitCount: number | null;
 }
 
 /**
@@ -46,7 +52,7 @@ export interface FindRecentOnboardingDraftInput {
 export async function acquireOnboardingLockAndFindRecentDraftId(
     input: FindRecentOnboardingDraftInput
 ): Promise<string | null> {
-    const { tx, ownerId, name, type, destinationId } = input;
+    const { tx, ownerId, name, type, destinationId, family, unitNoun, plannedUnitCount } = input;
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`onboarding-draft:${ownerId}`}))`);
     const rows = await tx
         .select({ id: accommodations.id })
@@ -57,6 +63,10 @@ export async function acquireOnboardingLockAndFindRecentDraftId(
                 eq(accommodations.name, name),
                 eq(accommodations.type, type as typeof accommodations.$inferSelect.type),
                 eq(accommodations.destinationId, destinationId),
+                eq(accommodations.family, family),
+                // Both are NULL when the request does not carry them, and `=` never matches NULL.
+                sql`${accommodations.unitNoun} IS NOT DISTINCT FROM ${unitNoun}`,
+                sql`${accommodations.plannedUnitCount} IS NOT DISTINCT FROM ${plannedUnitCount}`,
                 eq(accommodations.publicationStatus, PublicationStatusEnum.DRAFT),
                 isNull(accommodations.deletedAt),
                 sql`${accommodations.createdAt} >= now() - make_interval(secs => ${ONBOARDING_DRAFT_DEDUPE_WINDOW_SECONDS})`

@@ -22,6 +22,12 @@ class MockAccommodationModel {
     hardDelete = vi.fn();
 }
 
+// The function of complexes and hotels is off, as today: these fixtures are common listings of
+// class HOTEL, the only ones that ask for it (HOS-4470).
+vi.mock('../../../src/services/accommodation-unit/accommodation-families-flag', () => ({
+    canUseAccommodationFamilies: async () => false
+}));
+
 // Mock DestinationService
 vi.mock('../../../src/services/destination/destination.service', () => ({
     DestinationService: vi.fn().mockImplementation(function () {

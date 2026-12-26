@@ -164,6 +164,7 @@ import { NEARBY_POI_DEFAULT_LIMIT } from '../point-of-interest/point-of-interest
 import { PointOfInterestService } from '../point-of-interest/point-of-interest.service';
 import { grantRole } from '../user-role/user-role.service.js';
 import { cascadeCalendarConnectionsOnAccommodationDelete } from './accommodation.calendar-cascade';
+import { assertFamilyOnCreate, assertTypeOnUpdate } from './accommodation.family-rules';
 import {
     flattenAccommodationJoinRelations,
     flattenAccommodationJoinRelationsList,
@@ -848,6 +849,7 @@ export class AccommodationService extends BaseCrudService<
             });
         }
         await this._assertDestinationIsCity(data.destinationId);
+        await assertFamilyOnCreate({ data });
         let businessLines = resolveBusinessLinesOnCreate({
             vertical: 'accommodation',
             type: String(data.type),
@@ -1184,6 +1186,8 @@ export class AccommodationService extends BaseCrudService<
                 current = await this.model.findById(entityId, ctx.tx);
                 // HOS-1499: the row before the edit, for the owner-act event's old values.
                 ctx.hookState.ownerActBefore = (current ?? null) as Record<string, unknown> | null;
+
+                if (current) assertTypeOnUpdate({ current, nextType: data.type });
 
                 if (
                     current &&
@@ -1522,6 +1526,7 @@ export class AccommodationService extends BaseCrudService<
      *
      * @param actor - The authenticated user starting onboarding.
      * @param input - Lean draft input (name, summary, type, destinationId, optional description).
+     *   A complex or hotel (HOS-55) also carries `family` and `unitNoun`, and is born without units.
      * @param ctx - Optional service context. When provided with a transaction, the
      *   operation participates in the existing transaction.
      * @returns A `ServiceOutput` containing the `HostOnboardingResult`.
@@ -1588,7 +1593,10 @@ export class AccommodationService extends BaseCrudService<
                                 ownerId: validatedActor.id as string,
                                 name: domainInput.name as string,
                                 type: String(domainInput.type),
-                                destinationId: domainInput.destinationId as string
+                                destinationId: domainInput.destinationId as string,
+                                family: domainInput.family ?? 'SINGLE',
+                                unitNoun: domainInput.unitNoun ?? null,
+                                plannedUnitCount: domainInput.plannedUnitCount ?? null
                             });
                             if (existingId) {
                                 const existing = await this.model.findOne(
