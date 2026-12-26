@@ -70,7 +70,11 @@ export async function forfeitCourtesyAndPause(
     const db = getDb();
     const now = ports.clock.now();
     const [initial] = await db
-        .select({ status: subscriptions.status, class: subscriptions.class })
+        .select({
+            status: subscriptions.status,
+            class: subscriptions.class,
+            paymentMethod: subscriptions.paymentMethod
+        })
         .from(subscriptions)
         .where(eq(subscriptions.id, value.subscriptionId))
         .limit(1);
@@ -84,6 +88,8 @@ export async function forfeitCourtesyAndPause(
             )
         )
         .limit(1);
+    if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'))
+        return { outcome: 'REFUSED', reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };
     if (
         initial?.class !== 'PRINCIPAL' ||
         initial.status !== 'PAUSED' ||

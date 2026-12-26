@@ -11,6 +11,7 @@ import {
 } from '@repo/schemas';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types/index.js';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
@@ -205,6 +206,7 @@ export async function cancelActiveSubscription(
                 throw cancelActiveRejection('CANCELLATION_FORBIDDEN', 'Cancellation is forbidden');
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         }
+        assertNotAgreementChild(subscription);
         if (subscription.class !== 'PRINCIPAL')
             throw cancelActiveRejection(
                 'CANCELLATION_NOT_PRINCIPAL',

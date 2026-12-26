@@ -13,6 +13,7 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5.js';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports.js';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
@@ -218,6 +219,7 @@ export async function cancelDirectSubscription(
                 throw cancelActiveRejection('CANCELLATION_FORBIDDEN', 'Cancellation is forbidden');
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         }
+        assertNotAgreementChild(row);
         if (row.class !== 'PRINCIPAL')
             throw cancelActiveRejection(
                 'CANCELLATION_NOT_PRINCIPAL',
