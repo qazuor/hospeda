@@ -1,4 +1,4 @@
-import { PLAN_PAYMENT_METHODS, PLAN_ROLES } from '@repo/schemas';
+import { type AccommodationFamily, PLAN_PAYMENT_METHODS, PLAN_ROLES } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import {
     boolean,
@@ -36,6 +36,12 @@ import { verticals } from './vertical.dbschema.ts';
  * allows at most one plan per role in a vertical. It is IMMUTABLE: a row
  * trigger (extras `044`) rejects any UPDATE that changes it. It is accepted
  * only when the plan is created (action 18), never updated.
+ *
+ * `family` (HOS-55) groups the ordinary accommodation plans: `SINGLE`, `COMPLEX`
+ * or `HOTEL`. It is `NULL` for every plan of another vertical and for the
+ * `trial`, `pre_trial` and `floor` plans. It groups and displays, it NEVER
+ * authorizes. `createPlan` enforces that rule; the row trigger of extras `070`
+ * makes the column IMMUTABLE.
  */
 export const plans = pgTable(
     'plan',
@@ -55,6 +61,8 @@ export const plans = pgTable(
         pricingOrder: integer('pricing_order').notNull().default(0),
         /** `trial`, `pre_trial` or `floor`; `NULL` for a sellable plan. Immutable. */
         role: varchar('role', { length: 16 }),
+        /** `SINGLE`, `COMPLEX` or `HOTEL` on an ordinary accommodation plan; `NULL` otherwise. Immutable. */
+        family: varchar('family', { length: 16 }).$type<AccommodationFamily>(),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
     },

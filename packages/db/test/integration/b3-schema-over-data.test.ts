@@ -51,12 +51,13 @@ async function fingerprints(): Promise<Record<string, Fingerprint>> {
         // `users.is_sandbox_account`, added by 0262 (HOS-2184), and
         // `users.newsletter_signup_consent` / `users.newsletter_profile_refused`,
         // added by 0280 (HOS-2940), and the internal-account trio added by 0293 (HOS-3026),
-        // and the created-account trio added by 0329 (HOS-354).
+        // and the created-account trio added by 0329 (HOS-354), and `plan.family`, added by
+        // 0335 (HOS-4006).
         const row =
             table === 'users'
                 ? "(row_to_json(t)::jsonb - 'role' - 'last_successful_payer_email' - 'is_sandbox_account' - 'newsletter_signup_consent' - 'newsletter_profile_refused' - 'is_internal_account' - 'internal_account_marked_at' - 'internal_account_marked_by_id' - 'provisioned_at' - 'provisioned_by_id' - 'claimed_at')::text"
                 : table === 'plan'
-                  ? "(row_to_json(t)::jsonb - 'role')::text"
+                  ? "(row_to_json(t)::jsonb - 'role' - 'family')::text"
                   : table === 'plan_version'
                     ? "(row_to_json(t)::jsonb - 'payment_methods')::text"
                     : 'row_to_json(t)::text';

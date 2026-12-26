@@ -2339,6 +2339,13 @@
       "when": 1798257720332,
       "tag": "0334_hos3253_whatsapp_assistant_addons",
       "breakpoints": true
+    },
+    {
+      "idx": 335,
+      "version": "7",
+      "when": 1798273810387,
+      "tag": "0335_hos55_plan_family",
+      "breakpoints": true
     }
   ]
 }
