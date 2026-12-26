@@ -509,7 +509,6 @@ export * from './publicStats/index.js';
 export * from './qr-code';
 export * from './recommendation';
 export * from './slug-redirect/index.js';
-export * from './social';
 export * from './sponsorship';
 export * from './stats';
 export * from './tag/post-tag.permissions';
