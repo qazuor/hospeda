@@ -25,6 +25,7 @@
  * @see apps/admin/src/config/ia/schema.ts    — Section type contract
  */
 
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { Section } from './schema';
 
 /**
@@ -49,8 +50,8 @@ export const sections: Record<string, Section> = {
         id: 'inicio',
         label: { es: 'Inicio', en: 'Home', pt: 'Início' },
         icon: 'HomeIcon',
-        route: '/dashboard',
-        defaultRoute: '/dashboard',
+        route: ADMIN_ROUTES.dashboard.list,
+        defaultRoute: ADMIN_ROUTES.dashboard.list,
         sidebar: 'inicioSidebar'
     },
 
@@ -62,8 +63,8 @@ export const sections: Record<string, Section> = {
         id: 'catalogo',
         label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
         icon: 'AccommodationIcon',
-        route: '/accommodations',
-        defaultRoute: '/accommodations',
+        route: ADMIN_ROUTES.accommodations.list,
+        defaultRoute: ADMIN_ROUTES.accommodations.list,
         sidebar: 'catalogoSidebar'
     },
 
@@ -74,8 +75,8 @@ export const sections: Record<string, Section> = {
         id: 'editorial',
         label: { es: 'Editorial', en: 'Editorial', pt: 'Editorial' },
         icon: 'PostIcon',
-        route: '/posts',
-        defaultRoute: '/posts',
+        route: ADMIN_ROUTES.posts.list,
+        defaultRoute: ADMIN_ROUTES.posts.list,
         sidebar: 'editorialSidebar'
     },
 
@@ -87,8 +88,8 @@ export const sections: Record<string, Section> = {
         id: 'comunidad',
         label: { es: 'Comunidad', en: 'Community', pt: 'Comunidade' },
         icon: 'UsersManagementIcon',
-        route: '/access/users',
-        defaultRoute: '/access/users',
+        route: ADMIN_ROUTES.users.list,
+        defaultRoute: ADMIN_ROUTES.users.list,
         sidebar: 'comunidadSidebar'
     },
 
@@ -101,8 +102,8 @@ export const sections: Record<string, Section> = {
         id: 'comercial',
         label: { es: 'Comercial', en: 'Commercial', pt: 'Comercial' },
         icon: 'CreditCardIcon',
-        route: '/billing/owner-promotions',
-        defaultRoute: '/billing/owner-promotions',
+        route: ADMIN_ROUTES.ownerPromotions.list,
+        defaultRoute: ADMIN_ROUTES.ownerPromotions.list,
         sidebar: 'comercialSidebar'
     },
 
@@ -115,8 +116,8 @@ export const sections: Record<string, Section> = {
         id: 'plataforma',
         label: { es: 'Plataforma', en: 'Platform', pt: 'Plataforma' },
         icon: 'SettingsIcon',
-        route: '/platform/configuration/seo',
-        defaultRoute: '/platform/configuration/seo',
+        route: ADMIN_ROUTES.seoConfiguration.list,
+        defaultRoute: ADMIN_ROUTES.seoConfiguration.list,
         sidebar: 'plataformaSidebar'
     },
 
@@ -128,8 +129,8 @@ export const sections: Record<string, Section> = {
         id: 'analisis',
         label: { es: 'Análisis', en: 'Analytics', pt: 'Análise' },
         icon: 'AnalyticsIcon',
-        route: '/analytics/usage',
-        defaultRoute: '/analytics/usage',
+        route: ADMIN_ROUTES.usageAnalytics.list,
+        defaultRoute: ADMIN_ROUTES.usageAnalytics.list,
         sidebar: 'analisisSidebar'
     },
 
@@ -148,8 +149,8 @@ export const sections: Record<string, Section> = {
         id: 'miCuenta',
         label: { es: 'Mi cuenta', en: 'My account', pt: 'Minha conta' },
         icon: 'UserIcon',
-        route: '/account/profile',
-        defaultRoute: '/account/profile',
+        route: ADMIN_ROUTES.accountProfile.list,
+        defaultRoute: ADMIN_ROUTES.accountProfile.list,
         sidebar: 'miCuentaSidebar'
     },
 
@@ -163,8 +164,8 @@ export const sections: Record<string, Section> = {
         id: 'misAlojamientos',
         label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Minhas hospedagens' },
         icon: 'AccommodationIcon',
-        route: '/me/accommodations',
-        defaultRoute: '/me/accommodations',
+        route: ADMIN_ROUTES.myAccommodations.list,
+        defaultRoute: ADMIN_ROUTES.myAccommodations.list,
         sidebar: 'misAlojamientosSidebar'
     },
 
@@ -178,8 +179,8 @@ export const sections: Record<string, Section> = {
         id: 'consultas',
         label: { es: 'Consultas', en: 'Inquiries', pt: 'Consultas' },
         icon: 'ChatIcon',
-        route: '/conversations',
-        defaultRoute: '/conversations',
+        route: ADMIN_ROUTES.conversations.list,
+        defaultRoute: ADMIN_ROUTES.conversations.list,
         sidebar: 'consultasSidebar'
     },
 
@@ -190,8 +191,8 @@ export const sections: Record<string, Section> = {
         id: 'marketing',
         label: { es: 'Marketing', en: 'Marketing', pt: 'Marketing' },
         icon: 'PromotionsIcon',
-        route: '/newsletter/campaigns',
-        defaultRoute: '/newsletter/campaigns',
+        route: ADMIN_ROUTES.newsletterCampaigns.list,
+        defaultRoute: ADMIN_ROUTES.newsletterCampaigns.list,
         sidebar: 'marketingSidebar'
     }
 } as const;
