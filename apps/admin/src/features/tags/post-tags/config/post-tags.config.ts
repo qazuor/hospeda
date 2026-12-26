@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createPostTagsColumns } from './post-tags.columns';
 
 /**
@@ -68,7 +69,7 @@ export const postTagsConfig: EntityConfig<PostTag> = {
     },
 
     // Routes
-    basePath: '/tags/post-tags',
+    basePath: ADMIN_ROUTES.postTags.list,
 
     // Schemas.
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<PostTag>, but
@@ -107,7 +108,7 @@ export const postTagsConfig: EntityConfig<PostTag> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/tags/post-tags/new'
+        createButtonPath: ADMIN_ROUTES.postTags.create
     },
 
     // Peek drawer fields
