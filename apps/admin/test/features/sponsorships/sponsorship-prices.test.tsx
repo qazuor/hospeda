@@ -5,6 +5,8 @@
  * were pesos, so every price looked a hundred times more expensive. The cell
  * must divide by 100 and format with the row's own currency — the schema
  * stores `priceCurrency` per row, so a hardcoded ARS would mislabel USD rows.
+ * A USD row asserts the `US$` prefix explicitly: `not.toMatch(/ARS/)` alone
+ * could never fail, because a fixed ARS formats as `$ 15.000,00` anyway.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -97,7 +99,7 @@ describe('sponsorship price formatting (HOS-3957)', () => {
         expect(priceCell.textContent).not.toMatch(/1\.500\.000/);
     });
 
-    it('a USD level keeps its own currency and does not say pesos', async () => {
+    it('a USD level keeps its own currency and prints the dollar sign', async () => {
         queries.levels.mockReturnValue(
             page({ items: [levelRow({ id: 'lvl-2', priceCurrency: 'USD' })], total: 1 })
         );
@@ -112,6 +114,7 @@ describe('sponsorship price formatting (HOS-3957)', () => {
         await waitFor(() => expect(screen.getByText(/15\.000/)).toBeInTheDocument());
 
         const priceCell = screen.getByText(/15\.000/);
+        expect(priceCell.textContent).toMatch(/US\$/);
         expect(priceCell.textContent).not.toMatch(/ARS/);
     });
 
@@ -131,7 +134,7 @@ describe('sponsorship price formatting (HOS-3957)', () => {
         expect(priceCell.textContent).not.toMatch(/1\.500\.000/);
     });
 
-    it('a USD package keeps its own currency and does not say pesos', async () => {
+    it('a USD package keeps its own currency and prints the dollar sign', async () => {
         queries.packages.mockReturnValue(
             page({ items: [packageRow({ id: 'pkg-2', priceCurrency: 'USD' })], total: 1 })
         );
@@ -146,6 +149,7 @@ describe('sponsorship price formatting (HOS-3957)', () => {
         await waitFor(() => expect(screen.getByText(/15\.000/)).toBeInTheDocument());
 
         const priceCell = screen.getByText(/15\.000/);
+        expect(priceCell.textContent).toMatch(/US\$/);
         expect(priceCell.textContent).not.toMatch(/ARS/);
     });
 });
