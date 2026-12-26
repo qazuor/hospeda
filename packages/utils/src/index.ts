@@ -7,6 +7,7 @@ export * from './ai-quota-threshold';
 export * from './array';
 export * from './bot-user-agent';
 export * from './calendar-date';
+export * from './combine-unit-groups';
 export * from './currency';
 export * from './date';
 export * from './local-day';
