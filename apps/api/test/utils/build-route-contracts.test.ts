@@ -10,7 +10,7 @@
  * cases pin the READING rules.
  */
 
-import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import { describe, expect, it } from 'vitest';
 import {
     buildRouteContracts,
@@ -19,6 +19,7 @@ import {
     type RouteManifest,
     type SchemaContract
 } from '../../src/utils/build-route-contracts';
+import { z } from '../../src/utils/zod';
 
 const STRING: SchemaContract = { kind: 'scalar', type: 'string' };
 
