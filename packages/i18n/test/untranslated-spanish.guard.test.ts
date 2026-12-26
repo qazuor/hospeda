@@ -308,7 +308,15 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     'Número de WhatsApp': ['pt'],
     País: ['pt'],
     // HOS-3081: a proper noun, written with its Spanish accent in every locale.
-    'Concepción del Uruguay': ['pt']
+    'Concepción del Uruguay': ['pt'],
+    // HOS-3299 commercial proposal builder: identical spelling in Brazilian Portuguese
+    // (field labels and the feminine proposal statuses).
+    Sugerida: ['pt'],
+    Ilimitado: ['pt'],
+    Ciclo: ['pt'],
+    'Empresa (opcional)': ['pt'],
+    Convertida: ['pt'],
+    Emitida: ['pt']
 };
 
 /** Flattens a nested JSON object to dot-notation leaf entries. */
