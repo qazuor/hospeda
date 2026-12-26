@@ -155,6 +155,10 @@ En un dormi: "Completo" y "Con lugar" en lugar de ocupada y libre, con la ayuda 
 | Los filtros no se cumplen juntos | "Ninguna cabaña tiene todo eso junto." y "Quitar filtros" |
 | Con filtros no entra el grupo | "No hay lugar para 10 personas con esos filtros." y "Quitar filtros" |
 
+**Al llegar desde la búsqueda**, el enlace de la tarjeta lleva personas, precio, dormitorios, baños, comodidades y fechas en el fragmento de la URL (`#unidades?minGuests=8&...`). El fragmento no llega al servidor: la página sigue siendo una sola en caché. El selector los aplica como filtros quitables. Las comodidades de todo el complejo ya están cumplidas y no se muestran como filtro.
+
+Con fechas pide `unit-availability` y arma todo con las libres. Muestra "Para tus fechas: 10 al 14 de enero" y "Quitar fechas". No es un selector: las fechas solo vienen de la búsqueda (D-12). Si la consulta falla: "No pudimos revisar esas fechas. Consultale al anfitrión." y se muestran todas. Si ya no hay lugar: "Para esas fechas no queda lugar para 8."
+
 Sin JavaScript se ven todas las tarjetas y no el selector.
 
 **Consulta** (`ContactHost.client.tsx`, `ContactHostShell.astro`): suma "¿Por cuál consultás?" con "Todavía no sé", las combinaciones vigentes y cada grupo. Texto inicial: "Hola, somos 8. Quiero consultar por: 2 Cabaña Coral. ¿Tienen lugar?" Se reescribe solo mientras la persona no lo editó. Debajo: "El anfitrión te confirma si hay lugar." La validación de capacidad de `build-inquiry-message.ts` no aplica en una ficha múltiple. El dueño ve lo pedido como un bloque arriba de la conversación.
@@ -162,7 +166,7 @@ Sin JavaScript se ven todas las tarjetas y no el selector.
 ## 6. Búsqueda, tarjetas y comparador
 
 - `accommodations-filter-groups.ts`: grupo "Complejos" con "Mostrar todo", "Sin complejos", "Solo complejos". En la URL: `complejos=sin` o `complejos=solo`; sin parámetro es todo.
-- `transforms.ts` es el único lugar que arma "Desde" y la insignia. `AccommodationCard.astro` muestra "Complejo, 12 cabañas", "Hotel, 20 habitaciones" o "Hostel, 5 habitaciones", y hasta 3 grupos con su precio.
+- `transforms.ts` es el único lugar que arma "Desde" y la insignia. `AccommodationCard.astro` muestra "Complejo, 12 cabañas", "Hotel, 20 habitaciones" o "Hostel, 5 habitaciones", y hasta 3 grupos con su precio. Si buscaron para más personas que la unidad más grande, agrega "Hasta 48 personas combinando cabañas": sale de `matchedPlaces`, la suma que calculó la búsqueda.
 - Mapa y favoritos usan la misma transformación.
 - Comparador: en capacidad dice "Hasta 6 por cabaña". `computeBestValue` no marca mejor precio si hay un "Desde" y un precio fijo.
 - La página por clase (`tipo/[type]`) sigue por `type` y no cambia.
@@ -180,7 +184,7 @@ Sin JavaScript se ven todas las tarjetas y no el selector.
 - Cada plan: "Alcanza para tus 6 cabañas" o "No alcanza: cargaste 6 cabañas". Al elegir uno que no alcanza: "Van a quedar publicadas 2. Las otras 4 se guardan y vuelven si subís de plan."
 - Filas nuevas en la comparación: unidades de complejo, habitaciones, fotos por unidad, estadísticas por unidad.
 - **Bajar**: lista con `Checkbox`, contador y fecha. Sin elegir: "Si no elegís, quedan las más antiguas." Se puede cambiar hasta el día en que se aplica.
-- **Cambio lateral (H1)**: "Las cabañas se habilitan el 15 de marzo, cuando termina tu período. Con Complejo Pro las publicás hoy."
+- **Cambio lateral (H1)**: "Las cabañas se habilitan el 15 de marzo, cuando termina tu período. Con Complejo Pro las publicás hoy." El plan que se ofrece es el complejo del mismo nivel; desde Común Premium dice Complejo Premium.
 
 ## 9. Admin
 
@@ -197,6 +201,14 @@ Sin JavaScript se ven todas las tarjetas y no el selector.
 | Catálogo de planes | `docs/03`, sección 10 |
 
 El puntaje de completitud (`score-signals.ts`) usa los requisitos por categoría. Ninguna ruta nueva se muestra sin su permiso (`check:admin-route-permissions`).
+
+### Coordinación con HOS-3606
+
+HOS-3606 rehace el panel y sus PRs van directo a `staging`. Para las hojas de admin de HOS-55:
+
+- **Idioma**: el panel va a quedar solo en español. Hasta que ese cambio esté en `staging` valen los guards actuales y los textos de admin llevan es, en y pt. Después alcanza con es. La web pública y la del dueño no cambian.
+- **URLs**: van a cambiar junto con el menú. Las rutas de la tabla son las de hoy. Los enlaces se arman con los helpers de rutas donde existan, nunca a mano, y el mapa `.specs/HOS-3606-admin-panel/fases/F6.md` se vuelve a mirar cada vez que se trae `staging`.
+- **Orden**: se trae `staging` a la rama de la épica antes de cada hoja de admin y de cada hoja con migración.
 
 ## 10. Accesibilidad y celular
 

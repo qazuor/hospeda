@@ -67,7 +67,7 @@ Todas llevan `created_at`, `updated_at` (con zona), `created_by_id`, `updated_by
 
 - `UNIQUE (id, accommodation_id)`: destino de las FK compuestas.
 - Índice `(accommodation_id, sort_order) WHERE deleted_at IS NULL`.
-- Índice `(price_minor, capacity) WHERE deleted_at IS NULL`, para la búsqueda.
+- Sin índice por precio o capacidad: la búsqueda siempre entra por la ficha (`docs/05`, sección 3) y usa el de `accommodation_id`.
 - Precio y capacidad aceptan NULL porque un grupo puede guardarse incompleto. Publicar los exige.
 
 ### 3.2 `accommodation_unit`
@@ -86,7 +86,7 @@ Todas llevan `created_at`, `updated_at` (con zona), `created_by_id`, `updated_by
 
 - `UNIQUE (id, accommodation_id)`.
 - Único parcial `(accommodation_id, lower(btrim(name))) WHERE deleted_at IS NULL`. Drizzle no lo expresa completo: va en extras.
-- Índice `(unit_group_id) WHERE deleted_at IS NULL AND status = 'PUBLISHED' AND out_of_service = false`: unidades operativas.
+- Índice `(unit_group_id) WHERE deleted_at IS NULL AND status = 'PUBLISHED' AND out_of_service = false`: unidades operativas. Lo usa la suma de lugares de la búsqueda.
 - Índice `(accommodation_id, status) WHERE deleted_at IS NULL`: conteo del tope.
 
 `STORED` lo escribe solo la facturación. Si el dueño oculta una unidad, vuelve a `DRAFT`. Por eso no hace falta una columna con el motivo.

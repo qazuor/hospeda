@@ -95,6 +95,8 @@ El `pick` de `accommodation.access.schema.ts` es explícito: un campo que no se 
 
 `getOccupancy` pública: para una ficha múltiple, un día figura ocupado solo si lo están todas las operativas.
 
+**Disponibilidad pública** (nueva): `GET /api/v1/public/accommodations/:id/unit-availability?checkIn=&checkOut=` responde `{ groups: [{ id, freeCount }] }`: unidades operativas libres **todo** el rango. Hasta 366 noches, 400 si la salida no es posterior. Ficha común o no publicada: 404. Sin ids de unidades ni fechas ocupadas. Comparte con la búsqueda la definición de "unidad libre". No se guarda en caché.
+
 **Admin.** Mismas rutas bajo `/api/v1/admin/accommodations/:id/...`, con `createAdminRoute`.
 
 | Acción | Permiso existente |

@@ -53,17 +53,34 @@ Las conexiones viejas de fichas comunes no se revisan hacia atrás.
 
 ## 3. Búsqueda
 
-La ficha entra si es `SINGLE` y pasa las condiciones de hoy, o si es múltiple y **un mismo grupo** cumple todo.
+La ficha entra si es `SINGLE` y pasa las condiciones de hoy, o si es múltiple y sus unidades **juntas** alcanzan:
+
+1. **Grupos que cumplen**: los que pasan, cada uno por su cuenta, precio por noche, comodidades, dormitorios y baños.
+2. **Unidades que cuentan**: las operativas de esos grupos. Con fechas, solo las libres toda la estadía.
+3. **Condición**: la suma de sus capacidades es mayor o igual a la cantidad de personas.
+
+Que una unidad sola alcance es un caso particular de la suma, así que no hace falta otra condición. Sin cantidad de personas vale 1: tiene que haber al menos una unidad que cumpla.
 
 ```sql
 -- Multi-unit branch, combined with the SINGLE branch by OR
 accommodations.family <> 'SINGLE'
-AND EXISTS (
-  SELECT 1
+AND (
+  SELECT COALESCE(SUM(g.capacity * free.units), 0)
   FROM accommodation_unit_group g
+  CROSS JOIN LATERAL (
+    SELECT COUNT(*) AS units
+    FROM accommodation_unit u
+    WHERE u.unit_group_id = g.id AND u.deleted_at IS NULL
+      AND u.status = 'PUBLISHED' AND u.out_of_service = false
+      -- only with dates: the same unit is free for the whole stay
+      AND NOT EXISTS (
+        SELECT 1 FROM accommodation_occupancy ao
+        WHERE ao.accommodation_id = u.accommodation_id AND ao.unit_id = u.id
+          AND ao.is_blocked AND ao.date >= :checkIn AND ao.date < :checkOut)
+  ) free
   WHERE g.accommodation_id = accommodations.id
     AND g.deleted_at IS NULL
-    AND g.capacity  >= :minGuests
+    -- each filter below is added only when requested, and judges one group
     AND g.price_minor BETWEEN :minPriceMinor AND :maxPriceMinor
     AND g.bedrooms  >= :minBedrooms
     AND g.bathrooms >= :minBathrooms
@@ -72,28 +89,35 @@ AND EXISTS (
                   WHERE a.accommodation_id = g.accommodation_id AND a.amenity_id = :amenity)
        OR EXISTS (SELECT 1 FROM r_accommodation_unit_group_amenity ga
                   WHERE ga.unit_group_id = g.id AND ga.amenity_id = :amenity) )
-    -- one operative unit of this group, free for the whole stay
-    AND EXISTS (
-      SELECT 1 FROM accommodation_unit u
-      WHERE u.unit_group_id = g.id AND u.deleted_at IS NULL
-        AND u.status = 'PUBLISHED' AND u.out_of_service = false
-        AND NOT EXISTS (
-          SELECT 1 FROM accommodation_occupancy ao
-          WHERE ao.accommodation_id = u.accommodation_id AND ao.unit_id = u.id
-            AND ao.is_blocked AND ao.date >= :checkIn AND ao.date < :checkOut)))
+) >= :guests
 ```
 
-- Cada condición se agrega solo si vino el filtro. La unidad operativa se exige siempre.
-- Una misma unidad libre todo el rango, nunca un conteo por día: 12 noches repartidas entre dos cabañas obligarían a mudarse.
-- Las condiciones van juntas en un único `buildUnitGroupMatchClause` (nuevo, junto a `accommodation-search-filter-clauses.ts`). Las que hoy leen `price` y `extraInfo` se aplican solo a `SINGLE`: sumar el OR filtro por filtro daría el falso positivo de AC-11.1.
+**Reglas**
+
+- `:guests` es `minGuests`. Los topes `maxGuests`, `maxBedrooms` y `maxBathrooms` se exigen a cada grupo, como los demás filtros.
+- **Precio**: por unidad y noche, no por el total de la combinación. En un dormi, por cama (P-7).
+- **Dormi**: `capacity` es la cantidad de camas. Libre aporta todas; completo, ninguna.
+- Unidad libre es la **misma** todo el rango, nunca un conteo por día: 12 noches repartidas entre dos cabañas obligarían a mudarse.
+- Todo va en un único `buildUnitGroupMatchClause` (nuevo, junto a `accommodation-search-filter-clauses.ts`). Las condiciones que hoy leen `price` y `extraInfo` se aplican solo a `SINGLE`. Sumar el OR filtro por filtro daría el falso positivo de AC-11.1.
 - `buildAnyAmenityClause` y los grupos de "alguna de" siguen la misma unión. Las `features` son del establecimiento y no cambian.
-- `includeNoPrice`: una ficha múltiple publicada siempre tiene precio, así que no aplica.
+- `includeNoPrice` no aplica: una ficha múltiple publicada siempre tiene precio.
 - En las subconsultas las columnas se escriben con su nombre crudo, por el realiasado de Drizzle que ya documenta ese archivo.
-- Filtro `family`: `SINGLE`, `MULTI` (complejos y hoteles) o ausente. Vale para listado, mapa, similares, por destino e IA.
-- El orden por precio usa la columna `price`.
-- **Personas de más** (P-3): si nadie entra en una sola unidad, la ficha no aparece.
-- **Por cama** (P-7): se compara el precio de una cama. Capacidad es la cantidad de camas del dormi.
-- Rendimiento: índices de `docs/01`. La hoja de búsqueda adjunta el `EXPLAIN` con el volumen de AC-11.11.
+- Filtro `family`: `SINGLE`, `MULTI` (complejos y hoteles) o ausente. Vale para listado, mapa, similares, por destino e IA. El orden por precio usa la columna `price`.
+- La misma suma se devuelve como `matchedPlaces` solo para las fichas de la página, en la consulta que ya arma los resúmenes de grupos.
+
+**Índices**: es una suma por ficha candidata, y siempre entra por la ficha.
+
+| Paso | Índice |
+|---|---|
+| Elegir fichas candidatas | Los actuales de `accommodations` y el parcial de `family` |
+| Grupos de la ficha | `accommodation_unit_group (accommodation_id, sort_order)`, parcial |
+| Unidades operativas del grupo | `accommodation_unit (unit_group_id)`, parcial |
+| Noches ocupadas de la unidad | El único nuevo `accommodation_occupancy (accommodation_id, unit_id, date, source)` |
+| Comodidades | Las PK de `r_accommodation_amenity` y `r_accommodation_unit_group_amenity` |
+
+Precio y capacidad se filtran sobre los pocos grupos de cada ficha: un índice propio no ayudaría. La hoja de búsqueda adjunta el `EXPLAIN (ANALYZE, BUFFERS)` con el volumen de AC-11.11.
+
+**Acuerdo con la ficha**: con los mismos datos, la suma alcanza si y solo si `combineUnitGroups` devuelve al menos una opción, porque el turista puede usar todas las unidades que cumplen. Por eso los dos parten de los mismos grupos y las mismas unidades libres. AC-11.14 lo prueba con casos al azar.
 
 ## 4. Combinaciones
 
@@ -125,7 +149,9 @@ Cálculo exacto, sin probar todas las combinaciones:
 
 Costo: grupos × personas × unidades × 3. Con los máximos (50 grupos, 100 personas) está muy por debajo de los 50 ms de AC-9.10. Una prueba lo compara contra la fuerza bruta en casos chicos al azar.
 
-La ficha pública no mira fechas y usa todas las operativas. El chat, si le dan fechas, pasa en `available` solo las libres en todo el rango.
+Antes de llamarla se descartan los grupos que no pasan los filtros de la sección 3. Sin fechas, `available` son todas las operativas. Con fechas, solo las libres en todo el rango: la ficha las recibe de la búsqueda (`docs/04`, sección 5) y el chat, de la conversación.
+
+`guests` llega a 100. Una búsqueda para más personas usa la misma suma, y la ficha muestra el máximo y ofrece consultar.
 
 ## 5. Chat de IA
 

@@ -25,9 +25,9 @@ Lo automatizable no queda solo en un smoke. Una prueba de integración que no co
 | US-6 | AC-6.1 (W E), AC-6.2 (U W), AC-6.3 (U W), AC-6.4 (U), AC-6.5 (I E), AC-6.6 (I W), AC-6.7 (U W), AC-6.8 (I), AC-6.9 (W A), AC-6.10 (U I), AC-6.11 (W), AC-6.12 (A), AC-6.13 (A E) |
 | US-7 | AC-7.1 (I S), AC-7.2 (I), AC-7.3 (A W), AC-7.4 (I), AC-7.5 (A), AC-7.6 (I W), AC-7.7 (I S), AC-7.8 (I S), AC-7.9 (A), AC-7.10 (I), AC-7.11 (U I), AC-7.12 (A S), AC-7.13 (A), AC-7.14 (W), AC-7.15 (I) |
 | US-8 | AC-8.1 (W E), AC-8.2 (I W), AC-8.3 (A I), AC-8.4 (A), AC-8.5 (W), AC-8.6 (W), AC-8.7 (W E), AC-8.8 (A S), AC-8.9 (E), AC-8.10 (W A), AC-8.11 (A S), AC-8.12 (U W) |
-| US-9 | AC-9.1 (U W), AC-9.2 (U E), AC-9.3 (U), AC-9.4 (U), AC-9.5 (U), AC-9.6 (U W), AC-9.7 (W), AC-9.8 (U W), AC-9.9 (U), AC-9.10 (U) |
+| US-9 | AC-9.1 (U W), AC-9.2 (U E), AC-9.3 (U), AC-9.4 (U), AC-9.5 (U), AC-9.6 (U W), AC-9.7 (W), AC-9.8 (U W), AC-9.9 (U), AC-9.10 (U), AC-9.11 (W E), AC-9.12 (A W), AC-9.13 (W) |
 | US-10 | AC-10.1 (W E), AC-10.2 (A W E), AC-10.3 (A), AC-10.4 (A), AC-10.5 (A), AC-10.6 (U A), AC-10.7 (I W), AC-10.8 (W) |
-| US-11 | AC-11.1 (I), AC-11.2 (I), AC-11.3 (I), AC-11.4 (I), AC-11.5 (I A E), AC-11.6 (W E), AC-11.7 (I), AC-11.8 (I), AC-11.9 (I), AC-11.10 (I W), AC-11.11 (I) |
+| US-11 | AC-11.1 (I), AC-11.2 (I), AC-11.3 (I), AC-11.4 (I), AC-11.5 (I A E), AC-11.6 (W E), AC-11.7 (I), AC-11.8 (I), AC-11.9 (I), AC-11.10 (I W), AC-11.11 (I), AC-11.12 (I W), AC-11.13 (I), AC-11.14 (I), AC-11.15 (I) |
 | US-12 | AC-12.1 (U S), AC-12.2 (U S), AC-12.3 (U S), AC-12.4 (I), AC-12.5 (U), AC-12.6 (U), AC-12.7 (A) |
 | US-13 | AC-13.1 (W), AC-13.2 (I W), AC-13.3 (I), AC-13.4 (I), AC-13.5 (A), AC-13.6 (I), AC-13.7 (U I) |
 | US-14 | AC-14.1 (W E), AC-14.2 (U W), AC-14.3 (W), AC-14.4 (A I), AC-14.5 (I), AC-14.6 (A E), AC-14.7 (W), AC-14.8 (I W) |
@@ -46,7 +46,8 @@ Lo automatizable no queda solo en un smoke. Una prueba de integración que no co
 |---|---|
 | Sincronizar B no toca A, con mutación del filtro por unidad en el borrado | Perder reservas de otra unidad |
 | Dos publicaciones simultáneas con un solo lugar, con conexiones reales | Pasar el tope |
-| Búsqueda: grupo barato chico más grupo caro grande | Falso positivo entre grupos |
+| Búsqueda: grupo barato chico más grupo caro grande | Sumar lugares de un grupo que no cumple |
+| Búsqueda contra `combineUnitGroups` con casos al azar | Un resultado que al abrirlo no tiene opciones, o al revés |
 | Búsqueda: noches repartidas entre dos unidades | Ofrecer una estadía que obliga a mudarse |
 | Resultados de fichas comunes antes y después, con la base de ejemplo | Regresión |
 | 81 direcciones de cambio contra el catálogo real | Un nivel que se separó del resto |
@@ -68,7 +69,7 @@ Lo automatizable no queda solo en un smoke. Una prueba de integración que no co
 
 ## 4. Fases
 
-Cada fase se integra en `epic/HOS-55-complejos-hoteles`. Una sola hoja con migración a la vez.
+Cada fase se integra en `epic/HOS-55-complejos-hoteles`. Una sola hoja con migración a la vez. Antes de cada hoja con migración o de admin se trae `staging` a la rama de la épica.
 
 | Fase | Entrega | Depende de |
 |---|---|---|
@@ -142,6 +143,7 @@ Se suman a `docs/billing/smoke-checklist.md` los pasos de cobro (S-3, S-4, S-9),
 | Contar el tope fuera del lock | Más unidades que las pagadas | Conteo dentro del lock, reconciliador |
 | PostgreSQL menor a 15 en algún entorno | La migración no corre | F0, con índices parciales como alternativa |
 | Conflicto con HOS-3258 | Migraciones e instantáneas cruzadas | F1 temprano, regenerar siempre |
+| HOS-3606 cambia menú, URLs e idiomas del panel mientras se construye | Enlaces rotos y textos de más | Traer `staging` antes de cada hoja de admin, helpers de rutas (`docs/04`, sección 9) |
 | Rama larga contra `staging` | Integración pesada | Traer `staging` seguido, revisión final de la rama entera |
 | Cron de calendarios con más conexiones | No termina | Concurrencia acotada, presupuesto, las más atrasadas primero, S-10 |
 | La prueba de las fichas comunes cambia al sumar planes | Afecta a todos los clientes | Filas de prueba antes de vender, AC-15.6 |

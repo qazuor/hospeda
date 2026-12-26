@@ -28,7 +28,7 @@ Hoy una ficha de alojamiento describe una sola cosa que se alquila entera: una c
 ## 2. Objetivos
 
 1. Una ficha por establecimiento, con sus unidades adentro. Cada unidad real tiene nombre y calendario.
-2. Que el turista encuentre el complejo cuando **una de sus unidades** cumple lo que pide, y que vea cómo combinar unidades si son muchos.
+2. Que el turista encuentre el complejo cuando sus unidades, solas o **juntas**, alcanzan para lo que pide, y que vea cómo combinarlas.
 3. Seis planes nuevos (tres de complejos, tres de hoteles) cuyo tope son las unidades publicadas.
 4. Que ninguna ficha común cambie de comportamiento.
 
@@ -99,10 +99,13 @@ Estado: **OWNER** la decidió el dueño. **PROPUESTO** es un valor por defecto r
 | D-40 | Sin tope propio de cantidad de complejos u hoteles | PROPUESTO |
 | D-41 | Conversión de fichas existentes a cargo del admin, caso por caso y con el OK del dueño. Conserva textos, fotos, reseñas y consultas. Las URLs viejas redirigen. Quien paga un plan común lo conserva hasta aceptar | OWNER |
 | D-42 | Una conexión por proveedor y una URL de exportación por unidad real. El mismo calendario externo no puede ir en dos unidades. Bloqueo a mano de varias unidades a la vez. Sin calendarios de grupo | PROPUESTO |
-| D-43 | Precio, capacidad, dormitorios y baños derivados se guardan en las columnas que ya existen. La búsqueda exige que personas, precio y comodidades se cumplan en el **mismo** grupo | PROPUESTO |
+| D-43 | Precio, capacidad, dormitorios y baños derivados se guardan en las columnas que ya existen, para mostrar. No se usan para buscar fichas múltiples | PROPUESTO |
 | D-44 | Nada llega a `staging` hasta que el MVP esté listo. Todo va a `epic/HOS-55-complejos-hoteles` | OWNER |
-| D-45 | **H1.** Pasar de Común Pro o Premium a Complejo Básico es una baja: las unidades esperan al fin del período. Por defecto se acepta, se explica y se ofrece el Complejo del mismo nivel como opción inmediata | EN ESPERA |
+| D-45 | **H1.** Pasar de Común Pro o Premium a Complejo Básico es una baja: las unidades esperan al fin del período. Por defecto se acepta, se explica y se ofrece como inmediato el complejo **del mismo nivel**: Complejo Pro desde Común Pro, Complejo Premium desde Común Premium | EN ESPERA |
 | D-46 | **H2.** Categoría de los APART_HOTEL, MOTEL, RESORT, BED_AND_BREAKFAST y ROOM nuevos. Por defecto siguen como ficha común | EN ESPERA |
+| D-47 | Un complejo u hotel aparece en la búsqueda si sus unidades publicadas, **juntas**, alcanzan para el grupo. Con fechas, cuentan solo las libres toda la estadía | OWNER |
+| D-48 | Precio por noche, comodidades, dormitorios y baños se exigen a cada grupo por separado. Solo los grupos que cumplen todo aportan lugares a la suma. El precio es por unidad, no por el total de la combinación | PROPUESTO |
+| D-49 | La ficha que se abre desde la búsqueda usa los mismos datos y muestra las combinaciones que la hicieron aparecer | PROPUESTO |
 
 El mockup aprobado es la referencia visual: https://claude.ai/artifact/CwPkH156Me8We1deQTLkTV. Muestra más opciones de hotel que las de D-46: hasta que se responda H2, el alta ofrece solo Hotel y Hostel.
 
@@ -112,9 +115,8 @@ Preguntas que aparecieron al escribir la spec. Ninguna frena la implementación:
 
 | # | Pregunta | Qué se construye mientras tanto | Estado |
 |---|---|---|---|
-| P-1 | H1: ¿la baja lateral espera al fin del período? | Sí, con explicación y alternativa inmediata | EN ESPERA |
+| P-1 | H1: ¿la baja lateral espera al fin del período? | Sí, con explicación y el complejo del mismo nivel como opción inmediata | EN ESPERA |
 | P-2 | H2: ¿a qué categoría van apart hotel, motel, resort, B&B y habitación? | Siguen como ficha común | EN ESPERA |
-| P-3 | Buscan para 10 y la unidad más grande es de 6. ¿El complejo aparece en la búsqueda? | No aparece. La combinación se ofrece adentro de la ficha | PROPUESTO |
 | P-4 | Una unidad en arreglo, ¿ocupa lugar en el plan? | Sí. Para liberar el lugar hay que ocultarla | PROPUESTO |
 | P-5 | ¿Las fotos de áreas comunes tienen tope propio? | No: cuentan en las 15 / 30 / 50 generales | PROPUESTO |
 | P-6 | ¿Cuándo avisa la alerta de precio de un complejo? | Solo si el dueño baja un precio y con eso baja el "Desde". Publicar, ocultar o guardar unidades no avisa | PROPUESTO |
@@ -285,6 +287,9 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-9.8** G filtros y cantidad de personas, W se combinan, T las sugerencias usan solo grupos que cumplen los filtros.
 - **AC-9.9** G un dormi de 6 camas a 15.000 y una privada de 2, W pide 7, T el dormi aporta de a una cama y el total cobra solo las camas usadas.
 - **AC-9.10** G 50 grupos y 100 personas, W se calculan las combinaciones, T termina en menos de 50 ms y da siempre el mismo resultado.
+- **AC-9.11** G una búsqueda para 8 con precio, comodidades y fechas, W abre un complejo de los resultados, T la ficha llega con esos datos puestos y muestra al menos una unidad o combinación que los cumple.
+- **AC-9.12** G la ficha abierta con fechas de la búsqueda, W se arman las sugerencias, T usan solo unidades libres toda la estadía, se ve "Para tus fechas: 10 al 14 de enero" con "Quitar fechas", y no hay selector de fechas.
+- **AC-9.13** G falla la consulta de disponibilidad, W se arma la ficha, T avisa que no pudo revisar las fechas y no afirma que haya lugar.
 
 ### US-10 Consultar
 
@@ -299,10 +304,10 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 
 ### US-11 Búsqueda
 
-- **AC-11.1** G un complejo con un grupo para 6 a 90.000 y otro para 2 a 40.000, W se busca para 6 hasta 50.000, T no aparece.
-- **AC-11.2** G un grupo para 4 con pileta propia y otro para 6 sin ella, W se busca para 6 con pileta, T no aparece; W la pileta es de todo el complejo, T aparece.
-- **AC-11.3** G fechas, W ninguna unidad de un grupo que cumple está libre todo el rango, T no aparece, aunque cada noche haya alguna libre.
-- **AC-11.4** G fechas, W el grupo libre no cumple con las personas y el que cumple está ocupado, T no aparece.
+- **AC-11.1** G un complejo con una unidad para 6 a 90.000 y otra para 2 a 40.000, W se busca para 6 hasta 50.000, T no aparece: la de 90.000 no aporta lugares.
+- **AC-11.2** G una unidad para 4 con pileta propia y otra para 6 sin ella, W se busca para 6 con pileta, T no aparece; W la pileta es de todo el complejo, T aparece.
+- **AC-11.3** G fechas, W ninguna unidad está libre todo el rango, T no aparece, aunque cada noche haya alguna libre.
+- **AC-11.4** G tres unidades para 4 y una de ellas ocupada una noche del rango, W se busca para 8, T aparece; W se busca para 12, T no aparece.
 - **AC-11.5** G "Sin complejos", W se busca, T solo salen fichas comunes; "Solo complejos" trae complejos y hoteles; "Mostrar todo" trae las tres.
 - **AC-11.6** G un complejo en los resultados, W se ve la tarjeta, T dice "Complejo, 12 cabañas" y "Desde", y una ficha común no cambia.
 - **AC-11.7** G orden por precio, W hay fichas comunes y complejos, T el complejo se ordena por su "Desde".
@@ -310,6 +315,10 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-11.9** G las mismas búsquedas sobre fichas comunes, W se comparan antes y después, T devuelven lo mismo.
 - **AC-11.10** G el mapa, el comparador, las similares y la búsqueda por IA, W devuelven complejos, T usan el mismo criterio y el mismo "Desde".
 - **AC-11.11** G 1.000 fichas con 10 unidades y 90 días de ocupación, W se busca con todos los filtros, T el percentil 95 de la consulta queda debajo de 300 ms.
+- **AC-11.12** G un complejo de 12 unidades para 4, W se busca para 20, T aparece y la tarjeta dice "Hasta 48 personas combinando cabañas"; W se busca para 49, T no aparece.
+- **AC-11.13** G un dormi de 6 camas y dos privadas para 2, W se busca para 10, T el hostel aparece; W se busca para 11, T no aparece.
+- **AC-11.14** G búsquedas al azar sobre la misma base, W se compara el resultado con `combineUnitGroups` para los mismos datos, T una ficha múltiple aparece si y solo si hay al menos una opción.
+- **AC-11.15** G un filtro de 3 dormitorios y 8 personas, W solo una unidad para 6 tiene 3 dormitorios, T no aparece: las demás no aportan lugares.
 
 ### US-12 Chat de IA
 
@@ -339,7 +348,7 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-14.4** G los planes antes del lanzamiento, W se leen el catálogo público, el checkout o el MCP, T no aparecen ni se pueden comprar.
 - **AC-14.5** G los nueve planes, W se comparan de a pares, T la dirección de cada cambio es la de la tabla de `docs/03`.
 - **AC-14.6** G un cliente con suscripción, W contrata un plan de otra categoría, T es un cambio de plan y nunca una segunda suscripción.
-- **AC-14.7** G Común Pro, W elige Complejo Básico, T ve que las unidades se habilitan al fin del período y la opción inmediata Complejo Pro.
+- **AC-14.7** G Común Pro, W elige Complejo Básico, T ve que las unidades se habilitan al fin del período y la opción inmediata Complejo Pro; desde Común Premium la opción inmediata es Complejo Premium, no Pro.
 - **AC-14.8** G un complemento de fichas extra o fotos extra, W se compra, T no cambia los topes de unidades ni de fotos por unidad, y el texto lo aclara.
 
 ### US-15 Prueba
@@ -441,7 +450,7 @@ Esta spec reemplaza el borrador de 2026-07-02, que listaba seis preguntas (OQ):
 |---|---|
 | OQ-1 Entidad propia o atributo liviano | Entidad propia: grupo y unidad (D-3) |
 | OQ-2 Qué es múltiple y cómo se distingue | Una categoría en la ficha, separada de `type` (D-2, D-11) |
-| OQ-3 Qué significa la capacidad | La de la unidad más grande. La búsqueda mira cada grupo (D-4, D-43) |
+| OQ-3 Qué significa la capacidad | La que se muestra es la de la unidad más grande. La búsqueda suma las unidades que cumplen (D-4, D-47) |
 | OQ-4 Precio y disponibilidad | Entran: precio por grupo y calendario por unidad (D-5, D-42). Reservas, no |
 | OQ-5 Fichas existentes | No se migran solas: conversión caso por caso (D-41) |
 | OQ-6 Tope provisorio 200/100/100 (PR #1733) | Queda para la ficha común. El grupo tiene el suyo (`docs/01`) |
