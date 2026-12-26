@@ -99,6 +99,27 @@ function expectParity(input: {
 
 const eventNames = Object.keys(AnalyticsEventSchemas) as (keyof typeof AnalyticsEventSchemas)[];
 
+/**
+ * One sample per event, and two per billing event: a refinement there makes `vertical` and the
+ * agreement keys exclude each other (HOS-3541), so a sample with every key is not valid.
+ */
+const samples = eventNames.flatMap((name) => {
+    const raw = sample(AnalyticsEventSchemas[name], name) as Record<string, unknown>;
+    if (!('agreement_verticals' in raw)) return [{ label: name, name, raw }];
+    const omit = (keys: readonly string[]) =>
+        Object.fromEntries(Object.entries(raw).filter(([key]) => !keys.includes(key)));
+    const anchors =
+        name === 'billing_subscription_activated' ? ['plan_version_id', 'billing_option_id'] : [];
+    return [
+        { label: name, name, raw: omit(['agreement_verticals', 'line_count']) },
+        {
+            label: `${name} (ACUERDO)`,
+            name,
+            raw: { ...omit(['vertical', ...anchors]), subscription_class: 'ACUERDO' }
+        }
+    ];
+});
+
 describe('mapToUmamiBatchItem', () => {
     describe('catalog parity (AC-2)', () => {
         it('should cover a non-empty catalog', () => {
@@ -120,22 +141,25 @@ describe('mapToUmamiBatchItem', () => {
             expect(prepared['messages_count']).toBe(3);
         });
 
-        it.each(
-            eventNames
-        )('should prepare every catalog event without a forbidden key: %s', (name) => {
-            const raw = sample(AnalyticsEventSchemas[name], name) as never;
-            expect(() => prepareAnalyticsEvent({ name, properties: raw })).not.toThrow();
+        it.each(samples)('should prepare every catalog event without a forbidden key: $label', ({
+            name,
+            raw
+        }) => {
+            expect(() => prepareAnalyticsEvent({ name, properties: raw as never })).not.toThrow();
         });
 
-        it.each(eventNames)('should map %s keeping name and every property', (name) => {
+        it.each(samples)('should map $label keeping name and every property', ({ name, raw }) => {
             // Arrange
-            const raw = sample(AnalyticsEventSchemas[name], name) as never;
             const globalProperties: AnalyticsGlobalProperties = {
                 app: 'api',
                 environment: 'test',
                 roles: ['HOST', 'ADMIN']
             };
-            const properties = prepareAnalyticsEvent({ name, properties: raw, globalProperties });
+            const properties = prepareAnalyticsEvent({
+                name,
+                properties: raw as never,
+                globalProperties
+            });
 
             // Act
             const { item, warnings } = mapToUmamiBatchItem({

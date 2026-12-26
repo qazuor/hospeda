@@ -157,7 +157,7 @@ async function seedStandalonePrincipal(input: {
 }
 
 describe('agreement model selectors (AC-7.10)', () => {
-    it('countGracePeriodForUser counts only CARD rows, one per agreement', async () => {
+    it('countGracePeriodForUser counts an agreement once and an ordinary MANUAL plan as before', async () => {
         const f = await seedAgreementRow({ status: 'GRACE_PERIOD', paymentMethod: 'CARD' });
         await seedStandalonePrincipal({
             userId: f.userId,
@@ -166,7 +166,7 @@ describe('agreement model selectors (AC-7.10)', () => {
             paymentMethod: 'MANUAL'
         });
         const model = new SubscriptionModel();
-        expect(await model.countGracePeriodForUser({ userId: f.userId })).toBe(1);
+        expect(await model.countGracePeriodForUser({ userId: f.userId })).toBe(2);
     });
 
     it('findTitleRows counts an agreement child as a title', async () => {

@@ -3,6 +3,8 @@ import { Button, EmailLayout } from '@repo/email';
 import { formatTrialVerticals } from '../../utils/product-domain-copy.js';
 import { Heading } from '../components/heading.js';
 
+export { AgreementNotice as AgreementChargebackSuspension } from './agreement-notice.js';
+
 /** Subject for S6's chargeback suspension notice (AC:B7:10). */
 export const CHARGEBACK_SUSPENSION_SUBJECT =
     'Suspendimos tu suscripción por un desconocimiento del cargo';

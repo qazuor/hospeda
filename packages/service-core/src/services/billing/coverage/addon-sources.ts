@@ -13,6 +13,8 @@ import {
     type DrizzleClient,
     eq,
     getDb,
+    inArray,
+    LIVE_SUBSCRIPTION_STATUSES,
     subscriptions
 } from '@repo/db';
 import { ServiceErrorCode } from '@repo/schemas';
@@ -52,13 +54,38 @@ function requiredTarget(args: { readonly instance: AddonInstanceRow }): string {
 }
 
 /**
+ * Whether the person has a live agreement child in the vertical (D20 P7b, HOS-3557): there only
+ * the private plan governs, so an owner-wide add-on must not extend it.
+ */
+async function hasLiveAgreementChild(args: {
+    readonly db: DrizzleClient;
+    readonly userId: string;
+    readonly vertical: CoverageArgs['vertical'];
+}): Promise<boolean> {
+    const [child] = await args.db
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(
+            and(
+                eq(subscriptions.userId, args.userId),
+                eq(subscriptions.vertical, args.vertical),
+                eq(subscriptions.paymentMethod, 'AGREEMENT'),
+                inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+            )
+        )
+        .limit(1);
+    return child !== undefined;
+}
+
+/**
  * Resolves the `ADDON` sources of one `(user, vertical)`.
  *
  * Reads the person's `ACTIVE` instances; the scope type and validity come
  * from `políticaDeAddon` of the ANCHORED version (never from
  * `addon_product.version_id`, B/02 §2.4). By scope type: `USER` are
  * emitted only when the product declares the vertical compatible (contract
- * §2.7); `VERTICAL_SUBSCRIPTION` travels as `VERTICAL` when the targeted
+ * §2.7) and no live agreement child governs it (the instance itself is untouched
+ * and keeps reaching its other verticals); `VERTICAL_SUBSCRIPTION` travels as `VERTICAL` when the targeted
  * subscription is of this vertical; `LISTING` carries its listing when `ficha`
  * says it belongs to this vertical. A `FIXED_DAYS` instance whose end already
  * passed is not emitted (contract §2.6).
@@ -91,6 +118,9 @@ export async function resolveAddonSources(args: {
         .where(and(eq(addonInstances.ownerId, args.userId), eq(addonInstances.status, 'ACTIVE')));
     const now = args.ports.clock.now().getTime();
 
+    /** Asked at most once per call, and only when a compatible `USER` instance is found. */
+    let governedByAgreement: boolean | undefined;
+
     /** Where an instance lands in this vertical, by the scope type of its anchored version. */
     const placementOf = async (
         instance: AddonInstanceRow,
@@ -98,10 +128,13 @@ export async function resolveAddonSources(args: {
     ): Promise<Placement> => {
         switch (scopeType) {
             case 'USER':
-                if (instance.product.compatibleVerticals.includes(args.vertical)) {
-                    return { scope: scopeType, target: null };
-                }
-                return null;
+                if (!instance.product.compatibleVerticals.includes(args.vertical)) return null;
+                governedByAgreement ??= await hasLiveAgreementChild({
+                    db,
+                    userId: args.userId,
+                    vertical: args.vertical
+                });
+                return governedByAgreement ? null : { scope: scopeType, target: null };
             case 'VERTICAL_SUBSCRIPTION': {
                 const [subscription] = await db
                     .select({ vertical: subscriptions.vertical })

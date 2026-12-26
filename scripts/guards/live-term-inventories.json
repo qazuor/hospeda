@@ -337,6 +337,20 @@
             "why": "AC:B12:10 (HOS-1615): the retired-version list counts the subscriptions still anchored to each version over LIVE_SUBSCRIPTION_STATUSES; it only reads, never writes status."
         },
         {
+            "file": "packages/service-core/src/services/billing/coverage/addon-sources.ts",
+            "symbol": "hasLiveAgreementChild",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3557 (AC-7.8, D20 P7b): a USER add-on is not a coverage source in a vertical that a live agreement child governs; it only reads."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/declined-signup-notices.ts",
+            "symbol": "readOwnPrincipalCandidates",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3409 (AC-3.21): an agreement child is a declined-signup candidate only while live, so it silences an older decline of its vertical and never raises a notice itself."
+        },
+        {
             "file": "packages/service-core/src/services/billing/subscription/declined-signup-notices.ts",
             "symbol": "selectDeclinedSignupNotices",
             "row": null,

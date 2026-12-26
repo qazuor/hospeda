@@ -242,5 +242,134 @@
             "next": "Si el email está mal, corregilo y volvé a avisarle."
         },
         "operatorCta": "Ver mis cuentas de clientes"
+    },
+    "agreementNotices": {
+        "accountCta": "Ir a Mi cuenta",
+        "activateAccount": "Para administrarlo online, activá tu cuenta con el link que te enviamos.",
+        "touristVipLost": "pierde los beneficios de Turista VIP",
+        "oneTimeAddonIntro": "Lo que compraste por única vez sigue activo:",
+        "oneTimeAddonItem_one": "A «{{name}}» le queda 1 día.",
+        "oneTimeAddonItem_other": "A «{{name}}» le quedan {{days}} días.",
+        "verticals": {
+            "accommodation": "Alojamiento",
+            "venue": "Comer y salir",
+            "experience": "Experiencias",
+            "tourist": "Turista",
+            "partner": "Aliados"
+        }
+    },
+    "arrearsSuspension": {
+        "agreement": {
+            "subject": "Suspendimos tu acuerdo {{tradeName}}",
+            "heading": "Tu acuerdo se suspendió",
+            "card": "No pudimos cobrar {{tradeName}}. Para volver, comunicate con nuestro equipo.",
+            "manual": "No registramos la cuota de {{tradeName}}. Para volver, comunicate con nuestro equipo."
+        }
+    },
+    "chargebackSuspension": {
+        "agreement": {
+            "subject": "Suspendimos {{tradeName}} por un pago que no reconociste",
+            "heading": "Tu acuerdo se suspendió",
+            "body": "Tu banco nos avisó que no reconociste un pago de {{tradeName}} del {{date}}. Mientras se resuelve, suspendimos {{tradeName}}."
+        }
+    },
+    "paidAfterCancellation": {
+        "agreement": {
+            "subject": "Tu pago entró, pero {{tradeName}} no se renueva",
+            "heading": "Recibimos tu pago",
+            "body": "Tenés {{tradeName}} hasta el {{date}}, pero el acuerdo ya estaba cancelado y no se renueva."
+        }
+    },
+    "signupIncomplete": {
+        "agreement": {
+            "subject": "El alta de {{tradeName}} quedó sin completarse",
+            "heading": "El acuerdo quedó sin completarse",
+            "body": "No se activó {{tradeName}}. No se hizo ningún cobro."
+        }
+    },
+    "signupDeclined": {
+        "agreement": {
+            "subject": "No pudimos cobrar el primer pago de {{tradeName}}",
+            "heading": "El primer pago fue rechazado",
+            "body": "El primer cobro de {{tradeName}} fue rechazado, así que el acuerdo no se activó. No se te cobró nada."
+        }
+    },
+    "signupBeforeCancel": {
+        "agreement": {
+            "authorizationExpired": {
+                "subject": "Venció el permiso de cobro de {{tradeName}}",
+                "heading": "Venció el permiso de cobro",
+                "body": "Venció el plazo para activar {{tradeName}}. Cancelamos el permiso de cobro y no se hará ningún cobro."
+            },
+            "attemptCancelled": {
+                "subject": "Cancelamos el intento de pago de {{tradeName}}",
+                "heading": "El intento de pago pendiente fue cancelado",
+                "body": "Cancelamos el intento de pago pendiente de {{tradeName}}. No se hará ningún cobro."
+            },
+            "attemptReplaced": {
+                "subject": "Reemplazamos el intento de pago de {{tradeName}}",
+                "heading": "El intento de pago anterior fue reemplazado",
+                "body": "Reemplazamos el intento de pago anterior de {{tradeName}} por el nuevo. El anterior no se cobrará."
+            },
+            "firstChargeDeclined": {
+                "subject": "El primer cobro de {{tradeName}} fue rechazado",
+                "heading": "El acuerdo no se activó",
+                "body": "El primer cobro fue rechazado, así que {{tradeName}} no se activó. No se te cobró nada."
+            },
+            "revocation": {
+                "subject": "Dimos de baja el cobro de {{tradeName}}",
+                "heading": "Tu acuerdo terminó",
+                "body": "Tu acuerdo de {{tradeName}} terminó. Te devolvemos el último pago y no se te va a volver a cobrar."
+            }
+        }
+    },
+    "directCancellation": {
+        "agreement": {
+            "subject": "El acuerdo {{tradeName}} quedó cancelado",
+            "heading": "Tu acuerdo quedó cancelado",
+            "body": "Dimos de baja {{tradeName}} y el acceso terminó hoy. No se te va a volver a cobrar."
+        }
+    },
+    "scheduledCancellation": {
+        "agreement": {
+            "subject": "Cancelamos el cobro automático de {{tradeName}}",
+            "heading": "Tu acuerdo tiene la baja programada",
+            "body": "Cancelamos el cobro automático de {{tradeName}}. El servicio sigue activo hasta el {{date}}."
+        }
+    },
+    "renewalUpcoming": {
+        "agreement": {
+            "subject": "Tu acuerdo {{tradeName}} se renueva pronto",
+            "heading": "Tu acuerdo se renueva pronto",
+            "body": "El próximo cobro de {{tradeName}} es el {{date}}.",
+            "card": "Ese día se cobra la cuota con el medio de pago autorizado. No tenés que hacer nada.",
+            "manualBody": "La próxima cuota de {{tradeName}} se abre el 1 y se puede pagar hasta el {{lastPayableDay}}.",
+            "manualHowToPay": "{{howToPay}}",
+            "howToPayDefault": "El equipo de Hospeda te envía por correo los datos para transferir."
+        }
+    },
+    "graceStarted": {
+        "agreement": {
+            "subject": "No pudimos cobrar tu acuerdo {{tradeName}}",
+            "heading": "No pudimos cobrar tu acuerdo",
+            "body": "El acuerdo {{tradeName}} sigue activo hasta el {{date}}. Si el cobro no entra antes, se suspende."
+        }
+    },
+    "graceReminder": {
+        "agreement": {
+            "subject": "Todavía tenés tiempo para pagar {{tradeName}}",
+            "heading": "Todavía tenés tiempo para pagar",
+            "body_one": "Tenés 1 día para pagar {{tradeName}}: hasta el {{date}}. Si no, tus publicaciones dejan de verse.",
+            "body_other": "Tenés {{days}} días para pagar {{tradeName}}: hasta el {{date}}. Si no, tus publicaciones dejan de verse.",
+            "card": "Si cambiás la tarjeta en Mercado Pago, el cobro se reintenta en el momento.",
+            "manual": "Si realizás la transferencia antes de esa fecha, evitás que tus publicaciones dejen de verse."
+        }
+    },
+    "accessEnding": {
+        "agreement": {
+            "subject": "Tu acuerdo de {{tradeName}} termina pronto",
+            "heading": "Tu acuerdo está por terminar",
+            "body": "{{tradeName}} sigue activo hasta el {{date}} y no se vuelve a cobrar."
+        }
     }
 }

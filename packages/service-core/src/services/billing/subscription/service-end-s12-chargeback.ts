@@ -30,7 +30,7 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
 import { BEFORE_CANCEL_TEMPLATE_BY_KIND } from './before-cancel-notice-kinds';
@@ -217,11 +217,10 @@ export async function applyS12ByChargeback(
             predecessorSubscriptionId: subscriptionId,
             tx
         });
-        await recordCoverageLossIfUncovered({
+        await recordCoverageLossForRow({
             tx,
-            userId: row.userId,
-            vertical: row.vertical,
-            lostAt: now,
+            row: { class: row.class, userId: row.userId, vertical: row.vertical },
+            now,
             clock: ports.clock
         });
         const { cancelled } = await runOrphanhood({ tx, subscriptionId, now }, ports.orphanhood);
