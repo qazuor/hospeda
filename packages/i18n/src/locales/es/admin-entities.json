@@ -871,7 +871,9 @@
         },
         "owner": {
             "placeholder": "Seleccionar un propietario...",
-            "unknown": "Usuario Desconocido"
+            "unknown": "Usuario Desconocido",
+            "showAll": "Mostrar todos los usuarios",
+            "noResultsFiltered": "No hay dueños con ese nombre. Probá con \"Mostrar todos los usuarios\"."
         }
     },
     "peek": {
