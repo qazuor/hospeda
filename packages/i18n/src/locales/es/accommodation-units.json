@@ -1,0 +1,33 @@
+{
+    "unit_noun": {
+        "CABIN": {
+            "singular": "cabaña",
+            "plural": "cabañas",
+            "gender": "feminine"
+        },
+        "APARTMENT": {
+            "singular": "departamento",
+            "plural": "departamentos",
+            "gender": "masculine"
+        },
+        "BUNGALOW": {
+            "singular": "bungalow",
+            "plural": "bungalows",
+            "gender": "masculine"
+        },
+        "HOUSE": {
+            "singular": "casa",
+            "plural": "casas",
+            "gender": "feminine"
+        },
+        "ROOM": {
+            "singular": "habitación",
+            "plural": "habitaciones",
+            "gender": "feminine"
+        }
+    },
+    "all": {
+        "feminine": "todas las {{noun}}",
+        "masculine": "todos los {{noun}}"
+    }
+}
