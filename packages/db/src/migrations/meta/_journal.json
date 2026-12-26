@@ -2353,6 +2353,13 @@
       "when": 1798273385296,
       "tag": "0336_hos4145_media_review_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 337,
+      "version": "7",
+      "when": 1798281158755,
+      "tag": "0337_hos3634_retire_social_permissions",
+      "breakpoints": true
     }
   ]
 }

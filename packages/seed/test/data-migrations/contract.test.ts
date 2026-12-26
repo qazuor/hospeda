@@ -83,7 +83,6 @@ const EXAMPLE_GROUP_MODULES: readonly string[] = [
  * opt-in that also unblocks the genuinely destructive ones.
  */
 const DESTRUCTIVE_MODULES: readonly string[] = [
-    '0007-remove-legacy-make-webhook-url-setting',
     `0010-remove-panel-admin-from-host-${RETIRED}-owner`,
     '0018-poi-curation-safe-subset',
     '0023-soft-delete-example-data',

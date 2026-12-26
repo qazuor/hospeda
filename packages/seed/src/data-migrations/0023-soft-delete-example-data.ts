@@ -49,7 +49,7 @@
  * dropped. That reversibility is also why `destructive: true` here still
  * only requires the production opt-in gate rather than something stronger:
  * it is a bulk, irreversible-by-DEFAULT (no automatic restore) state change
- * on production rows, the same bar `0007`/`0010`/`0018` use for their own
+ * on production rows, the same bar `0010`/`0018` use for their own
  * soft/hard deletes.
  */
 import { accommodations, and, events, inArray, isNull, posts } from '@repo/db';
