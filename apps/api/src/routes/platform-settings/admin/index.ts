@@ -17,6 +17,7 @@
  *       analytics.sessionRecording → ANALYTICS_SESSION_RECORDING_MANAGE (HOS-2347)
  *       analytics.trackingMode → ANALYTICS_TRACKING_MODE_MANAGE (HOS-3216)
  *       whatsapp.spendAlert → AI_SETTINGS_MANAGE (HOS-3020)
+ *       commercial.proposalDefaults → COMMERCIAL_PROPOSAL_MANAGE (HOS-3250)
  *     A static `requiredPermissions` array on the route would either be too
  *     permissive (drop the check) or too strict (require the union of all),
  *     so the per-key gate lives in the service layer (T-004) and the

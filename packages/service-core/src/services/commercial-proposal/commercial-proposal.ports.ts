@@ -11,6 +11,7 @@
 import type {
     CommercialProposalContent,
     CommercialProposalCycle,
+    CommercialProposalDefaults,
     CommercialProposalLocale,
     CommercialProposalPaymentMethod,
     VerticalEnum
@@ -130,13 +131,7 @@ export interface ProposalPdfRendererPort {
     render(input: ProposalRenderInput): Promise<Uint8Array>;
 }
 
-/** The default validity and conditions a new draft starts with. */
-export interface ProposalDefaultsSnapshot {
-    readonly validityDays: number;
-    readonly conditions: Readonly<Record<CommercialProposalLocale, string>>;
-}
-
-/** Reads the proposal defaults, without an actor. */
+/** Reads the proposal defaults, without an actor. `PlatformSettingsService` implements it. */
 export interface ProposalSettingsReaderPort {
-    getProposalDefaults(): Promise<ProposalDefaultsSnapshot>;
+    getProposalDefaults(): Promise<CommercialProposalDefaults>;
 }

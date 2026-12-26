@@ -16,6 +16,11 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+    COMMERCIAL_PROPOSAL_DEFAULTS,
+    CommercialProposalDefaultsSchema,
+    resolveProposalConditions
+} from '../../../src/entities/commercial-proposal/commercial-proposal.defaults';
+import {
     AddonPurchasesFreezeValueSchema,
     AnnouncementItemSchema,
     AnnouncementsValueSchema,
@@ -688,5 +693,80 @@ describe('HOS-3216 tracking mode', () => {
         });
         expect(valid.success).toBe(true);
         expect(mismatched.success).toBe(false);
+    });
+});
+
+describe('CommercialProposalDefaultsSchema (HOS-3271)', () => {
+    const value = (
+        overrides: { validityDays?: number; es?: string; en?: string; pt?: string } = {}
+    ) => ({
+        validityDays: overrides.validityDays ?? 15,
+        conditions: {
+            es: overrides.es ?? 'Condiciones',
+            en: overrides.en ?? 'Conditions',
+            pt: overrides.pt ?? 'Condições'
+        }
+    });
+    const accepts = (input: unknown) => CommercialProposalDefaultsSchema.safeParse(input).success;
+
+    it('accepts 1 and 365 days and refuses 0, 366 and a fraction', () => {
+        expect(accepts(value({ validityDays: 1 }))).toBe(true);
+        expect(accepts(value({ validityDays: 365 }))).toBe(true);
+        expect(accepts(value({ validityDays: 0 }))).toBe(false);
+        expect(accepts(value({ validityDays: 366 }))).toBe(false);
+        expect(accepts(value({ validityDays: 1.5 }))).toBe(false);
+    });
+
+    it('requires Spanish and lets English and Portuguese be empty', () => {
+        expect(accepts(value({ es: '' }))).toBe(false);
+        expect(accepts(value({ es: '   ' }))).toBe(false);
+        expect(accepts(value({ en: '', pt: '' }))).toBe(true);
+    });
+
+    it.each(['es', 'en', 'pt'])('refuses an emoji in %s', (locale) => {
+        expect(accepts(value({ [locale]: 'Gracias \u{1F600}' }))).toBe(false);
+    });
+
+    it.each(['es', 'en', 'pt'])('accepts 5000 characters and refuses 5001 in %s', (locale) => {
+        expect(accepts(value({ [locale]: 'a'.repeat(5000) }))).toBe(true);
+        expect(accepts(value({ [locale]: 'a'.repeat(5001) }))).toBe(false);
+    });
+
+    it('keeps line breaks', () => {
+        const parsed = CommercialProposalDefaultsSchema.parse(value({ es: 'Uno\nDos' }));
+
+        expect(parsed.conditions.es).toBe('Uno\nDos');
+    });
+
+    it('seeds a value that passes its own schema', () => {
+        expect(CommercialProposalDefaultsSchema.parse(COMMERCIAL_PROPOSAL_DEFAULTS)).toEqual(
+            COMMERCIAL_PROPOSAL_DEFAULTS
+        );
+    });
+
+    it('is part of the key enum and of the response union', () => {
+        expect(PlatformSettingsKeySchema.safeParse('commercial.proposalDefaults').success).toBe(
+            true
+        );
+        const response = {
+            key: 'commercial.proposalDefaults',
+            value: value(),
+            updatedAt: '2026-12-26T12:00:00Z',
+            updatedBy: '11111111-1111-4111-8111-111111111111'
+        };
+        expect(PlatformSettingsResponseSchema.safeParse(response).success).toBe(true);
+    });
+});
+
+describe('resolveProposalConditions (HOS-3271)', () => {
+    const conditions = { es: 'Español', en: 'English', pt: '' };
+
+    it('returns the text of the language asked for', () => {
+        expect(resolveProposalConditions({ conditions, locale: 'en' })).toBe('English');
+        expect(resolveProposalConditions({ conditions, locale: 'es' })).toBe('Español');
+    });
+
+    it('uses Spanish when the language is empty', () => {
+        expect(resolveProposalConditions({ conditions, locale: 'pt' })).toBe('Español');
     });
 });

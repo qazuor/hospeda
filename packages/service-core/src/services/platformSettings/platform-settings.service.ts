@@ -4,6 +4,8 @@ import {
     AddonPurchasesFreezeValueSchema,
     type AnnouncementItem,
     AnnouncementsValueSchema,
+    type CommercialProposalDefaults,
+    CommercialProposalDefaultsSchema,
     DEFAULT_SESSION_RECORDING_RETENTION_DAYS,
     DEFAULT_TRACKING_MODE,
     MaintenanceModeValueSchema,
@@ -31,6 +33,7 @@ import { BaseService } from '../../base/base.service.js';
 import { getRevalidationService } from '../../revalidation/revalidation-init.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { parseProposalDefaults } from './proposal-defaults.js';
 
 /**
  * Platform Settings service (SPEC-156, PR-1).
@@ -64,6 +67,7 @@ import { ServiceError } from '../../types';
  *     read+write collapse).
  *   - `whatsapp.spendAlert` (read or write) → `AI_SETTINGS_MANAGE` (HOS-3020: the permission
  *     of the AI usage and WhatsApp cost reports the screen sits next to).
+ *   - `commercial.proposalDefaults` (read or write) → `COMMERCIAL_PROPOSAL_MANAGE` (HOS-3250).
  *
  * Side effect (per tech-analysis D7; tag purge since HOS-369 W1-1): a
  * successful write to `seo.defaults` purges the `site-config` and `home`
@@ -104,7 +108,12 @@ const UpsertInputSchema = z.discriminatedUnion('key', [
     // A complete write (HOS-3217): visibility, minimums and rounding replace the stored value.
     z.object({ key: z.literal('analytics.publicStats'), value: PublicStatsConfigValueSchema }),
     // A complete write (HOS-3020): thresholds, prices and recipients replace the stored value.
-    z.object({ key: z.literal('whatsapp.spendAlert'), value: WhatsAppSpendAlertSettingsSchema })
+    z.object({ key: z.literal('whatsapp.spendAlert'), value: WhatsAppSpendAlertSettingsSchema }),
+    // A complete write (HOS-3250): validity and the three texts replace the stored value.
+    z.object({
+        key: z.literal('commercial.proposalDefaults'),
+        value: CommercialProposalDefaultsSchema
+    })
     // `billing.providerWatchAuthorization` is deliberately absent: it is written only through
     // `setProviderWatchAuthorization`, after the API confirmed the provider account (HOS-1512 D5).
 ]);
@@ -131,6 +140,8 @@ function requiredReadPermission(key: PlatformSettingsKey): PermissionEnum {
             return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
         case 'whatsapp.spendAlert':
             return PermissionEnum.AI_SETTINGS_MANAGE;
+        case 'commercial.proposalDefaults':
+            return PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE;
         default: {
             const exhaustive: never = key;
             return exhaustive;
@@ -157,6 +168,8 @@ function requiredWritePermission(key: PlatformSettingsKey): PermissionEnum {
             return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
         case 'whatsapp.spendAlert':
             return PermissionEnum.AI_SETTINGS_MANAGE;
+        case 'commercial.proposalDefaults':
+            return PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE;
         default: {
             const exhaustive: never = key;
             return exhaustive;
@@ -386,6 +399,25 @@ export class PlatformSettingsService extends BaseService {
             return null;
         }
         return parsed.data;
+    }
+
+    /**
+     * Validity and conditions a new commercial proposal starts with (HOS-3250).
+     * No actor: the proposal service has already checked its own permission.
+     * A read error propagates.
+     *
+     * @returns The stored defaults, or the built-in ones when missing or invalid.
+     */
+    async getProposalDefaults(): Promise<CommercialProposalDefaults> {
+        const row = await this.model.findByKey('commercial.proposalDefaults');
+        return parseProposalDefaults({
+            row,
+            onInvalid: (issues) =>
+                this.logger.warn(
+                    { issues },
+                    'Stored commercial.proposalDefaults value failed schema validation'
+                )
+        });
     }
 
     /**
