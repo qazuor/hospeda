@@ -1,14 +1,5 @@
 /**
- * @file RichTextEditor component
- *
- * A controlled rich-text editor for newsletter campaign body content.
- * Built on TipTap v3 with StarterKit (Link + Underline are bundled) + Image +
- * TextAlign extensions. Emits TipTap JSON documents on change (debounced at 200 ms).
- *
- * Re-exports `TiptapDocument` from `@repo/utils` so consumers can use a single
- * import path for both the component and the document type.
- *
- * @module RichTextEditor
+ * Controlled TipTap editor for newsletter content with debounced JSON updates.
  */
 
 import { NewsletterDynamicEntityTypeEnum, NewsletterDynamicSourceEnum } from '@repo/schemas';
@@ -79,8 +70,11 @@ export function buildEditorExtensions({
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
-/** Synchronously emit an outstanding debounced document update. */
-export type RichTextEditorHandle = Readonly<{ flush: () => void }>;
+/** Read or flush an outstanding debounced document update. */
+export type RichTextEditorHandle = Readonly<{
+    flush: () => void;
+    hasPendingChanges: () => boolean;
+}>;
 
 /**
  * Props for the RichTextEditor component.
@@ -420,6 +414,7 @@ export function RichTextEditor({
     useImperativeHandle(
         ref,
         () => ({
+            hasPendingChanges: () => debounceTimer.current !== null,
             flush: () => {
                 if (editor) flush(editor);
             }
