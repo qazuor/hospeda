@@ -28,7 +28,18 @@
         "heading": "Sua parcela está pronta para pagar",
         "introFirst": "Já configuramos sua assinatura de Partner. Este é o detalhe da sua primeira parcela.",
         "introRenewal": "Foi aberta a parcela de um novo período da sua assinatura de Partner.",
-        "cta": "Ver minha parcela"
+        "cta": "Ver minha parcela",
+        "agreement": {
+            "subject": "Você tem uma parcela para pagar do seu acordo de {{tradeName}}",
+            "heading": "Sua parcela está pronta para pagamento",
+            "introFirst": "A primeira parcela do seu acordo de {{tradeName}} foi aberta.",
+            "introRenewal": "Uma nova parcela do seu acordo de {{tradeName}} foi aberta.",
+            "amount": "Valor: {{amount}}",
+            "amountPending": "Valor: nossa equipe vai confirmar.",
+            "lastPayableDay": "Você pode pagar até {{date}}.",
+            "howToPayTitle": "Como pagar:",
+            "complementsIntro": "Com estes complementos:"
+        }
     },
     "latePaymentRefunded": {
         "subject": "Devolvemos um pagamento que chegou atrasado",
@@ -226,7 +237,8 @@
             "expires": "O link funciona até {{date}}.",
             "cta": "Ativar minha conta",
             "ctaListings": "Ver e publicar",
-            "reject": "Eu não pedi isto: excluir a conta"
+            "reject": "Eu não pedi isto: excluir a conta",
+            "agreementIntro": "Seu acordo está ativo. Crie sua senha para vê-lo. Você não precisa dela para continuar pagando."
         },
         "publishFailed": {
             "subject": "Não foi possível publicar um anúncio de {{account}}",
@@ -240,6 +252,12 @@
             "intro_one": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{count}} dia depois de criada, junto com os anúncios que você preparou.",
             "intro_other": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{count}} dias depois de criada, junto com os anúncios que você preparou.",
             "next": "Se o email estiver errado, corrija-o e envie o link de novo."
+        },
+        "rejectedWithAgreement": {
+            "subject": "Não foi possível excluir a conta de {{account}}",
+            "heading": "Uma conta com acordo não é excluída",
+            "intro": "O cliente rejeitou a conta, mas ela tem ou teve um acordo com a Hospeda, por isso não foi excluída. A conta e seus anúncios ficam como estão.",
+            "next": "Você não precisa fazer nada. Se o cliente não reconhecer o acordo, fale com ele."
         },
         "operatorCta": "Ver minhas contas de clientes"
     },
@@ -275,9 +293,9 @@
     },
     "paidAfterCancellation": {
         "agreement": {
-            "subject": "Seu pagamento entrou, mas {{tradeName}} não será renovado",
+            "subject": "Seu pagamento entrou, mas seu acordo de {{tradeName}} não será renovado",
             "heading": "Recebemos seu pagamento",
-            "body": "Você tem {{tradeName}} até {{date}}, mas o acordo já estava cancelado e não será renovado."
+            "body": "Seu acordo de {{tradeName}} segue ativo até {{date}}, mas já estava cancelado e não será renovado."
         }
     },
     "signupIncomplete": {
@@ -359,17 +377,37 @@
         "agreement": {
             "subject": "Você ainda tem tempo para pagar {{tradeName}}",
             "heading": "Você ainda tem tempo para pagar",
-            "body_one": "Você tem 1 dia para pagar {{tradeName}}: até {{date}}. Se não, seus anúncios deixam de aparecer.",
-            "body_other": "Você tem {{days}} dias para pagar {{tradeName}}: até {{date}}. Se não, seus anúncios deixam de aparecer.",
+            "body_one": "Você tem 1 dia para pagar seu acordo de {{tradeName}}: até {{date}}. Se não, o que o seu acordo inclui deixa de estar ativo.",
+            "body_other": "Você tem {{days}} dias para pagar seu acordo de {{tradeName}}: até {{date}}. Se não, o que o seu acordo inclui deixa de estar ativo.",
             "card": "Se você trocar o cartão no Mercado Pago, a cobrança será tentada novamente na hora.",
-            "manual": "Faça a transferência antes dessa data para manter seus anúncios aparecendo."
+            "manual": "Você pode pagar por transferência."
         }
     },
     "accessEnding": {
         "agreement": {
             "subject": "Seu acordo de {{tradeName}} termina em breve",
             "heading": "Seu acordo está prestes a terminar",
-            "body": "{{tradeName}} segue ativo até {{date}} e não será cobrado novamente."
+            "body": "Seu acordo de {{tradeName}} segue ativo até {{date}} e não será cobrado novamente."
         }
+    },
+    "agreementConfirmed": {
+        "subject": "Seu acordo de {{tradeName}} está ativo",
+        "heading": "Seu acordo está ativo",
+        "intro": "Confirmamos seu acordo de {{tradeName}}. Isto é o que ele inclui:",
+        "complementsIntro": "Com estes complementos:",
+        "itemsIntro": "Seu acordo também inclui:",
+        "priceMonthly": "Preço: {{amount}} por mês.",
+        "priceAnnual": "Preço: {{amount}} por ano.",
+        "paymentCard": "Forma de pagamento: cartão. A cobrança é automática no cartão que você autorizou no Mercado Pago.",
+        "paymentManual": "Forma de pagamento: transferência ou dinheiro.",
+        "nextInstallment": "A próxima parcela abre em {{opensOn}} e pode ser paga até {{lastPayableDay}}."
+    },
+    "agreementFeaturesAdded": {
+        "subject": "Seu acordo de {{tradeName}} ganhou funções",
+        "heading": "Seu plano ganhou funções",
+        "intro": "Adicionamos isto ao seu acordo de {{tradeName}}:",
+        "unlimited": "sem limite",
+        "samePrice": "O preço do seu acordo não muda e você não precisa fazer nada.",
+        "cta": "Ir para Meu plano"
     }
 }

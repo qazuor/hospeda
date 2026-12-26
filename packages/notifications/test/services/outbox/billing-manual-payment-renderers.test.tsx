@@ -153,3 +153,49 @@ describe('manual installment notice renderer', () => {
         ).toThrow(TypeError);
     });
 });
+
+describe('HOS-3399 staff notice of an agreement installment', () => {
+    const agreementPayload = {
+        manualPaymentId: 'manual-2',
+        subscriptionId: 'subscription-2',
+        agreement: {
+            tradeName: 'Acuerdo Costa',
+            lines: [
+                { vertical: 'accommodation', planName: 'Costa Pro' },
+                { vertical: 'venue', planName: 'Noche Plus' }
+            ],
+            items: []
+        },
+        lastPayableDay: '2027-01-10',
+        howToPay: null,
+        periodStart: '2027-01-01T03:00:00.000Z',
+        openedAt: '2027-01-01T03:00:00.000Z',
+        firstInstallment: false
+    };
+
+    it('names the trade name, every line and the last day to pay', async () => {
+        const mail = await renderer({
+            row: row({
+                template: 'billing.manual-installment-unpaid',
+                payload: agreementPayload
+            })
+        });
+        const html = renderToStaticMarkup(mail.react);
+
+        expect(html).toContain('Acuerdo Costa');
+        expect(html).toContain('Alojamiento: Costa Pro; Comer y salir: Noche Plus');
+        expect(html).toContain('10 de enero de 2027');
+        expect(html).not.toContain('Vertical');
+    });
+
+    it('rejects an agreement payload that also names a vertical', () => {
+        expect(() =>
+            renderer({
+                row: row({
+                    template: 'billing.manual-installment-unpaid',
+                    payload: { ...agreementPayload, vertical: 'venue' }
+                })
+            })
+        ).toThrow('Invalid manual installment notice payload');
+    });
+});

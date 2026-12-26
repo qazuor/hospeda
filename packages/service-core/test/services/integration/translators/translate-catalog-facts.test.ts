@@ -122,6 +122,38 @@ describe('translatePlanVersionFact', () => {
     });
 });
 
+describe('translatePlanVersionFact of a private plan (AC-15.7)', () => {
+    const onSale = {
+        id: VERSION_ID,
+        plan_id: PLAN_ID,
+        vertical: 'accommodation',
+        visibility: 'PRIVATE',
+        sellable: true,
+        current: true
+    };
+
+    it.each([
+        ['published', 'INSERT', null, onSale],
+        ['becomes current', 'UPDATE', { ...onSale, current: false }, onSale],
+        ['stops being current', 'UPDATE', onSale, { ...onSale, current: false }],
+        ['stops being sellable', 'UPDATE', onSale, { ...onSale, sellable: false }]
+    ] as const)('%s → nothing, while the same public fact emits', async (_label, op, old, next) => {
+        const translate = (visibility: string) =>
+            translatePlanVersionFact({
+                fact: fact({
+                    tableName: 'plan_version',
+                    rowId: VERSION_ID,
+                    op,
+                    old: old === null ? null : { ...old, visibility },
+                    next: { ...next, visibility }
+                }),
+                read: fakeReadPort()
+            });
+        expect(await translate('PRIVATE')).toEqual([]);
+        expect(await translate('PUBLIC')).toHaveLength(1);
+    });
+});
+
 describe('translateAddonProductFact', () => {
     const product = {
         id: ADDON_PRODUCT_ID,

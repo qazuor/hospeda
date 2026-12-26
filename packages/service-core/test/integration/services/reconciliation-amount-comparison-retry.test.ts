@@ -78,8 +78,9 @@ async function run(input: {
     readonly clock: Clock;
     readonly mutations: {
         findLatest(args: { readonly subscriptionId: string }): Promise<{
-            readonly transition: 'S30' | 'S37' | 'S10';
+            readonly transition: 'S30' | 'S37' | 'S10' | 'S52';
             readonly decidedAt: Date;
+            readonly agreementVersionId: string | null;
         } | null>;
     };
 }) {
@@ -115,7 +116,13 @@ describe('TEST:B11:8 AC:B11:9 amount mutation retry window (MOT:5)', () => {
         const provider = providerWithoutAppliedAmount(fake);
         const retry = vi.spyOn(provider, 'changeAmount');
         const decidedAt = adjustable.clock.now();
-        const mutations = { findLatest: async () => ({ transition: 'S30' as const, decidedAt }) };
+        const mutations = {
+            findLatest: async () => ({
+                transition: 'S30' as const,
+                decidedAt,
+                agreementVersionId: null
+            })
+        };
         await fake.changeAmount({
             authorizationId: seeded.providerId!,
             amount: { amountMinor: 300000, currency: 'ARS' }
@@ -157,7 +164,13 @@ describe('TEST:B11:8 AC:B11:9 amount mutation retry window (MOT:5)', () => {
             amount: { amountMinor: 300000, currency: 'ARS' }
         });
         const decidedAt = adjustable.clock.now();
-        const mutations = { findLatest: async () => ({ transition: 'S30' as const, decidedAt }) };
+        const mutations = {
+            findLatest: async () => ({
+                transition: 'S30' as const,
+                decidedAt,
+                agreementVersionId: null
+            })
+        };
         adjustable.advance(1);
         expect(await run({ provider: fake, clock: adjustable.clock, mutations })).toMatchObject({
             marksOpened: 0,

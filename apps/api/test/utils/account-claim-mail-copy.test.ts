@@ -25,6 +25,19 @@ const OPERATOR: Omit<
     listingNames: []
 };
 
+/** The agreement sentence each locale renders on an invite with an active agreement. */
+const AGREEMENT_PHRASE = {
+    es: 'Tu acuerdo está activo',
+    en: 'Your agreement is active',
+    pt: 'Seu acordo está ativo'
+} as const;
+/** The "activating publishes the listings" warning of the listings invite. */
+const STEPS_LISTINGS_PHRASE = {
+    es: 'Se publica en ese momento',
+    en: 'It goes live right then',
+    pt: 'A publicação acontece na hora'
+} as const;
+
 describe.each(LOCALES)('claim mails in %s', (locale) => {
     it.each([
         { ...INVITE, locale },
@@ -48,5 +61,41 @@ describe.each(LOCALES)('claim mails in %s', (locale) => {
 
         expect(empty.cta).not.toBe(withListing.cta);
         expect(empty.reject).toBeTruthy();
+    });
+
+    it('the rejected-with-agreement notice is not the publish-failed notice', () => {
+        const rejected = resolveAccountClaimMailCopy({
+            ...OPERATOR,
+            locale,
+            kind: 'REJECTED_WITH_AGREEMENT'
+        });
+        const failed = resolveAccountClaimMailCopy({ ...OPERATOR, locale, kind: 'PUBLISH_FAILED' });
+
+        expect(rejected.paragraphs.join(' ')).not.toBe(failed.paragraphs.join(' '));
+        expect(rejected.paragraphs[0]).not.toBe(failed.paragraphs[0]);
+    });
+
+    it('the invite with an active agreement carries the agreement sentence', () => {
+        const copy = resolveAccountClaimMailCopy({
+            ...INVITE,
+            locale,
+            listingNames: [],
+            agreementActive: true
+        });
+
+        expect(copy.paragraphs.join(' ')).toContain(AGREEMENT_PHRASE[locale]);
+    });
+
+    it('the invite with an agreement and listings still warns that activating publishes them', () => {
+        const copy = resolveAccountClaimMailCopy({
+            ...INVITE,
+            locale,
+            agreementActive: true
+        });
+
+        const text = copy.paragraphs.join(' ');
+        expect(text).toContain(AGREEMENT_PHRASE[locale]);
+        expect(text).toContain(STEPS_LISTINGS_PHRASE[locale]);
+        expect(copy.cta).toBe(resolveAccountClaimMailCopy({ ...INVITE, locale }).cta);
     });
 });

@@ -28,7 +28,18 @@
         "heading": "Your installment is ready to pay",
         "introFirst": "We set up your Partner subscription. Here are the details of your first installment.",
         "introRenewal": "The installment for a new period of your Partner subscription is open.",
-        "cta": "View my installment"
+        "cta": "View my installment",
+        "agreement": {
+            "subject": "You have an installment to pay for your {{tradeName}} agreement",
+            "heading": "Your installment is ready to pay",
+            "introFirst": "The first installment of your {{tradeName}} agreement is open.",
+            "introRenewal": "A new installment of your {{tradeName}} agreement is open.",
+            "amount": "Amount: {{amount}}",
+            "amountPending": "Amount: our team will confirm it.",
+            "lastPayableDay": "You can pay it through {{date}}.",
+            "howToPayTitle": "How to pay:",
+            "complementsIntro": "With these extras:"
+        }
     },
     "latePaymentRefunded": {
         "subject": "We refunded a payment that arrived late",
@@ -226,7 +237,8 @@
             "expires": "The link works until {{date}}.",
             "cta": "Activate my account",
             "ctaListings": "Review and publish",
-            "reject": "I did not ask for this: delete the account"
+            "reject": "I did not ask for this: delete the account",
+            "agreementIntro": "Your agreement is active. Create your password to see it. You do not need it to keep paying."
         },
         "publishFailed": {
             "subject": "A listing of {{account}} could not be published",
@@ -240,6 +252,12 @@
             "intro_one": "{{account}} has not activated the account you created for them. It is deleted {{count}} day after it was created, along with the listings you prepared.",
             "intro_other": "{{account}} has not activated the account you created for them. It is deleted {{count}} days after it was created, along with the listings you prepared.",
             "next": "If the email is wrong, fix it and send the link again."
+        },
+        "rejectedWithAgreement": {
+            "subject": "The account of {{account}} could not be deleted",
+            "heading": "An account with an agreement is not deleted",
+            "intro": "The customer rejected the account, but it has or had an agreement with Hospeda, so it was not deleted. The account and its listings stay as they are.",
+            "next": "You do not need to do anything. If the customer does not recognize the agreement, talk to them."
         },
         "operatorCta": "See my customer accounts"
     },
@@ -275,9 +293,9 @@
     },
     "paidAfterCancellation": {
         "agreement": {
-            "subject": "Your payment cleared, but {{tradeName}} will not renew",
+            "subject": "Your payment cleared, but your {{tradeName}} agreement will not renew",
             "heading": "We received your payment",
-            "body": "You keep {{tradeName}} through {{date}}, but the agreement had already been cancelled and will not renew."
+            "body": "Your {{tradeName}} agreement stays active through {{date}}, but it had already been cancelled and will not renew."
         }
     },
     "signupIncomplete": {
@@ -359,17 +377,37 @@
         "agreement": {
             "subject": "You still have time to pay {{tradeName}}",
             "heading": "You still have time to pay",
-            "body_one": "You have 1 day to pay {{tradeName}}: through {{date}}. If not, your listings will stop showing.",
-            "body_other": "You have {{days}} days to pay {{tradeName}}: through {{date}}. If not, your listings will stop showing.",
+            "body_one": "You have 1 day to pay your {{tradeName}} agreement: through {{date}}. If not, what your agreement includes stops being active.",
+            "body_other": "You have {{days}} days to pay your {{tradeName}} agreement: through {{date}}. If not, what your agreement includes stops being active.",
             "card": "If you change your card in Mercado Pago, the charge is retried immediately.",
-            "manual": "Pay by bank transfer before that date to keep your listings showing."
+            "manual": "You can pay it by bank transfer."
         }
     },
     "accessEnding": {
         "agreement": {
             "subject": "Your {{tradeName}} agreement ends soon",
             "heading": "Your agreement is about to end",
-            "body": "{{tradeName}} stays active through {{date}} and will not be charged again."
+            "body": "Your {{tradeName}} agreement stays active through {{date}} and will not be charged again."
         }
+    },
+    "agreementConfirmed": {
+        "subject": "Your {{tradeName}} agreement is active",
+        "heading": "Your agreement is active",
+        "intro": "We confirm your {{tradeName}} agreement. This is what it includes:",
+        "complementsIntro": "With these extras:",
+        "itemsIntro": "Your agreement also includes:",
+        "priceMonthly": "Price: {{amount}} per month.",
+        "priceAnnual": "Price: {{amount}} per year.",
+        "paymentCard": "Payment method: card. It is charged automatically to the one you authorized in Mercado Pago.",
+        "paymentManual": "Payment method: bank transfer or cash.",
+        "nextInstallment": "Your next installment opens on {{opensOn}} and can be paid through {{lastPayableDay}}."
+    },
+    "agreementFeaturesAdded": {
+        "subject": "Your {{tradeName}} agreement has new features",
+        "heading": "Your plan has new features",
+        "intro": "We added this to your {{tradeName}} agreement:",
+        "unlimited": "unlimited",
+        "samePrice": "The price of your agreement does not change and you do not have to do anything.",
+        "cta": "Go to My plan"
     }
 }
