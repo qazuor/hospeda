@@ -4,8 +4,7 @@
  *
  * Simple navigation hub for the "Marketing" IA section: links to the two
  * marketing sub-sections (Social, Newsletter). Pure navigation, no data
- * fetching — mirrors the `/sponsor` landing page pattern, which also has
- * no `RoutePermissionGuard` since access to the section itself is already
+ * fetching. The hub has no `RoutePermissionGuard` since section visibility is
  * gated by the sidebar's own permission checks and each sub-section guards
  * its own routes independently.
  */
