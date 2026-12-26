@@ -6,7 +6,7 @@
  * The repo-wide run is the CI step; this is what stops the predicate from
  * silently becoming unable to fail.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -16,6 +16,8 @@ import {
     extractReferences,
     hasSiblingFallback,
     prune,
+    REPO_ROOT,
+    readNamespaceRegistry,
     readReferenceLocale,
     resolvesToATranslation,
     run
@@ -33,6 +35,7 @@ afterEach(() => {
  * @param params.locales - Namespace name to its JSON object.
  * @param params.sources - Repo-relative source path to its contents.
  * @param params.inventory - Optional frozen inventory entries.
+ * @param params.registeredAs - Locale file name to the namespace it is registered under, when they differ.
  * @param params.listPageComposes - Pass false to simulate EntityListPage dropping the template.
  * @returns The absolute root of the throwaway repo.
  */
@@ -40,11 +43,13 @@ function makeRepo({
     locales,
     sources,
     inventory,
+    registeredAs,
     listPageComposes
 }: {
     locales: Record<string, unknown>;
     sources: Record<string, string>;
     inventory?: Array<{ file: string; key: string }>;
+    registeredAs?: Record<string, string>;
     listPageComposes?: boolean;
 }): string {
     const root = mkdtempSync(join(tmpdir(), 'i18n-guard-'));
@@ -55,6 +60,19 @@ function makeRepo({
     for (const [ns, body] of Object.entries(locales)) {
         writeFileSync(join(localeDir, `${ns}.json`), JSON.stringify(body), 'utf8');
     }
+
+    // `t()` resolves the REGISTERED name, so the guard reads it from here.
+    const files = Object.keys(locales);
+    writeFileSync(
+        join(root, 'packages/i18n/src/config.shared.ts'),
+        [
+            ...files.map((f, i) => `import ns${i}Es from './locales/es/${f}.json';`),
+            'export const raw = { es: {',
+            ...files.map((f, i) => `    '${registeredAs?.[f] ?? f}': ns${i}Es,`),
+            '} };'
+        ].join('\n'),
+        'utf8'
+    );
 
     // The guard walks three roots; all must exist even when empty.
     for (const dir of ['apps/web/src', 'apps/admin/src', 'packages']) {
@@ -188,15 +206,68 @@ describe('extractReferences', () => {
 describe('readReferenceLocale', () => {
     it('indexes namespaces and fully-qualified leaf keys', () => {
         const root = makeRepo({ locales: { nav: { auth: { signIn: 'Entrar' } } }, sources: {} });
-        const index = readReferenceLocale({ localesDir: join(root, 'packages/i18n/src/locales') });
+        const index = readReferenceLocale({ i18nSrcDir: join(root, 'packages/i18n/src') });
         expect([...index.namespaces]).toEqual(['nav']);
         expect(index.keys.has('nav.auth.signIn')).toBe(true);
+    });
+});
+
+describe('readNamespaceRegistry (HOS-3245)', () => {
+    it('reads the real registry, where file and namespace names differ', () => {
+        const registry = readNamespaceRegistry({
+            i18nSrcDir: join(REPO_ROOT, 'packages/i18n/src')
+        });
+        expect(registry.get('destination')).toEqual(['destinations']);
+        expect(registry.get('event')).toEqual(['events']);
+        expect(registry.get('admin-entities')).toEqual(['admin-entities']);
+    });
+
+    it('finds every reference-locale file registered, so none is silently skipped', () => {
+        const i18nSrcDir = join(REPO_ROOT, 'packages/i18n/src');
+        const registry = readNamespaceRegistry({ i18nSrcDir });
+        const files = readdirSync(join(i18nSrcDir, 'locales/es'))
+            .filter((f) => f.endsWith('.json'))
+            .map((f) => f.replace(/\.json$/, ''));
+        expect(files.filter((f) => !registry.has(f))).toEqual([]);
+    });
+
+    it('throws when there is no registry instead of passing blind', () => {
+        const root = makeRepo({ locales: { nav: { a: 'x' } }, sources: {} });
+        rmSync(join(root, 'packages/i18n/src/config.shared.ts'));
+        expect(() => run(root)).toThrow(/no namespace registration/);
     });
 });
 
 // ---------------------------------------------------------------------------
 // Verdicts
 // ---------------------------------------------------------------------------
+
+describe('namespaces registered under another name (HOS-3245)', () => {
+    const base = {
+        locales: { destination: { title: 'Destinos' } },
+        registeredAs: { destination: 'destinations' }
+    };
+
+    it('passes a key that exists under the registered name', () => {
+        const sources = { 'apps/web/src/A.tsx': "t('destinations.title');" };
+        expect(run(makeRepo({ ...base, sources }))).toBe(0);
+    });
+
+    it('fails a missing key under the registered name', () => {
+        const sources = { 'apps/web/src/A.tsx': "t('destinations.tagline');" };
+        expect(run(makeRepo({ ...base, sources }))).toBe(1);
+    });
+
+    it('fails a hardcoded fallback under the registered name', () => {
+        const sources = { 'apps/web/src/A.tsx': "t('destinations.tagline', 'Explorá');" };
+        expect(run(makeRepo({ ...base, sources }))).toBe(1);
+    });
+
+    it('fails a key written with the file name, which resolves to nothing at runtime', () => {
+        const sources = { 'apps/web/src/A.tsx': "t('destination.title');" };
+        expect(run(makeRepo({ ...base, sources }))).toBe(1);
+    });
+});
 
 describe('check 1 — every referenced key resolves', () => {
     it('passes when the key exists', () => {

@@ -2338,7 +2338,7 @@
         "description": "Published listings that share an address. A duplicate between different owners does not block publishing: it is reviewed here. An exception lets a listing share an address (cabin complex, food court, hotel restaurant).",
         "verticals": {
             "accommodations": "Accommodations",
-            "venues": "Venues (Eat and go out)"
+            "venues": "Venues (Food & nightlife)"
         },
         "columns": {
             "address": "Normalized address",
@@ -2368,7 +2368,7 @@
         "description": "Owner requests to publish a listing at an address another listing already holds. Approving grants the exception; rejecting tells the owner with your reason.",
         "verticals": {
             "accommodations": "Accommodations",
-            "venues": "Venues (Eat and go out)"
+            "venues": "Venues (Food & nightlife)"
         },
         "filters": {
             "status": "Status",

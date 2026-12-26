@@ -68,7 +68,7 @@
  * the three locale files instead.
  */
 
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -119,25 +119,83 @@ export function flattenKeys(
     }
 }
 
+/** The modules that register each locale file under the namespace `t()` resolves. */
+export const REGISTRY_FILES = ['config.shared.ts', 'config.admin.ts'] as const;
+
+/**
+ * Maps each locale file to the namespaces the runtime registers it under.
+ *
+ * The file name is NOT the namespace: `destination.json` is registered as
+ * `destinations` and `event.json` as `events`. Deriving namespaces from file
+ * names made every `destinations.*` / `events.*` key look like "not a
+ * namespace", so the guard skipped them and stayed green while 49 call sites
+ * served Spanish under /en and /pt (HOS-3245).
+ *
+ * @param i18nSrcDir - Absolute path to `packages/i18n/src`.
+ * @returns File base name to its registered namespaces.
+ * @throws When no registration is found: passing blind is what HOS-3245 fixed.
+ */
+export function readNamespaceRegistry({
+    i18nSrcDir
+}: {
+    i18nSrcDir: string;
+}): ReadonlyMap<string, readonly string[]> {
+    const registry = new Map<string, string[]>();
+    const importPattern = new RegExp(
+        `import\\s+(\\w+)\\s+from\\s+'\\./locales/${REFERENCE_LOCALE}/([\\w-]+)\\.json'`,
+        'g'
+    );
+    for (const name of REGISTRY_FILES) {
+        const path = join(i18nSrcDir, name);
+        if (!existsSync(path)) continue;
+        // Comments are left in on purpose: a registered name is only accepted
+        // when its value is an identifier imported from the reference locale.
+        const source = readFileSync(path, 'utf8');
+        const fileByIdentifier = new Map<string, string>();
+        for (const m of source.matchAll(importPattern)) {
+            fileByIdentifier.set(m[1] as string, m[2] as string);
+        }
+        for (const m of source.matchAll(/(?:'([\w-]+)'|\b(\w+))\s*:\s*(\w+)/g)) {
+            const file = fileByIdentifier.get(m[3] as string);
+            if (file === undefined) continue;
+            registry.set(file, [...(registry.get(file) ?? []), (m[1] ?? m[2]) as string]);
+        }
+    }
+    if (registry.size === 0) {
+        throw new Error(
+            `no namespace registration found in ${i18nSrcDir} (${REGISTRY_FILES.join(', ')})`
+        );
+    }
+    return registry;
+}
+
 /**
  * Reads the reference locale and indexes its namespaces and keys.
  *
- * @param localesDir - Absolute path to `packages/i18n/src/locales`.
+ * Keys are indexed under the REGISTERED namespace. The file name still counts
+ * as a known first segment, so `t('destination.title')` is reported instead of
+ * skipped: at runtime it resolves to nothing.
+ *
+ * @param i18nSrcDir - Absolute path to `packages/i18n/src`.
  * @returns The namespace set and the fully-qualified key set.
  */
-export function readReferenceLocale({ localesDir }: { localesDir: string }): LocaleIndex {
+export function readReferenceLocale({ i18nSrcDir }: { i18nSrcDir: string }): LocaleIndex {
+    const registry = readNamespaceRegistry({ i18nSrcDir });
     const namespaces = new Set<string>();
     const keys = new Set<string>();
-    const dir = join(localesDir, REFERENCE_LOCALE);
+    const dir = join(i18nSrcDir, 'locales', REFERENCE_LOCALE);
     for (const entry of readdirSync(dir)) {
         if (!entry.endsWith('.json')) continue;
-        const namespace = entry.replace(/\.json$/, '');
-        namespaces.add(namespace);
+        const file = entry.replace(/\.json$/, '');
+        namespaces.add(file);
         const parsed = JSON.parse(readFileSync(join(dir, entry), 'utf8')) as Record<
             string,
             unknown
         >;
-        flattenKeys(parsed, namespace, keys);
+        for (const namespace of registry.get(file) ?? []) {
+            namespaces.add(namespace);
+            flattenKeys(parsed, namespace, keys);
+        }
     }
     return { namespaces, keys };
 }
@@ -403,7 +461,7 @@ export function readInventory({ path }: { path: string }): InventoryEntry[] {
  * @returns Process exit code: 0 when both checks pass, 1 otherwise.
  */
 export function run(repoRoot: string): number {
-    const locale = readReferenceLocale({ localesDir: join(repoRoot, 'packages/i18n/src/locales') });
+    const locale = readReferenceLocale({ i18nSrcDir: join(repoRoot, 'packages/i18n/src') });
 
     const files: string[] = [];
     for (const root of SCAN_ROOTS) {
@@ -550,7 +608,7 @@ export function run(repoRoot: string): number {
  * @returns Process exit code, always 0.
  */
 export function prune(repoRoot: string): number {
-    const locale = readReferenceLocale({ localesDir: join(repoRoot, 'packages/i18n/src/locales') });
+    const locale = readReferenceLocale({ i18nSrcDir: join(repoRoot, 'packages/i18n/src') });
     const files: string[] = [];
     for (const root of SCAN_ROOTS) collectSourceFiles(join(repoRoot, root), files);
 

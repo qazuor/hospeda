@@ -96,7 +96,7 @@ const EXPECTED = {
     },
     pt: {
         labels: [
-            'Acomodações',
+            'Hospedagens',
             'Publicações',
             'Eventos',
             'Comer e sair',

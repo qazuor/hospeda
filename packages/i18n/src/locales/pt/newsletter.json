@@ -20,7 +20,7 @@
     },
     "verify": {
         "successTitle": "Bem-vindo! Sua assinatura foi confirmada.",
-        "successDescription": "A partir de agora você receberá novidades do Hospeda no seu e-mail.",
+        "successDescription": "A partir de agora você receberá novidades da Hospeda no seu e-mail.",
         "homeLink": "Ir ao site",
         "preferencesLink": "Gerenciar preferências"
     },
@@ -52,7 +52,7 @@
     },
     "unsubscribePage": {
         "title": "Sua assinatura foi cancelada.",
-        "description": "Você não receberá mais e-mails do Hospeda.",
+        "description": "Você não receberá mais e-mails da Hospeda.",
         "resubscribeLink": "Se foi um engano, assinar novamente"
     },
     "scheduleOptOut": {
@@ -84,7 +84,7 @@
         "networkError": "Não conseguimos processar o pedido. Tente novamente em instantes."
     },
     "whatsapp": {
-        "title": "Entre no canal do WhatsApp do Hospeda",
+        "title": "Entre no canal do WhatsApp da Hospeda",
         "description": "Receba ofertas exclusivas e novidades do Litoral no seu WhatsApp.",
         "ctaButton": "Entrar no canal"
     },

@@ -51,7 +51,7 @@
         "empty": {
             "title": "Você não tem assinatura ativa",
             "titleIcon": "Sem assinatura",
-            "description": "Escolha um plano para começar a publicar suas acomodações"
+            "description": "Escolha um plano para começar a publicar suas hospedagens"
         },
         "trial": {
             "noCharge": "Nenhuma cobrança foi realizada",
@@ -587,7 +587,7 @@
         "featureName": "Promoções VIP exclusivas",
         "inheritedFromPaidPlan": "Por ter um plano pago, você também tem Turista VIP",
         "onUpgradeToPaidPlan": "Ao passar para um plano pago, você também tem Turista VIP",
-        "description": "Acesse descontos e ofertas exclusivas de acomodações apenas para membros VIP.",
+        "description": "Acesse descontos e ofertas exclusivas de hospedagens apenas para membros VIP.",
         "available": {
             "title": "Promoções VIP Disponíveis",
             "cta": "Ver promoções"
@@ -847,28 +847,28 @@
             "venueGroupReservations": "Reservas de grupo e benefício de aniversário"
         },
         "rowDesc": {
-            "favorites": "Salve as acomodações de interesse para consultar mais tarde.",
+            "favorites": "Salve as hospedagens de interesse para consultar mais tarde.",
             "collections": "Organize seus favoritos em listas temáticas por viagem ou destino.",
             "reviews": "Leia avaliações de outros viajantes antes de reservar.",
-            "recommendations": "Sugestões de acomodações com base nas suas buscas e preferências.",
-            "compare": "Compare características e preços de várias acomodações ao mesmo tempo.",
+            "recommendations": "Sugestões de hospedagens com base nas suas buscas e preferências.",
+            "compare": "Compare características e preços de várias hospedagens ao mesmo tempo.",
             "searchHistory": "Acesse rapidamente suas buscas anteriores na plataforma.",
-            "alertsOffers": "Receba alertas quando surgirem ofertas em acomodações de seu interesse.",
+            "alertsOffers": "Receba alertas quando surgirem ofertas em hospedagens de seu interesse.",
             "aiSearch": "Descreva o que procura em linguagem natural e a IA encontra opções.",
-            "aiChat": "Faça perguntas sobre a acomodação e receba respostas imediatas.",
-            "publish": "Quantidade de acomodações que você pode ter publicadas simultaneamente.",
-            "photos": "Quantidade de fotos que você pode enviar por acomodação.",
-            "editInfo": "Atualize dados, comodidades e detalhes da sua acomodação quando quiser.",
+            "aiChat": "Faça perguntas sobre a hospedagem e receba respostas imediatas.",
+            "publish": "Quantidade de hospedagens que você pode ter publicadas simultaneamente.",
+            "photos": "Quantidade de fotos que você pode enviar por hospedagem.",
+            "editInfo": "Atualize dados, comodidades e detalhes da sua hospedagem quando quiser.",
             "respondReviews": "Responda publicamente às avaliações que os hóspedes deixam na sua publicação.",
             "basicStats": "Consulte visitas e métricas essenciais da sua publicação.",
             "advancedStats": "Relatórios detalhados de desempenho, conversão e tendências da sua publicação.",
-            "calendar": "Indique os dias em que sua acomodação está disponível para hóspedes.",
+            "calendar": "Indique os dias em que sua hospedagem está disponível para hóspedes.",
             "calendarSync": "Conecte o Google Calendar, Airbnb ou Booking.com e as datas ocupadas se bloqueiam sozinhas.",
             "richDescription": "Redija uma descrição com formatação rica para apresentar melhor seu espaço.",
-            "video": "Adicione um vídeo à publicação para mostrar a acomodação com mais detalhes.",
+            "video": "Adicione um vídeo à publicação para mostrar a hospedagem com mais detalhes.",
             "promotions": "Quantidade de promoções ativas que você pode ter disponíveis ao mesmo tempo.",
             "prioritySupport": "Suas solicitações ao suporte são atendidas antes das de outros usuários.",
-            "featured": "Sua acomodação aparece em posições de destaque nos resultados de busca.",
+            "featured": "Sua hospedagem aparece em posições de destaque nos resultados de busca.",
             "branding": "Personalize a aparência da sua publicação com sua identidade visual.",
             "verificationBadge": "Um selo oficial indicando que a Hospeda verificou a sua propriedade.",
             "venueVerificationBadge": "Um selo oficial indicando que a Hospeda verificou o seu local.",
@@ -990,8 +990,8 @@
     },
     "addon": {
         "extra-accommodations-5": {
-            "name": "Pacote de acomodações extras (+5)",
-            "description": "Adiciona 5 acomodações a mais ao seu plano. Renova todo mês."
+            "name": "Pacote de hospedagens extras (+5)",
+            "description": "Adiciona 5 hospedagens a mais ao seu plano. Renova todo mês."
         },
         "extra-photos-venue-20": {
             "name": "Pacote de fotos para estabelecimentos (+20)",
@@ -1003,7 +1003,7 @@
         },
         "extra-photos-20": {
             "name": "Pacote de fotos extras (+20 fotos)",
-            "description": "Adiciona 20 fotos a mais em cada acomodação. Renova todo mês."
+            "description": "Adiciona 20 fotos a mais em cada hospedagem. Renova todo mês."
         },
         "extra-venues-1": {
             "name": "Anúncio extra de Comer y salir (+1)",
@@ -1015,11 +1015,11 @@
         },
         "visibility-boost-7d": {
             "name": "Impulso de visibilidade (7 dias)",
-            "description": "Sua acomodação aparece em destaque nos resultados de busca por 7 dias."
+            "description": "Sua hospedagem aparece em destaque nos resultados de busca por 7 dias."
         },
         "visibility-boost-30d": {
             "name": "Impulso de visibilidade (30 dias)",
-            "description": "Sua acomodação aparece em destaque nos resultados de busca por 30 dias."
+            "description": "Sua hospedagem aparece em destaque nos resultados de busca por 30 dias."
         },
         "visibility-boost-venue-7d": {
             "name": "Impulso de visibilidade — Comer y salir (7 dias)",

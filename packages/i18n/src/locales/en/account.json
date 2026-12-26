@@ -1627,7 +1627,7 @@
             "loadFailedDescription": "Your listings are still saved. Try again in a little while.",
             "verticals": {
                 "accommodation": "Accommodation",
-                "venue": "Eat and go out",
+                "venue": "Food & nightlife",
                 "experience": "Experience",
                 "partner": "Partner"
             },
@@ -2506,7 +2506,7 @@
         },
         "audiences": {
             "host": "Accommodations",
-            "venue": "Food and nightlife",
+            "venue": "Food & nightlife",
             "experience": "Experiences",
             "provider": "Providers",
             "partner": "Partners"
@@ -3083,7 +3083,7 @@
         "description": "Follow your table or VIP requests and cancel the ones you no longer need.",
         "empty": "You have not made any bookings yet.",
         "emptyHint": "When you ask for a table or a VIP spot from a venue page, you will see it here.",
-        "discover": "Browse eat and go out",
+        "discover": "Browse Food & nightlife",
         "loading": "Loading your bookings...",
         "errorTitle": "We could not load your bookings",
         "errorDescription": "Please try again in a few minutes.",

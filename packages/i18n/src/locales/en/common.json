@@ -290,7 +290,7 @@
             "accommodations": "Accommodation",
             "events": "Events",
             "posts": "Guides and articles",
-            "venues": "Eat and go out",
+            "venues": "Food & nightlife",
             "experiences": "Experiences"
         },
         "empty": "(nothing published yet)",
@@ -314,7 +314,7 @@
             "accommodations": "Accommodation",
             "destinations": "Destinations",
             "events": "Events",
-            "venues": "Eat and go out",
+            "venues": "Food & nightlife",
             "experiences": "Experiences",
             "posts": "Articles",
             "faq": "Frequently asked questions"

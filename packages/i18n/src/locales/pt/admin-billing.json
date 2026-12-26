@@ -454,7 +454,7 @@
             },
             "entitlementGroups": {
                 "owner": "Proprietário",
-                "accommodation": "Acomodação",
+                "accommodation": "Hospedagem",
                 "complex": "Complexo",
                 "tourist": "Turista",
                 "ai": "Inteligência artificial",
@@ -1076,13 +1076,13 @@
     },
     "ownerPromotions": {
         "title": "Promoções de Proprietários",
-        "description": "Gerencie promoções especiais oferecidas por proprietários de acomodações",
+        "description": "Gerencie promoções especiais oferecidas por proprietários de hospedagens",
         "confirmDelete": "Você tem certeza que deseja excluir a promoção",
         "loadError": "Não foi possível carregar as promoções. Verifique se a API está funcionando.",
         "columns": {
             "title": "Título",
             "owner": "Proprietário",
-            "accommodation": "Acomodação",
+            "accommodation": "Hospedagem",
             "type": "Tipo",
             "value": "Valor",
             "status": "Status",

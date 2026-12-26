@@ -76,7 +76,7 @@ describe('type landing copy', () => {
         });
 
         expect(copy?.intro[2]).toBe(
-            'Há 2 opções publicadas no Hospeda. Veja qual combina mais com seus planos.'
+            'Há 2 opções publicadas na Hospeda. Veja qual combina mais com seus planos.'
         );
     });
 
@@ -85,7 +85,7 @@ describe('type landing copy', () => {
         ['en', 'There is 1 option listed on Hospeda. Take a look and see if it fits your plans.'],
         [
             'pt',
-            'Há 1 opção publicada no Hospeda. Confira os detalhes e veja se combina com seus planos.'
+            'Há 1 opção publicada na Hospeda. Confira os detalhes e veja se combina com seus planos.'
         ]
     ] as const)('uses singular copy in %s', (locale, expected) => {
         const copy = resolveTypeLandingCopy({ vertical: 'venue', type: 'food', locale, total: 1 });

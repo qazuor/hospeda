@@ -229,7 +229,7 @@ export type GroupChildItem = z.infer<typeof GroupChildItemSchema>;
  * const group: GroupItem = {
  *   type: 'group',
  *   id: 'alojamientos',
- *   label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Alojamentos' },
+ *   label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' },
  *   defaultOpen: true,
  *   items: [
  *     { type: 'link', id: 'aloj-list', label: {...}, route: '/catalogo/alojamientos' },
@@ -464,7 +464,7 @@ export type WidgetType = z.infer<typeof WidgetTypeSchema>;
  * const widget: Widget = {
  *   id: 'my-accommodations-count',
  *   type: 'kpi',
- *   label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Meus alojamentos' },
+ *   label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Minhas hospedagens' },
  *   scope: 'own',
  *   permissions: ['ACCOMMODATION_VIEW_OWN'],
  *   config: { source: 'accommodation.list.count.own' },
@@ -790,7 +790,7 @@ export type RoleConfig = z.infer<typeof RoleConfigSchema>;
  * ```ts
  * const action: CreateAction = {
  *   id: 'newAccommodation',
- *   label: { es: 'Nuevo alojamiento', en: 'New accommodation', pt: 'Novo alojamento' },
+ *   label: { es: 'Nuevo alojamiento', en: 'New accommodation', pt: 'Nova hospedagem' },
  *   route: '/catalogo/alojamientos/new',
  *   icon: 'plus',
  *   permissions: ['ACCOMMODATION_CREATE'],

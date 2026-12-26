@@ -46,6 +46,11 @@ const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = 
     'Aplicando…': ['pt'],
     'Código {{code}}': ['pt'],
     // HOS-2266 «Seguir» / «Seguidores»: the same word in Brazilian Portuguese.
+    // HOS-3245 events and destinations: a place name and two phrases that are
+    // spelled the same in Brazilian Portuguese.
+    'Entre Ríos, Argentina': ['en', 'pt'],
+    'Evento gratuito': ['pt'],
+    'Ver menos': ['pt'],
     // HOS-2269 change mail label: "Antes:" is the same word in Brazilian Portuguese.
     'Antes:': ['pt'],
     // HOS-2269 editor actions: "Suspender" is the same verb in Brazilian Portuguese.

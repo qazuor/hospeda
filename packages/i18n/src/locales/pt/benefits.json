@@ -11,10 +11,10 @@
     },
     "page": {
         "title": "Benefícios",
-        "description": "Descubra os benefícios de usar a Hospeda para turistas e proprietários de acomodações no Litoral argentino"
+        "description": "Descubra os benefícios de usar a Hospeda para turistas e proprietários de hospedagens no Litoral argentino"
     },
     "hero": {
-        "description": "A Hospeda conecta viajantes com acomodações autênticas e apoia proprietários com ferramentas profissionais. Descubra os benefícios de fazer parte da nossa comunidade.",
+        "description": "A Hospeda conecta viajantes com hospedagens autênticas e apoia proprietários com ferramentas profissionais. Descubra os benefícios de fazer parte da nossa comunidade.",
         "tagline": "Por que a Hospeda",
         "titleMain": "O que oferecemos à nossa",
         "titleAccent": "comunidade",
@@ -23,10 +23,10 @@
     "tourist": {
         "title": "Benefícios para turistas",
         "tagline": "Para viajantes",
-        "cta": "Explorar alojamentos",
+        "cta": "Explorar hospedagens",
         "1": {
             "title": "Variedade de opções",
-            "desc": "De chalés à beira do rio a hotéis no centro. Encontre o alojamento perfeito para sua viagem."
+            "desc": "De chalés à beira do rio a hotéis no centro. Encontre a hospedagem perfeita para sua viagem."
         },
         "2": {
             "title": "Sem custos ocultos",
@@ -48,7 +48,7 @@
     "owner": {
         "title": "Benefícios para proprietários",
         "tagline": "Para proprietários",
-        "cta": "Publique seu alojamento",
+        "cta": "Publique sua hospedagem",
         "1": {
             "title": "Visibilidade regional",
             "desc": "Alcance milhares de viajantes que buscam hospedagem na costa do rio Uruguai."

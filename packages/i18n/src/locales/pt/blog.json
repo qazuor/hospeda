@@ -128,15 +128,15 @@
     },
     "listPage": {
         "title": "Blog",
-        "description": "Descubra histórias, dicas de viagem e novidades sobre turismo no Litoral argentino. Artigos sobre destinos, acomodações, eventos e gastronomia.",
+        "description": "Descubra histórias, dicas de viagem e novidades sobre turismo no Litoral argentino. Artigos sobre destinos, hospedagens, eventos e gastronomia.",
         "heroHeading": "Blog da Hospeda",
-        "heroDescription": "Histórias, dicas e novidades sobre turismo no Litoral argentino. Descubra os melhores destinos, acomodações, eventos e experiências gastronômicas da região.",
+        "heroDescription": "Histórias, dicas e novidades sobre turismo no Litoral argentino. Descubra os melhores destinos, hospedagens, eventos e experiências gastronômicas da região.",
         "featuredTitle": "Publicação em Destaque",
         "emptyState": "Nenhuma publicação disponível",
         "categories": {
             "all": "Todos",
             "destinations": "Destinos",
-            "accommodations": "Acomodações",
+            "accommodations": "Hospedagens",
             "events": "Eventos",
             "gastronomy": "Gastronomia",
             "tips": "Dicas"
@@ -162,6 +162,6 @@
         "tagline": "Etiqueta"
     },
     "serp": {
-        "description": "{{name}}: leia este artigo do guia de viagem do Hospeda sobre o Litoral entrerriano."
+        "description": "{{name}}: leia este artigo do guia de viagem da Hospeda sobre o Litoral entrerriano."
     }
 }

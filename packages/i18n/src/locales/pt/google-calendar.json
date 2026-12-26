@@ -7,14 +7,14 @@
         "tagline": "Sincronização para anfitriões",
         "titleMain": "Google Calendar na",
         "titleAccent": "Hospeda",
-        "subtitle": "A Hospeda permite que anfitriões sincronizem as datas ocupadas da acomodação com o Google Calendar para evitar reservas sobrepostas. Esta página explica quais dados pedimos, por que usamos esses dados e o que não fazemos com eles.",
+        "subtitle": "A Hospeda permite que anfitriões sincronizem as datas ocupadas da hospedagem com o Google Calendar para evitar reservas sobrepostas. Esta página explica quais dados pedimos, por que usamos esses dados e o que não fazemos com eles.",
         "primaryCta": "Ver planos para anfitriões",
         "secondaryCta": "Ler política de privacidade"
     },
     "purpose": {
         "eyebrow": "Propósito da integração",
         "title": "Para que serve",
-        "description": "Esta integração foi feita para anfitriões que gerenciam a disponibilidade de uma acomodação no Google Calendar e precisam refletir essas datas ocupadas dentro da Hospeda.",
+        "description": "Esta integração foi feita para anfitriões que gerenciam a disponibilidade de uma hospedagem no Google Calendar e precisam refletir essas datas ocupadas dentro da Hospeda.",
         "cards": {
             "syncBusyDates": {
                 "title": "Sincronizar datas ocupadas",
@@ -41,7 +41,7 @@
             },
             "usage": {
                 "title": "Como usamos esses dados",
-                "description": "A Hospeda usa as informações do calendário para atualizar as datas ocupadas da acomodação que você conectou."
+                "description": "A Hospeda usa as informações do calendário para atualizar as datas ocupadas da hospedagem que você conectou."
             },
             "limitedUse": {
                 "title": "O que não fazemos",
@@ -55,7 +55,7 @@
         "items": {
             "connect": {
                 "title": "Você inicia a conexão",
-                "description": "No painel da acomodação, você escolhe conectar o Google Calendar."
+                "description": "No painel da hospedagem, você escolhe conectar o Google Calendar."
             },
             "authorize": {
                 "title": "Você autoriza acesso somente leitura",

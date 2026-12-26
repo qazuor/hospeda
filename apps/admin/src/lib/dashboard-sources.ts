@@ -425,7 +425,7 @@ registerDataSource('admin.entities.counts', (ctx) => ({
                 href: '/accommodations',
                 accent: 'river',
                 icon: 'buildings',
-                label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Alojamentos' }
+                label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' }
             },
             {
                 name: 'destinations',

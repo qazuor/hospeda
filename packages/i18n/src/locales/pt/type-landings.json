@@ -2,9 +2,9 @@
     "choosingTitle": "Como escolher",
     "faqTitle": "Dúvidas frequentes",
     "inventory": {
-        "complete": "Há {{count}} opções publicadas no Hospeda. Você encontra opções em destinos como {{places}}.",
-        "single": "Há {{count}} opção publicada no Hospeda. Confira os detalhes e veja se combina com seus planos.",
-        "countOnly": "Há {{count}} opções publicadas no Hospeda. Veja qual combina mais com seus planos."
+        "complete": "Há {{count}} opções publicadas na Hospeda. Você encontra opções em destinos como {{places}}.",
+        "single": "Há {{count}} opção publicada na Hospeda. Confira os detalhes e veja se combina com seus planos.",
+        "countOnly": "Há {{count}} opções publicadas na Hospeda. Veja qual combina mais com seus planos."
     },
     "accommodation": {
         "APARTMENT": {

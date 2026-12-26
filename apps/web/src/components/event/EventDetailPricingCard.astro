@@ -24,7 +24,7 @@ interface Props {
 }
 
 const { pricing, locale } = Astro.props;
-const { t } = createTranslations(locale);
+const { t, tPlural } = createTranslations(locale);
 
 const {
     price,
@@ -108,9 +108,9 @@ const fmt = (amount: number) =>
 
             {hasGroupDiscount && (
                 <p class="event-pricing-card__group-discount">
-                    {t('events.detail.groupDiscount', '{percent}% de descuento desde {threshold} personas')
-                        .replace('{percent}', String(groupDiscountPercent))
-                        .replace('{threshold}', String(groupDiscountThreshold))}
+                    {tPlural('events.detail.groupDiscount', groupDiscountThreshold, {
+                        percent: groupDiscountPercent
+                    })}
                 </p>
             )}
         </div>

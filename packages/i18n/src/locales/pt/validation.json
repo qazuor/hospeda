@@ -155,8 +155,8 @@
             }
         },
         "media": {
-            "photosNotCreatable": "As fotos não são carregadas ao criar a acomodação. Adicione-as depois pelo editor de fotos.",
-            "photosNotUpdatable": "As fotos não são atualizadas por aqui: use os endpoints de mídia da acomodação",
+            "photosNotCreatable": "As fotos não são carregadas ao criar a hospedagem. Adicione-as depois pelo editor de fotos.",
+            "photosNotUpdatable": "As fotos não são atualizadas por aqui: use os endpoints de mídia da hospedagem",
             "reorder": {
                 "orderedIds": {
                     "invalid": "A lista ordenada deve ser um arranjo de UUIDs válidos",
@@ -3867,7 +3867,7 @@
             "max": "La descripción no puede superar los {{max}} caracteres"
         },
         "discountType": {
-            "notForAccommodation": "Este tipo de benefício não está disponível para acomodações",
+            "notForAccommodation": "Este tipo de benefício não está disponível para hospedagens",
             "notForVenue": "Este tipo de benefício não está disponível para locais",
             "notForExperience": "Este tipo de benefício não está disponível para experiências"
         },

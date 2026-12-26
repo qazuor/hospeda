@@ -76,7 +76,7 @@ const hostDashboard: DashboardInput = {
             label: {
                 es: 'Mis alojamientos',
                 en: 'My accommodations',
-                pt: 'Meus alojamentos'
+                pt: 'Minhas hospedagens'
             },
             scope: 'own',
             // Bento: full hero — multi-KPI tiles + draft sub-list below benefit from full width.
@@ -135,7 +135,7 @@ const hostDashboard: DashboardInput = {
             label: {
                 es: 'Estado de mi alojamiento',
                 en: 'Accommodation health',
-                pt: 'Estado do meu alojamento'
+                pt: 'Estado da minha hospedagem'
             },
             scope: 'own',
             // Bento: compact (1×1) — checklist with completion bar + CTA.
@@ -151,7 +151,7 @@ const hostDashboard: DashboardInput = {
                     label: {
                         es: 'Editar alojamiento',
                         en: 'Edit listing',
-                        pt: 'Editar alojamento'
+                        pt: 'Editar hospedagem'
                     },
                     hrefTemplate: '/accommodations/{id}/edit'
                 },
@@ -271,7 +271,7 @@ const hostDashboard: DashboardInput = {
             label: {
                 es: 'Vistas de alojamientos',
                 en: 'Accommodation views',
-                pt: 'Visualizações de alojamentos'
+                pt: 'Visualizações de hospedagens'
             },
             scope: 'own',
             // Bento: wide (2×1) — per-accommodation rows + lock state need horizontal room.
@@ -375,7 +375,7 @@ const hostDashboard: DashboardInput = {
                 icon: 'compass',
                 maxItems: 5,
                 actionPerItem: {
-                    label: { es: 'Ver alojamiento', en: 'View listing', pt: 'Ver alojamento' },
+                    label: { es: 'Ver alojamiento', en: 'View listing', pt: 'Ver hospedagem' },
                     hrefTemplate: '/accommodations/{id}'
                 },
                 additionalActionsPerItem: [
@@ -850,7 +850,7 @@ const adminBaseDashboard: DashboardInput = {
             label: {
                 es: 'Últimos alojamientos',
                 en: 'Latest accommodations',
-                pt: 'Últimos alojamentos'
+                pt: 'Últimas hospedagens'
             },
             scope: 'all',
             // Bento: tall (1×2) — vertical list of 5 needs height to breathe.

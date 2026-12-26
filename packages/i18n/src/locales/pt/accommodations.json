@@ -316,43 +316,43 @@
             "hotel": {
                 "name": "Hotéis",
                 "description": "Descubra os melhores hotéis no Litoral entrerriano. Conforto e serviços de qualidade para sua estadia.",
-                "pageTitle": "Acomodações - Hotéis"
+                "pageTitle": "Hospedagens - Hotéis"
             },
             "hostel": {
                 "name": "Hostels",
                 "description": "Encontre hostels econômicos com ambiente jovem. Ideal para viajantes que buscam conectar com outros aventureiros.",
-                "pageTitle": "Acomodações - Hostels"
+                "pageTitle": "Hospedagens - Hostels"
             },
             "cabin": {
                 "name": "Cabanas",
                 "description": "Cabanas aconchegantes em ambientes naturais. Perfeitas para escapadas românticas ou férias em família na natureza.",
-                "pageTitle": "Acomodações - Cabanas"
+                "pageTitle": "Hospedagens - Cabanas"
             },
             "apartment": {
                 "name": "Apartamentos",
                 "description": "Apartamentos equipados para estadias curtas e longas. O conforto de se sentir em casa durante sua viagem.",
-                "pageTitle": "Acomodações - Apartamentos"
+                "pageTitle": "Hospedagens - Apartamentos"
             },
             "camping": {
                 "name": "Campings",
                 "description": "Campings com infraestrutura completa para aproveitar ao ar livre. Conecte-se com a natureza na região do Litoral.",
-                "pageTitle": "Acomodações - Campings"
+                "pageTitle": "Hospedagens - Campings"
             },
             "estancia": {
                 "name": "Estâncias",
                 "description": "Estâncias tradicionais argentinas que oferecem experiências autênticas de campo e cultura gaúcha.",
-                "pageTitle": "Acomodações - Estâncias"
+                "pageTitle": "Hospedagens - Estâncias"
             },
             "posada": {
                 "name": "Pousadas",
-                "description": "Pousadas familiares com calor e hospitalidade local. Acomodações com charme e atendimento personalizado.",
-                "pageTitle": "Acomodações - Pousadas"
+                "description": "Pousadas familiares com calor e hospitalidade local. Hospedagens com charme e atendimento personalizado.",
+                "pageTitle": "Hospedagens - Pousadas"
             }
         },
         "labels": {
             "breadcrumbHome": "Início",
-            "breadcrumbAccommodations": "Acomodações",
-            "emptyTitle": "Não há acomodações do tipo {type} disponíveis"
+            "breadcrumbAccommodations": "Hospedagens",
+            "emptyTitle": "Não há hospedagens do tipo {type} disponíveis"
         }
     },
     "byType": {
@@ -446,7 +446,7 @@
             "less": "Ler menos"
         },
         "sectionTabs": {
-            "label": "Seções da acomodação",
+            "label": "Seções da hospedagem",
             "photos": "Fotos",
             "details": "Detalhes",
             "amenities": "Comodidades",
@@ -514,7 +514,7 @@
                 "checkOutAfterCheckIn": "A saída deve ser depois da chegada",
                 "invalidDate": "Informe uma data válida.",
                 "guestsRange": "Informe um número inteiro de hóspedes entre 1 e {{capacity}}.",
-                "guestsCapacityUnavailable": "O limite de hóspedes desta acomodação não está disponível."
+                "guestsCapacityUnavailable": "O limite de hóspedes desta hospedagem não está disponível."
             },
             "inquiry": {
                 "dates": "de {{checkIn}} a {{checkOut}}",
@@ -552,13 +552,13 @@
             }
         },
         "home": "Início",
-        "accommodations": "Acomodações",
+        "accommodations": "Hospedagens",
         "description": "Descrição",
         "amenities": "Serviços",
         "location": "Localização",
         "reviews": "Avaliações",
         "faq": "Perguntas frequentes",
-        "similar": "Acomodações similares",
+        "similar": "Hospedagens similares",
         "perNight": "por noite",
         "whatsapp": {
             "title": "Contato por WhatsApp",
@@ -572,13 +572,13 @@
         },
         "contact": {
             "title": "Contato",
-            "phoneAriaLabel": "Ligar para a acomodação",
-            "landlineAriaLabel": "Ligar para o telefone fixo da acomodação",
-            "emailAriaLabel": "Enviar email para a acomodação",
-            "websiteAriaLabel": "Visitar o site da acomodação",
-            "facebookAriaLabel": "Facebook da acomodação",
-            "instagramAriaLabel": "Instagram da acomodação",
-            "fallbackNotice": "Para enviar a consulta daqui é preciso JavaScript. Enquanto isso, entre em contato direto com a acomodação:",
+            "phoneAriaLabel": "Ligar para a hospedagem",
+            "landlineAriaLabel": "Ligar para o telefone fixo da hospedagem",
+            "emailAriaLabel": "Enviar email para a hospedagem",
+            "websiteAriaLabel": "Visitar o site da hospedagem",
+            "facebookAriaLabel": "Facebook da hospedagem",
+            "instagramAriaLabel": "Instagram da hospedagem",
+            "fallbackNotice": "Para enviar a consulta daqui é preciso JavaScript. Enquanto isso, entre em contato direto com a hospedagem:",
             "fallbackNoChannels": "Para enviar a consulta daqui é preciso JavaScript. Recarregue a página para tentar de novo."
         },
         "share": "Compartilhar",
@@ -611,7 +611,7 @@
             "viewAllCount_one": "Ver a foto",
             "viewAllCount_other": "Ver as {{count}} fotos",
             "viewFullscreen": "Ver foto {n} em tela cheia",
-            "backToAccommodation": "← Voltar ao alojamento",
+            "backToAccommodation": "← Voltar à hospedagem",
             "photosSubpage": "Fotos"
         },
         "videos": {
@@ -705,7 +705,7 @@
             "contactEmail": "Enviar email",
             "contactPhone": "Ligar",
             "contactWebsite": "Visitar site",
-            "otherProperties": "Outros alojamentos de {name}"
+            "otherProperties": "Outras hospedagens de {name}"
         },
         "amenitiesDetail": {
             "title": "Comodidades",
@@ -731,8 +731,8 @@
             "title": "O que há por perto"
         },
         "related": {
-            "similar": "Alojamentos similares",
-            "byOwner": "Outros alojamentos de {name}",
+            "similar": "Hospedagens similares",
+            "byOwner": "Outras hospedagens de {name}",
             "posts": "Publicações relacionadas",
             "events": "Eventos em {destination}",
             "prevSlide": "Slide anterior",
@@ -1172,7 +1172,7 @@
         "pets": "Aceita pets"
     },
     "aiChat": {
-        "guestIntro": "Pergunte à IA o que quiser saber sobre esta acomodação.",
+        "guestIntro": "Pergunte à IA o que quiser saber sobre esta hospedagem.",
         "guestExample1": "Aceitam animais de estimação?",
         "guestExample2": "Tem piscina e estacionamento?",
         "guestExample3": "Como funciona o check-in?",
@@ -1186,12 +1186,12 @@
         "greeting": "Olá! O que você gostaria de saber?",
         "guestSignUp": "Criar conta grátis",
         "guestSignIn": "Entrar",
-        "fabLabel": "Perguntar à IA sobre esta acomodação",
+        "fabLabel": "Perguntar à IA sobre esta hospedagem",
         "dockLabel": "IA",
-        "panelLabel": "Chat com IA — Perguntas sobre a acomodação",
-        "headerDisclaimer": "As respostas são geradas por IA e podem conter erros. Sempre verifique as informações com a acomodação.",
+        "panelLabel": "Chat com IA — Perguntas sobre a hospedagem",
+        "headerDisclaimer": "As respostas são geradas por IA e podem conter erros. Sempre verifique as informações com a hospedagem.",
         "readNotice": "O anfitrião pode ler as perguntas feitas neste chat. Não compartilhe dados pessoais.",
-        "priceDisclaimer": "Os preços e disponibilidade podem ter mudado. Entre em contato com a acomodação para confirmar.",
+        "priceDisclaimer": "Os preços e disponibilidade podem ter mudado. Entre em contato com a hospedagem para confirmar.",
         "placeholder": "Digite sua pergunta aqui…",
         "send": "Enviar",
         "sending": "Enviando…",
@@ -1200,7 +1200,7 @@
         "atCapMessage": "Você atingiu o limite desta conversa.",
         "newConversation": "Nova conversa",
         "close": "Fechar chat",
-        "unavailable": "O chat de IA não está disponível para esta acomodação",
+        "unavailable": "O chat de IA não está disponível para esta hospedagem",
         "expand": "Expandir painel",
         "collapse": "Recolher painel",
         "consumerLimitReached": "Você atingiu seu limite de chats com IA deste mês calendário. Renova no dia 1º de cada mês. Atualize seu plano para obter mais acesso.",

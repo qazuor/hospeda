@@ -294,7 +294,7 @@
             "trial_one": "{{count}} dia de teste grátis na sua primeira assinatura",
             "trial_other": "{{count}} dias de teste grátis na sua primeira assinatura",
             "feature1": "1 ficha de Comer e sair publicada",
-            "feature2": "Presença no catálogo do Hospeda",
+            "feature2": "Presença no catálogo da Hospeda",
             "feature3": "Sem comissão por consulta",
             "cta": "Começar agora",
             "unavailable": "Não conseguimos carregar o preço agora. Tente novamente mais tarde."
@@ -302,7 +302,7 @@
         "faq": {
             "tagline": "Tire suas dúvidas",
             "title": "Perguntas frequentes",
-            "q1": "Quanto custa publicar meu estabelecimento no Hospeda?",
+            "q1": "Quanto custa publicar meu estabelecimento na Hospeda?",
             "a1_one": "Você paga seu plano (mensal ou anual), com {{count}} dia de teste grátis na sua primeira assinatura. Sem comissão por consulta.",
             "a1_other": "Você paga seu plano (mensal ou anual), com {{count}} dias de teste grátis na sua primeira assinatura. Sem comissão por consulta.",
             "a1NoTrial": "Você paga seu plano (mensal ou anual). Sem comissão por consulta.",

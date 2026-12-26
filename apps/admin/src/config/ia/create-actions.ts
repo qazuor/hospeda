@@ -41,7 +41,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newAccommodation: {
         id: 'newAccommodation',
-        label: { es: 'Nuevo alojamiento', en: 'New accommodation', pt: 'Novo alojamento' },
+        label: { es: 'Nuevo alojamiento', en: 'New accommodation', pt: 'Nova hospedagem' },
         route: '/accommodations/new',
         icon: 'AccommodationIcon',
         permissions: ['ACCOMMODATION_CREATE']

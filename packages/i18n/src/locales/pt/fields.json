@@ -1,51 +1,51 @@
 {
     "name": {
         "title": "Nome",
-        "label": "Nome da acomodação",
-        "description": "Nome descritivo da acomodação",
-        "placeholder": "Digite o nome da acomodação"
+        "label": "Nome da hospedagem",
+        "description": "Nome descritivo da hospedagem",
+        "placeholder": "Digite o nome da hospedagem"
     },
     "slug": {
         "title": "URL Amigável",
         "label": "Slug",
-        "description": "URL amigável para a acomodação",
-        "placeholder": "url-da-acomodacao",
+        "description": "URL amigável para a hospedagem",
+        "placeholder": "url-da-hospedagem",
         "help": "teste de ajuda"
     },
     "description": {
         "title": "Descrição",
         "label": "Descrição completa",
-        "description": "Descrição detalhada da acomodação",
-        "placeholder": "Descreva a acomodação em detalhes"
+        "description": "Descrição detalhada da hospedagem",
+        "placeholder": "Descreva a hospedagem em detalhes"
     },
     "type": {
         "title": "Tipo",
-        "label": "Tipo de acomodação",
-        "description": "Categoria da acomodação",
+        "label": "Tipo de hospedagem",
+        "description": "Categoria da hospedagem",
         "placeholder": "Selecione o tipo"
     },
     "lifecycleState": {
         "title": "Estado do Ciclo de Vida",
         "label": "Estado",
-        "description": "Estado atual da acomodação",
+        "description": "Estado atual da hospedagem",
         "placeholder": "Selecione o estado"
     },
     "visibility": {
         "title": "Visibilidade",
         "label": "Visibilidade",
-        "description": "Nível de visibilidade da acomodação",
+        "description": "Nível de visibilidade da hospedagem",
         "placeholder": "Selecione a visibilidade"
     },
     "shortDescription": {
         "title": "Descrição Curta",
         "label": "Resumo",
-        "description": "Descrição breve da acomodação",
-        "placeholder": "Resumo breve da acomodação"
+        "description": "Descrição breve da hospedagem",
+        "placeholder": "Resumo breve da hospedagem"
     },
     "isFeatured": {
         "title": "Destaque",
-        "label": "Acomodação em destaque",
-        "description": "Marcar como acomodação em destaque",
+        "label": "Hospedagem em destaque",
+        "description": "Marcar como hospedagem em destaque",
         "placeholder": "E destaque?"
     },
     "email": {
@@ -105,37 +105,37 @@
     "destinationId": {
         "title": "Destino",
         "label": "Destino turístico",
-        "description": "Destino ao qual pertence a acomodação",
+        "description": "Destino ao qual pertence a hospedagem",
         "placeholder": "Selecione um destino"
     },
     "address": {
         "title": "Endereço",
         "label": "Endereço completo",
-        "description": "Endereço físico da acomodação",
+        "description": "Endereço físico da hospedagem",
         "placeholder": "Rua 123, Cidade"
     },
     "city": {
         "title": "Cidade",
         "label": "Cidade",
-        "description": "Cidade onde está localizada a acomodação",
+        "description": "Cidade onde está localizada a hospedagem",
         "placeholder": "Buenos Aires"
     },
     "state": {
         "title": "Província/Estado",
         "label": "Província ou estado",
-        "description": "Província ou estado da acomodação",
+        "description": "Província ou estado da hospedagem",
         "placeholder": "Buenos Aires"
     },
     "country": {
         "title": "País",
         "label": "País",
-        "description": "País onde está localizada a acomodação",
+        "description": "País onde está localizada a hospedagem",
         "placeholder": "Argentina"
     },
     "postalCode": {
         "title": "CEP",
         "label": "CEP",
-        "description": "CEP da acomodação",
+        "description": "CEP da hospedagem",
         "placeholder": "1234"
     },
     "latitude": {
@@ -171,7 +171,7 @@
     "assignedUserId": {
         "title": "Usuário Atribuído",
         "label": "Usuário responsável",
-        "description": "Usuário atribuído para gerenciar esta acomodação",
+        "description": "Usuário atribuído para gerenciar esta hospedagem",
         "placeholder": "Selecione um usuário"
     },
     "viewCount": {
@@ -201,13 +201,13 @@
     "priority": {
         "title": "Prioridade",
         "label": "Nível de prioridade",
-        "description": "Nível de prioridade da acomodação",
+        "description": "Nível de prioridade da hospedagem",
         "placeholder": "1-10"
     },
     "ownerId": {
         "title": "Proprietário",
-        "label": "Proprietário da acomodação",
-        "description": "Usuário proprietário desta acomodação",
+        "label": "Proprietário da hospedagem",
+        "description": "Usuário proprietário desta hospedagem",
         "placeholder": "Buscar usuários..."
     },
     "listingOwnerId": {
@@ -226,43 +226,43 @@
         "sections": {
             "basicInfo": {
                 "title": "Informações Básicas",
-                "description": "Detalhes principais da acomodação"
+                "description": "Detalhes principais da hospedagem"
             }
         },
         "name": {
             "title": "Nome",
-            "label": "Nome da acomodação",
-            "description": "Nome descritivo da acomodação",
-            "placeholder": "Digite o nome da acomodação"
+            "label": "Nome da hospedagem",
+            "description": "Nome descritivo da hospedagem",
+            "placeholder": "Digite o nome da hospedagem"
         },
         "description": {
             "title": "Descrição",
             "label": "Descrição completa",
-            "description": "Descrição detalhada da acomodação",
-            "placeholder": "Descreva a acomodação em detalhes"
+            "description": "Descrição detalhada da hospedagem",
+            "placeholder": "Descreva a hospedagem em detalhes"
         },
         "type": {
             "title": "Tipo",
-            "label": "Tipo de acomodação",
-            "description": "Categoria da acomodação",
+            "label": "Tipo de hospedagem",
+            "description": "Categoria da hospedagem",
             "placeholder": "Selecione o tipo"
         },
         "isVerified": {
             "title": "Verificado",
-            "label": "Acomodação verificada",
+            "label": "Hospedagem verificada",
             "description": "Marcar como verificada pela equipe da Hospeda",
             "placeholder": "Esta verificada?"
         },
         "destinationId": {
             "title": "Destino",
             "label": "Destino turístico",
-            "description": "Destino ao qual pertence a acomodação",
+            "description": "Destino ao qual pertence a hospedagem",
             "placeholder": "Selecione um destino"
         },
         "ownerId": {
             "title": "Proprietário",
-            "label": "Proprietário da acomodação",
-            "description": "Usuário proprietário desta acomodação",
+            "label": "Proprietário da hospedagem",
+            "description": "Usuário proprietário desta hospedagem",
             "placeholder": "Buscar usuários..."
         }
     }

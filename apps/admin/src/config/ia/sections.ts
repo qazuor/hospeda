@@ -161,7 +161,7 @@ export const sections: Record<string, Section> = {
      */
     misAlojamientos: {
         id: 'misAlojamientos',
-        label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Meus alojamentos' },
+        label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Minhas hospedagens' },
         icon: 'AccommodationIcon',
         route: '/me/accommodations',
         defaultRoute: '/me/accommodations',

@@ -3,15 +3,15 @@
     "content": {
         "title": "Conteúdo",
         "destinationAttractions": "Atrações de Destinos",
-        "accommodationAmenities": "Comodidades de Alojamentos",
-        "accommodationFeatures": "Características de Alojamentos",
+        "accommodationAmenities": "Comodidades de Hospedagens",
+        "accommodationFeatures": "Características de Hospedagens",
         "fixRequests": "Correções pendentes"
     },
     "accommodations": {
-        "title": "Alojamentos",
+        "title": "Hospedagens",
         "add": "Adicionar",
         "list": "Lista",
-        "myAccommodations": "Meus Alojamentos",
+        "myAccommodations": "Minhas Hospedagens",
         "edit": "Editar",
         "amenities": "Comodidades",
         "features": "Características",

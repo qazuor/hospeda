@@ -87,7 +87,7 @@ export const tours = {
                 title: {
                     es: '¡Bienvenido al panel de Hospeda!',
                     en: 'Welcome to the Hospeda panel!',
-                    pt: 'Bem-vindo ao painel do Hospeda!'
+                    pt: 'Bem-vindo ao painel da Hospeda!'
                 },
                 body: {
                     es: 'Este es tu espacio de trabajo como anfitrión. En unos pasos cortos te mostramos todo lo que podés hacer desde acá.',
@@ -106,7 +106,7 @@ export const tours = {
                 body: {
                     es: 'Desde aquí navegás entre las secciones del panel: tus alojamientos, consultas de huéspedes, facturación y tu cuenta personal.',
                     en: 'From here you navigate between panel sections: your accommodations, guest inquiries, billing and your personal account.',
-                    pt: 'Daqui você navega entre as seções do painel: seus alojamentos, consultas de hóspedes, faturamento e sua conta pessoal.'
+                    pt: 'Daqui você navega entre as seções do painel: suas hospedagens, consultas de hóspedes, faturamento e sua conta pessoal.'
                 },
                 side: 'bottom'
             },
@@ -121,7 +121,7 @@ export const tours = {
                 body: {
                     es: 'Acá encontrás un resumen de tus alojamientos, el estado de tu plan, las consultas pendientes y los próximos pasos para potenciar tu presencia.',
                     en: 'Here you will find a summary of your accommodations, your plan status, pending inquiries and the next steps to boost your presence.',
-                    pt: 'Aqui você encontra um resumo dos seus alojamentos, o status do seu plano, as consultas pendentes e os próximos passos para potencializar sua presença.'
+                    pt: 'Aqui você encontra um resumo das suas hospedagens, o status do seu plano, as consultas pendentes e os próximos passos para potencializar sua presença.'
                 },
                 side: 'top'
             },
@@ -136,7 +136,7 @@ export const tours = {
                 body: {
                     es: 'Con este botón podés dar de alta un nuevo alojamiento en cualquier momento, sin perder el lugar en el que estás.',
                     en: 'With this button you can register a new accommodation at any time, without losing your place in the panel.',
-                    pt: 'Com este botão você pode cadastrar um novo alojamento a qualquer momento, sem perder seu lugar no painel.'
+                    pt: 'Com este botão você pode cadastrar uma nova hospedagem a qualquer momento, sem perder seu lugar no painel.'
                 },
                 side: 'bottom'
             },
@@ -187,7 +187,7 @@ export const tours = {
                 body: {
                     es: 'Este es tu centro de trabajo para crear y gestionar contenido en Hospeda. En unos pasos cortos te mostramos las secciones clave.',
                     en: 'This is your work hub for creating and managing content on Hospeda. In a few short steps we will walk you through the key sections.',
-                    pt: 'Este é o seu centro de trabalho para criar e gerenciar conteúdo no Hospeda. Em alguns passos rápidos vamos te mostrar as seções principais.'
+                    pt: 'Este é o seu centro de trabalho para criar e gerenciar conteúdo na Hospeda. Em alguns passos rápidos vamos te mostrar as seções principais.'
                 }
             },
             {
@@ -341,7 +341,7 @@ export const tours = {
                 body: {
                     es: 'Creá alojamientos, posts, eventos y más con un solo clic desde cualquier pantalla del panel.',
                     en: 'Create accommodations, posts, events and more with a single click from any panel screen.',
-                    pt: 'Crie alojamentos, posts, eventos e mais com um único clique em qualquer tela do painel.'
+                    pt: 'Crie hospedagens, posts, eventos e mais com um único clique em qualquer tela do painel.'
                 },
                 side: 'bottom'
             },
@@ -541,12 +541,12 @@ export const tours = {
                 title: {
                     es: 'Tus alojamientos',
                     en: 'Your accommodations',
-                    pt: 'Seus alojamentos'
+                    pt: 'Suas hospedagens'
                 },
                 body: {
                     es: 'Acá encontrás todos tus alojamientos publicados y los que todavía están en borrador. Desde esta pantalla podés crear nuevos, editar los existentes y controlar su visibilidad.',
                     en: 'Here you will find all your published accommodations and any that are still in draft. From this screen you can create new ones, edit existing ones and control their visibility.',
-                    pt: 'Aqui você encontra todos os seus alojamentos publicados e os que ainda estão em rascunho. Nesta tela você pode criar novos, editar os existentes e controlar sua visibilidade.'
+                    pt: 'Aqui você encontra todas as suas hospedagens publicadas e as que ainda estão em rascunho. Nesta tela você pode criar novas, editar as existentes e controlar sua visibilidade.'
                 }
             },
             {
@@ -555,7 +555,7 @@ export const tours = {
                 title: {
                     es: 'Mis alojamientos en el menú',
                     en: 'My accommodations in the menu',
-                    pt: 'Meus alojamentos no menu'
+                    pt: 'Minhas hospedagens no menu'
                 },
                 body: {
                     es: 'Volvé a esta sección en cualquier momento desde el menú lateral. Es tu punto de entrada principal para gestionar todo lo relacionado con tus propiedades.',
@@ -570,7 +570,7 @@ export const tours = {
                 title: {
                     es: 'Agregá un alojamiento nuevo',
                     en: 'Add a new accommodation',
-                    pt: 'Adicione um novo alojamento'
+                    pt: 'Adicione uma nova hospedagem'
                 },
                 body: {
                     es: 'Para publicar una nueva propiedad usá el botón "+" en la barra superior. Te llevará al formulario de alta sin perder la vista de tu lista.',
@@ -585,12 +585,12 @@ export const tours = {
                 title: {
                     es: 'Consejo: completá el perfil de tu alojamiento',
                     en: 'Tip: complete your accommodation profile',
-                    pt: 'Dica: complete o perfil do seu alojamento'
+                    pt: 'Dica: complete o perfil da sua hospedagem'
                 },
                 body: {
                     es: 'Los alojamientos con fotos, descripción completa y amenities detallados reciben hasta 3 veces más consultas. ¡Dedicale unos minutos a cada propiedad!',
                     en: 'Accommodations with photos, a complete description and detailed amenities receive up to 3 times more inquiries. Spend a few minutes on each property!',
-                    pt: 'Alojamentos com fotos, descrição completa e amenities detalhados recebem até 3 vezes mais consultas. Dedique alguns minutos a cada propriedade!'
+                    pt: 'Hospedagens com fotos, descrição completa e amenities detalhados recebem até 3 vezes mais consultas. Dedique alguns minutos a cada propriedade!'
                 }
             }
         ]
@@ -621,7 +621,7 @@ export const tours = {
                 body: {
                     es: 'Acá aparecen todas las consultas que los viajeros enviaron sobre tus alojamientos. Podés leer cada mensaje y responder directamente desde esta pantalla.',
                     en: 'Here you will see all the inquiries travelers sent about your accommodations. You can read each message and reply directly from this screen.',
-                    pt: 'Aqui aparecem todas as consultas que os viajantes enviaram sobre seus alojamentos. Você pode ler cada mensagem e responder diretamente nesta tela.'
+                    pt: 'Aqui aparecem todas as consultas que os viajantes enviaram sobre suas hospedagens. Você pode ler cada mensagem e responder diretamente nesta tela.'
                 }
             },
             {
@@ -944,7 +944,7 @@ export const tours = {
                 body: {
                     es: 'Esta sección centraliza la gestión del catálogo: alojamientos, destinos, atracciones y amenities. Todos los hosts publican aquí sus propiedades para que aparezcan en el sitio público.',
                     en: 'This section centralizes catalog management: accommodations, destinations, attractions and amenities. All hosts publish their properties here to appear on the public site.',
-                    pt: 'Esta seção centraliza a gestão do catálogo: alojamentos, destinos, atrações e amenities. Todos os anfitriões publicam suas propriedades aqui para aparecerem no site público.'
+                    pt: 'Esta seção centraliza a gestão do catálogo: hospedagens, destinos, atrações e amenities. Todos os anfitriões publicam suas propriedades aqui para aparecerem no site público.'
                 }
             },
             {
@@ -958,7 +958,7 @@ export const tours = {
                 body: {
                     es: 'El sidebar izquierdo te da acceso a alojamientos, destinos, atracciones, amenities y características. Cada entidad tiene su propio listado con filtros y acciones en lote.',
                     en: 'The left sidebar gives you access to accommodations, destinations, attractions, amenities and features. Each entity has its own list with filters and batch actions.',
-                    pt: 'A barra lateral esquerda dá acesso a alojamentos, destinos, atrações, amenities e características. Cada entidade tem sua própria lista com filtros e ações em lote.'
+                    pt: 'A barra lateral esquerda dá acesso a hospedagens, destinos, atrações, amenities e características. Cada entidade tem sua própria lista com filtros e ações em lote.'
                 },
                 side: 'right'
             },
@@ -968,12 +968,12 @@ export const tours = {
                 title: {
                     es: 'Moderación de alojamientos',
                     en: 'Accommodation moderation',
-                    pt: 'Moderação de alojamentos'
+                    pt: 'Moderação de hospedagens'
                 },
                 body: {
                     es: 'Los alojamientos enviados por los hosts pasan por un flujo de revisión. Podés aprobar, rechazar o solicitar cambios directamente desde el listado o el detalle de cada uno.',
                     en: 'Accommodations submitted by hosts go through a review flow. You can approve, reject or request changes directly from the list or the detail of each one.',
-                    pt: 'Os alojamentos enviados pelos anfitriões passam por um fluxo de revisão. Você pode aprovar, rejeitar ou solicitar alterações diretamente da lista ou do detalhe de cada um.'
+                    pt: 'As hospedagens enviadas pelos anfitriões passam por um fluxo de revisão. Você pode aprovar, rejeitar ou solicitar alterações diretamente da lista ou do detalhe de cada uma.'
                 }
             }
         ]
