@@ -24,7 +24,7 @@ import {
     checkPasswordRules,
     mapApiErrorToTranslationKey
 } from '@/features/user-profile/components/password-validation';
-import { useFlashyToast } from '@/hooks/use-flashy-toast';
+import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { adminFetch } from '@/lib/api/admin-fetch';
 
@@ -38,7 +38,7 @@ function ChangePasswordPage() {
     const authState = useRouteContext({ from: '/_authed' });
     const isForced = authState?.passwordChangeRequired ?? false;
 
-    const { success: toastSuccess } = useFlashyToast();
+    const { addToast } = useToast();
 
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
@@ -129,7 +129,10 @@ function ChangePasswordPage() {
                     return;
                 }
 
-                toastSuccess(t('admin-pages.me.changePassword.success' as TranslationKey));
+                addToast({
+                    message: t('admin-pages.me.changePassword.success' as TranslationKey),
+                    variant: 'success'
+                });
                 navigate({ to: '/' });
             } catch {
                 setFormError(t('admin-pages.me.changePassword.error.generic' as TranslationKey));
@@ -137,7 +140,7 @@ function ChangePasswordPage() {
                 setIsSubmitting(false);
             }
         },
-        [currentPassword, newPassword, validate, toastSuccess, navigate, t]
+        [currentPassword, newPassword, validate, addToast, navigate, t]
     );
 
     return (

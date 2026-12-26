@@ -51,8 +51,12 @@ export function FormErrorSummary({ errors, sections = [], className }: FormError
             <ul className="mt-2 list-disc space-y-1 pl-9 text-destructive text-sm">
                 {entries.map((entry) => (
                     <li key={entry.field}>
-                        <span className="font-medium">{entry.label}</span>
-                        {': '}
+                        {entry.label && (
+                            <>
+                                <span className="font-medium">{entry.label}</span>
+                                {': '}
+                            </>
+                        )}
                         <span>{entry.message}</span>
                     </li>
                 ))}

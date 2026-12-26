@@ -17,13 +17,17 @@
  */
 
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
+import { FORM_ERROR_KEY } from '@/lib/validation/validate-form';
 
 /** One row of the summary. */
 export interface FormErrorSummaryEntry {
     /** Dot-notation field path as reported by the API (e.g. `address.city`). */
     readonly field: string;
-    /** Human label when the field is part of the form, else the field path. */
-    readonly label: string;
+    /**
+     * Human label when the field is part of the form, else the field path.
+     * Absent on the form-level error, which belongs to no field.
+     */
+    readonly label?: string;
     /** Already-translated message to display. */
     readonly message: string;
 }
@@ -86,6 +90,7 @@ function resolveFieldLabel(field: string, labels: ReadonlyMap<string, string>): 
 /**
  * Build the summary rows for a form error map.
  *
+ * The form-level error (`FORM_ERROR_KEY`) goes first and carries no label.
  * Entries are ordered by field declaration order so the summary reads like the
  * form. Errors on fields absent from the sections — the ones most likely to
  * have nowhere to render — are kept and appended at the end, never dropped.
@@ -105,6 +110,8 @@ export function buildFormErrorSummaryEntries({
     );
 
     const rank = (field: string): number => {
+        if (field === FORM_ERROR_KEY) return -1;
+
         const index = declared.indexOf(field);
         if (index !== -1) return index;
 
@@ -122,7 +129,7 @@ export function buildFormErrorSummaryEntries({
         .sort((a, b) => rank(a.field) - rank(b.field) || a.position - b.position)
         .map(({ field, message }) => ({
             field,
-            label: resolveFieldLabel(field, labels),
+            ...(field === FORM_ERROR_KEY ? {} : { label: resolveFieldLabel(field, labels) }),
             message
         }));
 }
