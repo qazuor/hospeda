@@ -744,6 +744,7 @@
             "link": {
                 "action": "Link WhatsApp",
                 "instructions": "Send this code on WhatsApp from the number you want to link. It works only once.",
+                "instructionsAlternative": "Or send this code on WhatsApp to this number, from the number you want to link. It works only once.",
                 "codeLabel": "Your link code",
                 "openWhatsApp": "Open WhatsApp with the code",
                 "countdown": "Expires in {{minutes}}:{{seconds}}",

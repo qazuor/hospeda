@@ -402,11 +402,39 @@ export function WhatsAppAssistantSection({ locale }: WhatsAppAssistantSectionPro
 
                         {waiting && pending && (
                             <>
-                                <p className={styles.hint}>
+                                <p className={styles.countdown}>
                                     {t(
-                                        'account.aiAssistants.whatsapp.link.instructions',
-                                        'Mandá este código por WhatsApp desde el número que querés vincular. Solo sirve una vez.'
+                                        'account.aiAssistants.whatsapp.link.countdown',
+                                        'Vence en {{minutes}}:{{seconds}}',
+                                        { minutes, seconds }
                                     )}
+                                </p>
+                                {/* The one-tap deep link goes first: it is the simplest way
+                                    to link. Copying the code to the number is the fallback. */}
+                                {waUrl && (
+                                    <div className={styles.actions}>
+                                        <LinkButton
+                                            href={waUrl}
+                                            external
+                                            locale={locale}
+                                        >
+                                            {t(
+                                                'account.aiAssistants.whatsapp.link.openWhatsApp',
+                                                'Abrir WhatsApp con el código'
+                                            )}
+                                        </LinkButton>
+                                    </div>
+                                )}
+                                <p className={styles.hint}>
+                                    {waUrl
+                                        ? t(
+                                              'account.aiAssistants.whatsapp.link.instructionsAlternative',
+                                              'O mandá este código por WhatsApp a este número, desde el número que querés vincular. Solo sirve una vez.'
+                                          )
+                                        : t(
+                                              'account.aiAssistants.whatsapp.link.instructions',
+                                              'Mandá este código por WhatsApp desde el número que querés vincular. Solo sirve una vez.'
+                                          )}
                                 </p>
                                 <CopyField
                                     label={t(
@@ -426,27 +454,6 @@ export function WhatsAppAssistantSection({ locale }: WhatsAppAssistantSectionPro
                                         )}
                                         locale={locale}
                                     />
-                                )}
-                                <p className={styles.countdown}>
-                                    {t(
-                                        'account.aiAssistants.whatsapp.link.countdown',
-                                        'Vence en {{minutes}}:{{seconds}}',
-                                        { minutes, seconds }
-                                    )}
-                                </p>
-                                {waUrl && (
-                                    <div className={styles.actions}>
-                                        <LinkButton
-                                            href={waUrl}
-                                            external
-                                            locale={locale}
-                                        >
-                                            {t(
-                                                'account.aiAssistants.whatsapp.link.openWhatsApp',
-                                                'Abrir WhatsApp con el código'
-                                            )}
-                                        </LinkButton>
-                                    </div>
                                 )}
                             </>
                         )}

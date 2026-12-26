@@ -744,6 +744,7 @@
             "link": {
                 "action": "Vincular WhatsApp",
                 "instructions": "Mandá este código por WhatsApp desde el número que querés vincular. Solo sirve una vez.",
+                "instructionsAlternative": "O mandá este código por WhatsApp a este número, desde el número que querés vincular. Solo sirve una vez.",
                 "codeLabel": "Tu código de vinculación",
                 "openWhatsApp": "Abrir WhatsApp con el código",
                 "countdown": "Vence en {{minutes}}:{{seconds}}",

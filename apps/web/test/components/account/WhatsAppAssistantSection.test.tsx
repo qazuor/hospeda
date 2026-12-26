@@ -296,6 +296,27 @@ describe('WhatsAppAssistantSection', () => {
 
         expect(screen.getByDisplayValue('HOS-ABCD-2345')).toBeTruthy();
         expect(screen.queryByRole('link', { name: /Abrir WhatsApp/ })).toBeNull();
+        expect(screen.getByText(/^Mandá este código por WhatsApp/)).toBeTruthy();
+        expect(screen.queryByText(/^O mandá este código/)).toBeNull();
+    });
+
+    it('puts the wa.me button before the code and offers the code as the alternative', async () => {
+        api.getLinkStatus.mockResolvedValue(ok(statusData()));
+        api.createLinkCode.mockResolvedValue(ok(codeData()));
+        await renderSection();
+        await clickLink();
+
+        const open = screen.getByRole('link', { name: /Abrir WhatsApp con el código/ });
+        const alternative = screen.getByText(/^O mandá este código por WhatsApp a este número/);
+        const code = screen.getByDisplayValue('HOS-ABCD-2345');
+
+        expect(
+            open.compareDocumentPosition(alternative) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(
+            alternative.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(screen.queryByText(/^Mandá este código por WhatsApp/)).toBeNull();
     });
 
     it('offers a new code when the countdown reaches zero, and stops polling', async () => {
