@@ -51,8 +51,11 @@ const TIED_IDS = [
     '80000000-0000-4000-8000-000000000004'
 ] as const;
 
+/** Already decided, in the middle of the queue by age: the `status` filter leaves it out. */
+const APPROVED_ID = '80000000-0000-4000-8000-000000000000';
+
 /**
- * Six reviews in an insertion order that is neither the ascending nor the descending
+ * Six pending reviews (plus the approved one) in an insertion order that is neither the ascending nor the descending
  * one. The tied ids are inserted from the highest to the lowest.
  */
 const REVIEWS = [
@@ -61,6 +64,7 @@ const REVIEWS = [
     { id: TIED_IDS[2], createdAt: TIED },
     { id: OLDEST_ID, createdAt: OLDEST },
     { id: TIED_IDS[1], createdAt: TIED },
+    { id: APPROVED_ID, createdAt: TIED },
     { id: TIED_IDS[0], createdAt: TIED }
 ] as const;
 
@@ -105,7 +109,10 @@ describe.each(CASES)('$vertical admin review list order (HOS-4156)', ({ vertical
                 content: 'A review body long enough for the response schema.',
                 averageRating: 4.5,
                 overallRating: 4,
-                moderationState: ModerationStatusEnum.PENDING
+                moderationState:
+                    review.id === APPROVED_ID
+                        ? ModerationStatusEnum.APPROVED
+                        : ModerationStatusEnum.PENDING
             };
             if (vertical === VerticalEnum.VENUE) {
                 await getDb()
@@ -144,21 +151,21 @@ describe.each(CASES)('$vertical admin review list order (HOS-4156)', ({ vertical
     it.each([
         ['createdAt:asc', OLDEST_FIRST],
         ['createdAt:desc', NEWEST_FIRST]
-    ])('%s: two pages in order, with no review repeated or lost', async (sort, expected) => {
-        const first = await list(`sort=${sort}&page=1&pageSize=3`);
-        const second = await list(`sort=${sort}&page=2&pageSize=3`);
+    ])('%s: two pages of the pending queue in order, with no review repeated or lost', async (sort, expected) => {
+        const first = await list(`status=PENDING&sort=${sort}&page=1&pageSize=3`);
+        const second = await list(`status=PENDING&sort=${sort}&page=2&pageSize=3`);
 
         expect([first.status, second.status]).toEqual([200, 200]);
         expect(first.ids).toHaveLength(3);
         expect([...first.ids, ...second.ids]).toEqual(expected);
-        expect(first.total).toBe(REVIEWS.length);
+        expect(first.total).toBe(expected.length);
     });
 
     it('without sort still lists every review, as before', async () => {
         const all = await list('page=1&pageSize=20');
 
         expect(all.status).toBe(200);
-        expect([...all.ids].sort()).toEqual([...OLDEST_FIRST].sort());
+        expect([...all.ids].sort()).toEqual([...OLDEST_FIRST, APPROVED_ID].sort());
         // Experiences already answered newest first by default; venues promise no order.
         if (vertical === VerticalEnum.EXPERIENCE) {
             expect(all.ids[0]).toBe(NEWEST_ID);
