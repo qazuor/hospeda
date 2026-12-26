@@ -1,14 +1,14 @@
 /**
- * @file VenueReviewForm.test.tsx
- * @description Unit tests for VenueReviewForm.client.tsx (HOS-190 slice 3,
+ * @file ListingReviewForm.test.tsx
+ * @description Unit tests for ListingReviewForm.client.tsx (HOS-190 slice 3,
  * form 11). Focused on the client-side title/content min-length gate added to
  * mirror DestinationReviewSidebarCard.client.tsx's pattern — the API does not
  * return per-field errors in production, so this validation is the only gate.
  */
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { VenueReviewForm } from '@/components/venue/VenueReviewForm.client';
+import { ListingReviewForm } from '@/components/listing/ListingReviewForm.client';
 import { buildAuthSnapshot } from '../../helpers/auth-session';
 import { trackTimers } from '../../helpers/track-timers';
 
@@ -41,7 +41,7 @@ vi.mock('@/lib/cn', () => ({
     cn: (...classes: (string | undefined | false)[]) => classes.filter(Boolean).join(' ')
 }));
 
-vi.mock('@/components/venue/VenueReviewForm.module.css', () => ({
+vi.mock('@/components/listing/ListingReviewForm.module.css', () => ({
     default: new Proxy({}, { get: (_t, prop) => String(prop) })
 }));
 
@@ -61,14 +61,17 @@ vi.mock('@/lib/auth-cache', () => ({
 }));
 
 const DEFAULT_PROPS = {
-    venueId: 'venue-123',
-    venueName: 'La Parrilla de Juan',
+    vertical: 'venue' as const,
+    collection: 'venues' as const,
+    listingId: 'venue-123',
+    listingName: 'La Parrilla de Juan',
+    dimensionIds: ['food', 'service', 'ambiance', 'value'],
     locale: 'es' as const,
     apiUrl: 'http://localhost:3001',
     signInHref: '/es/auth/signin'
 };
 
-type FormProps = Parameters<typeof VenueReviewForm>[0];
+type FormProps = Parameters<typeof ListingReviewForm>[0];
 
 /**
  * Render the card for a signed-in visitor by default. `isAuthenticated` is no
@@ -80,7 +83,7 @@ function renderForm({
 }: Partial<FormProps> & { readonly isAuthenticated?: boolean } = {}) {
     mockReadCachedAuthMe.mockReturnValue(buildAuthSnapshot({ isAuthenticated }));
     return render(
-        <VenueReviewForm
+        <ListingReviewForm
             {...DEFAULT_PROPS}
             {...overrides}
         />
@@ -100,18 +103,18 @@ function openDialog() {
     fireEvent.click(screen.getByRole('button', { name: /dejar reseña/i }));
 }
 
+/** Rates every offered dimension with five stars. */
 function rateFiveStars() {
-    // HOS-1866: the dialog now also renders the optional dimension star rows,
-    // so "5" is no longer unique — scope the click to the overall rating group.
-    const overallGroup = screen.getByRole('radiogroup', { name: /calificación general/i });
-    fireEvent.click(within(overallGroup).getByRole('radio', { name: '5' }));
+    for (const group of screen.getAllByRole('radiogroup')) {
+        fireEvent.click(within(group).getByRole('radio', { name: '5' }));
+    }
 }
 
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
-describe('VenueReviewForm — title/content min-length gate (HOS-190)', () => {
+describe('ListingReviewForm — title/content min-length gate (HOS-190)', () => {
     beforeEach(() => {
         setupDialogMocks();
     });
@@ -189,7 +192,7 @@ describe('VenueReviewForm — title/content min-length gate (HOS-190)', () => {
     });
 });
 
-describe('VenueReviewForm — client-side session resolution (HOS-369 WB0-4)', () => {
+describe('ListingReviewForm — client-side session resolution (HOS-369 WB0-4)', () => {
     beforeEach(() => {
         setupDialogMocks();
     });
@@ -214,7 +217,7 @@ describe('VenueReviewForm — client-side session resolution (HOS-369 WB0-4)', (
         ).not.toBeInTheDocument();
     });
 
-    it('no longer accepts isAuthenticated — removed from VenueReviewForm props (HOS-369 WB0-5)', () => {
+    it('no longer accepts isAuthenticated — removed from ListingReviewForm props (HOS-369 WB0-5)', () => {
         // Assert — this only typechecks if the field is gone. If a future
         // change resurrects it, `@ts-expect-error` starts reporting an
         // unused-directive error and typecheck fails.
@@ -223,14 +226,14 @@ describe('VenueReviewForm — client-side session resolution (HOS-369 WB0-4)', (
             ...DEFAULT_PROPS,
             isAuthenticated: false
         };
-        expect(props.venueId).toBe(DEFAULT_PROPS.venueId);
+        expect(props.listingId).toBe(DEFAULT_PROPS.listingId);
     });
 
     it('shows the review CTA for a signed-in visitor — state comes only from the session, never a prop', () => {
         // Cached anonymous HTML served to a reader who has a session.
         // There is no prop left that could disagree with that session.
         mockReadCachedAuthMe.mockReturnValue(buildAuthSnapshot({ isAuthenticated: true }));
-        render(<VenueReviewForm {...DEFAULT_PROPS} />);
+        render(<ListingReviewForm {...DEFAULT_PROPS} />);
 
         expect(screen.getByRole('button', { name: /dejar reseña/i })).toBeInTheDocument();
         expect(
@@ -239,7 +242,7 @@ describe('VenueReviewForm — client-side session resolution (HOS-369 WB0-4)', (
     });
 });
 
-describe('VenueReviewForm — nothing outlives the component (BETA-215)', () => {
+describe('ListingReviewForm — nothing outlives the component (BETA-215)', () => {
     beforeEach(() => {
         setupDialogMocks();
     });
@@ -288,7 +291,7 @@ describe('VenueReviewForm — nothing outlives the component (BETA-215)', () => 
     });
 });
 
-describe('VenueReviewForm — the confirmation follows the persisted status (HOS-3116)', () => {
+describe('ListingReviewForm — the confirmation follows the persisted status (HOS-3116)', () => {
     beforeEach(() => {
         setupDialogMocks();
     });
@@ -326,5 +329,60 @@ describe('VenueReviewForm — the confirmation follows the persisted status (HOS
         await submitWith({ success: true, data: { id: 'r1' } });
 
         expect(await screen.findByText(/pendiente de aprobación/i)).toBeInTheDocument();
+    });
+});
+
+describe('ListingReviewForm — every dimension is required (HOS-3255)', () => {
+    beforeEach(() => {
+        setupDialogMocks();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('keeps submit disabled until the last dimension is rated', () => {
+        renderForm();
+        openDialog();
+        const groups = screen.getAllByRole('radiogroup');
+        expect(groups).toHaveLength(4);
+        for (const group of groups.slice(0, 3)) {
+            fireEvent.click(within(group).getByRole('radio', { name: '4' }));
+        }
+        expect(screen.getByRole('button', { name: /enviar reseña/i })).toBeDisabled();
+
+        fireEvent.click(within(groups[3] as HTMLElement).getByRole('radio', { name: '4' }));
+        expect(screen.getByRole('button', { name: /enviar reseña/i })).not.toBeDisabled();
+    });
+
+    it('posts the breakdown to the experience route without an overall score', async () => {
+        const fetchMock = vi.fn(
+            async (_url: string, _init?: RequestInit) =>
+                new Response(JSON.stringify({ success: true, data: {} }), { status: 201 })
+        );
+        vi.stubGlobal('fetch', fetchMock);
+        renderForm({
+            vertical: 'experience',
+            collection: 'experiences',
+            listingId: 'exp-1',
+            dimensionIds: ['guide', 'organization', 'safety', 'value']
+        });
+        openDialog();
+        rateFiveStars();
+        fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+        expect(fetchMock.mock.calls[0]?.[0]).toContain(
+            '/api/v1/protected/experiences/exp-1/reviews'
+        );
+        expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+            rating: { guide: 5, organization: 5, safety: 5, value: 5 }
+        });
+    });
+
+    it('renders nothing when the page publishes no dimensions', () => {
+        const { container } = renderForm({ dimensionIds: undefined });
+
+        expect(container).toBeEmptyDOMElement();
     });
 });

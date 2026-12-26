@@ -11,14 +11,17 @@
 
 import { REVIEW_RULES, type VenueReview } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
-import { resolveVenueReviewDimensions } from '../config/venue-review-dimensions';
+import { resolveListingReviewDimensions } from '../listing-review-dimensions';
 
 /** Builds a breakdown with a key the schema never declares, without a cast at the call site. */
 const unknownKeyRating: Record<string, number> = { bogus: 3 };
 
-describe('resolveVenueReviewDimensions (TEST:7.5:1 / AC:7:6)', () => {
+describe('resolveListingReviewDimensions (TEST:7.5:1 / AC:7:6)', () => {
     it('returns only the voted dimensions, in catalog order, with catalog label keys', () => {
-        const rows = resolveVenueReviewDimensions({ rating: { food: 4, value: 5 } });
+        const rows = resolveListingReviewDimensions({
+            vertical: 'venue',
+            rating: { food: 4, value: 5 }
+        });
 
         expect(rows).toEqual([
             { id: 'food', labelKey: 'review.dimensions.food', value: 4 },
@@ -27,7 +30,8 @@ describe('resolveVenueReviewDimensions (TEST:7.5:1 / AC:7:6)', () => {
     });
 
     it('returns all four when the reviewer voted all four', () => {
-        const rows = resolveVenueReviewDimensions({
+        const rows = resolveListingReviewDimensions({
+            vertical: 'venue',
             rating: { food: 5, service: 4, ambiance: 3, value: 2 }
         });
 
@@ -37,29 +41,35 @@ describe('resolveVenueReviewDimensions (TEST:7.5:1 / AC:7:6)', () => {
     });
 
     it('returns nothing for a nullish or empty breakdown', () => {
-        expect(resolveVenueReviewDimensions({ rating: null })).toEqual([]);
-        expect(resolveVenueReviewDimensions({ rating: undefined })).toEqual([]);
-        expect(resolveVenueReviewDimensions({ rating: {} })).toEqual([]);
+        expect(resolveListingReviewDimensions({ vertical: 'venue', rating: null })).toEqual([]);
+        expect(resolveListingReviewDimensions({ vertical: 'venue', rating: undefined })).toEqual(
+            []
+        );
+        expect(resolveListingReviewDimensions({ vertical: 'venue', rating: {} })).toEqual([]);
     });
 
     it('ignores a zero vote and keys the catalog does not declare', () => {
-        expect(resolveVenueReviewDimensions({ rating: { service: 0 } })).toEqual([]);
         expect(
-            resolveVenueReviewDimensions({
+            resolveListingReviewDimensions({ vertical: 'venue', rating: { service: 0 } })
+        ).toEqual([]);
+        expect(
+            resolveListingReviewDimensions({
+                vertical: 'venue',
                 rating: unknownKeyRating as unknown as VenueReview['rating']
             })
         ).toEqual([]);
     });
 
     it('lists a dimension bound to a section when the reviewer voted it', () => {
-        const rows = resolveVenueReviewDimensions({ rating: { food: 3 } });
+        const rows = resolveListingReviewDimensions({ vertical: 'venue', rating: { food: 3 } });
 
         expect(rows).toEqual([{ id: 'food', labelKey: 'review.dimensions.food', value: 3 }]);
     });
 
     it('follows the catalog: every declared dimension with a vote is returned', () => {
         for (const dimension of REVIEW_RULES.venue.dimensions) {
-            const rows = resolveVenueReviewDimensions({
+            const rows = resolveListingReviewDimensions({
+                vertical: 'venue',
                 rating: { [dimension.id]: 5 }
             });
 

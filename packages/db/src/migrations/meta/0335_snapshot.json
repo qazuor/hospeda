@@ -1,5 +1,5 @@
 {
-  "id": "7f7f3b57-0c9b-4e7b-bf33-9ca27ff2e3e9",
+  "id": "06e3cab5-4e71-4af6-92aa-24d6377870be",
   "prevId": "5c523ac6-8244-4e91-8e95-e5c9d2f3104a",
   "version": "7",
   "dialect": "postgresql",
@@ -37654,7 +37654,7 @@
           "name": "rating",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "average_rating": {
           "name": "average_rating",
@@ -40615,13 +40615,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "visibility": {
-          "name": "visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PUBLIC'"
-        },
         "vertical": {
           "name": "vertical",
           "type": "varchar(32)",
@@ -40728,7 +40721,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"plan_version\".\"sellable\" AND \"plan_version\".\"current\" AND \"plan_version\".\"visibility\" = 'PUBLIC'",
+          "where": "\"plan_version\".\"sellable\" AND \"plan_version\".\"current\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -40749,21 +40742,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "fk_plan_version_plan_visibility": {
-          "name": "fk_plan_version_plan_visibility",
-          "tableFrom": "plan_version",
-          "tableTo": "plan",
-          "columnsFrom": [
-            "plan_id",
-            "visibility"
-          ],
-          "columnsTo": [
-            "id",
-            "visibility"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -40774,14 +40752,6 @@
           "columns": [
             "id",
             "plan_id"
-          ]
-        },
-        "uq_plan_version_id_visibility": {
-          "name": "uq_plan_version_id_visibility",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "visibility"
           ]
         },
         "uq_plan_version_id_vertical": {
@@ -40858,19 +40828,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "visibility": {
-          "name": "visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PUBLIC'"
-        },
-        "origin_plan_id": {
-          "name": "origin_plan_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -40923,19 +40880,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "fk_plan_origin": {
-          "name": "fk_plan_origin",
-          "tableFrom": "plan",
-          "tableTo": "plan",
-          "columnsFrom": [
-            "origin_plan_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -40955,125 +40899,13 @@
             "id",
             "vertical"
           ]
-        },
-        "uq_plan_id_visibility": {
-          "name": "uq_plan_id_visibility",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "visibility"
-          ]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "ck_plan_visibility": {
-          "name": "ck_plan_visibility",
-          "value": "\"plan\".\"visibility\" IN ('PUBLIC', 'PRIVATE')"
-        },
-        "ck_plan_private_has_no_role": {
-          "name": "ck_plan_private_has_no_role",
-          "value": "\"plan\".\"visibility\" = 'PUBLIC' OR \"plan\".\"role\" IS NULL"
-        },
-        "ck_plan_private_origin": {
-          "name": "ck_plan_private_origin",
-          "value": "(\"plan\".\"visibility\" = 'PRIVATE') = (\"plan\".\"origin_plan_id\" IS NOT NULL)"
-        },
         "ck_plan_role": {
           "name": "ck_plan_role",
           "value": "\"plan\".\"role\" IS NULL OR \"plan\".\"role\" IN ('trial', 'pre_trial', 'floor')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.private_plan_complement": {
-      "name": "private_plan_complement",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "plan_version_id": {
-          "name": "plan_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "plan_visibility": {
-          "name": "plan_visibility",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PRIVATE'"
-        },
-        "addon_version_id": {
-          "name": "addon_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "private_plan_complement_addon_version_id_addon_version_id_fk": {
-          "name": "private_plan_complement_addon_version_id_addon_version_id_fk",
-          "tableFrom": "private_plan_complement",
-          "tableTo": "addon_version",
-          "columnsFrom": [
-            "addon_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "fk_private_plan_complement_visibility": {
-          "name": "fk_private_plan_complement_visibility",
-          "tableFrom": "private_plan_complement",
-          "tableTo": "plan_version",
-          "columnsFrom": [
-            "plan_version_id",
-            "plan_visibility"
-          ],
-          "columnsTo": [
-            "id",
-            "visibility"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "uq_private_plan_complement_version_addon": {
-          "name": "uq_private_plan_complement_version_addon",
-          "nullsNotDistinct": false,
-          "columns": [
-            "plan_version_id",
-            "addon_version_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "ck_private_plan_complement_private": {
-          "name": "ck_private_plan_complement_private",
-          "value": "\"private_plan_complement\".\"plan_visibility\" = 'PRIVATE'"
-        },
-        "ck_private_plan_complement_quantity": {
-          "name": "ck_private_plan_complement_quantity",
-          "value": "\"private_plan_complement\".\"quantity\" >= 1"
         }
       },
       "isRLSEnabled": false
