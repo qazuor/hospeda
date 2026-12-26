@@ -58,4 +58,13 @@ describe('ACCOMMODATION_TYPES_BY_FAMILY', () => {
         );
         expect(ACCOMMODATION_TYPES_BY_FAMILY.SINGLE).toContain(AccommodationTypeEnum.ROOM);
     });
+
+    it('keeps the five hotel classes out of SINGLE', () => {
+        for (const type of ACCOMMODATION_TYPES_BY_FAMILY.HOTEL) {
+            expect(
+                ACCOMMODATION_TYPES_BY_FAMILY.SINGLE,
+                `${type} must not be in SINGLE`
+            ).not.toContain(type);
+        }
+    });
 });

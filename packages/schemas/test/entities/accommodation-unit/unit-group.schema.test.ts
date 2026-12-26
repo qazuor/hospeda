@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     pesosToMinor,
     UNIT_GROUP_MAX_PRICE_MINOR,
-    UnitGroupInputSchema
+    UnitGroupInputSchema,
+    UnitGroupUpdateSchema
 } from '../../../src/entities/accommodation-unit/unit-group.schema.js';
 
 const baseGroup = () => ({
@@ -45,6 +46,13 @@ describe('UnitGroupInputSchema', () => {
             const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), price: justOverMax });
             expect(result.success).toBe(false);
         });
+
+        it('rejects huge prices without throwing', () => {
+            for (const price of [1e14, 1e300]) {
+                const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), price });
+                expect(result.success, `price ${price} should be rejected`).toBe(false);
+            }
+        });
     });
 
     describe('capacity', () => {
@@ -59,6 +67,22 @@ describe('UnitGroupInputSchema', () => {
             for (const capacity of [1, 100]) {
                 const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), capacity });
                 expect(result.success, `capacity ${capacity} should be accepted`).toBe(true);
+            }
+        });
+    });
+
+    describe('unitCount', () => {
+        it('rejects 0, 51 and 1.5', () => {
+            for (const unitCount of [0, 51, 1.5]) {
+                const result = UnitGroupInputSchema.safeParse({ name: 'Cabaña', unitCount });
+                expect(result.success, `unitCount ${unitCount} should be rejected`).toBe(false);
+            }
+        });
+
+        it('accepts 1 and 50', () => {
+            for (const unitCount of [1, 50]) {
+                const result = UnitGroupInputSchema.safeParse({ name: 'Cabaña', unitCount });
+                expect(result.success, `unitCount ${unitCount} should be accepted`).toBe(true);
             }
         });
     });
@@ -95,5 +119,53 @@ describe('UnitGroupInputSchema', () => {
             const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), surprise: true });
             expect(result.success).toBe(false);
         });
+    });
+});
+
+describe('UnitGroupUpdateSchema', () => {
+    it('accepts an empty PATCH with only a version and fills no defaults', () => {
+        const result = UnitGroupUpdateSchema.safeParse({ version: 2 });
+        expect(result.success).toBe(true);
+        if (result.success) {
+            expect(result.data).toEqual({ version: 2 });
+        }
+    });
+
+    it('rejects a PATCH without a version', () => {
+        const result = UnitGroupUpdateSchema.safeParse({ name: 'Cabaña' });
+        expect(result.success).toBe(false);
+    });
+
+    it('rejects unitCount, which is create-only', () => {
+        const result = UnitGroupUpdateSchema.safeParse({ version: 2, unitCount: 3 });
+        expect(result.success).toBe(false);
+    });
+
+    it('carries priceMinor only when price is present', () => {
+        const withPrice = UnitGroupUpdateSchema.safeParse({ version: 2, price: 19.99 });
+        expect(withPrice.success).toBe(true);
+        if (withPrice.success) {
+            expect(withPrice.data.priceMinor).toBe(1999);
+        }
+
+        const withoutPrice = UnitGroupUpdateSchema.safeParse({ version: 2, name: 'Cabaña' });
+        expect(withoutPrice.success).toBe(true);
+        if (withoutPrice.success) {
+            expect(withoutPrice.data.priceMinor).toBeUndefined();
+        }
+    });
+
+    it('rejects huge prices without throwing', () => {
+        const result = UnitGroupUpdateSchema.safeParse({ version: 2, price: 1e300 });
+        expect(result.success).toBe(false);
+    });
+
+    it('rejects a shared bathroom together with own bathrooms', () => {
+        const result = UnitGroupUpdateSchema.safeParse({
+            version: 2,
+            bathroomKind: 'SHARED',
+            bathrooms: 1
+        });
+        expect(result.success).toBe(false);
     });
 });
