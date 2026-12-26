@@ -106,7 +106,7 @@ describe.each(CHILD_SKIP_CASES)('billing facts of $name (HOS-3542)', ({ paymentM
         const row = childSkipRow({ paymentMethod, status: 'ACTIVE' });
         const ports = childSkipPorts();
         state.db = fakeFactDb(
-            new Map([
+            new Map<object, readonly object[]>([
                 [
                     subscriptions,
                     [
