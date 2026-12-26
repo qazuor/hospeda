@@ -438,6 +438,12 @@ export function buildPersistedAuditRecord(
 const SENSITIVE_PATTERNS =
     /password|token|secret|session_id|cookie|authorization|credential|creditcard|credit_card|ssn|apikey|api_key|privatekey|private_key|accesskey|access_key/i;
 
+/**
+ * Fields kept only in the security record (`audit_log_entries`), never in the general log or
+ * in Sentry (HOS-3795).
+ */
+const RECORD_ONLY_PATTERNS = /^ip$|ip_?address|email/i;
+
 /** Maximum recursion depth to prevent stack overflow on deeply nested objects */
 const MAX_SCRUB_DEPTH = 10;
 
@@ -448,13 +454,14 @@ const REDACTED = '[REDACTED]';
  * Recursively scrub sensitive field values from an object or array.
  *
  * Traverses the input structure up to `MAX_SCRUB_DEPTH` levels deep and
- * replaces any value whose key matches `SENSITIVE_PATTERNS` with the
+ * replaces any value whose key matches `pattern` with the
  * `[REDACTED]` sentinel. Cycle detection via `WeakSet` prevents infinite
  * loops on circular references. Primitives and `null` are returned as-is.
  *
  * @param value - The value to scrub (object, array, or primitive).
  * @param seen  - WeakSet tracking already-visited objects to detect cycles.
  * @param depth - Current recursion depth; stops at `MAX_SCRUB_DEPTH`.
+ * @param pattern - The key names to redact; `SENSITIVE_PATTERNS` by default.
  * @returns A new structure with sensitive values replaced by `[REDACTED]`.
  *
  * @example
@@ -466,7 +473,8 @@ const REDACTED = '[REDACTED]';
 function scrubSensitiveData(
     value: unknown,
     seen: WeakSet<object> = new WeakSet(),
-    depth = 0
+    depth = 0,
+    pattern: RegExp = SENSITIVE_PATTERNS
 ): unknown {
     // Hard stop at maximum depth to prevent stack overflow
     if (depth >= MAX_SCRUB_DEPTH) {
@@ -485,7 +493,7 @@ function scrubSensitiveData(
     seen.add(value);
 
     if (Array.isArray(value)) {
-        const result = value.map((item) => scrubSensitiveData(item, seen, depth + 1));
+        const result = value.map((item) => scrubSensitiveData(item, seen, depth + 1, pattern));
         seen.delete(value);
         return result;
     }
@@ -494,10 +502,10 @@ function scrubSensitiveData(
     const scrubbed: Record<string, unknown> = {};
 
     for (const key of Object.keys(record)) {
-        if (SENSITIVE_PATTERNS.test(key)) {
+        if (pattern.test(key)) {
             scrubbed[key] = REDACTED;
         } else {
-            scrubbed[key] = scrubSensitiveData(record[key], seen, depth + 1);
+            scrubbed[key] = scrubSensitiveData(record[key], seen, depth + 1, pattern);
         }
     }
 
@@ -508,7 +516,8 @@ function scrubSensitiveData(
 /**
  * Write a structured audit log entry.
  * Timestamp is auto-generated if not provided.
- * Sensitive fields are automatically redacted.
+ * Sensitive fields are automatically redacted. The email and IP reach only the persisted
+ * security record; the general log and the Sentry breadcrumb get them redacted.
  *
  * This function is intentionally non-throwing: any internal error is caught
  * and reported via console.error as a last-resort fallback. This ensures that
@@ -521,7 +530,13 @@ export function auditLog(entry: AuditEntry): void {
             timestamp: entry.timestamp ?? new Date().toISOString()
         };
         const scrubbed = scrubSensitiveData(fullEntry) as Record<string, unknown>;
-        auditLogger.info(scrubbed, `AUDIT:${entry.auditEvent}`);
+        const operational = scrubSensitiveData(
+            scrubbed,
+            new WeakSet(),
+            0,
+            RECORD_ONLY_PATTERNS
+        ) as Record<string, unknown>;
+        auditLogger.info(operational, `AUDIT:${entry.auditEvent}`);
 
         // Send audit breadcrumb to Sentry for request-level tracing.
         // Critical security events use 'warning' level for elevated visibility
@@ -531,7 +546,7 @@ export function auditLog(entry: AuditEntry): void {
             category: 'audit',
             message: `AUDIT:${entry.auditEvent}`,
             level: isCritical ? 'warning' : 'info',
-            data: scrubbed,
+            data: operational,
             timestamp: new Date(fullEntry.timestamp as string).getTime() / 1000
         });
 

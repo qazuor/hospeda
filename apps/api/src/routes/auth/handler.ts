@@ -32,6 +32,7 @@ import { getClientIp } from '../../middlewares/rate-limit';
 import { exitAccount, forgetOperatorSession } from '../../services/account-access/account-access';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
 import { createRouter } from '../../utils/create-app';
+import { describeErrorSafely } from '../../utils/describe-error-safely';
 import { apiLogger } from '../../utils/logger';
 
 /**
@@ -365,7 +366,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                 }
             } catch (lockoutError) {
                 apiLogger.warn(
-                    { email, error: lockoutError },
+                    { surface, error: describeErrorSafely(lockoutError) },
                     'Lockout check failed, proceeding without lockout protection'
                 );
             }
@@ -390,7 +391,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
         // filed the reason as `invalid_credentials`, which was never true.
         if (email && !shouldCountAuthAttempt({ status: response.status })) {
             apiLogger.warn(
-                { email, status: response.status },
+                { surface, status: response.status },
                 'Auth attempt inconclusive (server error) — not counted toward lockout'
             );
         } else if (email) {
@@ -435,7 +436,10 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     });
                 }
             } catch (lockoutError) {
-                apiLogger.warn({ email, error: lockoutError }, 'Failed to record lockout attempt');
+                apiLogger.warn(
+                    { surface, error: describeErrorSafely(lockoutError) },
+                    'Failed to record lockout attempt'
+                );
             }
         }
 
@@ -509,7 +513,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     }
                 } catch (lockoutError) {
                     apiLogger.warn(
-                        { email, ip, error: lockoutError },
+                        { surface, error: describeErrorSafely(lockoutError) },
                         'Forgot-password lockout check failed, proceeding without lockout protection'
                     );
                 }
@@ -533,7 +537,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     });
                 } catch (lockoutError) {
                     apiLogger.warn(
-                        { email, ip, error: lockoutError },
+                        { surface, error: describeErrorSafely(lockoutError) },
                         'Failed to record forgot-password lockout attempt'
                     );
                 }
@@ -612,7 +616,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     }
                 } catch (lockoutError) {
                     apiLogger.warn(
-                        { email, ip, error: lockoutError },
+                        { surface, error: describeErrorSafely(lockoutError) },
                         'Sign-up lockout check failed, proceeding without lockout protection'
                     );
                 }
@@ -638,7 +642,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     });
                 } catch (lockoutError) {
                     apiLogger.warn(
-                        { email, ip, error: lockoutError },
+                        { surface, error: describeErrorSafely(lockoutError) },
                         'Failed to record sign-up lockout attempt'
                     );
                 }
@@ -714,7 +718,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     }
                 } catch (lockoutError) {
                     apiLogger.warn(
-                        { email, ip, error: lockoutError },
+                        { surface, error: describeErrorSafely(lockoutError) },
                         'Send-verification-email lockout check failed, proceeding without lockout protection'
                     );
                 }
@@ -737,7 +741,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     });
                 } catch (lockoutError) {
                     apiLogger.warn(
-                        { email, ip, error: lockoutError },
+                        { surface, error: describeErrorSafely(lockoutError) },
                         'Failed to record send-verification-email lockout attempt'
                     );
                 }

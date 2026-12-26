@@ -4,6 +4,7 @@
  * change went through the panel or the web, and its IP comes from `getClientIp`, never from a
  * header the browser can forge. The rate-limit and auth middlewares are the real ones.
  */
+import { inspect } from 'node:util';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,6 +76,7 @@ import { authMiddleware } from '../../../src/middlewares/auth';
 import { changePasswordRoute } from '../../../src/routes/auth/change-password';
 import { createBetterAuthRouter } from '../../../src/routes/auth/handler';
 import type { AppBindings } from '../../../src/types';
+import { apiLogger } from '../../../src/utils/logger';
 
 const FORGED = '6.6.6.6';
 /** A caller that reaches the API without the proxy. */
@@ -135,6 +137,27 @@ describe('AC-F7b-5.4: sign-in', () => {
         await signIn(surface);
 
         expect(loggedEntry()).toMatchObject({ auditEvent: 'auth.lockout', surface });
+    });
+
+    it('leaves the email and IP out of the general log when something fails', async () => {
+        const redisError = Object.assign(new Error('READONLY'), {
+            command: { name: 'get', args: ['lockout:staff@example.test:203.0.113.9'] }
+        });
+        mocks.checkLockout.mockRejectedValue(redisError);
+        mocks.recordFailedAttempt.mockRejectedValue(redisError);
+        const warn = vi.spyOn(apiLogger, 'warn').mockImplementation(() => undefined);
+
+        for (const status of [401, 500]) {
+            mocks.signIn.mockImplementation(async () => new Response('{}', { status }));
+            await signIn('admin');
+        }
+
+        const calls = warn.mock.calls;
+        warn.mockRestore();
+        expect(calls).toHaveLength(4);
+        const text = inspect(calls, { depth: null });
+        expect(text).toContain("surface: 'admin'");
+        expect(text).not.toMatch(/staff@example|203\.0\.113\.9/);
     });
 });
 
