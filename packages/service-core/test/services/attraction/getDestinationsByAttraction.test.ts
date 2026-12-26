@@ -13,8 +13,8 @@ const attractionId = getMockId('feature', 'attr-1') as AttractionIdType;
 const actorWithPerms = createActor({ permissions: [PermissionEnum.DESTINATION_VIEW_PRIVATE] });
 
 const attraction = { id: attractionId, name: 'Test Attraction' };
-const destination1 = { id: getMockId('destination', 'dest-1') };
-const destination2 = { id: getMockId('destination', 'dest-2') };
+const destination1 = { id: getMockId('destination', 'dest-1'), name: 'Alfa', isFeatured: false };
+const destination2 = { id: getMockId('destination', 'dest-2'), name: 'Beta', isFeatured: false };
 const relation1 = { destinationId: destination1.id, attractionId };
 const relation2 = { destinationId: destination2.id, attractionId };
 
@@ -27,8 +27,18 @@ describe('AttractionService.getDestinationsByAttraction', () => {
 
     beforeEach(() => {
         model = createTypedModelMock(AttractionModel, ['findOne']);
-        relatedModel = createTypedModelMock(RDestinationAttractionModel, ['findAll']);
-        destinationModel = createTypedModelMock(DestinationModel, ['findAll']);
+        relatedModel = createTypedModelMock(RDestinationAttractionModel, [
+            'findAll',
+            'findAllRows'
+        ]);
+        destinationModel = createTypedModelMock(DestinationModel, ['findAll', 'findByIds']);
+        asMock(relatedModel.findAllRows).mockImplementation(
+            async ({ where }: { where: Record<string, unknown> }) =>
+                (await relatedModel.findAll(where))?.items ?? []
+        );
+        asMock(destinationModel.findByIds).mockImplementation(
+            async (ids: readonly string[]) => (await destinationModel.findAll({ id: ids })).items
+        );
         ctx = { logger: createLoggerMock() };
         service = new AttractionService(ctx, model, relatedModel, destinationModel);
         vi.clearAllMocks();
@@ -45,6 +55,31 @@ describe('AttractionService.getDestinationsByAttraction', () => {
         });
         expect(result.data?.destinations).toEqual([destination1, destination2]);
         expect(result.error).toBeUndefined();
+    });
+
+    it('returns more than 20 destinations without exposing deleted destinations', async () => {
+        const live = Array.from({ length: 25 }, (_, index) => ({
+            id: getMockId('destination', `large-${index}`),
+            name: `Destination ${String(index).padStart(2, '0')}`,
+            isFeatured: false,
+            deletedAt: null
+        }));
+        const deleted = { id: getMockId('destination', 'large-deleted'), deletedAt: new Date() };
+        const destinations = [...live, deleted];
+        const links = destinations.map(({ id }) => ({ attractionId, destinationId: id }));
+        asMock(model.findOne).mockResolvedValue(attraction);
+        asMock(relatedModel.findAll).mockResolvedValue({ items: links.slice(0, 20) });
+        asMock(destinationModel.findAll).mockResolvedValue({ items: live.slice(0, 20) });
+        asMock(relatedModel.findAllRows).mockResolvedValue(links);
+        asMock(destinationModel.findByIds).mockImplementation(async (ids: readonly string[]) =>
+            destinations.filter(({ id }) => ids.includes(id))
+        );
+        const result = await service.getDestinationsByAttraction(actorWithPerms, {
+            attractionId,
+            page: 1,
+            pageSize: 20
+        });
+        expect(result.data?.destinations).toEqual(live);
     });
 
     it('should return NOT_FOUND if attraction does not exist', async () => {

@@ -1201,19 +1201,20 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
             const featuredColumn = this.featuredFirstColumn
                 ? getTableColumns(this.table)[this.featuredFirstColumn]
                 : undefined;
-            const sortClauses =
+            const tieBreak =
                 orderByClause && options.thenSortBy
-                    ? [orderByClause, buildOrderByClause(options.thenSortBy, this.table, 'asc')]
-                    : orderByClause;
-            const orderBy =
-                options.featuredFirst && featuredColumn
-                    ? [desc(featuredColumn), ...(sortClauses ? [sortClauses].flat() : [])]
-                    : sortClauses;
+                    ? buildOrderByClause(options.thenSortBy, this.table, 'asc')
+                    : undefined;
+            const orderBy = [
+                ...(options.featuredFirst && featuredColumn ? [desc(featuredColumn)] : []),
+                ...(orderByClause ? [orderByClause] : []),
+                ...(tieBreak ? [tieBreak] : [])
+            ];
 
             const queryOptions = {
                 where: whereClause,
                 with: transformedRelations,
-                ...(orderBy ? { orderBy } : {}),
+                ...(orderBy.length ? { orderBy } : {}),
                 limit: pageSize,
                 offset: offset
             };

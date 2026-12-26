@@ -159,7 +159,9 @@ export const LinkItemSchema = z.object({
     /** Target route — must begin with "/". */
     route: z.string().startsWith('/'),
     /** When `true`, the route is matched exactly (not as a prefix). */
-    exact: z.boolean().default(false)
+    exact: z.boolean().default(false),
+    /** Additional path prefixes for detail routes without the destination's prefix. */
+    matches: z.array(z.string().startsWith('/')).readonly().optional()
 });
 
 /**

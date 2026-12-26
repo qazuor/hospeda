@@ -24,6 +24,8 @@ export const listOptionsSchema = z.object({
     sortBy: z.string().optional(),
     /** Sort direction */
     sortOrder: z.enum(['asc', 'desc']).optional(),
+    /** Optional ascending tie-break column for stable pagination. */
+    thenSortBy: z.string().optional(),
     /**
      * When true, soft-deleted rows (non-null `deletedAt`) are included in the
      * result. Defaults to false: `list()` excludes soft-deleted rows for any

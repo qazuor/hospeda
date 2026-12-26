@@ -48,8 +48,6 @@ function MyPreferencesPage() {
         (settings?.darkMode === true ? 'dark' : settings?.darkMode === false ? 'light' : 'system');
     const currentLanguageWeb: LanguageEnum =
         settings?.languageWeb ?? (settings?.language as LanguageEnum | undefined) ?? 'es';
-    const currentLanguageAdmin: LanguageEnum =
-        settings?.languageAdmin ?? (settings?.language as LanguageEnum | undefined) ?? 'es';
 
     const saveSettings = useCallback(
         (partial: Partial<AdminUserSettingsPatch>) => {
@@ -81,10 +79,6 @@ function MyPreferencesPage() {
     );
     const handleLanguageWeb = useCallback(
         (value: LanguageEnum) => saveSettings({ languageWeb: value }),
-        [saveSettings]
-    );
-    const handleLanguageAdmin = useCallback(
-        (value: LanguageEnum) => saveSettings({ languageAdmin: value }),
         [saveSettings]
     );
 
@@ -202,15 +196,6 @@ function MyPreferencesPage() {
                                 idPrefix="admin-theme"
                                 t={t}
                             />
-                            <LanguagePicker
-                                label={t('admin-pages.settings.language.interfaceLanguage')}
-                                value={currentLanguageAdmin}
-                                onChange={handleLanguageAdmin}
-                                disabled={isSaving}
-                                idPrefix="admin-lang"
-                                t={t}
-                            />
-
                             <div>
                                 <span className="mb-2 block font-medium text-muted-foreground text-xs uppercase">
                                     {t('admin-pages.settings.language.timezone')}

@@ -94,6 +94,7 @@ function makeReviewModel(review: VenueReview | null = null) {
         findAll: vi
             .fn()
             .mockResolvedValue({ items: review ? [review] : [], total: review ? 1 : 0 }),
+        findAllRows: vi.fn().mockResolvedValue([]),
         // findAllWithRelations is used by listByVenue (Bug B7b fix)
         findAllWithRelations: vi
             .fn()
@@ -544,10 +545,9 @@ describe('VenueReviewService rating recompute dimension votes', () => {
     it('passes only the rated dimensions and the stored review average', async () => {
         const service = makeService(null);
         const model = (service as AnyService).model;
-        model.findAll.mockResolvedValue({
-            items: [makeReview({ rating: { service: 3 }, averageRating: 4 })],
-            total: 1
-        });
+        model.findAllRows.mockResolvedValue([
+            makeReview({ rating: { service: 3 }, averageRating: 4 })
+        ]);
         const recompute = (service as AnyService)._venueService.recomputeRating;
 
         await (service as AnyService)._recomputeListingRating(VENUE_ID, {});
@@ -593,7 +593,7 @@ describe('VenueReviewService delete/restore rating recompute (HOS-2089)', () => 
         model.hardDelete.mockResolvedValue(1);
         model.restore.mockResolvedValue(1);
         model.softDelete.mockResolvedValue(1);
-        model.findAll.mockResolvedValue({ items: [remaining()], total: 1 });
+        model.findAllRows.mockResolvedValue([remaining()]);
         const recompute = (service as AnyService)._venueService.recomputeRating;
 
         // Act
@@ -601,8 +601,8 @@ describe('VenueReviewService delete/restore rating recompute (HOS-2089)', () => 
 
         // Assert
         expect(result.error).toBeUndefined();
-        expect(model.findAll).toHaveBeenCalledTimes(1);
-        expect(model.findAll.mock.calls[0]?.[0]).toEqual({
+        expect(model.findAllRows).toHaveBeenCalledTimes(1);
+        expect(model.findAllRows.mock.calls[0]?.[0].where).toEqual({
             venueId: VENUE_ID,
             moderationState: ModerationStatusEnum.APPROVED,
             deletedAt: null
@@ -621,7 +621,7 @@ describe('VenueReviewService delete/restore rating recompute (HOS-2089)', () => 
         );
         const model = (service as AnyService).model;
         model.softDelete.mockResolvedValue(1);
-        model.findAll.mockResolvedValue({ items: [], total: 0 });
+        model.findAllRows.mockResolvedValue([]);
         const recompute = (service as AnyService)._venueService.recomputeRating;
 
         await service.softDelete(staffActor, REVIEW_ID);

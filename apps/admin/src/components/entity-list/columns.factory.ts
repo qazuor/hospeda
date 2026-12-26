@@ -10,14 +10,14 @@
  *
  * const columnFactory = createEntityColumnsFactory<Accommodation>({
  *     entityType: EntityType.ACCOMMODATION,
- *     basePath: '/accommodations',
+ *     basePath: ADMIN_ROUTES.accommodations.list,
  *     idField: 'id',
  * });
  *
  * export const createAccommodationsColumns = () => [
  *     columnFactory.nameColumn({
  *         linkField: 'id',
- *         linkPattern: '/accommodations/$id',
+ *         linkPattern: ADMIN_ROUTES.accommodations.detail,
  *     }),
  *     // Entity-specific columns
  *     columnFactory.custom({ id: 'type', ... }),

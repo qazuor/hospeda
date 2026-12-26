@@ -76,7 +76,7 @@ import { checkVenueCanEditFaqs } from './venue.permissions';
  * so a document carrying past ones can be longer), so an agenda that passed
  * validation on the way in can always be read back out.
  */
-const EVENTS_READ_PAGE_SIZE = 500;
+const EVENTS_READ_PAGE_SIZE = 200;
 
 /**
  * Loads a venue listing by ID or throws NOT_FOUND.
