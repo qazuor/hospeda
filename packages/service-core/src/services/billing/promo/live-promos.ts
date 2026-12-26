@@ -5,6 +5,7 @@ import {
     eq,
     getDb,
     gt,
+    inArray,
     isNull,
     lte,
     or,
@@ -28,6 +29,39 @@ export interface LivePromo {
     readonly usableWithAnotherActive: boolean;
 }
 
+/** Columns every live-promo read selects. */
+const livePromoColumns = {
+    redemptionId: promoRedemptions.id,
+    promoCodeId: promoCodes.id,
+    code: promoCodes.code,
+    discountKind: promoCodes.discountKind,
+    value: promoCodes.value,
+    remainingCharges: promoRedemptions.remainingCharges,
+    redeemedAt: promoRedemptions.redeemedAt,
+    stackable: promoCodes.stackable,
+    usableWithAnotherActive: promoCodes.usableWithAnotherActive
+};
+
+/** The one definition of a live discount redemption: a discount with a charge left. */
+function livePromoPredicate() {
+    return and(
+        eq(promoCodes.effectKind, 'DISCOUNT'),
+        or(isNull(promoRedemptions.remainingCharges), gt(promoRedemptions.remainingCharges, 0))
+    );
+}
+
+/** Narrows a selected row to a {@link LivePromo}; a row without a usable discount yields none. */
+function toLivePromos(
+    row: Omit<LivePromo, 'discountKind' | 'value'> & {
+        readonly discountKind: string | null;
+        readonly value: number | null;
+    }
+): readonly LivePromo[] {
+    const { discountKind, value } = row;
+    if ((discountKind !== 'PERCENTAGE' && discountKind !== 'FIXED') || value === null) return [];
+    return [{ ...row, discountKind, value }];
+}
+
 /**
  * Reads a subscription's unexhausted discount redemptions in stable order.
  * A temporal cut excludes redemptions created after a charge was registered.
@@ -38,37 +72,52 @@ export async function readLivePromos(input: {
     readonly executor?: DrizzleClient;
 }): Promise<readonly LivePromo[]> {
     const db = input.executor ?? getDb();
-    const predicates = [
-        eq(promoRedemptions.subscriptionId, input.subscriptionId),
-        eq(promoCodes.effectKind, 'DISCOUNT'),
-        or(isNull(promoRedemptions.remainingCharges), gt(promoRedemptions.remainingCharges, 0))
-    ];
-    if (input.at) predicates.push(lte(promoRedemptions.redeemedAt, input.at));
-
     const rows = await db
-        .select({
-            redemptionId: promoRedemptions.id,
-            promoCodeId: promoCodes.id,
-            code: promoCodes.code,
-            discountKind: promoCodes.discountKind,
-            value: promoCodes.value,
-            remainingCharges: promoRedemptions.remainingCharges,
-            redeemedAt: promoRedemptions.redeemedAt,
-            stackable: promoCodes.stackable,
-            usableWithAnotherActive: promoCodes.usableWithAnotherActive
-        })
+        .select(livePromoColumns)
         .from(promoRedemptions)
         .innerJoin(promoCodes, eq(promoCodes.id, promoRedemptions.promoCodeId))
-        .where(and(...predicates))
+        .where(
+            and(
+                eq(promoRedemptions.subscriptionId, input.subscriptionId),
+                livePromoPredicate(),
+                input.at ? lte(promoRedemptions.redeemedAt, input.at) : undefined
+            )
+        )
         .orderBy(asc(promoRedemptions.redeemedAt), asc(promoRedemptions.id));
 
-    return rows.flatMap((row) => {
-        const { discountKind, value } = row;
-        if ((discountKind !== 'PERCENTAGE' && discountKind !== 'FIXED') || value === null) {
-            return [];
-        }
-        return [{ ...row, discountKind, value }];
-    });
+    return rows.flatMap(toLivePromos);
+}
+
+/**
+ * Batch form of {@link readLivePromos}: the live promos of many subscriptions in one query,
+ * with the same predicate and order (HOS-3714). A subscription without live promos has no entry.
+ */
+export async function readLivePromosBatch(input: {
+    readonly subscriptionIds: readonly string[];
+    readonly executor?: DrizzleClient;
+}): Promise<ReadonlyMap<string, readonly LivePromo[]>> {
+    const bySubscription = new Map<string, LivePromo[]>();
+    if (input.subscriptionIds.length === 0) return bySubscription;
+    const db = input.executor ?? getDb();
+    const rows = await db
+        .select({ ...livePromoColumns, subscriptionId: promoRedemptions.subscriptionId })
+        .from(promoRedemptions)
+        .innerJoin(promoCodes, eq(promoCodes.id, promoRedemptions.promoCodeId))
+        .where(
+            and(
+                inArray(promoRedemptions.subscriptionId, [...input.subscriptionIds]),
+                livePromoPredicate()
+            )
+        )
+        .orderBy(asc(promoRedemptions.redeemedAt), asc(promoRedemptions.id));
+
+    for (const { subscriptionId, ...row } of rows) {
+        if (!subscriptionId) continue;
+        const promos = bySubscription.get(subscriptionId) ?? [];
+        promos.push(...toLivePromos(row));
+        bySubscription.set(subscriptionId, promos);
+    }
+    return bySubscription;
 }
 
 /**
