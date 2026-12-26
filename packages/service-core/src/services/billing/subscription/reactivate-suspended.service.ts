@@ -312,19 +312,7 @@ export async function reactivateSuspendedOnCreditedPayment(
         if (destination === 'CANCEL_SCHEDULED') {
             if (isAgreement) {
                 // A2.30: an agreement payer's service end follows its version's calendar.
-                const facts = await readS11ServiceEndFacts({
-                    tx,
-                    subscription: {
-                        id: subscriptionId,
-                        class: locked.class,
-                        planVersionId: locked.planVersionId,
-                        billingOptionId: locked.billingOptionId,
-                        paymentMethod: locked.paymentMethod,
-                        firstChargeAt: locked.firstChargeAt,
-                        authorizationWindowEndsAt: locked.authorizationWindowEndsAt,
-                        succeedsId: locked.succeedsId
-                    }
-                });
+                const facts = await readS11ServiceEndFacts({ tx, subscription: locked });
                 serviceEndsAt = computeS11ServiceEnd({
                     now: ports.clock.now(),
                     ...facts
