@@ -1,10 +1,22 @@
 import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contract';
-import { and, eq, getDb, gte, inArray, payments, providerLinks, subscriptions } from '@repo/db';
+import {
+    and,
+    type DrizzleClient,
+    eq,
+    getDb,
+    gte,
+    inArray,
+    payments,
+    providerLinks,
+    subscriptions
+} from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition';
 import { resolveGraceDays } from '../agreement/resolve-authorization-terms';
+import { isAgreementChild, readAgreementFactLines } from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { enqueueGraceStartedNotice } from './grace-started-notice';
@@ -51,8 +63,32 @@ export interface EnterGracePorts {
     readonly billingFacts?: BillingFactSink;
 }
 
+/** Whether a payment credited at or after the rejected charge already covers its period. */
+async function isPeriodPaid(input: {
+    readonly db: DrizzleClient;
+    readonly subscriptionId: string;
+    readonly chargeCreatedAt: Date;
+}): Promise<boolean> {
+    const [paid] = await input.db
+        .select({ id: payments.id })
+        .from(payments)
+        .where(
+            and(
+                eq(payments.subscriptionId, input.subscriptionId),
+                inArray(payments.status, [...CREDITED_PAYMENT_STATUSES]),
+                gte(payments.factAt, input.chargeCreatedAt)
+            )
+        )
+        .limit(1);
+    return paid !== undefined;
+}
+
 /**
- * S4: re-reads the rejected charge by id and opens grace for a paid card principal.
+ * S4: re-reads the rejected charge by id and opens grace for a paid card principal, or for a paid
+ * card agreement payer and its children with the same grace clock (S44, HOS-3561).
+ *
+ * A credit takes the payer's row before it writes the payment, so for an agreement the period is
+ * checked again under that row's lock: a retry credited meanwhile never leaves it in grace.
  *
  * A row with no credited payment of its own also enters grace when it is the
  * successor of a paying predecessor (AC:B7:4, DEC-SUB-022), read by
@@ -85,7 +121,11 @@ export async function enterGraceOnRejectedCharge(
         return { outcome: 'ALREADY_IN_GRACE', subscriptionId: subscription.id };
     if (subscription.status !== 'ACTIVE')
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_ACTIVE' };
-    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD')
+    const isAgreement = subscription.class === 'ACUERDO';
+    if (
+        (subscription.class !== 'PRINCIPAL' && !isAgreement) ||
+        subscription.paymentMethod !== 'CARD'
+    )
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_CARD_PRINCIPAL' };
 
     const paymentsPort = ports.payments ?? noCreditedPayments;
@@ -98,24 +138,27 @@ export async function enterGraceOnRejectedCharge(
     )
         return { outcome: 'NOT_APPLICABLE', reason: 'NO_CREDITED_PAYMENT' };
 
-    const [paidCurrentPeriod] = await getDb()
-        .select({ id: payments.id })
-        .from(payments)
-        .where(
-            and(
-                eq(payments.subscriptionId, subscription.id),
-                inArray(payments.status, [...CREDITED_PAYMENT_STATUSES]),
-                gte(payments.factAt, new Date(charge.createdAt))
-            )
-        )
-        .limit(1);
-    if (paidCurrentPeriod) return { outcome: 'NOT_APPLICABLE', reason: 'NOT_CURRENT_PERIOD' };
+    const period = {
+        subscriptionId: subscription.id,
+        chargeCreatedAt: new Date(charge.createdAt)
+    };
+    if (await isPeriodPaid({ db: getDb(), ...period }))
+        return { outcome: 'NOT_APPLICABLE', reason: 'NOT_CURRENT_PERIOD' };
 
     const graceDays = await resolveGraceDays({ subscription, tx: getDb() }, ports.planPolicy);
     const graceStartedAt = readAt;
     const graceEndsAt = new Date(graceStartedAt.getTime() + graceDays * DAY_MS);
 
     const started = await getDb().transaction(async (tx) => {
+        if (isAgreement) {
+            await tx
+                .select({ id: subscriptions.id })
+                .from(subscriptions)
+                .where(eq(subscriptions.id, subscription.id))
+                .for('update');
+            if (await isPeriodPaid({ db: tx, ...period }))
+                return { refused: 'NOT_CURRENT_PERIOD' as const };
+        }
         const [updated] = await tx
             .update(subscriptions)
             .set({
@@ -126,27 +169,45 @@ export async function enterGraceOnRejectedCharge(
             })
             .where(and(eq(subscriptions.id, subscription.id), eq(subscriptions.status, 'ACTIVE')))
             .returning();
-        if (!updated) return false;
+        if (!updated) return { refused: 'LOST_RACE' as const };
+        if (isAgreement)
+            await propagatePayerTransition({
+                tx,
+                payerSubscriptionId: subscription.id,
+                payerPreviousStatus: 'ACTIVE',
+                transition: { kind: 'GRACE_ENTERED', graceStartedAt, graceEndsAt },
+                now: ports.clock.now(),
+                onMismatch: 'MARK'
+            });
         await enqueueGraceStartedNotice({
             tx,
             subscription: updated,
             chargeId: value.chargeId,
             graceEndsAt
         });
-        return true;
+        return {
+            refused: null,
+            agreementLines: isAgreement
+                ? await readAgreementFactLines({ tx, payer: updated })
+                : undefined
+        };
     });
-    if (!started) return { outcome: 'NOT_APPLICABLE', reason: 'LOST_RACE' };
+    if (started.refused !== null) return { outcome: 'NOT_APPLICABLE', reason: started.refused };
 
     const vertical = VerticalEnumSchema.safeParse(subscription.vertical);
-    if (subscription.userId && vertical.success)
+    const subject = started.agreementLines
+        ? { subscriptionClass: 'ACUERDO' as const, ...started.agreementLines }
+        : vertical.success
+          ? { subscriptionClass: 'PRINCIPAL' as const, vertical: vertical.data }
+          : undefined;
+    if (subscription.userId && subject && !isAgreementChild(subscription))
         emitBillingFact({
             sink: ports.billingFacts,
             fact: {
                 kind: 'GRACE_STARTED',
                 userId: subscription.userId,
-                vertical: vertical.data,
+                ...subject,
                 subscriptionId: subscription.id,
-                subscriptionClass: 'PRINCIPAL',
                 actorKind: 'SYSTEM',
                 occurredAt: graceStartedAt,
                 graceStartedAt,

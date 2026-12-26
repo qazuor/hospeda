@@ -144,6 +144,7 @@ export {
     type PropagatePayerTransitionInput,
     permanentGrantVerticalInAgreement,
     propagatePayerTransition,
+    readAgreementNoticeSubject,
     resolveAuthorizationTerms,
     resolveGraceDays,
     terminalTargetFor,

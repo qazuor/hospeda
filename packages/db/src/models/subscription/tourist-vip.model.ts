@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import {
     providerLinks,
@@ -81,7 +81,10 @@ export class TouristVipModel {
         );
     }
 
-    /** Finds cancellable Tourist VIP rows and their optional provider mandate. */
+    /**
+     * Finds cancellable Tourist VIP rows and their optional provider mandate. An agreement's
+     * tourist child is never one: only its payer's transitions end it (HOS-3553).
+     */
     async findCancellableRows(input: {
         readonly userId: string;
         readonly tx?: DrizzleClient;
@@ -96,6 +99,7 @@ export class TouristVipModel {
                     eq(subscriptions.userId, input.userId),
                     eq(subscriptions.vertical, 'tourist'),
                     eq(subscriptions.class, 'PRINCIPAL'),
+                    isNull(subscriptions.payerSubscriptionId),
                     inArray(subscriptions.status, [...TOURIST_VIP_CANCELLABLE_STATUSES])
                 )
             );
@@ -138,6 +142,7 @@ export class TouristVipModel {
                     eq(subscriptions.id, input.subscriptionId),
                     eq(subscriptions.vertical, 'tourist'),
                     eq(subscriptions.class, 'PRINCIPAL'),
+                    isNull(subscriptions.payerSubscriptionId),
                     inArray(subscriptions.status, [...TOURIST_VIP_CANCELLABLE_STATUSES])
                 )
             )

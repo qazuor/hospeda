@@ -24,7 +24,10 @@ import { extractPostgresErrorCause } from '../../../utils';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
 import { buildProviderReason } from '../plan-display-name';
 import { readAnchoredBillingOption } from '../read-anchored-billing-option';
-import type { ArrearsSuspensionNoticeContent } from './arrears-suspension-notice';
+import type {
+    AgreementSuspensionNoticeContent,
+    ArrearsSuspensionNoticeContent
+} from './arrears-suspension-notice';
 import { assertPlanNotAlreadyGranted } from './assert-plan-not-already-granted';
 import { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
 import { resolveAuthorizationAmount } from './authorization-amount';
@@ -84,9 +87,13 @@ export interface BeforeCancelNotice {
         readonly occurrenceId?: string;
         /**
          * S6 notice facts: arrears (AC:B7:30) or chargeback (AC:B7:10),
-         * including the tourist and one-time addon losses relevant to each kind.
+         * including the tourist and one-time addon losses relevant to each kind. An
+         * agreement payer carries one entry per line instead (HOS-3562).
          */
-        readonly content?: ArrearsSuspensionNoticeContent | ChargebackSuspensionNoticeContent;
+        readonly content?:
+            | ArrearsSuspensionNoticeContent
+            | ChargebackSuspensionNoticeContent
+            | AgreementSuspensionNoticeContent;
     }): Promise<BeforeCancelNoticeStatus>;
 }
 

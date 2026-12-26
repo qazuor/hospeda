@@ -113,6 +113,14 @@
     },
     {
         "file": "packages/db/src/models/subscription/subscription.model.ts",
+        "symbol": "abandonPendingAgreementPayer",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "S40's payer variant moves a PENDING_AUTHORIZATION agreement payer to ABANDONED; neither emits a coverage source (HOS-3556)."
+    },
+    {
+        "file": "packages/db/src/models/subscription/subscription.model.ts",
         "symbol": "abandonPendingAuthorization",
         "table": "courtesyGrants",
         "effect": "turns-off",

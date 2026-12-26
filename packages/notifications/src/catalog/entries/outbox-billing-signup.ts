@@ -7,6 +7,7 @@
 
 import { defineOutboxEntry } from '../define-entry.js';
 import type { EmailCatalogEntry } from '../types.js';
+import { AGREEMENT_SAMPLE } from './agreement-sample.js';
 
 const SUBSCRIPTION_ID = '00000000-0000-4000-8000-000000000211';
 const PAYMENT_ID = '00000000-0000-4000-8000-000000000212';
@@ -15,6 +16,65 @@ const ADDON_INSTANCE_ID = '00000000-0000-4000-8000-000000000214';
 
 /** The signup and lifecycle billing outbox mails. */
 export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
+    defineOutboxEntry({
+        template: 'billing.agreement-confirmed',
+        name: 'Acuerdo comercial activado',
+        domain: 'billing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'card-monthly',
+                label: 'Tarjeta, mensual, con complementos e ítems',
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        locale: 'es',
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: false,
+                        amountMinor: 4500000,
+                        cycle: 'monthly',
+                        paymentMethod: 'CARD'
+                    }
+                }
+            },
+            {
+                id: 'en-manual-annual',
+                locale: 'en',
+                label: 'Pago manual, anual, con próxima cuota (inglés)',
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        locale: 'en',
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: false,
+                        amountMinor: 48000000,
+                        cycle: 'annual',
+                        paymentMethod: 'MANUAL',
+                        nextInstallment: { opensOn: '2027-03-01', lastPayableDay: '2027-03-10' }
+                    }
+                }
+            },
+            {
+                id: 'pt-card-plain',
+                locale: 'pt',
+                label: 'Tarjeta, sin complementos ni ítems (portugués)',
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        locale: 'pt',
+                        agreement: {
+                            tradeName: 'Costa del Río',
+                            lines: [{ vertical: 'partner', planName: 'Plan Aliado' }]
+                        },
+                        accountUnclaimed: false,
+                        amountMinor: 1500000,
+                        cycle: 'monthly',
+                        paymentMethod: 'CARD'
+                    }
+                }
+            }
+        ]
+    }),
     defineOutboxEntry({
         template: 'billing.signup-declined',
         name: 'Alta rechazada',

@@ -15,6 +15,7 @@ export * from './admin-billing-view.schema.js';
 export * from './admin-effective-set.schema.js';
 export * from './admin-trial-summary.schema.js';
 export * from './agreement-constants.js';
+export * from './agreement-notice-subject.schema.js';
 export * from './billing-plan.schema.js';
 export * from './billing-query.schema.js';
 export * from './billing-settings.schema.js';

@@ -3,6 +3,8 @@ import { Button, EmailLayout } from '@repo/email';
 import { formatTrialVerticals } from '../../utils/product-domain-copy.js';
 import { Heading } from '../components/heading.js';
 
+export { AgreementNotice as AgreementPaidAfterCancellation } from './agreement-notice.js';
+
 /** Subject of the notice sent after payment on an already cancelled preapproval. */
 export const PAID_AFTER_CANCELLATION_SUBJECT = 'Tu pago entró, pero tu suscripción no se renueva';
 
