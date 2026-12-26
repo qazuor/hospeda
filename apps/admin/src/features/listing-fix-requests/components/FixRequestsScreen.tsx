@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publication-status-options';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useListingFixRequests } from '../hooks/useListingFixRequests';
 import { FixRequestRowActions } from './FixRequestRowActions';
 import { FixRequestsFilters } from './FixRequestsFilters';
@@ -21,12 +22,14 @@ export function FixRequestsScreen() {
     const routes: Readonly<
         Record<
             AdminListingFixRequestItem['vertical'],
-            '/accommodations/$id' | '/venues/$id' | '/experiences/$id'
+            | typeof ADMIN_ROUTES.accommodations.detail
+            | typeof ADMIN_ROUTES.venues.detail
+            | typeof ADMIN_ROUTES.experiences.detail
         >
     > = {
-        accommodation: '/accommodations/$id',
-        venue: '/venues/$id',
-        experience: '/experiences/$id'
+        accommodation: ADMIN_ROUTES.accommodations.detail,
+        venue: ADMIN_ROUTES.venues.detail,
+        experience: ADMIN_ROUTES.experiences.detail
     };
     const label = (key: string, params?: Record<string, unknown>) =>
         t(`admin-entities.fixRequestList.${key}` as TranslationKey, params);

@@ -19,6 +19,7 @@ import type { Event } from '@/features/events/schemas/events.schemas';
 import type { Post } from '@/features/posts/schemas/posts.schemas';
 import { useTranslations } from '@/hooks/use-translations';
 import { fetchApi } from '@/lib/api/client';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 interface UserPublicationsCardProps {
     readonly userId: string;
@@ -201,7 +202,7 @@ export function UserPublicationsCard({ userId, permissions }: UserPublicationsCa
                                         <div className="min-w-0 space-y-2">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Link
-                                                    to="/events/$id"
+                                                    to={ADMIN_ROUTES.events.detail}
                                                     params={{ id: event.id }}
                                                     className="truncate font-medium text-primary hover:underline"
                                                 >
@@ -235,7 +236,7 @@ export function UserPublicationsCard({ userId, permissions }: UserPublicationsCa
                                                 size="sm"
                                             >
                                                 <Link
-                                                    to="/events/$id"
+                                                    to={ADMIN_ROUTES.events.detail}
                                                     params={{ id: event.id }}
                                                 >
                                                     {t('admin-common.entityPage.actions.view')}
@@ -248,7 +249,7 @@ export function UserPublicationsCard({ userId, permissions }: UserPublicationsCa
                                                     size="sm"
                                                 >
                                                     <Link
-                                                        to="/events/$id/edit"
+                                                        to={ADMIN_ROUTES.events.edit}
                                                         params={{ id: event.id }}
                                                     >
                                                         {t('admin-common.entityPage.actions.edit')}
@@ -301,7 +302,7 @@ export function UserPublicationsCard({ userId, permissions }: UserPublicationsCa
                                         <div className="min-w-0 space-y-2">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Link
-                                                    to="/posts/$id"
+                                                    to={ADMIN_ROUTES.posts.detail}
                                                     params={{ id: post.id }}
                                                     className="truncate font-medium text-primary hover:underline"
                                                 >
@@ -335,7 +336,7 @@ export function UserPublicationsCard({ userId, permissions }: UserPublicationsCa
                                                 size="sm"
                                             >
                                                 <Link
-                                                    to="/posts/$id"
+                                                    to={ADMIN_ROUTES.posts.detail}
                                                     params={{ id: post.id }}
                                                 >
                                                     {t('admin-common.entityPage.actions.view')}
@@ -348,7 +349,7 @@ export function UserPublicationsCard({ userId, permissions }: UserPublicationsCa
                                                     size="sm"
                                                 >
                                                     <Link
-                                                        to="/posts/$id/edit"
+                                                        to={ADMIN_ROUTES.posts.edit}
                                                         params={{ id: post.id }}
                                                     >
                                                         {t('admin-common.entityPage.actions.edit')}
