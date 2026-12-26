@@ -2,11 +2,16 @@ import { z } from 'zod';
 import { ModerationStatusEnum, ModerationStatusEnumSchema } from '../enums/index.js';
 
 /**
+ * `error.reason` of the 409 a moderation route answers when the item no longer is in
+ * the state the caller saw (`expectedState`): someone else already resolved it
+ * (HOS-4141). `error.details.currentState` carries the state it is in now.
+ */
+export const MODERATION_ALREADY_RESOLVED_REASON = 'MODERATION_ALREADY_RESOLVED' as const;
+
+/**
  * Input schema for review moderation actions (approve / reject).
  *
- * Used by:
- * - `POST /api/v1/admin/accommodation-reviews/:id/moderate`
- * - `POST /api/v1/admin/destination-reviews/:id/moderate`
+ * Shared by the review and review-reply moderation routes of every entity.
  *
  * `decision` must be `APPROVED` or `REJECTED` (`PENDING` is the initial state
  * set by the service and cannot be chosen as a moderation outcome).
@@ -22,7 +27,14 @@ export const ReviewModerateInputSchema = z.object({
         { error: () => ({ message: 'zodError.review.moderate.decision.invalid' }) }
     ),
     /** Free-text reason for the decision (required for REJECTED by convention). */
-    reason: z.string().max(1000).optional()
+    reason: z.string().max(1000).optional(),
+    /**
+     * The state the caller saw when it decided (HOS-4141). On the routes that honor it
+     * (destination reviews), a review that is no longer in this state answers 409
+     * `MODERATION_ALREADY_RESOLVED` and nothing is written. Without it the decision
+     * applies over whatever state the review is in.
+     */
+    expectedState: ModerationStatusEnumSchema.optional()
 });
 
 export type ReviewModerateInput = z.infer<typeof ReviewModerateInputSchema>;
@@ -65,15 +77,15 @@ export type Moderation = z.infer<typeof ModerationSchema>;
  * Response schema for `GET /api/v1/admin/moderation/pending-count`.
  *
  * Returns the count of content items in PENDING moderation state across
- * the four main content entities: accommodations, destinations, posts, and events.
+ * the content entities that are moderated: destinations, posts and events. Accommodations
+ * are not part of it: they have no moderation state (HOS-4157).
  *
  * - `byEntity`: per-entity breakdown of PENDING items.
- * - `total`: sum of all four entity counts.
+ * - `total`: sum of the three entity counts.
  */
 export const ModerationPendingCountSchema = z.object({
     total: z.number().int().min(0),
     byEntity: z.object({
-        accommodations: z.number().int().min(0),
         destinations: z.number().int().min(0),
         posts: z.number().int().min(0),
         events: z.number().int().min(0)
