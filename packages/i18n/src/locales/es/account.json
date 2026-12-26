@@ -733,7 +733,7 @@
                 "UNIT_INCOMPLETE": "A la unidad le faltaban datos.",
                 "DERIVED_FROM_UNITS": "Ese dato se calculaba desde las unidades.",
                 "UNIT_COUNT_EXCEEDED": "Se superó el máximo de unidades o grupos.",
-                "TYPE_NOT_ALLOWED_FOR_FAMILY": "La clase no iba con la categoría.",
+                "TYPE_NOT_ALLOWED_FOR_FAMILY": "La clase de alojamiento no iba con la categoría.",
                 "UNIT_CURRENCY_MISMATCH": "La moneda no coincidía con la de la ficha.",
                 "KEEP_SELECTION_INVALID": "La selección no era válida.",
                 "CONVERSION_SOURCES_INVALID": "Algunas fichas no se podían convertir.",
@@ -742,7 +742,7 @@
                 "FAMILY_NOT_AVAILABLE": "La función no estaba disponible para la cuenta.",
                 "BED_SALE_REQUIRES_HOTEL": "La venta por cama requería un hotel.",
                 "UNIT_PHOTO_CANNOT_BE_COVER": "La foto del grupo no podía ser portada.",
-                "CALENDAR_SELF_IMPORT": "No se podía importar la propia exportación.",
+                "CALENDAR_SELF_IMPORT": "No se podía importar un calendario exportado desde Hospeda.",
                 "UNIT_GROUP_NOT_IN_LISTING": "El grupo no pertenecía a la ficha.",
                 "CONVERSION_ADDRESS_MISMATCH": "Las fichas no compartían la dirección.",
                 "CONVERSION_CURRENCY_MISMATCH": "Las fichas no compartían la moneda."

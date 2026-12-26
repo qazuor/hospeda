@@ -742,7 +742,7 @@
                 "FAMILY_NOT_AVAILABLE": "The feature was not available for the account.",
                 "BED_SALE_REQUIRES_HOTEL": "Selling beds required a hotel.",
                 "UNIT_PHOTO_CANNOT_BE_COVER": "The group photo could not be the cover.",
-                "CALENDAR_SELF_IMPORT": "The listing's own export could not be imported.",
+                "CALENDAR_SELF_IMPORT": "A calendar exported from Hospeda could not be imported.",
                 "UNIT_GROUP_NOT_IN_LISTING": "The group did not belong to the listing.",
                 "CONVERSION_ADDRESS_MISMATCH": "The listings did not share the address.",
                 "CONVERSION_CURRENCY_MISMATCH": "The listings did not share the currency."
