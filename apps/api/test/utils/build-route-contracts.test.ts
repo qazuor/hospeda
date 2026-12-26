@@ -14,9 +14,52 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import { describe, expect, it } from 'vitest';
 import {
     buildRouteContracts,
+    type OpenApiDocumentSource,
     type RouteContract,
-    type RouteManifest
+    type RouteManifest,
+    type SchemaContract
 } from '../../src/utils/build-route-contracts';
+
+const STRING: SchemaContract = { kind: 'scalar', type: 'string' };
+
+/** A loose object contract whose keys are all required. */
+function objectOf(properties: Record<string, SchemaContract>): SchemaContract {
+    const keys = Object.keys(properties).sort();
+    return { kind: 'object', keys, required: keys, strict: false, properties };
+}
+
+/** The contract of one route described by a hand-written OpenAPI operation. */
+function contractOf(input: {
+    readonly path?: string;
+    readonly body?: unknown;
+    readonly response?: unknown;
+    readonly schemas?: Record<string, unknown>;
+}): RouteContract {
+    const json = (schema: unknown) => ({ content: { 'application/json': { schema } } });
+    const app: OpenApiDocumentSource = {
+        getOpenAPIDocument: () => ({
+            paths: {
+                [input.path ?? '/api/v1/admin/x']: {
+                    post: {
+                        ...(input.body === undefined ? {} : { requestBody: json(input.body) }),
+                        responses: { 200: json(input.response) }
+                    }
+                }
+            },
+            components: { schemas: input.schemas ?? {} }
+        })
+    };
+    const [contract] = buildRouteContracts({ app, manifest: { routes: [] } });
+    if (!contract) throw new Error('the route must have a contract');
+    return contract;
+}
+
+/** The envelope almost every admin route answers in. */
+const envelope = (data: unknown) => ({
+    type: 'object',
+    properties: { success: { type: 'boolean' }, data },
+    required: ['success', 'data']
+});
 
 function makeApp(): OpenAPIHono {
     const app = new OpenAPIHono();
@@ -210,7 +253,8 @@ describe('buildRouteContracts (HOS-3967)', () => {
             kind: 'object',
             keys: ['id', 'name'],
             required: ['id', 'name'],
-            strict: false
+            strict: false,
+            properties: { id: STRING, name: STRING }
         });
     });
 
@@ -221,7 +265,8 @@ describe('buildRouteContracts (HOS-3967)', () => {
             kind: 'object',
             keys: ['id'],
             required: ['id'],
-            strict: false
+            strict: false,
+            properties: { id: STRING }
         });
     });
 
@@ -230,24 +275,25 @@ describe('buildRouteContracts (HOS-3967)', () => {
         const response = findContract(contracts, 'GET', '/api/v1/admin/widgets-status').response;
         expect(response).toEqual({
             kind: 'union',
-            variants: [
-                { kind: 'object', keys: ['a'], required: ['a'], strict: false },
-                { kind: 'object', keys: ['b'], required: ['b'], strict: false }
-            ]
+            variants: [objectOf({ a: STRING }), objectOf({ b: { kind: 'scalar', type: 'number' } })]
         });
     });
 
     it('reads body keys, required subset and strict mode from additionalProperties', () => {
         const contracts = buildRouteContracts({ app: makeApp(), manifest: MANIFEST });
         expect(findContract(contracts, 'POST', '/api/v1/admin/widgets').body).toEqual({
+            kind: 'object',
             keys: ['name', 'note'],
             required: ['name'],
-            strict: false
+            strict: false,
+            properties: { name: STRING, note: STRING }
         });
         expect(findContract(contracts, 'POST', '/api/v1/admin/widgets/strict').body).toEqual({
+            kind: 'object',
             keys: ['level'],
             required: ['level'],
-            strict: true
+            strict: true,
+            properties: { level: { kind: 'scalar', type: 'number' } }
         });
     });
 
@@ -258,8 +304,81 @@ describe('buildRouteContracts (HOS-3967)', () => {
             path: '/api/v1/admin/only-in-manifest',
             documented: false,
             query: [],
-            body: null,
+            body: { kind: 'unknown' },
             response: { kind: 'unknown' }
+        });
+    });
+
+    it('reads what the envelope holds, down to the items of its lists', () => {
+        const item = (field: string) =>
+            envelope({
+                type: 'object',
+                properties: {
+                    items: {
+                        type: 'array',
+                        items: { type: 'object', properties: { [field]: { type: 'string' } } }
+                    }
+                }
+            });
+        const response = contractOf({ response: item('name') }).response;
+        expect(response).toMatchObject({
+            keys: ['data', 'success'],
+            properties: {
+                data: { properties: { items: { kind: 'array', items: { keys: ['name'] } } } }
+            }
+        });
+        expect(contractOf({ response: item('title') }).response).not.toEqual(response);
+    });
+
+    it('stops at a component that refers back to itself', () => {
+        const node = { $ref: '#/components/schemas/Node' };
+        const schemas = {
+            Node: {
+                type: 'object',
+                properties: { id: { type: 'string' }, children: { type: 'array', items: node } }
+            }
+        };
+        expect(contractOf({ response: node, schemas }).response).toMatchObject({
+            keys: ['children', 'id'],
+            properties: { children: { kind: 'array', items: { kind: 'unknown' } } }
+        });
+    });
+
+    it('reads the values of a record', () => {
+        const record = { type: 'object', additionalProperties: { type: 'number' } };
+        expect(contractOf({ response: record }).response).toMatchObject({
+            kind: 'object',
+            keys: [],
+            strict: false,
+            values: { kind: 'scalar', type: 'number' }
+        });
+    });
+
+    it('reads a union body as its variants, never as a route without a body', () => {
+        const variant = (field: string) => ({
+            type: 'object',
+            properties: { [field]: { type: 'string' } },
+            required: [field]
+        });
+        const union: SchemaContract = {
+            kind: 'union',
+            variants: [objectOf({ reason: STRING }), objectOf({ note: STRING })]
+        };
+        const variants = [variant('reason'), variant('note')];
+        expect(contractOf({ body: { oneOf: variants } }).body).toEqual(union);
+        expect(contractOf({ body: { anyOf: variants } }).body).toEqual(union);
+    });
+
+    it('keeps null for the routes without a body, and unknown for a body it cannot read', () => {
+        expect(contractOf({}).body).toBeNull();
+        const [unnamedGet] = buildRouteContracts({
+            app: { getOpenAPIDocument: () => ({}) },
+            manifest: { routes: [{ method: 'GET', path: '/api/v1/admin/x' }] }
+        });
+        expect(unnamedGet).toMatchObject({ documented: false, body: null });
+        expect(contractOf({ body: {} }).body).toEqual({ kind: 'unknown' });
+        expect(contractOf({ path: '/api/v1/admin/media/upload' }).body).toEqual({
+            kind: 'unknown'
         });
     });
 });

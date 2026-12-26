@@ -12,18 +12,24 @@
  * Per route the contract is `{ method, path, documented, query, body, response }`:
  *
  * - `query` lists the query-parameter names the route reads (sorted, deduped).
- * - `body` is `{ keys, required, strict } | null`: the top-level property
- *   names, the required subset, and `strict` (`additionalProperties: false`).
- *   `null` when the route reads no JSON object body (a union body has no single
- *   keys list, so it reads as null instead of a mix of keys no route accepts).
- * - `response` is a resolved schema descriptor: `$ref`s resolve to the
- *   component they name, a union (`anyOf`/`oneOf`) becomes a list of variants,
- *   and anything unreadable becomes `unknown` instead of guessing.
+ * - `body` is the {@link SchemaContract} of the JSON body. `null` means the
+ *   route reads no body, and only that: a body that exists but cannot be read
+ *   (multipart, a route OpenAPI does not name) is `unknown`.
+ * - `response` is the {@link SchemaContract} of the first 2xx JSON response.
+ *
+ * A schema is read all the way down: almost every route answers inside the
+ * same `{ success, data, metadata }` envelope, so the top-level keys alone
+ * would be equal for all of them. `$ref`s resolve to the component they name, a
+ * union (`anyOf`/`oneOf`) becomes a list of variants, and a cycle or anything
+ * unreadable becomes `unknown` instead of guessing. Nullability, formats and
+ * enum values are not part of the contract.
  *
  * Paths are normalized to the manifest style (`{id}` → `:id`) so documented and
  * manifest-only routes share one key space. The builder is pure: it writes no
  * files — F1.82b owns generation and the CI diff.
  */
+
+import { applyMediaMultipartOpenApiOverrides } from './openapi-multipart-overrides';
 
 /** One entry of the route manifest (`apps/api/route-manifest.json`). */
 export interface ManifestRoute {
@@ -39,31 +45,32 @@ export interface RouteManifest {
     readonly routes: readonly ManifestRoute[];
 }
 
-/** The JSON body a route accepts, when it accepts one. */
-export interface RequestBodyContract {
-    /** Top-level property names, sorted. */
+/** An object schema, read down to its leaves. */
+export interface ObjectContract {
+    readonly kind: 'object';
+    /** Property names, sorted. */
     readonly keys: readonly string[];
     /** Required property names, sorted. */
     readonly required: readonly string[];
     /** `true` when the schema forbids unknown keys (`additionalProperties: false`). */
     readonly strict: boolean;
+    /** What each property holds, in `keys` order. */
+    readonly properties: Readonly<Record<string, SchemaContract>>;
+    /** What the values of a record hold, when the schema describes them. */
+    readonly values?: SchemaContract;
 }
 
 /**
- * A resolved response schema. Unions become variant lists; `$ref`s resolve to
- * their component; anything unreadable stays `unknown`.
+ * A resolved schema, for bodies and responses alike. Unions become variant
+ * lists; `$ref`s resolve to their component; anything unreadable, and the
+ * point where a component refers back to itself, is `unknown`.
  */
-export type ResponseContract =
+export type SchemaContract =
     | { readonly kind: 'unknown' }
     | { readonly kind: 'scalar'; readonly type: string }
-    | { readonly kind: 'array'; readonly items: ResponseContract }
-    | {
-          readonly kind: 'object';
-          readonly keys: readonly string[];
-          readonly required: readonly string[];
-          readonly strict: boolean;
-      }
-    | { readonly kind: 'union'; readonly variants: readonly ResponseContract[] };
+    | { readonly kind: 'array'; readonly items: SchemaContract }
+    | ObjectContract
+    | { readonly kind: 'union'; readonly variants: readonly SchemaContract[] };
 
 /** What one admin route accepts, per AC-F1-10.2. */
 export interface RouteContract {
@@ -75,10 +82,10 @@ export interface RouteContract {
     readonly documented: boolean;
     /** Query-parameter names the route reads, sorted, deduped. */
     readonly query: readonly string[];
-    /** The JSON object body, or `null` when none is readable. */
-    readonly body: RequestBodyContract | null;
-    /** Resolved response schema descriptor. */
-    readonly response: ResponseContract;
+    /** Resolved body schema; `null` only when the route reads no body. */
+    readonly body: SchemaContract | null;
+    /** Resolved response schema. */
+    readonly response: SchemaContract;
 }
 
 /**
@@ -130,8 +137,28 @@ function asSchemaNode(value: unknown): SchemaNode | null {
     return asRecord(value) as SchemaNode | null;
 }
 
+/** Builds an object contract with its names sorted, so equal schemas compare equal. */
+function objectContract(input: {
+    readonly properties: Readonly<Record<string, SchemaContract>>;
+    readonly required: readonly string[];
+    readonly strict: boolean;
+    readonly values: SchemaContract | undefined;
+}): ObjectContract {
+    const names = Object.keys(input.properties).sort();
+    return {
+        kind: 'object',
+        keys: names,
+        required: sortedNames(input.required).filter((name) => names.includes(name)),
+        strict: input.strict,
+        properties: Object.fromEntries(
+            names.map((name) => [name, input.properties[name] ?? { kind: 'unknown' }])
+        ),
+        ...(input.values === undefined ? {} : { values: input.values })
+    };
+}
+
 /**
- * Resolves one JSON schema into a {@link ResponseContract}. `seen` holds the
+ * Resolves one JSON schema into a {@link SchemaContract}. `seen` holds the
  * `$ref` names already being resolved, so a component cycle reads as
  * `unknown` instead of hanging.
  *
@@ -143,7 +170,10 @@ function resolveSchema(input: {
     readonly schema: unknown;
     readonly components: Readonly<Record<string, unknown>>;
     readonly seen: ReadonlySet<string>;
-}): ResponseContract {
+}): SchemaContract {
+    const resolveChild = (schema: unknown): SchemaContract =>
+        resolveSchema({ schema, components: input.components, seen: input.seen });
+
     const node = asSchemaNode(input.schema);
     if (!node) return { kind: 'unknown' };
 
@@ -165,57 +195,37 @@ function resolveSchema(input: {
           ? node.oneOf
           : null;
     if (unionRaw !== null) {
-        const variants = unionRaw.map((variant) =>
-            resolveSchema({
-                schema: variant,
-                components: input.components,
-                seen: input.seen
-            })
-        );
-        return { kind: 'union', variants };
+        return { kind: 'union', variants: unionRaw.map(resolveChild) };
     }
 
     if (Array.isArray(node.allOf)) {
-        const parts = node.allOf.map((part) =>
-            resolveSchema({
-                schema: part,
-                components: input.components,
-                seen: input.seen
-            })
-        );
-        if (!parts.every((part) => part.kind === 'object')) return { kind: 'unknown' };
-        const objects = parts.filter(
-            (part): part is Extract<ResponseContract, { kind: 'object' }> => part.kind === 'object'
-        );
-        const keys = [...new Set(objects.flatMap((part) => [...part.keys]))].sort();
-        const required = [...new Set(objects.flatMap((part) => [...part.required]))].sort();
-        const strict = objects.every((part) => part.strict);
-        return { kind: 'object', keys, required, strict };
+        const parts = node.allOf.map(resolveChild);
+        const objects = parts.filter((part): part is ObjectContract => part.kind === 'object');
+        if (objects.length !== parts.length) return { kind: 'unknown' };
+        return objectContract({
+            properties: Object.assign({}, ...objects.map((part) => part.properties)),
+            required: objects.flatMap((part) => part.required),
+            strict: objects.every((part) => part.strict),
+            values: objects.find((part) => part.values !== undefined)?.values
+        });
     }
 
-    if (node.type === 'array') {
-        return {
-            kind: 'array',
-            items: resolveSchema({
-                schema: node.items,
-                components: input.components,
-                seen: input.seen
-            })
-        };
-    }
+    if (node.type === 'array') return { kind: 'array', items: resolveChild(node.items) };
 
     if (node.type === 'object' || node.properties !== undefined) {
-        const properties = asRecord(node.properties);
-        const keys = properties ? Object.keys(properties).sort() : [];
-        const required = asStringArray(node.required)
-            .filter((name) => keys.includes(name))
-            .sort();
-        return {
-            kind: 'object',
-            keys,
-            required,
-            strict: node.additionalProperties === false
-        };
+        const properties = Object.fromEntries(
+            Object.entries(asRecord(node.properties) ?? {}).map(([name, schema]) => [
+                name,
+                resolveChild(schema)
+            ])
+        );
+        const values = resolveChild(node.additionalProperties);
+        return objectContract({
+            properties,
+            required: asStringArray(node.required),
+            strict: node.additionalProperties === false,
+            values: values.kind === 'unknown' ? undefined : values
+        });
     }
 
     if (typeof node.type === 'string') return { kind: 'scalar', type: node.type };
@@ -255,6 +265,19 @@ function sortedNames(values: readonly unknown[]): readonly string[] {
     return [...new Set(names)].sort();
 }
 
+/** Reads the `application/json` schema of a request body or a response. */
+function resolveJsonContent(input: {
+    readonly holder: Record<string, unknown> | null;
+    readonly components: Readonly<Record<string, unknown>>;
+}): SchemaContract {
+    const content = asRecord(input.holder?.content);
+    return resolveSchema({
+        schema: asRecord(content?.['application/json'])?.schema,
+        components: input.components,
+        seen: new Set<string>()
+    });
+}
+
 /** Builds one contract from one OpenAPI operation. */
 function contractOfOperation(input: {
     readonly method: string;
@@ -274,25 +297,9 @@ function contractOfOperation(input: {
     );
 
     const requestBody = asRecord(operation.requestBody);
-    const requestContent = requestBody ? asRecord(requestBody.content) : null;
-    const requestJson = requestContent ? asRecord(requestContent['application/json']) : null;
-    const requestSchema = requestJson ? requestJson.schema : undefined;
-    const resolvedBody =
-        requestSchema === undefined
-            ? null
-            : resolveSchema({
-                  schema: requestSchema,
-                  components: input.components,
-                  seen: new Set<string>()
-              });
-    const body =
-        resolvedBody !== null && resolvedBody.kind === 'object'
-            ? {
-                  keys: resolvedBody.keys,
-                  required: resolvedBody.required,
-                  strict: resolvedBody.strict
-              }
-            : null;
+    const body = requestBody
+        ? resolveJsonContent({ holder: requestBody, components: input.components })
+        : null;
 
     const responses = asRecord(operation.responses);
     const successStatuses = responses
@@ -305,17 +312,10 @@ function contractOfOperation(input: {
         successStatuses.length > 0 && responses
             ? asRecord(responses[String(successStatuses[0])])
             : null;
-    const responseContent = successResponse ? asRecord(successResponse.content) : null;
-    const responseJson = responseContent ? asRecord(responseContent['application/json']) : null;
-    const responseSchema = responseJson ? responseJson.schema : undefined;
-    const response =
-        responseSchema === undefined
-            ? ({ kind: 'unknown' } satisfies ResponseContract)
-            : resolveSchema({
-                  schema: responseSchema,
-                  components: input.components,
-                  seen: new Set<string>()
-              });
+    const response = resolveJsonContent({
+        holder: successResponse,
+        components: input.components
+    });
 
     return {
         method: input.method.toUpperCase(),
@@ -334,7 +334,7 @@ function contractOfManifestRoute(route: ManifestRoute): RouteContract {
         path: route.path,
         documented: false,
         query: [],
-        body: null,
+        body: route.method.toUpperCase() === 'GET' ? null : { kind: 'unknown' },
         response: { kind: 'unknown' }
     };
 }
@@ -382,14 +382,18 @@ export function buildRouteContracts(input: {
     readonly app: OpenApiDocumentSource;
     readonly manifest: RouteManifest;
 }): readonly RouteContract[] {
-    const doc = input.app.getOpenAPIDocument({
-        openapi: '3.0.0',
-        info: { title: 'route-contracts', version: '0.0.0' }
-    });
-    const root = asRecord(doc);
+    const rendered = asRecord(
+        input.app.getOpenAPIDocument({
+            openapi: '3.0.0',
+            info: { title: 'route-contracts', version: '0.0.0' }
+        })
+    );
+    // The upload routes declare no body to the factory; this names it, so they
+    // do not read as routes without one.
+    const root = rendered ? applyMediaMultipartOpenApiOverrides(rendered) : null;
     const components = root ? asRecord(asRecord(root.components)?.schemas) : null;
 
-    const documented = readOperations(doc)
+    const documented = readOperations(root)
         .filter((entry) => entry.openApiPath.startsWith(ADMIN_PREFIX))
         .map((entry) =>
             contractOfOperation({
