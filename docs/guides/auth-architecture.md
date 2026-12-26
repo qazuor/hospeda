@@ -122,6 +122,11 @@ admin secret is shorter than 32 characters (AC-8).
   a web session lasts 7 days and renews with use; an admin session lasts 12
   hours from sign-in and never renews. The web keeps a 5-minute signed cookie
   cache; the admin has none, so a closed session stops working at once.
+- **Sign-in lockout** (`apps/api/src/middlewares/auth-lockout.ts`, HOS-4424):
+  counted per app. One counter is per email and connection
+  (`HOSPEDA_AUTH_LOCKOUT_MAX_ATTEMPTS`), the other per email from anywhere, ten
+  times higher. A stranger failing with somebody's email locks only their own
+  connection.
 - **Rate limit**: the admin instance keeps its Better Auth rate-limit buckets
   in its own storage (`apps/api/src/lib/auth-rate-limit-storage.ts`), so
   exhausting web sign-ins does not lock the admin sign-in, and vice versa.
