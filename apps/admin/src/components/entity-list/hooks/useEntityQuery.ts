@@ -17,6 +17,16 @@ export const useEntityQuery = <TData>(
     return useQuery<EntityQueryResponse<TData>, Error>({
         queryKey: queryKeys.list(params),
         queryFn: () => queryFn(params),
+        // Keep the previous page's rows on screen while the next page loads, so
+        // the table does not flash empty between pages (HOS-3934). When the
+        // entity itself changes (another `name`), the previous data belongs to
+        // another table: drop it instead of keeping it.
+        placeholderData: (previousData, previousQuery) => {
+            if (previousData === undefined || previousQuery === undefined) {
+                return undefined;
+            }
+            return previousQuery.queryKey[0] === entityName ? previousData : undefined;
+        },
         staleTime: 30_000, // 30 seconds
         gcTime: 5 * 60 * 1000, // 5 minutes
         retry: (failureCount, error) => {

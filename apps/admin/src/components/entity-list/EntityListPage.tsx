@@ -11,6 +11,7 @@ import { TableSearchInput } from '@/components/table/TableSearchInput';
 import { Button } from '@/components/ui-wrapped/Button';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { cn } from '@/lib/utils';
 import { adminLogger } from '@/utils/logger';
 import { createEntityApi } from './api/createEntityApi';
 import { EntityListResults } from './EntityListResults';
@@ -251,13 +252,17 @@ export const createEntityListPage = <TData extends { id: string }>(
         });
 
         // Query data
-        const { data, isLoading, error, refetch } = useEntityQuery(config.name, api.getEntities, {
-            page: search.page,
-            pageSize: search.pageSize,
-            q: search.q,
-            sort: parsedSort,
-            filters: filterState.activeFilters
-        });
+        const { data, isLoading, error, refetch, isPlaceholderData } = useEntityQuery(
+            config.name,
+            api.getEntities,
+            {
+                page: search.page,
+                pageSize: search.pageSize,
+                q: search.q,
+                sort: parsedSort,
+                filters: filterState.activeFilters
+            }
+        );
 
         useEffect(() => {
             if (error) adminLogger.error(`Failed to load ${config.name}`, error);
@@ -456,6 +461,9 @@ export const createEntityListPage = <TData extends { id: string }>(
             (s: DataTableSort) =>
                 updateSearch((prev) => ({
                     ...prev,
+                    // The new order starts from the top: the old page may not
+                    // exist under the new sort (HOS-3936).
+                    page: 1,
                     sort: s.length > 0 ? `${s[0].id}:${s[0].desc ? 'desc' : 'asc'}` : undefined
                 })),
             [updateSearch]
@@ -553,30 +561,41 @@ export const createEntityListPage = <TData extends { id: string }>(
                         )}
                     </div>
 
-                    <EntityListResults<Row>
-                        view={search.view}
-                        rows={rows}
-                        total={total}
-                        columns={columns}
-                        loading={isLoading}
-                        error={error}
-                        onRetry={() => void refetch()}
-                        hasActiveFilters={filterState.hasActiveFilters || Boolean(search.q)}
-                        onClearFilters={handleClearFilters}
-                        page={search.page}
-                        pageSize={search.pageSize}
-                        onPageChange={handlePageChange}
-                        onPageSizeChange={handlePageSizeChange}
-                        sort={parsedSort}
-                        onSortChange={handleSortChange}
-                        columnVisibility={currentViewVisibility}
-                        onColumnVisibilityChange={handleColsChange}
-                        gridConfig={viewConfig.gridConfig}
-                        renderCard={config.viewConfig?.gridConfig?.renderCard}
-                        onPeek={setPeekRow}
-                        onEdit={handleEdit}
-                        highlightedRowId={peekRow?.id}
-                    />
+                    {/* While the next page loads, the previous rows stay on
+                        screen (placeholder data): they are not the page that
+                        was asked for, so the block is dimmed, marked busy and
+                        inert (HOS-3934). */}
+                    <div
+                        aria-busy={isPlaceholderData || undefined}
+                        inert={isPlaceholderData}
+                        className={cn('transition-opacity', isPlaceholderData && 'opacity-60')}
+                    >
+                        <EntityListResults<Row>
+                            view={search.view}
+                            rows={rows}
+                            total={total}
+                            columns={columns}
+                            loading={isLoading}
+                            error={error}
+                            onRetry={() => void refetch()}
+                            hasActiveFilters={filterState.hasActiveFilters || Boolean(search.q)}
+                            onClearFilters={handleClearFilters}
+                            page={search.page}
+                            pageSize={search.pageSize}
+                            onPageChange={handlePageChange}
+                            onPageSizeChange={handlePageSizeChange}
+                            pageSizeOptions={paginationConfig.allowedPageSizes}
+                            sort={parsedSort}
+                            onSortChange={handleSortChange}
+                            columnVisibility={currentViewVisibility}
+                            onColumnVisibilityChange={handleColsChange}
+                            gridConfig={viewConfig.gridConfig}
+                            renderCard={config.viewConfig?.gridConfig?.renderCard}
+                            onPeek={setPeekRow}
+                            onEdit={handleEdit}
+                            highlightedRowId={peekRow?.id}
+                        />
+                    </div>
                 </div>
 
                 {/* Peek drawer: shows a summary of the selected row in table view.
