@@ -159,7 +159,7 @@ describe('CommercialProposalService.getVersionPdf', () => {
             number: 7,
             versionNumber: 1,
             issuedAt: NOW,
-            validUntil: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+            validUntil: '2026-03-31',
             recipientName: 'Ana',
             recipientCompany: null,
             content: stored(),
