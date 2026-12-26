@@ -14,11 +14,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Handler = (ctx: unknown, params: unknown, body: unknown) => Promise<unknown>;
 
-const { handlers, mockModerate, mockCreate, mockAccModerate, mockNotify } = vi.hoisted(() => ({
+const { handlers, mockModerate, mockCreate, mockNotify } = vi.hoisted(() => ({
     handlers: new Map<string, Handler>(),
     mockModerate: vi.fn(),
     mockCreate: vi.fn(),
-    mockAccModerate: vi.fn(),
     mockNotify: vi.fn()
 }));
 
@@ -58,9 +57,7 @@ vi.mock('@repo/service-core', () => {
         assertListingWritable: async () => undefined,
         VenueReviewService: vi.fn(listingService),
         ExperienceReviewService: vi.fn(listingService),
-        AccommodationReviewService: vi.fn(function () {
-            return { moderateReview: mockAccModerate, create: mockCreate };
-        }),
+        AccommodationReviewService: vi.fn(listingService),
         ServiceError: class ServiceError extends Error {
             constructor(
                 public readonly code: string,
@@ -99,13 +96,9 @@ describe.each(MODERATE)('admin moderate $vertical review', ({ vertical, key }) =
         handlerFor(key)({}, { id: REVIEW_ID }, { decision });
     const arrange = (error?: { code: string; message: string }) => {
         const review = { id: REVIEW_ID, moderationState: 'APPROVED' };
-        if (vertical === 'accommodation') {
-            mockAccModerate.mockResolvedValue(error ? { error } : { data: review });
-        } else {
-            mockModerate.mockResolvedValue(
-                error ? { error } : { data: { review, transitioned: true } }
-            );
-        }
+        mockModerate.mockResolvedValue(
+            error ? { error } : { data: { review, transitioned: true } }
+        );
     };
 
     beforeEach(() => {

@@ -33,6 +33,7 @@ import {
     type CountResponse,
     type EntityFilters,
     LifecycleStatusEnum,
+    MODERATION_ALREADY_RESOLVED_REASON,
     ModerationStatusEnum,
     type PublicationStatusEnum,
     ServiceErrorCode,
@@ -69,6 +70,19 @@ import type { AccommodationReviewHookState } from './accommodationReview.types';
 
 /** Entity-specific filter fields for accommodation review admin search. */
 type AccommodationReviewEntityFilters = EntityFilters<typeof AccommodationReviewAdminSearchSchema>;
+
+/** Input of a moderation decision over an accommodation review. */
+export interface AccommodationReviewModerateInput {
+    /** UUID of the review to moderate. */
+    readonly id: string;
+    readonly decision: ModerationStatusEnum.APPROVED | ModerationStatusEnum.REJECTED;
+    /** Free-text reason. */
+    readonly reason?: string;
+    /** The state the caller saw; when the review left it, the decision is a conflict. */
+    readonly expectedState?: ModerationStatusEnum;
+    /** The moderating actor. */
+    readonly actor: Actor;
+}
 
 /**
  * Service for managing accommodation reviews.
@@ -427,61 +441,84 @@ export class AccommodationReviewService extends BaseCrudService<
      * @param input.id - UUID of the review to moderate.
      * @param input.decision - `APPROVED` or `REJECTED`.
      * @param input.reason - Optional free-text reason (required for REJECTED by convention).
+     * @param input.expectedState - Optional state the caller saw; see
+     *   {@link moderateReviewWithOutcome}.
      * @param input.actor - The moderating actor.
-     * @returns The updated review, or an error output.
+     * @returns The review as it is now, or an error output.
      *
      * @example
      * ```ts
      * const result = await service.moderateReview({
      *   id: reviewId,
-     *   decision: ModerationStatusEnum.APPROVED,
+     *   decision: ModerationStatusEnum.REJECTED,
+     *   reason: 'Contains inappropriate content',
      *   actor,
      * });
      * ```
      */
-    public async moderateReview(input: {
-        readonly id: string;
-        readonly decision: ModerationStatusEnum.APPROVED | ModerationStatusEnum.REJECTED;
-        readonly reason?: string;
-        readonly actor: Actor;
-    }): Promise<ServiceOutput<AccommodationReview>> {
-        const { id, decision, reason, actor } = input;
+    public async moderateReview(
+        input: AccommodationReviewModerateInput
+    ): Promise<ServiceOutput<AccommodationReview>> {
+        const result = await this.moderateReviewWithOutcome(input);
+        if (result.error) return { error: result.error };
+        return { data: result.data.review };
+    }
+
+    /**
+     * Same as {@link moderateReview}, and also reports whether THIS call is the one that
+     * moved the review into the decision (HOS-4137). `applyModeration` settles it in the
+     * database, never with an unlocked read followed by a write.
+     *
+     * With `expectedState`, a review that is no longer in that state is a conflict:
+     * `ALREADY_EXISTS` with reason `MODERATION_ALREADY_RESOLVED` and
+     * `details.currentState`, and nothing is written. Without it, repeating the decision
+     * the review already has still saves the new reason, moderator and date. In neither
+     * case is anything recalculated or revalidated.
+     *
+     * @param input - Moderation decision input.
+     * @returns The review as it is now and whether this call changed its state.
+     */
+    public async moderateReviewWithOutcome(
+        input: AccommodationReviewModerateInput
+    ): Promise<ServiceOutput<{ review: AccommodationReview; transitioned: boolean }>> {
+        const { id, decision, reason, expectedState, actor } = input;
         try {
             checkCanModerateAccommodationReview(actor);
 
-            const existing = await this.model.findById(id);
-            if (!existing) {
+            const outcome = await this.model.applyModeration({
+                id,
+                decision,
+                moderatedById: actor.id,
+                reason,
+                expectedState
+            });
+            if (!outcome) {
                 throw new ServiceError(
                     ServiceErrorCode.NOT_FOUND,
                     `Accommodation review not found: ${id}`
                 );
             }
-
-            const updated = await this.model.update(
-                { id },
-                {
-                    moderationState: decision,
-                    moderatedById: actor.id,
-                    moderatedAt: new Date(),
-                    moderationReason: reason ?? null
+            const { row: review, changed } = outcome;
+            if (!changed) {
+                if (expectedState !== undefined) {
+                    throw new ServiceError(
+                        ServiceErrorCode.ALREADY_EXISTS,
+                        'Moderation already resolved',
+                        { currentState: review.moderationState },
+                        MODERATION_ALREADY_RESOLVED_REASON
+                    );
                 }
-            );
-
-            if (!updated) {
-                throw new ServiceError(
-                    ServiceErrorCode.NOT_FOUND,
-                    `Accommodation review not found after update: ${id}`
-                );
+                return { data: { review, transitioned: false } };
             }
 
-            // Public stats only count APPROVED reviews, so every moderation
-            // decision must re-aggregate and refresh the accommodation page.
+            // Public stats only count APPROVED reviews, so every state change
+            // must re-aggregate and refresh the accommodation page.
             // Best-effort: a stats/revalidation failure must not undo the
             // moderation decision (the review row is already committed).
             try {
-                await this.recalculateAndUpdateAccommodationStats(updated.accommodationId);
+                await this.recalculateAndUpdateAccommodationStats(review.accommodationId);
                 const accommodationSlug = await this._resolveAccommodationSlug(
-                    updated.accommodationId
+                    review.accommodationId
                 );
                 this._scheduleAccommodationRevalidation(accommodationSlug);
             } catch (statsErr) {
@@ -490,10 +527,17 @@ export class AccommodationReviewService extends BaseCrudService<
                 );
             }
 
-            return { data: updated };
+            return { data: { review, transitioned: true } };
         } catch (err) {
             if (err instanceof ServiceError) {
-                return { error: { code: err.code, message: err.message } };
+                return {
+                    error: {
+                        code: err.code,
+                        message: err.message,
+                        details: err.details,
+                        reason: err.reason
+                    }
+                };
             }
             const message = err instanceof Error ? err.message : String(err);
             return { error: { code: ServiceErrorCode.INTERNAL_ERROR, message } };

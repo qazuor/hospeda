@@ -30,7 +30,7 @@ export const ReviewModerateInputSchema = z.object({
     reason: z.string().max(1000).optional(),
     /**
      * The state the caller saw when it decided (HOS-4141). On the routes that honor it
-     * (destination reviews), a review that is no longer in this state answers 409
+     * (destination and accommodation reviews), a review that is no longer in this state answers 409
      * `MODERATION_ALREADY_RESOLVED` and nothing is written. Without it the decision
      * applies over whatever state the review is in.
      */
