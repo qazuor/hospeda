@@ -72,9 +72,25 @@ vi.mock(
             await importOriginal<
                 typeof import('../../../src/services/google-calendar/google-calendar-client.js')
             >();
-        return { ...actual, listEvents: mockListEvents };
+        return {
+            ...actual,
+            listEvents: mockListEvents,
+            getCalendarListEntry: mockGetCalendarListEntry
+        };
     }
 );
+
+const mockCompleteFeedDigest = vi.hoisted(() => vi.fn());
+const mockGetCalendarListEntry = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/services/calendar-sync/calendar-duplicate-check.js', () => ({
+    completeFeedDigest: mockCompleteFeedDigest
+}));
+vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
+    assertNotOwnExport: vi.fn(),
+    buildIcalFeedDigest: ({ provider, feedUrl }: { provider: string; feedUrl: string }) =>
+        `digest:${provider}:${feedUrl}`,
+    buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
+}));
 
 vi.mock('@repo/db', () => ({
     accommodationCalendarSyncModel: { updateSyncState: mockUpdateSyncState },
@@ -132,6 +148,7 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     externalCalendarId: 'primary',
     syncToken: null,
     isActive: true,
+    hasFeedDigest: true,
     createdById: 'host-1',
     ...overrides
 });
@@ -608,6 +625,36 @@ describe('google-calendar-sync.service', () => {
                 { date: addDaysUtc(todayFromDate, 5), externalEventId: 'ev-2', eventTitle: null }
             ]);
             expect(result).toMatchObject({ status: 'ok', eventsProcessed: 2 });
+        });
+
+        it.each([
+            {
+                stored: 'primary',
+                entry: { id: 'host@example.test' },
+                digest: 'digest:host@example.test'
+            },
+            { stored: 'primary', entry: null, digest: null },
+            { stored: 'shared@example.test', entry: null, digest: 'digest:shared@example.test' }
+        ])('completes an old digest with the real id of "$stored" (HOS-4085)', async ({
+            stored,
+            entry,
+            digest
+        }) => {
+            mockGetGoogleCredential.mockResolvedValue(
+                buildCredential({ externalCalendarId: stored, hasFeedDigest: false })
+            );
+            mockListEvents.mockResolvedValue({ items: [] });
+            mockGetCalendarListEntry.mockResolvedValue(entry);
+
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
+
+            expect(result.status).toBe('ok');
+            const call = mockCompleteFeedDigest.mock.calls[0]?.[0];
+            expect(call).toMatchObject({ connectionId: 'conn-1', externalCalendarId: stored });
+            expect(await call.resolveDigest()).toBe(digest);
         });
 
         it('should record ERROR (kind api) when the Calendar API returns a 503', async () => {

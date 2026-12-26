@@ -107,8 +107,8 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * failing on the unique index or creating a duplicate row. Reconnecting
      * resets `lastSyncStatus` back to `PENDING` and clears `syncToken` /
      * `lastErrorMessage` (a fresh connection has no incremental sync state
-     * yet) and sets `isActive` back to `true`. It also clears both digests
-     * (HOS-4084), which may belong to another feed or account.
+     * yet) and sets `isActive` back to `true`. It also replaces the feed digest and
+     * clears the account one (HOS-4084), which may belong to another feed or account.
      *
      * @param params.accommodationId - The accommodation being connected.
      * @param params.unitId - The unit, or `null` for a common listing (HOS-55).
@@ -122,6 +122,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * @param params.refreshTokenAuthTag - Refresh token encryption auth tag, if issued.
      * @param params.tokenScope - OAuth scope(s) granted, as reported by Google.
      * @param params.tokenExpiresAt - Access token expiry, as reported by Google.
+     * @param params.feedDigest - Digest of the calendar (HOS-4085), if already known.
      * @param params.createdById - The host (or system actor) establishing the connection.
      * @param tx - Optional transaction client.
      * @returns The upserted connection row.
@@ -151,7 +152,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             try {
                 logError(this.entityName, 'upsertConnection', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'upsertConnection', logContext, err.message);
+            throw new DbError(this.entityName, 'upsertConnection', logContext, err.message, err);
         }
     }
 
@@ -272,6 +273,8 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      *
      * @param params.connectionId - The connection row to write.
      * @param params.externalCalendarId - The new external calendar id.
+     * @param params.feedDigest - Digest of the new calendar (HOS-4085). Omitted, the stored
+     *   one is cleared, because it belongs to the old calendar.
      * @param tx - Optional transaction client.
      * @returns The updated row, or `null` if no matching connection exists.
      */
@@ -279,10 +282,11 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
         params: {
             connectionId: string;
             externalCalendarId: string;
+            feedDigest?: string | null;
         },
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
-        const { connectionId, externalCalendarId } = params;
+        const { connectionId, externalCalendarId, feedDigest = null } = params;
         const db = this.getClient(tx);
         const logContext = { connectionId, externalCalendarId };
 
@@ -291,6 +295,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                 .update(accommodationCalendarSync)
                 .set({
                     externalCalendarId,
+                    feedDigest,
                     lastSyncStatus: CalendarSyncStatusEnum.PENDING,
                     lastErrorMessage: null,
                     updatedAt: new Date()
@@ -308,7 +313,13 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             try {
                 logError(this.entityName, 'updateExternalCalendarId', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'updateExternalCalendarId', logContext, err.message);
+            throw new DbError(
+                this.entityName,
+                'updateExternalCalendarId',
+                logContext,
+                err.message,
+                err
+            );
         }
     }
 

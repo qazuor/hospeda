@@ -32,6 +32,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../../src/types';
+import { env } from '../../../../src/utils/env';
 import { apiLogger } from '../../../../src/utils/logger';
 
 vi.mock('../../../../src/utils/listing-access/ports', () => ({
@@ -175,7 +176,8 @@ const SERVICE_ERROR_HTTP_STATUS: Partial<Record<ServiceErrorCode, number>> = {
     [ServiceErrorCode.ENTITLEMENT_REQUIRED]: 403,
     [ServiceErrorCode.UNAUTHORIZED]: 401,
     [ServiceErrorCode.NOT_FOUND]: 404,
-    [ServiceErrorCode.VALIDATION_ERROR]: 400
+    [ServiceErrorCode.VALIDATION_ERROR]: 400,
+    [ServiceErrorCode.CALENDAR_SELF_IMPORT]: 422
 };
 
 function attachTestErrorHandler(app: Hono<AppBindings>): void {
@@ -300,6 +302,26 @@ describe('POST /:id/calendar-sync/connect-ical (protected)', () => {
                 createdById: OWNER_ID
             })
         );
+    });
+
+    it('AC-7.5: refuses a calendar exported by Hospeda before fetching it (HOS-4085)', async () => {
+        const app = buildApp(ownerActor, [protectedCalendarConnectIcalRoute]);
+        const host = new URL(env.HOSPEDA_API_URL).hostname;
+        const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/connect-ical`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                provider: 'other',
+                feedUrl: `https://${host}/api/v1/public/calendar-exports/synthetic.ics`
+            })
+        });
+
+        expect(res.status).toBe(422);
+        const text = await res.text();
+        expect(JSON.parse(text).error.code).toBe('CALENDAR_SELF_IMPORT');
+        expect(text).not.toContain('synthetic');
+        expect(mockFetchAndParseIcsFeed).not.toHaveBeenCalled();
+        expect(mockSaveIcalConnection).not.toHaveBeenCalled();
     });
 
     it('triggers an immediate first sync after saving the connection (Fix #5)', async () => {

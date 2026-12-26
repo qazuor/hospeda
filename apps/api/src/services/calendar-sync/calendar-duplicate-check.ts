@@ -1,0 +1,135 @@
+/**
+ * One external calendar feeds one unit (HOS-4085).
+ *
+ * The same calendar in two units would block both for every booking. A unit is compared
+ * against every listing and unit of its owner; a common listing, only against units, so two
+ * common listings may keep sharing a calendar as they always could.
+ *
+ * @module services/calendar-sync/calendar-duplicate-check
+ */
+
+import {
+    CALENDAR_FEED_DIGEST_UNIQUE,
+    type ConnectedFeed,
+    type ConnectionScope,
+    type DrizzleClient,
+    fillFeedDigest,
+    findConnectedFeed,
+    getDb,
+    lockCalendarFeedsOfOwner,
+    sql,
+    withTransaction
+} from '@repo/db';
+import { type OccupancySourceEnum, ServiceErrorCode } from '@repo/schemas';
+import { extractPostgresErrorCause, ServiceError } from '@repo/service-core';
+import { apiLogger } from '../../utils/logger.js';
+
+/** Longest wait for another connection of the same owner to finish saving. */
+const STATEMENT_TIMEOUT = sql.raw("SET LOCAL statement_timeout = '30s'");
+
+/** The refusal, naming where the calendar already is. It never carries the feed URL. */
+const alreadyConnected = (connected: ConnectedFeed | null): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.CALENDAR_ALREADY_CONNECTED,
+        'That calendar is already connected to another of your units.',
+        { unitName: connected?.unitName ?? null, listingName: connected?.listingName ?? null }
+    );
+
+/** Whether the database refused a second unit of one listing with the same calendar. */
+const isDigestClash = (error: unknown): boolean => {
+    const cause = extractPostgresErrorCause(error);
+    return cause?.code === '23505' && cause.constraint === CALENDAR_FEED_DIGEST_UNIQUE;
+};
+
+/**
+ * Saves a connection unless its calendar already feeds another unit of the owner.
+ *
+ * The check and the save share one transaction and one lock per owner, so of two
+ * simultaneous connects only the first one is saved. Any request to the provider goes
+ * BEFORE calling this: nothing may wait on the network while the lock is held.
+ *
+ * @param input.scope - The connection being saved. Reconnecting it is always allowed.
+ * @param input.feedDigest - The digest of its calendar.
+ * @param input.save - Writes the connection with the given transaction.
+ * @returns Whatever `save` returns.
+ * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` (409) with `unitName` and `listingName`.
+ */
+export async function saveUnlessConnected<T>({
+    scope,
+    feedDigest,
+    save
+}: {
+    readonly scope: ConnectionScope;
+    readonly feedDigest: string;
+    readonly save: (tx: DrizzleClient) => Promise<T>;
+}): Promise<T> {
+    let ownerId: string | null = null;
+    try {
+        return await withTransaction(async (tx) => {
+            await tx.execute(STATEMENT_TIMEOUT);
+            ownerId = await lockCalendarFeedsOfOwner({
+                tx,
+                accommodationId: scope.accommodationId
+            });
+            if (ownerId === null) {
+                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Accommodation not found');
+            }
+            const connected = await findConnectedFeed({ db: tx, ownerId, scope, feedDigest });
+            if (connected !== null) throw alreadyConnected(connected);
+            return save(tx);
+        });
+    } catch (error) {
+        // A sync completing an old digest does not take the lock, so the index can still
+        // refuse the row. The transaction is gone: look for the other unit outside it.
+        if (ownerId === null || !isDigestClash(error)) throw error;
+        const connected = await findConnectedFeed({ db: getDb(), ownerId, scope, feedDigest });
+        throw alreadyConnected(connected);
+    }
+}
+
+/**
+ * Completes the digest of a connection saved before digests existed, after a good sync.
+ *
+ * It never fails the sync nor disconnects anything: if the calendar turns out to be in
+ * another unit of the listing, the digest stays empty and the clash is logged.
+ *
+ * @param input.connectionId - The connection that synced.
+ * @param input.accommodationId - Its listing, for the log.
+ * @param input.provider - Its provider.
+ * @param input.externalCalendarId - The Google calendar id that was read, or `null`.
+ * @param input.resolveDigest - Computes the digest, or `null` when it cannot be known.
+ */
+export async function completeFeedDigest({
+    connectionId,
+    accommodationId,
+    provider,
+    externalCalendarId,
+    resolveDigest
+}: {
+    readonly connectionId: string;
+    readonly accommodationId: string;
+    readonly provider: OccupancySourceEnum;
+    readonly externalCalendarId: string | null;
+    readonly resolveDigest: () => string | null | Promise<string | null>;
+}): Promise<void> {
+    const logContext = { connectionId, accommodationId, provider };
+    try {
+        const feedDigest = await resolveDigest();
+        if (feedDigest === null) return;
+        await fillFeedDigest({
+            db: getDb(),
+            connectionId,
+            provider,
+            externalCalendarId,
+            feedDigest
+        });
+    } catch (error) {
+        // The message of a failed query holds its parameters, so only the code is logged.
+        apiLogger.warn(
+            { ...logContext, code: extractPostgresErrorCause(error)?.code ?? null },
+            isDigestClash(error)
+                ? 'calendar-feed-digest: calendar already used by another unit; digest left empty'
+                : 'calendar-feed-digest: could not complete the digest; next sync retries'
+        );
+    }
+}

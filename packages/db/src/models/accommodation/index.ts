@@ -11,6 +11,7 @@ export * from './accommodationUnit.model.ts';
 export * from './accommodationUnitGroup.model.ts';
 export * from './accommodationVideoAsset.model.ts';
 export * from './amenity.model.ts';
+export * from './calendar-feed-queries.ts';
 export * from './feature.model.ts';
 export * from './rAccommodationAmenity.model.ts';
 export * from './rAccommodationFeature.model.ts';

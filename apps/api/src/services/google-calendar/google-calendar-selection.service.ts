@@ -27,6 +27,8 @@ import {
     OccupancySourceEnum
 } from '@repo/schemas';
 import { apiLogger } from '../../utils/logger.js';
+import { saveUnlessConnected } from '../calendar-sync/calendar-duplicate-check.js';
+import { buildGoogleFeedDigest } from '../calendar-sync/calendar-feed-digest.js';
 import {
     GoogleCalendarApiError,
     getCalendarListEntry,
@@ -107,11 +109,14 @@ const resolveSelectedId = (
 };
 
 /**
- * Reads the active connection of a COMMON listing, or `null` when not connected. The rest of
- * the operation uses the `connectionId` and `unitId` of the credential it returns.
+ * Reads the active connection of a unit, or of a common listing (`unitId: null`), or `null`
+ * when not connected. The rest of the operation uses the `connectionId` of the credential.
  */
-const loadActiveConnection = async (accommodationId: string) => {
-    const credential = await getGoogleCredential({ accommodationId, unitId: null });
+const loadActiveConnection = async (scope: {
+    readonly accommodationId: string;
+    readonly unitId: string | null;
+}) => {
+    const credential = await getGoogleCredential(scope);
     if (credential === null || !credential.isActive) {
         return null;
     }
@@ -128,7 +133,7 @@ export const listGoogleCalendars = async (params: {
     accommodationId: string;
 }): Promise<ListGoogleCalendarsResult> => {
     const { accommodationId } = params;
-    const credential = await loadActiveConnection(accommodationId);
+    const credential = await loadActiveConnection({ accommodationId, unitId: null });
     if (credential === null) {
         return { status: 'not_connected' };
     }
@@ -158,15 +163,19 @@ export const listGoogleCalendars = async (params: {
  * calendar's days blocked. `MANUAL` and other providers' rows are untouched.
  *
  * @param params.accommodationId - The accommodation whose connection changes.
+ * @param params.unitId - The unit of the connection, or `null` for a common listing.
  * @param params.calendarId - The id of one of the account's calendars.
  * @returns The new selection plus the sync result, or a failure.
+ * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` (409) when that calendar already feeds
+ *   another unit of the owner; the previous selection stays as it was (HOS-4085).
  */
 export const selectGoogleCalendar = async (params: {
     accommodationId: string;
+    unitId: string | null;
     calendarId: string;
 }): Promise<SelectGoogleCalendarResult> => {
-    const { accommodationId, calendarId } = params;
-    const credential = await loadActiveConnection(accommodationId);
+    const { accommodationId, unitId, calendarId } = params;
+    const credential = await loadActiveConnection({ accommodationId, unitId });
     if (credential === null) {
         return { status: 'not_connected' };
     }
@@ -190,15 +199,25 @@ export const selectGoogleCalendar = async (params: {
     const currentId = resolveSelectedId(credential.externalCalendarId, calendars);
     const unchanged = currentId === chosen.id;
 
-    await accommodationCalendarSyncModel.updateExternalCalendarId({
-        connectionId: credential.connectionId,
-        externalCalendarId: chosen.id
+    const feedDigest = buildGoogleFeedDigest({ calendarId: chosen.id });
+    await saveUnlessConnected({
+        scope: { accommodationId, unitId, provider: PROVIDER },
+        feedDigest,
+        save: (tx) =>
+            accommodationCalendarSyncModel.updateExternalCalendarId(
+                {
+                    connectionId: credential.connectionId,
+                    externalCalendarId: chosen.id,
+                    feedDigest
+                },
+                tx
+            )
     });
 
     if (!unchanged) {
         await accommodationOccupancyModel.replaceFutureSyncOccupancy({
             accommodationId,
-            unitId: credential.unitId,
+            unitId,
             source: PROVIDER,
             fromDate: ALL_TIME_FROM_DATE,
             rows: [],
@@ -206,10 +225,7 @@ export const selectGoogleCalendar = async (params: {
         });
     }
 
-    const sync = await syncAccommodationCalendar({
-        accommodationId,
-        unitId: credential.unitId
-    });
+    const sync = await syncAccommodationCalendar({ accommodationId, unitId });
     return { status: 'ok', calendarId: chosen.id, calendarName: chosen.name, sync };
 };
 
