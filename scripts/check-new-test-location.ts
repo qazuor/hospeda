@@ -12,26 +12,27 @@
  *
  * ## The frozen list
  *
- * Today there are 530 tests OUT of place (326 admin, 85 schemas, 26
- * design-tokens, 24 mobile, 18 api, 17 config, 16 web, 15 media, 3
- * cache-tags). Moving them all at once would bury every other diff, so they
- * are frozen in {@link ALLOWLIST_PATH} — a shrink-only list:
+ * About 530 tests were OUT of place when the rule was written. Moving them
+ * all at once would bury every other diff, so they are frozen in
+ * {@link ALLOWLIST_PATH} — a shrink-only list:
  *
  * 1. an out-of-place test NOT on the list fails (the message names the
  *    package's `test/` folder);
- * 2. a list entry whose file no longer exists fails until the entry is
- *    pruned (`pnpm check:new-test-location -- --prune`);
- * 3. a list entry that was not on the BASE branch's list fails, even when
+ * 2. a list entry that was not on the BASE branch's list fails, even when
  *    the total is unchanged (swapping one entry for another is growth in
- *    disguise), and so does moving an old test to a different wrong place;
- * 4. comparing totals is not enough, so every check compares SETS.
+ *    disguise), and so does moving an old test to a different wrong place.
+ *
+ * Both compare SETS, never totals. A list entry whose file no longer exists
+ * is only REPORTED, with the command that removes it
+ * (`pnpm check:new-test-location -- --prune`): failing on it would break every
+ * open branch each time another one deletes an old test.
  *
  * The base list is read with `git show` from `CI_BASELINE_SHA` (the same
- * variable the two Guards jobs resolve). Locally — or when the variable is
- * unset — the merge-base with {@link BASE_REF} is used instead. An
- * unreadable baseline fails closed. The only exception is the pull request
- * that CREATES the list: the base has no such file, so check (3) is skipped
- * for that PR.
+ * variable the two Guards jobs resolve). Only when the variable is unset or
+ * empty, as in a local run, the merge-base with {@link BASE_REF} is used. A
+ * baseline that is set but cannot be read fails closed. The only exception is
+ * the pull request that CREATES the list: the base has no such file, so check
+ * (2) is skipped for that PR.
  *
  * `--prune` rewrites the list without entries whose files are gone; any
  * sheet that deletes or moves old tests runs it in its own PR.
@@ -70,6 +71,8 @@ export interface FrozenListVerdict {
     readonly ok: boolean;
     /** Human-readable failures, each naming files and the fix. */
     readonly failures: readonly string[];
+    /** Worth telling the reader, never a reason to fail. */
+    readonly notices: readonly string[];
 }
 
 /** Inputs of the pure frozen-list comparison. */
@@ -164,12 +167,13 @@ export function readFrozenList({ repoRoot }: { readonly repoRoot: string }): rea
 
 /**
  * Compares the frozen list against what is on disk and what the base had.
- * Pure: all three checks are set comparisons, never length comparisons.
+ * Pure: every check is a set comparison, never a length comparison.
  *
  * @param input - See {@link EvaluateInput}
  */
 export function evaluate(input: EvaluateInput): FrozenListVerdict {
     const failures: string[] = [];
+    const notices: string[] = [];
     const current = new Set(input.outOfPlace);
     const frozen = new Set(input.frozen);
     const base = new Set(input.base);
@@ -186,7 +190,7 @@ export function evaluate(input: EvaluateInput): FrozenListVerdict {
 
     const stale = [...frozen].filter((file) => !current.has(file));
     if (stale.length > 0) {
-        failures.push(
+        notices.push(
             [
                 `${stale.length} frozen list entr(ies) no longer exist — run \`pnpm check:new-test-location -- --prune\` to remove them:`,
                 ...stale.map((file) => `  ${file}`)
@@ -206,7 +210,7 @@ export function evaluate(input: EvaluateInput): FrozenListVerdict {
         }
     }
 
-    return { ok: failures.length === 0, failures };
+    return { ok: failures.length === 0, failures, notices };
 }
 
 /**
@@ -291,11 +295,35 @@ export function pruneFrozenList({ repoRoot }: { readonly repoRoot: string }): nu
     return entries.length - kept.length;
 }
 
+/**
+ * Runs the whole check on one repository: scans the tree, reads the frozen
+ * list and compares it with the baseline's.
+ *
+ * @param input.repoRoot - Absolute repository root
+ * @param input.baselineSha - Value of `CI_BASELINE_SHA`, if any
+ * @throws {Error} When the baseline cannot be resolved or read
+ */
+export function runCheck({
+    repoRoot,
+    baselineSha
+}: {
+    readonly repoRoot: string;
+    readonly baselineSha?: string;
+}): FrozenListVerdict & { readonly summary: string } {
+    const outOfPlace = findOutOfPlaceTests({ repoRoot });
+    const frozen = readFrozenList({ repoRoot });
+    const { entries, baseHasList } = readBaseList({ repoRoot, baselineSha });
+    const baseSummary = baseHasList ? `${entries.length} on the base` : 'no list on the base';
+    return {
+        ...evaluate({ outOfPlace, frozen, base: entries, baseHasList }),
+        summary: `${outOfPlace.length} out-of-place test(s), ${frozen.length} frozen entries, ${baseSummary}`
+    };
+}
+
 /** Runs the guard and prints the verdict; exit 1 when it fails. */
 function main(): void {
-    const prune = process.argv.includes('--prune');
     const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-    if (prune) {
+    if (process.argv.includes('--prune')) {
         const removed = pruneFrozenList({ repoRoot });
         console.log(
             removed === 0
@@ -304,18 +332,14 @@ function main(): void {
         );
         return;
     }
-    const outOfPlace = findOutOfPlaceTests({ repoRoot });
-    if (outOfPlace.length === 0) {
-        console.error('check-new-test-location: no out-of-place tests found — failing closed');
+    if (packagesWithSrc({ repoRoot }).length === 0) {
+        console.error('check-new-test-location: no package with src/ found — failing closed');
         process.exit(1);
     }
-    const frozen = readFrozenList({ repoRoot });
-    const { entries, baseHasList } = readBaseList({ repoRoot });
-    const verdict = evaluate({ outOfPlace, frozen, base: entries, baseHasList });
+    const verdict = runCheck({ repoRoot, baselineSha: process.env.CI_BASELINE_SHA });
+    for (const notice of verdict.notices) console.log(`NOTICE: ${notice}`);
     if (verdict.ok) {
-        console.log(
-            `check-new-test-location: OK — ${outOfPlace.length} out-of-place test(s) match the frozen list (${frozen.length} entries, base ${entries.length})`
-        );
+        console.log(`check-new-test-location: OK — ${verdict.summary}`);
         return;
     }
     console.error('check-new-test-location: FAIL');

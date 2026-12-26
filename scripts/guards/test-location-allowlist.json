@@ -1,5 +1,5 @@
 {
-    "$comment": "HOS-3703 (F3.83). Out-of-place test files frozen at the guard's creation: every entry existed on the base branch, and the list only shrinks (a new out-of-place test fails, an entry whose file is gone fails until --prune removes it, and an entry that was not on the base list fails even when the total is unchanged). New tests belong in <package>/test/; packages without src/ (apps/e2e), scripts/, docs/ and apps/web/integrations/*/test/ are exempt. Measured 530 entries on 2026-12-26 (admin 326, schemas 85, design-tokens 26, mobile 24, api 18, config 17, web 16, media 15, cache-tags 3).",
+    "$comment": "HOS-3703 (F3.83). Out-of-place test files frozen at the guard's creation: every entry existed on the base branch, and the list only shrinks (a new out-of-place test fails, an entry whose file is gone is only reported, with --prune to remove it, and an entry that was not on the base list fails even when the total is unchanged). New tests belong in <package>/test/; packages without src/ (apps/e2e), scripts/, docs/ and apps/web/integrations/*/test/ are exempt.",
     "paths": [
         "apps/admin/src/components/__tests__/BrowserGateBanner.test.tsx",
         "apps/admin/src/components/dashboards/__tests__/DashboardRenderer.test.tsx",
@@ -529,7 +529,6 @@
         "packages/schemas/src/enums/__tests__/permission-tag-system.test.ts",
         "packages/schemas/src/enums/__tests__/permission-venue-experience.test.ts",
         "packages/schemas/src/enums/__tests__/poi-category-type-mapping.test.ts",
-        "packages/schemas/src/enums/__tests__/social-enums.test.ts",
         "packages/schemas/src/enums/__tests__/tag-type.enum.test.ts"
     ]
 }

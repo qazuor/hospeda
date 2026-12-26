@@ -785,7 +785,7 @@ jobs:
       # frozen at ALLOWLIST_CEILING and only shrinks. Reads ~2200 files in under 1 s.
       - name: Check one test location per module (HOS-2864)
         run: pnpm check:one-test-location
-      # HOS-3703 (F3.83): new tests belong in <package>/test/. The 530 tests
+      # HOS-3703 (F3.83): new tests belong in <package>/test/. The ~530 tests
       # already living outside are frozen in scripts/guards/
       # test-location-allowlist.json — a shrink-only list read from the
       # CI_BASELINE_SHA the Guards jobs resolve.
