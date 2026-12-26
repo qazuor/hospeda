@@ -62,7 +62,7 @@ vi.mock('@/hooks/use-auth-context', () => ({
 vi.mock('@/hooks/use-admin-tour-state', () => ({
     useAdminTourState: () => ({
         isLoading: mockState.isLoading,
-        error: null,
+        readError: null,
         hasSeen: mockState.hasSeen,
         markSeen: vi.fn()
     })

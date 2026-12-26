@@ -274,7 +274,7 @@ export function useWelcomeTourPending(): UseWelcomeTourPendingReturn {
     const { user } = useAuthContext();
     const role = resolvePrimaryTourRole(user?.roles);
     const welcomeTour = useWelcomeTourForRole({ role });
-    const { isLoading, error, hasSeen } = useAdminTourState();
+    const { isLoading, readError, hasSeen } = useAdminTourState();
 
     const welcomeTourPending = useMemo(() => {
         // No welcome tour in the catalog for this role → nothing can ever be
@@ -289,9 +289,9 @@ export function useWelcomeTourPending(): UseWelcomeTourPendingReturn {
         // real value and WhatsNewAutoTrigger re-evaluates (its latch is only
         // set when it actually fires).
         // A failed read is the same unknown: no modal opens on it (HOS-4463).
-        if (isLoading || error) return true;
+        if (isLoading || readError) return true;
         return !hasSeen({ tourId: welcomeTour.id, version: welcomeTour.version });
-    }, [isLoading, error, welcomeTour, hasSeen]);
+    }, [isLoading, readError, welcomeTour, hasSeen]);
 
     return { welcomeTourPending };
 }

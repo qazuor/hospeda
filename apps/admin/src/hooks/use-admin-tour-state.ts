@@ -94,9 +94,9 @@ export interface UseAdminTourStateReturn {
     /**
      * Non-null when the last read of the settings failed. `hasSeen` then says
      * "not seen" only because nobody knows: never open a tour, a modal or a
-     * page from it while `isLoading` or `error` is set (HOS-4463).
+     * page from it while `isLoading` or `readError` is set (HOS-4463).
      */
-    readonly error: Error | null;
+    readonly readError: Error | null;
 
     /**
      * Returns `true` when the stored seenVersion for `tourId` is greater
@@ -173,15 +173,15 @@ function extractAdminTours(settings: UserSettings | null | undefined): Record<st
  * @example
  * ```tsx
  * function TourAutoTrigger() {
- *   const { isLoading, error, hasSeen, markSeen } = useAdminTourState();
+ *   const { isLoading, readError, hasSeen, markSeen } = useAdminTourState();
  *   const tourVersion = 1;
  *
  *   useEffect(() => {
- *     if (isLoading || error) return;
+ *     if (isLoading || readError) return;
  *     if (!hasSeen({ tourId: 'host.welcome', version: tourVersion })) {
  *       startTour({ tourId: 'host.welcome' });
  *     }
- *   }, [isLoading, error, hasSeen]);
+ *   }, [isLoading, readError, hasSeen]);
  *
  *   // On tour finish or skip:
  *   // markSeen({ tourId: 'host.welcome', version: tourVersion });
@@ -310,7 +310,7 @@ export function useAdminTourState(): UseAdminTourStateReturn {
 
     return {
         isLoading: isPending,
-        error: error as Error | null,
+        readError: error as Error | null,
         hasSeen,
         markSeen
     };
