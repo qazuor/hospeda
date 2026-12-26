@@ -391,7 +391,7 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-16.14** G una cuenta con beneficio permanente de un plan común, W intenta publicar unidades, T no puede: el beneficio no suma unidades.
 - **AC-16.15** G un complejo que se archivó solo por inactividad después de perder la cobertura, W el dueño contrata un plan antes de la purga, T vuelve a publicarse con sus unidades hasta el tope.
 - **AC-16.16** G un complejo archivado desde borrador, W vuelve la cobertura, T sigue archivado y no gasta lugares.
-- **AC-16.17** G una baja sin elección y la unidad más antigua en arreglo, W se aplica, T conserva su lugar; si no queda ninguna operativa, la ficha pasa a `UNPUBLISHED_BY_BILLING`.
+- **AC-16.17** G una baja sin elección y la unidad más antigua en arreglo, W se aplica, T conserva su lugar; si no queda ninguna operativa, la ficha pasa a `UNPUBLISHED_BY_BILLING`. Con tope 2, esa unidad como única de un complejo y otro complejo con una publicada y una guardada más nuevas, W el recálculo corre dos veces, T la guardada no toma el lugar; W termina el arreglo, T la ficha vuelve a publicarse.
 
 ### US-17 Misma dirección
 
@@ -422,7 +422,7 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-18.18** G fichas con precios en monedas distintas, W se intenta enviar o aplicar, T responde 422 `CONVERSION_CURRENCY_MISMATCH` hasta que el plan tenga un precio corregido en la moneda común.
 - **AC-18.19** G un complejo con 6 unidades y 6 calendarios, W se le suma una ficha común, T queda con 7 unidades y las 6 anteriores conservan id, grupo, estado, fotos, calendario y enlace de exportación; si no hay lugar en la cuenta, la nueva queda guardada.
 - **AC-18.20** G varias fichas, cada una con su portada, W se unen, T queda una sola portada, la elegida en el plan, y las otras siguen como fotos comunes dentro del tope.
-- **AC-18.21** G el dueño aceptó, W sube o borra una foto y se aplica, T responde 409 `CONVERSION_STALE`; W entra una reseña, consulta o reserva, T se aplica igual y la incluye.
+- **AC-18.21** G el dueño aceptó, W sube o borra una foto y se aplica, T responde 409 `CONVERSION_STALE`; W entra una reseña (publicada o pendiente), consulta o reserva, T se aplica igual y la incluye.
 
 ### US-19 Admin
 

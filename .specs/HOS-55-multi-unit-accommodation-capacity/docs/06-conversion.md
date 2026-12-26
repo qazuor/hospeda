@@ -66,7 +66,7 @@ Editar el plan después de enviarlo lo vuelve a `PREPARED` y anula la aceptació
 
 `accommodation_conversion_source`: `conversion_id`, `accommodation_id`, `is_open boolean`. PK `(conversion_id, accommodation_id)`. Único parcial `(accommodation_id) WHERE is_open`: una ficha no está en dos conversiones a la vez. La destino también tiene fila, para que la regla la cubra.
 
-**Huella de las fichas**: ids, `updated_at`, estado, dueño y dirección de cada ficha, más lo que el plan reparte: fotos y FAQ (id y `updated_at`), comodidades (ids), y grupos, unidades y áreas de una destino múltiple (id y `updated_at`). Hace falta porque subir una foto no cambia el `updated_at` de la ficha. Las reseñas, consultas y reservas nuevas **no** la cambian: se mueven igual, porque se leen al aplicar.
+**Huella de las fichas**: de cada ficha, los campos que el plan usa (id, dueño, estados de publicación y moderación, borrado, `family`, `unit_noun`, `type`, `slug`, nombre, textos, `price`, `extraInfo`, ciudad y dirección), más lo que el plan reparte: fotos y FAQ (id y `updated_at`), comodidades (ids), y grupos, unidades y áreas de una destino múltiple (id y `updated_at`). El `updated_at` de la ficha **no** entra: una reseña nueva, aun pendiente, lo cambia al recalcular el promedio, y subir una foto no lo cambia. Tampoco entran promedios ni contadores. Las reseñas, consultas y reservas nuevas **no** la cambian: se mueven igual, porque se leen al aplicar.
 
 ## 4. Plan de conversión
 

@@ -215,8 +215,8 @@ En `coverage-recalculation.ts`, misma transacción y mismo lock:
 
 1. Sin cobertura: las fichas se ocultan como hoy. Las unidades no se tocan.
 2. Con cobertura: la pasada actual corre solo sobre fichas `SINGLE`.
-3. Por cada categoría con unidades se eligen las fichas: `PUBLISHED`, `UNPUBLISHED_BY_BILLING` y las `ARCHIVED` que cumplen `isRestorableArchiveOrigin` (se archivaron solas desde uno de esos dos estados). Nunca una archivada desde borrador. Las que no pueden volver, por incompletas o por dirección ocupada, se apartan antes de repartir y no gastan lugares.
-4. De esas fichas se toman las unidades `PUBLISHED` y `STORED`, se ordenan y las primeras `tope` quedan `PUBLISHED`. El resto, `STORED`. Cada ficha queda publicada si tiene una operativa entre las elegidas; si no, `UNPUBLISHED_BY_BILLING`, y una archivada sigue archivada.
+3. Por cada categoría con unidades se eligen las fichas: `PUBLISHED`, `UNPUBLISHED_BY_BILLING` y las `ARCHIVED` que cumplen `isRestorableArchiveOrigin` (se archivaron solas desde uno de esos dos estados). Nunca una archivada desde borrador. Se apartan antes de repartir, y no gastan lugares, las que no pueden volver por dirección ocupada o porque les falta algo **estructural**: los requisitos de la ficha, o ningún grupo completo. Aquí no se usa `readyUnit`, que además pide una unidad en servicio: tener todo en arreglo no aparta a la ficha.
+4. De esas fichas se toman las unidades `PUBLISHED` y `STORED` con su grupo completo, estén o no en arreglo, se ordenan y las primeras `tope` quedan `PUBLISHED`. El resto, `STORED`. Recién después se decide qué se muestra: cada ficha queda publicada si tiene una operativa entre las elegidas; si no, `UNPUBLISHED_BY_BILLING`, y una archivada sigue archivada.
 5. Se recalculan los derivados de las fichas tocadas.
 
 Orden (una sola regla para bajar, subir y repetir):
@@ -225,7 +225,7 @@ Orden (una sola regla para bajar, subir y repetir):
 2. Las que ya están `PUBLISHED` antes que las `STORED`.
 3. `first_published_at` ascendente, y después `id`.
 
-Estar en arreglo no cambia el orden: la unidad ocupa su lugar igual (P-4). Si solo quedan unidades en arreglo, la ficha pasa a `UNPUBLISHED_BY_BILLING`; al terminar el arreglo se vuelve a correr el recálculo.
+Estar en arreglo no cambia el orden: la unidad ocupa su lugar igual (P-4). Si solo quedan unidades en arreglo, la ficha pasa a `UNPUBLISHED_BY_BILLING` y ellas conservan sus lugares: otra ficha no los toma. Al terminar el arreglo se vuelve a correr el recálculo.
 
 El punto 2 lo hace estable: correrlo dos veces no cambia nada (AC-16.12), y una guardada no desplaza a una visible. Una unidad en `DRAFT` nunca entra.
 

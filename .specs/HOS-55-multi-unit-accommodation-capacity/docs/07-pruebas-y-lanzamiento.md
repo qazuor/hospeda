@@ -60,6 +60,7 @@ Lo automatizable no queda solo en un smoke. Una prueba de integración que no co
 | Sumar una ficha a un complejo de 6 unidades con 6 calendarios, comparando sus filas antes y después | Una unidad inventada o calendarios mezclados |
 | Purga de una ficha común y de una múltiple, con la base real | Una tabla mal registrada que corta todas las purgas |
 | Desconectar, borrar, purgar y reintentar con dos cuentas de Google, y con dos conexiones de una cuenta | Revocar la cuenta equivocada y perder la otra credencial |
+| Una reseña pendiente después de aceptar una conversión, con el servicio de reseñas y el trigger de `updated_at` reales | Pedir de nuevo el OK sin motivo |
 | Una reserva nueva entre el aviso y la confirmación de borrar | Borrar fechas que el dueño no vio |
 | Código anterior contra la base expandida: `ON CONFLICT` de ocupación, calendario, exportación y resúmenes | Romper durante el despliegue |
 | Respuesta pública contra una lista cerrada de campos | Filtrar nombres internos |
