@@ -5,6 +5,7 @@
  * renders one badge per lifecycle status.
  */
 
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { useNewsletterSubscriberStats } from '@/hooks/newsletter';
 import { useTranslations } from '@/hooks/use-translations';
 
@@ -21,7 +22,17 @@ interface StatTile {
 
 export function SubscriberStatsBar() {
     const { t } = useTranslations();
-    const { data, isLoading } = useNewsletterSubscriberStats();
+    const { data, isLoading, error, refetch } = useNewsletterSubscriberStats();
+
+    if (error && !data) {
+        return (
+            <QueryErrorState
+                error={error}
+                title={t('admin-common.detailStates.totalsError')}
+                onRetry={() => void refetch()}
+            />
+        );
+    }
 
     const tiles: ReadonlyArray<StatTile> = [
         {
