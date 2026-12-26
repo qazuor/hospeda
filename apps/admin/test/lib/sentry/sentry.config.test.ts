@@ -114,6 +114,7 @@ describe('admin sentry.config', () => {
         expect(options.tracePropagationTargets).toHaveLength(1);
         const target = options.tracePropagationTargets?.[0];
         expect(target?.test('https://api.example.test:8443/api/v1/admin/events')).toBe(true);
+        expect(target?.test('https://api.example.test:84430/api')).toBe(false);
         expect(target?.test('https://api.example.test/api/v1/admin/events')).toBe(false);
         expect(target?.test('https://api.example.test.attacker.test:8443/api')).toBe(false);
         expect(target?.test('https://apiXexample.test:8443/api')).toBe(false);
