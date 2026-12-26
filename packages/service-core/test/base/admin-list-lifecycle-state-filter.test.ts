@@ -12,7 +12,7 @@
  *   - 11 reachable admin endpoints FAIL OPEN. `buildWhereClause` drops the
  *     unknown key with a `dbLogger.warn` and keeps the `deletedAt` clause, so
  *     `?status=ACTIVE` answers with the WHOLE table, paginated, looking filtered.
- *   - 1 reachable admin endpoint answers 500. `social_settings` has no
+ *   - 1 reachable admin endpoint answers 500. Its settings table has no
  *     `deletedAt` either, so `lifecycleState` is the ONLY key and
  *     `buildWhereClause` throws `DbError: All 1 key(s) in where clause were
  *     unknown columns`.
@@ -51,7 +51,7 @@ import { type TestEntity, TestService } from './base/base.service.test.setup';
 // Fixtures — real Drizzle tables, shaped like the three real cases
 // ---------------------------------------------------------------------------
 
-/** Shaped like `social_hashtags`: soft-deletable, no `lifecycleState`. The fail-open case. */
+/** A soft-deletable table with no `lifecycleState`. The fail-open case. */
 const tableWithoutLifecycleState = pgTable('hos_1379_no_lifecycle', {
     id: uuid('id').primaryKey(),
     name: text('name').notNull(),
@@ -59,7 +59,7 @@ const tableWithoutLifecycleState = pgTable('hos_1379_no_lifecycle', {
     createdAt: timestamp('created_at').notNull()
 });
 
-/** Shaped like `social_settings`: no `lifecycleState` AND no `deletedAt`. The 500 case. */
+/** A table with no `lifecycleState` AND no `deletedAt`. The 500 case. */
 const tableWithoutLifecycleStateOrDeletedAt = pgTable('hos_1379_bare', {
     id: uuid('id').primaryKey(),
     name: text('name').notNull(),
@@ -198,7 +198,7 @@ describe('HOS-1379: adminList resolves the reserved `status` filter to a real co
     });
 
     // -----------------------------------------------------------------------
-    // The 500 branch: social_settings
+    // The 500 branch: a table with neither column
     // -----------------------------------------------------------------------
 
     it('the 500 reproduction: with no deletedAt either, buildWhereClause throws on the lone unknown key', () => {
@@ -207,7 +207,7 @@ describe('HOS-1379: adminList resolves the reserved `status` filter to a real co
         ).toThrow(/All 1 key\(s\) in where clause were unknown columns/);
     });
 
-    it('answers 400 instead of 500 for a social_settings-shaped table', async () => {
+    it('answers 400 instead of 500 for a table with neither column', async () => {
         asMock(modelMock.getTable).mockReturnValue(tableWithoutLifecycleStateOrDeletedAt as never);
         // If a where ever reaches the model again, let the REAL helper decide —
         // a mocked findAll that swallows it would turn the 500 into a green test.

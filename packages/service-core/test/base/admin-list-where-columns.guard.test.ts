@@ -20,7 +20,7 @@
  * them over a table with no `lifecycleState` column. Twelve of those twenty had
  * a reachable admin endpoint — a route that calls `adminList` and whose
  * `requestQuery` accepts `status` — so eleven answered `?status=ACTIVE` with an
- * unfiltered page and one, `GET /api/v1/admin/social/settings`, answered 500.
+ * unfiltered page and one (a settings table, since retired) answered 500.
  *
  * ---------------------------------------------------------------------------
  * WHY A GUARD AND NOT A REVIEW HABIT
