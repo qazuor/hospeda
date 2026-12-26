@@ -232,6 +232,16 @@ describe('scan of invented screens', () => {
             "import * as query from '@tanstack/react-query';",
             'query.useMutation'
         ],
+        [
+            'read from a namespace with brackets',
+            "import * as query from '@tanstack/react-query';",
+            "query['useMutation']"
+        ],
+        [
+            'kept in a constant from a namespace with brackets',
+            "import * as query from '@tanstack/react-query'; const write = query['useMutation'];",
+            'write'
+        ],
         ['kept in a constant', `${IMPORT} const useWrite = useMutation;`, 'useWrite'],
         [
             'kept in a constant from a namespace',

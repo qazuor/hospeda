@@ -264,9 +264,7 @@ export function createModuleGraph({ files }: { readonly files: SourceFiles }): M
         if (found.kind === 'function')
             return { kind: 'function', file: result.file, name: result.name, node: found.node };
         if (found.kind === 'member') return resolveMember(result.file, found.init, found.member);
-        return ts.isIdentifier(found.init) || ts.isPropertyAccessExpression(found.init)
-            ? follow({ file: result.file, expression: found.init })
-            : undefined;
+        return follow({ file: result.file, expression: found.init });
     };
 
     const follow = ({
@@ -279,6 +277,12 @@ export function createModuleGraph({ files }: { readonly files: SourceFiles }): M
         const target = unwrap(expression);
         if (ts.isPropertyAccessExpression(target))
             return resolveMember(file, target.expression, target.name.text);
+        // `query['useMutation']`
+        if (
+            ts.isElementAccessExpression(target) &&
+            ts.isStringLiteralLike(target.argumentExpression)
+        )
+            return resolveMember(file, target.expression, target.argumentExpression.text);
         return ts.isIdentifier(target) ? targetOf(file, target.text) : undefined;
     };
 
