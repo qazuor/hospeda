@@ -88,6 +88,22 @@ export interface SendEmailInput {
 }
 
 /**
+ * What a failed send proves about the message (HOS-3834):
+ * - `rejected`: it was not sent. The provider refused it (4xx), or the failure happened
+ *   before the provider was called.
+ * - `rate_limited`: it was not sent. The provider asked to wait (429); it can be retried.
+ * - `uncertain`: nobody knows. A 5xx, a timeout, a network error or an unreadable answer do
+ *   not prove the provider did not take it, so a retry may send it twice.
+ */
+export type SendEmailFailure = 'rejected' | 'rate_limited' | 'uncertain';
+
+/** Classifies the HTTP status of a provider answer that is not a success. */
+function failureOfStatus(status: number): SendEmailFailure {
+    if (status === 429) return 'rate_limited';
+    return status >= 400 && status < 500 ? 'rejected' : 'uncertain';
+}
+
+/**
  * Result of sending an email operation.
  */
 export interface SendEmailResult {
@@ -107,6 +123,9 @@ export interface SendEmailResult {
      * Error message (on failure).
      */
     readonly error?: string;
+
+    /** On failure, whether the message may have been sent. See {@link SendEmailFailure}. */
+    readonly failure?: SendEmailFailure;
 
     /**
      * `true` when the recipient allowlist dropped every recipient, so nothing
@@ -170,6 +189,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         return { success: true, skipped: true };
     }
 
+    let providerCalled = false;
     try {
         // HOS-2107: send a text/plain alternative rendered from the same component.
         // HTML-only mail is flagged by spam filters (MIME_HTML_ONLY) and is
@@ -198,6 +218,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
             body.tags = [buildEmailTemplateTag({ templateKey: attribution.templateKey })];
         }
 
+        providerCalled = true;
         const response = await fetch(`${client.baseUrl}/smtp/email`, {
             method: 'POST',
             headers: {
@@ -222,7 +243,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
                 detail = `${response.status} ${response.statusText || 'error'}`;
             }
             logger.error('Failed to send:', detail);
-            return { success: false, error: detail };
+            return { success: false, error: detail, failure: failureOfStatus(response.status) };
         }
 
         const data = (await response.json()) as BrevoSendResponse;
@@ -236,6 +257,10 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
               ? err.message
               : 'Unknown error';
         logger.error('Failed to send:', message);
-        return { success: false, error: message };
+        return {
+            success: false,
+            error: message,
+            failure: providerCalled ? 'uncertain' : 'rejected'
+        };
     }
 }
