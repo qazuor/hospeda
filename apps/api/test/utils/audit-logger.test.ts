@@ -149,6 +149,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -175,6 +176,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -198,6 +200,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOCKOUT,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 attemptNumber: 5,
@@ -369,6 +372,7 @@ describe('audit-logger', () => {
             const before = new Date().toISOString();
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -439,6 +443,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -486,6 +491,7 @@ describe('audit-logger', () => {
 
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -504,6 +510,7 @@ describe('audit-logger', () => {
 
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -732,6 +739,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'user@example.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -818,6 +826,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -833,6 +842,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -853,6 +863,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOCKOUT,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 attemptNumber: 5,
@@ -945,6 +956,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -1075,6 +1087,7 @@ describe('audit-logger', () => {
 
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -1222,6 +1235,7 @@ describe('audit-logger — queryable persistence (SPEC-162)', () => {
 
             auditLog({
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'a@b.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -1255,6 +1269,7 @@ describe('audit-logger — queryable persistence (SPEC-162)', () => {
             expect(() =>
                 auditLog({
                     auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                    surface: 'web' as const,
                     email: 'a@b.com',
                     ip: '1.2.3.4'
                 })

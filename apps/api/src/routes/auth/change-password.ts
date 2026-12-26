@@ -16,6 +16,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { declareActAs } from '../../middlewares/act-as-class';
+import { getClientIp } from '../../middlewares/rate-limit';
 import { AuditEventType, auditLog } from '../../utils/audit-logger';
 import { apiLogger } from '../../utils/logger';
 import { createSimpleRoute } from '../../utils/route-factory';
@@ -119,7 +120,8 @@ export const changePasswordRoute = createSimpleRoute({
         auditLog({
             auditEvent: AuditEventType.AUTH_PASSWORD_CHANGED,
             actorId: user.id,
-            ip: c.req.header('x-forwarded-for') ?? c.req.header('cf-connecting-ip') ?? 'unknown'
+            ip: getClientIp({ c }),
+            surface: c.get('authSurface')
         });
 
         return { success: true, message: 'Password changed successfully' };

@@ -5,6 +5,7 @@
  * @module audit-logger
  */
 
+import type { AuthSurface } from '@repo/config';
 import type { AuditEventTypeValue } from '@repo/logger';
 import { AuditEventType, LoggerColors, logger } from '@repo/logger';
 import type { AuditLogType, CreateAuditLogEntry, McpActivityOutcome } from '@repo/schemas';
@@ -29,6 +30,8 @@ interface AuthLoginFailedEntry extends BaseAuditEntry {
     readonly auditEvent: typeof AuditEventType.AUTH_LOGIN_FAILED;
     readonly email: string;
     readonly ip: string;
+    /** App the request came through. Lands in the persisted `data` payload (HOS-3795). */
+    readonly surface: AuthSurface;
     readonly reason: string;
     readonly attemptNumber: number;
     readonly locked: boolean;
@@ -38,12 +41,16 @@ interface AuthLoginSuccessEntry extends BaseAuditEntry {
     readonly auditEvent: typeof AuditEventType.AUTH_LOGIN_SUCCESS;
     readonly email: string;
     readonly ip: string;
+    /** App the request came through. Lands in the persisted `data` payload (HOS-3795). */
+    readonly surface: AuthSurface;
 }
 
 interface AuthLockoutEntry extends BaseAuditEntry {
     readonly auditEvent: typeof AuditEventType.AUTH_LOCKOUT;
     readonly email: string;
     readonly ip: string;
+    /** App the request came through. Lands in the persisted `data` payload (HOS-3795). */
+    readonly surface: AuthSurface;
     readonly attemptNumber: number;
     readonly retryAfter: number;
 }
@@ -52,6 +59,8 @@ interface AuthPasswordChangedEntry extends BaseAuditEntry {
     readonly auditEvent: typeof AuditEventType.AUTH_PASSWORD_CHANGED;
     readonly actorId: string;
     readonly ip: string;
+    /** App the request came through. Lands in the persisted `data` payload (HOS-3795). */
+    readonly surface?: AuthSurface;
 }
 
 interface AccessDeniedEntry extends BaseAuditEntry {

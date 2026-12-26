@@ -342,6 +342,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     const minutes = Math.ceil(retryAfter / 60);
                     auditLog({
                         auditEvent: AuditEventType.AUTH_LOCKOUT,
+                        surface,
                         email,
                         ip: getClientIp({ c }),
                         attemptNumber: 0,
@@ -417,6 +418,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     await resetLockout({ email });
                     auditLog({
                         auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                        surface,
                         email,
                         ip: getClientIp({ c })
                     });
@@ -424,6 +426,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                     const result = await recordFailedAttempt({ email });
                     auditLog({
                         auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                        surface,
                         email,
                         ip: getClientIp({ c }),
                         reason: 'invalid_credentials',
@@ -483,6 +486,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                         const minutes = Math.ceil(retryAfter / 60);
                         auditLog({
                             auditEvent: AuditEventType.AUTH_LOCKOUT,
+                            surface,
                             email,
                             ip,
                             attemptNumber: FORGOT_PASSWORD_LOCKOUT_CONFIG.maxAttempts,
@@ -585,6 +589,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                         const minutes = Math.ceil(retryAfter / 60);
                         auditLog({
                             auditEvent: AuditEventType.AUTH_LOCKOUT,
+                            surface,
                             email,
                             ip,
                             attemptNumber: SIGNUP_LOCKOUT_CONFIG.maxAttempts,
@@ -686,6 +691,7 @@ export function createBetterAuthRouter({ surface }: CreateBetterAuthRouterInput)
                         const minutes = Math.ceil(retryAfter / 60);
                         auditLog({
                             auditEvent: AuditEventType.AUTH_LOCKOUT,
+                            surface,
                             email,
                             ip,
                             attemptNumber: RESEND_VERIFICATION_LOCKOUT_CONFIG.maxAttempts,
