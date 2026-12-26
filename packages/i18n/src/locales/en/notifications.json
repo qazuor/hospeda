@@ -388,7 +388,6 @@
         "heading": "Your agreement is active",
         "intro": "We confirm your {{tradeName}} agreement. This is what it includes:",
         "complementsIntro": "With these extras:",
-        "complementWithQuantity": "{{name}} x {{quantity}}",
         "itemsIntro": "Your agreement also includes:",
         "priceMonthly": "Price: {{amount}} per month.",
         "priceAnnual": "Price: {{amount}} per year.",

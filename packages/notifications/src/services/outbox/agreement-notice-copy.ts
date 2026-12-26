@@ -113,13 +113,8 @@ export function agreementNoticeLinesWithComplements(input: {
             addons: complements.map(({ slug, name, quantity }) => {
                 const translated = trans[input.locale][`billing.addon.${slug}.name`];
                 const label = typeof translated === 'string' && translated ? translated : name;
-                return quantity > 1
-                    ? agreementNoticeText({
-                          locale: input.locale,
-                          key: 'agreementConfirmed.complementWithQuantity',
-                          values: { name: label, quantity }
-                      })
-                    : label;
+                // Language-neutral, so it is not an i18n entry.
+                return quantity > 1 ? `${label} x ${quantity}` : label;
             })
         };
     });
