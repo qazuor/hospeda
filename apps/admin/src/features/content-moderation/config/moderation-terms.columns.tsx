@@ -1,7 +1,11 @@
 import type { TranslationKey } from '@repo/i18n';
 import type { ContentModerationTerm } from '@repo/schemas';
+import { PermissionEnum } from '@repo/schemas';
+import { createElement, Fragment } from 'react';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig } from '@/components/entity-list/types';
 import { BadgeColor } from '@/components/table/DataTable';
+import { useRestoreModerationTerm } from '../hooks/useModerationTermQuery';
 
 /**
  * Column definitions for the moderation terms data table.
@@ -102,6 +106,36 @@ export function createModerationTermColumns(
             accessorKey: 'createdAt',
             header: t('content-moderation.terms.columns.createdAt'),
             enableSorting: true
+        },
+        {
+            // HOS-3814 — a deleted term offers Restore; adding Delete to this list is
+            // out of scope, so a live row shows nothing here. The confirmation warns
+            // that a restored term filters texts again immediately.
+            id: 'actions',
+            accessorKey: 'id',
+            header: t('admin-entities.columns.actions'),
+            enableSorting: false,
+            columnType: 'widget' as never,
+            widgetRenderer: (row) =>
+                row.deletedAt
+                    ? createElement(
+                          Fragment,
+                          null,
+                          createElement(RestoreRowButton, {
+                              entityId: row.id,
+                              entityName: row.term,
+                              entityLabel: t(
+                                  'admin-entities.entities.contentModerationTerm.singular'
+                              ),
+                              permission: PermissionEnum.MODERATION_TERM_RESTORE,
+                              useRestoreMutation: useRestoreModerationTerm,
+                              variant: 'icon',
+                              entityGender: 'm',
+                              confirmMessageNoteKey:
+                                  'admin-entities.confirmations.restore.noteModerationTerm'
+                          })
+                      )
+                    : null
         }
     ];
 }
