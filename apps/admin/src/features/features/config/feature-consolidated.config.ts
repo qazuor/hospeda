@@ -1,5 +1,6 @@
 import type { useTranslations } from '@repo/i18n';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     createBasicInfoConsolidatedSection,
     createFlagsConsolidatedSection,
@@ -37,6 +38,6 @@ export const createFeatureConsolidatedConfig = (
         entityType: 'feature',
         entityName: t('admin-entities.entities.feature.singular'),
         entityNamePlural: t('admin-entities.entities.feature.plural'),
-        baseRoute: '/content/accommodation-features'
+        baseRoute: ADMIN_ROUTES.features.list
     }
 });
