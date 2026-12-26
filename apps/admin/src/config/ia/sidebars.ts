@@ -284,8 +284,23 @@ const catalogoSidebar: SidebarInput = {
             icon: 'ShieldIcon',
             defaultOpen: false,
             // OR-gate: user needs at least one of these to see the group
-            permissions: ['MODERATION_TERM_VIEW', 'MODERATION_THRESHOLD_VIEW'],
+            permissions: [
+                'MODERATION_TERM_VIEW',
+                'MODERATION_THRESHOLD_VIEW',
+                'EVENT_COMMENT_VIEW',
+                'POST_COMMENT_VIEW'
+            ],
             items: [
+                {
+                    type: 'link',
+                    id: 'comments',
+                    label: { es: 'Comentarios', en: 'Comments', pt: 'Comentários' },
+                    icon: 'ChatIcon',
+                    route: '/comments',
+                    // Same OR-gate as the route's RoutePermissionGuard.
+                    permissions: ['EVENT_COMMENT_VIEW', 'POST_COMMENT_VIEW'],
+                    onMissing: 'hide'
+                },
                 {
                     type: 'link',
                     id: 'mod-terms',
@@ -759,7 +774,8 @@ const plataformaSidebar: SidebarInput = {
                 'SETTINGS_MANAGE',
                 'SEO_MANAGE',
                 'NOTIFICATION_TEMPLATE_PREVIEW',
-                'ANALYTICS_TRACKING_MODE_MANAGE'
+                'ANALYTICS_TRACKING_MODE_MANAGE',
+                'MAINTENANCE_MODE_WRITE'
             ],
             items: [
                 {
@@ -836,6 +852,20 @@ const plataformaSidebar: SidebarInput = {
                     // (ADMIN has ACCESS_PANEL_ADMIN, so that gate would never hide it).
                     // SYSTEM_MAINTENANCE_MODE is SUPER-exclusive in ROLE_PERMISSIONS.
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'announcements',
+                    label: {
+                        es: 'Anuncios globales',
+                        en: 'Global announcements',
+                        pt: 'Anúncios globais'
+                    },
+                    icon: 'NotificationIcon',
+                    route: '/platform/critical/announcements',
+                    // Same gate as the route's beforeLoad.
+                    permissions: ['MAINTENANCE_MODE_WRITE'],
                     onMissing: 'hide'
                 }
             ]
@@ -1020,6 +1050,20 @@ const plataformaSidebar: SidebarInput = {
         },
         {
             type: 'link',
+            id: 'host-trade-moderation',
+            label: {
+                es: 'Moderación de proveedores',
+                en: 'Provider moderation',
+                pt: 'Moderação de fornecedores'
+            },
+            icon: 'ShieldIcon',
+            route: '/platform/host-trades/moderation',
+            // Same gate as the route's RoutePermissionGuard.
+            permissions: ['HOST_TRADE_REVIEW_VIEW_ALL'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
             id: 'host-trade-usages',
             label: {
                 es: 'Usos del beneficio',
@@ -1066,6 +1110,15 @@ const plataformaSidebar: SidebarInput = {
             },
             icon: 'MetricsIcon',
             route: '/ai/settings',
+            permissions: ['AI_SETTINGS_MANAGE'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'ai-usage',
+            label: { es: 'Consumo de IA', en: 'AI Usage', pt: 'Consumo de IA' },
+            icon: 'MetricsIcon',
+            route: '/ai/usage',
             permissions: ['AI_SETTINGS_MANAGE'],
             onMissing: 'hide'
         },

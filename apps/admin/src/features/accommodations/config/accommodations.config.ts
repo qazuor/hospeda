@@ -53,6 +53,15 @@ export const accommodationsConfig: EntityConfig<Accommodation> = {
                 ]
             },
             {
+                // The link from a user's page opens the list with it (HOS-4164).
+                paramKey: 'ownerId',
+                labelKey: 'admin-filters.ownerId.label',
+                type: 'text',
+                debounceMs: 400,
+                maxLength: 36,
+                order: 3
+            },
+            {
                 paramKey: 'price',
                 labelKey: 'admin-filters.price.label',
                 type: 'number-range',
