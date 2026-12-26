@@ -6223,6 +6223,15 @@ They do not extend the allowed add-on-instance reasons.
 Source: HOS-2211, “Reconciliation mark reasons (MOT:25-29)”. Opening and lifting
 behavior belongs to Phase 2 and Phase 4; this catalog only defines the vocabulary.
 
+### Agreement administrative action (HOS-2211)
+
+| ACC | Action | Permission |
+| --- | --- | --- |
+| 28 | Build and offer commercial agreements, private plans included | `BILLING_MANAGE_AGREEMENTS` |
+
+The permission is seeded to SUPER_ADMIN only and is in no exclusive list, so it can be
+granted to any role or user (D46). Source: HOS-2211, “Permissions and administrative action”.
+
 ## Candados: los seis cruces (`B/05` §2)
 
 Cada candado es la sección entera de la fuente, sin lo tachado.

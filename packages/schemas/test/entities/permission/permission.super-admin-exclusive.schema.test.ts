@@ -43,6 +43,10 @@ describe('SUPER_ADMIN_EXCLUSIVE_PERMISSIONS', () => {
         ).toBe(false);
     });
 
+    it('HOS-2211 AC-10.5: billing.manageAgreements stays assignable to others', () => {
+        expect(SUPER_ADMIN_EXCLUSIVE_PERMISSIONS).not.toContain('billing.manageAgreements');
+    });
+
     it('contains exactly the action-row list in order', () => {
         expect([...SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS]).toEqual([
             PermissionEnum.MAINTENANCE_MODE_WRITE,

@@ -10,9 +10,9 @@ import {
     UNBOUND_ROWS
 } from './administrative-action-route-permissions.guard.fixtures';
 
-it('a. covers exactly the 26 catalog actions, in order', () => {
+it('a. covers exactly the 27 catalog actions, in order', () => {
     expect(Object.keys(ROUTE_BINDINGS)).toEqual(ADMINISTRATIVE_ACTIONS);
-    expect(Object.keys(ROUTE_BINDINGS)).toHaveLength(26);
+    expect(Object.keys(ROUTE_BINDINGS)).toHaveLength(27);
 });
 it('b. checks exactly 83 bindings across 26 bound rows', () => {
     expect(BOUND_ACTIONS).toHaveLength(26);
@@ -23,9 +23,14 @@ it('b. checks exactly 83 bindings across 26 bound rows', () => {
     expect(total).toBe(83);
 });
 it('e. every unbound row names a reason and is not silently known-misaligned', () => {
-    // B12 (HOS-1612) bound ACC_17, the last unbound row: the catalog is now fully bound.
-    // A row unbound again must carry a reason and fails this pin until it is recounted.
-    expect(UNBOUND_ROWS).toEqual([]);
+    // HOS-2211 added ACC_28 before its routes (A1.18). An unbound row must carry
+    // a reason and fails this pin until it is recounted.
+    expect(UNBOUND_ROWS).toEqual([
+        {
+            action: 'ACC_28',
+            reason: 'HOS-2211: the agreement and private plan routes arrive in A1.18.'
+        }
+    ]);
     for (const { action, reason } of UNBOUND_ROWS) {
         expect(reason.trim().length).toBeGreaterThan(0);
         expect(action in KNOWN_MISALIGNED).toBe(false);

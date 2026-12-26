@@ -513,7 +513,8 @@ export const ROUTE_BINDINGS: Readonly<Record<AdministrativeAction, BoundEntry | 
                 markers: ["administrativeAction: 'ACC_27'"]
             }
         ]
-    }
+    },
+    ACC_28: { unbound: 'HOS-2211: the agreement and private plan routes arrive in A1.18.' }
 };
 
 /** HOS-1479: the deadline-change routes still use a provisional permission. */

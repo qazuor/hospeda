@@ -75,6 +75,19 @@ describe('PermissionService.assignPermissionToRole', () => {
         expect(rolePermissionModelMock.create).not.toHaveBeenCalled();
     });
 
+    it('HOS-2211 AC-10.5: assigns billing.manageAgreements to a role other than SUPER_ADMIN', async () => {
+        rolePermissionModelMock.findOne.mockResolvedValue(undefined);
+        rolePermissionModelMock.create.mockResolvedValue({});
+
+        const result = await service.assignPermissionToRole(actor, {
+            role: RoleEnum.ADMIN,
+            permission: PermissionEnum.BILLING_MANAGE_AGREEMENTS
+        });
+
+        expect(result.data).toEqual({ assigned: true });
+        expect(rolePermissionModelMock.create).toHaveBeenCalledOnce();
+    });
+
     it('should return FORBIDDEN if actor lacks permission', async () => {
         actor = createActor({ permissions: [] });
         const result = await service.assignPermissionToRole(actor, {
