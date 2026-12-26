@@ -48,13 +48,25 @@ export interface FreshTarget {
  */
 const DB_SCRIPT = join(import.meta.dir, '../../../../worktree/wt-db.sh');
 
+/** What happened to the requested databases. */
+export interface FreshResult {
+    /** Databases that could not be recreated. */
+    readonly failed: readonly string[];
+    /** Databases left untouched because the run was interrupted before them. */
+    readonly skipped: readonly string[];
+}
+
 /**
  * Recreates databases from the template, each with the migrations and seed of
  * the checkout that owns it.
  *
+ * The runner outlives Ctrl-C to report the child's exit code, and that code does
+ * not tell an interruption from a failure. The signal is therefore recorded
+ * here: moving on would drop the next database after the user asked to stop.
+ *
  * @param input.targets - Databases to recreate.
  * @param input.runner  - Runs the script.
- * @returns The databases that could not be recreated.
+ * @returns A {@link FreshResult}.
  */
 export async function recreateDatabases({
     targets,
@@ -62,9 +74,18 @@ export async function recreateDatabases({
 }: {
     readonly targets: readonly FreshTarget[];
     readonly runner: Pick<Runner, 'exec'>;
-}): Promise<readonly string[]> {
+}): Promise<FreshResult> {
     const failed: string[] = [];
+    let attempted = 0;
+    let interrupted = false;
+    const onSignal = (): void => {
+        interrupted = true;
+    };
+    process.on('SIGINT', onSignal);
+    process.on('SIGTERM', onSignal);
     for (const { worktree, database } of targets) {
+        if (interrupted) break;
+        attempted += 1;
         process.stderr.write(`${pc.dim('→ ')}${database}\n`);
         // The script acts on the checkout it is run from.
         const code = await runner.exec({
@@ -74,7 +95,11 @@ export async function recreateDatabases({
         });
         if (code !== 0) failed.push(database);
     }
-    return failed;
+    // Same bun-types limitation as in `localRunner`.
+    const emitter: NodeJS.EventEmitter = process;
+    emitter.removeListener('SIGINT', onSignal);
+    emitter.removeListener('SIGTERM', onSignal);
+    return { failed, skipped: targets.slice(attempted).map((entry) => entry.database) };
 }
 
 /** Describes one candidate in the picker. */
@@ -184,12 +209,18 @@ export async function runDbFresh({ argv }: { readonly argv: readonly string[] })
         }
     }
 
-    const failed = await recreateDatabases({ targets, runner: runnerFor({ target }) });
+    const { failed, skipped } = await recreateDatabases({
+        targets,
+        runner: runnerFor({ target })
+    });
+    const done = targets.length - failed.length - skipped.length;
 
-    process.stderr.write(`\n${pc.green(`${targets.length - failed.length} rehecha(s)`)}\n`);
+    process.stderr.write(`\n${pc.green(`${done} rehecha(s)`)}\n`);
     if (failed.length > 0) {
         process.stderr.write(`${pc.red('No quedaron listas:')} ${failed.join(', ')}\n`);
-        return 1;
     }
-    return 0;
+    if (skipped.length > 0) {
+        process.stderr.write(`${pc.yellow('Sin tocar:')} ${skipped.join(', ')}\n`);
+    }
+    return failed.length + skipped.length > 0 ? 1 : 0;
 }

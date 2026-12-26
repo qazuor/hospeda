@@ -47,7 +47,8 @@ discard_new_db() {
     || { [ "$name" = "$DEVDB" ] && [ -z "$RECREATING_DEVDB" ]; }; then
     echo "ERROR: refusing to drop '$name' — this run did not create it"; exit 1
   fi
-  pg dropdb -U "$DBUSER" "$name" 2>&1 || { echo "ERROR: cannot drop '$name'"; exit 1; }
+  # --force: running servers reconnect as soon as the DB exists again.
+  pg dropdb -U "$DBUSER" --force "$name" 2>&1 || { echo "ERROR: cannot drop '$name'"; exit 1; }
 }
 
 # create_empty_db <dbname>

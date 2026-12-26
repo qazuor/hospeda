@@ -140,7 +140,7 @@ describe('wt-db.sh ensure-ready on a freshly cloned database', () => {
         expect(first.status).not.toBe(0);
         expect(second.status).toBe(0);
         expect(mutations().slice(0, 2)).toEqual([
-            `dropdb -U tester ${DB}`,
+            `dropdb -U tester --force ${DB}`,
             `createdb -U tester ${DB}`
         ]);
         expect(mutations().join('\n')).toContain('seed --required --example --poi-catalog');

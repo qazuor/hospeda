@@ -57,9 +57,10 @@ describe('wt-db.sh recreate in the main clone', () => {
         expect(sbx.calls().filter((call) => /^(pnpm|build)/.test(call))).toEqual([]);
     });
 
-    it('rebuilds the dev database from empty when the template diverged', () => {
+    it('rebuilds from empty when the template diverged, with servers still running', () => {
         sbx.seedDb({ name: TEMPLATE, migrations: [100, 250], fingerprint: 'old' });
         sbx.seedDb({ name: DEV, migrations: [100] });
+        sbx.connectClients();
 
         const { status } = sbx.run('wt-db.sh', 'recreate', DEV);
 

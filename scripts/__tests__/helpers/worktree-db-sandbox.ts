@@ -52,7 +52,11 @@ case "$tool" in
       [ -d "$dbs/$src" ] || { echo "template $src does not exist"; exit 1; }
       cp -r "$dbs/$src" "$dbs/$name"
     else mkdir "$dbs/$name"; fi ;;
-  dropdb) rm -rf "$dbs/\${!#}" ;;
+  dropdb)
+    if [ -f "$SBX/connected" ] && [[ "$*" != *--force* ]]; then
+      echo "database is being accessed by other users"; exit 1
+    fi
+    rm -rf "$dbs/\${!#}" ;;
   psql)
     db=""; sql=""
     while [ $# -gt 0 ]; do
@@ -127,6 +131,8 @@ export interface WorktreeDbSandbox {
     readonly setTestUsers: (count: number) => void;
     /** Makes every `createdb` fail, or work again. */
     readonly failCreatedb: (fails: boolean) => void;
+    /** Keeps clients connected to every database, so only a forced drop works. */
+    readonly connectClients: () => void;
     /** Parsed worktree state file. */
     readonly state: () => Record<string, unknown>;
     /** Overwrites the worktree state file. */
@@ -274,6 +280,7 @@ export function createWorktreeDbSandbox(): WorktreeDbSandbox {
             if (fails) writeFileSync(file, '');
             else rmSync(file, { force: true });
         },
+        connectClients: () => writeFileSync(path.join(base, 'connected'), ''),
         state: () => JSON.parse(readFileSync(stateFile, 'utf8')) as Record<string, unknown>,
         writeState: (state) => writeFileSync(stateFile, JSON.stringify(state)),
         comment: () => {

@@ -132,7 +132,7 @@ describe('recreateDatabases', () => {
     it('should run the repository script from the checkout that owns each database', async () => {
         const jobs: Job[] = [];
 
-        const failed = await recreateDatabases({
+        const result = await recreateDatabases({
             targets,
             runner: {
                 exec: async (job) => {
@@ -142,7 +142,7 @@ describe('recreateDatabases', () => {
             }
         });
 
-        expect(failed).toEqual([]);
+        expect(result).toEqual({ failed: [], skipped: [] });
         expect(jobs.map((job) => [job.cwd, ...job.args.slice(1)])).toEqual([
             ['/wt/a', 'recreate', 'worktree_a'],
             ['/wt/b', 'recreate', 'worktree_b']
@@ -153,7 +153,7 @@ describe('recreateDatabases', () => {
     it('should name the databases that failed and still try the rest', async () => {
         const tried: string[] = [];
 
-        const failed = await recreateDatabases({
+        const result = await recreateDatabases({
             targets,
             runner: {
                 exec: async (job) => {
@@ -163,7 +163,30 @@ describe('recreateDatabases', () => {
             }
         });
 
-        expect(failed).toEqual(['worktree_a']);
+        expect(result).toEqual({ failed: ['worktree_a'], skipped: [] });
         expect(tried).toEqual(['/wt/a', '/wt/b']);
+    });
+
+    it.each([
+        'SIGINT',
+        'SIGTERM'
+    ] as const)('should leave the rest alone after %s', async (signal) => {
+        const tried: string[] = [];
+        const before = process.listenerCount(signal);
+
+        const result = await recreateDatabases({
+            targets,
+            runner: {
+                exec: async (job) => {
+                    tried.push(job.cwd);
+                    process.emit(signal, signal);
+                    return 1;
+                }
+            }
+        });
+
+        expect(result).toEqual({ failed: ['worktree_a'], skipped: ['worktree_b'] });
+        expect(tried).toEqual(['/wt/a']);
+        expect(process.listenerCount(signal)).toBe(before);
     });
 });
