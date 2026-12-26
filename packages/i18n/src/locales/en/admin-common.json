@@ -366,6 +366,10 @@
         "stay": "Keep editing",
         "leave": "Discard and leave"
     },
+    "sessionRead": {
+        "title": "We couldn't reach the server",
+        "description": "Try again in a moment."
+    },
     "listStates": {
         "loadErrorTitle": "We couldn't load the list.",
         "staleError": "We couldn't refresh the list.",

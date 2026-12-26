@@ -51,6 +51,13 @@ export interface AuthState {
      * server render; the live value comes from the user profile.
      */
     readonly languageAdmin: string | null;
+    /**
+     * The session, or the permissions that come with it, could not be read: the
+     * API did not answer, timed out or failed with a 5xx (HOS-4465). Always
+     * comes with `isAuthenticated: false` and no permissions, so a caller that
+     * ignores it stays closed.
+     */
+    readonly isUnreadable?: boolean;
 }
 
 /**
@@ -77,6 +84,55 @@ const UNAUTHENTICATED_STATE: AuthState = {
     languageWeb: null,
     languageAdmin: null
 } as const;
+
+/** The closed state of a session that could not be read (HOS-4465). */
+export const UNREADABLE_STATE: AuthState = {
+    ...UNAUTHENTICATED_STATE,
+    isUnreadable: true
+} as const;
+
+/** How long one session read may take before it counts as not answered. */
+const SESSION_READ_TIMEOUT_MS = 10_000;
+
+/** An upstream answer, or `null` when it could not be read. */
+type SessionAnswer = { readonly ok: boolean; readonly body: unknown } | null;
+
+/**
+ * Performs one of the two session reads. A network error, a timeout or a 5xx is
+ * `null`; anything the API did say (401 included) is an answer. A body that is
+ * not JSON is an answer without data.
+ *
+ * @param params - RO: `{ url, headers, timeoutMs }`.
+ * @returns The {@link SessionAnswer}.
+ */
+async function readSessionAnswer({
+    url,
+    headers,
+    timeoutMs
+}: {
+    readonly url: string;
+    readonly headers: Record<string, string>;
+    readonly timeoutMs: number;
+}): Promise<SessionAnswer> {
+    let text: string;
+    let ok: boolean;
+    try {
+        const response = await adminFetch({
+            url,
+            init: { headers, signal: AbortSignal.timeout(timeoutMs) }
+        });
+        if (response.status >= 500) return null;
+        ok = response.ok;
+        text = await response.text();
+    } catch {
+        return null;
+    }
+    try {
+        return { ok, body: JSON.parse(text) };
+    } catch {
+        return { ok, body: null };
+    }
+}
 
 /**
  * Parses the Better Auth session's `settings` additionalField into a plain
@@ -146,8 +202,14 @@ function extractLanguageAdmin(rawSettings: unknown): string | null {
  * not on each other, so they run in parallel (BETA-71 — removes one sequential
  * round-trip per protected navigation). The `/auth/me` result is consumed ONLY
  * after the session is confirmed valid, so an unauthenticated cookie never
- * yields roles/permissions. A failing `/auth/me` is non-fatal (empty roles,
- * empty permissions).
+ * yields roles/permissions.
+ *
+ * **HOS-4465 — "could not read" is not "no session".** A network error, a
+ * timeout or a 5xx in `get-session` yields {@link UNREADABLE_STATE}. So does one
+ * in `/auth/me` when the session is good: permissions that could not be read are
+ * not "no permissions", which would send the person to the access-denied page.
+ * Both states are closed. A 401, an empty session and any other 4xx keep their
+ * meaning.
  *
  * **HOS-1153 — why the internal-request secret belongs here.** This function
  * runs SERVER-side (it is the body of a `createServerFn`), so every admin user
@@ -178,40 +240,43 @@ function extractLanguageAdmin(rawSettings: unknown): string | null {
  *   secret is optional: when absent (local dev, an environment with no internal
  *   URL, or one that has not configured it) the calls go out unchanged and are
  *   rate-limited normally.
- * @returns The resolved {@link AuthState}; `UNAUTHENTICATED_STATE` on any failure.
+ * @param params.timeoutMs - How long each read may take.
+ * @returns The resolved {@link AuthState}, or a closed state.
  */
 export async function resolveAuthSession({
     apiUrl,
     cookieHeader,
-    internalRequestSecret
+    internalRequestSecret,
+    timeoutMs = SESSION_READ_TIMEOUT_MS
 }: {
     readonly apiUrl: string;
     readonly cookieHeader: string;
     readonly internalRequestSecret?: string | undefined;
+    readonly timeoutMs?: number;
 }): Promise<AuthState> {
-    try {
-        const headers: Record<string, string> = { cookie: cookieHeader };
-        if (internalRequestSecret) {
-            headers['X-Internal-Request'] = internalRequestSecret;
-        }
+    const headers: Record<string, string> = { cookie: cookieHeader };
+    if (internalRequestSecret) {
+        headers['X-Internal-Request'] = internalRequestSecret;
+    }
 
-        // HOS-2766: the admin has its own Better Auth instance. adminFetch adds
-        // the admin surface header, so `/auth/me` also resolves the ADMIN
-        // session (the web session of the same browser is never read here).
-        const [sessionResponse, meResponse] = await Promise.all([
-            adminFetch({ url: `${apiUrl}${ADMIN_AUTH_BASE_PATH}/get-session`, init: { headers } }),
-            // Non-fatal: a failing /auth/me must neither reject the pair nor
-            // fail auth — fall back to `null` and empty permissions.
-            adminFetch({ url: `${apiUrl}/api/v1/public/auth/me`, init: { headers } }).catch(
-                () => null
-            )
-        ]);
+    // HOS-2766: the admin has its own Better Auth instance. adminFetch adds
+    // the admin surface header, so `/auth/me` also resolves the ADMIN
+    // session (the web session of the same browser is never read here).
+    const [session, me] = await Promise.all([
+        readSessionAnswer({
+            url: `${apiUrl}${ADMIN_AUTH_BASE_PATH}/get-session`,
+            headers,
+            timeoutMs
+        }),
+        readSessionAnswer({ url: `${apiUrl}/api/v1/public/auth/me`, headers, timeoutMs })
+    ]);
 
-        if (!sessionResponse.ok) {
-            return UNAUTHENTICATED_STATE;
-        }
+    if (!session) {
+        return UNREADABLE_STATE;
+    }
 
-        const sessionData = (await sessionResponse.json()) as {
+    const user = (
+        session.body as {
             user?: {
                 id?: string;
                 name?: string;
@@ -220,58 +285,44 @@ export async function resolveAuthSession({
                 emailVerified?: boolean;
                 settings?: unknown;
             };
-        };
+        } | null
+    )?.user;
 
-        if (!sessionData?.user?.id) {
-            return UNAUTHENTICATED_STATE;
-        }
-
-        // Read roles + permissions + password-change flag from the already
-        // in-flight /auth/me response. Consumed only here, after the session
-        // validated. Non-fatal on parse failure — an authenticated user with
-        // no resolvable roles/permissions is still a valid (low-privilege) state.
-        let roles: string[] = [];
-        let permissions: string[] = [];
-        let passwordChangeRequired = false;
-        if (meResponse?.ok) {
-            try {
-                const meData = (await meResponse.json()) as {
-                    success?: boolean;
-                    data?: {
-                        actor?: { roles?: unknown; permissions?: string[] };
-                        passwordChangeRequired?: boolean;
-                    };
-                };
-
-                if (meData?.success && meData?.data?.actor?.permissions) {
-                    permissions = meData.data.actor.permissions;
-                }
-                const rawRoles = meData?.data?.actor?.roles;
-                if (Array.isArray(rawRoles)) {
-                    roles = rawRoles.filter((r): r is string => typeof r === 'string');
-                }
-                passwordChangeRequired = meData?.data?.passwordChangeRequired ?? false;
-            } catch {
-                // Roles/permissions parse failure is non-fatal.. panel-access check still applies
-            }
-        }
-
-        return {
-            userId: sessionData.user.id,
-            isAuthenticated: true,
-            roles,
-            permissions,
-            passwordChangeRequired,
-            displayName: sessionData.user.name || null,
-            email: sessionData.user.email || null,
-            avatar: sessionData.user.image || null,
-            emailVerified: sessionData.user.emailVerified ?? false,
-            languageWeb: extractLanguageWeb(sessionData.user.settings),
-            languageAdmin: extractLanguageAdmin(sessionData.user.settings)
-        };
-    } catch {
+    if (!session.ok || !user?.id) {
         return UNAUTHENTICATED_STATE;
     }
+
+    if (!me) {
+        return UNREADABLE_STATE;
+    }
+
+    // Roles + permissions + password-change flag, consumed only here, after the
+    // session validated. An answer without them is still a valid (low-privilege)
+    // state: the panel-access check refuses it.
+    const meData = (me.ok ? me.body : null) as {
+        success?: boolean;
+        data?: {
+            actor?: { roles?: unknown; permissions?: string[] };
+            passwordChangeRequired?: boolean;
+        };
+    } | null;
+    const rawRoles = meData?.data?.actor?.roles;
+
+    return {
+        userId: user.id,
+        isAuthenticated: true,
+        roles: Array.isArray(rawRoles)
+            ? rawRoles.filter((r): r is string => typeof r === 'string')
+            : [],
+        permissions: (meData?.success && meData.data?.actor?.permissions) || [],
+        passwordChangeRequired: meData?.data?.passwordChangeRequired ?? false,
+        displayName: user.name || null,
+        email: user.email || null,
+        avatar: user.image || null,
+        emailVerified: user.emailVerified ?? false,
+        languageWeb: extractLanguageWeb(user.settings),
+        languageAdmin: extractLanguageAdmin(user.settings)
+    };
 }
 
 /**

@@ -366,6 +366,10 @@
         "stay": "Continuar editando",
         "leave": "Descartar e sair"
     },
+    "sessionRead": {
+        "title": "Não foi possível conectar ao servidor",
+        "description": "Tente novamente em instantes."
+    },
     "listStates": {
         "loadErrorTitle": "Não foi possível carregar a lista.",
         "staleError": "Não foi possível atualizar a lista.",
