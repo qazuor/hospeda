@@ -49,6 +49,8 @@ export interface DataTableBodyProps<TData> {
     readonly alignClassById: Readonly<Record<string, string>>;
     readonly highlightedRowId?: string;
     readonly loading: boolean;
+    /** Whether the rows are the previous ones, kept while the requested ones load. */
+    readonly stale?: boolean;
     readonly error?: unknown;
     readonly onRetry?: () => void;
     readonly hasActiveFilters?: boolean;
@@ -66,6 +68,7 @@ export function DataTableBody<TData>({
     alignClassById,
     highlightedRowId,
     loading,
+    stale = false,
     error,
     onRetry,
     hasActiveFilters,
@@ -75,7 +78,11 @@ export function DataTableBody<TData>({
 
     if (rows.length > 0) {
         return (
-            <tbody>
+            <tbody
+                aria-busy={stale || undefined}
+                inert={stale}
+                className={cn('transition-opacity', stale && 'opacity-60')}
+            >
                 {rows.map((row) => {
                     const id = rowId(row.original);
                     const isHighlighted = highlightedRowId !== undefined && id === highlightedRowId;

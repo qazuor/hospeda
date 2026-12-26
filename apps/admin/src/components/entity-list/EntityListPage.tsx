@@ -11,7 +11,6 @@ import { TableSearchInput } from '@/components/table/TableSearchInput';
 import { Button } from '@/components/ui-wrapped/Button';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
-import { cn } from '@/lib/utils';
 import { adminLogger } from '@/utils/logger';
 import { createEntityApi } from './api/createEntityApi';
 import { EntityListResults } from './EntityListResults';
@@ -561,41 +560,32 @@ export const createEntityListPage = <TData extends { id: string }>(
                         )}
                     </div>
 
-                    {/* While the next page loads, the previous rows stay on
-                        screen (placeholder data): they are not the page that
-                        was asked for, so the block is dimmed, marked busy and
-                        inert (HOS-3934). */}
-                    <div
-                        aria-busy={isPlaceholderData || undefined}
-                        inert={isPlaceholderData}
-                        className={cn('transition-opacity', isPlaceholderData && 'opacity-60')}
-                    >
-                        <EntityListResults<Row>
-                            view={search.view}
-                            rows={rows}
-                            total={total}
-                            columns={columns}
-                            loading={isLoading}
-                            error={error}
-                            onRetry={() => void refetch()}
-                            hasActiveFilters={filterState.hasActiveFilters || Boolean(search.q)}
-                            onClearFilters={handleClearFilters}
-                            page={search.page}
-                            pageSize={search.pageSize}
-                            onPageChange={handlePageChange}
-                            onPageSizeChange={handlePageSizeChange}
-                            pageSizeOptions={paginationConfig.allowedPageSizes}
-                            sort={parsedSort}
-                            onSortChange={handleSortChange}
-                            columnVisibility={currentViewVisibility}
-                            onColumnVisibilityChange={handleColsChange}
-                            gridConfig={viewConfig.gridConfig}
-                            renderCard={config.viewConfig?.gridConfig?.renderCard}
-                            onPeek={setPeekRow}
-                            onEdit={handleEdit}
-                            highlightedRowId={peekRow?.id}
-                        />
-                    </div>
+                    <EntityListResults<Row>
+                        view={search.view}
+                        rows={rows}
+                        total={total}
+                        columns={columns}
+                        loading={isLoading}
+                        stale={isPlaceholderData}
+                        error={error}
+                        onRetry={() => void refetch()}
+                        hasActiveFilters={filterState.hasActiveFilters || Boolean(search.q)}
+                        onClearFilters={handleClearFilters}
+                        page={search.page}
+                        pageSize={search.pageSize}
+                        onPageChange={handlePageChange}
+                        onPageSizeChange={handlePageSizeChange}
+                        pageSizeOptions={paginationConfig.allowedPageSizes}
+                        sort={parsedSort}
+                        onSortChange={handleSortChange}
+                        columnVisibility={currentViewVisibility}
+                        onColumnVisibilityChange={handleColsChange}
+                        gridConfig={viewConfig.gridConfig}
+                        renderCard={config.viewConfig?.gridConfig?.renderCard}
+                        onPeek={setPeekRow}
+                        onEdit={handleEdit}
+                        highlightedRowId={peekRow?.id}
+                    />
                 </div>
 
                 {/* Peek drawer: shows a summary of the selected row in table view.

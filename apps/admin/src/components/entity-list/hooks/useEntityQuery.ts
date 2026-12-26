@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { hashKey, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { createEntityQueryKeys } from '@/lib/query-keys/factory';
 import type { EntityQueryParams, EntityQueryResponse } from '../types';
@@ -20,12 +20,20 @@ export const useEntityQuery = <TData>(
         // Keep the previous page's rows on screen while the next page loads, so
         // the table does not flash empty between pages (HOS-3934). When the
         // entity itself changes (another `name`), the previous data belongs to
-        // another table: drop it instead of keeping it.
+        // another table: drop it instead of keeping it. An answer without rows is
+        // dropped too: there is nothing to keep, and it would read as "no
+        // results" for a load that has not finished.
         placeholderData: (previousData, previousQuery) => {
-            if (previousData === undefined || previousQuery === undefined) {
+            if (!previousData?.data.length || previousQuery?.queryKey[0] !== entityName) {
                 return undefined;
             }
-            return previousQuery.queryKey[0] === entityName ? previousData : undefined;
+            // The last element of a list key is its params.
+            const previous = previousQuery.queryKey.at(-1) as EntityQueryParams;
+            const sameRows =
+                hashKey([previous.q, previous.filters]) === hashKey([params.q, params.filters]);
+            // The total of other filters would let the operator page past the end
+            // of the new ones: it is unknown until they load.
+            return sameRows ? previousData : { ...previousData, total: 0 };
         },
         staleTime: 30_000, // 30 seconds
         gcTime: 5 * 60 * 1000, // 5 minutes

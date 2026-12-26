@@ -160,6 +160,12 @@ export type DataTableProps<TData> = {
     readonly total: number;
     readonly rowId: (row: TData) => string;
     readonly loading?: boolean;
+    /**
+     * Whether the rows are the previous ones, kept while the requested ones load
+     * (HOS-3934). They are dimmed, marked busy and inert; the headers and the
+     * pagination stay usable and keep the focus.
+     */
+    readonly stale?: boolean;
 
     readonly page: number;
     readonly pageSize: number;
@@ -291,6 +297,7 @@ export const DataTable = <TData,>({
     total,
     rowId,
     loading = false,
+    stale = false,
     page,
     pageSize,
     onPageChange,
@@ -461,6 +468,7 @@ export const DataTable = <TData,>({
                         alignClassById={alignClassById}
                         highlightedRowId={highlightedRowId}
                         loading={loading}
+                        stale={stale}
                         error={error}
                         onRetry={onRetry}
                         hasActiveFilters={hasActiveFilters}
