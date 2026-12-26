@@ -63,6 +63,7 @@ describe('AG4 and terminal FORCE', () => {
             await propagatePayerTransition({
                 tx,
                 payerSubscriptionId: f.payerId,
+                payerPreviousStatus: 'ACTIVE',
                 transition:
                     kind === 'CANCELLED'
                         ? { kind, cause: 'REVOKED', scopeLock }
@@ -119,6 +120,7 @@ describe('AG4 and terminal FORCE', () => {
                 await propagatePayerTransition({
                     tx,
                     payerSubscriptionId: f.payerId,
+                    payerPreviousStatus: 'PENDING_AUTHORIZATION',
                     transition: { kind, scopeLock },
                     now,
                     onMismatch: 'MARK'
@@ -132,7 +134,10 @@ describe('AG4 and terminal FORCE', () => {
         }
     });
 
-    it('forces live abandonment drift, accumulates and lifts MOT:25, preserves terminal children', async () => {
+    it.each([
+        false,
+        true
+    ])('forces live abandonment drift, opens/lifts MOT:25 and preserves terminal children (existing mark: %s)', async (existingMark) => {
         await withServiceTestTransaction(async (tx) => {
             const f = await seedAgreement({
                 tx,
@@ -147,16 +152,21 @@ describe('AG4 and terminal FORCE', () => {
             if (!liveId || !terminalId || !pendingId) throw new Error('Missing children');
             await driftChild({ tx, childId: liveId, status: 'ACTIVE' });
             await driftChild({ tx, childId: terminalId, status: 'CHARGE_DECLINED' });
-            const { mark } = await openReconciliationMark({
-                tx,
-                subject: { kind: 'SUBSCRIPTION', subscriptionId: liveId },
-                reason: 'HIJA_DE_ACUERDO_DESALINEADA',
-                actor: { type: 'job' },
-                correlationId: crypto.randomUUID()
-            });
+            const priorMark = existingMark
+                ? (
+                      await openReconciliationMark({
+                          tx,
+                          subject: { kind: 'SUBSCRIPTION', subscriptionId: liveId },
+                          reason: 'HIJA_DE_ACUERDO_DESALINEADA',
+                          actor: { type: 'job' },
+                          correlationId: crypto.randomUUID()
+                      })
+                  ).mark
+                : null;
             const result = await propagatePayerTransition({
                 tx,
                 payerSubscriptionId: f.payerId,
+                payerPreviousStatus: 'PENDING_AUTHORIZATION',
                 transition: { kind: 'ABANDONED' },
                 now,
                 onMismatch: 'FORCE',
@@ -174,8 +184,18 @@ describe('AG4 and terminal FORCE', () => {
             const [lifted] = await tx
                 .select()
                 .from(reconciliationMarks)
-                .where(eq(reconciliationMarks.id, mark.id));
+                .where(eq(reconciliationMarks.subscriptionId, liveId));
             expect(lifted).toMatchObject({ liftedAt: now, liftedBy: f.userId });
+            if (priorMark) expect(lifted?.id).toBe(priorMark.id);
+            const events = await domainEventModel.findByEntity({
+                tx,
+                entityType: 'subscription',
+                entityId: liveId
+            });
+            const opened = events.filter(
+                (event) => event.eventType === 'reconciliation.mark_opened'
+            );
+            expect(opened).toHaveLength(existingMark ? 2 : 1);
             const losses = await tx
                 .select()
                 .from(coverageLosses)
@@ -195,6 +215,7 @@ describe('AG4 and terminal FORCE', () => {
                     propagatePayerTransition({
                         tx,
                         payerSubscriptionId: f.payerId,
+                        payerPreviousStatus: 'ACTIVE',
                         transition: { kind: 'CANCELLED', cause: 'REVOKED', scopeLock },
                         now,
                         onMismatch: 'MARK'
@@ -204,6 +225,7 @@ describe('AG4 and terminal FORCE', () => {
                     propagatePayerTransition({
                         tx,
                         payerSubscriptionId: f.payerId,
+                        payerPreviousStatus: 'ACTIVE',
                         transition: { kind: 'ABANDONED' },
                         now,
                         onMismatch: 'FORCE'
@@ -213,6 +235,7 @@ describe('AG4 and terminal FORCE', () => {
                     propagatePayerTransition({
                         tx,
                         payerSubscriptionId: f.payerId,
+                        payerPreviousStatus: 'ACTIVE',
                         transition: { kind: 'ACTIVATED' },
                         now,
                         onMismatch: 'FORCE',
@@ -240,6 +263,7 @@ describe('AG4 and terminal FORCE', () => {
                         propagatePayerTransition({
                             tx: sp,
                             payerSubscriptionId: f.payerId,
+                            payerPreviousStatus: 'ACTIVE',
                             transition: { kind: 'CANCELLED', cause: 'REVOKED', scopeLock },
                             now,
                             onMismatch: 'MARK'

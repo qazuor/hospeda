@@ -48,6 +48,12 @@ describe('agreement propagation S41-S50', () => {
             const result = await propagatePayerTransition({
                 tx,
                 payerSubscriptionId: f.payerId,
+                payerPreviousStatus:
+                    state === 'PENDING'
+                        ? 'PENDING_AUTHORIZATION'
+                        : state === 'GRACE'
+                          ? 'GRACE_PERIOD'
+                          : state,
                 transition,
                 now,
                 onMismatch: 'MARK'
@@ -60,7 +66,7 @@ describe('agreement propagation S41-S50', () => {
             expect(result.childIds).toEqual([...f.childIds].sort());
             expect(result.mismatchedChildIds).toEqual([]);
             expect([...result.changedVerticals].sort()).toEqual(
-                kind === 'GRACE_ENTERED' || kind === 'GRACE_EXITED'
+                kind === 'GRACE_ENTERED' || kind === 'GRACE_EXITED' || kind === 'ABANDONED'
                     ? []
                     : lines.map((line) => line.vertical).sort()
             );
@@ -94,6 +100,12 @@ describe('agreement propagation S41-S50', () => {
             const repeat = await propagatePayerTransition({
                 tx,
                 payerSubscriptionId: f.payerId,
+                payerPreviousStatus:
+                    state === 'PENDING'
+                        ? 'PENDING_AUTHORIZATION'
+                        : state === 'GRACE'
+                          ? 'GRACE_PERIOD'
+                          : state,
                 transition,
                 now,
                 onMismatch: 'MARK'
@@ -121,6 +133,7 @@ describe('agreement propagation S41-S50', () => {
             const result = await propagatePayerTransition({
                 tx,
                 payerSubscriptionId: f.payerId,
+                payerPreviousStatus: 'PENDING_AUTHORIZATION',
                 transition: { kind: 'ACTIVATED' },
                 now,
                 onMismatch: 'MARK'
@@ -161,6 +174,7 @@ describe('agreement propagation S41-S50', () => {
             const result = await propagatePayerTransition({
                 tx,
                 payerSubscriptionId: f.payerId,
+                payerPreviousStatus: 'PENDING_AUTHORIZATION',
                 transition: { kind: 'ACTIVATED' },
                 now,
                 onMismatch: 'MARK'

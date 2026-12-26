@@ -1,5 +1,13 @@
 import { VerticalSchema } from '@repo/billing-verticals-contract';
-import { agreementModel, and, asc, type DrizzleClient, eq, subscriptions } from '@repo/db';
+import {
+    agreementModel,
+    and,
+    asc,
+    type DrizzleClient,
+    eq,
+    subscriptions,
+    TITLE_EMITTING_STATUSES
+} from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { VerticalValue } from '@repo/schemas';
 import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
@@ -15,6 +23,8 @@ const logger = createLogger('agreement-propagation');
 export interface PropagatePayerTransitionInput {
     readonly tx: DrizzleClient;
     readonly payerSubscriptionId: string;
+    /** State read under the payer lock before the caller wrote its transition. */
+    readonly payerPreviousStatus: SubscriptionStatus;
     readonly transition: PayerTransition;
     readonly now: Date;
     readonly onMismatch: 'MARK' | 'FORCE';
@@ -74,15 +84,22 @@ export async function propagatePayerTransition(
             isTerminalAgreementStatus(child.status as SubscriptionStatus)
         )
             continue;
-        const updated = step.from.includes(child.status as SubscriptionStatus)
-            ? await tx
-                  .update(subscriptions)
-                  .set({ status: step.to, ...step.columns, updatedAt: now })
-                  .where(
-                      and(eq(subscriptions.id, child.id), eq(subscriptions.status, child.status))
-                  )
-                  .returning({ id: subscriptions.id })
-            : [];
+        // S49 accepts every live origin, so its origin set alone cannot identify staff repairs.
+        const forceDrift =
+            input.onMismatch === 'FORCE' && child.status !== input.payerPreviousStatus;
+        const updated =
+            !forceDrift && step.from.includes(child.status as SubscriptionStatus)
+                ? await tx
+                      .update(subscriptions)
+                      .set({ status: step.to, ...step.columns, updatedAt: now })
+                      .where(
+                          and(
+                              eq(subscriptions.id, child.id),
+                              eq(subscriptions.status, child.status)
+                          )
+                      )
+                      .returning({ id: subscriptions.id })
+                : [];
         if (updated.length === 0) {
             mismatchedChildIds.push(child.id);
             const { mark } = await openReconciliationMark({
@@ -100,7 +117,8 @@ export async function propagatePayerTransition(
                     childId: child.id,
                     payerSubscriptionId
                 },
-                'Agreement propagation marked child drift'
+                'Agreement propagation marked child drift',
+                { capture: true }
             );
             if (input.onMismatch !== 'FORCE') continue;
             const forced = await tx
@@ -122,14 +140,17 @@ export async function propagatePayerTransition(
             );
         }
         const vertical = VerticalSchema.parse(child.vertical);
-        if (transition.kind !== 'GRACE_ENTERED' && transition.kind !== 'GRACE_EXITED')
-            changedVerticals.add(vertical);
+        const hadCoverage = (TITLE_EMITTING_STATUSES as readonly string[]).includes(child.status);
+        const hasCoverage =
+            !forcedChildIds.includes(child.id) &&
+            (TITLE_EMITTING_STATUSES as readonly string[]).includes(step.to);
         if (
-            transition.kind === 'SUSPENDED' ||
-            transition.kind === 'CANCELLED' ||
-            transition.kind === 'CHARGE_DECLINED' ||
-            forcedChildIds.includes(child.id)
-        ) {
+            (hadCoverage || hasCoverage) &&
+            transition.kind !== 'GRACE_ENTERED' &&
+            transition.kind !== 'GRACE_EXITED'
+        )
+            changedVerticals.add(vertical);
+        if (hadCoverage && !hasCoverage) {
             if (!child.userId) throw new Error('Agreement child has no user');
             await recordCoverageLossIfUncovered({
                 tx,
