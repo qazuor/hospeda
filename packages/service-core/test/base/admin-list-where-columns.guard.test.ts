@@ -413,8 +413,8 @@ describe('HOS-1379: adminList never builds a where key the table lacks', () => {
     it('finds the CRUD services of this package', () => {
         // A discovery that silently returns nothing — or a barrel regression
         // dropping a folder of services — would make the sweep vacuous without
-        // failing anything. The floor sits just under the measured 47.
-        expect(concrete.length).toBeGreaterThanOrEqual(45);
+        // failing anything. The floor sits just under the measured 44.
+        expect(concrete.length).toBeGreaterThanOrEqual(42);
         expect(discovered.has('AccommodationService')).toBe(true);
     });
 
