@@ -3,6 +3,8 @@ import { EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { formatDate } from '../utils/index.js';
 
+export { AgreementNotice as AgreementRenewalUpcoming } from './agreement-notice.js';
+
 /** Props for the PLAZO:13 renewal notice. */
 export interface RenewalUpcomingProps {
     readonly planName: string;

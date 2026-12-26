@@ -242,5 +242,134 @@
             "next": "If the email is wrong, fix it and send the link again."
         },
         "operatorCta": "See my customer accounts"
+    },
+    "agreementNotices": {
+        "accountCta": "Go to My account",
+        "activateAccount": "To manage it online, activate your account with the link we sent you.",
+        "touristVipLost": "loses Tourist VIP benefits",
+        "oneTimeAddonIntro": "Your one-time purchases stay active:",
+        "oneTimeAddonItem_one": "«{{name}}» has 1 day left.",
+        "oneTimeAddonItem_other": "«{{name}}» has {{days}} days left.",
+        "verticals": {
+            "accommodation": "Accommodation",
+            "venue": "Food & nightlife",
+            "experience": "Experiences",
+            "tourist": "Tourist",
+            "partner": "Partners"
+        }
+    },
+    "arrearsSuspension": {
+        "agreement": {
+            "subject": "We suspended your {{tradeName}} agreement",
+            "heading": "Your agreement was suspended",
+            "card": "We could not charge {{tradeName}}. Contact our team to restore it.",
+            "manual": "We did not receive the installment for {{tradeName}}. Contact our team to restore it."
+        }
+    },
+    "chargebackSuspension": {
+        "agreement": {
+            "subject": "We suspended {{tradeName}} due to a payment you did not recognize",
+            "heading": "Your agreement was suspended",
+            "body": "Your bank told us you did not recognize a payment for {{tradeName}} on {{date}}. We suspended {{tradeName}} while it is resolved."
+        }
+    },
+    "paidAfterCancellation": {
+        "agreement": {
+            "subject": "Your payment cleared, but {{tradeName}} will not renew",
+            "heading": "We received your payment",
+            "body": "You keep {{tradeName}} through {{date}}, but the agreement had already been cancelled and will not renew."
+        }
+    },
+    "signupIncomplete": {
+        "agreement": {
+            "subject": "The signup for {{tradeName}} was not completed",
+            "heading": "The agreement was not completed",
+            "body": "{{tradeName}} was not activated. No charge was made."
+        }
+    },
+    "signupDeclined": {
+        "agreement": {
+            "subject": "We could not collect the first payment for {{tradeName}}",
+            "heading": "The first payment was declined",
+            "body": "The first charge for {{tradeName}} was declined, so the agreement was not activated. You were not charged."
+        }
+    },
+    "signupBeforeCancel": {
+        "agreement": {
+            "authorizationExpired": {
+                "subject": "The payment permission for {{tradeName}} expired",
+                "heading": "The payment permission expired",
+                "body": "The deadline to activate {{tradeName}} expired. We cancelled the payment permission and no charge will be made."
+            },
+            "attemptCancelled": {
+                "subject": "We cancelled the payment attempt for {{tradeName}}",
+                "heading": "The pending payment attempt was cancelled",
+                "body": "We cancelled the pending payment attempt for {{tradeName}}. No charge will be made."
+            },
+            "attemptReplaced": {
+                "subject": "We replaced the payment attempt for {{tradeName}}",
+                "heading": "The previous payment attempt was replaced",
+                "body": "We replaced the previous {{tradeName}} payment attempt with the new one. The previous attempt will not be charged."
+            },
+            "firstChargeDeclined": {
+                "subject": "The first charge for {{tradeName}} was declined",
+                "heading": "The agreement was not activated",
+                "body": "The first charge was declined, so {{tradeName}} was not activated. You were not charged."
+            },
+            "revocation": {
+                "subject": "We cancelled the charge for {{tradeName}}",
+                "heading": "Your agreement ended",
+                "body": "Your {{tradeName}} agreement ended. We are refunding your last payment and you will not be charged again."
+            }
+        }
+    },
+    "directCancellation": {
+        "agreement": {
+            "subject": "The {{tradeName}} agreement was cancelled",
+            "heading": "Your agreement was cancelled",
+            "body": "We cancelled {{tradeName}} and access ended today. You will not be charged again."
+        }
+    },
+    "scheduledCancellation": {
+        "agreement": {
+            "subject": "We cancelled automatic charges for {{tradeName}}",
+            "heading": "Your agreement is scheduled to end",
+            "body": "We cancelled automatic charges for {{tradeName}}. The service stays active through {{date}}."
+        }
+    },
+    "renewalUpcoming": {
+        "agreement": {
+            "subject": "Your {{tradeName}} agreement renews soon",
+            "heading": "Your agreement renews soon",
+            "body": "The next charge for {{tradeName}} is on {{date}}.",
+            "card": "The installment will be charged that day using the authorized payment method. You do not need to do anything.",
+            "manualBody": "Your next installment for {{tradeName}} opens on the 1st and can be paid through {{lastPayableDay}}.",
+            "manualHowToPay": "{{howToPay}}",
+            "howToPayDefault": "The Hospeda team will email you the transfer details."
+        }
+    },
+    "graceStarted": {
+        "agreement": {
+            "subject": "We could not charge your {{tradeName}} agreement",
+            "heading": "We could not charge your agreement",
+            "body": "The {{tradeName}} agreement remains active through {{date}}. If the charge does not clear before then, it will be suspended."
+        }
+    },
+    "graceReminder": {
+        "agreement": {
+            "subject": "You still have time to pay {{tradeName}}",
+            "heading": "You still have time to pay",
+            "body_one": "You have 1 day to pay {{tradeName}}: through {{date}}. If not, your listings will stop showing.",
+            "body_other": "You have {{days}} days to pay {{tradeName}}: through {{date}}. If not, your listings will stop showing.",
+            "card": "If you change your card in Mercado Pago, the charge is retried immediately.",
+            "manual": "Pay by bank transfer before that date to keep your listings showing."
+        }
+    },
+    "accessEnding": {
+        "agreement": {
+            "subject": "Your {{tradeName}} agreement ends soon",
+            "heading": "Your agreement is about to end",
+            "body": "{{tradeName}} stays active through {{date}} and will not be charged again."
+        }
     }
 }

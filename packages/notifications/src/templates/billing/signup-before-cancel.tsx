@@ -2,6 +2,8 @@ import { Text } from '@react-email/components';
 import { EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 
+export { AgreementNotice as AgreementSignupBeforeCancel } from './agreement-notice.js';
+
 export function SignupBeforeCancel() {
     return (
         <EmailLayout previewText="Tu autorización pendiente venció">

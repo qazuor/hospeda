@@ -1,4 +1,15 @@
-import { SIGNUP_DECLINED_SUBJECT, SignupDeclined } from '../../templates/billing/index.js';
+import {
+    AgreementSignupDeclined,
+    SIGNUP_DECLINED_SUBJECT,
+    SignupDeclined
+} from '../../templates/billing/index.js';
+import {
+    agreementNoticeAccountCopy,
+    agreementNoticeLines,
+    agreementNoticeLocaleOf,
+    agreementNoticeSubjectOf,
+    agreementNoticeText
+} from './agreement-notice-copy.js';
 import { resolveSignupDeclinedMessage } from './signup-declined-reason.js';
 
 /**
@@ -17,6 +28,47 @@ export function signupDeclined(input: {
     readonly subscriptionUrl: string;
 }) {
     const { data, subscriptionUrl } = input;
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        if (
+            typeof data.subscriptionId !== 'string' ||
+            data.subscriptionId.trim() === '' ||
+            (data.declineReason !== null && typeof data.declineReason !== 'string') ||
+            typeof data.successionPredecessor !== 'boolean'
+        )
+            throw new TypeError('Faltan datos requeridos del aviso de alta rechazada');
+        const values = { tradeName: subjectData.agreement.tradeName };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'signupDeclined.agreement.subject',
+            values
+        });
+        return {
+            subject,
+            react: (
+                <AgreementSignupDeclined
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'signupDeclined.agreement.heading'
+                    })}
+                    paragraphs={[
+                        agreementNoticeText({
+                            locale,
+                            key: 'signupDeclined.agreement.body',
+                            values
+                        })
+                    ]}
+                    lines={agreementNoticeLines({ locale, subject: subjectData })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    showAccountAction={false}
+                    {...agreementNoticeAccountCopy(locale)}
+                />
+            )
+        };
+    }
     if (
         typeof data.subscriptionId !== 'string' ||
         data.subscriptionId.trim() === '' ||

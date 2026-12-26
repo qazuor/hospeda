@@ -3,6 +3,8 @@ import { Button, EmailLayout } from '@repo/email';
 import { formatTrialVerticals } from '../../utils/product-domain-copy.js';
 import { Heading } from '../components/heading.js';
 
+export { AgreementNotice as AgreementGraceStarted } from './agreement-notice.js';
+
 /** Subject of S4's grace-started notice (HOS-1675, catalog row 4). */
 export const GRACE_STARTED_SUBJECT = 'No pudimos cobrar tu suscripción';
 
