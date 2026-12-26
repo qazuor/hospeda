@@ -83,7 +83,8 @@ export function foldPrivatePlanComplements(input: PrivatePlanValuesInput): Priva
         const unlimited =
             (base !== undefined && isUnlimitedLimit({ value: base })) ||
             rows.some(({ value }) => isUnlimitedLimit({ value }));
-        // Preflight avoids allocating one delta per unit for a finite overflowing sum.
+        // Check the finite total before the effective-set fold can interpret a
+        // multiplied delta reaching the sentinel as an unlimited source.
         if (
             strategy === 'SUM' &&
             !unlimited &&
@@ -92,13 +93,12 @@ export function foldPrivatePlanComplements(input: PrivatePlanValuesInput): Priva
         ) {
             return { ok: false, reason: 'OVERFLOW', key };
         }
-        // Unlimited and zero repeated SUM sources are idempotent; one delta suffices.
-        const deltas = rows.flatMap(({ value, quantity }) =>
-            Array.from({ length: unlimited || value === 0 ? 1 : quantity }, () => ({
-                value,
-                strategy
-            }))
-        );
+        // SUM repeats are a multiplication, not one allocated object per unit.
+        // Never multiply an unlimited sentinel; non-SUM quantities are already one.
+        const deltas = rows.map(({ value, quantity }) => ({
+            value: strategy === 'SUM' && !isUnlimitedLimit({ value }) ? value * quantity : value,
+            strategy
+        }));
         const value = foldListingDelta({ key, base, deltas });
         if (value !== undefined) {
             if (value >= UNLIMITED_LIMIT_VALUE && !unlimited)
