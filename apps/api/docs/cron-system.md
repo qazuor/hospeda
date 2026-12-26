@@ -244,7 +244,7 @@ curl -X POST "http://localhost:3001/api/v1/admin/cron/trial-machine-expiry?dryRu
 
 ```bash
 # 1. Install node-cron
-pnpm add -D node-cron @types/node-cron
+pnpm add -D node-cron
 
 # 2. Configure environment
 # .env.production
@@ -1119,13 +1119,13 @@ untouched.
 
 ```
 [CRON] node-cron not installed - in-process scheduling disabled.
-Install with: pnpm add -D node-cron @types/node-cron
+Install with: pnpm add -D node-cron
 ```
 
 **Solution:**
 
 ```bash
-pnpm add -D node-cron @types/node-cron
+pnpm add -D node-cron
 ```
 
 **Why this happens:**
