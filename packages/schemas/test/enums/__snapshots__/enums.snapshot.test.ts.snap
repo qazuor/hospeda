@@ -2,6 +2,11 @@
 
 exports[`enums barrel: values snapshot > matches the reviewed snapshot of every exported enum and derived constant 1`] = `
 {
+  "ACCOMMODATION_FAMILIES": [
+    "SINGLE",
+    "COMPLEX",
+    "HOTEL",
+  ],
   "ACCOMMODATION_PROMOTION_DISCOUNT_TYPES": [
     "percentage",
     "fixed",
