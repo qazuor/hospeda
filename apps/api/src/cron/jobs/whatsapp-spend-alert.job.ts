@@ -18,6 +18,7 @@
  * @module cron/jobs/whatsapp-spend-alert
  */
 
+import { buildAdminPanelUrl } from '@repo/config';
 import {
     type SelectWhatsappSpendAlert,
     type WhatsappMessagePricingModel,
@@ -43,9 +44,6 @@ import type { CronJobContext, CronJobDefinition, CronJobResult } from '../types.
 
 /** Job name. */
 export const WHATSAPP_SPEND_ALERT_JOB_NAME = 'whatsapp-spend-alert';
-
-/** Admin page linked from the alert email. */
-const ADMIN_PAGE_PATH = '/ai/whatsapp-spend';
 
 /** Input of the alert email sender. */
 export interface SpendAlertEmailInput {
@@ -104,7 +102,10 @@ export function buildSpendAlertPayload({
             priceMicroUsd: row.priceMicroUsd,
             spendMicroUsd: row.spendMicroUsd
         })),
-        adminUrl: `${adminBaseUrl}${ADMIN_PAGE_PATH}`
+        adminUrl: buildAdminPanelUrl({
+            adminUrl: adminBaseUrl,
+            target: { screen: 'whatsappSpend' }
+        })
     };
 }
 

@@ -34,6 +34,7 @@
  * @module cron/jobs/cloudinary-usage-watch
  */
 
+import { buildAdminPanelUrl } from '@repo/config';
 import { cronRunModel } from '@repo/db';
 import type { ImageProvider } from '@repo/media/server';
 import { supportsUsageReport } from '@repo/media/server';
@@ -60,9 +61,6 @@ import {
     RECENT_RUNS_SCANNED,
     type RecordedWatchRun
 } from './cloudinary-usage-watch.state.js';
-
-/** Admin page that shows the reading (linked from the alert email). */
-const ADMIN_PAGE_PATH = '/platform/ops/cloudinary';
 
 /** What the notification layer did with one alert email. */
 export type AlertEmailDisposition = NonNullable<NotificationSendOutcome['disposition']>;
@@ -146,7 +144,10 @@ const defaultDeps: CloudinaryUsageWatchDeps = {
                 thresholdPercent,
                 plan: reading.plan,
                 cloudName: reading.cloudName,
-                adminUrl: `${env.HOSPEDA_ADMIN_URL}${ADMIN_PAGE_PATH}`,
+                adminUrl: buildAdminPanelUrl({
+                    adminUrl: env.HOSPEDA_ADMIN_URL,
+                    target: { screen: 'cloudinaryUsage' }
+                }),
                 timestamp: new Date().toISOString()
             }
         });
