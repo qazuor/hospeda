@@ -206,6 +206,24 @@ describe('mustChangePasswordGate with a real session user', () => {
 
         expect(res.status).toBe(status);
     });
+
+    it.each([
+        ['the change-password route itself', PROTECTED_ROUTE, 200],
+        ['a route hanging from it', `${PROTECTED_ROUTE}/history`, 403],
+        ['a route that only starts the same', `${PROTECTED_ROUTE}-policy`, 403]
+    ])('exempts the exact path only: %s', async (_label, path, status) => {
+        const app = new Hono<AppBindings>();
+        app.use('*', async (c, next) => {
+            c.set('user', { id: MOCK_ACTOR_ID, mustChangePassword: true } as never);
+            await next();
+        });
+        app.use('/api/v1/protected/*', mustChangePasswordGate());
+        app.all('*', (c) => c.json({ ok: true }));
+
+        const res = await app.request(path);
+
+        expect(res.status).toBe(status);
+    });
 });
 
 describe('mount of the gate on the admin tier (guard)', () => {
