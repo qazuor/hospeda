@@ -176,7 +176,9 @@ export async function addExperienceMedia(
                     validated.media.moderationState ?? resolveDefaultMediaModerationState(),
                 state: 'visible' as const,
                 isFeatured: false,
-                sortOrder: nextSortOrder
+                sortOrder: nextSortOrder,
+                // HOS-4144: always the server's actor, after the spread of the payload.
+                uploadedById: actor.id
             };
 
             const createdMedia = await mediaModel.create(rowToCreate, tx);

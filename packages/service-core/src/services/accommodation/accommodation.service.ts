@@ -1081,6 +1081,7 @@ export class AccommodationService extends BaseCrudService<
                 accommodationId: entity.id,
                 media: ctx.hookState.pendingMedia as import('@repo/schemas').Media | null,
                 mediaModel: this._accommodationMediaModel,
+                uploadedById: actor.id,
                 tx: ctx.tx
             });
         }
@@ -3703,7 +3704,9 @@ export class AccommodationService extends BaseCrudService<
                             validated.media.moderationState ?? resolveDefaultMediaModerationState(),
                         state: 'visible' as const,
                         isFeatured: false,
-                        sortOrder: nextSortOrder
+                        sortOrder: nextSortOrder,
+                        // HOS-4144: always the server's actor, after the spread of the payload.
+                        uploadedById: actor.id
                     };
 
                     const createdMedia = await mediaModel.create(rowToCreate, tx);
