@@ -211,8 +211,14 @@ const createParamsRequest = (params: Record<string, z.ZodTypeAny>) => z.object(p
  */
 const createQueryRequest = (params: Record<string, z.ZodTypeAny>) => z.object(params);
 
-function unknownQueryResponse({ ctx, allowed }: { ctx: Context; allowed: readonly string[] }) {
-    const invalid = Object.keys(ctx.req.query()).filter((param) => !allowed.includes(param));
+function unknownQueryResponse({
+    ctx,
+    allowed: permitted
+}: {
+    ctx: Context;
+    allowed: readonly string[];
+}) {
+    const invalid = Object.keys(ctx.req.query()).filter((param) => !permitted.includes(param));
     if (invalid.length === 0) return undefined;
     return ctx.json(
         {
