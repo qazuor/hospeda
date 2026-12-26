@@ -319,7 +319,7 @@ folder to path-match), guarded on any diff to the whole file:
 packages/seed/src/example/experiences.seed.ts             (prod-content venue and experience listings)
 packages/seed/src/example/entityTagAssignments.seed.ts    (tags GUARDED destination catalog rows)
 packages/seed/src/example/userTags.seed.ts                (tags the GUARDED required admin-user)
-packages/seed/src/required/{rolePermissions,aiPrompts,aiSettings,socialAutomation,contentModeration,systemUser}.seed.ts
+packages/seed/src/required/{rolePermissions,aiPrompts,aiSettings,contentModeration,systemUser}.seed.ts
 ```
 
 **Demo-only inline seeders (audited, intentionally NOT guarded)**: three other
