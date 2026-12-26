@@ -446,6 +446,14 @@ describe('HOS-3541 agreement facts', () => {
             cancelledBy: 'ADMIN' as const,
             path: 'AGREEMENT_ENDED' as const,
             wasScheduled: false
+        },
+        {
+            ...payer,
+            kind: 'SUBSCRIPTION_CANCELLED' as const,
+            cancelledBy: 'SYSTEM' as const,
+            path: 'SERVICE_END' as const,
+            wasScheduled: true,
+            lifetimeDays: 40
         }
     ];
 
