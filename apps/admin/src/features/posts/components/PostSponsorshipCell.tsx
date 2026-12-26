@@ -1,5 +1,6 @@
 import { PostSponsorIcon, PostSponsorshipIcon } from '@repo/icons';
 import { Link } from '@tanstack/react-router';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { cn } from '@/lib/utils';
 import type { Post } from '../schemas/posts.schemas';
 
@@ -29,7 +30,7 @@ export const PostSponsorshipCell = ({ row }: { readonly row: Post }) => {
         <div className="flex flex-col items-start gap-1">
             {sponsor?.id && (
                 <Link
-                    to="/sponsors/$id"
+                    to={ADMIN_ROUTES.sponsors.detail}
                     params={{ id: sponsor.id }}
                     title={sponsor.name || 'Patrocinador'}
                     className={cn(

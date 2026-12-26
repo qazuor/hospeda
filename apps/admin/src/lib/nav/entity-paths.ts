@@ -7,7 +7,7 @@
  * API paths and web links do not belong here.
  */
 
-/** The list, detail, edit and create address of each section; a section without one omits it. */
+/** The list address of each section plus its detail, edit, create or action pages; a section without one omits it. */
 export const ADMIN_ROUTES = {
     accommodations: {
         list: '/accommodations',
@@ -18,11 +18,18 @@ export const ADMIN_ROUTES = {
     accountProfile: {
         list: '/account/profile'
     },
+    aiConversations: {
+        list: '/ai/conversations',
+        detail: '/ai/conversations/$id'
+    },
     amenities: {
         list: '/content/accommodation-amenities',
         detail: '/content/accommodation-amenities/$id',
         edit: '/content/accommodation-amenities/$id/edit',
         create: '/content/accommodation-amenities/new'
+    },
+    appLogs: {
+        list: '/platform/ops/logs'
     },
     attractions: {
         list: '/content/destination-attractions',
@@ -30,8 +37,15 @@ export const ADMIN_ROUTES = {
         edit: '/content/destination-attractions/$id/edit',
         create: '/content/destination-attractions/new'
     },
+    auditLogs: {
+        list: '/platform/ops/audit-logs'
+    },
+    comments: {
+        list: '/comments'
+    },
     conversations: {
-        list: '/conversations'
+        list: '/conversations',
+        detail: '/conversations/$id'
     },
     dashboard: {
         list: '/dashboard'
@@ -49,11 +63,13 @@ export const ADMIN_ROUTES = {
     eventLocations: {
         list: '/events/locations',
         detail: '/events/locations/$id',
+        edit: '/events/locations/$id/edit',
         create: '/events/locations/new'
     },
     eventOrganizers: {
         list: '/events/organizers',
         detail: '/events/organizers/$id',
+        edit: '/events/organizers/$id/edit',
         create: '/events/organizers/new'
     },
     experiences: {
@@ -74,8 +90,29 @@ export const ADMIN_ROUTES = {
         edit: '/content/accommodation-features/$id/edit',
         create: '/content/accommodation-features/new'
     },
+    hostTrades: {
+        list: '/platform/host-trades',
+        detail: '/platform/host-trades/$id',
+        edit: '/platform/host-trades/$id/edit',
+        create: '/platform/host-trades/new'
+    },
+    integrations: {
+        list: '/platform/integrations',
+        detail: '/platform/integrations/$id'
+    },
+    mcpActivity: {
+        list: '/platform/ops/mcp-activity'
+    },
+    moderationTerms: {
+        list: '/content/moderation-terms',
+        create: '/content/moderation-terms/new'
+    },
+    moderationThresholds: {
+        list: '/content/moderation-thresholds'
+    },
     internalTags: {
         list: '/platform/tags/internal',
+        edit: '/platform/tags/internal/$id/edit',
         create: '/platform/tags/internal/new'
     },
     myAccommodations: {
@@ -99,6 +136,9 @@ export const ADMIN_ROUTES = {
         detail: '/partners/$id',
         create: '/partners/new'
     },
+    planMigration: {
+        list: '/billing/plan-migration'
+    },
     pointsOfInterest: {
         list: '/content/points-of-interest',
         detail: '/content/points-of-interest/$id',
@@ -107,6 +147,7 @@ export const ADMIN_ROUTES = {
     },
     postTags: {
         list: '/tags/post-tags',
+        edit: '/tags/post-tags/$id/edit',
         create: '/tags/post-tags/new'
     },
     posts: {
@@ -118,6 +159,15 @@ export const ADMIN_ROUTES = {
     promoCodes: {
         list: '/billing/promo-codes'
     },
+    publicStats: {
+        list: '/platform/public-stats'
+    },
+    reconciliation: {
+        list: '/billing/reconciliation'
+    },
+    securityLogs: {
+        list: '/platform/ops/security-logs'
+    },
     seoConfiguration: {
         list: '/platform/configuration/seo'
     },
@@ -127,7 +177,18 @@ export const ADMIN_ROUTES = {
     sponsors: {
         list: '/sponsors',
         detail: '/sponsors/$id',
+        edit: '/sponsors/$id/edit',
         create: '/sponsors/new'
+    },
+    subscriptions: {
+        list: '/billing/subscriptions',
+        detail: '/billing/subscriptions/$subscriptionId',
+        cancellation: '/billing/subscriptions/$subscriptionId/cancellation',
+        courtesy: '/billing/subscriptions/$subscriptionId/courtesy',
+        pause: '/billing/subscriptions/$subscriptionId/pause',
+        planChange: '/billing/subscriptions/$subscriptionId/plan-change',
+        refunds: '/billing/subscriptions/$subscriptionId/refunds',
+        revocation: '/billing/subscriptions/$subscriptionId/revocation'
     },
     systemTags: {
         list: '/platform/tags/system',
@@ -136,9 +197,13 @@ export const ADMIN_ROUTES = {
     usageAnalytics: {
         list: '/analytics/usage'
     },
+    userModerationTags: {
+        list: '/tags/user-moderation'
+    },
     users: {
         list: '/access/users',
         detail: '/access/users/$id',
+        edit: '/access/users/$id/edit',
         create: '/access/users/new'
     },
     venues: {
@@ -146,5 +211,8 @@ export const ADMIN_ROUTES = {
         detail: '/venues/$id',
         edit: '/venues/$id/edit',
         create: '/venues/new'
+    },
+    whatsappSpend: {
+        list: '/ai/whatsapp-spend'
     }
 } as const;
