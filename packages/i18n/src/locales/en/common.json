@@ -226,7 +226,7 @@
         "FAMILY_LOCKED": "You cannot change the category of a listing that is already published.",
         "LAST_OPERATIVE_UNIT": "You cannot remove the listing's last available unit.",
         "CONVERSION_NOT_ACCEPTED": "This conversion has not been accepted yet.",
-        "CONVERSION_STALE": "The conversion changed and went back to preparation. Review it again.",
+        "CONVERSION_STALE": "The conversion changed since you saw it. Review it again.",
         "CONVERSION_ALREADY_APPLIED": "This conversion has already been applied.",
         "CONVERSION_PLAN_REQUIRED": "Converting requires a plan that includes units.",
         "UNIT_INCOMPLETE": "The unit is missing data to be published.",

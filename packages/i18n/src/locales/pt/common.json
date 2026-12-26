@@ -226,7 +226,7 @@
         "FAMILY_LOCKED": "Você não pode mudar a categoria de uma ficha que já foi publicada.",
         "LAST_OPERATIVE_UNIT": "Você não pode remover a última unidade disponível da ficha.",
         "CONVERSION_NOT_ACCEPTED": "Essa conversão ainda não foi aceita.",
-        "CONVERSION_STALE": "A conversão mudou e voltou para a preparação. Revise-a novamente.",
+        "CONVERSION_STALE": "A conversão mudou desde que você a viu. Revise-a novamente.",
         "CONVERSION_ALREADY_APPLIED": "Essa conversão já foi aplicada.",
         "CONVERSION_PLAN_REQUIRED": "Para converter, você precisa de um plano que inclua unidades.",
         "UNIT_INCOMPLETE": "Faltam dados na unidade para ela ser publicada.",
