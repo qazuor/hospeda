@@ -133,7 +133,9 @@ export const createEventsColumns = (
             id: 'ticketPrice',
             header: t('admin-entities.columns.price'),
             accessorKey: 'pricing',
-            enableSorting: true,
+            // The price lives in a JSONB blob without a clear sort rule, so the
+            // column offers no ordering (HOS-3939).
+            enableSorting: false,
             columnType: ColumnType.PRICE,
             align: 'right'
         },
