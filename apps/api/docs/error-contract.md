@@ -421,7 +421,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `VALIDATION_ERROR` with `reason: 'NO_SOURCE_TEXT'` | `{ reason: 'NO_SOURCE_TEXT' }` | "Traducir con IA" on a field whose Spanish source is empty (HOS-2658 AC-20). The translations section tells the owner to write the Spanish first instead of showing a generic error. Gated on the code AND the exact top-level reason; carries no listing data. |
 | Agreement refusal reasons (HOS-2211 minor 6), matched by reason via `isAgreementReasonWithDetails` (`utils/agreement-error-reasons.ts`) | see the shapes below | The client renders the cause of each agreement refusal instead of the generic copy. Gated on the exact top-level `error.reason`, never on the code or the shape. |
 
-The agreement reasons and the `details` each one promises. On the public LINK tier the 409/422 refusals travel without `details` (the body carries `code` + `reason` only, and every refusal collapses into one `AGREEMENT_NOT_AVAILABLE` — AC-4.12); the 410 `AGREEMENT_LINK_NO_LONGER_VALID` is the one public link body that carries a detail, and only `cause`:
+The agreement reasons and the `details` each one promises. On the public LINK tier the blocking refusals travel without `details` and collapse into one `AGREEMENT_NOT_AVAILABLE` (AC-4.12), and the 410 `AGREEMENT_LINK_NO_LONGER_VALID` carries only `cause`. The other link refusals keep their own reason, such as `NEW_PAID_SIGNUPS_FROZEN`, `AGREEMENT_NOT_CARD`, `COMMITMENT_TAKEN`, `PREVIOUS_ATTEMPT_*` and `PAYER_EMAIL_REQUIRED`, and the provider answers keep their public `details.cause` (AC-3.19):
 
 | `error.reason` | `details` shape | Why the client needs it |
 |---|---|---|
