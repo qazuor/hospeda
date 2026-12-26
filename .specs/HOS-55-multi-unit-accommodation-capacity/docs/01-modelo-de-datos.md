@@ -35,11 +35,11 @@ Una ficha `SINGLE` no tiene filas en las tablas nuevas y sus ocupaciones y calen
 
 | `family` | Clases |
 |---|---|
-| `SINGLE` | Todas menos `HOTEL` y `HOSTEL` |
+| `SINGLE` | Todas menos las cinco de `HOTEL`. `BED_AND_BREAKFAST` y `ROOM` van acá |
 | `COMPLEX` | `CABIN`, `APARTMENT`, `HOUSE`. Bungalow se guarda como `CABIN` con `unit_noun = BUNGALOW` |
-| `HOTEL` | `HOTEL`, `HOSTEL` |
+| `HOTEL` | `HOTEL`, `HOSTEL`, `APART_HOTEL`, `MOTEL`, `RESORT` (D-46) |
 
-No es un CHECK: existen fichas `SINGLE` de clase `HOTEL` y son válidas (D-11). Se valida en el servicio, solo si la clase cambia. Responder H2 es mover valores en esta constante.
+No es un CHECK: existen fichas `SINGLE` de las cinco clases de hotel y son válidas (D-11). Se valida en el servicio: al crear, solo con la función prendida; al editar, solo si la clase cambia.
 
 ## 3. Tablas nuevas
 

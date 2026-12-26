@@ -30,7 +30,7 @@ Referencia visual aprobada: https://claude.ai/artifact/CwPkH156Me8We1deQTLkTV. E
 | | **Un hotel o hostel.** Habitaciones o camas en un mismo establecimiento. | |
 | | Ayuda: "¿Tenés varias propiedades en lugares distintos? Elegí «Un alojamiento» y cargalas de a una." | |
 | 2, complejo | "¿Qué alquilás?" (Cabañas, Departamentos, Bungalows, Casas) y "¿Cuántas unidades tenés?" Ayuda: "Contá todas, también las que son iguales. Después cargás cada una y podés cambiar el número." | `ChoiceGroup`, `Stepper` |
-| 2, hotel | "¿Qué es?" (Hotel, Hostel) y "¿Cuántas habitaciones tenés?" Ayuda: "Un dormi cuenta como una habitación, no importa cuántas camas tenga." | igual |
+| 2, hotel | "¿Qué es?" (Hotel, Hostel, Apart hotel, Motel, Resort) y "¿Cuántas habitaciones tenés?" Ayuda: "Un dormi cuenta como una habitación, no importa cuántas camas tenga." | igual |
 | 3 | Nombre, ciudad, descripción corta. "Crear borrador y seguir" | `Field`, `TextInput`, `Textarea` |
 | Listo | "Cargar las cabañas" y "Cambiar lo que elegí" | `Button`, `LinkButton` |
 
