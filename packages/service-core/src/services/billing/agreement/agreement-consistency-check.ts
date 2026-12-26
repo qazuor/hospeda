@@ -23,6 +23,7 @@ import {
     findLiveAgreementPayersWithChildren,
     findLiveChildrenOfTerminalAgreementPayers,
     getDb,
+    type ReconciliationMarkReason,
     type SelectSubscription,
     SYSTEM_USER_ID,
     subscriptions
@@ -234,15 +235,14 @@ const orphanedChildren: AgreementCheck = {
 const CHECKS = { misalignedChildren, orphanedChildren } as const;
 
 /** Opens (or accumulates) one subject mark under the caller's transaction, without a write. */
-async function openSubjectMark(input: {
-    readonly tx: DrizzleClient;
-    readonly subscriptionId: string;
-    readonly reason: 'ADDON_SOBRE_HIJA_DE_ACUERDO' | 'VIP_TURISTA_DUPLICADO_POR_ACUERDO';
-}): Promise<void> {
+async function openSubjectMark(
+    input: { readonly tx: DrizzleClient; readonly subscriptionId: string },
+    reason: ReconciliationMarkReason
+): Promise<void> {
     await openReconciliationMark({
         tx: input.tx,
         subject: { kind: 'SUBSCRIPTION', subscriptionId: input.subscriptionId },
-        reason: input.reason,
+        reason,
         actor: { type: 'job' },
         correlationId: crypto.randomUUID()
     });
@@ -289,11 +289,10 @@ async function runAddonOnChildCheck(input: {
     const failedPayerIds: string[] = [];
     for (const childId of matched) {
         try {
-            await openSubjectMark({
-                tx: input.db,
-                subscriptionId: childId,
-                reason: 'ADDON_SOBRE_HIJA_DE_ACUERDO'
-            });
+            await openSubjectMark(
+                { tx: input.db, subscriptionId: childId },
+                'ADDON_SOBRE_HIJA_DE_ACUERDO'
+            );
             subscriptionIds.push(childId);
             logger.error(
                 { error: new Error('Agreement child is targeted by a live add-on'), childId },
@@ -328,11 +327,10 @@ async function runDuplicatedTouristVipCheck(input: {
     const failedPayerIds: string[] = [];
     for (const { principalId } of rows) {
         try {
-            await openSubjectMark({
-                tx: input.db,
-                subscriptionId: principalId,
-                reason: 'VIP_TURISTA_DUPLICADO_POR_ACUERDO'
-            });
+            await openSubjectMark(
+                { tx: input.db, subscriptionId: principalId },
+                'VIP_TURISTA_DUPLICADO_POR_ACUERDO'
+            );
             subscriptionIds.push(principalId);
             logger.error(
                 {

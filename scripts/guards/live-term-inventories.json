@@ -22,6 +22,13 @@
             "why": "HOS-3596 check (d): a child still live under a terminal payer is closed, since no payer transition will move it again."
         },
         {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "findLiveAgreementAddonTargets",
+            "row": null,
+            "subject": "addon_instance",
+            "why": "HOS-3602 check (b): finds live VERTICAL_SUBSCRIPTION/LISTING add-on instances that may target an agreement child; it only marks."
+        },
+        {
             "file": "packages/db/src/models/reconciliation-inventory/reconciliation-zero-call.model.ts",
             "symbol": "listLiveRowsUnderLiveGrantAnchorsPage",
             "row": 17,
