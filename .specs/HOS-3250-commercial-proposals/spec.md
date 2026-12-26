@@ -1,6 +1,7 @@
 ---
 title: Commercial proposals built in the admin and sent as a branded PDF
 linear: HOS-3250
+parent: HOS-3258
 statusSource: linear
 created: 2026-12-25
 type: feature
@@ -20,12 +21,15 @@ smokeGates:
 
 > Paths and line numbers were checked against staging `f0bfe55712`. "(new)" marks what this
 > spec creates. "Agreement" means the custom agreement of HOS-2211.
+>
+> Parent epic: HOS-3258. Umbrella branch: `epic/HOS-3258-acuerdos-comerciales`. Every phase merges
+> into the umbrella, never into `staging`, until the MVP is complete.
 
 ## 1. Summary
 
-A SUPER_ADMIN builds a commercial proposal in the admin: one or more verticals, each with a
-public plan as its base plus adjustments and complements, free text items, one total price, a
-billing cycle and a payment method. The system renders a branded PDF, which staff downloads or
+Staff with `COMMERCIAL_PROPOSAL_MANAGE` builds a commercial proposal in the admin: one or more
+verticals, each with a public plan as its base plus adjustments and complements, free text items,
+one total price, a billing cycle and a payment method. The system renders a branded PDF, which staff downloads or
 emails with a personal message. Every change after issuing creates a new version, and old
 versions keep their PDF. Staff records the customer's answer by hand.
 
@@ -53,13 +57,19 @@ Nothing covers the stage before it.
 
 ## 4. Non-goals
 
-- Charging, granting, reserving a price or creating an account.
-- An accept button, a public proposal page or an electronic signature.
+- Charging, granting or reserving a price. A proposal never creates an account (P17).
 - Comparing the price with list prices, in the PDF, the email or the admin.
 - A price per vertical, per plan or per complement; discounts; taxes; other currencies. The
   customer's texts never mention taxes.
-- Automatic follow-up emails, expiry reminders or price review reminders.
+- Automatic follow-up emails.
 - Attachments chosen by the user in the direct email module.
+
+Left for V2:
+
+- An accept button, a public proposal page and an electronic signature.
+- Automatic reminders of a proposal's expiry.
+- Automatic reminders of the price review every 6 months.
+- Separate view and edit permissions, if another role ever needs them.
 
 ## 5. Current baseline
 
@@ -96,16 +106,19 @@ Nothing covers the stage before it.
 | P9 | A change after sending creates a new version. Previous versions and their PDFs stay available until P15 applies. |
 | P10 | Spanish by default; English and Portuguese available. |
 | P11 | No accept button. Staff marks the proposal accepted or rejected. |
-| P12 | Conversion is the last phase: pick the account, create the private plans, prefill the agreement, staff reviews and offers. It never offers by itself. |
-| P13 | SUPER_ADMIN only. |
+| P12 | Conversion is the last phase: confirm the customer (P17), create the private plans, prefill the agreement, staff reviews and offers. It never offers by itself. |
+| P13 | Replaced 2026-12-26 by P16. |
 | P14 | Independent of billing: buildable before HOS-2211 and without waiting for the billing epic. |
 | P15 | A proposal that never became an agreement loses its personal data 24 months after its last activity (last version, send or status change), even if it was accepted. A record without personal data stays. Converted proposals are excluded and follow the customer's retention. |
+| P16 | (replaces P13) Access is decided by the permission `COMMERCIAL_PROPOSAL_MANAGE`, never by role. It is seeded to SUPER_ADMIN only and can be granted later to any role or user without code. |
+| P17 | (completes P2 and P12) A proposal never creates an account. At conversion the customer is the linked account or, without one, the account of the recipient's email. If none exists, the agreement's offer creates it as HOS-2211 D47 defines. |
+| P18 | A new proposal starts with a Partner line that staff can remove. |
 
 ## 7. User stories and acceptance criteria
 
 ### US-1: Build a proposal
 
-**As a** SUPER_ADMIN, **I want** to compose a proposal from the catalog, **so that** it describes
+**As** staff with `COMMERCIAL_PROPOSAL_MANAGE`, **I want** to compose a proposal from the catalog, **so that** it describes
 what we can actually deliver.
 
 - **AC-1.1** **Given** a valid form, **When** I save it, **Then** a proposal with a sequential
@@ -130,10 +143,13 @@ what we can actually deliver.
   `expectedUpdatedAt`, **Then** 409 `PROPOSAL_DRAFT_CHANGED`, and the first save stays.
 - **AC-1.10** **Given** a draft, **When** I preview its PDF, **Then** it carries a "draft"
   watermark in the draft's language, and nothing is stored.
+- **AC-1.11** **Given** a new proposal, **When** the builder opens, **Then** it has a Partner line with
+  no plan chosen, which I can complete or remove. **Given** a new version, a renewal or a saved draft,
+  **Then** no line is added.
 
 ### US-2: Issue the PDF
 
-**As a** SUPER_ADMIN, **I want** to freeze a version as a PDF, **so that** the customer and I
+**As** staff with `COMMERCIAL_PROPOSAL_MANAGE`, **I want** to freeze a version as a PDF, **so that** the customer and I
 always read the same document.
 
 - **AC-2.1** **Given** a draft, **When** I issue it, **Then** in one transaction the version
@@ -160,7 +176,7 @@ always read the same document.
 
 ### US-3: Send or download it
 
-**As a** SUPER_ADMIN, **I want** to email the proposal with my own message, **so that** the
+**As** staff with `COMMERCIAL_PROPOSAL_MANAGE`, **I want** to email the proposal with my own message, **so that** the
 customer can answer me directly.
 
 - **AC-3.1** **Given** an issued version, **When** I send it, **Then** the recipient gets my
@@ -191,7 +207,7 @@ customer can answer me directly.
 
 ### US-4: Change, renew and answer
 
-**As a** SUPER_ADMIN, **I want** versions, expiry and an answer, **so that** I know what is on
+**As** staff with `COMMERCIAL_PROPOSAL_MANAGE`, **I want** versions, expiry and an answer, **so that** I know what is on
 the table.
 
 - **AC-4.1** **Given** an issued version, **When** I choose "New version", **Then** a draft copy
@@ -220,6 +236,9 @@ the table.
 
 ### US-5: Settings and access
 
+**As** staff with `COMMERCIAL_PROPOSAL_MANAGE`, **I want** to set the defaults and decide who else
+operates proposals, **so that** access and wording change without code.
+
 - **AC-5.1** **Given** I change the default validity to 30, **When** I create a proposal, **Then**
   it starts with 30. Existing versions keep theirs.
 - **AC-5.2** **Given** I edit the conditions in one language, **When** I open an existing draft,
@@ -227,15 +246,21 @@ the table.
 - **AC-5.3** **Given** an actor without `COMMERCIAL_PROPOSAL_MANAGE`, **When** they call any
   endpoint of this spec, **Then** 403 before any row is read, so an existing id and an unknown id
   answer the same. The menu entry is hidden.
-- **AC-5.4** **Given** the permission is granted to a role other than SUPER_ADMIN, **Then** the
-  existing exclusivity check refuses it.
+- **AC-5.4** **Given** `COMMERCIAL_PROPOSAL_MANAGE`, **When** it is granted to a role or user other than
+  SUPER_ADMIN, **Then** it is accepted and works from the next request. **Given** the seeded database,
+  **Then** only SUPER_ADMIN holds it.
 
 ### US-6: Convert into an agreement (last phase, after HOS-2211)
 
+**As** staff with `COMMERCIAL_PROPOSAL_MANAGE` and `BILLING_MANAGE_AGREEMENTS`, **I want** to turn an
+accepted proposal into a prefilled agreement, **so that** nothing is retyped.
+
 - **AC-6.1** **Given** an accepted proposal, even if its validity has ended since, **When** I press
-  "Create agreement" and pick an account (the linked one is preselected), **Then** the agreement
-  wizard opens prefilled with the trade name (from the company, empty when there is none), lines,
-  complements, items, total, cycle and payment method. No agreement is offered and no email leaves.
+  "Create agreement", **Then** the agreement wizard opens prefilled with the customer, the trade name
+  (from the company, empty when there is none), lines, complements, items, total, cycle and payment
+  method. The customer is the linked account; without one, the account of the recipient's email; and
+  if none exists, "new customer" with the recipient's email and name. Nothing is created or offered
+  and no email leaves.
 - **AC-6.2** **Given** a proposal without an acceptance, **When** I convert it, **Then** 409
   `PROPOSAL_EXPIRED` if it expired without an answer, and `PROPOSAL_NOT_ACCEPTED` otherwise. With
   an open draft, 409 `PROPOSAL_DRAFT_EXISTS`.
@@ -249,6 +274,12 @@ the table.
 - **AC-6.6** **Given** an accepted proposal, **When** the conversion screen opens, **Then** it shows
   the acceptance date, and the date and age in days of the price, counted from the issue date of
   the accepted version.
+- **AC-6.7** **Given** a proposal whose recipient has no account, **When** the agreement is offered,
+  **Then** the account is created as HOS-2211 AC-18.1, the proposal stores the agreement and, in the
+  same transaction, links that account. **Given** I leave before offering, **Then** no account exists.
+- **AC-6.8** **Given** an actor with `COMMERCIAL_PROPOSAL_MANAGE` and without
+  `BILLING_MANAGE_AGREEMENTS`, **When** they open an accepted proposal, **Then** "Create agreement" is
+  hidden.
 
 ### US-7: Erase old personal data
 
@@ -300,7 +331,11 @@ One page with sections and a sticky action bar, not a multi-step wizard:
    language.
 2. **Verticals**: "Add vertical" lists those not yet used. Each card has the base plan, its
    features (switch, plus quota when metered), limits (number or "unlimited"), and complements with
-   a quantity. Changed values are marked and "Restore plan values" undoes them. Changing the base
+   a quantity. A new proposal starts with a Partner
+   line already added, marked as suggested, with no plan chosen: staff picks its plan or removes it
+   with one click, and it does not come back during that session. "Save draft" stays disabled while a
+   line has no plan. A new version, a renewal or a saved draft adds no line. Changed values are marked
+   and "Restore plan values" undoes them. Changing the base
    plan asks for confirmation when there are adjustments. A `LISTING` add-on reads "all listings of
    <vertical>", which is what it means in an agreement. A Tourist line next to a plan that inherits
    Tourist VIP shows a non-blocking warning, because HOS-2211 (D18) refuses that pair. A hint says
@@ -330,6 +365,8 @@ it fails, preview downloads the file; the CSP is not relaxed.
   their delivery status.
 - Answer: "Mark accepted", "Mark rejected" (optional note, 500 characters) and "Undo". An accepted
   proposal shows the acceptance date. An expired one offers "Renew" and "Mark rejected".
+- From phase 5, an accepted proposal offers "Create agreement" to actors who also hold
+  `BILLING_MANAGE_AGREEMENTS` (AC-6.8).
 - An erased proposal is read-only: the notice of AC-7.2 and no actions.
 
 ### 8.4 Send dialog
@@ -399,8 +436,9 @@ Rules:
 
 ## 10. Data model
 
-Structural migrations use the next free number at implementation. HOS-2211 already reserves some,
-so do not copy numbers from here. Objects Drizzle cannot express go to `migrations/extras/`.
+Migration numbers are taken at implementation: structural, permission enum value and seed
+data-migration alike. `0334` is already taken (`0334_hos3253_whatsapp_assistant_addons.sql`), and
+whichever of this spec and HOS-2211 lands first takes the next free ones. Objects Drizzle cannot express go to `migrations/extras/`.
 
 ### 10.1 `commercial_proposal` (new)
 
@@ -507,6 +545,9 @@ Schema `CommercialProposalContentSchema` (new), in `@repo/schemas`:
 }
 ```
 
+- Every line names a plan. The builder's suggested Partner line (P18) is form state until a plan is
+  chosen; the server adds no line and accepts proposals with and without Partner.
+
 - The client sends ids, keys, values and quantities. The server resolves every name and label in
   the version's language when it saves the draft, and never trusts a label from the client.
 - Changing the language re-resolves the labels.
@@ -597,7 +638,7 @@ one pure function, `resolveProposalStatus` (new), with an injected clock. In ord
 
 Base path `/api/v1/admin/commercial-proposals` (new), in
 `apps/api/src/routes/commercial-proposals/admin/`. Every route requires
-`COMMERCIAL_PROPOSAL_MANAGE`. Schemas (new) go in
+`COMMERCIAL_PROPOSAL_MANAGE`, and none checks a role. Schemas (new) go in
 `packages/schemas/src/entities/commercial-proposal/`; bodies are `.strict()`.
 
 | Method and path | Purpose | Business refusals |
@@ -720,12 +761,17 @@ proposal, and it must stay shared so that nobody writes to that person again.
 ## 14. Permissions and audit
 
 - `COMMERCIAL_PROPOSAL_MANAGE = 'commercialProposal.manage'` (new), one permission for everything
-  here. Splitting view and edit has no use while only SUPER_ADMIN has access.
-- It goes in `SUPER_ADMIN_NON_ACTION_EXCLUSIVE_PERMISSIONS`
-  (`packages/schemas/src/entities/permission/permission.super-admin-exclusive.schema.ts:30-33`). A
-  proposal is not an administrative action on an account, so it takes no `ACC_n` number.
-- The grant needs both the baseline (`rolePermissions.seed.ts`) and a numbered data migration, as
-  `0254-hos-354-account-act-as-permissions.ts` did.
+  here (P16).
+- It is NOT added to any SUPER_ADMIN-exclusive list of
+  `packages/schemas/src/entities/permission/permission.super-admin-exclusive.schema.ts`, so it can be
+  granted later. A permission in those lists cannot be assigned to a role or user
+  (`packages/service-core/src/services/permission/permission.service.ts:114,179`) and is removed at
+  runtime from every actor that is not SUPER_ADMIN (`apps/api/src/middlewares/actor.ts:201`).
+- A proposal is not an administrative action on an account, so it takes no `ACC_n` number.
+- It is seeded to SUPER_ADMIN only. The grant needs both the baseline (`rolePermissions.seed.ts`) and a
+  numbered data migration, as `0253-hos-3216-tracking-mode-permission.ts` did.
+- Another holder needs nothing else to operate proposals: they must already be able to enter the admin
+  panel (`ACCESS_PANEL_ADMIN`). Converting a proposal also needs `BILLING_MANAGE_AGREEMENTS` (HOS-2211).
 - `PERMISSION_TO_CATEGORY` has no category for this prefix, so the key goes into
   `KNOWN_SYSTEM_FALLBACK_KEYS` of `permission-system-fallback.guard.test.ts`, as `ACCOUNT_ACT_AS` did.
 - Each mutation, sends included, writes an audit entry with `AuditEventType.BILLING_MUTATION`
@@ -752,22 +798,24 @@ which return `COMMERCIAL_PROPOSAL_MANAGE`:
 - The initial text, given by the owner on 2026-12-26, is below. The Spanish one is literal; English and
   Portuguese are translations. No version mentions taxes.
 
-**es**
+Text in Spanish:
 
 > Esta propuesta es válida hasta la fecha indicada. Los precios están expresados en pesos argentinos. Incluye únicamente lo detallado en este documento. El servicio se activa una vez registrado el primer pago y se renueva en cada período hasta que alguna de las partes lo cancele. Los cambios sobre lo acordado se realizan mediante una nueva propuesta. El precio se mantiene fijo durante los primeros 6 meses. Después puede revisarse cada 6 meses, con un aviso previo de al menos 30 días. Si el cliente no está de acuerdo con el nuevo valor, puede cancelar sin costo antes de que entre en vigencia. En los planes anuales, el precio no cambia durante el año ya pagado.
 
-**en**
+Text in English:
 
 > This proposal is valid until the date shown. Prices are stated in Argentine pesos. It includes only what is detailed in this document. The service is activated once the first payment is recorded and renews each period until either party cancels it. Changes to what was agreed are made through a new proposal. The price stays fixed for the first 6 months. After that, it may be reviewed every 6 months, with at least 30 days' prior notice. If the customer does not agree with the new price, they may cancel at no cost before it takes effect. On annual plans, the price does not change during the year already paid.
 
-**pt**
+Text in Portuguese:
 
 > Esta proposta é válida até a data indicada. Os preços estão expressos em pesos argentinos. Inclui somente o que está detalhado neste documento. O serviço é ativado após o registro do primeiro pagamento e é renovado a cada período até que uma das partes o cancele. As alterações no que foi acordado são feitas por meio de uma nova proposta. O preço permanece fixo durante os primeiros 6 meses. Depois disso, pode ser revisado a cada 6 meses, com aviso prévio de pelo menos 30 dias. Se o cliente não concordar com o novo valor, pode cancelar sem custo antes que ele entre em vigor. Nos planos anuais, o preço não muda durante o ano já pago.
 
 ## 16. i18n
 
 - Admin: new namespace `admin-commercial-proposals` (new) in the three locales, registered in
-  `packages/i18n/src/config.admin.ts`, with a message for every reason in section 12.
+  `packages/i18n/src/config.admin.ts`, with a message for every reason in section 12, the
+  "suggested" mark and "choose a plan or remove it" of the Partner line, and, from phase 5, "Create
+  agreement".
 - PDF and default email copy: `proposal-copy.ts`, typed so that a missing language fails to compile.
 - Feature, limit and add-on names, and the plan name shown in the admin, use the existing catalog keys
   of section 5 through `translateCatalogKey`.
@@ -827,14 +875,17 @@ A daily job, `commercial-proposal-retention` (new), in
 | 1. Foundation | Permission and grant, schemas, tables (with `last_activity_at` and `erased_at`), trigger with its erasure exception, setting, status function, error reasons | Migrations apply on an empty and a seeded database; AC-2.4, AC-4.3, AC-5.4 and AC-7.6 pass |
 | 2a. PDF | `pdf-kit`, `isWinAnsiPrintable`, copy in three languages, page flow, renderer | AC-2.5 to AC-2.7 and the PDF part of AC-2.8 pass from fixtures; receipt tests unchanged |
 | 2b. Service and API | Catalog reader, service, all routes except send and email preview, error contract | US-1, the rest of US-2, US-4, AC-3.8, AC-5.1, AC-5.2 and AC-5.3 pass through the API |
-| 3. Admin | List, builder, detail, settings; download in place of email | A proposal can be built, issued, downloaded and answered |
-| 4a. Email | Attachments, template language, `commercial_proposal_version_id`, send and preview routes, dialog, history filter | US-3 and the rest of AC-2.8 pass; staging smoke signed after the merge, before closing |
-| 4b. Retention | Daily job, `eraseOverdue`, erased view in the admin | US-7 passes. Required before closing the issue, not before the first production send |
-| 5. Conversion | Requires HOS-2211 in staging | US-6 passes |
+| 3. Admin | List, builder (with the suggested Partner line), detail, settings; download in place of email | A proposal can be built, issued, downloaded and answered; AC-1.11 passes |
+| 4a. Email | Attachments, template language, `commercial_proposal_version_id`, send and preview routes, dialog, history filter | US-3 and the rest of AC-2.8 pass; staging smoke signed after the umbrella is promoted, before closing |
+| 4b. Retention | Daily job, `eraseOverdue`, erased view in the admin | US-7 passes. Required before the umbrella reaches `staging` |
+| 5. Conversion | Requires HOS-2211 in the umbrella. Customer resolution (P17), link of a new account, "Create agreement" behind both permissions | US-6 passes |
+
+Every PR goes into `epic/HOS-3258-acuerdos-comerciales`. Nothing reaches `staging` until the MVP is
+complete, so the staging smoke and the closing of the issue happen after the umbrella is promoted.
 
 Phases 1 to 4 do not touch billing and need nothing from HOS-2211. Phase 3 is already useful,
-because staff can download the PDF and send it by hand. The issue should close after phase 4b, with
-phase 5 as its own Linear issue, so HOS-3250 does not wait for the agreements (OQ-9).
+because staff can download the PDF and send it by hand. The issue closes with phase 5, whose
+leaves wait for the agreement leaves they need; it is part of the MVP (OQ-9).
 
 ### Conversion (phase 5)
 
@@ -842,13 +893,18 @@ phase 5 as its own Linear issue, so HOS-3250 does not wait for the agreements (O
   for staff, never a block.
 - Phase 5 adds `agreement_id IS NULL` to the retention query, with its test, in the same PR as the
   column. Conversion locks the proposal row, so it cannot cross with the erasure.
-- The proposal passes HOS-2211's wizard its account, lines, items, total, cycle and payment method.
+- The proposal passes HOS-2211's wizard its customer (P17), trade name, lines, items, total, cycle and
+  payment method. The wizard finds the account of the recipient's email with HOS-2211's customer
+  lookup, so an account registered after the proposal was sent is found too.
+- A recipient with no account is passed as a new customer. The offer creates the unclaimed account
+  (HOS-2211 D47) and links it to the proposal in the same transaction (AC-6.7).
 - Every line needs a private plan, even an unadjusted one, because HOS-2211 refuses a line on a public
   plan (`AGREEMENT_LINE_NOT_PRIVATE`). It is based on the proposal's public plan, with the adjustments
   applied and complements folded in as HOS-2211 D39 defines. HOS-2211 owns that arithmetic; this
   spec does not repeat it.
 - Private plans are created when staff confirms them in the wizard, never when it opens, so an
   abandoned conversion leaves nothing behind.
+- "Create agreement" requires both `COMMERCIAL_PROPOSAL_MANAGE` and `BILLING_MANAGE_AGREEMENTS`.
 - The agreement id is stored in the same transaction that offers the agreement. The exact hook is
   settled against HOS-2211's code once it exists.
 
@@ -865,13 +921,13 @@ phase 5 as its own Linear issue, so HOS-3250 does not wait for the agreements (O
 | 4.1, 4.2 | Integration, including two concurrent requests |
 | 4.3 to 4.7, 4.9 | Unit tests of `resolveProposalStatus` with a fixed clock at 23:59 and 00:00 Argentina time, including accepted before and after `valid_until`; service transitions |
 | 4.8 | Service unit test: republished, renamed and retired plan |
-| 5.1 to 5.4 | Settings service, permission guard and exclusivity tests; the seeded Spanish conditions equal the text of section 15 |
-| 6.1 to 6.6 | Phase 5, API and admin; converting a proposal accepted in time, long after `valid_until` |
+| 5.1 to 5.4 | Settings service, permission guard and grant tests (assigned to a non-SUPER_ADMIN, the routes answer; seeded to SUPER_ADMIN only); a schema test that `COMMERCIAL_PROPOSAL_MANAGE` is not in `SUPER_ADMIN_EXCLUSIVE_PERMISSIONS`; the seeded Spanish conditions equal the text of section 15 |
+| 6.1 to 6.8 | Phase 5, API and admin; converting a proposal accepted in time, long after `valid_until`; customer as linked account, as account found by email and as new; offer and abandon for a recipient with no account; the action hidden without `BILLING_MANAGE_AGREEMENTS` |
 | 7.1 to 7.5 | Integration on PostgreSQL with a fixed clock just before and after 24 months: issued, draft only, accepted, several versions and sends; second run; one failing proposal; dry run. A search for the recipient's data over the proposal and direct email tables finds nothing |
 | 7.6 | Integration: the trigger with no setting, another proposal's id, and an extra changed column |
 | 7.7 | Integration: erasure against a concurrent send and answer |
 | Privacy | Service test with a spy logger: no recipient name, amount or message in any log line, on success and on a failed write |
-| Admin | Component tests: adjusting and restoring, unsaved changes, dialog key reuse, actions per status |
+| Admin | Component tests: the suggested Partner line on a new proposal only (AC-1.11), adjusting and restoring, unsaved changes, dialog key reuse, actions per status |
 | Regression | Receipt PDF tests unchanged after moving to `pdf-kit`; a direct email without attachment produces the same body as before |
 
 Staging smoke: send one proposal in each language to a real mailbox, open the attachment in Gmail
@@ -883,7 +939,7 @@ PDF the builder can produce.
 - `pnpm check:guards`, in particular `check:commercial-values` (no prices in code),
   `check:unsafe-ilike`, `check:local-date-math`, `check:i18n-keys`, `check:no-native-dialogs`,
   `check:dialog-panel`, `check:type-casts`, `check:hospeda-email-domain`, `check:circular`.
-- Frozen permission lists: `permission-values.frozen.json`, the enum snapshot, the exclusivity test
+- Frozen permission lists: `permission-values.frozen.json`, the enum snapshot
   and `permission-system-fallback.guard.test.ts`, all in `packages/schemas/test/`.
 - `scripts/check-seed-dual-write.sh`, for the grant and the setting; the migration drift guard.
 - `apps/api/test/cron/schedules-manifest.test.ts`: the job in the registry and the manifest.
@@ -899,6 +955,7 @@ PDF the builder can produce.
 | Case | Behaviour |
 |---|---|
 | The linked account is deleted | The link becomes empty; the proposal stays |
+| The recipient registered after the proposal was sent | The conversion finds the account by email |
 | Same recipient, several proposals | Allowed; the list search finds them |
 | The base plan is retired after issuing | No effect on the version; warning on new drafts, problem shown at conversion |
 | Plan renamed between two versions | Each version keeps the name it stored, shown only in the admin |
@@ -922,8 +979,8 @@ PDF the builder can produce.
 | A proposal promises what an agreement cannot express | Same rules as HOS-2211 D39 on lines and complements; free items cover the rest |
 | Staff types a comparison or a plan name in a free text field or in the email | The system cannot detect it; a hint beside the fields states the rule |
 | PDFs grow the database | Small files and few proposals; size is stored and can be measured |
-| HOS-2211 changes before phase 5 | Phase 5 is separate and is revalidated against its code |
-| The conditions allow a price review every 6 months, but HOS-2211 V1 cannot raise the price of a live agreement, and nothing reminds staff of the review date | Raising means ending the agreement and creating a new one, which the customer must accept again. Staff tracks the date, and the 30 days' notice, by hand |
+| HOS-2211 changes before phase 5 | Phase 5 lands last in the umbrella and is revalidated against its code |
+| The conditions allow a price review every 6 months, but HOS-2211 V1 cannot raise the price of a live agreement, and nothing reminds staff of the review date | Raising means ending the agreement and creating a new one, which the customer must accept again. Staff tracks the date, and the 30 days' notice, by hand. An automatic reminder is V2 |
 | The erasure is irreversible | 24 months, conditions checked again under the lock, a dry run, and a trigger that limits what can change |
 | The proposal email lands in spam | Same sender and domain as direct emails; checked in the smoke |
 
@@ -937,9 +994,17 @@ Each has a default already written into this spec, so none blocks phase 1.
 | OQ-4 | Block a card amount above MercadoPago's limit (ARS 2,000,000 per charge)? | Warn here, block at conversion | Keep |
 | OQ-6 | Can the email go to more than one address or in copy? | One address, editable when sending | Keep for the first version |
 | OQ-8 | Keep the "no more emails" link in proposal emails? | Yes, and the suppression list applies | Keep |
-| OQ-9 | Close HOS-3250 after phase 4b and track conversion in another issue? | Yes | Keep |
+| OQ-9 | Close HOS-3250 after phase 4b and track conversion in another issue? | Closed 2026-12-26: no. The conversion is part of the MVP of HOS-3258 and HOS-3250 closes with it | - |
 
 ## 24. Linear
 
-Tracking issue: HOS-3250. Related: HOS-2211 (agreements; blocks phase 5 only) and HOS-2685 (direct
+Tracking issue: HOS-3250. Parent epic: HOS-3258, umbrella branch
+`epic/HOS-3258-acuerdos-comerciales`. Related: HOS-2211 (agreements; blocks phase 5 only) and HOS-2685 (direct
 emails, reused). Only the PR that completes the issue carries `Closes HOS-3250`.
+
+## 25. Revision history
+
+| Date | Change |
+|---|---|
+| 2026-12-25 | First version. |
+| 2026-12-26 | Parent epic HOS-3258 and its umbrella branch. Access by permission, not by role (P16, AC-5.4). Customer resolved at conversion, account created only by the agreement's offer (P17, AC-6.1, AC-6.7, AC-6.8). Suggested Partner line in a new proposal (P18, AC-1.11). V2 items listed. Migration numbers taken at implementation. |
