@@ -208,6 +208,13 @@ describe('occupancy writes of two units of one complex (HOS-4087)', () => {
             expect(
                 await model.batchUpsertManual({ ...block, dates: ['2027-01-12'] }, tx)
             ).toHaveLength(1);
+            // The booking that starts on the 12th does not count for the one that ends there.
+            expect(
+                await model.findByAccommodationAndRange(
+                    { accommodationId, from: '2027-01-10', to: '2027-01-12' },
+                    tx
+                )
+            ).toHaveLength(2);
         });
     });
 
