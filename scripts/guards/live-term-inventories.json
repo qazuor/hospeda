@@ -8,6 +8,13 @@
             "why": "S49 permits every live subscription status as a child origin for payer cancellation."
         },
         {
+            "file": "packages/service-core/src/services/billing/agreement/live-agreement-child-reads.ts",
+            "symbol": "findLiveAgreementChild",
+            "row": null,
+            "subject": "subscription",
+            "why": "AC-7.3: the 'this vertical has a live AGREEMENT child' predicate reads LIVE_SUBSCRIPTION_STATUSES once; reused by A2.48-A2.52."
+        },
+        {
             "file": "packages/db/src/models/reconciliation-inventory/reconciliation-zero-call.model.ts",
             "symbol": "listLiveRowsUnderLiveGrantAnchorsPage",
             "row": 17,
