@@ -126,7 +126,14 @@ El admin anticipa el camino por su cuenta (`resolvePlanChangePreview`: `DOWN` de
 
 **Sin medir con Mercado Pago real**: un primer cobro a muchos meses. Lo medido son pocos días, y Mercado Pago presenta esa espera como una prueba gratis suya. Se mide en S-11 antes de lanzar.
 
-**Límite conocido**: el crédito sale solo de un período **pago** que cubre hoy. Mientras corren los días a favor, la suscripción nueva todavía no tiene ningún cobro: si el dueño vuelve a cambiar de plan por sucesión, el crédito da 0 y pierde los días que quedaban. Ya pasa hoy; con anual a mensual pueden ser muchos meses. **Hace falta una decisión del dueño** antes de lanzar: arrastrar el saldo o no permitir otro cambio inmediato hasta el primer cobro.
+### Segundo cambio antes del primer cobro (D-51)
+
+Hoy `readSuccessorCredit` mira solo un período pago de la suscripción que se deja. Mientras corren los días a favor esa suscripción no tiene ningún cobro, y un segundo cambio da crédito 0. Se corrige ahí, sin migración (U10.12):
+
+- Con un período propio pago y vigente, se calcula como hoy.
+- Sin ningún cobro propio, se busca la suscripción anterior por `succeeded_by_id`, se toma su valor sin usar a la fecha en que nació la actual, se descuenta la parte ya consumida y el resto pasa a días del plan nuevo. Se repite hacia atrás, con control de ciclos y tope de saltos.
+- **No** se usa la fecha del primer cobro para calcular el saldo: incluye los días mínimos de espera del checkout, que nadie pagó.
+- Un período liberado por reembolso no cuenta. Un checkout abandonado no consume nada.
 
 ## 6. Bajar de plan con elección
 

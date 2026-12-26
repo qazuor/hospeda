@@ -53,7 +53,7 @@ En la interfaz **nunca** se usa la palabra "tipo" para las unidades.
 
 ## 4. Decisiones
 
-Estado: **OWNER** la decidió el dueño. **PROPUESTO** es un valor por defecto reversible. **EN ESPERA** necesita respuesta; mientras tanto vale el valor por defecto indicado.
+Estado: **OWNER** la decidió el dueño. **PROPUESTO** es un valor por defecto reversible. No queda ninguna decisión en espera del dueño.
 
 | # | Decisión | Estado |
 |---|---|---|
@@ -67,7 +67,7 @@ Estado: **OWNER** la decidió el dueño. **PROPUESTO** es un valor por defecto r
 | D-8 | Cada área común lleva clase, nombre, descripción, fotos, horario opcional e "incluida o con costo". El baño y la cocina compartidos van acá y la unidad dice "baño compartido" | PROPUESTO |
 | D-9 | El alta empieza con "¿Qué querés publicar?". Se puede cambiar mientras es borrador | OWNER |
 | D-10 | "Mientras es borrador" quiere decir que nunca se publicó. Después, el cambio lo hace el equipo con una conversión | PROPUESTO |
-| D-11 | HOTEL y HOSTEL salen de las opciones de la ficha común para altas nuevas. Las existentes siguen igual hasta convertirse | OWNER |
+| D-11 | HOTEL, HOSTEL, APART_HOTEL, MOTEL y RESORT (D-46) salen de las opciones de la ficha común para altas nuevas. Las existentes siguen igual hasta convertirse | OWNER |
 | D-12 | Ficha pública sin selector de fechas. La cantidad de personas combina unidades: hasta 3 sugerencias, primero la más barata y después la que deja menos lugares vacíos | OWNER |
 | D-13 | Comodidades propias en la tarjeta de la unidad, compartidas una sola vez abajo. El turista filtra por las propias | OWNER |
 | D-14 | La búsqueda muestra que es complejo u hotel y permite ver todo, sin complejos o solo complejos | OWNER |
@@ -102,22 +102,23 @@ Estado: **OWNER** la decidió el dueño. **PROPUESTO** es un valor por defecto r
 | D-43 | Precio, capacidad, dormitorios y baños derivados se guardan en las columnas que ya existen, para mostrar. No se usan para buscar fichas múltiples | PROPUESTO |
 | D-44 | Nada llega a `staging` hasta que el MVP esté listo. Todo va a `epic/HOS-55-complejos-hoteles` | OWNER |
 | D-45 | **H1.** Pasar de un plan común a uno de Complejos o de Hoteles es **siempre inmediato**, aunque baje algún tope. Va por el checkout de Mercado Pago, y lo pagado sin usar se convierte en días del plan nuevo. Cualquier otra baja espera al fin del período | OWNER, 2026-12-26 |
-| D-46 | **H2.** Categoría de los APART_HOTEL, MOTEL, RESORT, BED_AND_BREAKFAST y ROOM nuevos. Por defecto siguen como ficha común | EN ESPERA |
+| D-46 | **H2.** Las fichas **nuevas** de APART_HOTEL, MOTEL y RESORT van en la categoría `HOTEL`, junto con HOTEL y HOSTEL. BED_AND_BREAKFAST y ROOM siguen en `SINGLE`. Las existentes no cambian. Con la función apagada, las cinco se siguen creando como ficha común | OWNER, 2026-12-26 |
 | D-47 | Un complejo u hotel aparece en la búsqueda si sus unidades publicadas, **juntas**, alcanzan para el grupo. Con fechas, cuentan solo las libres toda la estadía | OWNER |
 | D-48 | Precio por noche, comodidades, dormitorios y baños se exigen a cada grupo por separado. Solo los grupos que cumplen todo aportan lugares a la suma. El precio es por unidad, no por el total de la combinación | PROPUESTO |
 | D-49 | La ficha que se abre desde la búsqueda usa los mismos datos y muestra las combinaciones que la hicieron aparecer | PROPUESTO |
 | D-50 | Una ficha múltiple tiene una sola moneda. Una conversión con monedas mezcladas espera un precio corregido. Sin tipo de cambio | PROPUESTO |
+| D-51 | Lo pagado y no usado se traslada **siempre** al cambiar de plan, también en un segundo cambio antes del primer cobro. Entra en el MVP (HOS-4489) | OWNER, 2026-12-26 |
 
-El mockup aprobado es la referencia visual: https://claude.ai/artifact/CwPkH156Me8We1deQTLkTV. Muestra más opciones de hotel que las de D-46: hasta que se responda H2, el alta ofrece solo Hotel y Hostel.
+El mockup aprobado es la referencia visual: https://claude.ai/artifact/CwPkH156Me8We1deQTLkTV. Muestra también B&B entre las opciones de hotel: no va ahí, sigue como ficha común (D-46).
 
-### Para el dueño
+### Preguntas para el dueño
 
-Preguntas que aparecieron al escribir la spec. Ninguna frena la implementación: cada una tiene un valor por defecto reversible.
+Aparecieron al escribir la spec. Las respondidas dicen OWNER. El resto se construye con su valor por defecto, que es reversible: ninguna espera respuesta.
 
-| # | Pregunta | Qué se construye mientras tanto | Estado |
+| # | Pregunta | Qué se construye | Estado |
 |---|---|---|---|
 | P-1 | H1: ¿la baja lateral espera al fin del período? | No: es inmediata. Ver D-45 | OWNER, 2026-12-26 |
-| P-2 | H2: ¿a qué categoría van apart hotel, motel, resort, B&B y habitación? | Siguen como ficha común | EN ESPERA |
+| P-2 | H2: ¿a qué categoría van apart hotel, motel, resort, B&B y habitación? | Apart hotel, motel y resort: hotel. B&B y habitación: ficha común. Ver D-46 | OWNER, 2026-12-26 |
 | P-4 | Una unidad en arreglo, ¿ocupa lugar en el plan? | Sí. Para liberar el lugar hay que ocultarla | PROPUESTO |
 | P-5 | ¿Las fotos de áreas comunes tienen tope propio? | No: cuentan en las 15 / 30 / 50 generales | PROPUESTO |
 | P-6 | ¿Cuándo avisa la alerta de precio de un complejo? | Solo si el dueño baja un precio y con eso baja el "Desde". Publicar, ocultar o guardar unidades no avisa | PROPUESTO |
@@ -158,16 +159,17 @@ Como dueño quiero decir desde el principio si publico un alojamiento, un comple
 
 - **AC-1.1** G un dueño sin borradores en curso, W entra a publicar, T la primera pregunta es "¿Qué querés publicar?" con las tres opciones y ninguna preseleccionada.
 - **AC-1.2** G eligió "Un complejo", W avanza, T se le pide qué alquila y cuántas unidades tiene, y no aparecen capacidad, dormitorios, baños ni precio.
-- **AC-1.3** G eligió "Un hotel o hostel", W avanza, T elige entre Hotel y Hostel y dice cuántas habitaciones tiene, con la aclaración de que un dormi cuenta como una.
-- **AC-1.4** G eligió "Un alojamiento", W ve la lista de clases de alojamiento, T no están Hotel ni Hostel, y el resto del alta es igual al actual.
+- **AC-1.3** G eligió "Un hotel o hostel", W avanza, T elige entre Hotel, Hostel, Apart hotel, Motel y Resort, y dice cuántas habitaciones tiene, con la aclaración de que un dormi cuenta como una.
+- **AC-1.4** G eligió "Un alojamiento", W ve la lista de clases de alojamiento, T no están Hotel, Hostel, Apart hotel, Motel ni Resort; sí están Bed and breakfast y Habitación, y el resto del alta es igual al actual.
 - **AC-1.5** G un borrador de complejo que nunca se publicó y sin unidades cargadas, W cambia a "Un alojamiento", T la ficha queda `SINGLE`, sin palabra de unidades y con sus textos y fotos intactos.
 - **AC-1.6** G un borrador de complejo con unidades, W cambia a "Un alojamiento" sin confirmar, T responde 409 `UNITS_WOULD_BE_DISCARDED`; W confirma, T se borran las unidades y la ficha queda `SINGLE`.
 - **AC-1.7** G un borrador común con precio y capacidad cargados, W cambia a complejo, T esos datos pasan a un primer grupo con una unidad en borrador y no se pierden.
 - **AC-1.8** G una ficha publicada alguna vez, aunque ahora esté en borrador, W el dueño intenta cambiar la categoría, T responde 409 `FAMILY_LOCKED` y ofrece pedir la conversión.
 - **AC-1.9** G un hotel en borrador con un dormi, W cambia a complejo, T responde 409 `FAMILY_INCOMPATIBLE_GROUPS` nombrando el grupo y no cambia nada.
 - **AC-1.10** G una ficha común existente de clase HOTEL, W el dueño edita su descripción o su precio, T se guarda como hoy y conserva la clase.
-- **AC-1.11** G una ficha común de otra clase, W se intenta guardar la clase HOTEL u HOSTEL, T responde 422 `TYPE_NOT_ALLOWED_FOR_FAMILY`.
+- **AC-1.11** G una ficha común de otra clase, W se intenta guardar la clase HOTEL, HOSTEL, APART_HOTEL, MOTEL o RESORT, T responde 422 `TYPE_NOT_ALLOWED_FOR_FAMILY`.
 - **AC-1.12** G dos altas con el mismo nombre, clase y ciudad en menos de 30 segundos, W una es ficha común y la otra complejo, o cambian la palabra o la cantidad, T se crean dos borradores; W son idénticas, T queda uno solo.
+- **AC-1.13** G la función apagada, W se crea una ficha de clase HOTEL, HOSTEL, APART_HOTEL, MOTEL o RESORT, T se crea como ficha común, igual que hoy; G una ficha común existente de esas clases, W se prende la función, T no cambia ni de clase ni de categoría.
 
 ### US-2 Cargar las unidades
 
@@ -368,6 +370,8 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-14.13** G un pago en gracia, W pide ese cambio, T responde 409 `GRACE_PERIOD`; G muy poco tiempo hasta el próximo cobro, T responde 409 `CHANGE_WINDOW_TOO_SHORT` con la fecha desde la que puede. En los dos casos no queda nada programado.
 - **AC-14.14** G una promo activa o meses de regalo, W pide ese cambio, T antes de pagar ve que la promo no pasa al plan nuevo; los meses de regalo pasan si el destino es mensual y se pierden si es anual, y también lo ve.
 - **AC-14.15** G cualquier otra baja del mismo ciclo (entre comunes, entre Complejos y Hoteles, o de esos a un plan común), W se pide, T sigue aplicándose al terminar el período.
+- **AC-14.16** G un plan A pago y un cambio inmediato a B, W pasa a C antes del primer cobro de B, T el valor que quedaba sin usar se convierte en días de C y no se pierde nada; con tres o más cambios seguidos se traslada en cada uno, sin duplicarse.
+- **AC-14.17** G ese segundo cambio, W se calcula el saldo, T no cuentan los días mínimos de espera que nadie pagó ni un pago reembolsado; un checkout abandonado no consume saldo; una suscripción con un período propio pago se calcula como hoy.
 
 ### US-15 Prueba
 
@@ -448,7 +452,7 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-20.4** G MCP o WhatsApp, W piden crear un complejo o cambiar una unidad, T explican que se hace en la web y dan el enlace.
 - **AC-20.5** G la app móvil, W guarda contacto, redes o textos de un complejo, T funciona como hoy.
 - **AC-20.6** G una versión vieja de la app, W abre un complejo, T no falla con los campos nuevos.
-- **AC-20.7** G MCP o WhatsApp, W crean un alojamiento de clase HOTEL u HOSTEL, T se rechaza y se manda a la web.
+- **AC-20.7** G MCP o WhatsApp, con la función prendida, W crean un alojamiento de clase HOTEL, HOSTEL, APART_HOTEL, MOTEL o RESORT, T se rechaza y se manda a la web.
 - **AC-20.8** G importar desde un enlace, W la ficha es múltiple, T los datos de capacidad y precio no se aplican a la ficha.
 
 ### US-21 Alertas, comparación y promociones

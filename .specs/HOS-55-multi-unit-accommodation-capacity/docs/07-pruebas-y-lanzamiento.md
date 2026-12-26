@@ -17,7 +17,7 @@ Lo automatizable no queda solo en un smoke. Una prueba de integración que no co
 
 | Historia | Criterios y niveles |
 |---|---|
-| US-1 | AC-1.1 (W E), AC-1.2 (W E), AC-1.3 (W E), AC-1.4 (W A), AC-1.5 (I A), AC-1.6 (I A W), AC-1.7 (I), AC-1.8 (I A), AC-1.9 (I A), AC-1.10 (A I), AC-1.11 (A), AC-1.12 (I) |
+| US-1 | AC-1.1 (W E), AC-1.2 (W E), AC-1.3 (W E), AC-1.4 (W A), AC-1.5 (I A), AC-1.6 (I A W), AC-1.7 (I), AC-1.8 (I A), AC-1.9 (I A), AC-1.10 (A I), AC-1.11 (A), AC-1.12 (I), AC-1.13 (A I) |
 | US-2 | AC-2.1 (I A E), AC-2.2 (I), AC-2.3 (A), AC-2.4 (I), AC-2.5 (U A), AC-2.6 (I), AC-2.7 (A), AC-2.8 (I), AC-2.9 (W), AC-2.10 (A), AC-2.11 (I W), AC-2.12 (A), AC-2.13 (A), AC-2.14 (I A) |
 | US-3 | AC-3.1 (I W), AC-3.2 (A), AC-3.3 (I), AC-3.4 (I E), AC-3.5 (I), AC-3.6 (I A), AC-3.7 (A W), AC-3.8 (W E), AC-3.9 (I), AC-3.10 (W) |
 | US-4 | AC-4.1 (A E), AC-4.2 (I), AC-4.3 (I W E), AC-4.4 (A W), AC-4.5 (I), AC-4.6 (I), AC-4.7 (I), AC-4.8 (I), AC-4.9 (I E), AC-4.10 (A), AC-4.11 (I A), AC-4.12 (I W), AC-4.13 (A) |
@@ -30,7 +30,7 @@ Lo automatizable no queda solo en un smoke. Una prueba de integración que no co
 | US-11 | AC-11.1 (I), AC-11.2 (I), AC-11.3 (I), AC-11.4 (I), AC-11.5 (I A E), AC-11.6 (W E), AC-11.7 (I), AC-11.8 (I), AC-11.9 (I), AC-11.10 (I W), AC-11.11 (I), AC-11.12 (I W), AC-11.13 (I), AC-11.14 (I), AC-11.15 (I), AC-11.16 (I) |
 | US-12 | AC-12.1 (U S), AC-12.2 (U S), AC-12.3 (U S), AC-12.4 (I), AC-12.5 (U), AC-12.6 (U), AC-12.7 (A) |
 | US-13 | AC-13.1 (W), AC-13.2 (I W), AC-13.3 (I), AC-13.4 (I), AC-13.5 (A), AC-13.6 (I), AC-13.7 (U I), AC-13.8 (I) |
-| US-14 | AC-14.1 (W E), AC-14.2 (U W), AC-14.3 (W), AC-14.4 (A I), AC-14.5 (I), AC-14.6 (A E), AC-14.7 (I W E), AC-14.8 (I W), AC-14.9 (I A W), AC-14.10 (I), AC-14.11 (I), AC-14.12 (U I W), AC-14.13 (I A W), AC-14.14 (I W), AC-14.15 (U I) |
+| US-14 | AC-14.1 (W E), AC-14.2 (U W), AC-14.3 (W), AC-14.4 (A I), AC-14.5 (I), AC-14.6 (A E), AC-14.7 (I W E), AC-14.8 (I W), AC-14.9 (I A W), AC-14.10 (I), AC-14.11 (I), AC-14.12 (U I W), AC-14.13 (I A W), AC-14.14 (I W), AC-14.15 (U I), AC-14.16 (U I), AC-14.17 (U I) |
 | US-15 | AC-15.1 (I E), AC-15.2 (I), AC-15.3 (A W), AC-15.4 (I E), AC-15.5 (I E), AC-15.6 (I), AC-15.7 (A), AC-15.8 (A) |
 | US-16 | AC-16.1 (W E), AC-16.2 (I), AC-16.3 (I E), AC-16.4 (I), AC-16.5 (I), AC-16.6 (I E), AC-16.7 (I), AC-16.8 (I), AC-16.9 (A), AC-16.10 (I), AC-16.11 (I), AC-16.12 (I), AC-16.13 (I), AC-16.14 (I), AC-16.15 (I), AC-16.16 (I), AC-16.17 (I) |
 | US-17 | AC-17.1 (A W E), AC-17.2 (I W), AC-17.3 (I), AC-17.4 (A W) |
@@ -127,7 +127,7 @@ HOS-55 lleva `status-needs-smoke-staging` y `status-needs-smoke-prod`: toca cobr
 | S-1 | Alta de complejo, carga de 6 iguales y 2 distintas, publicación e inicio de la prueba | US-1, US-2, US-4, US-15 |
 | S-2 | Calendario real de Airbnb y de Google en dos unidades, ida y vuelta, y desconectar una | US-7 |
 | S-3 | Contratar Complejo Básico en el entorno de prueba de Mercado Pago con más unidades que el tope | AC-15.5 |
-| S-4 | Baja con elección; y Común Pro a Complejo Básico, del mismo ciclo: checkout, días a favor, fecha del primer cobro y cancelación de la autorización anterior, sin doble cobro | AC-16.1, AC-14.7, AC-14.9 |
+| S-4 | Baja con elección; y Común Pro a Complejo Básico, del mismo ciclo: checkout, días a favor, fecha del primer cobro y cancelación de la autorización anterior, sin doble cobro. Después, un segundo cambio antes del primer cobro: conserva el saldo | AC-16.1, AC-14.7, AC-14.9, AC-14.16 |
 | S-11 | **Mercado Pago real, sin medir**: Común Premium **anual** a Complejo Básico **mensual**. El primer cobro queda a muchos meses. Leer la autorización: que la acepte, que respete la fecha exacta, que no cobre al autorizar, y qué le dice al cliente en el checkout y por email. Si no la respeta, no se lanza. En staging con el entorno de prueba; en producción, si el dueño lo aprueba | AC-14.12 |
 | S-5 | Caché: cambiar un precio y verlo en ficha y listado | AC-8.11 |
 | S-6 | Chat con fechas y con un grupo grande | US-12 |
@@ -154,7 +154,7 @@ Se suman a `docs/billing/smoke-checklist.md` los pasos de cobro (S-3, S-4, S-9, 
 | Cron de calendarios con más conexiones | No termina | Concurrencia acotada, presupuesto, las más atrasadas primero, S-10 |
 | La prueba de las fichas comunes cambia al sumar planes | Afecta a todos los clientes | Filas de prueba antes de vender, AC-15.6 |
 | Mercado Pago no respeta un primer cobro a muchos meses | Cobro adelantado o autorización caída | S-11 antes de lanzar |
-| Otro cambio de plan mientras corren los días a favor | Pierde el saldo pagado | Decisión del dueño (`docs/03`, sección 5) |
+| Otro cambio de plan mientras corren los días a favor | Pierde el saldo pagado | El saldo se traslada siempre (AC-14.16), S-4 |
 | El dueño pasa de común a complejo y no entiende el cobro | Reclamos | Días a favor y fecha antes de pagar, S-4 |
 | Conversión mal preparada | Datos de un cliente mezclados | Vista previa, OK del dueño, copia, una por una |
 
