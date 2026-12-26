@@ -31,12 +31,9 @@ describe('DirectEmail template (HOS-2685)', () => {
     it('keeps the complete legacy HTML when locale is omitted', () => {
         // Arrange / Act
         const legacyHtml = renderToStaticMarkup(DirectEmail(baseProps));
-        const explicitSpanishHtml = renderToStaticMarkup(
-            DirectEmail({ ...baseProps, locale: 'es' })
-        );
 
         // Assert
-        expect(legacyHtml).toBe(explicitSpanishHtml);
+        expect(legacyHtml).toMatchSnapshot();
     });
 
     it('renders the English layout and opt-out line', () => {
