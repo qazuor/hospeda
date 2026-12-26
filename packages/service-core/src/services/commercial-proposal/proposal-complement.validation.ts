@@ -37,7 +37,8 @@ function requiredCapabilities(complement: ProposalCatalogComplement): readonly s
  * "unlimited" value by accident.
  *
  * An add-on already stored in the line that today's catalog no longer offers is
- * accepted as it is: there is nothing to compare it with.
+ * kept with its stored quantity or a smaller one. A larger one is refused like
+ * any add-on that is not offered.
  *
  * @param input.line - The line as sent
  * @param input.path - Path of the line, e.g. `lines.0`
@@ -85,7 +86,11 @@ export function assertLineComplements({
 
         const definition = definitions[index];
         if (definition === undefined) {
-            if (!isStored(chosen.addonVersionId)) refuse();
+            // Only what this same line already had, never more of it.
+            const kept = stored?.complements.find(
+                (entry) => entry.addonVersionId === chosen.addonVersionId
+            );
+            if (kept === undefined || chosen.quantity > kept.quantity) refuse();
             continue;
         }
 

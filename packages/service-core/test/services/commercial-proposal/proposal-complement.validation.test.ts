@@ -1,7 +1,8 @@
 import {
     type CommercialProposalContent,
     type CommercialProposalDraftInput,
-    UNLIMITED_LIMIT_VALUE
+    UNLIMITED_LIMIT_VALUE,
+    VerticalEnum
 } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { ProposalCatalog } from '../../../src/services/commercial-proposal/commercial-proposal.ports.js';
@@ -114,8 +115,41 @@ describe('complement eligibility', () => {
         expect(check([one(PHOTOS), one(PHOTOS)])?.path).toBe('lines.0.complements.1');
     });
 
-    it('accepts a stored add-on the catalog no longer offers, with any quantity', () => {
-        expect(check([one(RETIRED_ADDON, 3)], {}, storedAddon(RETIRED_ADDON, 1))).toBeNull();
+    it.each([
+        ['its stored quantity', 3],
+        ['a smaller quantity', 2]
+    ])('keeps a stored add-on no longer offered with %s', (_name, quantity) => {
+        expect(check([one(RETIRED_ADDON, quantity)], {}, storedAddon(RETIRED_ADDON, 3))).toBeNull();
+    });
+
+    it('refuses more units of a stored add-on no longer offered', () => {
+        expect(check([one(RETIRED_ADDON, 4)], {}, storedAddon(RETIRED_ADDON, 3))).toEqual({
+            reason: REASON,
+            path: 'lines.0.complements.0'
+        });
+    });
+
+    it('refuses an add-on no longer offered that only another vertical had stored', () => {
+        const previous = stored(
+            storedLine(),
+            storedLine({
+                vertical: VerticalEnum.VENUE,
+                complements: [
+                    {
+                        addonId: PHOTOS,
+                        addonVersionId: RETIRED_ADDON,
+                        slug: 's',
+                        name: 'n',
+                        quantity: 9
+                    }
+                ]
+            })
+        );
+
+        expect(check([one(RETIRED_ADDON)], {}, previous)).toEqual({
+            reason: REASON,
+            path: 'lines.0.complements.0'
+        });
     });
 });
 
