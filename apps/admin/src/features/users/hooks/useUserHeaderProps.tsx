@@ -4,7 +4,7 @@
  *
  * Centralizes the header derivation so the view (`$id.tsx`), edit
  * (`$id_.edit.tsx`), permissions (`$id_.permissions.tsx`) and activity
- * (`$id_.activity.tsx`) routes render the same chrome.
+ * (`$id_.permissions.tsx`) routes render the same chrome.
  */
 
 import type { ReactNode } from 'react';
