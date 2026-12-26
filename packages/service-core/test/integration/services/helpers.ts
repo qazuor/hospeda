@@ -1017,7 +1017,7 @@ export async function seedExperienceReview(
         id: reviewId,
         experienceId: options.experienceId,
         userId: options.userId,
-        rating: { food: 4, service: 4, ambiance: 3, value: 4 },
+        rating: { guide: 4, organization: 4, safety: 3, value: 4 },
         averageRating: 3.75,
         overallRating: options.overallRating ?? 4,
         lifecycleState: 'ACTIVE',

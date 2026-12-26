@@ -1,20 +1,16 @@
 /**
- * @file VenueReviewForm.client.tsx
- * @description Review-submission island for the venue detail page
- * (SPEC-239 / SPEC-259 smoke follow-up). Lets an authenticated visitor open a
- * native <dialog> with a compact review form.
+ * @file ListingReviewForm.client.tsx
+ * @description Review-submission dialog of the venue and experience detail pages
+ * (HOS-3255). The reviewer rates every applicable dimension, with an optional
+ * title and comment; there is no overall score input, the API computes it.
  *
- * Domain difference vs. the accommodation review form: venue reviews use a
- * single required scalar `overallRating` (1–5) instead of a multi-dimension
- * breakdown — the granular `rating` object is optional and intentionally not
- * collected here (see the venue review schema). A submitted review is published
- * at once unless the content filter holds it (HOS-3116), so the success state
- * follows the moderation state the API persisted: "published" or "pending approval".
+ * A submitted review is published at once unless the content filter holds it
+ * (HOS-3116), so the success state follows the moderation state the API
+ * persisted: "published" or "pending approval".
  *
- * The actual POST goes to `/api/v1/protected/venues/:id/reviews` with
- * `credentials: 'include'` so the Better Auth session cookie is sent.
+ * Without the published dimension list it renders nothing.
  *
- * Hydration: caller MUST use `client:visible`.
+ * Hydration: rendered by a `client:visible` island.
  */
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
@@ -24,7 +20,6 @@ import { useAccountPermissions } from '@/hooks/use-account-permissions';
 import { useDialogHistoryBack } from '@/hooks/useDialogHistoryBack';
 import { useReviewDimensionVotes } from '@/hooks/useReviewDimensionVotes';
 import { translateApiError } from '@/lib/api-errors';
-import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import {
@@ -34,23 +29,26 @@ import {
 } from '@/lib/review-confirmation';
 import {
     buildReviewRatingPayload,
-    type PublicReviewSectionStates,
     resolveOfferedReviewDimensions
 } from '@/lib/venue/review-dimensions-view';
-import { VenueReviewDimensionFields } from './VenueReviewDimensionFields.client';
-import styles from './VenueReviewForm.module.css';
+import styles from './ListingReviewForm.module.css';
+import { ReviewDimensionFields } from './ReviewDimensionFields.client';
 
 const TITLE_MAX = 120;
 const TITLE_MIN = 3;
 const CONTENT_MAX = 2000;
 const CONTENT_MIN = 10;
-const STAR_POSITIONS = [1, 2, 3, 4, 5] as const;
 
-interface VenueReviewFormProps {
-    /** UUID of the venue listing being reviewed. */
-    readonly venueId: string;
+/** Props of {@link ListingReviewForm}. */
+export interface ListingReviewFormProps {
+    /** Vertical whose catalog labels the dimensions. */
+    readonly vertical: 'venue' | 'experience';
+    /** API collection of the listing (`/api/v1/protected/<collection>/:id/reviews`). */
+    readonly collection: 'venues' | 'experiences';
+    /** UUID of the listing being reviewed. */
+    readonly listingId: string;
     /** Listing name, shown as the dialog subtitle. */
-    readonly venueName: string;
+    readonly listingName: string;
     /** Active locale for i18n. */
     readonly locale: SupportedLocale;
     /** Absolute API base URL (web app and API live on different hosts). */
@@ -58,8 +56,8 @@ interface VenueReviewFormProps {
     /** Sign-in URL (with return path) shown to anonymous visitors. */
     readonly signInHref: string;
     readonly empty?: boolean;
-    /** Public bound-section states; absent on an older cached payload. */
-    readonly sectionStates?: PublicReviewSectionStates;
+    /** Ids of the applicable dimensions; absent on an older cached payload. */
+    readonly dimensionIds?: readonly string[];
 }
 
 function joinApi(apiUrl: string, path: string): string {
@@ -67,20 +65,21 @@ function joinApi(apiUrl: string, path: string): string {
 }
 
 /**
- * VenueReviewForm — authenticated review submission for a venue
- * listing.
+ * ListingReviewForm — authenticated review submission for a venue or experience.
  *
- * @param props - Component props (see {@link VenueReviewFormProps}).
+ * @param props - Component props (see {@link ListingReviewFormProps}).
  */
-export function VenueReviewForm({
-    venueId,
-    venueName,
+export function ListingReviewForm({
+    vertical,
+    collection,
+    listingId,
+    listingName,
     locale,
     apiUrl,
     signInHref,
     empty = false,
-    sectionStates
-}: VenueReviewFormProps) {
+    dimensionIds
+}: ListingReviewFormProps) {
     const { t } = createTranslations(locale);
     const { votes, setVote, reset: resetDimensionVotes } = useReviewDimensionVotes();
 
@@ -92,7 +91,6 @@ export function VenueReviewForm({
     const dialogRef = useRef<HTMLDialogElement>(null);
 
     const [open, setOpen] = useState<boolean>(false);
-    const [overall, setOverall] = useState<number>(0);
     const [title, setTitle] = useState<string>('');
     const [content, setContent] = useState<string>('');
     const [submitting, setSubmitting] = useState<boolean>(false);
@@ -107,7 +105,9 @@ export function VenueReviewForm({
     const [confirmation, setConfirmation] = useState<ReviewConfirmation>('pending');
     const confirmationText = getReviewConfirmationText({ confirmation, t });
 
-    const rated = overall >= 1;
+    const dimensions = resolveOfferedReviewDimensions({ vertical, dimensionIds });
+    const rating = buildReviewRatingPayload({ dimensions, votes });
+    const rated = rating !== undefined;
     const titleTrimmed = title.trim();
     const titleValid = titleTrimmed.length === 0 || titleTrimmed.length >= TITLE_MIN;
     const contentTrimmed = content.trim();
@@ -151,7 +151,6 @@ export function VenueReviewForm({
         if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
         resetTimerRef.current = window.setTimeout(() => {
             resetTimerRef.current = null;
-            setOverall(0);
             setTitle('');
             setContent('');
             resetDimensionVotes();
@@ -176,17 +175,16 @@ export function VenueReviewForm({
 
             try {
                 const response = await fetch(
-                    joinApi(apiUrl, `/api/v1/protected/venues/${venueId}/reviews`),
+                    joinApi(apiUrl, `/api/v1/protected/${collection}/${listingId}/reviews`),
                     {
                         method: 'POST',
                         credentials: 'include',
                         signal: controller.signal,
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            overallRating: overall,
                             title: titleTrimmed || undefined,
                             content: contentTrimmed || undefined,
-                            rating: buildReviewRatingPayload({ votes })
+                            rating
                         })
                     }
                 );
@@ -233,19 +231,21 @@ export function VenueReviewForm({
         },
         [
             apiUrl,
+            collection,
             contentTrimmed,
             contentValid,
-            venueId,
+            listingId,
             locale,
-            overall,
             rated,
+            rating,
             submitting,
             t,
             titleTrimmed,
-            titleValid,
-            votes
+            titleValid
         ]
     );
+
+    if (dimensions.length === 0) return null;
 
     return (
         <>
@@ -269,70 +269,13 @@ export function VenueReviewForm({
                             </svg>
                         </span>
                         <h3
-                            id="gastronomy-review-card-title"
+                            id="listing-review-card-title"
                             className={styles.cardTitle}
                         >
-                            {submitted
-                                ? confirmationText.title
-                                : t('review.venueSidebar.title', 'Tu opinión')}
+                            {confirmationText.title}
                         </h3>
                     </div>
-
-                    {submitted ? (
-                        <output className={styles.cardPending}>{confirmationText.banner}</output>
-                    ) : isAuthenticated ? (
-                        <>
-                            <p className={styles.cardText}>
-                                {t(
-                                    'review.venueSidebar.canLeaveReview',
-                                    'Compartí tu experiencia en este lugar para ayudar a otros comensales.'
-                                )}
-                            </p>
-                            <button
-                                type="button"
-                                className={styles.cardCta}
-                                onClick={handleOpen}
-                            >
-                                {t('review.venueSidebar.cta', 'Dejar reseña')}
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    width="16"
-                                    height="16"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                    focusable="false"
-                                >
-                                    <title>Abrir</title>
-                                    <line
-                                        x1="5"
-                                        y1="12"
-                                        x2="19"
-                                        y2="12"
-                                    />
-                                    <polyline points="12 5 19 12 12 19" />
-                                </svg>
-                            </button>
-                        </>
-                    ) : (
-                        <>
-                            <p className={styles.cardText}>
-                                {t(
-                                    'review.venueSidebar.signInCtaHint',
-                                    'Necesitás una cuenta para dejar tu reseña.'
-                                )}
-                            </p>
-                            <a
-                                className={styles.cardCta}
-                                href={signInHref}
-                            >
-                                {t('review.venueSidebar.signInCta', 'Iniciá sesión para opinar')}
-                            </a>
-                        </>
-                    )}
+                    <output className={styles.cardPending}>{confirmationText.banner}</output>
                 </aside>
             ) : (
                 <ListingReviewCta
@@ -346,7 +289,7 @@ export function VenueReviewForm({
             <dialog
                 ref={dialogRef}
                 className={`${styles.dialog} dialog-panel`}
-                aria-labelledby="gastronomy-review-dialog-title"
+                aria-labelledby="listing-review-dialog-title"
                 onClose={() => setOpen(false)}
                 onClick={(event) => {
                     // Click on the backdrop (outside content) closes the dialog.
@@ -396,12 +339,12 @@ export function VenueReviewForm({
                             <header className={styles.dialogHeader}>
                                 <div>
                                     <h3
-                                        id="gastronomy-review-dialog-title"
+                                        id="listing-review-dialog-title"
                                         className={styles.dialogTitle}
                                     >
                                         {t('review.list.writeReview', 'Escribir reseña')}
                                     </h3>
-                                    <p className={styles.dialogSubtitle}>{venueName}</p>
+                                    <p className={styles.dialogSubtitle}>{listingName}</p>
                                 </div>
                                 <button
                                     type="button"
@@ -444,53 +387,8 @@ export function VenueReviewForm({
                                 noValidate
                             >
                                 <div className={styles.ratingList}>
-                                    <div className={styles.ratingRow}>
-                                        <span className={styles.ratingLabel}>
-                                            {t('review.form.overallLabel', 'Calificación general')}
-                                        </span>
-                                        <div
-                                            className={styles.starGroup}
-                                            role="radiogroup"
-                                            aria-label={t(
-                                                'review.form.overallLabel',
-                                                'Calificación general'
-                                            )}
-                                        >
-                                            {STAR_POSITIONS.map((star) => (
-                                                // biome-ignore lint/a11y/useSemanticElements: button+role=radio is the ARIA APG pattern for star ratings; <input type=radio> can't host the star glyph.
-                                                <button
-                                                    key={star}
-                                                    type="button"
-                                                    role="radio"
-                                                    aria-checked={overall === star}
-                                                    aria-label={`${star}`}
-                                                    className={cn(
-                                                        styles.starButton,
-                                                        star <= overall && styles.starButtonOn
-                                                    )}
-                                                    onClick={() => setOverall(star)}
-                                                    disabled={submitting}
-                                                >
-                                                    <svg
-                                                        viewBox="0 0 24 24"
-                                                        width="100%"
-                                                        height="100%"
-                                                        fill="currentColor"
-                                                        aria-hidden="true"
-                                                        focusable="false"
-                                                    >
-                                                        <title>Estrella</title>
-                                                        <path d="M12 2l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.6l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2z" />
-                                                    </svg>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                    <VenueReviewDimensionFields
-                                        dimensions={resolveOfferedReviewDimensions({
-                                            vertical: 'venue',
-                                            sectionStates
-                                        })}
+                                    <ReviewDimensionFields
+                                        dimensions={dimensions}
                                         votes={votes}
                                         onVote={setVote}
                                         disabled={submitting}
@@ -520,11 +418,11 @@ export function VenueReviewForm({
                                         aria-describedby={
                                             titleValid
                                                 ? undefined
-                                                : fieldErrorId('gastronomy-review-title')
+                                                : fieldErrorId('listing-review-title')
                                         }
                                     />
                                     <FieldError
-                                        id={fieldErrorId('gastronomy-review-title')}
+                                        id={fieldErrorId('listing-review-title')}
                                         message={
                                             titleValid
                                                 ? null
@@ -558,14 +456,14 @@ export function VenueReviewForm({
                                         aria-describedby={
                                             contentValid
                                                 ? undefined
-                                                : fieldErrorId('gastronomy-review-content')
+                                                : fieldErrorId('listing-review-content')
                                         }
                                     />
                                     <span className={styles.charCounter}>
                                         {content.length}/{CONTENT_MAX}
                                     </span>
                                     <FieldError
-                                        id={fieldErrorId('gastronomy-review-content')}
+                                        id={fieldErrorId('listing-review-content')}
                                         message={
                                             contentValid
                                                 ? null
@@ -622,8 +520,8 @@ export function VenueReviewForm({
                                         aria-live="polite"
                                     >
                                         {t(
-                                            'review.form.errors.ratingRequired',
-                                            'Calificá todas las categorías'
+                                            'review.form.dimensions.allRequired',
+                                            'Puntuá todos los aspectos'
                                         )}
                                     </p>
                                 )}

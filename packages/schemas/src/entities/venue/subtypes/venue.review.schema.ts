@@ -18,7 +18,7 @@ const VenueReviewRatingSchema = reviewRatingSchemaFor({ vertical: 'venue' });
  * - `title` (text, nullable) — optional short headline for the review.
  * - `content` (text, nullable) — optional free-text body.
  * - `averageRating` (numeric 3,2) — computed average of the rating breakdown.
- * - `overallRating` (numeric 3,2) — aggregated scalar rating shown on cards.
+ * - `overallRating` (numeric 3,2) — same server-computed value, read by the admin list.
  *
  * Moderation fields are included so the admin can approve or reject reviews
  * before they are surfaced to the public.
@@ -57,11 +57,8 @@ export const VenueReviewSchema = z.object({
         .optional(),
 
     /**
-     * Granular rating breakdown using the dimensions of this vertical:
-     * food / service / ambiance / value.
-     * Nullish: the reviewer may submit an overall rating without breakdown,
-     * so the underlying `rating` column is nullable and reads back NULL when
-     * absent — the entity schema must accept both `null` and `undefined`.
+     * Per-dimension star ratings (HOS-3255). The applicable set depends on the
+     * venue's business lines; rows from before a line change keep their own keys.
      */
     rating: VenueReviewRatingSchema.nullish(),
 
@@ -72,14 +69,9 @@ export const VenueReviewSchema = z.object({
     averageRating: z.number().min(0).max(5).default(0),
 
     /**
-     * Overall aggregated rating score (0.00–5.00).
-     * Serves as the scalar aggregate displayed on listing cards.
-     * Mirrors the `overall_rating` numeric(3,2) column; required on creation.
+     * Server-written copy of `averageRating` (HOS-3255). Never accepted as input.
      */
-    overallRating: z
-        .number({ message: 'zodError.venue.review.overallRating.required' })
-        .min(1, { message: 'zodError.venue.review.overallRating.min' })
-        .max(5, { message: 'zodError.venue.review.overallRating.max' }),
+    overallRating: z.number().min(0).max(5),
 
     /**
      * Reviewer display name (for guest reviews without a registered account).
@@ -122,18 +114,13 @@ export type VenueReview = z.infer<typeof VenueReviewSchema>;
 /**
  * Input schema for creating a venue review.
  *
- * `venueId` and `overallRating` are the only required fields.
- * `title` and `content` mirror the DB columns (both nullable/optional).
- * `averageRating` is server-computed from the rating breakdown; clients
- * must NOT send it — it is omitted from the create input.
+ * `venueId` and `rating` are required. The service checks that `rating` holds
+ * exactly the dimensions that apply to the venue. `averageRating` and
+ * `overallRating` are server-computed; values sent by a client are stripped.
  */
 export const VenueReviewCreateInputSchema = z.object({
     venueId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }),
-    overallRating: z
-        .number({ message: 'zodError.venue.review.overallRating.required' })
-        .min(1, { message: 'zodError.venue.review.overallRating.min' })
-        .max(5, { message: 'zodError.venue.review.overallRating.max' }),
-    rating: VenueReviewRatingSchema.optional(),
+    rating: VenueReviewRatingSchema,
     /** Optional review headline (mirrors `title` DB column). */
     title: z
         .string()
@@ -153,7 +140,8 @@ export const VenueReviewCreateInputSchema = z.object({
 export type VenueReviewCreateInput = z.infer<typeof VenueReviewCreateInputSchema>;
 
 /**
- * Input schema for updating a venue review (partial).
+ * Input schema for updating a venue review (partial). A `rating` that is present
+ * must be complete for the venue (checked by the service).
  */
 export const VenueReviewUpdateInputSchema = VenueReviewCreateInputSchema.omit({
     venueId: true

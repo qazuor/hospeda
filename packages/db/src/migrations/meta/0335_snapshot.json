@@ -1,5 +1,5 @@
 {
-  "id": "e9715a72-afde-4de0-ab8d-b25bb9e06bbd",
+  "id": "06e3cab5-4e71-4af6-92aa-24d6377870be",
   "prevId": "5c523ac6-8244-4e91-8e95-e5c9d2f3104a",
   "version": "7",
   "dialect": "postgresql",
@@ -37654,7 +37654,7 @@
           "name": "rating",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "average_rating": {
           "name": "average_rating",
@@ -47808,7 +47808,6 @@
         "billing.pauseSubscription",
         "billing.changeSubscriptionPlan",
         "billing.manageReferrals",
-        "commercialProposal.manage",
         "user.update.self",
         "ai.settings.manage",
         "aiConversation.viewAny",

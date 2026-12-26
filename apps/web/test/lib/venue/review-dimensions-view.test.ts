@@ -2,74 +2,45 @@
  * @file review-dimensions-view.test.ts
  * @description Unit tests for the pure review-dimension projections
  * (HOS-1866 / 6.6, AC:6:10). The catalog is the single source of truth: the
- * offered set follows the bound section's public state and the average set
+ * offered set follows the published dimension ids and the average set
  * follows the aggregate keys, always in catalog order.
  */
 
 import { describe, expect, it } from 'vitest';
 import {
     parsePublicDimensionRatings,
-    parsePublicReviewSectionStates,
+    parseReviewDimensionIds,
     resolveDimensionAverages,
     resolveOfferedReviewDimensions
 } from '../../../src/lib/venue/review-dimensions-view';
 
 const VERTICAL = 'venue' as const;
 
-describe('resolveOfferedReviewDimensions (TEST:6.6:1)', () => {
-    it('drops the bound dimension when its section is absent', () => {
+describe('resolveOfferedReviewDimensions', () => {
+    it('returns the catalog entries of the published ids, in the published order', () => {
         const offered = resolveOfferedReviewDimensions({
             vertical: VERTICAL,
-            sectionStates: { menu: { state: 'absent' } }
+            dimensionIds: ['drinks', 'music', 'value']
         });
-
-        expect(offered.map((dimension) => dimension.id)).toEqual(['service', 'ambiance', 'value']);
-        expect(offered.every((dimension) => dimension.id !== 'food')).toBe(true);
-    });
-
-    it('offers every dimension when the bound section is available', () => {
-        const offered = resolveOfferedReviewDimensions({
-            vertical: VERTICAL,
-            sectionStates: { menu: { state: 'available' } }
-        });
-
-        expect(offered.map((dimension) => dimension.id)).toEqual([
-            'food',
-            'service',
-            'ambiance',
-            'value'
-        ]);
-    });
-
-    it('offers every dimension when locked was collapsed to available upstream', () => {
-        const offered = resolveOfferedReviewDimensions({
-            vertical: VERTICAL,
-            sectionStates: { menu: { state: 'available' } }
-        });
-
-        expect(offered.map((dimension) => dimension.id)).toContain('food');
-    });
-
-    it('offers every dimension when the map is absent (older cached payload)', () => {
-        const offered = resolveOfferedReviewDimensions({ vertical: VERTICAL });
-
-        expect(offered.map((dimension) => dimension.id)).toEqual([
-            'food',
-            'service',
-            'ambiance',
-            'value'
-        ]);
-    });
-
-    it('reads every label key from the catalog', () => {
-        const offered = resolveOfferedReviewDimensions({ vertical: VERTICAL });
 
         expect(offered.map((dimension) => dimension.labelKey)).toEqual([
-            'review.dimensions.food',
-            'review.dimensions.service',
-            'review.dimensions.ambiance',
+            'review.dimensions.drinks',
+            'review.dimensions.music',
             'review.dimensions.value'
         ]);
+    });
+
+    it('drops an id the vertical does not declare', () => {
+        const offered = resolveOfferedReviewDimensions({
+            vertical: 'experience',
+            dimensionIds: ['guide', 'food']
+        });
+
+        expect(offered.map((dimension) => dimension.id)).toEqual(['guide']);
+    });
+
+    it('offers nothing without a published list', () => {
+        expect(resolveOfferedReviewDimensions({ vertical: VERTICAL })).toEqual([]);
     });
 });
 
@@ -139,14 +110,9 @@ describe('resolveDimensionAverages (TEST:6.6:2)', () => {
 
 describe('defensive parsers', () => {
     it('drops ids and entries that are not shaped like the public payload', () => {
-        expect(parsePublicReviewSectionStates('nope')).toBeUndefined();
-        expect(parsePublicReviewSectionStates({ menu: { state: 'locked' } })).toBeUndefined();
-        expect(
-            parsePublicReviewSectionStates({
-                menu: { state: 'absent' },
-                broken: 'nope'
-            })
-        ).toEqual({ menu: { state: 'absent' } });
+        expect(parseReviewDimensionIds('nope')).toBeUndefined();
+        expect(parseReviewDimensionIds([])).toBeUndefined();
+        expect(parseReviewDimensionIds(['food', 3, null])).toEqual(['food']);
         expect(parsePublicDimensionRatings({ food: { average: 5, count: -1 } })).toBeUndefined();
         expect(parsePublicDimensionRatings({ food: { average: 5, count: 1.5 } })).toBeUndefined();
     });

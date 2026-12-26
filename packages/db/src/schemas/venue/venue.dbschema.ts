@@ -261,7 +261,7 @@ export const venues = pgTable(
         averageRating: numeric('average_rating', { precision: 3, scale: 2, mode: 'number' })
             .notNull()
             .default(0),
-        /** Granular rating breakdown stored as JSONB (food/service/ambiance/value). */
+        /** Per-dimension review aggregates, `{ average, count }` (HOS-3255). */
         rating: jsonb('rating').$type<Record<string, unknown>>(),
         // Full audit (mirrors accommodation)
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
