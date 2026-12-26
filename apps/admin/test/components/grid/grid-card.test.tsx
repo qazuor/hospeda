@@ -252,21 +252,20 @@ describe('T-008 — GridEmptyState', () => {
     it('renders the empty state when hasActiveFilters is false', () => {
         render(<GridEmptyState hasActiveFilters={false} />);
 
-        // EmptyState uses admin-entities.list.noResults
-        // (the mock t() returns the key as-is)
-        expect(screen.getByText('admin-entities.list.noResults')).toBeInTheDocument();
+        // The mock t() returns the key as-is.
+        expect(screen.getByText('admin-common.listStates.empty')).toBeInTheDocument();
     });
 
     it('renders the filtered empty state when hasActiveFilters is true', () => {
         render(<GridEmptyState hasActiveFilters={true} />);
 
-        expect(screen.getByText('admin-entities.list.noResultsFiltered')).toBeInTheDocument();
+        expect(screen.getByText('admin-common.listStates.noFilterResults')).toBeInTheDocument();
     });
 
     it('renders the filtered message by default when hasActiveFilters is omitted', () => {
         render(<GridEmptyState />);
 
-        expect(screen.getByText('admin-entities.list.noResults')).toBeInTheDocument();
+        expect(screen.getByText('admin-common.listStates.empty')).toBeInTheDocument();
     });
 
     it('renders inside a col-span-full wrapper', () => {
