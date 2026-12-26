@@ -5,11 +5,12 @@
  * language stays that way.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockMutate, profile } = vi.hoisted(() => ({
+const { mockAddToast, mockMutate, profile } = vi.hoisted(() => ({
+    mockAddToast: vi.fn(),
     mockMutate: vi.fn(),
     profile: { current: { settings: {} as Record<string, unknown> } }
 }));
@@ -21,9 +22,7 @@ vi.mock('@/components/layout/MainPageLayout', () => ({
     MainPageLayout: ({ children }: { readonly children: ReactNode }) => <div>{children}</div>
 }));
 vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ user: { id: 'u-1' } }) }));
-vi.mock('@/hooks/use-flashy-toast', () => ({
-    useFlashyToast: () => ({ success: vi.fn(), error: vi.fn() })
-}));
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ addToast: mockAddToast }) }));
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key })
 }));
@@ -47,6 +46,7 @@ function renderRoute(route: unknown) {
 }
 
 beforeEach(() => {
+    mockAddToast.mockReset();
     mockMutate.mockReset();
     profile.current = { settings: {} };
 });
@@ -107,5 +107,45 @@ describe('account notifications (HOS-3226)', () => {
                 allowPush: false
             }
         });
+    });
+});
+
+describe('account save notices (HOS-3913)', () => {
+    type Callbacks = { readonly onSuccess: () => void; readonly onError: (e: Error) => void };
+
+    it.each([
+        [
+            'preferences',
+            PreferencesRoute,
+            () =>
+                screen.getAllByRole('button', {
+                    name: /^admin-pages\.settings\.appearance\.dark/
+                })[0]
+        ],
+        [
+            'notifications',
+            NotificationsRoute,
+            () =>
+                screen.getByRole('switch', {
+                    name: 'admin-pages.settings.notifications.emailNotifications'
+                })
+        ]
+    ])('%s reports the result with the common toast', (_label, route, getControl) => {
+        // Arrange
+        renderRoute(route);
+        fireEvent.click(getControl() as HTMLElement);
+        const callbacks = mockMutate.mock.calls[0]?.[1] as Callbacks;
+
+        // Act
+        act(() => {
+            callbacks.onSuccess();
+            callbacks.onError(new Error('x'));
+        });
+
+        // Assert
+        expect(mockAddToast.mock.calls).toEqual([
+            [{ message: 'admin-pages.settings.settingsSaved', variant: 'success' }],
+            [{ message: 'admin-pages.settings.settingsSaveError', variant: 'error' }]
+        ]);
     });
 });

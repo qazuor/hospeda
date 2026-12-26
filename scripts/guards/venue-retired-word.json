@@ -269,8 +269,6 @@
                 "apps/web/test/pages/publicaciones-category-chips-active.test.ts": 5,
                 "apps/web/test/pages/publicaciones-facet-seo.test.ts": 5,
                 "apps/web/test/pages/publicaciones-multiselect-wiring.test.ts": 7,
-                "apps/web/src/components/venue/VenueReviewForm.client.tsx": 7,
-                "apps/web/src/components/venue/VenueReviewForm.module.css": 5,
                 "apps/web/test/middleware.test.ts": 5,
                 "apps/web/test/components/account/UserReviewsList.test.tsx": 1
             },
@@ -399,5 +397,5 @@
         }
     },
     "historyWordFiles": 8,
-    "ledgerFingerprint": "cf67d815987e8bad6a646b91a450ce978f60387dc821fd9c73466f500b6a7794"
+    "ledgerFingerprint": "77b4ccc641df3e7c3589fc06717987cf79c9e1c4014a6a68575510528e2c00ce"
 }

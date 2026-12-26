@@ -98,6 +98,7 @@ function makeReviewModel(review: ExperienceReview | null = null) {
         entityName: 'experience_reviews',
         findById: vi.fn().mockResolvedValue(review),
         findOne: vi.fn().mockResolvedValue(null), // default: no duplicate
+        findAllRows: vi.fn().mockResolvedValue([]),
         findAll: vi
             .fn()
             .mockResolvedValue({ items: review ? [review] : [], total: review ? 1 : 0 }),
@@ -134,6 +135,7 @@ function makeExperienceModelMock() {
         findById: vi.fn().mockResolvedValue({
             id: EXPERIENCE_ID,
             ownerId: OTHER_USER,
+            businessLines: ['standard'],
             publicationStatus: PublicationStatusEnum.PUBLISHED
         }),
         update: vi.fn().mockResolvedValue({ id: EXPERIENCE_ID })
@@ -321,7 +323,10 @@ describe('ExperienceReviewService._beforeCreate', () => {
             })
             .mockResolvedValueOnce(null);
         const beforeCreate = (service as AnyService)._beforeCreate.bind(service);
-        const input = { experienceId: EXPERIENCE_ID, overallRating: 4 };
+        const input = {
+            experienceId: EXPERIENCE_ID,
+            rating: { guide: 4, organization: 4, safety: 4, value: 4 }
+        };
         const capture = async () => {
             try {
                 await beforeCreate(input, reviewerActor, { hookState: {} });
@@ -343,7 +348,10 @@ describe('ExperienceReviewService._beforeCreate', () => {
 
         await expect(
             (service as AnyService)._beforeCreate(
-                { experienceId: EXPERIENCE_ID, overallRating: 5 },
+                {
+                    experienceId: EXPERIENCE_ID,
+                    rating: { guide: 4, organization: 4, safety: 4, value: 4 }
+                },
                 reviewerActor,
                 {}
             )
@@ -353,7 +361,10 @@ describe('ExperienceReviewService._beforeCreate', () => {
     it('should return moderationState APPROVED when there is no text to judge', async () => {
         const service = makeService();
         const patch = await (service as AnyService)._beforeCreate(
-            { experienceId: EXPERIENCE_ID, overallRating: 4 },
+            {
+                experienceId: EXPERIENCE_ID,
+                rating: { guide: 4, organization: 4, safety: 4, value: 4 }
+            },
             reviewerActor,
             {}
         );
@@ -363,48 +374,57 @@ describe('ExperienceReviewService._beforeCreate', () => {
     it('should set userId to the actor id', async () => {
         const service = makeService();
         const patch = await (service as AnyService)._beforeCreate(
-            { experienceId: EXPERIENCE_ID, overallRating: 4 },
+            {
+                experienceId: EXPERIENCE_ID,
+                rating: { guide: 4, organization: 4, safety: 4, value: 4 }
+            },
             reviewerActor,
             {}
         );
         expect(patch.userId).toBe(REVIEWER_ID);
     });
 
-    it('persists averageRating as the mean of the voted dimensions (HOS-2083)', async () => {
+    it('stores the mean of the dimensions as averageRating and overallRating', async () => {
         const service = makeService();
         const patch = await (service as AnyService)._beforeCreate(
             {
                 experienceId: EXPERIENCE_ID,
-                overallRating: 1,
-                rating: { food: 5, service: 4, ambiance: 5, value: 4 }
+                rating: { guide: 5, organization: 4, safety: 5, value: 4 }
             },
             reviewerActor,
             {}
         );
-        expect(patch).toHaveProperty('averageRating', 4.5);
+        expect(patch).toMatchObject({ averageRating: 4.5, overallRating: 4.5 });
     });
 
-    it('falls back to overallRating as averageRating when there is no breakdown (HOS-2083)', async () => {
+    it('rejects a breakdown missing a dimension', async () => {
         const service = makeService();
-        const patch = await (service as AnyService)._beforeCreate(
-            { experienceId: EXPERIENCE_ID, overallRating: 4 },
-            reviewerActor,
-            {}
-        );
-        expect(patch).toHaveProperty('averageRating', 4);
-    });
-
-    it('hands averageRating 4.5 to the model on create, never the 0 default (HOS-2083)', async () => {
-        const service = makeService();
-        const model = (service as AnyService).model;
-        await service.create(reviewerActor, {
+        const result = await service.create(reviewerActor, {
             experienceId: EXPERIENCE_ID,
-            overallRating: 1,
-            rating: { food: 5, service: 4, ambiance: 5, value: 4 }
+            rating: { guide: 5 }
         });
-        expect(model.create).toHaveBeenCalledTimes(1);
-        const payload = model.create.mock.calls[0]?.[0] as Record<string, unknown>;
-        expect(payload).toHaveProperty('averageRating', 4.5);
+        expect(result.error?.reason).toBe('DIMENSION_REQUIRED');
+        expect((service as AnyService).model.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a create without rating by validation', async () => {
+        const service = makeService();
+        const result = await service.create(reviewerActor, {
+            experienceId: EXPERIENCE_ID
+        } as never);
+        expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        expect((service as AnyService).model.create).not.toHaveBeenCalled();
+    });
+
+    it('recomputes the review and the listing when the rating is updated', async () => {
+        const service = makeService(makeReview());
+        const result = await service.update(staffActor, REVIEW_ID, {
+            rating: { guide: 2, organization: 2, safety: 3, value: 3 }
+        });
+        expect(result.error).toBeUndefined();
+        const payload = (service as AnyService).model.update.mock.calls[0]?.[1];
+        expect(payload).toMatchObject({ averageRating: 2.5, overallRating: 2.5 });
+        expect((service as AnyService)._experienceService.recomputeRating).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -418,7 +438,7 @@ describe('ExperienceReviewService._canCreate', () => {
         expect(() =>
             (service as AnyService)._canCreate(unauthActor, {
                 experienceId: EXPERIENCE_ID,
-                overallRating: 3
+                rating: { guide: 4, organization: 4, safety: 4, value: 4 }
             })
         ).toThrow();
     });
@@ -427,7 +447,10 @@ describe('ExperienceReviewService._canCreate', () => {
         const service = makeService();
         const result = await service.create(
             { ...reviewerActor, permissions: [PermissionEnum.VENUE_REVIEW_CREATE] },
-            { experienceId: EXPERIENCE_ID, overallRating: 4 }
+            {
+                experienceId: EXPERIENCE_ID,
+                rating: { guide: 4, organization: 4, safety: 4, value: 4 }
+            }
         );
         expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
     });
@@ -437,7 +460,7 @@ describe('ExperienceReviewService._canCreate', () => {
         expect(() =>
             (service as AnyService)._canCreate(reviewerActor, {
                 experienceId: EXPERIENCE_ID,
-                overallRating: 4
+                rating: { guide: 4, organization: 4, safety: 4, value: 4 }
             })
         ).not.toThrow();
     });
@@ -523,48 +546,6 @@ describe('ExperienceReviewService._executeSearch force-filter', () => {
     });
 });
 
-// ---------------------------------------------------------------------------
-// B-1 regression: _recomputeListingRating must use IDENTITY dimension mapping
-// ---------------------------------------------------------------------------
-
-describe('ExperienceReviewService._recomputeListingRating — rating math (B-1 regression)', () => {
-    it('should pass food/service/ambiance/value identity mapping to recomputeRating', async () => {
-        // Two all-5 reviews. With CORRECT mapping: averageRating = (5+5+5+5)/4 = 5.0.
-        // With the old broken mapping (guide/overall → undefined→0): (5+0+0+5)/4 = 2.5.
-        const allFiveReview = makeReview({
-            moderationState: ModerationStatusEnum.APPROVED,
-            rating: { food: 5, service: 5, ambiance: 5, value: 5 }
-        });
-
-        const service = makeService();
-        // Override findAll to return two all-5 approved reviews.
-        (service as AnyService).model.findAll.mockResolvedValue({
-            items: [
-                allFiveReview,
-                { ...allFiveReview, id: '00000000-0000-4000-a000-00000000000f' }
-            ],
-            total: 2
-        });
-
-        const recomputeSpy = vi.spyOn(
-            (service as AnyService)._experienceService,
-            'recomputeRating'
-        );
-
-        await (service as AnyService)._recomputeListingRating(EXPERIENCE_ID, {});
-
-        expect(recomputeSpy).toHaveBeenCalledTimes(1);
-        const passedRows = recomputeSpy.mock.calls[0]?.[1] as Array<Record<string, number | null>>;
-        // Each row must have the IDENTITY mapping: food→food, service→service, etc.
-        for (const row of passedRows) {
-            expect(row.food).toBe(5);
-            expect(row.service).toBe(5);
-            expect(row.ambiance).toBe(5);
-            expect(row.value).toBe(5);
-        }
-    });
-});
-
 describe('ExperienceReviewService.search pagination (HOS-1900)', () => {
     it('forwards page and pageSize from ctx.pagination to the model', async () => {
         // Arrange
@@ -588,8 +569,8 @@ describe('ExperienceReviewService delete/restore rating recompute (HOS-2089)', (
         makeReview({
             id: '00000000-0000-4000-a000-0000000000ff',
             moderationState: ModerationStatusEnum.APPROVED,
-            rating: { service: 3 },
-            overallRating: 4
+            rating: { guide: 3 },
+            averageRating: 4
         });
 
     const cases = [
@@ -612,7 +593,7 @@ describe('ExperienceReviewService delete/restore rating recompute (HOS-2089)', (
         model.hardDelete.mockResolvedValue(1);
         model.restore.mockResolvedValue(1);
         model.softDelete.mockResolvedValue(1);
-        model.findAll.mockResolvedValue({ items: [remaining()], total: 1 });
+        model.findAllRows.mockResolvedValue([remaining()]);
         const recompute = (service as AnyService)._experienceService.recomputeRating;
 
         // Act
@@ -620,8 +601,8 @@ describe('ExperienceReviewService delete/restore rating recompute (HOS-2089)', (
 
         // Assert
         expect(result.error).toBeUndefined();
-        expect(model.findAll).toHaveBeenCalledTimes(1);
-        expect(model.findAll.mock.calls[0]?.[0]).toEqual({
+        expect(model.findAllRows).toHaveBeenCalledTimes(1);
+        expect(model.findAllRows.mock.calls[0]?.[0].where).toEqual({
             experienceId: EXPERIENCE_ID,
             moderationState: ModerationStatusEnum.APPROVED,
             deletedAt: null
@@ -629,15 +610,7 @@ describe('ExperienceReviewService delete/restore rating recompute (HOS-2089)', (
         expect(recompute).toHaveBeenCalledTimes(1);
         expect(recompute).toHaveBeenCalledWith(
             EXPERIENCE_ID,
-            [
-                {
-                    food: null,
-                    service: 3,
-                    ambiance: null,
-                    value: null,
-                    overallRating: 4
-                }
-            ],
+            [{ guide: 3, averageRating: 4 }],
             undefined
         );
     });
@@ -648,7 +621,7 @@ describe('ExperienceReviewService delete/restore rating recompute (HOS-2089)', (
         );
         const model = (service as AnyService).model;
         model.softDelete.mockResolvedValue(1);
-        model.findAll.mockResolvedValue({ items: [], total: 0 });
+        model.findAllRows.mockResolvedValue([]);
         const recompute = (service as AnyService)._experienceService.recomputeRating;
 
         await service.softDelete(staffActor, REVIEW_ID);

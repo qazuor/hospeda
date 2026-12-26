@@ -1,0 +1,93 @@
+---
+/**
+ * @file ReviewDimensionAverages.astro
+ * @description Per-dimension review averages of a venue or experience page
+ * (HOS-3255), server-rendered. Renders nothing while no dimension has votes.
+ */
+
+import { createTranslations } from '@/lib/i18n';
+import type { SupportedLocale } from '@/lib/i18n';
+import type { ResolvedDimensionAverage } from '@/lib/venue/review-dimensions-view';
+
+interface Props {
+    readonly locale: SupportedLocale;
+    /** Dimensions with at least one vote, from `resolveDimensionAverages`. */
+    readonly dimensionRatings: readonly ResolvedDimensionAverage[];
+}
+
+const { locale, dimensionRatings } = Astro.props;
+const { t, tPlural } = createTranslations(locale);
+---
+
+{dimensionRatings.length > 0 && (
+    <div class="review-dimension-averages">
+        <h3 class="review-dimension-title">
+            {t('review.dimensionAverages.title')}
+        </h3>
+        <ul class="review-dimension-list">
+            {dimensionRatings.map((dimension) => (
+                <li class="review-dimension-item">
+                    <span class="review-dimension-label">{t(dimension.labelKey)}</span>
+                    <span class="review-dimension-average">{dimension.average.toFixed(1)}</span>
+                    <span class="review-dimension-votes">
+                        {tPlural('review.dimensionAverages.votes', dimension.count)}
+                    </span>
+                </li>
+            ))}
+        </ul>
+    </div>
+)}
+
+<style>
+    .review-dimension-averages {
+        margin-bottom: var(--space-4, 16px);
+    }
+
+    .review-dimension-title {
+        font-family: var(--font-heading);
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--core-foreground);
+        margin: 0 0 var(--space-2, 8px);
+    }
+
+    .review-dimension-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2, 8px);
+    }
+
+    .review-dimension-item {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-3, 12px);
+        padding: var(--space-2, 8px) var(--space-4, 16px);
+        background-color: var(--core-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md, 12px);
+    }
+
+    .review-dimension-label {
+        font-family: var(--font-sans);
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--core-foreground);
+        flex: 1;
+    }
+
+    .review-dimension-average {
+        font-family: var(--font-sans);
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--rating-star);
+    }
+
+    .review-dimension-votes {
+        font-family: var(--font-sans);
+        font-size: 0.8rem;
+        color: var(--core-muted-foreground);
+    }
+</style>

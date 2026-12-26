@@ -47,9 +47,8 @@ let slugToIdCache: Map<string, string> | null = null;
 async function ensureCache(): Promise<Map<string, string>> {
     if (slugToIdCache) return slugToIdCache;
     const model = new AmenityModel();
-    // The catalog is ~90 items today; pageSize 500 leaves headroom without
-    // pagination complexity. If it ever grows past that, switch to a loop.
-    const { items } = await model.findAll({}, { page: 1, pageSize: 500 });
+    // Never cache a partially loaded catalog.
+    const items = await model.findAllRows({ where: {}, maxRows: 2000 });
     // `slug` is typed nullable on the model row even though amenities always
     // have one; filter to non-empty strings so the cache key is `string`.
     slugToIdCache = new Map(

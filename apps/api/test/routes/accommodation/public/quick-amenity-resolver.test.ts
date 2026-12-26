@@ -22,14 +22,24 @@ const SLUG_TO_ID: Record<string, string> = {
 
 vi.mock('@repo/db', () => ({
     AmenityModel: class {
-        async findAll() {
+        async findAllRows() {
             const items = Object.entries(SLUG_TO_ID).map(([slug, id]) => ({
                 id,
                 slug,
                 name: slug,
                 lifecycleState: 'ACTIVE'
             }));
-            return { items, total: items.length };
+            return [
+                ...Array.from({ length: 249 }, (_, i) => ({
+                    id: `extra-${i}`,
+                    slug: `extra-${i}`
+                })),
+                ...items
+            ];
+        }
+        async findAll() {
+            const catalog = await this.findAllRows();
+            return { items: catalog.slice(0, 200), total: catalog.length };
         }
     }
 }));

@@ -219,10 +219,6 @@
     "marketing": {
         "title": "Marketing",
         "subtitle": "Access Hospeda's communication and outreach tools",
-        "social": {
-            "title": "Social",
-            "description": "Social media posts, campaigns, and audiences"
-        },
         "newsletter": {
             "title": "Newsletter",
             "description": "Email campaigns and subscriber management",
@@ -369,97 +365,6 @@
                     "paused": "Template was paused",
                     "other": "No further details are available."
                 }
-            }
-        }
-    },
-    "sponsor": {
-        "dashboard": {
-            "title": "Sponsorship Dashboard",
-            "subtitle": "Manage your sponsorships and view statistics",
-            "loadError": "Could not load summary. Please verify the API is working.",
-            "activeSponsorships": "Active Sponsorships",
-            "totalImpressions": "Total Impressions",
-            "totalClicks": "Total Clicks",
-            "investment": "Investment",
-            "quickActions": "Quick Actions",
-            "quickActionsDesc": "Manage your sponsorships and view reports",
-            "mySponsorships": "My Sponsorships",
-            "mySponshorshipsDesc": "View and manage sponsorships",
-            "analytics": "Analytics",
-            "analyticsDesc": "View performance metrics",
-            "invoices": "Invoices",
-            "invoicesDesc": "View and download invoices",
-            "recentActivity": "Recent Activity",
-            "recentActivityDesc": "Latest events from your sponsorships",
-            "noRecentActivity": "No recent activity",
-            "activityApiPending": "Requires activity API implementation"
-        },
-        "invoices": {
-            "title": "My Invoices",
-            "subtitle": "View and download your sponsorship invoices",
-            "loadError": "Could not load invoices. Please verify the API is working.",
-            "listTitle": "Invoice list",
-            "noInvoices": "No invoices",
-            "invoiceCount_one": "{{count}} invoice",
-            "invoiceCount_other": "{{count}} invoices",
-            "loading": "Loading...",
-            "emptyMessage": "No invoices registered yet",
-            "emptyHint": "Invoices will be generated automatically when payments are processed",
-            "colNumber": "Invoice No.",
-            "colDate": "Date",
-            "colAmount": "Amount",
-            "colStatus": "Status",
-            "colActions": "Actions",
-            "statusDraft": "Draft",
-            "statusOpen": "Open",
-            "statusPaid": "Paid",
-            "statusVoid": "Void",
-            "download": "Download",
-            "downloadTooltip": "Requires billing API",
-            "summaryTitle": "Summary",
-            "summaryTotal": "Total invoices:",
-            "summaryPaid": "Paid invoices:",
-            "summaryPending": "Pending invoices:",
-            "summaryInvested": "Total invested:"
-        },
-        "sponsorships": {
-            "title": "My Sponsorships",
-            "subtitle": "View and manage your active sponsorships",
-            "loadError": "Could not load sponsorships. Please verify the API is working.",
-            "colType": "Type",
-            "colTarget": "Target",
-            "colLevel": "Level",
-            "colStatus": "Status",
-            "colStart": "Start",
-            "colEnd": "End",
-            "colImpressions": "Impressions",
-            "colClicks": "Clicks",
-            "colActions": "Actions",
-            "typeEvent": "Event",
-            "typePost": "Post",
-            "levelBronze": "Bronze",
-            "levelSilver": "Silver",
-            "levelGold": "Gold",
-            "statusPending": "Pending",
-            "statusActive": "Active",
-            "statusExpired": "Expired",
-            "statusCancelled": "Cancelled",
-            "filterAllStatuses": "All statuses",
-            "filterAllTypes": "All types",
-            "filterStatusLabel": "Filter by status",
-            "filterTypeLabel": "Filter by type",
-            "viewDetails": "View details",
-            "dialog": {
-                "details": "Sponsorship details",
-                "status": "Status:",
-                "type": "Type:",
-                "level": "Level:",
-                "period": "Period:",
-                "metrics": "Metrics",
-                "impressions": "Impressions:",
-                "clicks": "Clicks:",
-                "ctr": "CTR:",
-                "close": "Close"
             }
         }
     },
@@ -2694,7 +2599,8 @@
         "loadError": "Could not load the reviews.",
         "moderateError": "Could not save the review decision.",
         "approve": "Approve review",
-        "reject": "Reject review"
+        "reject": "Reject review",
+        "dimensionsLabel": "Rated aspects"
     },
     "listingReviewReplies": {
         "title": "Owner replies",

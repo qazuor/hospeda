@@ -12,7 +12,7 @@
  * @module lib/sentry-secret-path-scrub
  */
 
-import type { Breadcrumb, Event } from '@sentry/node';
+import type { Breadcrumb, Event, NodeOptions } from '@sentry/node';
 import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /** Header that carries the emailed receipt token (HOS-2765). */
@@ -79,13 +79,30 @@ export function scrubSecretPathsFromBreadcrumb(breadcrumb: Breadcrumb): Breadcru
  * transaction event: transaction name, message, request, exception values,
  * breadcrumbs, spans, contexts, tags and extra, at any nesting depth.
  *
- * Wired as `beforeSend` (through `applyBeforeSend`) and `beforeSendTransaction`.
- * If span streaming is ever enabled, `beforeSendTransaction` stops running and
- * a `beforeSendSpan` hook must apply the same scrub.
+ * Wired as `beforeSend` (through `applyBeforeSend`). Spans do not pass through
+ * here: see {@link scrubSecretPathsFromSpan}.
  *
  * @param event - The event to scrub. Mutated and returned.
  * @returns The same event, scrubbed.
  */
 export function scrubSecretPathsFromEvent<T extends Event>(event: T): T {
     return scrubDeep(event, 0, new WeakSet()) as T;
+}
+
+/** The span shape the installed SDK hands to `beforeSendSpan`. */
+type SentSpan = Parameters<NonNullable<NodeOptions['beforeSendSpan']>>[0];
+
+/**
+ * Scrubs secret path segments from one performance span: its name and every
+ * attribute (`url.path`, `url.full`, `http.target`, `sentry.segment.name`...).
+ *
+ * Wired as `beforeSendSpan`, which SDK v11 runs for every span, root included.
+ * v11 streams spans by default (`traceLifecycle: 'stream'`), and in that mode
+ * `beforeSendTransaction` is never called (HOS-3870).
+ *
+ * @param span - The span to scrub. Mutated and returned.
+ * @returns The same span, scrubbed.
+ */
+export function scrubSecretPathsFromSpan(span: SentSpan): SentSpan {
+    return scrubDeep(span, 0, new WeakSet()) as SentSpan;
 }

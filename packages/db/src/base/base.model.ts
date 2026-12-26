@@ -8,6 +8,7 @@ import { DbError } from '../utils/error.ts';
 import { buildMergeSetClause } from '../utils/jsonb-merge.ts';
 import { dbLogger, logError, logQuery } from '../utils/logger.ts';
 import { warnUnknownRelationKeys } from '../utils/relations-validator.ts';
+import { type FindAllRowsInput, selectAllRows } from './find-all-rows.ts';
 
 /**
  * Maximum allowed page size to prevent memory issues with large datasets
@@ -203,6 +204,20 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
      */
     public getTable(): Table {
         return this.table;
+    }
+
+    /**
+     * Reads every matching row in one query, or throws DbError if the bound is exceeded.
+     * This does not run subclass findAll overrides; supply any soft-delete filter explicitly.
+     */
+    findAllRows(input: FindAllRowsInput): Promise<T[]> {
+        return selectAllRows<T>({
+            input,
+            table: this.table,
+            entity: this.entityName,
+            getClient: () => this.getClient(input.tx),
+            nullsLastSortColumns: this.nullsLastSortColumns
+        });
     }
 
     /**
@@ -1080,6 +1095,11 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
         options: Omit<PaginatedListOptions, 'relations'> & {
             includeDeleted?: boolean;
             featuredFirst?: boolean;
+            /**
+             * Tie-break column, ascending, applied after `sortBy`: same contract as in
+             * {@link findAll}. Ignored when `sortBy` is absent.
+             */
+            thenSortBy?: string;
         } = {},
         additionalConditions?: SQL[],
         tx?: DrizzleClient
@@ -1181,15 +1201,20 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
             const featuredColumn = this.featuredFirstColumn
                 ? getTableColumns(this.table)[this.featuredFirstColumn]
                 : undefined;
-            const orderBy =
-                options.featuredFirst && featuredColumn
-                    ? [desc(featuredColumn), ...(orderByClause ? [orderByClause] : [])]
-                    : orderByClause;
+            const tieBreak =
+                orderByClause && options.thenSortBy
+                    ? buildOrderByClause(options.thenSortBy, this.table, 'asc')
+                    : undefined;
+            const orderBy = [
+                ...(options.featuredFirst && featuredColumn ? [desc(featuredColumn)] : []),
+                ...(orderByClause ? [orderByClause] : []),
+                ...(tieBreak ? [tieBreak] : [])
+            ];
 
             const queryOptions = {
                 where: whereClause,
                 with: transformedRelations,
-                ...(orderBy ? { orderBy } : {}),
+                ...(orderBy.length ? { orderBy } : {}),
                 limit: pageSize,
                 offset: offset
             };

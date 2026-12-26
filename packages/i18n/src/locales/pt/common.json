@@ -244,7 +244,9 @@
         "CALENDAR_SELF_IMPORT": "Você não pode importar um calendário exportado da Hospeda.",
         "UNIT_GROUP_NOT_IN_LISTING": "Esse grupo não pertence a essa ficha.",
         "CONVERSION_ADDRESS_MISMATCH": "As fichas devem ter o mesmo endereço para serem convertidas.",
-        "CONVERSION_CURRENCY_MISMATCH": "As fichas devem usar a mesma moeda para serem convertidas."
+        "CONVERSION_CURRENCY_MISMATCH": "As fichas devem usar a mesma moeda para serem convertidas.",
+        "DIMENSION_REQUIRED": "Falta avaliar algum aspecto. Recarregue a página e tente de novo.",
+        "DIMENSION_NOT_APPLICABLE": "Os aspectos deste lugar mudaram. Recarregue a página e tente de novo."
     },
     "filters": "Filtros",
     "filterChips": {

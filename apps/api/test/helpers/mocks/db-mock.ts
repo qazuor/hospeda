@@ -72,6 +72,9 @@ class GenericMockModel {
     async findAll(_filters?: unknown) {
         return { items: [], total: 0 };
     }
+    async findAllRows(_input: unknown) {
+        return [];
+    }
     async findAllWithRelations(_relations: unknown, _where?: unknown) {
         return { items: [], total: 0 };
     }
@@ -1080,6 +1083,9 @@ export function createDbMock() {
 
         // Mock RRolePermissionModel (used by role-permissions-cache.ts)
         RRolePermissionModel: class MockRRolePermissionModel {
+            async findAllRows(_input: unknown) {
+                return [];
+            }
             async findAll(_filters: unknown, _opts?: unknown) {
                 return { items: [], total: 0 };
             }
@@ -1093,6 +1099,9 @@ export function createDbMock() {
 
         // Mock RUserPermissionModel
         RUserPermissionModel: class MockRUserPermissionModel {
+            async findAllRows(_input: unknown) {
+                return [];
+            }
             async findAll(_filters: unknown, _opts?: unknown) {
                 return { items: [], total: 0 };
             }

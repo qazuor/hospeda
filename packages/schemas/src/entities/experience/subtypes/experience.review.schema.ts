@@ -1,22 +1,23 @@
 import { z } from 'zod';
+import { reviewRatingSchemaFor } from '../../../catalog/review-dimensions.js';
 import { BaseAuditFields } from '../../../common/audit.schema.js';
-import { ExperienceRatingSchema } from '../../../common/experience-rating.schema.js';
 import { UserIdSchema } from '../../../common/id.schema.js';
 import { BaseLifecycleFields } from '../../../common/lifecycle.schema.js';
 import { BaseModerationFields } from '../../../common/moderation.schema.js';
 
+const ExperienceReviewRatingSchema = reviewRatingSchemaFor({ vertical: 'experience' });
+
 /**
  * Experience Review Schema — User review for an experience listing.
  *
- * Mirrors the `venueReviewSchema` pattern exactly, including
- * {@link ExperienceRatingSchema} for the rating breakdown (food / service /
- * ambiance / value) — the same dimensions venue uses.
+ * Mirrors the `venueReviewSchema` pattern, with the experience's own dimensions
+ * (guide / organization / safety / value, HOS-3255 D-2).
  *
  * Columns match the `experience_reviews` DB table exactly:
  * - `title` (text, nullable) — optional short headline for the review.
  * - `content` (text, nullable) — optional free-text body.
  * - `averageRating` (numeric 3,2) — computed average of the rating breakdown.
- * - `overallRating` (numeric 3,2) — aggregated scalar rating shown on cards.
+ * - `overallRating` (numeric 3,2) — same server-computed value, read by the admin list.
  *
  * Moderation fields are included so the admin can approve or reject reviews
  * before they are surfaced to the public.
@@ -54,11 +55,8 @@ export const ExperienceReviewSchema = z.object({
         .nullable()
         .optional(),
 
-    /**
-     * Granular rating breakdown using the dimensions of this vertical.
-     * Optional: the reviewer may submit an overall rating without breakdown.
-     */
-    rating: ExperienceRatingSchema.optional(),
+    /** Per-dimension star ratings (HOS-3255). */
+    rating: ExperienceReviewRatingSchema.nullish(),
 
     /**
      * Computed average of all granular rating categories (0.00–5.00).
@@ -67,14 +65,9 @@ export const ExperienceReviewSchema = z.object({
     averageRating: z.number().min(0).max(5).default(0),
 
     /**
-     * Overall aggregated rating score (0.00–5.00).
-     * Serves as the scalar aggregate displayed on listing cards.
-     * Mirrors the `overall_rating` numeric(3,2) column; required on creation.
+     * Server-written copy of `averageRating` (HOS-3255). Never accepted as input.
      */
-    overallRating: z
-        .number({ message: 'zodError.experience.review.overallRating.required' })
-        .min(1, { message: 'zodError.experience.review.overallRating.min' })
-        .max(5, { message: 'zodError.experience.review.overallRating.max' }),
+    overallRating: z.number().min(0).max(5),
 
     /**
      * Reviewer display name (for guest reviews without a registered account).
@@ -116,18 +109,13 @@ export type ExperienceReview = z.infer<typeof ExperienceReviewSchema>;
 /**
  * Input schema for creating an experience review.
  *
- * `experienceId` and `overallRating` are the only required fields.
- * `title` and `content` mirror the DB columns (both nullable/optional).
- * `averageRating` is server-computed from the rating breakdown; clients
- * must NOT send it — it is omitted from the create input.
+ * `experienceId` and `rating` are required. The service checks that `rating`
+ * holds every dimension. `averageRating` and `overallRating` are
+ * server-computed; values sent by a client are stripped.
  */
 export const ExperienceReviewCreateInputSchema = z.object({
     experienceId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }),
-    overallRating: z
-        .number({ message: 'zodError.experience.review.overallRating.required' })
-        .min(1, { message: 'zodError.experience.review.overallRating.min' })
-        .max(5, { message: 'zodError.experience.review.overallRating.max' }),
-    rating: ExperienceRatingSchema.optional(),
+    rating: ExperienceReviewRatingSchema,
     /** Optional review headline. */
     title: z
         .string()
@@ -147,7 +135,8 @@ export const ExperienceReviewCreateInputSchema = z.object({
 export type ExperienceReviewCreateInput = z.infer<typeof ExperienceReviewCreateInputSchema>;
 
 /**
- * Input schema for updating an experience review (partial).
+ * Input schema for updating an experience review (partial). A `rating` that is
+ * present must be complete (checked by the service).
  */
 export const ExperienceReviewUpdateInputSchema = ExperienceReviewCreateInputSchema.omit({
     experienceId: true

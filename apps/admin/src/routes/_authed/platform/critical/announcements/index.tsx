@@ -32,8 +32,8 @@ import {
     pickPreviewText,
     pickVariantBadgeVariant
 } from '@/features/announcements/helpers';
-import { useFlashyToast } from '@/hooks/use-flashy-toast';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
+import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
 
@@ -53,7 +53,7 @@ export const Route = createFileRoute('/_authed/platform/critical/announcements/'
 
 function AnnouncementsListPage() {
     const { t, locale } = useTranslations();
-    const { success: toastSuccess, error: toastError } = useFlashyToast();
+    const { addToast } = useToast();
 
     const query = usePlatformSetting({ key: 'announcements.global' });
     const mutation = useUpdatePlatformSetting({ key: 'announcements.global' });
@@ -71,10 +71,16 @@ function AnnouncementsListPage() {
         const next = items.filter((item) => item.id !== idToDelete);
         mutation.mutate(next, {
             onSuccess: () => {
-                toastSuccess(t('admin-pages.announcements.list.deleteSuccess'));
+                addToast({
+                    message: t('admin-pages.announcements.list.deleteSuccess'),
+                    variant: 'success'
+                });
             },
             onError: () => {
-                toastError(t('admin-pages.announcements.list.deleteError'));
+                addToast({
+                    message: t('admin-pages.announcements.list.deleteError'),
+                    variant: 'error'
+                });
             }
         });
         setIdToDelete(null);

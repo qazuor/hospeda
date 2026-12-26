@@ -244,7 +244,9 @@
         "CALENDAR_SELF_IMPORT": "You cannot import a calendar exported from Hospeda.",
         "UNIT_GROUP_NOT_IN_LISTING": "That group does not belong to this listing.",
         "CONVERSION_ADDRESS_MISMATCH": "The listings must share the same address to be converted.",
-        "CONVERSION_CURRENCY_MISMATCH": "The listings must use the same currency to be converted."
+        "CONVERSION_CURRENCY_MISMATCH": "The listings must use the same currency to be converted.",
+        "DIMENSION_REQUIRED": "An aspect is missing a rating. Reload the page and try again.",
+        "DIMENSION_NOT_APPLICABLE": "The aspects of this place changed. Reload the page and try again."
     },
     "filters": "Filters",
     "filterChips": {

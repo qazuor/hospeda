@@ -219,10 +219,6 @@
     "marketing": {
         "title": "Marketing",
         "subtitle": "Acesse as ferramentas de comunicação e divulgação da Hospeda",
-        "social": {
-            "title": "Social",
-            "description": "Publicações, campanhas e audiências nas redes sociais"
-        },
         "newsletter": {
             "title": "Newsletter",
             "description": "Campanhas de email e gestão de assinantes",
@@ -369,97 +365,6 @@
                     "paused": "O modelo estava pausado",
                     "other": "Não há mais detalhes disponíveis."
                 }
-            }
-        }
-    },
-    "sponsor": {
-        "dashboard": {
-            "title": "Painel de Patrocínio",
-            "subtitle": "Gerencie seus patrocínios e veja estatísticas",
-            "loadError": "Não foi possível carregar o resumo. Verifique se a API está funcionando.",
-            "activeSponsorships": "Patrocínios Ativos",
-            "totalImpressions": "Impressões Totais",
-            "totalClicks": "Cliques Totais",
-            "investment": "Investimento",
-            "quickActions": "Ações rápidas",
-            "quickActionsDesc": "Gerencie seus patrocínios e veja relatórios",
-            "mySponsorships": "Meus Patrocínios",
-            "mySponshorshipsDesc": "Ver e gerenciar patrocínios",
-            "analytics": "Análises",
-            "analyticsDesc": "Ver métricas de desempenho",
-            "invoices": "Faturas",
-            "invoicesDesc": "Consultar e baixar faturas",
-            "recentActivity": "Atividade recente",
-            "recentActivityDesc": "Últimos eventos dos seus patrocínios",
-            "noRecentActivity": "Nenhuma atividade recente",
-            "activityApiPending": "Requer implementação da API de atividades"
-        },
-        "invoices": {
-            "title": "Minhas Faturas",
-            "subtitle": "Consulte e baixe suas faturas de patrocínio",
-            "loadError": "Não foi possível carregar as faturas. Verifique se a API está funcionando.",
-            "listTitle": "Lista de faturas",
-            "noInvoices": "Sem faturas",
-            "invoiceCount_one": "{{count}} fatura",
-            "invoiceCount_other": "{{count}} faturas",
-            "loading": "Carregando...",
-            "emptyMessage": "Nenhuma fatura registrada ainda",
-            "emptyHint": "As faturas serão geradas automaticamente quando os pagamentos forem processados",
-            "colNumber": "Nº Fatura",
-            "colDate": "Data",
-            "colAmount": "Valor",
-            "colStatus": "Status",
-            "colActions": "Ações",
-            "statusDraft": "Rascunho",
-            "statusOpen": "Aberta",
-            "statusPaid": "Paga",
-            "statusVoid": "Anulada",
-            "download": "Baixar",
-            "downloadTooltip": "Requer API de faturamento",
-            "summaryTitle": "Resumo",
-            "summaryTotal": "Total de faturas:",
-            "summaryPaid": "Faturas pagas:",
-            "summaryPending": "Faturas pendentes:",
-            "summaryInvested": "Total investido:"
-        },
-        "sponsorships": {
-            "title": "Meus Patrocínios",
-            "subtitle": "Visualize e gerencie seus patrocínios ativos",
-            "loadError": "Não foi possível carregar os patrocínios. Verifique se a API está funcionando.",
-            "colType": "Tipo",
-            "colTarget": "Destino",
-            "colLevel": "Nível",
-            "colStatus": "Status",
-            "colStart": "Início",
-            "colEnd": "Fim",
-            "colImpressions": "Impressões",
-            "colClicks": "Cliques",
-            "colActions": "Ações",
-            "typeEvent": "Evento",
-            "typePost": "Publicação",
-            "levelBronze": "Bronze",
-            "levelSilver": "Prata",
-            "levelGold": "Ouro",
-            "statusPending": "Pendente",
-            "statusActive": "Ativo",
-            "statusExpired": "Expirado",
-            "statusCancelled": "Cancelado",
-            "filterAllStatuses": "Todos os status",
-            "filterAllTypes": "Todos os tipos",
-            "filterStatusLabel": "Filtrar por status",
-            "filterTypeLabel": "Filtrar por tipo",
-            "viewDetails": "Ver detalhes",
-            "dialog": {
-                "details": "Detalhes do patrocínio",
-                "status": "Status:",
-                "type": "Tipo:",
-                "level": "Nível:",
-                "period": "Período:",
-                "metrics": "Métricas",
-                "impressions": "Impressões:",
-                "clicks": "Cliques:",
-                "ctr": "CTR:",
-                "close": "Fechar"
             }
         }
     },
@@ -2694,7 +2599,8 @@
         "loadError": "Não foi possível carregar as avaliações.",
         "moderateError": "Não foi possível salvar a decisão sobre a avaliação.",
         "approve": "Aprovar avaliação",
-        "reject": "Rejeitar avaliação"
+        "reject": "Rejeitar avaliação",
+        "dimensionsLabel": "Aspectos avaliados"
     },
     "listingReviewReplies": {
         "title": "Respostas do proprietário",
