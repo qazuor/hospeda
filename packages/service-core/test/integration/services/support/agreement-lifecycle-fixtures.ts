@@ -52,18 +52,31 @@ export async function linkedAgreement(
     const clock = agreementClock(start);
     const agreement = await db.transaction((tx) => seedAgreement({ tx, ...seed }));
     seededUsers.push(agreement.userId);
-    const provider = new FakePaymentProvider({
-        clock,
-        idNamespace: crypto.randomUUID(),
-        honestAbout: [
-            { lie: 'M1', why: 'the fixture needs the authorization creation to land' },
-            { lie: 'M8', why: 'the credited charge must be approved immediately' },
-            ...(promptNotices
-                ? [{ lie: 'M6' as const, why: 'the cancellation must produce one delivery' }]
-                : [])
-        ],
-        withoutBehaviour: [{ behaviour: 'RP12', why: 'the card validation charge is not ours' }]
-    });
+    // Two literals: the guard of the fake only accepts lies named in place.
+    const provider = promptNotices
+        ? new FakePaymentProvider({
+              clock,
+              idNamespace: crypto.randomUUID(),
+              honestAbout: [
+                  { lie: 'M1', why: 'the fixture needs the authorization creation to land' },
+                  { lie: 'M8', why: 'the credited charge must be approved immediately' },
+                  { lie: 'M6', why: 'the cancellation must produce one delivery' }
+              ],
+              withoutBehaviour: [
+                  { behaviour: 'RP12', why: 'the card validation charge is not ours' }
+              ]
+          })
+        : new FakePaymentProvider({
+              clock,
+              idNamespace: crypto.randomUUID(),
+              honestAbout: [
+                  { lie: 'M1', why: 'the fixture needs the authorization creation to land' },
+                  { lie: 'M8', why: 'the credited charge must be approved immediately' }
+              ],
+              withoutBehaviour: [
+                  { behaviour: 'RP12', why: 'the card validation charge is not ours' }
+              ]
+          });
     const amount = { amountMinor: seed.amountMinor ?? 1500, currency: 'ARS' as const };
     const { authorizationId } = await provider.authorize({
         reference: agreement.payerId,
