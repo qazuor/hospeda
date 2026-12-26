@@ -9,7 +9,8 @@
  */
 
 import { PermissionEnum } from '@repo/schemas';
-import { createFileRoute, redirect } from '@tanstack/react-router';
+import { createFileRoute, redirect, type SearchSchemaInput } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,29 +24,52 @@ import {
 import { InboxList } from '@/features/conversations/components/InboxList';
 import { useConversations } from '@/features/conversations/hooks/useConversations';
 import type { ConversationListFilters, ConversationStatus } from '@/features/conversations/types';
+import { useDebounce } from '@/hooks/use-debounce';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
+
+const CONVERSATION_STATUS_VALUES = [
+    'PENDING_VERIFICATION',
+    'PENDING_OWNER',
+    'PENDING_GUEST',
+    'OPEN',
+    'CLOSED',
+    'BLOCKED'
+] as const;
+
+const conversationStatusSchema = z.enum(CONVERSATION_STATUS_VALUES);
 
 const searchSchema = z.object({
     page: z.coerce.number().int().positive().default(1).catch(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20).catch(20),
-    status: z
-        .enum([
-            'PENDING_VERIFICATION',
-            'PENDING_OWNER',
-            'PENDING_GUEST',
-            'OPEN',
-            'CLOSED',
-            'BLOCKED'
-        ])
-        .optional()
-        .catch(undefined),
-    guestEmail: z.string().optional().catch(undefined),
+    conversationStatus: conversationStatusSchema.optional().catch(undefined),
+    search: z.string().optional().catch(undefined),
+    // Deep links saved with `?accommodationId=` are accepted and ignored: the
+    // API does not filter the inbox by accommodation yet (F7, bandeja).
     accommodationId: z.string().optional().catch(undefined)
 });
 
+/**
+ * Reads the route search, translating legacy saved URLs. Old addresses carry
+ * the conversation status under `?status=`, a key the admin search schema
+ * reserves for the lifecycle filter (HOS-3951); they map to
+ * `conversationStatus` on read so the saved links keep working.
+ */
+const validateSearch = (
+    search: Record<string, unknown> & SearchSchemaInput
+): z.infer<typeof searchSchema> => {
+    const parsed = searchSchema.parse(search);
+    if (!parsed.conversationStatus && typeof search.status === 'string') {
+        const legacy = conversationStatusSchema.safeParse(search.status);
+        if (legacy.success) {
+            parsed.conversationStatus = legacy.data;
+        }
+    }
+    return parsed;
+};
+
 export const Route = createFileRoute('/_authed/conversations/')({
-    validateSearch: searchSchema,
+    validateSearch,
     beforeLoad: ({ context }) => {
         // TYPE-WORKAROUND: TanStack Router context type can't infer dynamically-loaded auth fields populated in the parent beforeLoad; cast restores the AuthState shape set there.
         const authState = context as unknown as AuthState;
@@ -61,6 +85,9 @@ export const Route = createFileRoute('/_authed/conversations/')({
     component: ConversationsIndexPage
 });
 
+/** Wait after the last keystroke before the guest search goes to the API. */
+const SEARCH_DEBOUNCE_MS = 300;
+
 /**
  * Conversations inbox page component.
  */
@@ -69,12 +96,32 @@ function ConversationsIndexPage() {
     const search = Route.useSearch();
     const navigate = Route.useNavigate();
 
+    // The guest search text is typed locally and only committed to the URL
+    // after a 300 ms pause: the API schema would answer 400 to a half-typed
+    // email, and a request per keystroke is an answer nobody reads (HOS-3951).
+    const [searchDraft, setSearchDraft] = useState(search.search ?? '');
+    const debouncedSearch = useDebounce(searchDraft, SEARCH_DEBOUNCE_MS);
+    const committedSearch = useRef(search.search ?? '');
+
+    useEffect(() => {
+        if (debouncedSearch === committedSearch.current) {
+            return;
+        }
+        committedSearch.current = debouncedSearch;
+        navigate({
+            search: (prev: z.infer<typeof searchSchema>) => ({
+                ...prev,
+                search: debouncedSearch === '' ? undefined : debouncedSearch,
+                page: 1
+            })
+        });
+    }, [debouncedSearch, navigate]);
+
     const filters: ConversationListFilters = {
         page: search.page,
         pageSize: search.pageSize,
-        status: search.status,
-        guestEmail: search.guestEmail,
-        accommodationId: search.accommodationId
+        conversationStatus: search.conversationStatus,
+        search: search.search
     };
 
     const { data, isLoading, error, refetch } = useConversations(filters);
@@ -90,30 +137,30 @@ function ConversationsIndexPage() {
         navigate({
             search: (prev: z.infer<typeof searchSchema>) => ({
                 ...prev,
-                status: value === '__all__' ? undefined : (value as ConversationStatus),
+                conversationStatus: value === '__all__' ? undefined : (value as ConversationStatus),
                 page: 1
             })
         });
     };
 
-    const handleGuestEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value || undefined;
-        navigate({
-            search: (prev: z.infer<typeof searchSchema>) => ({
-                ...prev,
-                guestEmail: value,
-                page: 1
-            })
-        });
+    const handleSearchDraftChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setSearchDraft(e.target.value);
     };
 
     const handleClearFilters = () => {
+        setSearchDraft('');
+        committedSearch.current = '';
         navigate({
-            search: { page: 1, pageSize: search.pageSize }
+            search: (prev: z.infer<typeof searchSchema>) => ({
+                ...prev,
+                conversationStatus: undefined,
+                search: undefined,
+                page: 1
+            })
         });
     };
 
-    const hasActiveFilters = Boolean(search.status || search.guestEmail || search.accommodationId);
+    const hasActiveFilters = Boolean(search.conversationStatus || search.search);
 
     return (
         <div className="flex flex-col gap-6">
@@ -135,7 +182,7 @@ function ConversationsIndexPage() {
                         {t('conversations.filters.status')}
                     </label>
                     <Select
-                        value={search.status ?? '__all__'}
+                        value={search.conversationStatus ?? '__all__'}
                         onValueChange={handleStatusChange}
                     >
                         <SelectTrigger
@@ -168,20 +215,20 @@ function ConversationsIndexPage() {
                     </Select>
                 </div>
 
-                {/* Guest email filter */}
+                {/* Guest search filter (email or name) */}
                 <div className="flex flex-col gap-1">
                     <label
-                        htmlFor="conversations-filter-guest-email"
+                        htmlFor="conversations-filter-guest-search"
                         className="font-medium text-muted-foreground text-xs"
                     >
                         {t('conversations.filters.guestEmail')}
                     </label>
                     <Input
-                        id="conversations-filter-guest-email"
-                        type="email"
-                        placeholder={t('conversations.form.emailPlaceholder')}
-                        value={search.guestEmail ?? ''}
-                        onChange={handleGuestEmailChange}
+                        id="conversations-filter-guest-search"
+                        type="search"
+                        placeholder={t('conversations.filters.guestEmailPlaceholder')}
+                        value={searchDraft}
+                        onChange={handleSearchDraftChange}
                         className="w-[220px]"
                     />
                 </div>

@@ -34,6 +34,8 @@ export const DOM_TEST_FILES: readonly string[] = [
     'src/features/billing-revocation/hooks/__tests__/useSubscriptionRevocation.test.ts',
     'src/features/billing-revocation/hooks/__tests__/useSubscriptionStatus.test.ts',
     'src/features/conversations/hooks/__tests__/useUnreadCount.test.ts',
+    'test/features/conversations/conversation-filters.test.ts',
+    'test/features/sponsorships/useSponsorshipQueries.test.ts',
     'src/features/experience/__tests__/useExperienceQuery.test.ts',
     'src/features/faqs/hooks/__tests__/useFaqs.test.ts',
     'src/features/host-trades/__tests__/host-trades-config.test.ts',
