@@ -152,6 +152,7 @@ vi.mock('@/hooks/use-admin-tour-state', () => ({
 // ---------------------------------------------------------------------------
 
 import {
+    resolvePrimaryTourRole,
     useContextualTourForRoute,
     useTourById,
     useToursForRole,
@@ -184,6 +185,26 @@ const SECTION_INICIO: TestSection = {
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
+
+describe('resolvePrimaryTourRole', () => {
+    it('selects the ADMIN welcome tour for an admin who is also a host', () => {
+        const role = resolvePrimaryTourRole(['HOST', 'ADMIN']);
+        const { result } = renderHook(() => useWelcomeTourForRole({ role }));
+
+        expect(result.current?.id).toBe('admin.welcome');
+    });
+
+    it('selects the SUPER_ADMIN welcome tour ahead of ADMIN and EDITOR', () => {
+        const role = resolvePrimaryTourRole(['EDITOR', 'ADMIN', 'SUPER_ADMIN']);
+        const { result } = renderHook(() => useWelcomeTourForRole({ role }));
+
+        expect(result.current?.id).toBe('superAdmin.welcome');
+    });
+
+    it('returns no primary tour role for hosts and editors without an admin role', () => {
+        expect(resolvePrimaryTourRole(['HOST', 'EDITOR'])).toBeNull();
+    });
+});
 
 describe('useTourById', () => {
     it('returns the tour for a known id', () => {
