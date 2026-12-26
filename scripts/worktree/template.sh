@@ -6,6 +6,8 @@
 #   fingerprint                 Print the source fingerprint used by the template.
 #   stamp <db> <fingerprint>    Record the validated source fingerprint in <db>.
 #   build-candidate <name>      Build an isolated template candidate from empty.
+#                               <name> must be <template>_candidate_<suffix>.
+#                               Exit 2: refused, no DB touched. Exit 1: failed.
 #   promote <candidate> [name]  Promote a validated candidate with --confirm.
 #
 # This script never replaces the active template. Promotion is deliberately a
@@ -71,28 +73,71 @@ stamp() {
   echo "template manifest written: $db"
 }
 
+# preflight_candidate <name> — refuse (exit 2) before any database is touched.
+preflight_candidate() {
+  local db="$1" base out
+  # The build starts by dropping <name>, so only candidate names are accepted: an
+  # allowlist also protects worktree DBs and whatever gets added later.
+  if [ -z "$TEMPLATE" ] || ! [[ "$db" =~ ^${TEMPLATE}_candidate_[a-z0-9_]+$ ]] || [ "${#db}" -gt 63 ]; then
+    echo "ERROR: '$db' is not a candidate name; no database was touched"
+    echo "       Use ${TEMPLATE}_candidate_<suffix> (lowercase letters, digits and _, 63 characters at most)"
+    exit 2
+  fi
+
+  # A candidate built from outdated sources is stale from birth.
+  base="$(wt_base_branch)"
+  git -C "$ROOT" fetch origin "$base" --quiet 2>/dev/null || {
+    echo "ERROR: cannot fetch origin/$base, so this checkout cannot be confirmed as current; no database was touched"
+    exit 2
+  }
+  FP="$(wt_template_fingerprint "$ROOT")"
+  if [ -z "$FP" ] || [ "$FP" != "$(wt_template_fingerprint_ref "origin/$base")" ]; then
+    echo "ERROR: the schema/seed sources in $ROOT differ from origin/$base; no database was touched"
+    echo "       Build the candidate from a worktree cut from origin/$base, with dependencies installed and packages built."
+    exit 2
+  fi
+
+  # --help loads the seed CLI and its imports, and exits before opening a DB.
+  out="$(cd "$ROOT" && pnpm --filter @repo/seed seed --help 2>&1)" || {
+    printf '%s\n' "$out"
+    echo "ERROR: the seed CLI does not load (see above); no database was touched"
+    echo "       Build the packages first: $(wt_qz_cfg '.worktree.build')"
+    exit 2
+  }
+}
+
+# candidate_failed <db> <step> <log> — say what failed here and inside the DB, so
+# whoever finds the leftover candidate later knows what it is.
+candidate_failed() {
+  local db="$1" step="$2" log="$3" note q="'"
+  note="Incomplete template candidate: $step failed. Log: $log"
+  pg psql -U "$DBUSER" -d postgres -v ON_ERROR_STOP=1 \
+    -c "COMMENT ON DATABASE $db IS '${note//$q/$q$q}'" >/dev/null 2>&1 \
+    || echo "WARN: could not leave a comment on '$db'"
+  echo "ERROR: $step failed; candidate '$db' is incomplete"
+  echo "       Full log: $log"
+  exit 1
+}
+
 build_candidate() {
-  local db="$1" fp commit url
-  fp="$(wt_template_fingerprint "$ROOT")"
+  local db="$1" commit log rc FP=""
+  preflight_candidate "$db"
   commit="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
-  [ -n "$fp" ] || { echo "ERROR: cannot calculate template fingerprint"; exit 1; }
+  # Kept in the main clone so it outlives the worktree that built the candidate.
+  log="$(wt_main_root)/.qz/wt-logs/template-$db.log"
+  { mkdir -p "$(dirname "$log")" && : > "$log"; } || { echo "ERROR: cannot write $log"; exit 1; }
   echo "Building isolated template candidate: $db"
   pg dropdb -U "$DBUSER" --if-exists "$db" >/dev/null 2>&1 || true
   pg createdb -U "$DBUSER" "$db" || { echo "ERROR: createdb failed"; exit 1; }
-  url="$(conn_for "$db")"
-  ( cd "$ROOT" && HOSPEDA_DATABASE_URL="$url" pnpm db:migrate ) || { echo "ERROR: db:migrate failed; candidate is incomplete"; exit 1; }
-  ( cd "$ROOT" && HOSPEDA_DATABASE_URL="$url" pnpm db:apply-extras ) || { echo "ERROR: db:apply-extras failed; candidate is incomplete"; exit 1; }
-  # The root db:seed alias includes --reset, which also triggers Cloudinary
-  # cleanup. A template candidate is already empty, so use the seed CLI
-  # directly without reset; building a local template must never mutate an
-  # external asset service.
-  # Remove Cloudinary credentials for the isolated build. Without them the
-  # seed keeps source URLs and never uploads images or touches the remote
-  # asset service.
-  ( cd "$ROOT" && HOSPEDA_CLOUDINARY_CLOUD_NAME='' HOSPEDA_CLOUDINARY_API_KEY='' HOSPEDA_CLOUDINARY_API_SECRET='' HOSPEDA_DATABASE_URL="$url" pnpm --filter @repo/seed seed --required --example --poi-catalog ) || { echo "ERROR: seed failed; candidate is incomplete"; exit 1; }
-  ( cd "$ROOT" && HOSPEDA_DATABASE_URL="$url" pnpm --filter @repo/seed seed --data-migrate --baseline-stamp ) || { echo "ERROR: seed data migrations failed; candidate is incomplete"; exit 1; }
-  stamp "$db" "$fp" "$commit"
+  # Process substitution, not a pipe: WT_FAILED_STEP must survive in this shell.
+  wt_db_build_from_empty "$ROOT" "$(conn_for "$db")" > >(tee -a "$log") 2>&1
+  rc=$?
+  wait "$!" 2>/dev/null || true
+  [ "$rc" -eq 0 ] || candidate_failed "$db" "$WT_FAILED_STEP" "$log"
+  # Subshell: stamp exits on failure, and the candidate still needs its comment.
+  ( stamp "$db" "$FP" "$commit" ) || candidate_failed "$db" "manifest" "$log"
   status "$db"
+  rm -f "$log" # only a failure needs it, and a full seed log is about 20 MB
   echo "Candidate is isolated; promotion is a separate operation."
 }
 

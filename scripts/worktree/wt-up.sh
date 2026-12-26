@@ -175,10 +175,35 @@ done < <(bash "$HERE/wt-ports.sh")
 [ "${#PORTS[@]}" -lt "${#SRV_NAMES[@]}" ] && { echo "ERROR: wt-ports.sh returned fewer ports than servers"; exit 1; }
 
 # ---------------------------------------------------------------------------
-# STEP 3+4 — DB: verify existence + schema + test users against Postgres.
+# STEP 3 — rebuild shared packages only (turbo-cached, cheap when unchanged).
+# Runs BEFORE the DB step: the seed and its data-migrations import the compiled
+# packages, so a missing or outdated build breaks the DB preparation (HOS-3240).
+# Dev servers (api/admin/web) run in watch mode and don't need a production
+# build — only packages/* need dist/ built before the dev servers can import
+# them. Read from setup.build (single source of truth shared with wt-create.sh,
+# see HOS-68 — a hardcoded literal here and a config-driven build in
+# wt-create.sh had drifted out of sync, breaking wt-create.sh); default matches
+# the packages-only filter so any project without the key set stays safe.
+# ---------------------------------------------------------------------------
+BUILD="$(jq -r '.worktree.build // empty' "$ROOT/.qz/project.json" 2>/dev/null || true)"
+if [ -z "$BUILD" ] && [ -f "$CFG" ]; then
+  BUILD="$(jq -r '.setup.build // "pnpm exec turbo run build --filter=\"./packages/*\""' "$CFG")"
+fi
+if [ -n "$BUILD" ]; then
+  echo "-- building shared packages (turbo-cached): $BUILD"
+  ( cd "$ROOT" && eval "$BUILD" ) || {
+    echo "ERROR: packages build failed — aborting server start (fix build errors first)"
+    exit 1
+  }
+else
+  echo "-- no build command declared; skipping build"
+fi
+
+# ---------------------------------------------------------------------------
+# STEP 4 — DB: verify existence + schema + test users against Postgres.
 # Never trust the state file — it can claim a DB exists after a drop.
-# ensure-ready does: pg_database check → create if missing → schema check →
-# auto-heal (full provision chain) if missing → test-users check → seed if < 13.
+# ensure-ready does: pg_database check → create if missing and bring the clone up
+# to date → schema check → auto-heal → test-users check → seed if < 13.
 # ---------------------------------------------------------------------------
 echo "-- ensuring DB is ready (verifying against Postgres)"
 bash "$HERE/wt-db.sh" ensure-ready || { echo "ERROR: wt-db.sh ensure-ready failed"; exit 1; }
@@ -231,36 +256,13 @@ if [ -f "$EXTRA_ENV_FILE" ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# STEP 7 — rebuild shared packages only (turbo-cached, cheap when unchanged).
-# Dev servers (api/admin/web) run in watch mode and don't need a production
-# build — only packages/* need dist/ built before the dev servers can import
-# them. Read from setup.build (single source of truth shared with wt-create.sh,
-# see HOS-68 — a hardcoded literal here and a config-driven build in
-# wt-create.sh had drifted out of sync, breaking wt-create.sh); default matches
-# the packages-only filter so any project without the key set stays safe.
-# ---------------------------------------------------------------------------
-BUILD="$(jq -r '.worktree.build // empty' "$ROOT/.qz/project.json" 2>/dev/null || true)"
-if [ -z "$BUILD" ] && [ -f "$CFG" ]; then
-  BUILD="$(jq -r '.setup.build // "pnpm exec turbo run build --filter=\"./packages/*\""' "$CFG")"
-fi
-if [ -n "$BUILD" ]; then
-  echo "-- building shared packages (turbo-cached): $BUILD"
-  ( cd "$ROOT" && eval "$BUILD" ) || {
-    echo "ERROR: packages build failed — aborting server start (fix build errors first)"
-    exit 1
-  }
-else
-  echo "-- no build command declared; skipping build"
-fi
-
-# ---------------------------------------------------------------------------
-# STEP 8 — start servers
+# STEP 7 — start servers
 # ---------------------------------------------------------------------------
 echo "-- starting servers"
 bash "$HERE/wt-servers.sh" start "${PORTS[@]}" || { echo "ERROR: wt-servers.sh start failed"; exit 1; }
 
 # ---------------------------------------------------------------------------
-# STEP 9 — health wait (gap 4): poll each server until ready or 60s timeout
+# STEP 8 — health wait (gap 4): poll each server until ready or 60s timeout
 # ---------------------------------------------------------------------------
 echo "-- waiting for servers to be ready"
 # Keep the production default conservative, while allowing deterministic tests
@@ -320,7 +322,7 @@ if [ "$HEALTH_FAILED" -ne 0 ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# STEP 10 — print URL table + test login pointer
+# STEP 9 — print URL table + test login pointer
 # ---------------------------------------------------------------------------
 echo
 echo "== wt-up complete =="

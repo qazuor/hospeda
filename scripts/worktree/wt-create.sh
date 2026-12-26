@@ -65,31 +65,22 @@ if [ -f "$QZ_CFG" ] && ! git -C "$ROOT" cat-file -e "$START:.qz/project.json" 2>
   exit 1
 fi
 
-# The shared template is the fast path, but it must never be silently stale.
-# Compare the versioned source fingerprint with metadata stored inside the
-# template DB. Missing metadata/journal is a legacy template and blocks create;
-# build/promote a candidate first. The lock serializes this check with a future
-# template promotion so a clone cannot race a rename.
+# Informational only: no database is created here. wt-up clones the template later
+# and wt-db.sh ensure-ready brings that clone up to date, so a stale, missing or
+# unreadable template must never stop a worktree from being created (HOS-3240).
 TEMPLATE_DB="$(wt_qz_cfg '.database.templateDatabase')"
-[ -n "$TEMPLATE_DB" ] || TEMPLATE_DB="$(jq -r '.db.templateDb // empty' "$CFG")"
-if [ -n "$TEMPLATE_DB" ] && command -v flock >/dev/null 2>&1; then
-  PROJECT_ID="$(wt_qz_cfg '.projectId')"
-  [ -n "$PROJECT_ID" ] || PROJECT_ID="hospeda"
-  PROJECT_ID="$(printf '%s' "$PROJECT_ID" | tr -c 'A-Za-z0-9._-' '-')"
-  TEMPLATE_LOCK="${XDG_RUNTIME_DIR:-/tmp}/${PROJECT_ID}-template.lock"
-  exec 9>"$TEMPLATE_LOCK"
-  flock 9
+[ -n "$TEMPLATE_DB" ] || TEMPLATE_DB="$(jq -r '.db.templateDb // empty' "$CFG" 2>/dev/null || true)"
+if [ -n "$TEMPLATE_DB" ]; then
   TEMPLATE_STATUS="$(bash "$HERE/template.sh" status "$TEMPLATE_DB" 2>/dev/null || true)"
   CURRENT_TMPL_FP="$(wt_template_fingerprint_ref "$START")"
   STORED_TMPL_FP="$(printf '%s' "$TEMPLATE_STATUS" | jq -r '.manifest.fingerprint // empty' 2>/dev/null || true)"
-  if [ -z "$CURRENT_TMPL_FP" ] || [ "$STORED_TMPL_FP" != "$CURRENT_TMPL_FP" ]; then
-    echo "ERROR: DB template '$TEMPLATE_DB' is missing or stale for $START"
-    echo "       Build and validate a candidate with:"
-    echo "       bash $HERE/template.sh build-candidate ${TEMPLATE_DB}_candidate_<date>"
-    echo "       Then promote it explicitly before creating this worktree."
-    exit 1
+  if [ -n "$CURRENT_TMPL_FP" ] && [ "$STORED_TMPL_FP" = "$CURRENT_TMPL_FP" ]; then
+    echo "DB template is current vs $START"
+  else
+    echo "WARN: DB template '$TEMPLATE_DB' is missing or stale for $START — continuing."
+    echo "      wt-up will bring this worktree's database up to date (the first run takes longer)."
+    echo "      Demo data added without a data-migration only arrives when the template is rebuilt."
   fi
-  echo "DB template is current vs $START — using fast clone"
 fi
 
 git -C "$ROOT" worktree add "$WTPATH" -b "$BRANCH" "$START" || { echo "git worktree add failed"; exit 1; }

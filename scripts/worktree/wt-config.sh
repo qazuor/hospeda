@@ -30,6 +30,57 @@ wt_base_branch() {
   printf '%s' "$branch"
 }
 
+# wt_main_root — path of the MAIN clone, also when run from a linked worktree.
+wt_main_root() {
+  local common
+  common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1
+  dirname "$common"
+}
+
+# --- database build steps (shared by wt-db.sh and template.sh) ---
+# Every helper takes the repo root and the target connection string, returns
+# non-zero on failure and leaves the failed step's name in WT_FAILED_STEP.
+WT_FAILED_STEP=""
+
+# wt_db_step <label> <root> <conn> <command...> — run one step against <conn>.
+# Cloudinary credentials are blanked for every step: without them the seed keeps
+# the source URLs, so preparing a local DB can never mutate the remote service.
+wt_db_step() {
+  local label="$1" root="$2" conn="$3"
+  shift 3
+  echo "  -> $label"
+  (
+    cd "$root" && HOSPEDA_CLOUDINARY_CLOUD_NAME='' HOSPEDA_CLOUDINARY_API_KEY='' \
+      HOSPEDA_CLOUDINARY_API_SECRET='' HOSPEDA_DATABASE_URL="$conn" "$@"
+  ) && return 0
+  # shellcheck disable=SC2034 # read by the scripts that source this file
+  WT_FAILED_STEP="$label"
+  return 1
+}
+
+# wt_db_build_from_empty <root> <conn> — full chain for an EMPTY database. It
+# calls the seed CLI directly because the root db:seed alias adds --reset, which
+# also triggers the Cloudinary cleanup and is pointless on an empty DB. The
+# baseline already reflects the historical data-migrations, hence the stamp.
+wt_db_build_from_empty() {
+  local root="$1" conn="$2"
+  wt_db_step "db:migrate" "$root" "$conn" pnpm db:migrate &&
+    wt_db_step "db:apply-extras" "$root" "$conn" pnpm db:apply-extras &&
+    wt_db_step "seed" "$root" "$conn" pnpm --filter @repo/seed seed --required --example --poi-catalog &&
+    wt_db_step "seed --data-migrate --baseline-stamp" "$root" "$conn" \
+      pnpm --filter @repo/seed seed --data-migrate --baseline-stamp
+}
+
+# wt_db_apply_pending <root> <conn> — bring an already seeded DB up to date, in
+# the order staging and production use. NEVER --baseline-stamp here: it would
+# record data-migrations whose content the DB does not have.
+wt_db_apply_pending() {
+  local root="$1" conn="$2"
+  wt_db_step "db:migrate" "$root" "$conn" pnpm db:migrate &&
+    wt_db_step "db:apply-extras" "$root" "$conn" pnpm db:apply-extras &&
+    wt_db_step "seed --data-migrate" "$root" "$conn" pnpm --filter @repo/seed seed --data-migrate
+}
+
 # --- worktree state file (gitignored, per worktree) ---
 # Generic adapters keep runtime state under .qz. Hospeda's legacy checkout keeps
 # the old .claude location until its migration is complete.
