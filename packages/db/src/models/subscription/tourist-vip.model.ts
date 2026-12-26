@@ -96,6 +96,7 @@ export class TouristVipModel {
                     eq(subscriptions.userId, input.userId),
                     eq(subscriptions.vertical, 'tourist'),
                     eq(subscriptions.class, 'PRINCIPAL'),
+                    ne(subscriptions.paymentMethod, 'AGREEMENT'),
                     inArray(subscriptions.status, [...TOURIST_VIP_CANCELLABLE_STATUSES])
                 )
             );
@@ -114,6 +115,7 @@ export class TouristVipModel {
                 and(
                     eq(subscriptions.class, 'PRINCIPAL'),
                     eq(subscriptions.vertical, 'tourist'),
+                    ne(subscriptions.paymentMethod, 'AGREEMENT'),
                     inArray(subscriptions.status, [...TOURIST_VIP_CANCELLABLE_STATUSES]),
                     isNotNull(subscriptions.userId),
                     sql`exists (select 1 from subscription title where title.user_id = ${subscriptions.userId} and title.class = 'PRINCIPAL' and title.vertical <> 'tourist' and title.plan_version_id is not null and title.status in ('ACTIVE','GRACE_PERIOD','CANCEL_SCHEDULED'))`
@@ -138,6 +140,7 @@ export class TouristVipModel {
                     eq(subscriptions.id, input.subscriptionId),
                     eq(subscriptions.vertical, 'tourist'),
                     eq(subscriptions.class, 'PRINCIPAL'),
+                    ne(subscriptions.paymentMethod, 'AGREEMENT'),
                     inArray(subscriptions.status, [...TOURIST_VIP_CANCELLABLE_STATUSES])
                 )
             )

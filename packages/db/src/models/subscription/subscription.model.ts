@@ -194,7 +194,15 @@ export class SubscriptionModel {
         const [row] = await getDb()
             .select({ count: count() })
             .from(subscriptions)
-            .where(and(eq(subscriptions.userId, userId), eq(subscriptions.status, 'GRACE_PERIOD')));
+            .where(
+                and(
+                    eq(subscriptions.userId, userId),
+                    eq(subscriptions.status, 'GRACE_PERIOD'),
+                    // D42: one agreement is one pending item. Children (AGREEMENT) and MANUAL
+                    // payers have their own installment source and never count here.
+                    eq(subscriptions.paymentMethod, 'CARD')
+                )
+            );
         return Number(row?.count ?? 0);
     }
     /**
