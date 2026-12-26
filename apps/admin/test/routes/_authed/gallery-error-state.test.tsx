@@ -35,14 +35,18 @@ const LOAD_ERROR = 'admin-common.detailStates.loadErrorTitle';
 const GALLERY = 'admin-pages.gallery.grid.empty';
 const NO_SPONSOR = 'admin-pages.posts.sponsorship.noSponsorship';
 
-/** What the entity read answers; the photos always load. */
+/** What the entity read answers. */
 let entity: Record<string, unknown> | Error;
+/** What the photo read answers; they load unless a test says otherwise. */
+let photos: readonly Record<string, unknown>[] | Error;
 
 beforeEach(() => {
     entity = new TypeError('Failed to fetch');
+    photos = [];
     fetchApi.mockReset().mockImplementation(async ({ path }: { readonly path: string }) => {
         if (path.includes('/media')) {
-            return { data: { success: true, data: { media: [] } }, status: 200 };
+            if (photos instanceof Error) throw photos;
+            return { data: { success: true, data: { media: photos } }, status: 200 };
         }
         if (entity instanceof Error) throw entity;
         return { data: { success: true, data: entity }, status: 200 };
@@ -64,14 +68,14 @@ async function renderPage(load: () => Promise<{ readonly Route: unknown }>) {
 
 const uploadInputs = () => document.querySelectorAll('input[type="file"]').length;
 
-describe('entity of a gallery that did not load', () => {
-    const pages = [
-        ['venues', () => import('@/routes/_authed/venues/$id_.gallery')],
-        ['experiences', () => import('@/routes/_authed/experiences/$id_.gallery')],
-        ['events', () => import('@/routes/_authed/events/$id_.gallery')],
-        ['posts', () => import('@/routes/_authed/posts/$id_.gallery')]
-    ] as const;
+const pages = [
+    ['venues', () => import('@/routes/_authed/venues/$id_.gallery')],
+    ['experiences', () => import('@/routes/_authed/experiences/$id_.gallery')],
+    ['events', () => import('@/routes/_authed/events/$id_.gallery')],
+    ['posts', () => import('@/routes/_authed/posts/$id_.gallery')]
+] as const;
 
+describe('entity of a gallery that did not load', () => {
     it.each(
         pages
     )('%s: shows the error, no uploading, and Reintentar loads it', async (_n, load) => {
@@ -96,6 +100,27 @@ describe('entity of a gallery that did not load', () => {
 
         expect(await screen.findByText('admin-common.detailStates.notFound')).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+});
+
+describe('photos of a gallery that did not load', () => {
+    it.each(pages)('%s: Reintentar is the only action until they load', async (_n, load) => {
+        const PHOTOS_ERROR = 'admin-pages.gallery.errors.loadFailed';
+        entity = { id: 'e1', ownerId: 'o1', name: 'Nombre', title: 'Nombre' };
+        photos = new TypeError('Failed to fetch');
+        await renderPage(load);
+
+        expect(await screen.findByText(PHOTOS_ERROR)).toBeInTheDocument();
+        expect(screen.queryByText(GALLERY)).not.toBeInTheDocument();
+        expect(screen.getAllByRole('button')).toHaveLength(1);
+        expect(uploadInputs()).toBe(0);
+
+        photos = [];
+        fireEvent.click(screen.getByRole('button', RETRY));
+
+        expect(await screen.findByText(GALLERY)).toBeInTheDocument();
+        expect(uploadInputs()).toBeGreaterThan(0);
+        expect(screen.queryByText(PHOTOS_ERROR)).not.toBeInTheDocument();
     });
 });
 
