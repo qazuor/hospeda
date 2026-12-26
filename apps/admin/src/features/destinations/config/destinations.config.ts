@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { BadgeColor, EntityType } from '@/components/table/DataTable';
+import { CONTENT_MODERATION_FILTER } from '@/features/content/config/content-state-options';
 import { type Destination, DestinationListItemSchema } from '../schemas/destinations.schemas';
 import { createDestinationsColumns } from './destinations.columns';
 
@@ -20,6 +21,7 @@ export const destinationsConfig: EntityConfig<Destination> = {
     // Filter bar configuration (defaultValue: 'CITY' on destinationType replaces legacy defaultFilters)
     filterBarConfig: {
         filters: [
+            { ...CONTENT_MODERATION_FILTER, options: [...CONTENT_MODERATION_FILTER.options] },
             {
                 paramKey: 'destinationType',
                 labelKey: 'admin-filters.destinationType.label',
