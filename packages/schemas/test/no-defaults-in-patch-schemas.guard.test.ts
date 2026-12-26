@@ -147,15 +147,23 @@ function probeAll(): { offenders: Probe[]; unprobed: string[] } {
             continue;
         }
 
-        const shape = getShape(value);
+        let shape = getShape(value);
         if (shape === null) {
             // Wrapped (e.g. in `.superRefine()`), so the shape is not reachable.
             // Fall back to probing the whole schema with an empty object.
             const result = value.safeParse({});
             if (!result.success) {
+                // A required key makes `{}` fail. When the wrapper is a
+                // `.transform()`, its input object still has a shape to ask.
+                shape = getShape((value as { in?: unknown }).in ?? {});
+            }
+            if (!result.success && shape === null) {
                 unprobed.push(name);
                 continue;
             }
+        }
+        if (shape === null) {
+            const result = value.safeParse({});
             const keys =
                 typeof result.data === 'object' && result.data !== null
                     ? Object.keys(result.data)
