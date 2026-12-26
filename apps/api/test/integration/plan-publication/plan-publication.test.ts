@@ -1,4 +1,4 @@
-import { eq, getDb, planVersions } from '@repo/db';
+import { eq, getDb, plans, planVersions } from '@repo/db';
 import type { CreateAuditLogEntry } from '@repo/schemas';
 import { ServiceErrorCode } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -204,6 +204,66 @@ describe('HOS-1436 V2.3 — action 18 (route, TEST:V2:9)', () => {
         });
         expect(response2.status).toBe(403);
         expect((await response2.json()).error.code).toBe(ServiceErrorCode.FORBIDDEN);
+    });
+
+    it('AC-19.4 an accommodation plan without family answers 400 and leaves no row', async () => {
+        const app = initApp();
+        for (const extra of [{}, { family: 'CABIN' }, { role: 'floor', family: 'SINGLE' }]) {
+            const response = await app.request(createPlanUrl, {
+                method: 'POST',
+                headers: superAdmin,
+                body: JSON.stringify({
+                    vertical: 'accommodation',
+                    slug: 'family',
+                    name: 'Family',
+                    ...extra
+                })
+            });
+            expect(response.status).toBe(400);
+            expect((await response.json()).error.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+        }
+        expect(await getDb().select({ id: plans.id }).from(plans)).toEqual([]);
+    });
+
+    it('AC-19.4 an accommodation plan with family is stored, returned, listed and audited', async () => {
+        const entries: CreateAuditLogEntry[] = [];
+        registerAuditLogPersister(async (entry) => {
+            entries.push(entry);
+        });
+        const app = initApp();
+        const response = await app.request(createPlanUrl, {
+            method: 'POST',
+            headers: superAdmin,
+            body: JSON.stringify({
+                vertical: 'accommodation',
+                slug: 'complex',
+                name: 'Complex',
+                family: 'COMPLEX'
+            })
+        });
+        expect(response.status, JSON.stringify(await response.clone().json())).toBe(201);
+        expect((await response.json()).data).toMatchObject({ role: null, family: 'COMPLEX' });
+
+        const list = await app.request(`${createPlanUrl}?vertical=accommodation`, {
+            headers: superAdmin
+        });
+        expect((await list.json()).data.plans).toMatchObject([
+            { slug: 'complex', family: 'COMPLEX' }
+        ]);
+        expect(JSON.stringify(entries)).toContain('"family":"COMPLEX"');
+    });
+
+    it.each([
+        'venue',
+        'experience'
+    ])('a %s plan is still created without asking for a family', async (vertical) => {
+        const response = await initApp().request(createPlanUrl, {
+            method: 'POST',
+            headers: superAdmin,
+            body: JSON.stringify({ vertical, slug: 'basic', name: 'Basic' })
+        });
+        expect(response.status, JSON.stringify(await response.clone().json())).toBe(201);
+        expect((await response.json()).data).toMatchObject({ vertical, role: null, family: null });
     });
 
     it('TEST:V2:9 an account without SUPER_ADMIN is rejected with FORBIDDEN', async () => {

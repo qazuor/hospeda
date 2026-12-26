@@ -24,7 +24,8 @@ export async function readAdminPlanCatalog(input: {
             name: db.plans.name,
             description: db.plans.description,
             pricingOrder: db.plans.pricingOrder,
-            role: db.plans.role
+            role: db.plans.role,
+            family: db.plans.family
         })
         .from(db.plans)
         .where(db.eq(db.plans.vertical, input.vertical));
@@ -70,6 +71,7 @@ export async function readAdminPlanCatalog(input: {
                 description: plan.description,
                 pricingOrder: plan.pricingOrder,
                 role: plan.role,
+                family: plan.family,
                 currentVersion
             };
         })
