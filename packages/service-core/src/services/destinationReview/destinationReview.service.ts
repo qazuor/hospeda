@@ -821,13 +821,14 @@ export class DestinationReviewService extends BaseCrudService<
 
     /**
      * Same as {@link moderateReview}, and also reports whether THIS call is the one that
-     * moved the review into the decision (HOS-4141). The state change is one conditional
-     * write (`applyModeration`), never a read followed by a write.
+     * moved the review into the decision (HOS-4141). `applyModeration` settles it in the
+     * database, never with an unlocked read followed by a write.
      *
      * With `expectedState`, a review that is no longer in that state is a conflict:
      * `ALREADY_EXISTS` with reason `MODERATION_ALREADY_RESOLVED` and
-     * `details.currentState`. Nothing is written, recalculated or revalidated then, nor
-     * when the review already was in the decided state.
+     * `details.currentState`, and nothing is written. Without it, repeating the decision
+     * the review already has still saves the new reason, moderator and date. In neither
+     * case is anything recalculated or revalidated.
      *
      * @param input - Moderation decision input.
      * @returns The review as it is now and whether this call changed its state.

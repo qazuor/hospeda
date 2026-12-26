@@ -242,6 +242,29 @@ describe('POST /admin/destinations/reviews/:id/moderate: expected state (HOS-414
         expect((await readReview()).moderatedById).toBe(secondModerator);
     });
 
+    it('without expectedState, repeating the decision saves the new reason, moderator and date but does not recalculate', async () => {
+        await decide({
+            moderatorId: firstModerator,
+            body: { decision: REJECTED, reason: 'Spam' }
+        });
+        const before = await readReview();
+        recalculate.mockClear();
+
+        const repeated = await decide({
+            moderatorId: secondModerator,
+            body: { decision: REJECTED, reason: 'Abusive' }
+        });
+
+        expect(repeated.status).toBe(201);
+        expect(repeated.body.data?.moderationState).toBe(REJECTED);
+        const row = await readReview();
+        expect(row.moderationState).toBe(REJECTED);
+        expect(row.moderationReason).toBe('Abusive');
+        expect(row.moderatedById).toBe(secondModerator);
+        expect(row.moderatedAt?.getTime()).toBeGreaterThan(before.moderatedAt?.getTime() ?? 0);
+        expect(recalculate).not.toHaveBeenCalled();
+    });
+
     it('answers 404, not 409, for a soft-deleted review', async () => {
         await getDb()
             .update(destinationReviews)
