@@ -16,7 +16,7 @@
 
 import type { QueryContext } from '@repo/db';
 import { and, getDb, isNotNull, isNull, notificationLog, sql } from '@repo/db';
-import { lt } from 'drizzle-orm';
+import { lt, ne } from 'drizzle-orm';
 import { withServiceTransaction } from '../../../utils/transaction.js';
 
 /**
@@ -80,7 +80,8 @@ export class NotificationRetentionService {
             .where(
                 and(
                     lt(notificationLog.createdAt, sql`NOW() - ${retentionDays} * INTERVAL '1 day'`),
-                    isNull(notificationLog.expiredAt)
+                    isNull(notificationLog.expiredAt),
+                    ne(notificationLog.status, 'bounced')
                 )
             );
 
@@ -113,6 +114,7 @@ export class NotificationRetentionService {
             .where(
                 and(
                     isNotNull(notificationLog.expiredAt),
+                    ne(notificationLog.status, 'bounced'),
                     lt(notificationLog.expiredAt, sql`NOW() - ${graceDays} * INTERVAL '1 day'`)
                 )
             );
