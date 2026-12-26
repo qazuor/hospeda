@@ -45,11 +45,17 @@ export async function loadCatalog(input: {
     const planRows = await client
         .select({ id: plans.id, role: plans.role })
         .from(plans)
-        .where(eq(plans.vertical, vertical));
+        .where(and(eq(plans.vertical, vertical), eq(plans.visibility, 'PUBLIC')));
     const currentRows = await client
         .select()
         .from(planVersions)
-        .where(and(eq(planVersions.vertical, vertical), eq(planVersions.current, true)));
+        .where(
+            and(
+                eq(planVersions.vertical, vertical),
+                eq(planVersions.current, true),
+                eq(planVersions.visibility, 'PUBLIC')
+            )
+        );
     const byPlan = new Map(currentRows.map((row) => [row.planId, row]));
     return planRows.map((row) => ({
         id: row.id,
