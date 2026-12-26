@@ -35,6 +35,8 @@ import {
     type CommercialProposalDetail,
     type CommercialProposalDraftUpdateInput,
     CommercialProposalDraftUpdateInputSchema,
+    type CommercialProposalIssueInput,
+    CommercialProposalIssueInputSchema,
     type CommercialProposalOptions,
     type CommercialProposalOptionsQuery,
     CommercialProposalOptionsQuerySchema
@@ -57,6 +59,7 @@ import {
     type SavedProposalDraft,
     saveProposalDraft
 } from './proposal-drafts.js';
+import { type IssuedProposal, issueProposal } from './proposal-issue.js';
 import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
 import { readProposalOptions } from './proposal-options.js';
 
@@ -86,6 +89,10 @@ export type CommercialProposalServiceDeps = Required<
 const proposalIdSchema = z.object({ id: z.string().uuid() }).strict();
 
 const saveDraftSchema = CommercialProposalDraftUpdateInputSchema.extend({
+    id: z.string().uuid()
+});
+
+const issueSchema = CommercialProposalIssueInputSchema.extend({
     id: z.string().uuid()
 });
 
@@ -270,5 +277,34 @@ export class CommercialProposalService extends BaseService {
         });
         if (result.error) return { error: result.error };
         return { data: found as CommercialProposalDetail };
+    }
+
+    /**
+     * Freezes the draft as an issued version with its PDF (HOS-3288).
+     *
+     * @param input - The actor, the proposal and the draft's expected date
+     * @param ctx - Optional service context
+     * @returns The issued version, or a refusal
+     */
+    async issue(
+        input: { readonly actor: Actor; readonly id: string } & CommercialProposalIssueInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<IssuedProposal>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'issue',
+            input: { ...input },
+            schema: issueSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: ({ id, expectedUpdatedAt }, actor, context) =>
+                issueProposal({
+                    deps: this.deps,
+                    actorId: actor.id,
+                    id,
+                    expectedUpdatedAt,
+                    tx: context.tx
+                })
+        });
     }
 }
