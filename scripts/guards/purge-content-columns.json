@@ -1,7 +1,7 @@
 {
     "systemColumns": {
         "counts": {
-            "accommodations": 34,
+            "accommodations": 37,
             "venues": 34,
             "experiences": 28
         },
@@ -25,6 +25,18 @@
             {
                 "key": "accommodations.business_lines",
                 "reason": "Classification (DEC-FAC-074); non-content, listed in LISTING_NON_CONTENT_FIELDS."
+            },
+            {
+                "key": "accommodations.family",
+                "reason": "Category of the listing (HOS-55); classification the purge keeps, like the type."
+            },
+            {
+                "key": "accommodations.unit_noun",
+                "reason": "Closed-list word for the units (HOS-55); tied to family by a CHECK, so it survives with it."
+            },
+            {
+                "key": "accommodations.planned_unit_count",
+                "reason": "Number the owner declared at creation (HOS-55); a setting that is never public, not content."
             },
             {
                 "key": "accommodations.featured_by_entitlement",
