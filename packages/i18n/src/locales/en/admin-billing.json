@@ -2176,7 +2176,12 @@
             "COBRO_DEL_PERIODO_SIN_RESOLVER": "Period charge unresolved",
             "PAUSA_NO_APLICADA": "Pause not applied",
             "ORDEN_PAGADA_SIN_INSTANCIA": "One-time payment charged with no active add-on",
-            "IMPORTE_COBRADO_DE_MAS": "Overcharged amount"
+            "IMPORTE_COBRADO_DE_MAS": "Overcharged amount",
+            "HIJA_DE_ACUERDO_DESALINEADA": "Agreement child state mismatch",
+            "ACTIVACION_SOBRE_VERSION_CERRADA": "Activation on a closed version",
+            "VERSION_DE_ACUERDO_SIN_APLICAR": "Agreement version not applied",
+            "ADDON_SOBRE_HIJA_DE_ACUERDO": "Add-on on an agreement child",
+            "VIP_TURISTA_DUPLICADO_POR_ACUERDO": "Duplicate tourist VIP through an agreement"
         },
         "proposal": "System proposal",
         "proposals": {
