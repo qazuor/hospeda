@@ -117,6 +117,8 @@ describe('buildBaseAuthOptions', () => {
         // Assert
         expect(typeof withLifecycle.sendResetPassword).toBe('function');
         expect(typeof withLifecycle.onPasswordReset).toBe('function');
+        expect(withLifecycle.revokeSessionsOnPasswordReset).toBe(true);
+        expect(without.revokeSessionsOnPasswordReset).toBeUndefined();
         expect('sendResetPassword' in without).toBe(false);
         expect('onPasswordReset' in without).toBe(false);
         expect(without.enabled).toBe(true);

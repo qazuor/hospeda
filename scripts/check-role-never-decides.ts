@@ -43,7 +43,7 @@ const FIXED = [
     'apps/api/src/routes/user/protected/effective-set.ts',
     'apps/api/src/routes/user/admin/effective-set.ts'
 ];
-const CITATION = /^\.specs\/HOS-135[234]-[a-z0-9-]+\/.+\.md:\d+(?:-\d+)?$/;
+const CITATION = /^\.specs\/(?:HOS-135[234]-[a-z0-9-]+|HOS-3606-admin-panel)\/.+\.md:\d+(?:-\d+)?$/;
 const EXCEPTIONS_PATH = 'scripts/guards/role-decision-exceptions.json';
 
 function sourceFiles(root: string): readonly string[] {

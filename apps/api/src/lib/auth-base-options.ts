@@ -213,6 +213,7 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
             // the account lifecycle does (web).
             ...(input.accountLifecycle
                 ? {
+                      revokeSessionsOnPasswordReset: true,
                       // HOS-2184: fires only for the forgot-password reset (never for a
                       // change-password while signed in). When the user has AI assistants
                       // connected it records the reset so the web can OFFER, on the next

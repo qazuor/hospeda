@@ -214,6 +214,38 @@ describe('Actor permission resolution — deny overrides (SPEC-170)', () => {
         expect([...perms].sort()).toEqual([P1, P3].sort());
     });
 
+    it.each([
+        RoleEnum.HOST,
+        RoleEnum.EDITOR,
+        RoleEnum.SPONSOR
+    ])('removes both panel permissions for %s and retains unrelated grants', async (role) => {
+        mockGetUserRoles.mockResolvedValue([role]);
+        mockGetPermissionsForRoles.mockResolvedValue([PermissionEnum.ACCESS_API_ADMIN]);
+        mockGetUserPermissionsWithEffect.mockResolvedValue({
+            grants: [PermissionEnum.ACCESS_PANEL_ADMIN, P1],
+            denies: []
+        });
+        const { permissions } = await resolveEffectivePermissions({
+            userId: 'user',
+            roles: [role]
+        });
+        expect(permissions).toEqual([P1]);
+    });
+
+    it('keeps legitimate panel access until ADMIN is removed; an explicit deny still wins', async () => {
+        const panel = PermissionEnum.ACCESS_PANEL_ADMIN;
+        const api = PermissionEnum.ACCESS_API_ADMIN;
+        mockGetPermissionsForRoles.mockResolvedValue([api]);
+        mockGetUserPermissionsWithEffect.mockResolvedValue({ grants: [panel], denies: [] });
+        const input = { userId: 'user', roles: [RoleEnum.ADMIN, RoleEnum.HOST] };
+        expect((await resolveEffectivePermissions(input)).permissions).toEqual([api, panel]);
+        expect(
+            (await resolveEffectivePermissions({ ...input, roles: [RoleEnum.HOST] })).permissions
+        ).toEqual([]);
+        mockGetUserPermissionsWithEffect.mockResolvedValue({ grants: [panel], denies: [panel] });
+        expect((await resolveEffectivePermissions(input)).permissions).toEqual([api]);
+    });
+
     it('removes every exclusive grant after applying denies', async () => {
         mockGetUserPermissionsWithEffect.mockResolvedValue({
             grants: [...SUPER_ADMIN_EXCLUSIVE_PERMISSIONS, P2],
