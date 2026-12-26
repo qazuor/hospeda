@@ -15,7 +15,7 @@ import {
     subscriptions,
     users
 } from '@repo/db';
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { PermissionEnum, ReceiptSnapshotSchema, RoleEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
     createCutExpectedAmountPolicy,
@@ -23,6 +23,7 @@ import {
     registerUnallocatedManualPayment,
     resolveManualPaymentAmounts
 } from '../../../src/index.js';
+import { issueReceipt } from '../../../src/services/billing/payment/issue-receipt.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import { seedInsightsPrincipal, seedInsightsPromo } from './support/insights-fixtures.js';
 
@@ -166,6 +167,57 @@ describe('AC-F7a-1.7: a registered installment that covers a period', () => {
         expect(await resolveOne(fixture.manualPaymentId)).toMatchObject({ amountMinor: PRICE });
     });
 
+    // MP1 freezes no amounts while a promo is in force, so no manual registration leaves a
+    // discounted receipt today. This one goes through the real issuer with a valid snapshot.
+    it('takes the total of a discounted receipt, not its subtotal', async () => {
+        const fixture = await seed({ status: 'ACTIVE', installment: 'REGISTERED' });
+        await fixture.db.insert(coveredPeriods).values({
+            subscriptionId: fixture.subscription.id,
+            periodStart,
+            manualPaymentId: fixture.manualPaymentId,
+            creditedAt: now
+        });
+        const { planVersionId } = fixture.subscription;
+        if (!planVersionId) throw new Error('version missing');
+        const snapshot = ReceiptSnapshotSchema.parse({
+            schemaVersion: 1,
+            amounts: {
+                currency: 'ARS',
+                subtotalMinor: PRICE,
+                discounts: [
+                    {
+                        code: 'INSIGHTS',
+                        discountKind: 'FIXED',
+                        value: 400_000,
+                        amountMinor: 400_000
+                    }
+                ],
+                totalMinor: 2_600_000,
+                totalSource: 'INSTALLMENT_PRICE'
+            },
+            plan: { planVersionId, slug: 'insights', name: 'Insights' },
+            vertical: fixture.subscription.vertical,
+            cycle: 'monthly',
+            period: null
+        });
+        await fixture.db.transaction((tx) =>
+            issueReceipt({
+                tx,
+                source: { kind: 'MANUAL_PAYMENT', manualPaymentId: fixture.manualPaymentId },
+                payer: null,
+                issuedAt: now,
+                snapshot
+            })
+        );
+
+        expect(await resolveOne(fixture.manualPaymentId)).toEqual({
+            kind: 'KNOWN',
+            amountMinor: 2_600_000,
+            currency: 'ARS',
+            source: 'RECEIPT'
+        });
+    });
+
     it('falls back to the price of the period when no receipt froze it', async () => {
         const fixture = await seed({ status: 'ACTIVE', installment: 'REGISTERED' });
         await fixture.db.insert(coveredPeriods).values({
@@ -266,6 +318,50 @@ describe('AC-F7a-1.10: an open or declared unpaid installment', () => {
             kind: 'EXPECTED',
             amountMinor: 2_700_000,
             currency: 'ARS'
+        });
+    });
+
+    it('announces no amount for a period MP1 refuses to charge again', async () => {
+        const fixture = await seed({ status: 'PENDING_AUTHORIZATION', installment: 'AWAITING' });
+        const { db, subscription, actor } = fixture;
+        await registerManualPayment(
+            { actor, subscriptionId: subscription.id, manualPaymentId: fixture.manualPaymentId },
+            { clock, afterActivation: async () => ({ touristVipCancelled: 0 }) }
+        );
+        const second = {
+            actor,
+            subscriptionId: subscription.id,
+            manualPaymentId: await seedInstallment(db, {
+                subscription,
+                status: 'AWAITING',
+                adminId: actor.id
+            })
+        };
+
+        await expect(registerManualPayment(second, { clock })).rejects.toMatchObject({
+            reason: 'MANUAL_PAYMENT_COVERAGE_CONFLICT'
+        });
+        const amounts = await resolveManualPaymentAmounts({
+            manualPaymentIds: [fixture.manualPaymentId, second.manualPaymentId],
+            executor: db
+        });
+        expect(amounts.get(fixture.manualPaymentId)).toMatchObject({
+            kind: 'KNOWN',
+            amountMinor: PRICE
+        });
+        expect(amounts.get(second.manualPaymentId)).toEqual({ kind: 'UNKNOWN' });
+
+        // Once that coverage is released, MP1 accepts the charge and the amount comes back.
+        await db
+            .update(coveredPeriods)
+            .set({ releasedAt: now })
+            .where(eq(coveredPeriods.manualPaymentId, fixture.manualPaymentId));
+        expect(await resolveOne(second.manualPaymentId)).toMatchObject({
+            kind: 'EXPECTED',
+            amountMinor: PRICE
+        });
+        await expect(registerManualPayment(second, { clock })).resolves.toMatchObject({
+            outcome: 'REGISTERED'
         });
     });
 

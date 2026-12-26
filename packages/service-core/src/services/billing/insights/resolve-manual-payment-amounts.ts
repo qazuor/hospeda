@@ -1,10 +1,12 @@
 import {
+    and,
     asc,
     coveredPeriods,
     type DrizzleClient,
     eq,
     getDb,
     inArray,
+    isNull,
     manualPayments,
     receipts,
     subscriptions
@@ -18,7 +20,8 @@ import { createCutExpectedAmountPolicy } from '../reconciliation/sweep/compariso
  *   the price of that period.
  * - `EXPECTED`: the installment is open or declared unpaid; this is what it should bring in.
  * - `IN_REVIEW`: a transfer that covered nothing; nobody recorded how much it was.
- * - `UNKNOWN`: no amount can be shown. Never read it as zero.
+ * - `UNKNOWN`: no amount can be shown, or another charge already covers the period and MP1
+ *   refuses this installment. Never read it as zero.
  */
 export type ManualAmount =
     | {
@@ -57,13 +60,38 @@ async function readFrozenAmounts(input: {
 }
 
 /**
+ * The payments whose subscription already has an open coverage of the same period. It is the
+ * condition that makes MP1 answer `MANUAL_PAYMENT_COVERAGE_CONFLICT`
+ * (`register-manual-payment.service.ts`), whatever paid for that period.
+ */
+async function readCoveredByAnother(input: {
+    readonly manualPaymentIds: readonly string[];
+    readonly db: DrizzleClient;
+}): Promise<ReadonlySet<string>> {
+    const rows = await input.db
+        .select({ id: manualPayments.id })
+        .from(manualPayments)
+        .innerJoin(
+            coveredPeriods,
+            and(
+                eq(coveredPeriods.subscriptionId, manualPayments.subscriptionId),
+                eq(coveredPeriods.periodStart, manualPayments.periodStart),
+                isNull(coveredPeriods.releasedAt)
+            )
+        )
+        .where(inArray(manualPayments.id, [...input.manualPaymentIds]));
+    return new Set(rows.map((row) => row.id));
+}
+
+/**
  * HOS-3707 (AC-F7a-1.7/1.9/1.10): resolves the amount of manual payments, which the table does
  * not store. It only reads.
  *
  * A payment counts as allocated when a `covered_period` names it, even one released later.
  * An unallocated transfer never takes the price of its period: that price does not prove how
  * much was transferred. An open installment gets the same amount its customer sees
- * (`read-own-manual-installments.ts`), and income must not add it.
+ * (`read-own-manual-installments.ts`), and income must not add it. When its period is already
+ * covered nothing more can be charged for it, so it gets no amount.
  *
  * @param input - The manual payment ids and an optional transaction.
  * @returns One entry per payment that exists; an id with no row has no entry.
@@ -98,6 +126,7 @@ export async function resolveManualPaymentAmounts(input: {
         .from(coveredPeriods)
         .where(inArray(coveredPeriods.manualPaymentId, manualPaymentIds));
     const allocatedIds = new Set(covered.map((row) => row.manualPaymentId));
+    const coveredIds = await readCoveredByAnother({ manualPaymentIds, db });
     const frozen = await readFrozenAmounts({ manualPaymentIds, db });
     const policy = createCutExpectedAmountPolicy({ executor: db });
 
@@ -109,6 +138,10 @@ export async function resolveManualPaymentAmounts(input: {
         }
         // A registered installment always covers a period; one that does not is unexplained.
         if (!allocated && row.status !== 'AWAITING' && row.status !== 'DECLARED_UNPAID') {
+            amounts.set(row.id, UNKNOWN);
+            continue;
+        }
+        if (!allocated && coveredIds.has(row.id)) {
             amounts.set(row.id, UNKNOWN);
             continue;
         }
