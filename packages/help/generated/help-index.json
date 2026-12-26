@@ -1,5 +1,5 @@
 {
-  "contentHash": "de85501ff417b1c33209f71b29fbe090d601696ed8bee53c23455f5d0a6284fe",
+  "contentHash": "6c861b852eabafc6733f7e050a82dfbf2013f89c51984c000fecf5e82565e203",
   "locales": {
     "es": [
       {
@@ -221,7 +221,7 @@
               "Cambiar o recuperar la contraseña no desconecta los asistentes: si querés que dejen de tener acceso, desconectalos acá.",
               "Si ves el aviso de que la conexión de nuevos asistentes está pausada, por ahora no se pueden conectar más, pero sí desconectar los que ya tenés.",
               "Para vincular tu WhatsApp, en «Asistente por WhatsApp» tocá «Vincular WhatsApp». Te mostramos un código con el formato `HOS-XXXX-XXXX` que vale 15 minutos y sirve una sola vez.",
-              "Tocá «Abrir WhatsApp con el código»: se abre una conversación con el número de Hospeda y el código ya escrito. Mandalo desde el número que querés vincular. La pantalla dice «Esperando tu mensaje...» y avisa cuando quedó vinculado. Ahí también ves el número del asistente, para copiarlo.",
+              "Tocá «Abrir WhatsApp con el código»: se abre una conversación con el número de Hospeda y el código ya escrito. Mandalo desde el número que querés vincular. Si preferís, debajo del botón tenés el código y el número del asistente, cada uno con su botón «Copiar», para mandarlo a mano. La pantalla dice «Esperando tu mensaje...» y avisa cuando quedó vinculado. Ahí también ves el número del asistente, para copiarlo.",
               "Para desvincularlo, tocá «Desvincular» en la misma sección y confirmá: el asistente deja de responderte desde ese número de inmediato y podés volver a vincularlo cuando quieras."
             ]
           },
