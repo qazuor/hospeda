@@ -72,17 +72,17 @@ export const ADMIN_ROUTES = {
         edit: '/events/organizers/$id/edit',
         create: '/events/organizers/new'
     },
-    experiences: {
-        list: '/experiences',
-        detail: '/experiences/$id',
-        edit: '/experiences/$id/edit',
-        create: '/experiences/new'
-    },
     events: {
         list: '/events',
         detail: '/events/$id',
         edit: '/events/$id/edit',
         create: '/events/new'
+    },
+    experiences: {
+        list: '/experiences',
+        detail: '/experiences/$id',
+        edit: '/experiences/$id/edit',
+        create: '/experiences/new'
     },
     features: {
         list: '/content/accommodation-features',
@@ -100,6 +100,11 @@ export const ADMIN_ROUTES = {
         list: '/platform/integrations',
         detail: '/platform/integrations/$id'
     },
+    internalTags: {
+        list: '/platform/tags/internal',
+        edit: '/platform/tags/internal/$id/edit',
+        create: '/platform/tags/internal/new'
+    },
     mcpActivity: {
         list: '/platform/ops/mcp-activity'
     },
@@ -109,11 +114,6 @@ export const ADMIN_ROUTES = {
     },
     moderationThresholds: {
         list: '/content/moderation-thresholds'
-    },
-    internalTags: {
-        list: '/platform/tags/internal',
-        edit: '/platform/tags/internal/$id/edit',
-        create: '/platform/tags/internal/new'
     },
     myAccommodations: {
         list: '/me/accommodations'
@@ -145,16 +145,16 @@ export const ADMIN_ROUTES = {
         edit: '/content/points-of-interest/$id/edit',
         create: '/content/points-of-interest/new'
     },
-    postTags: {
-        list: '/tags/post-tags',
-        edit: '/tags/post-tags/$id/edit',
-        create: '/tags/post-tags/new'
-    },
     posts: {
         list: '/posts',
         detail: '/posts/$id',
         edit: '/posts/$id/edit',
         create: '/posts/new'
+    },
+    postTags: {
+        list: '/tags/post-tags',
+        edit: '/tags/post-tags/$id/edit',
+        create: '/tags/post-tags/new'
     },
     promoCodes: {
         list: '/billing/promo-codes'
