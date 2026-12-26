@@ -181,6 +181,7 @@
     "clientAccessRight.revoke",
     "clientAccessRight.update",
     "clientAccessRight.view",
+    "commercialProposal.manage",
     "content.manage",
     "content.multilanguage.edit",
     "conversation.block.any",

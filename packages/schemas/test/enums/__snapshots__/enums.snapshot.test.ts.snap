@@ -860,6 +860,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "CLIENT_RESTORE": "client.restore",
     "CLIENT_UPDATE": "client.update",
     "CLIENT_VIEW": "client.view",
+    "COMMERCIAL_PROPOSAL_MANAGE": "commercialProposal.manage",
     "CONVERSATION_BLOCK_ANY": "conversation.block.any",
     "CONVERSATION_BLOCK_OWN": "conversation.block.own",
     "CONVERSATION_DELETE_ANY": "conversation.delete.any",

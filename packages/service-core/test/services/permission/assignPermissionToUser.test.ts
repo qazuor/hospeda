@@ -114,6 +114,22 @@ describe('PermissionService.assignPermissionToUser', () => {
         expect(userPermissionModelMock.create).not.toHaveBeenCalled();
     });
 
+    it('HOS-3250 AC-5.4: grants commercialProposal.manage to a non-SUPER_ADMIN user', async () => {
+        userPermissionModelMock.findOne.mockResolvedValue(undefined);
+        userPermissionModelMock.create.mockResolvedValue({});
+
+        const result = await service.assignPermissionToUser(actor, {
+            ...validInput,
+            permission: PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE,
+            effect: PermissionEffectEnum.GRANT
+        });
+
+        expect(result.data).toEqual({ assigned: true });
+        expect(userPermissionModelMock.create).toHaveBeenCalledOnce();
+        // "Works from the next request": the actor's cached permissions are dropped.
+        expect(cacheSpy).toHaveBeenCalledWith({ userId: validInput.userId });
+    });
+
     it('should invalidate cache and emit audit after a successful assignment', async () => {
         userPermissionModelMock.findOne.mockResolvedValue(undefined);
         userPermissionModelMock.create.mockResolvedValue({});

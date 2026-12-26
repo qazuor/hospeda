@@ -13,6 +13,7 @@ export * from './analytics/index.js';
 export * from './appLogEntry/index.js';
 export * from './attraction/index.js';
 export * from './auditLogEntry/index.js';
+export * from './commercial-proposal/index.js';
 export * from './contentModeration/index.js';
 export * from './conversation/index.js';
 export * from './cronRun/index.js';
