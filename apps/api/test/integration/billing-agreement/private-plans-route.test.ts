@@ -120,6 +120,17 @@ describe('private plan routes (HOS-2211)', () => {
         expect(result.status).toBe(403);
     });
 
+    it.each([
+        { path: `${PATH}?vertical=nope` },
+        { path: `${PATH}/options` },
+        { path: PATH, body: {} },
+        { path: `${PATH}/nope/versions`, body: {} }
+    ])('answers 403 before judging the input of $path', async (route) => {
+        const result = await call({ ...route, headers: headers(WITHOUT) });
+
+        expect(result.status).toBe(403);
+    });
+
     it('AC-10.6: serves the whole flow with only that permission', async () => {
         const base = await seedBasePlan();
         audit.mockClear();
