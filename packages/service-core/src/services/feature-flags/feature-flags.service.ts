@@ -280,8 +280,12 @@ export class FeatureFlagService {
             performedById: actor.id
         });
 
-        await this.model.softDelete(id);
-        clearFeatureFlagCache(existing.key);
+        try {
+            await this.model.softDelete(id);
+        } finally {
+            // The delete may have been saved even when its reply was lost.
+            clearFeatureFlagCache(existing.key);
+        }
     }
 
     async getAuditLog(actor: Actor, flagId: string): Promise<Array<Record<string, unknown>>> {

@@ -447,6 +447,22 @@ describe('FeatureFlagService', () => {
             expect(await service.evaluateFlag(flag.key)).toBe(false);
         });
 
+        it('forgets the cached flag when the delete was saved but its reply was lost', async () => {
+            const flag = { ...mockFlag, key: 'delete-reply-lost' };
+            clearFeatureFlagCache(flag.key);
+            mockModel.findById.mockResolvedValue(flag);
+            mockModel.findByKey.mockResolvedValue(flag);
+            expect(await service.evaluateFlag(flag.key)).toBe(true);
+            mockModel.softDelete.mockImplementationOnce(async () => {
+                mockModel.findByKey.mockResolvedValue(null);
+                throw new Error('connection lost');
+            });
+
+            await expect(service.deleteFlag(actor, flag.id)).rejects.toThrow('connection lost');
+
+            expect(await service.evaluateFlag(flag.key)).toBe(false);
+        });
+
         it('does not cache a pre-delete read that resolves after deletion', async () => {
             const flag = { ...mockFlag, key: 'delete-before-read-resolves' };
             clearFeatureFlagCache(flag.key);
