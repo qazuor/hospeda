@@ -93,7 +93,7 @@ import {
     normalizeUserInput,
     normalizeViewInput
 } from './user.normalizers';
-import { canAssignRole, checkCanAdminList } from './user.permissions';
+import { canAssignRole, canUpdateUser, checkCanAdminList } from './user.permissions';
 import { revokeUserSessions } from './user.session-revocation';
 import type { PublicAuthorListOutput, UserHookState, UserPublicProfile } from './user.types';
 
@@ -465,15 +465,10 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Permission: Self or actor with USER_READ_ALL permission can update.
+     * Permission: Self or actor with USER_UPDATE_ANY can update.
      */
     protected _canUpdate(actor: Actor, entity: User): void {
-        if (actor.id !== entity.id && !hasPermission(actor, PermissionEnum.USER_READ_ALL)) {
-            throw new ServiceError(
-                ServiceErrorCode.FORBIDDEN,
-                'Only self or users with USER_READ_ALL can update user'
-            );
-        }
+        canUpdateUser(actor, entity);
     }
 
     /**
@@ -549,13 +544,13 @@ export class UserService extends BaseCrudService<
     }
 
     /**
-     * Permission: Requires USER_READ_ALL permission to update visibility.
+     * Permission: Requires USER_UPDATE_ANY to update visibility.
      */
     protected _canUpdateVisibility(actor: Actor, _entity: User, _newVisibility: unknown): void {
-        if (!hasPermission(actor, PermissionEnum.USER_READ_ALL)) {
+        if (!hasPermission(actor, PermissionEnum.USER_UPDATE_ANY)) {
             throw new ServiceError(
                 ServiceErrorCode.FORBIDDEN,
-                'Requires USER_READ_ALL permission to update user visibility'
+                'Requires USER_UPDATE_ANY permission to update user visibility'
             );
         }
     }
