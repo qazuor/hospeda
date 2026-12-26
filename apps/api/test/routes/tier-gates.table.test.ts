@@ -98,18 +98,13 @@ const ROW_EXCEPTIONS: Readonly<
     'GET /api/v1/protected/venues/:id/media': {
         checks: ['guest'],
         reason: 'CONTRACT FINDING: plain createCRUDRoute with no auth gate; a guest reaches the handler instead of 401'
-    },
-    'PATCH /api/v1/admin/conversations/:id/status': {
-        checks: ['noPermission'],
-        reason: 'CONTRACT FINDING: the permission depends on body.status, so the body is validated (400) before the permission (403)'
     }
 };
 
 /** Why an admin row's gate may enforce only the admin baseline. */
 const SERVICE_CHECKS = 'baseline-only gate; the service checks the permission';
 const OPTIONS_READ = 'baseline-only gate; low-risk options read for admin selects';
-const INLINE_CHECKS =
-    'raw router behind requireAuthenticatedAdminConversation; permissions checked inline';
+const INLINE_CHECKS = 'raw router behind the admin panel gate; permissions checked inline';
 
 /**
  * Admin rows whose gate declares no permission and no listing-access decision, frozen in
