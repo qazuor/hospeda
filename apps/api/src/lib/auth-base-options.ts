@@ -139,19 +139,23 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                 },
                 slug: {
                     type: 'string',
-                    required: false
+                    required: false,
+                    input: false
                 },
                 settings: {
                     type: 'string',
-                    required: false
+                    required: false,
+                    input: false
                 },
                 visibility: {
                     type: 'string',
-                    required: false
+                    required: false,
+                    input: false
                 },
                 lifecycleState: {
                     type: 'string',
-                    required: false
+                    required: false,
+                    input: false
                 },
                 /**
                  * SPEC-239 T-041: Force-password-change flag.
@@ -164,7 +168,8 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                  */
                 mustChangePassword: {
                     type: 'boolean',
-                    required: false
+                    required: false,
+                    input: false
                 }
             }
         },

@@ -181,7 +181,7 @@ An administrative action with actor and subject on the same account receives
 from the listing row; coverage, entitlements and limits (steps 5 through 7)
 are evaluated for that owner. V5.7 adds `UNAUTHENTICATED` as 401 `UNAUTHORIZED`.
 
-## Five rules
+## Six rules
 
 ### Promo code redemption
 
@@ -431,6 +431,42 @@ every code.
 The server log keeps all of it. The client gets the code and a message. This is
 also what makes the 404-for-foreign-rows rule tolerable: support still sees
 `Ownership denied` with the actor and the id.
+
+### R6 — a thrown 5xx reaches Sentry once (HOS-3617)
+
+Both formatters report the original error through
+[`utils/capture-server-error.ts`](../src/utils/capture-server-error.ts), keyed on
+the FINAL status:
+
+| Final status | Sentry event |
+|---|---|
+| below 500 | no |
+| 501 | no |
+| 503, 504 | yes, `warning` |
+| any other 5xx | yes, `error` |
+
+Always pass the object that was thrown, never a wrapper. Sentry marks an error
+OBJECT when it captures it and skips it afterwards, with two consequences:
+
+- **One cause, one event.** Two responses that throw the same `Error` instance (a
+  cached rejected promise, for example) send one event, not two. This is
+  intended. Distinct instances always send their own.
+- **The first capture decides the level and the tags.** An error captured before
+  its final status is known keeps `error` and has no `http_status`, whatever it
+  ends up answering. So the formatters are the only ones that capture an error
+  thrown on a route: a route that captures by hand must answer by hand too, as
+  the media routes do, and never rethrow what it captured.
+
+The `catch` in `sentryMiddleware` does not compete with them: Hono hands a thrown
+`Error` to `app.onError` before it can get there. It only sees what no formatter
+answers (a thrown non-`Error`, or an error rethrown because response formatting is
+disabled).
+
+ `createErrorResponse` does not capture, so a
+route that answers a 5xx by hand, without throwing, reports nothing unless it
+does so itself. A database error leaves the process without its message: only
+SQLSTATE and schema names travel, as `db_*` tags
+([`lib/sentry-sql-scrub.ts`](../src/lib/sentry-sql-scrub.ts)).
 
 ## Why a foreign resource answers 404
 
