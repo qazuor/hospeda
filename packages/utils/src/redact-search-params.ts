@@ -10,8 +10,48 @@
 /** The text that replaces the value of a search parameter. */
 export const REDACTED_SEARCH_VALUE = '[oculto]';
 
-/** Query parameters whose value is what a person typed in a search, lower case. */
-const SEARCH_PARAMS: ReadonlySet<string> = new Set(['search', 'q', 'email', 'guestemail']);
+/**
+ * Query parameters whose value is text a person typed, or a contact of somebody,
+ * lower case. `apps/api/test/utils/redact-search-params.guard.test.ts` compares
+ * this list with the query schemas, so a new parameter cannot be forgotten.
+ */
+const SEARCH_PARAMS: ReadonlySet<string> = new Set([
+    'search',
+    'q',
+    'query',
+    'titlesearch',
+    'emailsearch',
+    'codesearch',
+    'rawquery',
+    'email',
+    'emails',
+    'guestemail',
+    'customeremail',
+    'personalemail',
+    'workemail',
+    'accountemail',
+    'emailcontains',
+    'phone',
+    'mobilephone',
+    'homephone',
+    'workphone',
+    'whatsapp',
+    'name',
+    'names',
+    'firstname',
+    'lastname',
+    'displayname',
+    'guestname',
+    'namecontains',
+    'namestartswith',
+    'nameendswith',
+    'titlecontains',
+    'descriptioncontains',
+    'biocontains',
+    'notecontains',
+    'notes',
+    'reason'
+]);
 
 /**
  * One `name=value` pair after `?`, `&` or the start of the text. A value ends at

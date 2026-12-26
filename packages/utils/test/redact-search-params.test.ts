@@ -7,6 +7,12 @@ describe('redactSearchParams (HOS-4222)', () => {
         ['/users?page=2&q=Ana&sort=name', '/users?page=2&q=[oculto]&sort=name'],
         ['https://api.test/x?email=a@b.com#top', 'https://api.test/x?email=[oculto]#top'],
         ['/bookings?guestEmail=a@b.com&page=1', '/bookings?guestEmail=[oculto]&page=1'],
+        ['/subscribers?emailSearch=ana', '/subscribers?emailSearch=[oculto]'],
+        ['/campaigns?titleSearch=ana', '/campaigns?titleSearch=[oculto]'],
+        [
+            '/organizers?workEmail=a@b.com&phone=1155',
+            '/organizers?workEmail=[oculto]&phone=[oculto]'
+        ],
         ['/users?SEARCH=Ana', '/users?SEARCH=[oculto]'],
         ['/users?%73earch=Ana', '/users?%73earch=[oculto]'],
         ['/users?search=Ana&search=Luis', '/users?search=[oculto]&search=[oculto]'],
