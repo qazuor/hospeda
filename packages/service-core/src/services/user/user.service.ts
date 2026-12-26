@@ -29,6 +29,7 @@ import {
     PermissionEnum,
     type PushTokenRegisterBody,
     PushTokenRegisterBodySchema,
+    RoleEnumSchema,
     RoleGrantReason,
     ServiceErrorCode,
     type SetPasswordResponse,
@@ -237,13 +238,17 @@ export class UserService extends BaseCrudService<
      * relations can target users in any lifecycle state.
      *
      * @param actor - The actor performing the lookup (must hold admin-panel access).
-     * @param params - `{ q?: string, limit?: number }` — optional search term + result cap.
+     * @param params - Optional search term, result cap and role filter.
      * @param ctx - Optional service context (transaction).
      * @returns A `ServiceOutput` with `{ items }` of user options.
      */
     public async findOptions(
         actor: Actor,
-        params: { q?: string; limit?: number },
+        params: {
+            readonly q?: string;
+            readonly limit?: number;
+            readonly roles?: readonly RoleEnum[];
+        },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<{ items: EntityOptionsItem[] }>> {
         const resolvedCtx: ServiceContext = { hookState: {}, ...ctx };
@@ -252,7 +257,8 @@ export class UserService extends BaseCrudService<
             input: { actor, ...params },
             schema: z.object({
                 q: z.string().trim().min(1).optional(),
-                limit: z.number().int().min(1).max(100).default(20)
+                limit: z.number().int().min(1).max(100).default(20),
+                roles: z.array(RoleEnumSchema).optional()
             }),
             ctx: resolvedCtx,
             execute: async (validatedInput, validatedActor, execCtx) => {
@@ -263,6 +269,12 @@ export class UserService extends BaseCrudService<
                     trimmedQ && trimmedQ.length > 0
                         ? [safeIlike(userTable.displayName, trimmedQ)]
                         : [];
+
+                if (validatedInput.roles?.length) {
+                    additionalConditions.push(
+                        this._buildRoleCondition({ roles: validatedInput.roles, ctx: execCtx })
+                    );
+                }
 
                 const { items } = await this.model.findAll(
                     {},
@@ -899,22 +911,7 @@ export class UserService extends BaseCrudService<
                 // here would silently widen the operator's query.
                 additionalConditions.push(sql`false`);
             } else {
-                // "holds any of these hats" is a semi-join against `user_role`.
-                // `IN (subquery)` de-duplicates for us — a JOIN would emit one
-                // row per matching hat and inflate the paginated count for a
-                // user holding two of the filtered roles.
-                // `ctx?.tx` first: every other read in this method threads the
-                // caller's transaction, and a subquery built from `getDb()`
-                // would silently escape it (SPEC-059 forwarding contract).
-                additionalConditions.push(
-                    inArray(
-                        userTable.id,
-                        (ctx?.tx ?? getDb())
-                            .select({ userId: userRole.userId })
-                            .from(userRole)
-                            .where(inArray(userRole.role, [...roleFilter]))
-                    )
-                );
+                additionalConditions.push(this._buildRoleCondition({ roles: roleFilter, ctx }));
             }
         }
 
@@ -928,6 +925,23 @@ export class UserService extends BaseCrudService<
             },
             additionalConditions.length > 0 ? additionalConditions : undefined,
             ctx?.tx
+        );
+    }
+
+    /** A semi-join matches any selected role without duplicating users or inflating counts. */
+    private _buildRoleCondition({
+        roles,
+        ctx
+    }: {
+        readonly roles: readonly RoleEnum[];
+        readonly ctx?: ServiceContext;
+    }): SQL {
+        return inArray(
+            userTable.id,
+            (ctx?.tx ?? getDb())
+                .select({ userId: userRole.userId })
+                .from(userRole)
+                .where(inArray(userRole.role, [...roles]))
         );
     }
 

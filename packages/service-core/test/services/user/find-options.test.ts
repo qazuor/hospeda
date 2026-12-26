@@ -11,12 +11,29 @@
 import type { UserModel } from '@repo/db';
 import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import type { ServiceConfig } from '@repo/service-core';
-import { beforeEach, describe, expect, it } from 'vitest';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserService } from '../../../src/services/user/user.service';
 import { createActor } from '../../factories/actorFactory';
 import type { StandardModelMock } from '../../utils/modelMockFactory';
 import { createLoggerMock, createModelMock } from '../../utils/modelMockFactory';
 import { asMock } from '../../utils/test-utils';
+
+vi.mock('@repo/db', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@repo/db')>();
+    return {
+        ...original,
+        getDb: () => ({
+            select: ({ userId }: { readonly userId: typeof original.userRole.userId }) => ({
+                from: (table: typeof original.userRole) => ({
+                    where: (condition: SQL) =>
+                        original.sql`(select ${userId} from ${table} where ${condition})`
+                })
+            })
+        })
+    };
+});
 
 const rowWithDisplayName = {
     id: 'user-1',
@@ -77,6 +94,30 @@ describe('UserService.findOptions (SPEC-169 §5.5)', () => {
         await service.findOptions(panelOnlyActor, {});
         const [, options] = asMock(model.findAll).mock.calls[0] as [unknown, { pageSize?: number }];
         expect(options.pageSize).toBe(20);
+    });
+
+    it('filters by HOST membership before pagination and leaves unfiltered results intact', async () => {
+        const users = [rowWithDisplayName, rowWithoutDisplayName];
+        asMock(model.findAll).mockImplementation(async (_where, _pagination, conditions: SQL[]) => {
+            if (conditions.length === 0) return { items: users, total: users.length };
+
+            expect(conditions).toHaveLength(1);
+            const [condition] = conditions;
+            if (!condition) throw new Error('Expected a role predicate');
+            const { sql, params } = new PgDialect().sqlToQuery(condition);
+            expect(sql).toMatch(
+                /"users"\."id" in \(select .* from "user_role" where "user_role"\."role" in/
+            );
+            expect(params).toEqual([RoleEnum.HOST]);
+            return { items: [rowWithDisplayName], total: 1 };
+        });
+
+        const filtered = await service.findOptions(panelOnlyActor, { roles: [RoleEnum.HOST] });
+        const unfiltered = await service.findOptions(panelOnlyActor, {});
+
+        expect(filtered.error).toBeUndefined();
+        expect(filtered.data?.items.map(({ id }) => id)).toEqual([rowWithDisplayName.id]);
+        expect(unfiltered.data?.items.map(({ id }) => id)).toEqual(users.map(({ id }) => id));
     });
 
     it('forwards a search condition when q is provided', async () => {
