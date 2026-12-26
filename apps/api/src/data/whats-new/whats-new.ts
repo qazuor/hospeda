@@ -164,6 +164,44 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5502
+    {
+        id: '2026-12-26-admin-experience-price-on-request-and-owner-promotions',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Experiencias a consultar y promociones de propietarios, desde el panel',
+            en: 'Price-on-request experiences and owner promotions, from the panel',
+            pt: 'Experiências com preço sob consulta e promoções de proprietários, pelo painel'
+        },
+        body: {
+            es: 'Ya podés crear una experiencia con «Consultar precio» sin cargar un precio. En «Promos para hosts», «Crear promoción» te deja elegir el propietario; «Editar» abre con los datos de la promoción, guarda solo lo que cambiaste y permite dejarla sin fecha de fin. El filtro por estado muestra solo las promociones de ese estado.',
+            en: 'You can now create an experience with «Price on request» without entering a price. In «Host promotions», «Create promotion» lets you pick the owner; «Edit» opens with the promotion’s data, saves only what you changed, and lets you leave it with no end date. The status filter shows only promotions in that status.',
+            pt: 'Agora você pode criar uma experiência com «Preço sob consulta» sem informar um preço. Em «Promoções para anfitriões», «Criar promoção» permite escolher o proprietário; «Editar» abre com os dados da promoção, salva só o que você mudou e permite deixá-la sem data de término. O filtro por status mostra só as promoções nesse status.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5389
+    {
+        id: '2026-12-21-promotion-switch-back-to-all-properties',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['HOST'],
+        section: 'accommodation',
+        title: {
+            es: 'Una promoción vuelve a aplicar a todas tus propiedades',
+            en: 'A promotion can go back to covering all your properties',
+            pt: 'Uma promoção pode voltar a valer para todas as suas propriedades'
+        },
+        body: {
+            es: 'Si una promoción estaba asignada a una sola propiedad, ahora podés editarla, elegir «Todas mis propiedades» y guardar: el cambio queda guardado.',
+            en: 'If a promotion was assigned to a single property, you can now edit it, choose «All my properties» and save: the change sticks.',
+            pt: 'Se uma promoção estava atribuída a uma única propriedade, agora você pode editá-la, escolher «Todas as minhas propriedades» e salvar: a alteração fica salva.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5308
     {
         id: '2026-12-16-editable-venue-experience-ai-search-prompts',
