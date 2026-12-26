@@ -136,6 +136,39 @@ const SECRET_QUERY_PATTERN = new RegExp(
 );
 
 /**
+ * Query parameters that contain private data only on a specific route.
+ *
+ * Keep route-scoped names such as `q` out of {@link SECRET_QUERY_PARAMS}: the
+ * same name is a harmless search term on many other routes.
+ */
+export const PRIVATE_QUERY_PARAMS_BY_ROUTE: readonly {
+    readonly template: string;
+    readonly params: readonly string[];
+}[] = [
+    {
+        template: '/api/v1/admin/commercial-proposals',
+        params: ['q']
+    }
+] as const;
+
+interface CompiledPrivateQueryRoute {
+    readonly routePattern: RegExp;
+    readonly paramPattern: RegExp;
+}
+
+const COMPILED_PRIVATE_QUERY_ROUTES: readonly CompiledPrivateQueryRoute[] =
+    PRIVATE_QUERY_PARAMS_BY_ROUTE.map(({ template, params }) => ({
+        routePattern: new RegExp(
+            `(${template.split('/').map(escapeRegExp).join('/+')}/*\\?[^\\s"'\`<>#]*)`,
+            'gi'
+        ),
+        paramPattern: new RegExp(
+            `([?&](?:${params.map(escapeRegExp).join('|')})=)[^&#\\s"'\`<>]*`,
+            'gi'
+        )
+    }));
+
+/**
  * OAuth callback routes whose `state` query param is the CSRF/session binding
  * nonce (HOS-3137). `state` is NOT in {@link SECRET_QUERY_PARAMS} because other
  * routes use that name for a harmless filter (media lifecycle state, geocoding
@@ -169,6 +202,11 @@ const STATE_PARAM_PATTERN = /([?&]state=)[^&#\s"'`<>]*/gi;
 
 const redactRaw = (value: string): string => {
     let result = value.replace(SECRET_QUERY_PATTERN, `$1${REDACTED_SEGMENT}`);
+    for (const { routePattern, paramPattern } of COMPILED_PRIVATE_QUERY_ROUTES) {
+        result = result.replace(routePattern, (match) =>
+            match.replace(paramPattern, `$1${REDACTED_SEGMENT}`)
+        );
+    }
     for (const callbackPattern of OAUTH_CALLBACK_QUERY_PATTERNS) {
         result = result.replace(callbackPattern, (match) =>
             match.replace(STATE_PARAM_PATTERN, `$1${REDACTED_SEGMENT}`)

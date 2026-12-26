@@ -25,6 +25,7 @@ const DEFAULT_FROM_NAME = 'Hospeda';
  * that motivated this (HOS-112).
  */
 const SEND_TIMEOUT_MS = 10_000;
+const SEND_WITH_ATTACHMENTS_TIMEOUT_MS = 30_000;
 
 /** Provider response shape on success: `{ messageId }`. */
 interface BrevoSendResponse {
@@ -85,6 +86,16 @@ export interface SendEmailInput {
      * Reply-to email address. When omitted, replies go to the sender address.
      */
     readonly replyTo?: string;
+
+    /**
+     * Files to attach to the email. Contents are encoded as base64 immediately
+     * before the provider request; filenames and contents are never logged.
+     */
+    readonly attachments?: readonly {
+        readonly filename: string;
+        readonly content: Uint8Array;
+        readonly contentType: string;
+    }[];
 }
 
 /**
@@ -114,6 +125,12 @@ export interface SendEmailResult {
      * and callers must not retry.
      */
     readonly skipped?: boolean;
+
+    /**
+     * `true` when the provider request failed because its effective timeout
+     * elapsed. Present only for `TimeoutError` and `AbortError` failures.
+     */
+    readonly timedOut?: true;
 }
 
 /**
@@ -124,11 +141,12 @@ export interface SendEmailResult {
  * result. Callers are expected to log/branch on the result rather than wrap
  * the call in try/catch.
  *
- * The outbound HTTP call is bounded by a {@link SEND_TIMEOUT_MS} (10s)
- * `AbortSignal.timeout`. A provider that never responds surfaces as a normal
- * failure result (`success: false`) instead of hanging the caller — important
- * for callers that must not hold external I/O open indefinitely (e.g. a cron
- * job dispatching outside a DB transaction/advisory lock).
+ * The outbound HTTP call is bounded by an `AbortSignal.timeout`: 10 seconds
+ * without attachments and 30 seconds with at least one attachment. A provider
+ * that never responds surfaces as a normal failure result (`success: false`)
+ * instead of hanging the caller — important for callers that must not hold
+ * external I/O open indefinitely (e.g. a cron job dispatching outside a DB
+ * transaction/advisory lock).
  *
  * @param input - Email configuration (to, subject, react component, etc.)
  * @returns Result object with success status and message ID or error
@@ -158,8 +176,11 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         layout,
         fromEmail = DEFAULT_FROM_EMAIL,
         fromName = DEFAULT_FROM_NAME,
-        replyTo
+        replyTo,
+        attachments
     } = input;
+    const sendTimeoutMs =
+        attachments && attachments.length > 0 ? SEND_WITH_ATTACHMENTS_TIMEOUT_MS : SEND_TIMEOUT_MS;
 
     // Recipient allowlist (HOS-2751): enforced before rendering or any provider call.
     const { allowed } = partitionRecipients({
@@ -192,6 +213,12 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         if (replyTo) {
             body.replyTo = { email: replyTo };
         }
+        if (attachments && attachments.length > 0) {
+            body.attachment = attachments.map(({ filename, content }) => ({
+                name: filename,
+                content: Buffer.from(content).toString('base64')
+            }));
+        }
         // HOS-2583: Brevo echoes the tags in its `opened` webhook, which is how an open is
         // attributed to a template. `attribution` is required, so no caller can omit the key.
         if (attribution.medium === 'transactional') {
@@ -206,7 +233,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
                 accept: 'application/json'
             },
             body: JSON.stringify(body),
-            signal: AbortSignal.timeout(SEND_TIMEOUT_MS)
+            signal: AbortSignal.timeout(sendTimeoutMs)
         });
 
         if (!response.ok) {
@@ -231,11 +258,11 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         const isTimeout =
             err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
         const message = isTimeout
-            ? `Email send timed out after ${SEND_TIMEOUT_MS}ms`
+            ? `Email send timed out after ${sendTimeoutMs}ms`
             : err instanceof Error
               ? err.message
               : 'Unknown error';
         logger.error('Failed to send:', message);
-        return { success: false, error: message };
+        return { success: false, error: message, ...(isTimeout ? { timedOut: true } : {}) };
     }
 }

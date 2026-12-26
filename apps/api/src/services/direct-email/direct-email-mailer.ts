@@ -26,7 +26,8 @@ function buildElement(input: DirectEmailRenderInput) {
         // renderTiptapEmailContent sanitises the document (allowlist, no raw HTML or javascript: links).
         bodyHtml: renderTiptapEmailContent({ content: input.bodyJson as never }),
         optOutUrl: input.optOutUrl,
-        isTest: input.isTest
+        isTest: input.isTest,
+        ...(input.locale ? { locale: input.locale } : {})
     });
 }
 
@@ -46,7 +47,13 @@ export function createDirectEmailMailer(
     return {
         async renderHtml(input) {
             const { html } = await renderEmailBodies({
-                react: buildElement(input),
+                react: buildElement({
+                    subject: input.subject,
+                    bodyJson: input.bodyJson,
+                    optOutUrl: input.optOutUrl,
+                    isTest: input.isTest,
+                    ...(input.locale ? { locale: input.locale } : {})
+                }),
                 attribution: buildTransactionalAttribution({ templateKey }),
                 layout: buildAppEmailLayout({ templateKey })
             });
@@ -61,17 +68,26 @@ export function createDirectEmailMailer(
                 client: createEmailClient({ apiKey }),
                 to: input.to,
                 subject: input.subject,
-                react: buildElement(input),
+                react: buildElement({
+                    subject: input.subject,
+                    bodyJson: input.bodyJson,
+                    optOutUrl: input.optOutUrl,
+                    isTest: input.isTest,
+                    ...(input.locale ? { locale: input.locale } : {})
+                }),
                 attribution: buildTransactionalAttribution({ templateKey }),
                 layout: buildAppEmailLayout({ templateKey }),
                 fromEmail: input.fromEmail,
                 fromName: input.fromName,
-                replyTo: input.replyTo
+                replyTo: input.replyTo,
+                ...(input.attachments ? { attachments: input.attachments } : {})
             });
             return {
                 success: result.success,
                 ...(result.messageId ? { messageId: result.messageId } : {}),
-                ...(result.error ? { error: result.error } : {})
+                ...(result.error ? { error: result.error } : {}),
+                ...(result.skipped ? { skipped: result.skipped } : {}),
+                ...(result.timedOut ? { timedOut: result.timedOut } : {})
             };
         }
     };
