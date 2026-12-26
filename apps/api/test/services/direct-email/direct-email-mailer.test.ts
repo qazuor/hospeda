@@ -62,6 +62,24 @@ describe('createDirectEmailMailer', () => {
         expect(html).toContain('prefers-color-scheme');
     });
 
+    it('forwards the locale when rendering the email', async () => {
+        // Arrange
+        const mailer = createDirectEmailMailer();
+
+        // Act
+        const html = await mailer.renderHtml({
+            subject: 'Proposal',
+            bodyJson: body('Hello team'),
+            optOutUrl: OPT_OUT_URL,
+            isTest: false,
+            locale: 'en'
+        });
+
+        // Assert
+        expect(html).toContain('I do not want to receive more emails from Hospeda');
+        expect(html).not.toContain('No quiero recibir más correos de Hospeda');
+    });
+
     it('strips javascript: links and raw HTML from the body (AC-12)', async () => {
         // Arrange
         const mailer = createDirectEmailMailer();
@@ -107,6 +125,43 @@ describe('createDirectEmailMailer', () => {
             replyTo: 'laura@hospeda.com.ar',
             attribution: { medium: 'transactional', templateKey: 'newsletter.direct-email' }
         });
+    });
+
+    it('forwards locale and attachments and preserves skipped and timeout outcomes', async () => {
+        // Arrange
+        const attachments = [
+            {
+                filename: 'proposal.pdf',
+                content: new Uint8Array([1, 2, 3]),
+                contentType: 'application/pdf'
+            }
+        ];
+        mockSendDirectAppEmail.mockResolvedValue({
+            success: true,
+            skipped: true,
+            timedOut: true
+        });
+        const mailer = createDirectEmailMailer();
+
+        // Act
+        const outcome = await mailer.send({
+            to: 'a@example.com',
+            subject: 'Proposal',
+            bodyJson: body('Hello'),
+            optOutUrl: OPT_OUT_URL,
+            isTest: false,
+            locale: 'en',
+            fromEmail: 'contacto@comercial.hospeda.com.ar',
+            fromName: 'Laura de Hospeda',
+            replyTo: 'laura@hospeda.com.ar',
+            attachments
+        });
+
+        // Assert
+        expect(outcome).toEqual({ success: true, skipped: true, timedOut: true });
+        const call = mockSendDirectAppEmail.mock.calls[0]?.[0];
+        expect(call.attachments).toBe(attachments);
+        expect(call.react.props.locale).toBe('en');
     });
 
     it('reports a provider failure instead of throwing', async () => {

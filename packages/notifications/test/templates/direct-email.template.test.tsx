@@ -28,6 +28,34 @@ describe('DirectEmail template (HOS-2685)', () => {
         expect(html).toContain(`href="${OPT_OUT_URL}"`);
     });
 
+    it('keeps the complete legacy HTML when locale is omitted', () => {
+        // Arrange / Act
+        const legacyHtml = renderToStaticMarkup(DirectEmail(baseProps));
+
+        // Assert
+        expect(legacyHtml).toMatchSnapshot();
+    });
+
+    it('renders the English layout and opt-out line', () => {
+        // Arrange / Act
+        const html = renderToStaticMarkup(DirectEmail({ ...baseProps, locale: 'en' }));
+
+        // Assert
+        expect(html).toContain('lang="en"');
+        expect(html).toContain('I do not want to receive more emails from Hospeda');
+        expect(html).not.toContain('No quiero recibir más correos de Hospeda');
+    });
+
+    it('renders the Portuguese layout and opt-out line', () => {
+        // Arrange / Act
+        const html = renderToStaticMarkup(DirectEmail({ ...baseProps, locale: 'pt' }));
+
+        // Assert
+        expect(html).toContain('lang="pt"');
+        expect(html).toContain('Não quero receber mais e-mails da Hospeda');
+        expect(html).not.toContain('No quiero recibir más correos de Hospeda');
+    });
+
     it('opens with the subject as the title row the user layout requires', () => {
         // Arrange / Act
         const html = renderToStaticMarkup(DirectEmail(baseProps));
@@ -40,11 +68,16 @@ describe('DirectEmail template (HOS-2685)', () => {
     it('shows the [PRUEBA] banner only for a test send', () => {
         // Arrange / Act
         const real = renderToStaticMarkup(DirectEmail(baseProps));
-        const test = renderToStaticMarkup(DirectEmail({ ...baseProps, isTest: true }));
+        const test = renderToStaticMarkup(
+            DirectEmail({ ...baseProps, isTest: true, locale: 'en' })
+        );
 
         // Assert
         expect(real).not.toContain('[PRUEBA]');
         expect(test).toContain('[PRUEBA]');
+        expect(test).toContain(
+            'Este es un envío de prueba. No fue enviado a ningún destinatario real.'
+        );
     });
 
     it('strips javascript: links and raw HTML when the body goes through the renderer', () => {
