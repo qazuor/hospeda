@@ -6,7 +6,13 @@
  * two operators deciding on the same card the last one silently overwrote the first.
  */
 import { destinationReviews, eq, getDb, sql } from '@repo/db';
-import { ModerationStatusEnum, PermissionEnum, RoleEnum } from '@repo/schemas';
+import {
+    type DestinationRatingInput,
+    DestinationRatingSchema,
+    ModerationStatusEnum,
+    PermissionEnum,
+    RoleEnum
+} from '@repo/schemas';
 import { DestinationReviewService } from '@repo/service-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initApp } from '../../../src/app';
@@ -21,6 +27,11 @@ import {
 const app = initApp();
 
 const { APPROVED, PENDING, REJECTED } = ModerationStatusEnum;
+
+/** Every rating dimension at 5, whatever dimensions the schema names. */
+const FIVE_STARS = Object.fromEntries(
+    Object.keys(DestinationRatingSchema.shape).map((dimension) => [dimension, 5])
+) as DestinationRatingInput;
 
 const MODERATOR_PERMISSIONS = [
     PermissionEnum.ACCESS_API_PUBLIC,
@@ -81,26 +92,7 @@ describe('POST /admin/destinations/reviews/:id/moderate: expected state (HOS-414
                 userId: (await createOwner()).id,
                 title: 'A destination review',
                 content: 'A destination review body long enough for the response schema.',
-                rating: {
-                    landscape: 5,
-                    attractions: 5,
-                    accessibility: 5,
-                    safety: 5,
-                    cleanliness: 5,
-                    hospitality: 5,
-                    culturalOffer: 5,
-                    gastronomy: 5,
-                    affordability: 5,
-                    nightlife: 5,
-                    infrastructure: 5,
-                    environmentalCare: 5,
-                    wifiAvailability: 5,
-                    shopping: 5,
-                    beaches: 5,
-                    greenSpaces: 5,
-                    localEvents: 5,
-                    weatherSatisfaction: 5
-                },
+                rating: FIVE_STARS,
                 averageRating: 5,
                 moderationState: PENDING
             })
