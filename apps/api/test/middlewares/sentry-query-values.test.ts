@@ -13,10 +13,11 @@ vi.mock('@sentry/node', async (importOriginal) => await importOriginal());
 
 import { applyBeforeSend } from '../../src/lib/sentry';
 import { createErrorHandler } from '../../src/middlewares/response';
-import { sentryMiddleware } from '../../src/middlewares/sentry';
+import { queryParamNames, sentryMiddleware } from '../../src/middlewares/sentry';
 import { handleRouteError } from '../../src/utils/response-helpers';
 
-const QUERY = '?code=secret-code&state=secret-state&token=secret-token&email=ana%40example.com';
+const QUERY =
+    '?code=secret-code&state=secret-state&token=secret-token&email=ana%40example.com&secret-bare&secret%20x=1';
 const VALUES = /secret-|ana(?:@|%40)example/;
 
 describe('query values never reach Sentry on a 5xx (HOS-3617)', () => {
@@ -61,5 +62,19 @@ describe('query values never reach Sentry on a 5xx (HOS-3617)', () => {
             url: path,
             queryParams: ['code', 'state', 'token', 'email']
         });
+    });
+});
+
+describe('queryParamNames', () => {
+    it.each([
+        ['/x', []],
+        ['/x?', []],
+        ['/x?page=2&sort_by=name&page=3#a=b', ['page', 'sort_by']],
+        ['/x?q=a?b=c&f.g-h=', ['q', 'f.g-h']],
+        ['/x?eyJhbGciOi', []],
+        ['/x?ana%40example.com=1&a[]=2&=3', []],
+        [`/x?${'a'.repeat(41)}=1&${'b'.repeat(40)}=1`, ['b'.repeat(40)]]
+    ])('%s', (url, expected) => {
+        expect(queryParamNames(url)).toEqual(expected);
     });
 });

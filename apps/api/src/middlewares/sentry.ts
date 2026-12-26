@@ -34,12 +34,12 @@ export function sentryMiddleware() {
         const requestPath = redactSecretPaths({ value: c.req.path });
         const requestMethod = c.req.method;
 
-        // Add request context. Only the NAMES of the query params: their values carry
-        // OAuth codes, tokens and emails, and every 5xx is reported (HOS-3617).
+        // Add request context. Query values carry OAuth codes, tokens and emails,
+        // and every 5xx is reported, so only the param names travel (HOS-3617).
         Sentry.setContext('request', {
             method: requestMethod,
             url: requestPath,
-            queryParams: Object.keys(c.req.query()),
+            queryParams: queryParamNames(c.req.url),
             headers: sanitizeHeaders(c.req.header())
         });
 
@@ -79,6 +79,28 @@ export function sentryMiddleware() {
             throw error;
         }
     };
+}
+
+/** A param name: short and identifier-like. Anything else may be a value. */
+const QUERY_PARAM_NAME_PATTERN = /^[\w.-]{1,40}$/;
+
+/**
+ * Lists the query param names of a URL that are safe to report.
+ *
+ * Only a name written with its `=` counts: in `?<token>` the segment IS the
+ * value. Names that do not look like an identifier are dropped.
+ *
+ * @param url - The request URL.
+ * @returns The distinct names, in order, without any value.
+ */
+export function queryParamNames(url: string): string[] {
+    const query = url.split('#')[0]?.split('?').slice(1).join('?') ?? '';
+    const names = query
+        .split('&')
+        .filter((segment) => segment.includes('='))
+        .map((segment) => segment.slice(0, segment.indexOf('=')))
+        .filter((name) => QUERY_PARAM_NAME_PATTERN.test(name));
+    return [...new Set(names)];
 }
 
 /**
