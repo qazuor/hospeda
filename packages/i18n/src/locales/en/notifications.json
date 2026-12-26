@@ -275,9 +275,9 @@
     },
     "paidAfterCancellation": {
         "agreement": {
-            "subject": "Your payment cleared, but {{tradeName}} will not renew",
+            "subject": "Your payment cleared, but your {{tradeName}} agreement will not renew",
             "heading": "We received your payment",
-            "body": "You keep {{tradeName}} through {{date}}, but the agreement had already been cancelled and will not renew."
+            "body": "Your {{tradeName}} agreement stays active through {{date}}, but it had already been cancelled and will not renew."
         }
     },
     "signupIncomplete": {
@@ -359,17 +359,17 @@
         "agreement": {
             "subject": "You still have time to pay {{tradeName}}",
             "heading": "You still have time to pay",
-            "body_one": "You have 1 day to pay {{tradeName}}: through {{date}}. If not, your listings will stop showing.",
-            "body_other": "You have {{days}} days to pay {{tradeName}}: through {{date}}. If not, your listings will stop showing.",
+            "body_one": "You have 1 day to pay your {{tradeName}} agreement: through {{date}}. If not, what your agreement includes stops being active.",
+            "body_other": "You have {{days}} days to pay your {{tradeName}} agreement: through {{date}}. If not, what your agreement includes stops being active.",
             "card": "If you change your card in Mercado Pago, the charge is retried immediately.",
-            "manual": "Pay by bank transfer before that date to keep your listings showing."
+            "manual": "You can pay it by bank transfer."
         }
     },
     "accessEnding": {
         "agreement": {
             "subject": "Your {{tradeName}} agreement ends soon",
             "heading": "Your agreement is about to end",
-            "body": "{{tradeName}} stays active through {{date}} and will not be charged again."
+            "body": "Your {{tradeName}} agreement stays active through {{date}} and will not be charged again."
         }
     }
 }

@@ -275,9 +275,9 @@
     },
     "paidAfterCancellation": {
         "agreement": {
-            "subject": "Tu pago entró, pero {{tradeName}} no se renueva",
+            "subject": "Tu pago entró, pero tu acuerdo de {{tradeName}} no se renueva",
             "heading": "Recibimos tu pago",
-            "body": "Tenés {{tradeName}} hasta el {{date}}, pero el acuerdo ya estaba cancelado y no se renueva."
+            "body": "Tu acuerdo de {{tradeName}} sigue activo hasta el {{date}}, pero ya estaba cancelado y no se renueva."
         }
     },
     "signupIncomplete": {
@@ -359,17 +359,17 @@
         "agreement": {
             "subject": "Todavía tenés tiempo para pagar {{tradeName}}",
             "heading": "Todavía tenés tiempo para pagar",
-            "body_one": "Tenés 1 día para pagar {{tradeName}}: hasta el {{date}}. Si no, tus publicaciones dejan de verse.",
-            "body_other": "Tenés {{days}} días para pagar {{tradeName}}: hasta el {{date}}. Si no, tus publicaciones dejan de verse.",
+            "body_one": "Tenés 1 día para pagar tu acuerdo de {{tradeName}}: hasta el {{date}}. Si no, lo que incluye tu acuerdo deja de estar activo.",
+            "body_other": "Tenés {{days}} días para pagar tu acuerdo de {{tradeName}}: hasta el {{date}}. Si no, lo que incluye tu acuerdo deja de estar activo.",
             "card": "Si cambiás la tarjeta en Mercado Pago, el cobro se reintenta en el momento.",
-            "manual": "Si realizás la transferencia antes de esa fecha, evitás que tus publicaciones dejen de verse."
+            "manual": "Podés pagarlo por transferencia."
         }
     },
     "accessEnding": {
         "agreement": {
             "subject": "Tu acuerdo de {{tradeName}} termina pronto",
             "heading": "Tu acuerdo está por terminar",
-            "body": "{{tradeName}} sigue activo hasta el {{date}} y no se vuelve a cobrar."
+            "body": "Tu acuerdo de {{tradeName}} sigue activo hasta el {{date}} y no se vuelve a cobrar."
         }
     }
 }

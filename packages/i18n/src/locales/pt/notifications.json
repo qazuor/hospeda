@@ -275,9 +275,9 @@
     },
     "paidAfterCancellation": {
         "agreement": {
-            "subject": "Seu pagamento entrou, mas {{tradeName}} não será renovado",
+            "subject": "Seu pagamento entrou, mas seu acordo de {{tradeName}} não será renovado",
             "heading": "Recebemos seu pagamento",
-            "body": "Você tem {{tradeName}} até {{date}}, mas o acordo já estava cancelado e não será renovado."
+            "body": "Seu acordo de {{tradeName}} segue ativo até {{date}}, mas já estava cancelado e não será renovado."
         }
     },
     "signupIncomplete": {
@@ -359,17 +359,17 @@
         "agreement": {
             "subject": "Você ainda tem tempo para pagar {{tradeName}}",
             "heading": "Você ainda tem tempo para pagar",
-            "body_one": "Você tem 1 dia para pagar {{tradeName}}: até {{date}}. Se não, seus anúncios deixam de aparecer.",
-            "body_other": "Você tem {{days}} dias para pagar {{tradeName}}: até {{date}}. Se não, seus anúncios deixam de aparecer.",
+            "body_one": "Você tem 1 dia para pagar seu acordo de {{tradeName}}: até {{date}}. Se não, o que o seu acordo inclui deixa de estar ativo.",
+            "body_other": "Você tem {{days}} dias para pagar seu acordo de {{tradeName}}: até {{date}}. Se não, o que o seu acordo inclui deixa de estar ativo.",
             "card": "Se você trocar o cartão no Mercado Pago, a cobrança será tentada novamente na hora.",
-            "manual": "Faça a transferência antes dessa data para manter seus anúncios aparecendo."
+            "manual": "Você pode pagar por transferência."
         }
     },
     "accessEnding": {
         "agreement": {
             "subject": "Seu acordo de {{tradeName}} termina em breve",
             "heading": "Seu acordo está prestes a terminar",
-            "body": "{{tradeName}} segue ativo até {{date}} e não será cobrado novamente."
+            "body": "Seu acordo de {{tradeName}} segue ativo até {{date}} e não será cobrado novamente."
         }
     }
 }
