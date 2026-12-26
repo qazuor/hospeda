@@ -1,33 +1,30 @@
 /**
  * @file hos3634-retire-social-permissions.integration.test.ts
- * @description HOS-3634 (AC-F3-1.8) — migration 0336, replayed from the committed
- * SQL over a database whose roles and users still hold the retired permissions.
- *
- * The test database is already migrated, so `permission_enum` is put back first
- * (inside the rolled-back transaction) exactly as snapshot 0335 recorded it.
+ * @description HOS-3634 (AC-F3-1.8) — migration 0337 over a database that stopped at
+ * 0335. Every case applies 0336 and 0337 in journal order, over real grants, inside a
+ * transaction that is rolled back.
  */
 import { readFileSync } from 'node:fs';
-import { sql } from 'drizzle-orm';
-import { afterAll, describe, expect, it } from 'vitest';
-import { users } from '../../src/schemas/user/user.dbschema.ts';
-import { closeTestPool, testData, withTestTransaction } from './helpers.ts';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runScopedDbName } from '@repo/test-db';
+import { Pool, type PoolClient } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { protectScratchPool } from './support/scratch-database.ts';
 
-afterAll(async () => closeTestPool());
+const migrationDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../src/migrations');
+const dbName = runScopedDbName({ base: 'hos3634_social_permissions', env: process.env });
+const baseUrl = process.env.HOSPEDA_TEST_DATABASE_URL;
+if (!baseUrl) throw new Error('HOSPEDA_TEST_DATABASE_URL is required');
+const adminUrl = new URL(baseUrl);
+adminUrl.pathname = '/postgres';
+const scratchUrl = new URL(baseUrl);
+scratchUrl.pathname = `/${dbName}`;
 
-const migration = readFileSync(
-    new URL('../../src/migrations/0336_hos3634_retire_social_permissions.sql', import.meta.url),
-    'utf8'
-);
-
-/** The 716 values `permission_enum` had right before 0336. */
-const previous = (
-    JSON.parse(
-        readFileSync(
-            new URL('../../src/migrations/meta/0335_snapshot.json', import.meta.url),
-            'utf8'
-        )
-    ) as { enums: Record<string, { values: string[] }> }
-).enums['public.permission_enum']?.values as string[];
+const PENDING = [
+    '0336_hos4145_media_review_columns',
+    '0337_hos3634_retire_social_permissions'
+] as const;
 
 /** The 24 retired values, spelled out: the enum in code no longer has them. */
 const RETIRED = [
@@ -58,66 +55,115 @@ const RETIRED = [
 ] as const;
 
 /** Values that must survive, two of them close to the retired spellings. */
-const KEPT = ['newsletter.campaign.view', 'campaign.view', 'user.update.self'] as const;
+const KEPT = ['campaign.view', 'newsletter.campaign.view', 'user.update.self'] as const;
 
-describe('migration 0336 — retire the social permissions', () => {
-    it('deletes only the social grants and leaves the other values in place', async () => {
-        await withTestTransaction(async (tx) => {
-            const readEnum = async (): Promise<string[]> => {
-                const result = await tx.execute(
-                    sql`SELECT unnest(enum_range(NULL::permission_enum))::text AS value`
-                );
-                return result.rows.map((row) => String(row.value));
-            };
-            const readGrants = async (table: string): Promise<string[]> => {
-                const result = await tx.execute(
-                    sql.raw(`SELECT permission::text AS value FROM ${table} ORDER BY 1`)
-                );
-                return result.rows.map((row) => String(row.value));
-            };
+const ENUM_QUERY = 'SELECT unnest(enum_range(NULL::permission_enum))::text AS value';
 
-            // Arrange: the enum as it was before 0336, plus grants of every retired value.
-            await tx.execute(
-                sql.raw(`
-                    DELETE FROM role_permission;
-                    DELETE FROM user_permission;
-                    ALTER TABLE role_permission ALTER COLUMN permission SET DATA TYPE text;
-                    ALTER TABLE user_permission ALTER COLUMN permission SET DATA TYPE text;
-                    DROP TYPE permission_enum;
-                    CREATE TYPE permission_enum AS ENUM (${previous.map((v) => `'${v}'`).join(',')});
-                    ALTER TABLE role_permission ALTER COLUMN permission
-                        SET DATA TYPE permission_enum USING permission::permission_enum;
-                    ALTER TABLE user_permission ALTER COLUMN permission
-                        SET DATA TYPE permission_enum USING permission::permission_enum;
-                `)
+let admin: Pool;
+let db: Pool;
+
+/** Runs every statement of one committed migration. */
+async function apply({
+    client,
+    tag
+}: {
+    readonly client: Pool | PoolClient;
+    readonly tag: string;
+}): Promise<void> {
+    const content = readFileSync(join(migrationDir, `${tag}.sql`), 'utf8');
+    for (const statement of content.split('--> statement-breakpoint')) {
+        if (statement.trim()) await client.query(statement);
+    }
+}
+
+/** Reads the `value` column of a query. */
+async function readValues({
+    client,
+    query
+}: {
+    readonly client: PoolClient;
+    readonly query: string;
+}): Promise<string[]> {
+    const result = await client.query<{ value: string }>(query);
+    return result.rows.map((row) => row.value);
+}
+
+/** Grants `permissions` to a role and a user, applies 0336 and 0337, returns what is left. */
+async function migrateWithGrants({ permissions }: { readonly permissions: readonly string[] }) {
+    const client = await db.connect();
+    try {
+        await client.query('BEGIN');
+        const before = await readValues({ client, query: ENUM_QUERY });
+        const user = await client.query<{ id: string }>(
+            "INSERT INTO users (slug, email) VALUES ('hos3634', 'hos3634@example.test') RETURNING id"
+        );
+        await client.query('DELETE FROM role_permission');
+        for (const permission of permissions) {
+            await client.query(
+                "INSERT INTO role_permission (role, permission) VALUES ('ADMIN', $1)",
+                [permission]
             );
-            const user = testData.user();
-            await tx.insert(users).values(user);
-            for (const permission of [...RETIRED, ...KEPT]) {
-                await tx.execute(
-                    sql`INSERT INTO role_permission (role, permission)
-                        VALUES ('ADMIN', ${permission}::permission_enum)`
-                );
-                await tx.execute(
-                    sql`INSERT INTO user_permission (user_id, permission)
-                        VALUES (${user.id}, ${permission}::permission_enum)`
-                );
-            }
-            expect(await readGrants('role_permission')).toHaveLength(RETIRED.length + KEPT.length);
+            await client.query(
+                'INSERT INTO user_permission (user_id, permission) VALUES ($1, $2)',
+                [user.rows[0]?.id, permission]
+            );
+        }
 
-            // Act
-            for (const statement of migration.split('--> statement-breakpoint')) {
-                await tx.execute(sql.raw(statement));
-            }
+        for (const tag of PENDING) await apply({ client, tag });
 
-            // Assert
-            const kept = [...KEPT].sort();
-            expect((await readGrants('role_permission')).sort()).toEqual(kept);
-            expect((await readGrants('user_permission')).sort()).toEqual(kept);
-            const retired: ReadonlySet<string> = new Set(RETIRED);
-            expect(retired.size).toBe(24);
-            expect(await readEnum()).toEqual(previous.filter((value) => !retired.has(value)));
-            expect(previous).toHaveLength(716);
-        });
+        const grantsOf = (table: 'role_permission' | 'user_permission') =>
+            readValues({
+                client,
+                query: `SELECT permission::text AS value FROM ${table} ORDER BY permission::text COLLATE "C"`
+            });
+        return {
+            before,
+            after: await readValues({ client, query: ENUM_QUERY }),
+            roleGrants: await grantsOf('role_permission'),
+            userGrants: await grantsOf('user_permission')
+        };
+    } finally {
+        await client.query('ROLLBACK');
+        client.release();
+    }
+}
+
+beforeAll(async () => {
+    admin = new Pool({ connectionString: adminUrl.toString() });
+    await admin.query(`DROP DATABASE IF EXISTS ${dbName}`);
+    await admin.query(`CREATE DATABASE ${dbName}`);
+    db = new Pool({ connectionString: scratchUrl.toString() });
+    protectScratchPool({ pool: db });
+    for (const extension of ['uuid-ossp', 'pgcrypto', 'unaccent']) {
+        await db.query(`CREATE EXTENSION IF NOT EXISTS "${extension}"`);
+    }
+    const journal = JSON.parse(readFileSync(join(migrationDir, 'meta/_journal.json'), 'utf8')) as {
+        entries: { idx: number; tag: string }[];
+    };
+    const tags = [...journal.entries].sort((a, b) => a.idx - b.idx).map((entry) => entry.tag);
+    const first = tags.indexOf(PENDING[0]);
+    expect(tags.slice(first, first + PENDING.length)).toEqual([...PENDING]);
+    for (const tag of tags.slice(0, first)) await apply({ client: db, tag });
+}, 180_000);
+
+afterAll(async () => {
+    await db?.end();
+    await admin?.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+    await admin?.end();
+});
+
+describe('migrations 0336 and 0337 — retire the social permissions', () => {
+    it.each([
+        { label: 'with social grants', permissions: [...RETIRED, ...KEPT] },
+        { label: 'with no social grants', permissions: [...KEPT] }
+    ])('keeps every other grant and value on a database $label', async ({ permissions }) => {
+        const retired: ReadonlySet<string> = new Set(RETIRED);
+
+        const result = await migrateWithGrants({ permissions });
+
+        expect(result.roleGrants).toEqual([...KEPT]);
+        expect(result.userGrants).toEqual([...KEPT]);
+        expect(result.before.filter((value) => retired.has(value))).toHaveLength(24);
+        expect(result.after).toEqual(result.before.filter((value) => !retired.has(value)));
     });
 });
