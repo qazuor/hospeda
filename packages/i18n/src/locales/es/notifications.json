@@ -245,8 +245,8 @@
         "rejectedWithAgreement": {
             "subject": "No se pudo borrar la cuenta de {{account}}",
             "heading": "Una cuenta con acuerdo no se borra",
-            "intro": "{{account}} pidió borrar la cuenta, pero tiene un acuerdo con Hospeda. La cuenta y sus fichas quedan como están.",
-            "next": "Cuando el acuerdo termine, vas a poder borrarla."
+            "intro": "El cliente rechazó la cuenta, pero tiene o tuvo un acuerdo con Hospeda, así que no se borró. La cuenta y sus fichas quedan como están.",
+            "next": "No tenés que hacer nada. Si el cliente no reconoce el acuerdo, hablá con él."
         },
         "operatorCta": "Ver mis cuentas de clientes"
     }

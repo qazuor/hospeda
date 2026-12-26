@@ -172,6 +172,21 @@ export const OUTBOX_ACCOUNT_ENTRIES: readonly EmailCatalogEntry[] = [
                         agreementActive: true
                     }
                 }
+            },
+            {
+                id: 'es-agreement-listings',
+                label: 'Con un acuerdo activo y fichas para publicar',
+                input: {
+                    payload: {
+                        locale: 'es',
+                        inviteId: 'aaaaaaaa-0354-4000-8000-000000000007',
+                        name: 'Marta Gómez',
+                        expiresAt: '2027-01-14T12:00:00.000Z',
+                        listingNames: ['Cabañas del Río'],
+                        reminder: false,
+                        agreementActive: true
+                    }
+                }
             }
         ]
     }),

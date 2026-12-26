@@ -50,25 +50,33 @@ export const resolveAccountClaimMailCopy: AccountClaimMailCopyResolver = (
     const heading = input.name
         ? line('invite.headingNamed', { name: input.name })
         : line('invite.heading');
+    const paragraphs: string[] = [
+        line(
+            hasListings
+                ? 'invite.introListings'
+                : agreementActive
+                  ? 'invite.agreementIntro'
+                  : 'invite.intro'
+        )
+    ];
+    if (agreementActive && hasListings) {
+        // With listings the intro that presents them must stay first (the template draws the
+        // list after the first paragraph), and the "it goes live" warning must survive; the
+        // agreement sentence is added in between.
+        paragraphs.push(line('invite.agreementIntro'), line('invite.stepsListings'));
+    } else if (!agreementActive) {
+        paragraphs.push(line(hasListings ? 'invite.stepsListings' : 'invite.steps'));
+    }
+    paragraphs.push(
+        line('invite.expires', {
+            date: formatDate({ date: input.expiresAt, locale: input.locale })
+        })
+    );
     return {
         subject: line(input.reminder ? 'invite.reminderSubject' : 'invite.subject'),
         preview: heading,
         heading,
-        paragraphs: [
-            line(
-                agreementActive
-                    ? 'invite.agreementIntro'
-                    : hasListings
-                      ? 'invite.introListings'
-                      : 'invite.intro'
-            ),
-            ...(agreementActive
-                ? []
-                : [line(hasListings ? 'invite.stepsListings' : 'invite.steps')]),
-            line('invite.expires', {
-                date: formatDate({ date: input.expiresAt, locale: input.locale })
-            })
-        ],
+        paragraphs,
         cta: line(hasListings ? 'invite.ctaListings' : 'invite.cta'),
         reject: line('invite.reject')
     };

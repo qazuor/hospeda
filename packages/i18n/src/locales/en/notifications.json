@@ -245,8 +245,8 @@
         "rejectedWithAgreement": {
             "subject": "The account of {{account}} could not be deleted",
             "heading": "An account with an agreement is not deleted",
-            "intro": "{{account}} asked to delete the account, but it has an agreement with Hospeda. The account and its listings stay as they are.",
-            "next": "Once the agreement ends, you will be able to delete it."
+            "intro": "The customer rejected the account, but it has or had an agreement with Hospeda, so it was not deleted. The account and its listings stay as they are.",
+            "next": "You do not need to do anything. If the customer does not recognize the agreement, talk to them."
         },
         "operatorCta": "See my customer accounts"
     }

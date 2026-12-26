@@ -245,8 +245,8 @@
         "rejectedWithAgreement": {
             "subject": "Não foi possível excluir a conta de {{account}}",
             "heading": "Uma conta com acordo não é excluída",
-            "intro": "{{account}} pediu para excluir a conta, mas ela tem um acordo com a Hospeda. A conta e seus anúncios ficam como estão.",
-            "next": "Quando o acordo terminar, você poderá excluí-la."
+            "intro": "O cliente rejeitou a conta, mas ela tem ou teve um acordo com a Hospeda, por isso não foi excluída. A conta e seus anúncios ficam como estão.",
+            "next": "Você não precisa fazer nada. Se o cliente não reconhecer o acordo, fale com ele."
         },
         "operatorCta": "Ver minhas contas de clientes"
     }
