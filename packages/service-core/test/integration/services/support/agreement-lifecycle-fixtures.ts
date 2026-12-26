@@ -14,6 +14,8 @@ import {
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { vi } from 'vitest';
 import type { SinkFact } from '../../../../src/services/billing/facts/billing-fact-sink.js';
+import { creditedPaymentsFromLedger } from '../../../../src/services/billing/payment/payment-ledger.js';
+import { recordChargeFact } from '../../../../src/services/billing/payment/record-charge-fact.service.js';
 import type { BeforeCancelNotice } from '../../../../src/services/billing/subscription/start-subscription.service.js';
 import { agreementFixtureNow, seedAgreement } from '../agreement-fixtures.js';
 import { getServiceTestDb } from '../helpers.js';
@@ -65,8 +67,7 @@ export async function linkedAgreement(
         cadence: { everyMonths: seed.cycle === 'annual' ? 12 : 1 },
         returnUrl: 'https://example.test/return'
     });
-    if (approved ?? (seed.state !== undefined && seed.state !== 'PENDING'))
-        await provider.approve({ authorizationId });
+    if (approved ?? seed.state !== 'PENDING') await provider.approve({ authorizationId });
     await db.insert(providerLinks).values({
         subscriptionId: agreement.payerId,
         provider: 'MERCADO_PAGO',
@@ -100,6 +101,64 @@ export function recordingPorts(input: {
             },
             billingFacts: { emit: (fact: SinkFact) => void facts.push(fact) }
         }
+    };
+}
+
+/** Charges the linked preapproval once and records the credited payment. */
+export async function creditedCharge(
+    agreement: Awaited<ReturnType<typeof linkedAgreement>>,
+    ports: ReturnType<typeof recordingPorts>['ports']
+) {
+    const { chargeId } = await agreement.provider.charge({
+        authorizationId: agreement.authorizationId,
+        amount: agreement.amount,
+        reference: agreement.payerId
+    });
+    const recorded = await recordChargeFact(
+        { chargeId },
+        { ...ports, payments: creditedPaymentsFromLedger }
+    );
+    return { chargeId, recorded };
+}
+
+const DAY_MS = 86_400_000;
+const threeLines = [
+    { vertical: 'venue' },
+    { vertical: 'accommodation' },
+    { vertical: 'partner' }
+] as const;
+
+/** An agreement with one paid month whose next cycle was just rejected at the provider. */
+export async function rejectedCycle(
+    input: Parameters<typeof linkedAgreement>[0] & {
+        readonly approveOnAttempt?: 2 | 3 | 4;
+        readonly paid?: boolean;
+        readonly beforeCancelNotice?: BeforeCancelNotice;
+    } = {}
+) {
+    const { approveOnAttempt, paid = true, beforeCancelNotice, ...seed } = input;
+    const f = await linkedAgreement({ lines: threeLines, graceDays: 9, ...seed });
+    const recording = recordingPorts({ ...f, beforeCancelNotice });
+    if (paid) await creditedCharge(f, recording.ports);
+    f.clock.advance({ ms: 31 * DAY_MS });
+    const { chargeId } = await f.provider.failChargeCycle({
+        authorizationId: f.authorizationId,
+        declineReason: 'issuer_declined',
+        approveOnAttempt
+    });
+    const read = await f.provider.readCharge({ chargeId });
+    const createdAt = Date.parse(read.snapshot.createdAt);
+    const expiresAt = Date.parse(read.snapshot.expiresAt ?? read.snapshot.createdAt);
+    recording.facts.length = 0;
+    recording.coverage.length = 0;
+    const ports = { ...recording.ports, payments: creditedPaymentsFromLedger };
+    return {
+        f,
+        ...recording,
+        ports,
+        chargeId,
+        notice: () => recordChargeFact({ chargeId }, ports),
+        approveRetry: () => f.clock.set({ at: new Date(createdAt + (expiresAt - createdAt) / 4) })
     };
 }
 
