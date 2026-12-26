@@ -1,9 +1,0 @@
-{
-    "$comment": "HOS-4315 (F5.2) AC-F5-4.4 — request budget per admin journey. Keys are normalized request routes (uuid/numeric segments collapse to :id; query strings drop). Session, views and user-stats requests are classified into their own buckets and NOT budgeted; infra polling/telemetry routes are excluded outright. The top of a route is what measurement recorded first: a route that exceeds it fails, a route that comes under it may lower its top in the same PR that lowers the requests, and a top is never raised silently. Record tops with: MEASURE_REQUEST_BUDGET=1 pnpm --filter e2e exec playwright test tests/admin/adm-request-budget.spec.ts (e2e stack must be up).",
-    "journeys": {
-        "dashboard": {},
-        "accommodations-list": {},
-        "conversations-list": {},
-        "lists-two-navigations": {}
-    }
-}
