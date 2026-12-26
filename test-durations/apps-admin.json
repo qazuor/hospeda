@@ -527,7 +527,6 @@
     "test/lib/permission-category-groups.test.ts": 10446,
     "test/lib/sentry/sentry.config.test.ts": 7334,
     "test/lib/sentry/sourcemap-config.test.ts": 858,
-    "test/lib/table-persistence.test.ts": 1035,
     "test/lib/utils/media-alt.utils.test.ts": 781,
     "test/lib/validation/validate-form.test.ts": 1533,
     "test/listing-fix-requests-route.guard.test.ts": 1143,

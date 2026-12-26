@@ -191,13 +191,13 @@ describe('AdminEnvSchema', () => {
             }
         });
 
-        it('should accept VITE_DEBUG_ACTOR_ID when provided', () => {
+        it('should accept VITE_DEBUG_LAZY_SECTIONS when provided', () => {
             const result = AdminEnvSchema.safeParse(
-                createValidEnv({ VITE_DEBUG_ACTOR_ID: 'user-123' })
+                createValidEnv({ VITE_DEBUG_LAZY_SECTIONS: 'true' })
             );
             expect(result.success).toBe(true);
             if (result.success) {
-                expect(result.data.VITE_DEBUG_ACTOR_ID).toBe('user-123');
+                expect(result.data.VITE_DEBUG_LAZY_SECTIONS).toBe(true);
             }
         });
     });
@@ -431,7 +431,6 @@ describe('AdminEnvSchema', () => {
                 VITE_SUPPORTED_LOCALES: 'es,en,pt',
                 VITE_DEFAULT_LOCALE: 'es',
                 VITE_DEBUG_LAZY_SECTIONS: 'false',
-                VITE_DEBUG_ACTOR_ID: 'debug-user',
                 VITE_ENABLE_LOGGING: 'true',
                 NODE_ENV: 'production',
                 DEV: false,

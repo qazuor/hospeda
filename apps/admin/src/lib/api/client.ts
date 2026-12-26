@@ -146,7 +146,6 @@ export async function fetchApi<T>({
             ? path
             : `${base}${path.startsWith('/') ? path : `/${path}`}`;
     const isJson = body !== undefined;
-    const debugActorId = getEnvVar('VITE_DEBUG_ACTOR_ID');
 
     // HOS-4222: what a person searched for never reaches a log or an error.
     const loggableUrl = redactSearchParams({ value: url });
@@ -161,7 +160,6 @@ export async function fetchApi<T>({
             method,
             headers: {
                 ...(isJson ? { 'Content-Type': 'application/json' } : {}),
-                ...(debugActorId ? { 'x-actor-id': debugActorId, 'x-user-id': debugActorId } : {}),
                 ...headers
             },
             body: isJson ? JSON.stringify(body) : undefined,
