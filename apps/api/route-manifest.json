@@ -83,6 +83,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/accommodation-calendars"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/accommodations"
         },
         {
@@ -2776,6 +2780,10 @@
         {
             "method": "GET",
             "path": "/api/v1/admin/users/:id/role-grants"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/users/:id/role-history"
         },
         {
             "method": "POST",

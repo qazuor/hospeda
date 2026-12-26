@@ -24,6 +24,7 @@ import {
     adminSetTrustedEditorRoute
 } from './permissions';
 import { adminRestoreUserRoute } from './restore';
+import { adminGetUserRoleHistoryRoute } from './role-history';
 import { adminGetUserRolesRoute, adminGrantUserRoleRoute, adminRevokeUserRoleRoute } from './roles';
 import { adminUserStatsRoute } from './stats';
 import { adminGetUserTrialSummaryRoute } from './trial-summary';
@@ -83,6 +84,10 @@ app.route('/', adminSetTrustedEditorRoute);
 app.route('/', adminGetUserRolesRoute);
 app.route('/', adminGrantUserRoleRoute);
 app.route('/', adminRevokeUserRoleRoute);
+
+// Role change history (HOS-3799), on its own path like the read above.
+// GET /:id/role-history
+app.route('/', adminGetUserRoleHistoryRoute);
 
 // Administrative action 24, close an account at its owner's request (ACC:24,
 // HOS-1494). Registered BEFORE the /:id routes, like the sub-paths above. The

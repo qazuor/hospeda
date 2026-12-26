@@ -549,6 +549,27 @@ describe('Conversation Token Reminder Cron Job', () => {
             );
         });
 
+        it('persists the stamp when the provider took the email without confirming it', async () => {
+            const token = seedResolvableToken({
+                tokenId: 'token-unconfirmed',
+                conversationId: 'conv-unconfirmed',
+                accommodationId: 'acc-unconfirmed',
+                recipientEmail: 'guest-unconfirmed@example.com'
+            });
+            mockFindDueReminders.mockResolvedValueOnce({ data: [token], error: null });
+            mockFindDueReminders.mockResolvedValueOnce({ data: [], error: null });
+            mockSendEmail.mockResolvedValue({
+                success: false,
+                error: 'HTTP 200 without a message id',
+                failure: 'uncertain',
+                unconfirmed: true
+            });
+
+            await conversationTokenReminderJob.handler(mockContext);
+
+            expect(mockMarkReminderSent).toHaveBeenCalledTimes(1);
+        });
+
         it('does not persist a stamp when the send fails', async () => {
             const token = seedResolvableToken({
                 tokenId: 'token-sendfail',

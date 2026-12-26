@@ -650,6 +650,22 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_UMAMI_DATABASE_URL: blankAsUndefined(z.string().min(1)),
     HOSPEDA_SENTRY_RELEASE: z.string().optional(),
     HOSPEDA_SENTRY_PROJECT: z.string().optional(),
+    // Reading Sentry for the admin panel (HOS-3796). All optional: without them the API starts
+    // and the panel says Sentry is not configured. Never reuse the build's SENTRY_AUTH_TOKEN.
+    /** Sentry API token with only the `event:read` permission (secret). */
+    HOSPEDA_SENTRY_API_TOKEN: blankAsUndefined(z.string().trim().min(1)),
+    /** Sentry organization slug. */
+    HOSPEDA_SENTRY_ORG_SLUG: blankAsUndefined(z.string().trim().min(1)),
+    /** Sentry project slugs to read, comma-separated; spaces and empty entries are dropped. */
+    HOSPEDA_SENTRY_PROJECT_SLUGS: z
+        .string()
+        .optional()
+        .transform((value) =>
+            (value ?? '')
+                .split(',')
+                .map((slug) => slug.trim())
+                .filter((slug) => slug !== '')
+        ),
     // Healthchecks.io free cron monitors (HOS-1742). Both vars are required for
     // a ping; with either missing the helper is a deliberate no-op.
     /** Healthchecks.io project ping key (secret). */

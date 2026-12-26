@@ -191,7 +191,11 @@ async function dispatchTokenReminder(input: DispatchTokenReminderInput): Promise
         })
     });
 
-    if (!emailResult.success) {
+    if (emailResult.unconfirmed) {
+        // The provider took it without confirming: sending again would repeat it every day,
+        // so it is stamped like a sent one.
+        logger.warn(`${reminderType} token reminder accepted without a message id`, { tokenId });
+    } else if (!emailResult.success) {
         logger.error(`Failed to send ${reminderType} token reminder`, {
             tokenId,
             error: emailResult.error

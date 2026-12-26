@@ -773,6 +773,46 @@ describe('Environment Configuration', () => {
         });
     });
 
+    describe('Reading Sentry for the panel (HOS-3796, AC-F7b-6.6)', () => {
+        it.each([
+            { name: 'missing', overrides: {} },
+            {
+                name: 'blank',
+                overrides: {
+                    HOSPEDA_SENTRY_API_TOKEN: '',
+                    HOSPEDA_SENTRY_ORG_SLUG: ' ',
+                    HOSPEDA_SENTRY_PROJECT_SLUGS: ' , ,'
+                }
+            }
+        ])('starts with the three variables $name', async ({ overrides }) => {
+            process.env = createValidTestEnv(overrides);
+            const envModule = await import('../../src/utils/env');
+            envModule.validateApiEnv();
+
+            expect(envModule.env.HOSPEDA_SENTRY_API_TOKEN).toBeUndefined();
+            expect(envModule.env.HOSPEDA_SENTRY_ORG_SLUG).toBeUndefined();
+            expect(envModule.env.HOSPEDA_SENTRY_PROJECT_SLUGS).toEqual([]);
+        });
+
+        it('splits and trims the project list', async () => {
+            process.env = createValidTestEnv({
+                HOSPEDA_SENTRY_API_TOKEN: 'test-token',
+                HOSPEDA_SENTRY_ORG_SLUG: 'hospeda',
+                HOSPEDA_SENTRY_PROJECT_SLUGS: ' hospeda-api, hospeda-web ,,hospeda-admin'
+            });
+            const envModule = await import('../../src/utils/env');
+            envModule.validateApiEnv();
+
+            expect(envModule.env.HOSPEDA_SENTRY_API_TOKEN).toBe('test-token');
+            expect(envModule.env.HOSPEDA_SENTRY_ORG_SLUG).toBe('hospeda');
+            expect(envModule.env.HOSPEDA_SENTRY_PROJECT_SLUGS).toEqual([
+                'hospeda-api',
+                'hospeda-web',
+                'hospeda-admin'
+            ]);
+        });
+    });
+
     describe('CORS and CSRF Origins', () => {
         it('should use default CORS origins', async () => {
             process.env = createValidTestEnv();

@@ -25,6 +25,7 @@ import {
     protectedAccommodationRoutes,
     publicAccommodationRoutes
 } from './accommodation';
+import { adminAccommodationCalendarRoutes } from './accommodation-calendar/admin/index.js';
 import { adminExternalReputationRoutes } from './accommodation-external-reputation/admin/index.js';
 import {
     experienceReputation,
@@ -719,6 +720,9 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         // Core entities
         app.route('/api/v1/admin/accommodations', adminAccommodationRoutes);
+
+        // Calendar connections of every owner (HOS-3809)
+        app.route('/api/v1/admin/accommodation-calendars', adminAccommodationCalendarRoutes);
 
         // External reputation admin disable (SPEC-237 T-009)
         // Mounted at /api/v1/admin/accommodations so routes resolve as:
