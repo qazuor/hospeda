@@ -60,7 +60,46 @@
         "generic": "Não foi possível concluir a ação. Atualize a página e tente novamente."
     },
     "list": {},
-    "builder": {},
+    "builder": {
+        "recipient": {
+            "title": "Destinatário",
+            "name": "Nome",
+            "email": "Email",
+            "company": "Empresa (opcional)",
+            "locale": "Idioma",
+            "linkedUser": "Conta vinculada (opcional)",
+            "accountOptionalHelp": "O cliente não precisa ter uma conta.",
+            "localeChangeHelp": "Ao mudar o idioma, os nomes e as condições são atualizados."
+        },
+        "items": {
+            "title": "Itens adicionais",
+            "help": "Não escreva nomes de planos nem comparações de preço.",
+            "add": "Adicionar item",
+            "itemLabel": "Item {{number}}",
+            "moveUp": "Mover item {{number}} para cima",
+            "moveDown": "Mover item {{number}} para baixo",
+            "remove": "Remover item {{number}}",
+            "maxReached": "Você pode adicionar até 20 itens."
+        },
+        "price": {
+            "title": "Preço",
+            "amount": "Total em pesos",
+            "cycle": "Ciclo",
+            "paymentMethod": "Forma de pagamento",
+            "cardBoundsWarning": "O valor está fora dos limites atuais para cartão. Você pode salvar o rascunho, mas revise-o antes de emitir."
+        },
+        "terms": {
+            "title": "Validade e condições",
+            "validityDays": "Validade em dias",
+            "conditions": "Condições",
+            "readOnlyHelp": "As condições desta versão são somente para leitura.",
+            "useCurrent": "Usar as condições atuais"
+        },
+        "validation": {
+            "printable": "Use somente caracteres compatíveis com o PDF.",
+            "itemTooLong": "Cada item pode ter até 300 caracteres."
+        }
+    },
     "detail": {},
     "send": {},
     "settings": {},

@@ -1,0 +1,107 @@
+import { AlertTriangleIcon } from '@repo/icons';
+import type {
+    CommercialProposalCycle,
+    CommercialProposalOptions,
+    CommercialProposalPaymentMethod
+} from '@repo/schemas';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue
+} from '@/components/ui/select';
+import { getProposalFormWarnings } from '@/features/billing-proposals/lib/proposal-form';
+import { useTranslations } from '@/hooks/use-translations';
+import type { ProposalFormSectionProps } from './ProposalRecipientSection';
+
+/** Props for the controlled total-price section. */
+export interface ProposalPriceSectionProps extends ProposalFormSectionProps {
+    readonly options: CommercialProposalOptions;
+}
+
+/** Total amount, cycle and payment method, without price suggestions. */
+export function ProposalPriceSection({ form, options, onChange }: ProposalPriceSectionProps) {
+    const { t } = useTranslations();
+    const hasCardWarning = getProposalFormWarnings({ form, options }).includes(
+        'CARD_AMOUNT_OUT_OF_BOUNDS'
+    );
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{t('admin-commercial-proposals.builder.price.title')}</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-3">
+                <div className="space-y-2">
+                    <Label htmlFor="proposal-amount">
+                        {t('admin-commercial-proposals.builder.price.amount')}
+                    </Label>
+                    <Input
+                        id="proposal-amount"
+                        inputMode="decimal"
+                        value={form.amount}
+                        onChange={(event) => onChange({ ...form, amount: event.target.value })}
+                    />
+                </div>
+                <div className="space-y-2">
+                    <Label>{t('admin-commercial-proposals.builder.price.cycle')}</Label>
+                    <Select
+                        value={form.cycle}
+                        onValueChange={(cycle: CommercialProposalCycle) =>
+                            onChange({ ...form, cycle })
+                        }
+                    >
+                        <SelectTrigger
+                            aria-label={t('admin-commercial-proposals.builder.price.cycle')}
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="monthly">
+                                {t('admin-commercial-proposals.cycle.monthly')}
+                            </SelectItem>
+                            <SelectItem value="annual">
+                                {t('admin-commercial-proposals.cycle.annual')}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="space-y-2">
+                    <Label>{t('admin-commercial-proposals.builder.price.paymentMethod')}</Label>
+                    <Select
+                        value={form.paymentMethod}
+                        onValueChange={(paymentMethod: CommercialProposalPaymentMethod) =>
+                            onChange({ ...form, paymentMethod })
+                        }
+                    >
+                        <SelectTrigger
+                            aria-label={t('admin-commercial-proposals.builder.price.paymentMethod')}
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="CARD">
+                                {t('admin-commercial-proposals.paymentMethod.CARD')}
+                            </SelectItem>
+                            <SelectItem value="MANUAL">
+                                {t('admin-commercial-proposals.paymentMethod.MANUAL')}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                {hasCardWarning ? (
+                    <p
+                        role="status"
+                        className="flex gap-2 text-amber-700 text-sm md:col-span-3 dark:text-amber-300"
+                    >
+                        <AlertTriangleIcon aria-hidden="true" />
+                        {t('admin-commercial-proposals.builder.price.cardBoundsWarning')}
+                    </p>
+                ) : null}
+            </CardContent>
+        </Card>
+    );
+}

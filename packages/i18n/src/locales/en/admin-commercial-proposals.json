@@ -60,7 +60,46 @@
         "generic": "We could not complete the action. Refresh the page and try again."
     },
     "list": {},
-    "builder": {},
+    "builder": {
+        "recipient": {
+            "title": "Recipient",
+            "name": "Name",
+            "email": "Email",
+            "company": "Company (optional)",
+            "locale": "Language",
+            "linkedUser": "Linked account (optional)",
+            "accountOptionalHelp": "The customer does not need to have an account.",
+            "localeChangeHelp": "Changing the language updates names and conditions."
+        },
+        "items": {
+            "title": "Additional items",
+            "help": "Do not write plan names or price comparisons.",
+            "add": "Add item",
+            "itemLabel": "Item {{number}}",
+            "moveUp": "Move item {{number}} up",
+            "moveDown": "Move item {{number}} down",
+            "remove": "Remove item {{number}}",
+            "maxReached": "You can add up to 20 items."
+        },
+        "price": {
+            "title": "Price",
+            "amount": "Total in pesos",
+            "cycle": "Cycle",
+            "paymentMethod": "Payment method",
+            "cardBoundsWarning": "The amount is outside the current card limits. You can save the draft, but review it before issuing."
+        },
+        "terms": {
+            "title": "Validity and conditions",
+            "validityDays": "Validity in days",
+            "conditions": "Conditions",
+            "readOnlyHelp": "The conditions for this version are read-only.",
+            "useCurrent": "Use current conditions"
+        },
+        "validation": {
+            "printable": "Use only characters supported by the PDF.",
+            "itemTooLong": "Each item can contain up to 300 characters."
+        }
+    },
     "detail": {},
     "send": {},
     "settings": {},
