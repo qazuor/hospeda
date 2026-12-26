@@ -10,6 +10,56 @@ const root = resolve(import.meta.dirname, '../..');
 const path = 'packages/db/src/models/plan-catalog/plan-catalog.model.ts';
 
 describe('private plans never public guard', () => {
+    const unsafeQueries = {
+        noWhere: 'db.select().from(plans)',
+        orderedWithoutWhere: 'db.select().from(planVersions).orderBy(asc(planVersions.rank))',
+        distinct: 'db.selectDistinct().from(plans).where(eq(plans.vertical, v))',
+        distinctOn:
+            'db.selectDistinctOn([planVersions.planId]).from(planVersions).where(eq(planVersions.sellable, true))',
+        relational: 'db.query.plans.findMany({ where: eq(plans.vertical, v) })',
+        relationalWithoutWhere: 'db.query.planVersions.findMany()',
+        rightJoin:
+            'db.select().from(verticals).rightJoin(plans, eq(plans.vertical, verticals.id)).where(eq(verticals.id, v))',
+        fullJoin: 'db.select().from(verticals).fullJoin(plans, eq(plans.vertical, verticals.id))',
+        leftJoin: 'db.select().from(verticals).leftJoin(plans, eq(plans.vertical, verticals.id))',
+        innerJoinPredicate:
+            'db.select().from(verticals).innerJoin(plans, eq(plans.vertical, verticals.id)).where(eq(verticals.id, v))',
+        roleNull: 'db.select().from(plans).where(isNull(plans.role))',
+        slug: 'db.select().from(plans).where(eq(plans.slug, slug))',
+        bracketColumn: "db.select().from(plans).where(eq(plans['vertical'], v))",
+        bracketTable:
+            "db['select']().from(schema['plans']).where(eq(schema['plans']['vertical'], v))",
+        bracketRelational: "db['query']['plans']['findMany']({})",
+        count: 'db.$count(plans, eq(plans.vertical, v))',
+        countWithoutWhere: 'db.$count(planVersions)',
+        selectedCount: 'db.select({ total: count() }).from(plans)',
+        outerJoinPublicOn:
+            "db.select().from(verticals).rightJoin(plans, eq(plans.visibility, 'PUBLIC'))",
+        dynamicPredicate: 'db.select().from(plans).where(predicate)',
+        rawWhere: 'db.select().from(plans).where(sql`vertical = ${v}`)'
+    };
+    it.each(Object.entries(unsafeQueries))('I1 rejects %s', (_name, query) => {
+        expect(
+            scanPrivatePlanSource({
+                path: 'packages/new/src/reader.ts',
+                source: `async function reader() { return ${query}; }`
+            })
+        ).toHaveLength(1);
+    });
+    it.each([
+        "db.selectDistinct().from(plans).where(eq(plans.visibility, 'PUBLIC'))",
+        "db.query.plans.findMany({ where: eq(plans.visibility, 'PUBLIC') })",
+        "db.$count(plans, eq(plans.visibility, 'PUBLIC'))",
+        "db['select']().from(schema['plans']).where(eq(schema['plans']['visibility'], 'PUBLIC'))",
+        "db.select().from(verticals).innerJoin(plans, and(eq(plans.vertical, verticals.id), eq(plans.visibility, 'PUBLIC')))"
+    ])('I1 accepts explicitly filtered query %s', (query) => {
+        expect(
+            scanPrivatePlanSource({
+                path: 'packages/new/src/reader.ts',
+                source: `async function reader() { return ${query}; }`
+            })
+        ).toEqual([]);
+    });
     it('accepts the real tree', () => {
         expect(checkPrivatePlansNeverPublic(root)).toEqual([]);
     });
