@@ -365,5 +365,13 @@
         "messageFor": "Você tem alterações em {entity} que ainda não salvou. Se sair agora, vai perdê-las.",
         "stay": "Continuar editando",
         "leave": "Descartar e sair"
+    },
+    "listStates": {
+        "loadErrorTitle": "Não foi possível carregar a lista.",
+        "staleError": "Não foi possível atualizar a lista.",
+        "retry": "Tentar novamente",
+        "empty": "Ainda não há nada para mostrar.",
+        "noFilterResults": "Nenhum resultado com estes filtros.",
+        "clearFilters": "Limpar filtros"
     }
 }
