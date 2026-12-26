@@ -12,10 +12,12 @@
  */
 
 import { DirectEmailOptOut } from '@/components/direct-email/DirectEmailOptOut.client';
+import StripNewsletterToken from '@/components/newsletter/StripNewsletterToken.astro';
 import StatusPage from '@/components/shared/StatusPage.astro';
 import DefaultLayout from '@/layouts/DefaultLayout.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { DIRECT_EMAIL_OPT_OUT_TOKEN_KEY } from '@/lib/newsletter-confirmation-token';
 import { MailIcon } from '@repo/icons';
 
 const lang = (Astro.params.lang ?? 'es') as SupportedLocale;
@@ -34,6 +36,7 @@ const homeLink = t('newsletter.directEmailOptOut.homeLink');
     description={pageDescription}
     noindex={true}
 >
+    <StripNewsletterToken slot="head-early" storageKey={DIRECT_EMAIL_OPT_OUT_TOKEN_KEY} />
     <StatusPage
         variant="info"
         Icon={MailIcon}

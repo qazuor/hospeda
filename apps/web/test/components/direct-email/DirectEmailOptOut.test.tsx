@@ -4,6 +4,9 @@
  * Loading the page must only READ; the write happens on click.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DirectEmailOptOut } from '../../../src/components/direct-email/DirectEmailOptOut.client';
@@ -227,5 +230,76 @@ describe('DirectEmailOptOut', () => {
         expect(window.location.search).toBe('?utm=1');
         expect(window.location.href).not.toContain('token=');
         expect(window.location.hash).toBe('#top');
+    });
+});
+
+describe('correos/baja strips the token before any script loads', () => {
+    const STORAGE_KEY = 'direct-email:pending-opt-out';
+    const read = (path: string) => readFileSync(resolve(__dirname, '../../../src', path), 'utf8');
+
+    function runTokenScrubber(): void {
+        const script = read('components/newsletter/StripNewsletterToken.astro').match(
+            /<script is:inline data-astro-rerun[^>]*>([\s\S]*?)<\/script>/
+        )?.[1];
+        runInNewContext(script ?? '', {
+            window,
+            URL,
+            document: {
+                readyState: 'loading',
+                currentScript: { dataset: { storageKey: STORAGE_KEY } }
+            }
+        });
+    }
+
+    function simulateNavigation(type: NavigationTimingType): void {
+        vi.stubGlobal('performance', {
+            getEntriesByType: (entryType: string) => (entryType === 'navigation' ? [{ type }] : [])
+        });
+    }
+
+    afterEach(() => window.sessionStorage.clear());
+
+    it('mounts the scrubber in head-early, ahead of analytics', () => {
+        const page = read('pages/[lang]/correos/baja/index.astro');
+        expect(page).toContain(
+            '<StripNewsletterToken slot="head-early" storageKey={DIRECT_EMAIL_OPT_OUT_TOKEN_KEY} />'
+        );
+        const base = read('layouts/BaseLayout.astro');
+        const slotAt = base.indexOf('<slot name="head-early"');
+        const umamiAt = base.indexOf('<UmamiScript tag=');
+        expect(slotAt).toBeGreaterThan(-1);
+        expect(umamiAt).toBeGreaterThan(-1);
+        expect(slotAt).toBeLessThan(umamiAt);
+        // DefaultLayout must forward the slot to BaseLayout, or the page's content is dropped.
+        expect(read('layouts/DefaultLayout.astro')).toMatch(/slot="head-early"/);
+    });
+
+    it('recovers the token on reload and forgets it once the opt-out succeeds', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue(
+                jsonResponse({ status: 200, body: { data: { maskedEmail: 'a***@x.com' } } })
+            );
+        vi.stubGlobal('fetch', fetchMock);
+        simulateNavigation('navigate');
+        window.history.replaceState(null, '', '/es/correos/baja/?token=fixture-token');
+        runTokenScrubber();
+        expect(window.location.search).toBe('');
+        simulateNavigation('reload');
+        runTokenScrubber();
+
+        render(
+            <DirectEmailOptOut
+                token=""
+                locale="es"
+            />
+        );
+        fireEvent.click(await screen.findByRole('button', { name: 'Confirmar baja' }));
+
+        expect(await screen.findByText('Listo, te dimos de baja')).toBeInTheDocument();
+        expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({
+            token: 'fixture-token'
+        });
+        expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();
     });
 });

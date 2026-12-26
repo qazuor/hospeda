@@ -156,12 +156,25 @@ export function scrubSentrySpan<T extends ScrubbableSpan>(span: T): T {
     return span;
 }
 
-/** Pages whose URL can carry a private link: no session replay there (it records URLs). */
-const REPLAY_EXCLUDED_PATH = /^\/(?:es|en|pt)\/estadisticas(?:\/|$)/;
+/**
+ * Pages whose URL carries a private link, an email or an auth token: no session
+ * replay there (it records URLs). The whole `auth/` section is excluded, as the
+ * Umami recorder does, because `reset-password` and `verify-email` carry a
+ * single-use `?token=` and the rest are credential forms.
+ *
+ * Checked once, when the document loads (`sentry.client.config.ts`): a visit
+ * that soft-navigates INTO one of these pages keeps recording. The token and
+ * email pages are only ever reached with a full load (from an email link, or
+ * `window.location.assign`), and form inputs are masked everywhere.
+ */
+const REPLAY_EXCLUDED_PATH =
+    /^\/(?:es|en|pt)\/(?:estadisticas|newsletter\/confirma-tu-email|auth)(?:\/|$)/;
 
 /**
  * True when session replay must not run on `pathname`. Replay stores every URL it
- * visits, and the personal stats link holds its token in the URL.
+ * visits; the personal stats link holds its token there, the newsletter
+ * confirmation page holds the subscriber's `?email=`, and the auth pages hold
+ * reset and verification tokens.
  *
  * @param pathname - `location.pathname`
  */

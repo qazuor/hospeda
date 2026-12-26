@@ -281,12 +281,23 @@ describe('POST /public/stats-access/query (AC-27, AC-29)', () => {
                 'Statistics are temporarily unavailable'
             )
         );
-        const response = await post('/query', queryBody(LIVE_TOKEN));
-        const text = await response.text();
+        // Pinned at second 10 on purpose: the envelope's `metadata.timestamp` then
+        // reads `...:10.500Z`, which looks like a private-network address. Only the
+        // `error` object is checked for upstream detail (the flake this test had).
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-25T12:00:10.500Z'));
+        let response: Response;
+        let body: { error: { code: string } };
+        try {
+            response = await post('/query', queryBody(LIVE_TOKEN));
+            body = (await response.json()) as { error: { code: string } };
+        } finally {
+            vi.useRealTimers();
+        }
         expect(response.status).toBe(503);
         expect(response.headers.get('Cache-Control')).toBe('private, no-store');
-        expect(JSON.parse(text).error.code).toBe('SERVICE_UNAVAILABLE');
-        expect(text).not.toMatch(/umami|10\.\d|stack/i);
+        expect(body.error.code).toBe('SERVICE_UNAVAILABLE');
+        expect(JSON.stringify(body.error)).not.toMatch(/umami|10\.\d|stack/i);
     });
 
     it('never answers 401 or 403: unknown is 404, live is 200, empty is 400', async () => {

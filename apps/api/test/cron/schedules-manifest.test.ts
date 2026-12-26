@@ -24,6 +24,11 @@ describe('cron schedule manifest', () => {
             schedule: '*/5 * * * *'
         });
     });
+    it('spells the session replay purge display name with its accent', () => {
+        expect(
+            CRON_SCHEDULES.find(({ name }) => name === 'session-recording-retention')?.displayName
+        ).toBe('Purga de grabaciones de sesión de Umami');
+    });
     it('schedules the reconciliation sweep in three hourly slots', () => {
         expect(
             CRON_SCHEDULES.find((entry) => entry.name === 'billing-reconciliation-sweep')?.schedule

@@ -142,7 +142,7 @@ async function loadAndInitSentry(): Promise<void> {
 
             integrations: [
                 Sentry.browserTracingIntegration(),
-                // No replay on a page whose URL can hold a private link (HOS-3217 F2):
+                // No replay on a page whose URL can hold a private link or an email (HOS-3217 F2):
                 // a replay records every URL it visits.
                 ...(isReplayExcludedPath(window.location.pathname)
                     ? []

@@ -1,7 +1,7 @@
 /**
  * HOS-3217: the public stats snapshot must never enter the server-side response
- * cache. It shares the `/api/v1/public/stats` prefix (home counters, cached) and
- * the cache matches with `startsWith`, so it has to be excluded explicitly.
+ * cache. It shares a textual prefix with `/api/v1/public/stats` (home counters,
+ * cached), so cache lists match whole path segments only.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -36,5 +36,26 @@ describe('generateCacheKey and the public stats snapshot (HOS-3217)', () => {
 
     it('still caches the home counters at /api/v1/public/stats (the test can fail)', () => {
         expect(keyFor('/api/v1/public/stats')).toBe('public:/api/v1/public/stats');
+    });
+});
+
+describe('generateCacheKey matches whole path segments', () => {
+    const lists = {
+        queryString: '',
+        publicEndpoints: ['/api/v1/public/stats'],
+        privateEndpoints: ['/api/v1/public/users'],
+        noCacheEndpoints: ['/health/db']
+    };
+
+    it('does not cache a sibling that only shares a textual prefix', () => {
+        expect(generateCacheKey({ ...lists, path: '/api/v1/public/stats-snapshot' })).toBeNull();
+        expect(generateCacheKey({ ...lists, path: '/api/v1/public/users-export' })).toBeNull();
+    });
+
+    it('still matches the exact path and anything below it', () => {
+        expect(generateCacheKey({ ...lists, path: '/api/v1/public/stats' })).not.toBeNull();
+        expect(generateCacheKey({ ...lists, path: '/api/v1/public/stats/' })).not.toBeNull();
+        expect(generateCacheKey({ ...lists, path: '/api/v1/public/users/1' })).not.toBeNull();
+        expect(generateCacheKey({ ...lists, path: '/health/db' })).toBeNull();
     });
 });

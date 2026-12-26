@@ -71,6 +71,7 @@
         "apps/web/test/layouts/mobile-dock-single-row-contract.test.ts",
         "apps/web/test/lib/account/receipt-direct.test.ts",
         "apps/web/test/lib/analytics/recorder-placement.guard.test.ts",
+        "apps/web/test/lib/analytics/sanitize-tracked-url.test.ts",
         "apps/web/test/lib/badge/listing-badge-i18n.test.ts",
         "apps/web/test/lib/billing-limit-key-i18n-coverage.guard.test.ts",
         "apps/web/test/lib/billing/audience-card-content.test.ts",
