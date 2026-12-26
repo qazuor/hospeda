@@ -201,7 +201,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 
     return (
         <html
-            lang={env.VITE_DEFAULT_LOCALE}
+            lang="es"
             data-app="admin"
         >
             <head>
@@ -261,7 +261,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                             <FeedbackErrorBoundary
                                 appSource="admin"
                                 apiUrl={env.VITE_API_URL}
-                                feedbackPageUrl={`${env.VITE_SITE_URL}/${env.VITE_DEFAULT_LOCALE}/feedback`}
+                                feedbackPageUrl={`${env.VITE_SITE_URL}/es/feedback`}
                                 deployVersion={env.VITE_APP_VERSION}
                                 userId={session?.user.id}
                                 userEmail={session?.user.email}
@@ -283,7 +283,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                     <FeedbackErrorBoundary
                         appSource="admin"
                         apiUrl={env.VITE_API_URL}
-                        feedbackPageUrl={`${env.VITE_SITE_URL}/${env.VITE_DEFAULT_LOCALE}/feedback`}
+                        feedbackPageUrl={`${env.VITE_SITE_URL}/es/feedback`}
                         deployVersion={env.VITE_APP_VERSION}
                     >
                         <AdminFeedbackHeadlessHost

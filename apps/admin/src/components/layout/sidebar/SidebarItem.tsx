@@ -12,7 +12,7 @@
  * - Unread badge is injected via the `unreadCount` prop (not embedded in item shape).
  */
 
-import { Link, useLocation } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useLocalizedLabel } from '@/hooks/use-localized-label';
 import type { VisibleLinkItem } from '@/hooks/use-visible-sidebar-items';
 import { resolveNavIcon } from '@/lib/nav-icon-map';
@@ -21,6 +21,8 @@ import { cn } from '@/lib/utils';
 export interface SidebarItemProps {
     /** The annotated link item from `useVisibleSidebarItems`. */
     item: VisibleLinkItem;
+    /** Whether the shared navigation resolver selected this link. */
+    isActive?: boolean;
     /**
      * Optional unread badge count. When > 0, renders a badge bubble.
      * Injected externally (e.g. from `useUnreadCount` for conversations-inbox).
@@ -35,20 +37,18 @@ export interface SidebarItemProps {
 /**
  * SidebarItem renders a single navigation link in the sidebar.
  *
- * Active state is determined by longest-prefix match of `item.route` against
- * the current pathname (`item.exact` forces exact-only matching).
- *
  * Disabled items (no access, `onMissing: 'disable'`) render greyed-out with
  * a tooltip "Requiere permiso" and prevent navigation.
  */
-export function SidebarItem({ item, unreadCount = 0, onClick, className }: SidebarItemProps) {
-    const location = useLocation();
+export function SidebarItem({
+    item,
+    isActive = false,
+    unreadCount = 0,
+    onClick,
+    className
+}: SidebarItemProps) {
     const label = useLocalizedLabel(item.label);
     const IconComponent = item.icon ? resolveNavIcon({ iconName: item.icon }) : undefined;
-
-    const isActive = item.exact
-        ? location.pathname === item.route
-        : location.pathname === item.route || location.pathname.startsWith(`${item.route}/`);
 
     if (item.disabled) {
         return (
@@ -78,6 +78,8 @@ export function SidebarItem({ item, unreadCount = 0, onClick, className }: Sideb
     return (
         <Link
             to={item.route}
+            activeOptions={{ exact: true, includeSearch: false }}
+            activeProps={{}}
             preload="intent"
             onClick={onClick}
             className={cn(

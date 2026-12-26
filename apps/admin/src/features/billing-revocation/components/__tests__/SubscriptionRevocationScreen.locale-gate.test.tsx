@@ -14,7 +14,6 @@ const profile = vi.hoisted(() => ({ isPending: true }));
 vi.mock('@/hooks/use-user-profile', () => ({
     useUserProfile: () => ({ data: undefined, isPending: profile.isPending })
 }));
-vi.mock('@/lib/locale', () => ({ getSupportedLocales: () => ['es', 'en', 'pt'] }));
 vi.mock('@/env', () => ({ env: { VITE_DEFAULT_LOCALE: 'es' } }));
 vi.mock('@/hooks/use-user-permissions', () => ({
     useUserPermissions: () => [PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]
@@ -39,22 +38,17 @@ vi.mock('../../hooks/useSubscriptionRevocation', () => ({
 const SUBSCRIPTION_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const renderScreen = () =>
     render(
-        <AdminLocaleProvider
-            userId="u1"
-            initialLanguage="es"
-        >
+        <AdminLocaleProvider>
             <SubscriptionRevocationScreen subscriptionId={SUBSCRIPTION_ID} />
         </AdminLocaleProvider>
     );
 
 describe('HOS-2788 SubscriptionRevocationScreen locale gate', () => {
-    it('paints no copy while the profile is pending', () => {
+    it('does not show a locale placeholder while the profile is pending', () => {
         profile.isPending = true;
         renderScreen();
 
-        expect(screen.getByTestId('locale-pending')).toBeInTheDocument();
-        expect(screen.queryByTestId('subscription-revocation-screen')).toBeNull();
-        expect(screen.queryByTestId('subscription-revocation-loading')).toBeNull();
+        expect(screen.queryByTestId('locale-pending')).toBeNull();
     });
 
     it('paints the screen once the profile has loaded', () => {

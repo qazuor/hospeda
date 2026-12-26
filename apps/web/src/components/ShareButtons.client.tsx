@@ -143,6 +143,12 @@ export function ShareButtons({
 
     // The overlay owns Escape only within its trigger and popup. Keep the legacy listener global.
     useEffect(() => {
+        if (!copied) return;
+        const timer = setTimeout(() => setCopied(false), 2000);
+        return () => clearTimeout(timer);
+    }, [copied]);
+
+    useEffect(() => {
         if (!isOpen) return;
         const root = rootRef.current;
         const keyTarget = isCompact ? root : document;
@@ -248,7 +254,6 @@ export function ShareButtons({
                 type: 'success',
                 message: t('ui.accessibility.linkCopied', 'Link copiado')
             });
-            setTimeout(() => setCopied(false), 2000);
         } catch {
             addToast({
                 type: 'error',
