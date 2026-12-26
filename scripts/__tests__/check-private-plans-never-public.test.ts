@@ -36,7 +36,12 @@ describe('private plans never public guard', () => {
         outerJoinPublicOn:
             "db.select().from(verticals).rightJoin(plans, eq(plans.visibility, 'PUBLIC'))",
         dynamicPredicate: 'db.select().from(plans).where(predicate)',
-        rawWhere: 'db.select().from(plans).where(sql`vertical = ${v}`)'
+        rawWhere: 'db.select().from(plans).where(sql`vertical = ${v}`)',
+        columnAsIdentity: 'db.select().from(planVersions).where(eq(planVersions.planId, plans.id))',
+        joinedColumnAsIdentity:
+            'db.select().from(planVersions).innerJoin(verticals, on).where(eq(planVersions.planId, verticals.id))',
+        findFirstWithoutWhere: 'db.query.plans.findFirst()',
+        findFirstBySlug: 'db.query.plans.findFirst({ where: eq(plans.slug, slug) })'
     };
     it.each(Object.entries(unsafeQueries))('I1 rejects %s', (_name, query) => {
         expect(
@@ -59,6 +64,24 @@ describe('private plans never public guard', () => {
                 source: `async function reader() { return ${query}; }`
             })
         ).toEqual([]);
+    });
+    it.each([
+        'db.select().from(planVersions).where(eq(planVersions.planId, input.planId))',
+        'db.query.plans.findFirst({ where: eq(plans.id, id) })'
+    ])('accepts a read bound to a given id %s', (query) => {
+        expect(
+            scanPrivatePlanSource({
+                path: 'packages/new/src/reader.ts',
+                source: `async function reader() { return ${query}; }`
+            })
+        ).toEqual([]);
+    });
+    it('does not let an id predicate excuse a mandatory public reader', () => {
+        const source =
+            'async function findSellableCurrentVersions() { return db.select().from(plans).where(eq(plans.id, id)); }';
+        expect(scanPrivatePlanSource({ path, source, inventory: {} })).toEqual([
+            `${path}:1: findSellableCurrentVersions lists plans without PUBLIC visibility`
+        ]);
     });
     it('accepts the real tree', () => {
         expect(checkPrivatePlansNeverPublic(root)).toEqual([]);

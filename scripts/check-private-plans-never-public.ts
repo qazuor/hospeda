@@ -1,7 +1,7 @@
 /**
  * HOS-3528: public listing queries filter visibility; ID-taking acts refuse private versions.
  * Covers select/selectDistinct/selectDistinctOn, all four joins, relational findMany,
- * count/$count and literal bracket access. A missing or unprovable WHERE is a listing.
+ * relational findFirst, count/$count and literal bracket access. A missing or unprovable WHERE is a listing.
  * Identity-bound eq/inArray predicates are allowed outside mandatory public readers.
  * Blind spots: raw SQL queries, imported/renamed table aliases, computed (nonliteral)
  * property names, query builders split across variables, CTE/subquery aliases and indirect
@@ -171,14 +171,26 @@ function catalogTable(node: ts.Node | undefined): boolean {
     return /(?:^|\.)(?:plans|planVersions)$/.test(accessPath(node));
 }
 
-function constrained(node: ts.Node | undefined, kind: 'public' | 'identity'): boolean {
+/** True when the operand is a column of a catalog table or of a table used by the same query. */
+function columnOperand(node: ts.Node | undefined, joined: readonly string[]): boolean {
+    const table = accessPath(node).split('.').slice(0, -1).join('.');
+    return /(?:^|\.)(?:plans|planVersions)$/.test(table) || joined.includes(table);
+}
+
+function constrained(
+    node: ts.Node | undefined,
+    kind: 'public' | 'identity',
+    joined: readonly string[] = []
+): boolean {
     if (!node || !ts.isCallExpression(node)) return false;
-    if (called(node) === 'and') return node.arguments.some((arg) => constrained(arg, kind));
+    if (called(node) === 'and') return node.arguments.some((arg) => constrained(arg, kind, joined));
     const [column, value] = node.arguments;
+    // Comparing two columns correlates rows; it does not bound the read to given ids.
     if (kind === 'identity')
         return (
             ['eq', 'inArray'].includes(called(node)) &&
-            /(?:plans|planVersions)\.(?:id|planId)$/.test(accessPath(column))
+            /(?:plans|planVersions)\.(?:id|planId)$/.test(accessPath(column)) &&
+            !columnOperand(value, joined)
         );
     return (
         called(node) === 'eq' &&
@@ -213,7 +225,7 @@ export function scanPrivatePlanSource(input: {
                 chain.push(part);
                 part = part.expression.expression;
             }
-            const tables = chain
+            const sources = chain
                 .filter((call) =>
                     [
                         'from',
@@ -225,10 +237,12 @@ export function scanPrivatePlanSource(input: {
                         'count'
                     ].includes(called(call))
                 )
-                .map((call) => call.arguments[0])
-                .filter(catalogTable);
+                .map((call) => call.arguments[0]);
+            const tables = sources.filter(catalogTable);
             const relational = chain.find((call) =>
-                /\.query\.(?:plans|planVersions)\.findMany$/.test(accessPath(call.expression))
+                /\.query\.(?:plans|planVersions)\.find(?:Many|First)$/.test(
+                    accessPath(call.expression)
+                )
             );
             const options = relational?.arguments[0];
             const relationalWhere =
@@ -255,7 +269,8 @@ export function scanPrivatePlanSource(input: {
                         'selectDistinctOn',
                         '$count',
                         'count',
-                        'findMany'
+                        'findMany',
+                        'findFirst'
                     ].includes(called(call))
                 );
             // Only INNER JOIN predicates restrict all surviving rows. An outer join's ON
@@ -267,7 +282,8 @@ export function scanPrivatePlanSource(input: {
                         called(call) === 'innerJoin' && constrained(call.arguments[1], 'public')
                 );
             const identityRead =
-                !publicReaders.includes(reader) && constrained(predicate, 'identity');
+                !publicReaders.includes(reader) &&
+                constrained(predicate, 'identity', sources.map(accessPath).filter(Boolean));
             if (
                 listing &&
                 !publicFilter &&
