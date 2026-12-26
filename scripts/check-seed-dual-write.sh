@@ -75,7 +75,6 @@
 #      - packages/seed/src/required/rolePermissions.seed.ts
 #      - packages/seed/src/required/aiPrompts.seed.ts
 #      - packages/seed/src/required/aiSettings.seed.ts
-#      - packages/seed/src/required/socialAutomation.seed.ts
 #      - packages/seed/src/required/contentModeration.seed.ts
 #      - packages/seed/src/required/systemUser.seed.ts
 #
@@ -218,7 +217,6 @@ INLINE_CONSTANT_FILES=(
     'packages/seed/src/required/rolePermissions.seed.ts'
     'packages/seed/src/required/aiPrompts.seed.ts'
     'packages/seed/src/required/aiSettings.seed.ts'
-    'packages/seed/src/required/socialAutomation.seed.ts'
     'packages/seed/src/required/contentModeration.seed.ts'
     'packages/seed/src/required/systemUser.seed.ts'
 )
