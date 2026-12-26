@@ -45,13 +45,13 @@
         "@repo/db": "workspace:*",
         "@repo/test-db": "workspace:*",
         "@repo/typescript-config": "workspace:*",
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.12",
         "@types/pg": "^8.21.0",
-        "@vitest/coverage-v8": "^5.1.0",
+        "@vitest/coverage-v8": "^5.1.2",
         "drizzle-orm": "^0.45.2",
         "pg": "^8.22.0",
         "tsup": "^8.5.1",
         "typescript": "6.0.3",
-        "vitest": "^5.1.0"
+        "vitest": "^5.1.2"
     }
 }

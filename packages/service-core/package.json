@@ -35,15 +35,15 @@
         "@repo/test-clock": "workspace:*",
         "@repo/test-db": "workspace:*",
         "@repo/typescript-config": "workspace:*",
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.12",
         "@types/pg": "^8.21.0",
-        "@vitest/coverage-v8": "^5.1.0",
+        "@vitest/coverage-v8": "^5.1.2",
         "pg": "^8.22.0",
-        "rimraf": "^6.1.4",
+        "rimraf": "^6.1.5",
         "tsup": "^8.5.1",
         "typescript": "6.0.3",
         "vite-tsconfig-paths": "^6.1.1",
-        "vitest": "^5.1.0"
+        "vitest": "^5.1.2"
     },
     "dependencies": {
         "@repo/analytics": "workspace:*",
