@@ -44,13 +44,6 @@ vi.mock('@/config/ia/validate', () => {
                     defaultRoute: '/dashboard',
                     sidebar: null
                 },
-                misAlojamientos: {
-                    id: 'misAlojamientos',
-                    label: label('Mis alojamientos'),
-                    icon: 'AccommodationIcon',
-                    route: '/me/accommodations',
-                    sidebar: null
-                },
                 catalogo: {
                     id: 'catalogo',
                     label: label('Catálogo'),
@@ -66,25 +59,6 @@ vi.mock('@/config/ia/validate', () => {
             createActions: {},
             roles: {},
             tours: {
-                'host.welcome': {
-                    id: 'host.welcome',
-                    roles: ['HOST'],
-                    kind: 'welcome',
-                    version: 1,
-                    trigger: 'auto-first-visit',
-                    showWelcomeModal: true,
-                    steps: [step('s1')]
-                },
-                'host.misAlojamientos': {
-                    id: 'host.misAlojamientos',
-                    roles: ['HOST'],
-                    kind: 'contextual',
-                    route: '/me/accommodations',
-                    version: 1,
-                    trigger: 'auto-first-visit',
-                    showWelcomeModal: false,
-                    steps: [step('s1')]
-                },
                 'admin.welcome': {
                     id: 'admin.welcome',
                     roles: ['ADMIN'],
@@ -189,14 +163,6 @@ import {
 // Fixtures (defined AFTER vi.mock blocks — safe to reference in tests)
 // ---------------------------------------------------------------------------
 
-const SECTION_MIS_ALOJAMIENTOS: TestSection = {
-    id: 'misAlojamientos',
-    label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Meus alojamentos' },
-    icon: 'AccommodationIcon',
-    route: '/me/accommodations',
-    sidebar: null
-};
-
 const SECTION_CATALOGO: TestSection = {
     id: 'catalogo',
     label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
@@ -221,8 +187,8 @@ const SECTION_INICIO: TestSection = {
 
 describe('useTourById', () => {
     it('returns the tour for a known id', () => {
-        const { result } = renderHook(() => useTourById({ tourId: 'host.welcome' }));
-        expect(result.current?.id).toBe('host.welcome');
+        const { result } = renderHook(() => useTourById({ tourId: 'admin.welcome' }));
+        expect(result.current?.id).toBe('admin.welcome');
     });
 
     it('returns undefined for an unknown id', () => {
@@ -242,16 +208,6 @@ describe('useToursForRole', () => {
         expect(result.current).toHaveLength(0);
     });
 
-    it('returns only tours for the HOST role (plus for-all)', () => {
-        const { result } = renderHook(() => useToursForRole({ role: 'HOST' }));
-        const ids = result.current.map((t) => t.id);
-        expect(ids).toContain('host.welcome');
-        expect(ids).toContain('host.misAlojamientos');
-        expect(ids).toContain('for-all'); // roles:'all' matches everyone
-        expect(ids).not.toContain('admin.welcome');
-        expect(ids).not.toContain('admin.catalogo');
-    });
-
     it('returns for-all tour for HOST role (roles:"all")', () => {
         const { result } = renderHook(() => useToursForRole({ role: 'HOST' }));
         expect(result.current.map((t) => t.id)).toContain('for-all');
@@ -267,15 +223,7 @@ describe('useToursForRole', () => {
         const ids = result.current.map((t) => t.id);
         expect(ids).toContain('admin.catalogo');
         expect(ids).toContain('superAdmin.welcome');
-        // HOST-only tours should NOT appear
-        expect(ids).not.toContain('host.welcome');
-        expect(ids).not.toContain('host.misAlojamientos');
-    });
-
-    it('HOST role does not include SUPER_ADMIN welcome tour', () => {
-        const { result } = renderHook(() => useToursForRole({ role: 'HOST' }));
-        const ids = result.current.map((t) => t.id);
-        expect(ids).not.toContain('superAdmin.welcome');
+        expect(ids).not.toContain('admin.welcome');
     });
 
     it('EDITOR role returns only for-all tour (no editor-specific tours in catalog)', () => {
@@ -286,12 +234,6 @@ describe('useToursForRole', () => {
 });
 
 describe('useWelcomeTourForRole', () => {
-    it('returns the welcome tour for HOST', () => {
-        const { result } = renderHook(() => useWelcomeTourForRole({ role: 'HOST' }));
-        expect(result.current?.id).toBe('host.welcome');
-        expect(result.current?.kind).toBe('welcome');
-    });
-
     it('returns the welcome tour for ADMIN', () => {
         const { result } = renderHook(() => useWelcomeTourForRole({ role: 'ADMIN' }));
         expect(result.current?.id).toBe('admin.welcome');
@@ -318,15 +260,12 @@ describe('useContextualTourForRoute', () => {
         mockActiveSection = undefined;
     });
 
-    it('returns contextual tour matching the section route', () => {
-        mockActiveSection = SECTION_MIS_ALOJAMIENTOS;
-
+    it('matches the section route when there is no default route', () => {
+        mockActiveSection = { ...SECTION_CATALOGO, defaultRoute: undefined };
         const { result } = renderHook(() =>
-            useContextualTourForRoute({ pathname: '/me/accommodations' })
+            useContextualTourForRoute({ pathname: '/accommodations' })
         );
-
-        expect(result.current?.id).toBe('host.misAlojamientos');
-        expect(result.current?.kind).toBe('contextual');
+        expect(result.current?.id).toBe('admin.catalogo');
     });
 
     it('uses defaultRoute for matching when available', () => {
@@ -382,7 +321,7 @@ describe('useWelcomeTourPending (D12 gate)', () => {
 
     it('is pessimistically TRUE while the tour state is loading and a welcome tour exists (D12 race guard)', () => {
         // Arrange
-        mockAuthRole = 'HOST';
+        mockAuthRole = 'ADMIN';
         mockTourStateLoading = true;
 
         // Act
@@ -406,7 +345,7 @@ describe('useWelcomeTourPending (D12 gate)', () => {
 
     it('is TRUE when loaded and the welcome tour is unseen', () => {
         // Arrange
-        mockAuthRole = 'HOST';
+        mockAuthRole = 'ADMIN';
         mockHasSeenResult = false;
 
         // Act
@@ -418,7 +357,7 @@ describe('useWelcomeTourPending (D12 gate)', () => {
 
     it('is FALSE when loaded and the welcome tour was already seen', () => {
         // Arrange
-        mockAuthRole = 'HOST';
+        mockAuthRole = 'ADMIN';
         mockHasSeenResult = true;
 
         // Act
