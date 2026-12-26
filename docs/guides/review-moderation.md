@@ -290,14 +290,14 @@ Source: `apps/api/src/routes/moderation/admin/reviews-pending-count.ts`
 GET /api/v1/admin/moderation/pending-count
 ```
 
-Returns the count of PENDING items across accommodations, destinations, posts,
-and events. Requires `ACCOMMODATION_MODERATION_CHANGE`.
+Returns the count of PENDING items across destinations, posts and events.
+Accommodations are not counted: they have no moderation state (HOS-4157).
+Requires `ACCOMMODATION_MODERATION_CHANGE`.
 
 ```json
 {
-  "total": 31,
+  "total": 21,
   "byEntity": {
-    "accommodations": 10,
     "destinations": 15,
     "posts": 5,
     "events": 1
