@@ -124,6 +124,8 @@ const addDaysUtc = (date: string, days: number): string => {
 };
 
 const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredential => ({
+    connectionId: 'conn-1',
+    unitId: null,
     accessToken: 'cached',
     refreshToken: 'refresh',
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
@@ -157,14 +159,20 @@ describe('google-calendar-sync.service', () => {
     describe('skips', () => {
         it('should skip when no connection exists', async () => {
             mockGetGoogleCredential.mockResolvedValue(null);
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
             expect(result).toEqual({ status: 'skipped', reason: 'no-connection' });
             expect(mockListEvents).not.toHaveBeenCalled();
         });
 
         it('should skip an inactive connection', async () => {
             mockGetGoogleCredential.mockResolvedValue(buildCredential({ isActive: false }));
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
             expect(result).toEqual({ status: 'skipped', reason: 'inactive' });
         });
 
@@ -172,7 +180,10 @@ describe('google-calendar-sync.service', () => {
             mockGetGoogleCredential.mockResolvedValue(
                 buildCredential({ externalCalendarId: null })
             );
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
             expect(result).toEqual({ status: 'skipped', reason: 'no-calendar-id' });
             expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
         });
@@ -187,14 +198,16 @@ describe('google-calendar-sync.service', () => {
             );
 
             // Act
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             // Assert
             expect(result).toMatchObject({ status: 'error', kind: 'terminal' });
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    accommodationId: ACCOMMODATION_ID,
-                    provider: 'GOOGLE_CALENDAR',
+                    connectionId: 'conn-1',
                     lastSyncStatus: 'ERROR',
                     lastErrorMessage: 'reconnect required'
                 })
@@ -207,7 +220,10 @@ describe('google-calendar-sync.service', () => {
             mockGetValidGoogleToken.mockRejectedValue(
                 new GoogleTokenRefreshError('network blip', 'transient')
             );
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
             expect(result).toMatchObject({ status: 'error', kind: 'transient' });
         });
     });
@@ -230,7 +246,10 @@ describe('google-calendar-sync.service', () => {
             mockReplaceFutureSyncOccupancy.mockResolvedValue({ removed: 3, inserted: 2 });
 
             // Act
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             // Assert — desired rows are today + (today+1), attributed to `ev`.
             expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
@@ -294,7 +313,7 @@ describe('google-calendar-sync.service', () => {
             mockReplaceFutureSyncOccupancy.mockResolvedValue({ removed: 0, inserted: 3 });
 
             // Act
-            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             // Assert — exactly one row per date; the shared date wins ev-A (first).
             const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
@@ -322,7 +341,7 @@ describe('google-calendar-sync.service', () => {
                 ]
             });
 
-            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
             expect(callArg.rows).toEqual([
@@ -343,7 +362,7 @@ describe('google-calendar-sync.service', () => {
                 ]
             });
 
-            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith(
                 expect.objectContaining({ rows: [] })
@@ -363,7 +382,7 @@ describe('google-calendar-sync.service', () => {
                 ]
             });
 
-            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
             expect(callArg.rows).toEqual([
@@ -401,7 +420,10 @@ describe('google-calendar-sync.service', () => {
                 });
 
                 // Act
-                await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+                await syncAccommodationCalendar({
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: null
+                });
 
                 // Assert: the 14th and 15th are present, not clamped to today.
                 const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
@@ -418,7 +440,10 @@ describe('google-calendar-sync.service', () => {
             it('asks Google from the first of the month', async () => {
                 mockGetGoogleCredential.mockResolvedValue(buildCredential());
                 mockListEvents.mockResolvedValue({ items: [] });
-                await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+                await syncAccommodationCalendar({
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: null
+                });
                 expect(mockListEvents.mock.calls[0]?.[0].timeMin).toBe(
                     new Date('2026-12-01T00:00:00-03:00').toISOString()
                 );
@@ -443,7 +468,10 @@ describe('google-calendar-sync.service', () => {
                         }
                     ]
                 });
-                await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+                await syncAccommodationCalendar({
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: null
+                });
                 const dates = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0].rows.map(
                     (r: { date: string }) => r.date
                 );
@@ -455,7 +483,10 @@ describe('google-calendar-sync.service', () => {
                 // replace from TODAY only, which is what keeps past rows alive.
                 mockGetGoogleCredential.mockResolvedValue(buildCredential());
                 mockListEvents.mockResolvedValue({ items: [] });
-                await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+                await syncAccommodationCalendar({
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: null
+                });
                 const callArg = mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0];
                 expect(callArg.fromDate).toBe('2026-12-16');
                 expect(callArg.rows).toEqual([]);
@@ -470,7 +501,7 @@ describe('google-calendar-sync.service', () => {
             );
             mockListEvents.mockResolvedValue({ items: [] });
 
-            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             expect(mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0].onlyIfCalendarId).toBe(
                 'reservas@group.calendar.google.com'
@@ -487,7 +518,10 @@ describe('google-calendar-sync.service', () => {
                 aborted: true
             });
 
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             expect(result).toEqual({ status: 'skipped', reason: 'calendar-changed' });
             expect(mockUpdateSyncState).not.toHaveBeenCalled();
@@ -503,11 +537,35 @@ describe('google-calendar-sync.service', () => {
                 unitDeleted: true
             });
 
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             expect(result).toEqual({ status: 'skipped', reason: 'unit-deleted' });
             expect(mockUpdateSyncState).not.toHaveBeenCalled();
         });
+    });
+
+    it('works on the connection of the unit it was asked for (HOS-4084)', async () => {
+        mockGetGoogleCredential.mockResolvedValue(
+            buildCredential({ connectionId: 'conn-ceibo', unitId: 'unit-ceibo' })
+        );
+        mockListEvents.mockResolvedValue({ items: [] });
+
+        await syncAccommodationCalendar({
+            accommodationId: ACCOMMODATION_ID,
+            unitId: 'unit-ceibo'
+        });
+
+        expect(mockGetGoogleCredential).toHaveBeenCalledTimes(1);
+        expect(mockGetGoogleCredential).toHaveBeenCalledWith({
+            accommodationId: ACCOMMODATION_ID,
+            unitId: 'unit-ceibo'
+        });
+        expect(mockGetValidGoogleToken).toHaveBeenCalledWith({ connectionId: 'conn-ceibo' });
+        expect(mockReplaceFutureSyncOccupancy.mock.calls[0]?.[0].unitId).toBe('unit-ceibo');
+        expect(mockUpdateSyncState.mock.calls[0]?.[0].connectionId).toBe('conn-ceibo');
     });
 
     describe('pagination + errors', () => {
@@ -537,7 +595,10 @@ describe('google-calendar-sync.service', () => {
                 });
             mockReplaceFutureSyncOccupancy.mockResolvedValue({ removed: 0, inserted: 2 });
 
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             expect(mockListEvents).toHaveBeenCalledTimes(2);
             expect(mockListEvents.mock.calls[1]?.[0].pageToken).toBe('page-2');
@@ -555,7 +616,10 @@ describe('google-calendar-sync.service', () => {
                 new GoogleCalendarApiError('events.list failed with status 503', 503)
             );
 
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             expect(result).toMatchObject({ status: 'error', kind: 'api' });
             expect(mockUpdateSyncState).toHaveBeenCalledWith(
@@ -570,7 +634,10 @@ describe('google-calendar-sync.service', () => {
                 new GoogleCalendarApiError('events.list failed with status 401', 401)
             );
 
-            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            const result = await syncAccommodationCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             expect(result).toMatchObject({ status: 'error', kind: 'terminal' });
             expect(mockUpdateSyncState).toHaveBeenCalledWith(

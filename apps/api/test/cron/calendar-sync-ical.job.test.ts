@@ -42,7 +42,7 @@ const buildCtx = (dryRun = false): CronJobContext => ({
 /** Connections belong to `provider`; every other provider returns none. */
 const connectionsForProvider = (
     provider: string,
-    connections: readonly { accommodationId: string }[]
+    connections: readonly { accommodationId: string; unitId?: string }[]
 ) => {
     mockFindAllActiveByProvider.mockImplementation((params: { provider: string }) =>
         Promise.resolve(params.provider === provider ? connections : [])
@@ -86,7 +86,7 @@ describe('calendar-sync-ical job', () => {
     });
 
     it('passes the owning provider to the sync service for each connection', async () => {
-        connectionsForProvider('BOOKING', [{ accommodationId: 'acc-b' }]);
+        connectionsForProvider('BOOKING', [{ accommodationId: 'acc-b', unitId: 'unit-b' }]);
         mockSyncAccommodationIcalCalendar.mockResolvedValue({
             status: 'ok',
             removed: 0,
@@ -97,6 +97,7 @@ describe('calendar-sync-ical job', () => {
 
         expect(mockSyncAccommodationIcalCalendar).toHaveBeenCalledWith({
             accommodationId: 'acc-b',
+            unitId: 'unit-b',
             provider: 'BOOKING'
         });
     });

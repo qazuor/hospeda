@@ -78,6 +78,8 @@ const CALENDARS = [
 ];
 
 const credential = (overrides: Record<string, unknown> = {}) => ({
+    connectionId: 'conn-1',
+    unitId: null,
     accessToken: 'a',
     refreshToken: 'r',
     expiresAt: null,
@@ -151,8 +153,7 @@ describe('selectGoogleCalendar', () => {
             calendarName: 'Reservas'
         });
         expect(mockUpdateExternalCalendarId).toHaveBeenCalledWith({
-            accommodationId: ACC,
-            provider: 'GOOGLE_CALENDAR',
+            connectionId: 'conn-1',
             externalCalendarId: 'reservas@group.calendar.google.com'
         });
         // Empty desired set + all-time lower bound = nothing of the old calendar survives.
@@ -199,6 +200,8 @@ describe('selectGoogleCalendar', () => {
 describe('describeGoogleConnection', () => {
     const base = {
         accommodationId: ACC,
+        unitId: null,
+        connectionId: 'conn-1',
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastSyncAt: new Date('2026-12-16T12:00:00Z'),
         externalCalendarId: 'reservas@group.calendar.google.com'
@@ -206,7 +209,7 @@ describe('describeGoogleConnection', () => {
 
     it('flags noOccupancyFound when an OK sync left no Google rows', async () => {
         mockGetCalendarListEntry.mockResolvedValue(CALENDARS[1]);
-        mockFindByAccommodation.mockResolvedValue([{ source: 'MANUAL' }]);
+        mockFindByAccommodation.mockResolvedValue([{ unitId: null, source: 'MANUAL' }]);
         const result = await describeGoogleConnection(base);
         expect(result).toEqual({
             externalCalendarId: 'reservas@group.calendar.google.com',
@@ -217,8 +220,20 @@ describe('describeGoogleConnection', () => {
 
     it('does not flag when a Google row exists', async () => {
         mockGetCalendarListEntry.mockResolvedValue(CALENDARS[1]);
-        mockFindByAccommodation.mockResolvedValue([{ source: 'GOOGLE_CALENDAR' }]);
+        mockFindByAccommodation.mockResolvedValue([{ unitId: null, source: 'GOOGLE_CALENDAR' }]);
         expect((await describeGoogleConnection(base)).noOccupancyFound).toBe(false);
+    });
+
+    it('does not count the rows of another unit as its own (HOS-4084)', async () => {
+        mockGetCalendarListEntry.mockResolvedValue(CALENDARS[1]);
+        mockFindByAccommodation.mockResolvedValue([
+            { unitId: 'unit-coral', source: 'GOOGLE_CALENDAR' }
+        ]);
+        const describeUnit = (unitId: string) =>
+            describeGoogleConnection({ ...base, unitId, connectionId: `conn-${unitId}` });
+        expect((await describeUnit('unit-ceibo')).noOccupancyFound).toBe(true);
+        expect((await describeUnit('unit-coral')).noOccupancyFound).toBe(false);
+        expect(mockGetValidGoogleToken).toHaveBeenCalledWith({ connectionId: 'conn-unit-ceibo' });
     });
 
     it('does not flag before any sync ran or after a failed one', async () => {
@@ -245,7 +260,12 @@ describe('describeGoogleConnection', () => {
 });
 
 describe('resolveReconnectCalendarId (HOS-3112)', () => {
-    const base = { accommodationId: ACC, accessToken: 'new-token', createdById: 'user-1' };
+    const base = {
+        accommodationId: ACC,
+        unitId: null,
+        accessToken: 'new-token',
+        createdById: 'user-1'
+    };
 
     it('keeps the chosen calendar when the new account also has it', async () => {
         const id = await resolveReconnectCalendarId({
@@ -297,6 +317,8 @@ describe('describeGoogleConnection deadline (HOS-3112)', () => {
             mockGetCalendarListEntry.mockReturnValue(new Promise(() => {}));
             const pending = describeGoogleConnection({
                 accommodationId: ACC,
+                unitId: null,
+                connectionId: 'conn-1',
                 lastSyncStatus: CalendarSyncStatusEnum.PENDING,
                 lastSyncAt: null,
                 externalCalendarId: 'reservas@group.calendar.google.com'

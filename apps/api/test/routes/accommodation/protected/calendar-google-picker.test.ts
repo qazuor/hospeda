@@ -296,6 +296,8 @@ describe('GET /:id/calendar-sync/status (Google extras)', () => {
             async ({ provider }: { provider: string }) =>
                 provider === 'GOOGLE_CALENDAR'
                     ? {
+                          id: 'conn-google',
+                          unitId: null,
                           provider,
                           isActive: true,
                           externalCalendarId: 'reservas@group.calendar.google.com',
@@ -333,5 +335,8 @@ describe('GET /:id/calendar-sync/status (Google extras)', () => {
         });
         expect(airbnb.noOccupancyFound).toBeUndefined();
         expect(mockDescribe).toHaveBeenCalledTimes(1);
+        expect(mockDescribe).toHaveBeenCalledWith(
+            expect.objectContaining({ connectionId: 'conn-google', unitId: null })
+        );
     });
 });

@@ -210,26 +210,30 @@ function notifyHostOfBrokenFeed(params: {
     });
 }
 
+/** The connection a run works on, with its listing and provider for the logs. */
+interface ConnectionRef {
+    readonly accommodationId: string;
+    readonly provider: IcalProvider;
+    readonly connectionId: string;
+}
+
 /**
  * Records a failed sync on the connection's sync-state columns and returns
  * the matching error result. Never throws.
  *
- * @param accommodationId - The accommodation whose sync failed.
- * @param provider - The iCal provider.
+ * @param connection - The connection whose sync failed.
  * @param kind - Failure classification for the caller.
  * @param message - Human-readable failure detail.
  * @returns The `error` {@link IcalCalendarSyncResult}.
  */
 const recordFailure = async (
-    accommodationId: string,
-    provider: IcalProvider,
+    connection: ConnectionRef,
     kind: IcalParseFailure['kind'] | 'unknown',
     message: string
 ): Promise<IcalCalendarSyncResult> => {
     try {
         await accommodationCalendarSyncModel.updateSyncState({
-            accommodationId,
-            provider,
+            connectionId: connection.connectionId,
             lastSyncAt: new Date(),
             lastSyncStatus: CalendarSyncStatusEnum.ERROR,
             lastErrorMessage: message
@@ -237,8 +241,7 @@ const recordFailure = async (
     } catch (persistError) {
         apiLogger.error(
             {
-                accommodationId,
-                provider,
+                ...connection,
                 error: persistError instanceof Error ? persistError.message : String(persistError)
             },
             'ical-calendar-sync: failed to persist ERROR sync state'
@@ -252,30 +255,34 @@ const recordFailure = async (
  * as a declarative full-window reconcile (see module doc).
  *
  * @param params.accommodationId - The accommodation whose connection to sync.
+ * @param params.unitId - The unit of the connection, or `null` for a common listing.
  * @param params.provider - The iCal provider to sync (`AIRBNB` / `BOOKING` / `OTHER`).
  * @returns A discriminated {@link IcalCalendarSyncResult}. Never throws for
  * operational failures — the outcome is also persisted on the connection.
  *
  * @example
  * ```ts
- * const result = await syncAccommodationIcalCalendar({ accommodationId, provider: OccupancySourceEnum.AIRBNB });
+ * const result = await syncAccommodationIcalCalendar({ accommodationId, unitId: null, provider: OccupancySourceEnum.AIRBNB });
  * if (result.status === 'error') { // host may need to fix/reconnect the feed
  * }
  * ```
  */
 export const syncAccommodationIcalCalendar = async (params: {
     readonly accommodationId: string;
+    readonly unitId: string | null;
     readonly provider: IcalProvider;
 }): Promise<IcalCalendarSyncResult> => {
-    const { accommodationId, provider } = params;
+    const { accommodationId, unitId, provider } = params;
 
-    const credential = await getIcalCredential({ accommodationId, provider });
+    const credential = await getIcalCredential({ accommodationId, unitId, provider });
     if (credential === null) {
         return { status: 'skipped', reason: 'no-connection' };
     }
     if (!credential.isActive) {
         return { status: 'skipped', reason: 'inactive' };
     }
+    const { connectionId } = credential;
+    const connection = { accommodationId, provider, connectionId };
 
     // Same "today in the AR market zone" anchor Google Calendar sync uses —
     // see `getTodayInMarketTimezone`'s doc for why UTC would be wrong here.
@@ -297,17 +304,10 @@ export const syncAccommodationIcalCalendar = async (params: {
         // Read the PRE-failure status before recordFailure overwrites it —
         // the notification only fires on the OK/PENDING → ERROR transition
         // (Fix A2), never on every consecutive failed cron pass.
-        const priorConnection = await accommodationCalendarSyncModel.findByAccommodationAndProvider(
-            { accommodationId, provider }
-        );
+        const priorConnection = await accommodationCalendarSyncModel.findById(connectionId);
         const wasAlreadyInError = priorConnection?.lastSyncStatus === CalendarSyncStatusEnum.ERROR;
 
-        const failure = await recordFailure(
-            accommodationId,
-            provider,
-            parseResult.kind,
-            parseResult.message
-        );
+        const failure = await recordFailure(connection, parseResult.kind, parseResult.message);
 
         if (!wasAlreadyInError) {
             notifyHostOfBrokenFeed({
@@ -326,7 +326,7 @@ export const syncAccommodationIcalCalendar = async (params: {
     try {
         const written = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
             accommodationId,
-            unitId: null,
+            unitId,
             source: provider,
             fromDate,
             // Map the parser's `title` onto the model's `eventTitle` column (HOS-175).
@@ -343,16 +343,14 @@ export const syncAccommodationIcalCalendar = async (params: {
         ({ removed, inserted } = written);
     } catch (error) {
         return recordFailure(
-            accommodationId,
-            provider,
+            connection,
             'unknown',
             error instanceof Error ? error.message : String(error)
         );
     }
 
     await accommodationCalendarSyncModel.updateSyncState({
-        accommodationId,
-        provider,
+        connectionId,
         lastSyncAt: new Date(),
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastErrorMessage: null

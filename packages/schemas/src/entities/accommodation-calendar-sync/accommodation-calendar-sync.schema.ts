@@ -35,6 +35,9 @@ export const AccommodationCalendarSyncSchema = z.object({
 
     accommodationId: AccommodationIdSchema,
 
+    /** The unit this connection belongs to; `null` for a common listing (HOS-55). */
+    unitId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }).nullable(),
+
     /**
      * Origin of this connection. Reuses `OccupancySourceEnumSchema` — Phase 2
      * always writes `GOOGLE_CALENDAR` here.

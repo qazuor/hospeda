@@ -73,7 +73,7 @@ describe('calendar-sync-google job', () => {
 
     it('aggregates mixed ok / error / skipped outcomes and flags failure', async () => {
         mockFindAllActiveByProvider.mockResolvedValue([
-            { accommodationId: 'acc-ok' },
+            { accommodationId: 'acc-ok', unitId: 'unit-ok' },
             { accommodationId: 'acc-err' },
             { accommodationId: 'acc-skip' }
         ]);
@@ -91,6 +91,10 @@ describe('calendar-sync-google job', () => {
         const result = await calendarSyncGoogleJob.handler(buildCtx());
 
         expect(mockSyncAccommodationCalendar).toHaveBeenCalledTimes(3);
+        expect(mockSyncAccommodationCalendar).toHaveBeenCalledWith({
+            accommodationId: 'acc-ok',
+            unitId: 'unit-ok'
+        });
         expect(result.success).toBe(false); // one error → run flagged unsuccessful
         expect(result.processed).toBe(1); // ok count
         expect(result.errors).toBe(1);

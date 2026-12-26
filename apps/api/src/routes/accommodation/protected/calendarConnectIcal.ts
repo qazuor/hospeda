@@ -176,6 +176,7 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
 
         await saveIcalConnection({
             accommodationId,
+            unitId: null,
             provider,
             feedUrl,
             createdById: actor.id
@@ -185,7 +186,7 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
         // connect response — the connection is already saved, and the sync
         // service's own ERROR state + host notification handle it.
         try {
-            await syncAccommodationIcalCalendar({ accommodationId, provider });
+            await syncAccommodationIcalCalendar({ accommodationId, unitId: null, provider });
         } catch (error) {
             apiLogger.warn(
                 {
@@ -201,6 +202,7 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
         // lastSyncAt / lastSyncStatus, not the just-upserted PENDING row.
         const row = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
             accommodationId,
+            unitId: null,
             provider
         });
 

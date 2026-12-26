@@ -61,6 +61,20 @@ async function seedAccommodation(tx: DrizzleClient, slugSuffix: string) {
     return { owner, destination, accommodation };
 }
 
+/** The id of a common listing's connection, which every write on a row takes (HOS-4084). */
+async function connectionIdOf(
+    tx: DrizzleClient,
+    accommodationId: string,
+    provider: OccupancySourceEnum
+): Promise<string> {
+    const row = await new AccommodationCalendarSyncModel().findByAccommodationAndProvider(
+        { accommodationId, unitId: null, provider },
+        tx
+    );
+    if (!row) throw new Error('No connection for the fixture');
+    return row.id;
+}
+
 describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
     it('upsertConnection creates a new row on first connect', async () => {
         await withTestTransaction(async (tx) => {
@@ -70,6 +84,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             const row = await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     externalCalendarId: 'primary',
                     accessTokenCiphertext: 'ciphertext-1',
@@ -97,6 +112,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             const first = await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     externalCalendarId: 'primary',
                     accessTokenCiphertext: 'ciphertext-old',
@@ -110,8 +126,11 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             // Simulate a completed sync run before the reconnect.
             await model.updateSyncState(
                 {
-                    accommodationId: accommodation.id,
-                    provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.GOOGLE_CALENDAR
+                    ),
                     syncToken: 'sync-token-before-reconnect',
                     lastSyncAt: new Date(),
                     lastSyncStatus: CalendarSyncStatusEnum.OK
@@ -122,6 +141,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             const reconnected = await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     externalCalendarId: 'secondary',
                     accessTokenCiphertext: 'ciphertext-new',
@@ -145,6 +165,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             const found = await model.findByAccommodationAndProvider(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR
                 },
                 tx
@@ -161,6 +182,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     accessTokenCiphertext: 'ciphertext-stable',
                     accessTokenIv: 'iv-stable',
@@ -173,8 +195,11 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             const syncedAt = new Date('2027-02-01T12:00:00Z');
             const updated = await model.updateSyncState(
                 {
-                    accommodationId: accommodation.id,
-                    provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.GOOGLE_CALENDAR
+                    ),
                     syncToken: 'next-sync-token',
                     lastSyncAt: syncedAt,
                     lastSyncStatus: CalendarSyncStatusEnum.OK
@@ -200,6 +225,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     accessTokenCiphertext: 'ciphertext-a',
                     accessTokenIv: 'iv-a',
@@ -211,8 +237,11 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
 
             await model.updateSyncState(
                 {
-                    accommodationId: accommodation.id,
-                    provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.GOOGLE_CALENDAR
+                    ),
                     syncToken: 'stable-sync-token',
                     lastSyncAt: new Date('2027-02-01T00:00:00Z'),
                     lastSyncStatus: CalendarSyncStatusEnum.OK
@@ -222,8 +251,11 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
 
             await model.updateTokens(
                 {
-                    accommodationId: accommodation.id,
-                    provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.GOOGLE_CALENDAR
+                    ),
                     accessTokenCiphertext: 'ciphertext-b',
                     accessTokenIv: 'iv-b',
                     accessTokenAuthTag: 'authtag-b'
@@ -234,6 +266,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             const found = await model.findByAccommodationAndProvider(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR
                 },
                 tx
@@ -256,6 +289,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     accessTokenCiphertext: 'ciphertext-c',
                     accessTokenIv: 'iv-c',
@@ -267,8 +301,11 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
 
             const deactivated = await model.deactivate(
                 {
-                    accommodationId: accommodation.id,
-                    provider: OccupancySourceEnum.GOOGLE_CALENDAR
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.GOOGLE_CALENDAR
+                    )
                 },
                 tx
             );
@@ -278,6 +315,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             const found = await model.findByAccommodationAndProvider(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR
                 },
                 tx
@@ -301,6 +339,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     accessTokenCiphertext: 'ciphertext-d',
                     accessTokenIv: 'iv-d',
@@ -312,8 +351,11 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
 
             const deletedCount = await model.deleteConnection(
                 {
-                    accommodationId: accommodation.id,
-                    provider: OccupancySourceEnum.GOOGLE_CALENDAR
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.GOOGLE_CALENDAR
+                    )
                 },
                 tx
             );
@@ -322,6 +364,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             const found = await model.findByAccommodationAndProvider(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR
                 },
                 tx
@@ -345,6 +388,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             await model.upsertConnection(
                 {
                     accommodationId: accommodationA.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     accessTokenCiphertext: 'ciphertext-e',
                     accessTokenIv: 'iv-e',
@@ -356,6 +400,7 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             await model.upsertConnection(
                 {
                     accommodationId: accommodationB.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     accessTokenCiphertext: 'ciphertext-f',
                     accessTokenIv: 'iv-f',
@@ -366,8 +411,11 @@ describe('AccommodationCalendarSyncModel (HOS-157 Phase 2)', () => {
             );
             await model.deactivate(
                 {
-                    accommodationId: accommodationB.id,
-                    provider: OccupancySourceEnum.GOOGLE_CALENDAR
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodationB.id,
+                        OccupancySourceEnum.GOOGLE_CALENDAR
+                    )
                 },
                 tx
             );
@@ -412,6 +460,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
                 await model.upsertConnection(
                     {
                         accommodationId,
+                        unitId: null,
                         provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                         accessTokenCiphertext: `ciphertext-hos663-${suffix}`,
                         accessTokenIv: `iv-hos663-${suffix}`,
@@ -433,6 +482,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             const stillActiveRow = await model.findByAccommodationAndProvider(
                 {
                     accommodationId: deadAccommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR
                 },
                 tx
@@ -458,6 +508,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.AIRBNB,
                     accessTokenCiphertext: 'ciphertext-hos663-airbnb',
                     accessTokenIv: 'iv-hos663-airbnb',
@@ -501,6 +552,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
                 await model.upsertConnection(
                     {
                         accommodationId: accommodation.id,
+                        unitId: null,
                         provider,
                         accessTokenCiphertext: `ciphertext-${provider}`,
                         accessTokenIv: `iv-${provider}`,
@@ -518,7 +570,13 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             // host-initiated disconnect, which revokes nothing. The revocation
             // set is `findAllByAccommodation`, asserted separately below.
             await model.deactivate(
-                { accommodationId: accommodation.id, provider: OccupancySourceEnum.BOOKING },
+                {
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.BOOKING
+                    )
+                },
                 tx
             );
 
@@ -526,6 +584,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             await model.upsertConnection(
                 {
                     accommodationId: otherAccommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     accessTokenCiphertext: 'ciphertext-other',
                     accessTokenIv: 'iv-other',
@@ -551,7 +610,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
                 OccupancySourceEnum.BOOKING
             ]) {
                 const row = await model.findByAccommodationAndProvider(
-                    { accommodationId: accommodation.id, provider },
+                    { accommodationId: accommodation.id, unitId: null, provider },
                     tx
                 );
                 expect(row).not.toBeNull();
@@ -561,6 +620,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             const untouched = await model.findByAccommodationAndProvider(
                 {
                     accommodationId: otherAccommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR
                 },
                 tx
@@ -600,6 +660,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
                     accessTokenCiphertext: 'ciphertext-inactive',
                     accessTokenIv: 'iv-inactive',
@@ -612,8 +673,11 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             // stored, grant still live at the provider.
             await model.deactivate(
                 {
-                    accommodationId: accommodation.id,
-                    provider: OccupancySourceEnum.GOOGLE_CALENDAR
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.GOOGLE_CALENDAR
+                    )
                 },
                 tx
             );
@@ -622,6 +686,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             await model.upsertConnection(
                 {
                     accommodationId: otherAccommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.AIRBNB,
                     accessTokenCiphertext: 'ciphertext-neighbour',
                     accessTokenIv: 'iv-neighbour',
@@ -654,6 +719,7 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             await model.upsertConnection(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     provider: OccupancySourceEnum.AIRBNB,
                     accessTokenCiphertext: 'ciphertext-stamp',
                     accessTokenIv: 'iv-stamp',
@@ -667,8 +733,11 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
             const syncedAt = new Date('2026-03-01T06:00:00.000Z');
             await model.updateSyncState(
                 {
-                    accommodationId: accommodation.id,
-                    provider: OccupancySourceEnum.AIRBNB,
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.AIRBNB
+                    ),
                     lastSyncAt: syncedAt,
                     lastSyncStatus: CalendarSyncStatusEnum.OK,
                     lastErrorMessage: null
@@ -678,8 +747,11 @@ describe('AccommodationCalendarSyncModel — deleted accommodations (HOS-663)', 
 
             const stamped = await model.markRevocationFailed(
                 {
-                    accommodationId: accommodation.id,
-                    provider: OccupancySourceEnum.AIRBNB,
+                    connectionId: await connectionIdOf(
+                        tx,
+                        accommodation.id,
+                        OccupancySourceEnum.AIRBNB
+                    ),
                     errorMessage: 'HOS-663 REVOCATION_FAILED: no revocation endpoint'
                 },
                 tx
