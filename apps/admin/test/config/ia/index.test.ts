@@ -124,18 +124,8 @@ describe('rawConfig (T-017 composer)', () => {
     });
 
     describe('roles', () => {
-        it('should have exactly the 6 admin-panel RoleEnum keys', () => {
-            const roleKeys = Object.keys(rawConfig.roles);
-            expect(roleKeys).toContain(RoleEnum.SUPER_ADMIN);
-            expect(roleKeys).toContain(RoleEnum.ADMIN);
-            expect(roleKeys).toContain(RoleEnum.HOST);
-            expect(roleKeys).toContain(RoleEnum.EDITOR);
-            expect(roleKeys).toContain(RoleEnum.SPONSOR);
-            expect(roleKeys).toContain(RoleEnum.CLIENT_MANAGER);
-        });
-
-        it('should have 6 roles total', () => {
-            expect(Object.keys(rawConfig.roles)).toHaveLength(6);
+        it('should have exactly SUPER_ADMIN and ADMIN, in tie-break order (HOS-3643)', () => {
+            expect(Object.keys(rawConfig.roles)).toEqual([RoleEnum.SUPER_ADMIN, RoleEnum.ADMIN]);
         });
 
         it('should have SUPER_ADMIN enabled', () => {
@@ -144,22 +134,6 @@ describe('rawConfig (T-017 composer)', () => {
 
         it('should have ADMIN enabled', () => {
             expect(rawConfig.roles[RoleEnum.ADMIN]?.enabled).toBe(true);
-        });
-
-        it('should have HOST enabled', () => {
-            expect(rawConfig.roles[RoleEnum.HOST]?.enabled).toBe(true);
-        });
-
-        it('should have EDITOR enabled', () => {
-            expect(rawConfig.roles[RoleEnum.EDITOR]?.enabled).toBe(true);
-        });
-
-        it('should have SPONSOR disabled (deferred)', () => {
-            expect(rawConfig.roles[RoleEnum.SPONSOR]?.enabled).toBe(false);
-        });
-
-        it('should have CLIENT_MANAGER disabled (deferred)', () => {
-            expect(rawConfig.roles[RoleEnum.CLIENT_MANAGER]?.enabled).toBe(false);
         });
     });
 });

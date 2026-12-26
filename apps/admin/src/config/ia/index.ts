@@ -23,10 +23,6 @@ import type { z } from 'zod';
 import { createActions } from './create-actions';
 import { dashboards } from './dashboards';
 import { adminRole } from './roles/admin';
-import { clientManagerRole } from './roles/client-manager';
-import { editorRole } from './roles/editor';
-import { hostRole } from './roles/host';
-import { sponsorRole } from './roles/sponsor';
 import { superAdminRole } from './roles/super-admin';
 import type { AdminIAConfigSchema } from './schema';
 import { sections } from './sections';
@@ -35,21 +31,18 @@ import { tabs } from './tabs';
 import { tours } from './tours';
 
 /**
- * The 6 roles configured for the admin panel, keyed by RoleEnum value string.
+ * The only 2 roles the admin panel knows, keyed by RoleEnum value string.
  *
- * USER, GUEST, and SYSTEM are platform roles that do not participate in the
- * admin IA — they have no admin panel navigation. The `roles` field in
+ * Order matters: `resolvePrimaryRole` picks the first key the account holds, so
+ * an account with both roles gets the SUPER_ADMIN panel. Every other role exists
+ * on the platform but has no admin panel navigation. The `roles` field in
  * {@link AdminIAConfigSchema} uses `z.record(z.string(), ...)` (not
  * `z.nativeEnum(RoleEnum)`) so that a partial set of roles is accepted by
  * the Zod parser. See the schema comment for the full rationale.
  */
 const roles: Record<string, z.input<typeof AdminIAConfigSchema>['roles'][string]> = {
     [RoleEnum.SUPER_ADMIN]: superAdminRole,
-    [RoleEnum.ADMIN]: adminRole,
-    [RoleEnum.HOST]: hostRole,
-    [RoleEnum.EDITOR]: editorRole,
-    [RoleEnum.SPONSOR]: sponsorRole,
-    [RoleEnum.CLIENT_MANAGER]: clientManagerRole
+    [RoleEnum.ADMIN]: adminRole
 };
 
 /**

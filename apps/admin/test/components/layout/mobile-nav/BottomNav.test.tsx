@@ -222,9 +222,9 @@ import { BottomNav } from '@/components/layout/mobile-nav/BottomNav';
 function buildRoleConfig(bottomNav: string[] | null, fab: string | null = null): RoleConfig {
     return {
         enabled: true,
-        label: { es: 'Host', en: 'Host', pt: 'Anfitrião' },
+        label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
         mainMenu: ['inicio', 'catalogo'],
-        dashboard: 'hostDashboard',
+        dashboard: 'adminBaseDashboard',
         topbar: { showSearch: false, showQuickCreate: null, accountInMenu: true },
         mobile: { bottomNav, fab },
         labelOverrides: {}

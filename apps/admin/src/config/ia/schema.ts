@@ -648,8 +648,8 @@ export type TopbarConfig = z.infer<typeof TopbarConfigSchema>;
  * @example
  * ```ts
  * const mobile: MobileConfig = {
- *   bottomNav: ['inicio', 'misAlojamientos', 'consultas', 'miCuenta'],
- *   fab: 'newAccommodation',
+ *   bottomNav: ['inicio', 'catalogo', 'comunidad'],
+ *   fab: null,
  * };
  * ```
  */
@@ -694,20 +694,20 @@ export type MobileConfig = z.infer<typeof MobileConfigSchema>;
  * @example
  * ```ts
  * // Enabled role
- * const host: RoleConfig = {
+ * const admin: RoleConfig = {
  *   enabled: true,
- *   label: { es: 'Anfitrión', en: 'Host', pt: 'Anfitrião' },
- *   mainMenu: ['inicio', 'misAlojamientos', 'consultas', 'miCuenta'],
- *   dashboard: 'hostDashboard',
- *   topbar: { showSearch: false, showQuickCreate: ['newAccommodation'], accountInMenu: true },
- *   mobile: { bottomNav: ['inicio', 'misAlojamientos', 'consultas', 'miCuenta'], fab: 'newAccommodation' },
+ *   label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+ *   mainMenu: ['inicio', 'catalogo', 'editorial'],
+ *   dashboard: 'adminBaseDashboard',
+ *   topbar: { showSearch: true, showQuickCreate: 'all', accountInMenu: false },
+ *   mobile: { bottomNav: ['inicio', 'catalogo'], fab: null },
  *   labelOverrides: {},
  * };
  *
  * // Deferred role
- * const sponsor: RoleConfig = {
+ * const deferred: RoleConfig = {
  *   enabled: false,
- *   label: { es: 'Sponsor', en: 'Sponsor', pt: 'Patrocinador' },
+ *   label: { es: 'Futuro', en: 'Future', pt: 'Futuro' },
  * };
  * ```
  */
@@ -779,7 +779,7 @@ export const RoleConfigSchema = z
  *
  * @example
  * ```ts
- * const rc: RoleConfig = { enabled: false, label: { es: 'Sponsor', en: 'Sponsor', pt: 'Patrocinador' } };
+ * const rc: RoleConfig = { enabled: false, label: { es: 'Futuro', en: 'Future', pt: 'Futuro' } };
  * ```
  */
 export type RoleConfig = z.infer<typeof RoleConfigSchema>;
@@ -841,7 +841,7 @@ export type CreateAction = z.infer<typeof CreateActionSchema>;
  *   dashboards: { hostDashboard: { ... } },
  *   tabs: { accommodation: { ... } },
  *   createActions: { newAccommodation: { ... } },
- *   roles: { [RoleEnum.HOST]: { ... } },
+ *   roles: { [RoleEnum.ADMIN]: { ... } },
  * };
  * ```
  */
@@ -920,8 +920,8 @@ function resolveLabelPath(config: z.input<typeof AdminIAConfigSchema>, path: str
  *   dashboards: { hostDashboard: { ... } },
  *   tabs: { accommodation: { ... } },
  *   createActions: { newAccommodation: { ... } },
- *   roles: { [RoleEnum.HOST]: { ... } },
- *   tours: { 'host.welcome': { ... } },
+ *   roles: { [RoleEnum.ADMIN]: { ... } },
+ *   tours: { 'admin.welcome': { ... } },
  * };
  * ```
  */
@@ -939,7 +939,7 @@ export const AdminIAConfigSchema = z
          * Uses `z.string()` (not `z.nativeEnum(RoleEnum)` nor `z.partialRecord`)
          * deliberately:
          * - `z.record(z.nativeEnum(RoleEnum), …)` in Zod v4 requires ALL enum keys
-         *   present, but USER/GUEST/SYSTEM are platform roles with no admin IA config.
+         *   present, but only SUPER_ADMIN and ADMIN have an admin IA config.
          * - `z.partialRecord(z.nativeEnum(RoleEnum), …)` keeps key typing but makes
          *   every value `RoleConfig | undefined`, which forces undefined-guards through
          *   the entire superRefine and tests for no real safety gain.
@@ -950,7 +950,7 @@ export const AdminIAConfigSchema = z
         roles: z.record(z.string(), RoleConfigSchema),
         /**
          * Tour catalog — the full map of guided tour definitions for this admin
-         * instance, keyed by tour id (e.g. `'host.welcome'`). Cross-checks §T1–§T3
+         * instance, keyed by tour id (e.g. `'admin.welcome'`). Cross-checks §T1–§T3
          * run inside superRefine below. Required so that the boot-time validation
          * guarantees every tour references only known targets, roles, and routes.
          *
