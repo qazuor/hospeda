@@ -1,7 +1,7 @@
 import { useTranslations } from '@repo/i18n';
 import { LoaderIcon } from '@repo/icons';
 import type { PermissionEnum } from '@repo/schemas';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { ZodSchema } from 'zod';
 import { EntityFormProvider, EntityFormSection, FormModeEnum } from '@/components/entity-form';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
@@ -14,6 +14,8 @@ import { Card, CardContent } from '@/components/ui-wrapped/Card';
 import type { ConsolidatedSectionConfig } from '@/features/accommodations/types/consolidated-config.types';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { parseApiValidationErrors } from '@/lib/errors';
+import { reportError } from '@/lib/errors/error-reporter';
+import { validateFormWithZod } from '@/lib/validation/validate-form';
 import { adminLogger } from '@/utils/logger';
 import type { EntityCreateConfig } from './EntityCreateContent';
 import { FormErrorSummary } from './FormErrorSummary';
@@ -78,6 +80,15 @@ export function EntityCreatePageBase({
     const [values, setValues] = useState<Record<string, unknown>>({});
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isSaving, setIsSaving] = useState(false);
+    const summaryRef = useRef<HTMLDivElement>(null);
+    const focusSummary = useRef(false);
+
+    useEffect(() => {
+        if (focusSummary.current && Object.keys(errors).length > 0) {
+            summaryRef.current?.focus();
+            focusSummary.current = false;
+        }
+    }, [errors]);
 
     const { sections, entityConfig } = useMemo(() => {
         const consolidatedConfig = createConsolidatedConfig();
@@ -116,7 +127,6 @@ export function EntityCreatePageBase({
                 }
             }
         };
-        // biome-ignore lint/correctness/useExhaustiveDependencies: spread configDeps deliberately to mirror EntityCreateContent's contract
     }, [config, createConsolidatedConfig, ...configDeps]);
 
     const userPermissions = useUserPermissions();
@@ -137,6 +147,40 @@ export function EntityCreatePageBase({
         setIsSaving(true);
         try {
             const payload = unflattenValues(values);
+            let validationErrors: Record<string, string> = {};
+            try {
+                if (zodSchema) {
+                    validationErrors = validateFormWithZod({
+                        schema: zodSchema,
+                        data: payload,
+                        t: tAny
+                    });
+                }
+                // Also cover untouched dotted fields when Zod reports a missing parent object.
+                for (const section of sections) {
+                    for (const field of section.fields) {
+                        const value = values[field.id];
+                        if (
+                            field.required &&
+                            (value == null ||
+                                (typeof value === 'string' && !value.trim()) ||
+                                (Array.isArray(value) && value.length === 0))
+                        ) {
+                            validationErrors[field.id] ??= t('error.field.required', {
+                                field: field.label
+                            });
+                        }
+                    }
+                }
+            } catch (error) {
+                reportError({ error, context: { action: 'entity-create-validation' } });
+                validationErrors = { _form: t('admin-common.validationError.internal') };
+            }
+            setErrors(validationErrors);
+            if (Object.keys(validationErrors).length > 0) {
+                focusSummary.current = true;
+                return;
+            }
             adminLogger.debug(`[${config.entityType}Create] Saving values`, payload);
             const result = await createMutation.mutateAsync(payload);
 
@@ -238,6 +282,7 @@ export function EntityCreatePageBase({
                         />
 
                         <form
+                            noValidate
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 handleSave();
@@ -249,6 +294,7 @@ export function EntityCreatePageBase({
                                         its field has no slot to render one
                                         (H-28). */}
                                     <FormErrorSummary
+                                        summaryRef={summaryRef}
                                         errors={errors}
                                         sections={sections}
                                     />

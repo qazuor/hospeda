@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LayoutTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { z } from 'zod';
+import type { EntityFormSectionProps } from '@/components/entity-form/EntityFormSection';
+import { FieldTypeEnum, LayoutTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import type { EntityCreateConfig } from '@/components/entity-pages';
 import { EntityCreatePageBase } from '@/components/entity-pages/EntityCreatePageBase';
 
@@ -25,7 +27,8 @@ vi.mock('@/hooks/use-translations', () => ({
     })
 }));
 
-vi.mock('@repo/i18n', () => ({
+vi.mock('@repo/i18n', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/i18n')>()),
     useTranslations: () => ({
         t: (key: string) => key
     })
@@ -47,8 +50,19 @@ vi.mock('@/components/entity-form', async () => {
     return {
         ...actual,
         EntityFormProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-        EntityFormSection: ({ config }: { config: { id?: string; title?: string } }) => (
-            <div data-testid={`section-${config.id ?? 'unknown'}`}>{config.title ?? ''}</div>
+        EntityFormSection: ({ config, errors, onFieldChange }: EntityFormSectionProps) => (
+            <div data-testid={`section-${config.id}`}>
+                {config.fields.map(({ id, label }) => (
+                    <label key={id}>
+                        {label}
+                        <input
+                            aria-label={label}
+                            onChange={(event) => onFieldChange(id, event.target.value)}
+                        />
+                        <span data-testid={`error-${id}`}>{errors[id]}</span>
+                    </label>
+                ))}
+            </div>
         )
     };
 });
@@ -103,7 +117,65 @@ function makeConsolidatedConfig() {
     };
 }
 
+const phoneId = 'contactInfo.mobilePhone';
+const phoneSchema = z.object({ contactInfo: z.object({ mobilePhone: z.string().trim().min(1) }) });
+
+function contactConfig() {
+    return {
+        sections: [
+            {
+                id: 'contact',
+                title: 'Contacto',
+                layout: LayoutTypeEnum.GRID,
+                modes: ['create' as const],
+                fields: [
+                    { id: phoneId, label: 'Celular', type: FieldTypeEnum.TEXT, required: true }
+                ]
+            }
+        ]
+    };
+}
+
 describe('EntityCreatePageBase', () => {
+    it.each([
+        undefined,
+        phoneSchema
+    ])('blocks an empty required dotted field (schema: %s)', async (zodSchema) => {
+        const mutateAsync = vi.fn().mockResolvedValue({ id: 'new-id' });
+        render(
+            <EntityCreatePageBase
+                config={baseConfig}
+                createConsolidatedConfig={contactConfig}
+                zodSchema={zodSchema}
+                createMutation={{ mutateAsync, isPending: false }}
+                onNavigate={vi.fn()}
+            />
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
+
+        expect(mutateAsync).not.toHaveBeenCalled();
+        const message = screen.getByTestId(`error-${phoneId}`).textContent;
+        expect(message).toBeTruthy();
+        const summary = screen.getByTestId('form-error-summary');
+        expect(summary).toHaveTextContent(message ?? '');
+        expect(summary).toHaveFocus();
+    });
+
+    it('submits the original nested payload rather than the transformed result', async () => {
+        const mutateAsync = vi.fn().mockResolvedValue({ id: 'new-id' });
+        render(
+            <EntityCreatePageBase
+                config={baseConfig}
+                createConsolidatedConfig={contactConfig}
+                zodSchema={phoneSchema}
+                createMutation={{ mutateAsync, isPending: false }}
+                onNavigate={vi.fn()}
+            />
+        );
+        await userEvent.type(screen.getByRole('textbox', { name: 'Celular' }), ' 123 ');
+        await userEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
+        expect(mutateAsync).toHaveBeenCalledWith({ contactInfo: { mobilePhone: ' 123 ' } });
+    });
     it('renders the EntityPageHeader landmark in create mode with the config title', () => {
         render(
             <EntityCreatePageBase
