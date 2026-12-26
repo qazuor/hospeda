@@ -37,14 +37,18 @@ assert_migrations_match() {
 }
 
 # discard_new_db <dbname> — drop a DB that is not in use yet. Refuses anything
-# except the DB this run created or the one an earlier run left unfinished.
+# except the DB this run created or the one an earlier run left unfinished. The
+# dev DB is only discardable while recreate_db is recreating it.
 NEW_DB=""
+RECREATING_DEVDB=""
 discard_new_db() {
   local name="$1"
-  if [ -z "$name" ] || [ "$name" != "$NEW_DB" ] || [ "$name" = "$TEMPLATE" ] || [ "$name" = "$DEVDB" ]; then
+  if [ -z "$name" ] || [ "$name" != "$NEW_DB" ] || [ "$name" = "$TEMPLATE" ] \
+    || { [ "$name" = "$DEVDB" ] && [ -z "$RECREATING_DEVDB" ]; }; then
     echo "ERROR: refusing to drop '$name' — this run did not create it"; exit 1
   fi
-  pg dropdb -U "$DBUSER" "$name" 2>&1 || { echo "ERROR: cannot drop '$name'"; exit 1; }
+  # --force: running servers reconnect as soon as the DB exists again.
+  pg dropdb -U "$DBUSER" --force "$name" 2>&1 || { echo "ERROR: cannot drop '$name'"; exit 1; }
 }
 
 # create_empty_db <dbname>
@@ -114,4 +118,48 @@ create_worktree_db() {
   fi
   state_set_schema_fingerprint "$(wt_schema_fingerprint "$ROOT")"
   state_set_heal_pending ""
+}
+
+# recreate_db <dbname> — drop this checkout's own DB and create it again from the
+# template, matching the checkout (HOS-3249). <dbname> is what the caller told
+# the user it would destroy: it must be the DB this checkout owns, which is the
+# dev DB in the main clone and the worktree DB everywhere else.
+recreate_db() {
+  local wanted="$1" own template_fp checkout_fp build
+  if [ "$ROOT" = "$(wt_main_root)" ]; then
+    own="$DEVDB"
+  else
+    own="$(wt_state_get '.db')"
+    [ -n "$own" ] || own="$DBNAME"
+    [ "$own" != "$DEVDB" ] || { echo "ERROR: '$DEVDB' is recreated from the main clone only"; exit 1; }
+  fi
+  if [ -z "$own" ] || [ "$wanted" != "$own" ] || [ "$own" = "$TEMPLATE" ]; then
+    echo "ERROR: refusing to recreate '$wanted' — the database of this checkout is '$own'"; exit 1
+  fi
+
+  # Build before dropping: a checkout that does not compile keeps its data.
+  template_fp="$(db_template_fingerprint "$TEMPLATE")"
+  checkout_fp="$(wt_template_fingerprint "$ROOT")"
+  if [ -z "$checkout_fp" ] || [ "$template_fp" != "$checkout_fp" ]; then
+    build="$(wt_build_cmd "$ROOT")"
+    if [ -n "$build" ]; then
+      echo "  building shared packages: $build"
+      ( cd "$ROOT" && eval "$build" ) \
+        || { echo "ERROR: packages build failed — '$own' was not touched"; exit 1; }
+    fi
+  fi
+
+  if [ "$own" = "$DEVDB" ]; then
+    RECREATING_DEVDB=1
+    # The main clone has no worktree state. Recording the dev DB there would let
+    # `drop` delete it, and its env file already points at it.
+    state_set_db() { :; }
+    state_set_heal_pending() { :; }
+    state_set_schema_fingerprint() { :; }
+    set_conn() { :; }
+  fi
+  # --force closes the connections of servers that are still running.
+  pg dropdb -U "$DBUSER" --if-exists --force "$own" 2>&1 \
+    || { echo "ERROR: cannot drop '$own'"; exit 1; }
+  create_worktree_db "$own"
 }

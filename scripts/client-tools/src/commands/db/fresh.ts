@@ -1,7 +1,8 @@
+import { join } from 'node:path';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
-import { type RunContext, resolveRunContext } from '../../lib/context.ts';
-import { run } from '../../lib/exec.ts';
+import { resolveRunContext } from '../../lib/context.ts';
+import { type Runner, runnerFor } from '../../lib/runner.ts';
 import { extractTarget } from '../../lib/target.ts';
 import { databaseFor, type WorktreeEnv } from '../../lib/worktree.ts';
 import { extractWorktreeFlag } from '../../lib/wt-flag.ts';
@@ -11,8 +12,9 @@ function renderHelp(): string {
     return `
 ${pc.bold('hops db-fresh')} — rehacer una base desde el template
 
-  ${pc.dim('Dropea la base y la vuelve a clonar de hospeda_template. Es instantáneo')}
-  ${pc.dim('(createdb -T) y NO toca el volumen de Postgres.')}
+  ${pc.dim('Dropea la base y la vuelve a clonar de hospeda_template. NO toca el')}
+  ${pc.dim('volumen de Postgres. Si el template está vigente es instantáneo; si está')}
+  ${pc.dim('desactualizado, compila los paquetes y aplica lo que falte.')}
 
   ${pc.red('Nunca corre `docker compose down -v`.')} ${pc.dim('Ese comando borra el volumen')}
   ${pc.dim('entero: hospeda_dev, hospeda_template y las bases de TODOS los')}
@@ -34,68 +36,70 @@ ${pc.bold('Dónde actúa')}
 `;
 }
 
-/** Runs a psql maintenance statement against the container's postgres database. */
-async function psqlAdmin({
-    context,
-    sql
-}: {
-    readonly context: RunContext;
-    readonly sql: string;
-}): Promise<{ readonly ok: boolean; readonly error: string }> {
-    if (context.dbConfig === null) return { ok: false, error: 'sin configuración de base' };
-    const result = await run({
-        command: 'docker',
-        args: [
-            'exec',
-            '-i',
-            context.dbConfig.container,
-            'psql',
-            '-U',
-            context.dbConfig.user,
-            '-d',
-            'postgres',
-            '-v',
-            'ON_ERROR_STOP=1',
-            '-c',
-            sql
-        ],
-        timeoutMs: 120_000
-    });
-    return { ok: result.ok, error: result.error };
+/** A database to recreate and the checkout that owns it. */
+export interface FreshTarget {
+    readonly worktree: WorktreeEnv;
+    readonly database: string;
 }
 
 /**
- * Recreates one database from the template.
- *
- * @param input.context  - Where the command acts.
- * @param input.database - Database to recreate.
- * @returns Whether it worked, and why not.
+ * Script that recreates a database. Taken from the checkout `hops` runs from and
+ * not from the target, whose branch can predate the `recreate` action.
  */
-export async function recreateFromTemplate({
-    context,
-    database
+const DB_SCRIPT = join(import.meta.dir, '../../../../worktree/wt-db.sh');
+
+/** What happened to the requested databases. */
+export interface FreshResult {
+    /** Databases that could not be recreated. */
+    readonly failed: readonly string[];
+    /** Databases left untouched because the run was interrupted before them. */
+    readonly skipped: readonly string[];
+}
+
+/**
+ * Recreates databases from the template, each with the migrations and seed of
+ * the checkout that owns it.
+ *
+ * The runner outlives Ctrl-C to report the child's exit code, and that code does
+ * not tell an interruption from a failure. The signal is therefore recorded
+ * here: moving on would drop the next database after the user asked to stop.
+ *
+ * @param input.targets - Databases to recreate.
+ * @param input.runner  - Runs the script.
+ * @returns A {@link FreshResult}.
+ */
+export async function recreateDatabases({
+    targets,
+    runner
 }: {
-    readonly context: RunContext;
-    readonly database: string;
-}): Promise<{ readonly ok: boolean; readonly error: string }> {
-    const template = context.dbConfig?.templateDb;
-    if (template === undefined) return { ok: false, error: 'sin templateDb configurada' };
-
-    // Open connections make DROP fail. Terminating them first is what turns
-    // "database is being accessed by other users" into a working command when
-    // the worktree's own servers are up.
-    await psqlAdmin({
-        context,
-        sql: `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${database}' AND pid <> pg_backend_pid();`
-    });
-
-    const dropped = await psqlAdmin({ context, sql: `DROP DATABASE IF EXISTS "${database}";` });
-    if (!dropped.ok) return dropped;
-
-    return await psqlAdmin({
-        context,
-        sql: `CREATE DATABASE "${database}" TEMPLATE "${template}";`
-    });
+    readonly targets: readonly FreshTarget[];
+    readonly runner: Pick<Runner, 'exec'>;
+}): Promise<FreshResult> {
+    const failed: string[] = [];
+    let attempted = 0;
+    let interrupted = false;
+    const onSignal = (): void => {
+        interrupted = true;
+    };
+    process.on('SIGINT', onSignal);
+    process.on('SIGTERM', onSignal);
+    for (const { worktree, database } of targets) {
+        if (interrupted) break;
+        attempted += 1;
+        process.stderr.write(`${pc.dim('→ ')}${database}\n`);
+        // The script acts on the checkout it is run from.
+        const code = await runner.exec({
+            command: 'bash',
+            args: [DB_SCRIPT, 'recreate', database],
+            cwd: worktree.path
+        });
+        if (code !== 0) failed.push(database);
+    }
+    // Same bun-types limitation as in `localRunner`.
+    const emitter: NodeJS.EventEmitter = process;
+    emitter.removeListener('SIGINT', onSignal);
+    emitter.removeListener('SIGTERM', onSignal);
+    return { failed, skipped: targets.slice(attempted).map((entry) => entry.database) };
 }
 
 /** Describes one candidate in the picker. */
@@ -136,7 +140,7 @@ export async function runDbFresh({ argv }: { readonly argv: readonly string[] })
         return 1;
     }
 
-    const targets: { worktree: WorktreeEnv; database: string }[] = [];
+    const targets: FreshTarget[] = [];
 
     if (rest.includes('--pick')) {
         if (!interactive) {
@@ -148,10 +152,7 @@ export async function runDbFresh({ argv }: { readonly argv: readonly string[] })
                 worktree,
                 database: databaseFor({ worktree, dbConfig: context.dbConfig })
             }))
-            .filter(
-                (entry): entry is { worktree: WorktreeEnv; database: string } =>
-                    entry.database !== null
-            );
+            .filter((entry): entry is FreshTarget => entry.database !== null);
 
         const picked = await p.multiselect<string>({
             message: '¿Qué bases rehago desde el template?',
@@ -208,18 +209,18 @@ export async function runDbFresh({ argv }: { readonly argv: readonly string[] })
         }
     }
 
-    let failed = 0;
-    for (const entry of targets) {
-        process.stderr.write(`${pc.dim('→ ')}${entry.database}\n`);
-        const result = await recreateFromTemplate({ context, database: entry.database });
-        if (!result.ok) {
-            process.stderr.write(`  ${pc.red('falló:')} ${result.error}\n`);
-            failed += 1;
-        }
-    }
+    const { failed, skipped } = await recreateDatabases({
+        targets,
+        runner: runnerFor({ target })
+    });
+    const done = targets.length - failed.length - skipped.length;
 
-    process.stderr.write(
-        `\n${pc.green(`${targets.length - failed} rehecha(s)`)}${failed > 0 ? pc.red(`, ${failed} falló(aron)`) : ''}\n`
-    );
-    return failed > 0 ? 1 : 0;
+    process.stderr.write(`\n${pc.green(`${done} rehecha(s)`)}\n`);
+    if (failed.length > 0) {
+        process.stderr.write(`${pc.red('No quedaron listas:')} ${failed.join(', ')}\n`);
+    }
+    if (skipped.length > 0) {
+        process.stderr.write(`${pc.yellow('Sin tocar:')} ${skipped.join(', ')}\n`);
+    }
+    return failed.length + skipped.length > 0 ? 1 : 0;
 }

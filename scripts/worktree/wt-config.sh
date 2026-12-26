@@ -37,6 +37,17 @@ wt_main_root() {
   dirname "$common"
 }
 
+# wt_build_cmd <root> — command that builds the shared packages. The seed and its
+# data-migrations import the compiled packages. Empty when none is declared.
+wt_build_cmd() {
+  local root="$1" cmd legacy="$1/.claude/project.config.json"
+  cmd="$(jq -r '.worktree.build // empty' "$root/.qz/project.json" 2>/dev/null || true)"
+  if [ -z "$cmd" ] && [ -f "$legacy" ]; then
+    cmd="$(jq -r '.setup.build // "pnpm exec turbo run build --filter=\"./packages/*\""' "$legacy")"
+  fi
+  printf '%s' "$cmd"
+}
+
 # --- database build steps (shared by wt-db.sh and template.sh) ---
 # Every helper takes the repo root and the target connection string, returns
 # non-zero on failure and leaves the failed step's name in WT_FAILED_STEP.
