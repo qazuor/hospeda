@@ -42,13 +42,13 @@ vi.mock('@repo/db', () => ({
     // Required by role-permissions-cache.ts, pulled in transitively via the
     // actor middleware chain at module load (same fix as start-subscription.test.ts).
     RRolePermissionModel: class MockRRolePermissionModel {
-        async findAll(_filters: unknown, _opts?: unknown) {
-            return { items: [], total: 0 };
+        async findAllRows(_input: unknown) {
+            return [];
         }
     },
     RUserPermissionModel: class MockRUserPermissionModel {
-        async findAll(_filters: unknown, _opts?: unknown) {
-            return { items: [], total: 0 };
+        async findAllRows(_input: unknown) {
+            return [];
         }
     }
 }));

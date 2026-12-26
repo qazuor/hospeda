@@ -47,11 +47,6 @@ import {
     adminAiUsageRoutes
 } from './ai/index.js';
 import { protectedAiRoutes } from './ai/protected/index.js';
-import {
-    aiSocialCatalogRoute,
-    aiSocialDraftsRoute,
-    aiSocialPublicDataRoute
-} from './ai/social/index.js';
 import { protectedAiConnectionRoutes } from './ai-connection';
 import {
     adminAllianceRoutes,
@@ -878,24 +873,11 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // HOS-2185 T-050: staff pilot cost report (AI_SETTINGS_MANAGE)
         app.route('/api/v1/admin/whatsapp-assistant', adminWhatsAppAssistantRoutes);
 
-        // SPEC-254 T-052: tag every social-automation route for Sentry grouping.
-        // Registered at the mount-point prefixes (before the routes below) so the
+        // SPEC-254 T-052: tag the remaining social-automation routes for Sentry grouping.
+        // Registered at the mount-point prefix (before the routes below) so the
         // `feature: 'social-automation'` tag is set in ONE place, not on each of
         // the 60+ social route files.
-        app.use('/api/v1/ai/social/*', socialFeatureTagMiddleware());
         app.use('/api/v1/admin/social/*', socialFeatureTagMiddleware());
-
-        // AI social catalog (SPEC-254 T-026): machine-authenticated (x-hospeda-ai-key), no session.
-        // Returns the full GPT-safe catalog the Custom GPT fetches before drafting a post.
-        app.route('/api/v1/ai/social/catalog', aiSocialCatalogRoute);
-
-        // AI social draft submission (SPEC-254 T-029): API-key + operator_pin gated.
-        // Custom GPT submits a structured social post draft for admin review.
-        app.route('/api/v1/ai/social/drafts', aiSocialDraftsRoute);
-
-        // AI social public-data pull (HOS-66 T-023): API-key gated, read-only.
-        // Custom GPT pulls public accommodations/destinations to enrich a draft.
-        app.route('/api/v1/ai/social/public-data', aiSocialPublicDataRoute);
 
         // HOS-2780: machine tier of outbound integrations. Authenticated by the client
         // key (`x-hospeda-integration-key`) and a per-route scope, never a session;

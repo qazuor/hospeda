@@ -22,6 +22,7 @@ export type StandardModelMock = {
     hardDelete: Mock;
     count: Mock;
     findAll: Mock;
+    findAllRows: Mock;
     findAllWithRelations: Mock;
     findWithRelations: Mock;
     findOneWithRelations: Mock;
@@ -54,6 +55,7 @@ export function createModelMock(methods: string[] = []): StandardModelMock {
         hardDelete: vi.fn(),
         count: vi.fn(),
         findAll: vi.fn(),
+        findAllRows: vi.fn(),
         findAllWithRelations: vi.fn(),
         findWithRelations: vi.fn(),
         findOneWithRelations: vi.fn(),
