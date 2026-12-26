@@ -152,11 +152,22 @@ const VALID_DATA: { readonly [K in IntegrationEventType]: Record<string, unknown
         currency: 'ARS'
     },
     'account.closed': { userId: ID },
-    'catalog.changed': { reason: 'price_set' }
+    'catalog.changed': { reason: 'price_set' },
+    'agreement.version_changed': {
+        agreementId: ID,
+        subscriptionId: ID,
+        fromVersionId: ID,
+        toVersionId: OTHER_ID,
+        previousAmountMinor: 2000,
+        amountMinor: 1500,
+        currency: 'ARS',
+        effectiveAt: AT
+    }
 };
 
 /** A subject that satisfies the contract rules of each type. */
 function subjectFor(type: IntegrationEventType) {
+    if (type === 'agreement.version_changed') return { userId: ID, vertical: null };
     if (type === 'catalog.changed') return { userId: null, vertical: 'venue' };
     if (type.startsWith('user.') || type === 'account.closed')
         return { userId: ID, vertical: null };
@@ -180,12 +191,13 @@ function envelope(type: IntegrationEventType, overrides: Record<string, unknown>
 }
 
 describe('INTEGRATION_EVENT_TYPES', () => {
-    it('holds the 15 contract types plus catalog.changed, payment.chargeback_reversed and trial.reopened, once each', () => {
+    it('holds all 19 contract types including agreement.version_changed, once each', () => {
         // Arrange / Act
         const unique = new Set(INTEGRATION_EVENT_TYPES);
         // Assert
-        expect(INTEGRATION_EVENT_TYPES).toHaveLength(18);
-        expect(unique.size).toBe(18);
+        expect(INTEGRATION_EVENT_TYPES).toHaveLength(19);
+        expect(unique.size).toBe(19);
+        expect(INTEGRATION_EVENT_TYPES).toContain('agreement.version_changed');
         expect(INTEGRATION_EVENT_TYPES).toContain('catalog.changed');
         expect(INTEGRATION_EVENT_TYPES).toContain('payment.chargeback_reversed');
         expect(INTEGRATION_EVENT_TYPES).toContain('trial.reopened');
@@ -203,6 +215,38 @@ describe('INTEGRATION_EVENT_TYPES', () => {
 });
 
 describe('IntegrationEventSchema', () => {
+    it('requires an agreement customer and a null vertical, as specified by the contract', () => {
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('agreement.version_changed', { subject: { userId: null, vertical: null } })
+            ).success
+        ).toBe(false);
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('agreement.version_changed', {
+                    subject: { userId: ID, vertical: 'venue' }
+                })
+            ).success
+        ).toBe(false);
+    });
+    it.each([
+        ['amountMinor', 0],
+        ['amountMinor', -1],
+        ['amountMinor', 1.5],
+        ['previousAmountMinor', 0],
+        ['previousAmountMinor', 1.5],
+        ['currency', 'USD'],
+        ['effectiveAt', 'not-a-date'],
+        ['toVersionId', 'invalid']
+    ])('rejects invalid agreement %s = %s', (key, value) => {
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('agreement.version_changed', {
+                    data: { ...VALID_DATA['agreement.version_changed'], [key]: value }
+                })
+            ).success
+        ).toBe(false);
+    });
     it.each(INTEGRATION_EVENT_TYPES)('accepts a valid %s event', (type) => {
         // Act
         const result = IntegrationEventSchema.safeParse(envelope(type));

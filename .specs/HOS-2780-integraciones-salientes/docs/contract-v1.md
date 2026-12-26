@@ -187,3 +187,46 @@ type PlanRef = {
     - `executedAt` (y `occurredAt`) de un contracargo es el momento en que Hospeda registró ESE pago en la marca. Para el primer pago coincide con la apertura de la marca.
     - Cuando la marca se cierra «Revertido a favor de Hospeda», se emite un `payment.chargeback_reversed` por cada pago de la marca, todos con el mismo `markId` y `reversedAt`.
     - `naturalKey`: `payment.refunded:chargeback:<markId>:payment:<paymentId>` o `payment.refunded:chargeback:<markId>:manual_payment:<manualPaymentId>`, y `payment.chargeback_reversed:<markId>:payment:<paymentId>` o `…:<markId>:manual_payment:<manualPaymentId>`. Como siempre, el consumidor deduplica por `id`, no por `naturalKey`.
+
+### Cambio aditivo: acuerdos comerciales (HOS-2211, propuesto)
+
+Un acuerdo comercial es un solo contrato que cubre varias verticales con un único importe. Hospeda lo
+informa como **una** suscripción de clase `ACUERDO`. Aditivo, `version` 1. Las suscripciones internas
+de cada vertical no emiten ningún evento.
+
+6. **`subscription.created`**: `class` pasa a `'PRINCIPAL'|'COMPLEMENTO'|'ACUERDO'`. Con `ACUERDO`,
+   `plan` y `addon` son `null` y viene un campo nuevo, `agreement`, que no aparece en las otras clases:
+   `agreement: { agreementId; agreementVersionId; tradeName; amountMinor; currency: 'ARS'; cycleMonths; lines: Array<{ vertical; planId; planName; planVersionId; complements: Array<{ slug; name; quantity }> }>; items: string[] }`
+    - `tradeName`: nombre comercial del cliente. `amountMinor`: importe total por ciclo, sin desglose
+      por vertical, porque no existe.
+    - `lines`: una por vertical. Los planes son privados y no figuran en el catálogo. `complements` son
+      los complementos incluidos en el plan; no se cobran aparte ni tienen eventos propios.
+    - `items`: beneficios sin cargo en texto libre.
+    - Con `paymentMethod: 'MANUAL'` el evento sale cuando Hospeda ofrece el acuerdo, antes del primer
+      pago. Con `'CARD'` sale cuando el cliente inicia la autorización.
+7. **`subscription.status_changed`**: sin cambio de forma.
+9. **`payment.credited`**: `subscriptionClass` acepta `'ACUERDO'`; en ese caso `plan` y
+   `addonInstanceId` son `null`. `chargedAmountMinor` es lo cobrado (tarjeta) o el importe del acuerdo
+   vigente para el período (pago manual). En un acuerdo de pago manual, `periodEnd` es siempre el
+   día 1 de un mes a las 00:00 de Argentina, así que el primer período puede durar más o menos que
+   `cycleMonths`.
+
+10, 11 y 13. **`payment.released`**, **`payment.refunded`** y **`payment.chargeback_reversed`**: sin
+cambio de forma.
+
+14. **`agreement.version_changed`** (nuevo): bajó el importe de un acuerdo vigente.
+    `{ agreementId; subscriptionId; fromVersionId; toVersionId; previousAmountMinor; amountMinor; currency: 'ARS'; effectiveAt }`
+    - `subscriptionId` es la misma suscripción `ACUERDO`; no cambia. Las verticales, los complementos y
+      los beneficios tampoco cambian. Un aumento o un cambio de composición es un acuerdo nuevo, con su
+      propio `subscription.created`.
+
+- **`subject.vertical` es `null` en todos los eventos de un acuerdo.** Es la segunda excepción a la
+  regla «`subscription.*` y `payment.*` siempre traen `subject.vertical` no nulo»; `subject.userId`
+  viene siempre. Las verticales están en `agreement.lines`. Los eventos 7, 10, 11 y 13 no llevan la
+  clase: el consumidor la conoce por el `subscription.created` del mismo `subscriptionId`.
+- La `naturalKey` del evento 14 es `agreement.version_changed:<toVersionId>`.
+- Los planes privados no emiten `catalog.changed` ni aparecen en `GET /integrations/catalog`.
+- Después de `account.closed`, `tradeName` e `items` de ese cliente no traen datos reales.
+- El cliente `crm` tiene que estar suscripto a `agreement.version_changed`. El CRM tiene que aceptar la
+  clase `ACUERDO`, `subject.vertical: null` y el evento 14 antes de que se cree el primer acuerdo en
+  producción.
