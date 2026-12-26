@@ -86,13 +86,15 @@ export interface MarkSeenInput {
  */
 export interface UseAdminTourStateReturn {
     /**
-     * `true` while the initial settings query is in flight.
-     * Components should gate tour auto-trigger logic behind `!isLoaded`.
+     * `true` until the settings query gets its first answer, also while it is
+     * paused or has no user to ask for.
      */
     readonly isLoading: boolean;
 
     /**
-     * Non-null when the query or mutation has failed.
+     * Non-null when the last read of the settings failed. `hasSeen` then says
+     * "not seen" only because nobody knows: never open a tour, a modal or a
+     * page from it while `isLoading` or `error` is set (HOS-4463).
      */
     readonly error: Error | null;
 
@@ -171,15 +173,15 @@ function extractAdminTours(settings: UserSettings | null | undefined): Record<st
  * @example
  * ```tsx
  * function TourAutoTrigger() {
- *   const { isLoading, hasSeen, markSeen } = useAdminTourState();
+ *   const { isLoading, error, hasSeen, markSeen } = useAdminTourState();
  *   const tourVersion = 1;
  *
  *   useEffect(() => {
- *     if (isLoading) return;
+ *     if (isLoading || error) return;
  *     if (!hasSeen({ tourId: 'host.welcome', version: tourVersion })) {
  *       startTour({ tourId: 'host.welcome' });
  *     }
- *   }, [isLoading, hasSeen]);
+ *   }, [isLoading, error, hasSeen]);
  *
  *   // On tour finish or skip:
  *   // markSeen({ tourId: 'host.welcome', version: tourVersion });
@@ -196,12 +198,15 @@ export function useAdminTourState(): UseAdminTourStateReturn {
     // Query — GET /api/v1/protected/users/{userId}
     // -------------------------------------------------------------------------
 
-    const { data, isLoading, error } = useQuery({
+    const { data, isPending, error } = useQuery({
         queryKey,
-        queryFn: async (): Promise<UserProtected | null> => {
+        queryFn: async (): Promise<UserProtected> => {
             const response = await fetchApi<UserSettingsApiResponse>({
                 path: `/api/v1/protected/users/${userId}`
             });
+            if (!response.data.data) {
+                throw new Error('The answer carries no user settings');
+            }
             return response.data.data;
         },
         // Only fetch when we have a real authenticated user.
@@ -304,7 +309,7 @@ export function useAdminTourState(): UseAdminTourStateReturn {
     };
 
     return {
-        isLoading,
+        isLoading: isPending,
         error: error as Error | null,
         hasSeen,
         markSeen

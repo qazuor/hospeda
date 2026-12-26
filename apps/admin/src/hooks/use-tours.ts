@@ -241,10 +241,10 @@ export interface UseWelcomeTourPendingReturn {
      * `suppressed` to `WhatsNewAutoTrigger`) consume this flag — keeping the logic
      * in one place prevents drift (D12).
      *
-     * Returns `true` (pessimistic) while `useAdminTourState` is still loading
-     * and the role has a welcome tour in the catalog — this closes the D12
-     * loading-order race where the What's New modal could fire before the
-     * tour seen-state resolved.
+     * Returns `true` (pessimistic) while `useAdminTourState` is still loading,
+     * or failed (HOS-4463), and the role has a welcome tour in the catalog —
+     * this closes the D12 loading-order race where the What's New modal could
+     * fire before the tour seen-state resolved.
      */
     readonly welcomeTourPending: boolean;
 }
@@ -258,8 +258,6 @@ export interface UseWelcomeTourPendingReturn {
  * while the welcome tour is still pending for a new user.
  *
  * Reads from `useAuthContext`, `useWelcomeTourForRole`, and `useAdminTourState`.
- * Returns `false` while the tour state is still loading.
- *
  * @returns {@link UseWelcomeTourPendingReturn}
  *
  * @example
@@ -276,7 +274,7 @@ export function useWelcomeTourPending(): UseWelcomeTourPendingReturn {
     const { user } = useAuthContext();
     const role = resolvePrimaryTourRole(user?.roles);
     const welcomeTour = useWelcomeTourForRole({ role });
-    const { isLoading, hasSeen } = useAdminTourState();
+    const { isLoading, error, hasSeen } = useAdminTourState();
 
     const welcomeTourPending = useMemo(() => {
         // No welcome tour in the catalog for this role → nothing can ever be
@@ -290,9 +288,10 @@ export function useWelcomeTourPending(): UseWelcomeTourPendingReturn {
         // settles before the settings query. Once loaded, this flips to the
         // real value and WhatsNewAutoTrigger re-evaluates (its latch is only
         // set when it actually fires).
-        if (isLoading) return true;
+        // A failed read is the same unknown: no modal opens on it (HOS-4463).
+        if (isLoading || error) return true;
         return !hasSeen({ tourId: welcomeTour.id, version: welcomeTour.version });
-    }, [isLoading, welcomeTour, hasSeen]);
+    }, [isLoading, error, welcomeTour, hasSeen]);
 
     return { welcomeTourPending };
 }

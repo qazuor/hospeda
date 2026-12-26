@@ -37,6 +37,7 @@ import {
 import { AddIcon, LoaderIcon } from '@repo/icons';
 import { FaqCreatePayloadSchema } from '@repo/schemas';
 import * as React from 'react';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -93,7 +94,7 @@ export function FaqManager({
     const { t } = useTranslations();
 
     // ── Data fetching ──────────────────────────────────────────────────────────
-    const { data: faqs = [], isLoading, isError } = useFaqList(entityType, parentId);
+    const { data, isLoading, isError, error, refetch } = useFaqList(entityType, parentId);
     const createMutation = useFaqCreate(entityType, parentId);
     const updateMutation = useFaqUpdate(entityType, parentId);
     const deleteMutation = useFaqDelete(entityType, parentId);
@@ -104,8 +105,10 @@ export function FaqManager({
 
     // Sync sorted list when server data changes (after invalidation)
     React.useEffect(() => {
-        setSortedFaqs([...faqs].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)));
-    }, [faqs]);
+        setSortedFaqs(
+            [...(data ?? [])].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+        );
+    }, [data]);
 
     // ── prefers-reduced-motion ─────────────────────────────────────────────────
     const [reducedMotion, setReducedMotion] = React.useState(false);
@@ -283,6 +286,7 @@ export function FaqManager({
                         size="sm"
                         variant="outline"
                         onClick={() => setShowAddForm(true)}
+                        disabled={!data}
                         className="gap-1.5"
                     >
                         <AddIcon className="h-4 w-4" />
@@ -430,14 +434,11 @@ export function FaqManager({
 
             {/* Error state */}
             {isError && !isLoading && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-destructive/50 bg-destructive/10 p-4"
-                >
-                    <p className="text-destructive text-sm">
-                        {t('admin-pages.faqs.errors.loadFailed')}
-                    </p>
-                </div>
+                <QueryErrorState
+                    error={error}
+                    title={t('admin-pages.faqs.errors.loadFailed')}
+                    onRetry={() => void refetch()}
+                />
             )}
 
             {/* Global reorder error */}
