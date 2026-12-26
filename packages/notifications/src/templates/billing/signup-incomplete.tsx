@@ -3,6 +3,8 @@ import { Button, EmailLayout } from '@repo/email';
 import { formatTrialVerticals } from '../../utils/product-domain-copy.js';
 import { Heading } from '../components/heading.js';
 
+export { AgreementNotice as AgreementSignupIncomplete } from './agreement-notice.js';
+
 export interface SignupIncompleteProps {
     readonly vertical: string;
     readonly closedCourtesyMonths: number | null;
