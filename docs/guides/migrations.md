@@ -195,8 +195,9 @@ actions, run in sequence, with no atomicity between them**. Whichever one runs f
 is a window — seconds to several minutes — where the OLD container is still serving traffic
 against the NEW schema (or vice versa).
 
-For every migration EXCEPT a column drop, that window is harmless: an added column an old
-container doesn't know about is just ignored; an added table nobody queries yet is inert.
+For every migration EXCEPT a column drop (and a retired enum value, see
+[below](#removing-enum-values-has-the-same-window-migration-0337-hos-3634)), that window is
+harmless: an added column an old container doesn't know about is just ignored; an added table nobody queries yet is inert.
 A **dropped column is different**, because Drizzle projects an **explicit column list** —
 never `SELECT *`. The moment the column is physically gone from the table, every read the
 still-running old container issues for that table fails, because it is still asking for a
@@ -299,6 +300,29 @@ asserting something that did not hold against the data — the same blind spot a
 check would inherit. The marker instead forces the human judgment call to be **stated and
 reviewable** in the PR description, the same trust boundary this repo already accepts for
 [`[skip-seed-migration]`](../../packages/seed/CLAUDE.md#the-dual-write-rule-mandatory).
+
+### Removing enum values has the same window: migration `0337` (HOS-3634)
+
+PostgreSQL cannot drop a value from an enum, so a migration that retires values recreates
+the type. `0337_hos3634_retire_social_permissions.sql` does that for `permission_enum`: it
+turns the `permission` column of `role_permission` and `user_permission` into text, deletes
+the grants of the 24 retired social permissions, and converts both columns back. It has two
+effects on an API that is still running:
+
+- **While it runs**, it holds an `ACCESS EXCLUSIVE` lock on both permission tables. Every
+  permission read waits for the commit and can reach its timeout. The duration was not
+  measured on staging or production.
+- **After the commit**, an old API still alive offers the retired permissions. PostgreSQL
+  rejects any query that reads or writes one of them with `22P02` (invalid input value for
+  enum), until that instance is replaced.
+
+So for the release that carries `0337`:
+
+1. Have the new API image ready before you migrate, and pick a moment with little traffic.
+2. Run `hops db-migrate`, then redeploy the API at once, with nothing in between.
+3. Do not edit role or user permissions until the old container is gone.
+4. Remove `HOSPEDA_SOCIAL_VAULT_MASTER_KEY` from Coolify only after that. The old API still
+   requires it to start.
 
 ---
 
