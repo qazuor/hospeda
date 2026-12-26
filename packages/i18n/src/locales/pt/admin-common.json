@@ -358,5 +358,12 @@
         "field": {
             "invalidType": "Tipo de dado inválido para este campo"
         }
+    },
+    "unsavedChanges": {
+        "title": "Alterações não salvas",
+        "message": "Você tem alterações que ainda não salvou. Se sair agora, vai perdê-las.",
+        "messageFor": "Você tem alterações em {entity} que ainda não salvou. Se sair agora, vai perdê-las.",
+        "stay": "Continuar editando",
+        "leave": "Descartar e sair"
     }
 }
