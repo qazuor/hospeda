@@ -47,6 +47,12 @@ describe('sendEmail failure kind', () => {
         expect(await send()).toEqual({ success: false, error: 'no', failure });
     });
 
+    it('keeps a refusal as refused when its message is not a text', async () => {
+        fetchMock.mockResolvedValue(new Response('{"message":7}', { status: 400 }));
+
+        expect(await send()).toMatchObject({ success: false, failure: 'rejected' });
+    });
+
     it.each([
         { name: 'a timeout', error: new DOMException('timed out', 'TimeoutError') },
         { name: 'a network error', error: new TypeError('fetch failed') }
@@ -74,7 +80,7 @@ describe('sendEmail failure kind', () => {
 
         const result = await send();
 
-        expect(result).toMatchObject({ success: false, failure: 'uncertain' });
+        expect(result).toMatchObject({ success: false, failure: 'uncertain', unconfirmed: true });
         expect(result.messageId).toBeUndefined();
     });
 

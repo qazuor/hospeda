@@ -144,6 +144,12 @@ export interface SendEmailResult {
     readonly failure?: SendEmailFailure;
 
     /**
+     * `true` on an `uncertain` failure where the provider answered 2xx but gave no message ID.
+     * It most likely took the message, so a job that retries on its own must not send it again.
+     */
+    readonly unconfirmed?: true;
+
+    /**
      * `true` when the recipient allowlist dropped every recipient, so nothing
      * was sent. A handled outcome: `success` is `true`, there is no message ID,
      * and callers must not retry.
@@ -252,9 +258,11 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
             // to the raw text when JSON parsing fails so we never lose detail.
             let detail: string;
             try {
-                const errorJson = (await response.json()) as { message?: string };
+                const errorJson = (await response.json()) as { message?: unknown };
                 detail =
-                    errorJson.message ?? `${response.status} ${response.statusText || 'error'}`;
+                    typeof errorJson.message === 'string'
+                        ? errorJson.message
+                        : `${response.status} ${response.statusText || 'error'}`;
             } catch {
                 detail = `${response.status} ${response.statusText || 'error'}`;
             }
@@ -271,7 +279,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         if (!messageId) {
             const error = `HTTP ${response.status} without a message id`;
             logger.error('Failed to send:', error);
-            return { success: false, error, failure: 'uncertain' };
+            return { success: false, error, failure: 'uncertain', unconfirmed: true };
         }
         return { success: true, messageId };
     } catch (err) {
