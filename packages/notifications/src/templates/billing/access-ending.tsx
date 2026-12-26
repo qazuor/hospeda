@@ -3,6 +3,8 @@ import { Button, Callout, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { InfoRow } from '../components/info-row.js';
 
+export { AgreementNotice as AgreementAccessEnding } from './agreement-notice.js';
+
 /** Props of {@link AccessEnding}. */
 export interface AccessEndingProps {
     /** Display name of the plan whose service ends. */

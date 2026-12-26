@@ -3336,6 +3336,7 @@
         "newsletter.json:confirmYourEmail.resendSentMessage",
         "newsletter.json:confirmYourEmail.spamNote",
         "newsletter.json:confirmYourEmail.title",
+        "notifications.json:agreementNotices.verticals.tourist",
         "partners.json:detail.socialHeading",
         "partners.json:types.ngo",
         "pricing.json:consultPrice",

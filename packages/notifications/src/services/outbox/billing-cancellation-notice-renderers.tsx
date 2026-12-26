@@ -7,13 +7,26 @@
  */
 import type { EmailOutboxRow } from '@repo/db';
 import { getLocalDateString } from '@repo/utils';
-import { AccessEnding, accessEndingSubject } from '../../templates/billing/access-ending.js';
 import {
+    AccessEnding,
+    AgreementAccessEnding,
+    accessEndingSubject
+} from '../../templates/billing/access-ending.js';
+import {
+    AgreementScheduledCancellation,
     SCHEDULED_CANCELLATION_SUBJECT,
     ScheduledCancellation
 } from '../../templates/billing/scheduled-cancellation.js';
 import { formatDate } from '../../templates/utils/index.js';
 import { isListingNoticeVertical } from './account-listing-paths.js';
+import {
+    agreementNoticeAccountCopy,
+    agreementNoticeDate,
+    agreementNoticeLines,
+    agreementNoticeLocaleOf,
+    agreementNoticeSubjectOf,
+    agreementNoticeText
+} from './agreement-notice-copy.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
 
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
@@ -40,6 +53,52 @@ function localDayOf(value: unknown): string | null {
 function scheduledCancellation(row: EmailOutboxRow, subscriptionUrl: string) {
     const missing = 'Faltan datos requeridos del aviso de cancelación del cobro automático';
     const data = objectPayload(row, missing);
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        const instant =
+            typeof data.serviceEndsAt === 'string' && ISO_INSTANT.test(data.serviceEndsAt)
+                ? new Date(data.serviceEndsAt)
+                : null;
+        if (typeof data.subscriptionId !== 'string' || !instant || Number.isNaN(instant.getTime()))
+            throw new TypeError(missing);
+        const values = {
+            tradeName: subjectData.agreement.tradeName,
+            date: agreementNoticeDate({
+                locale,
+                value: getLocalDateString({ instant })
+            })
+        };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'scheduledCancellation.agreement.subject',
+            values
+        });
+        return {
+            subject,
+            react: (
+                <AgreementScheduledCancellation
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'scheduledCancellation.agreement.heading'
+                    })}
+                    paragraphs={[
+                        agreementNoticeText({
+                            locale,
+                            key: 'scheduledCancellation.agreement.body',
+                            values
+                        })
+                    ]}
+                    lines={agreementNoticeLines({ locale, subject: subjectData })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
+                    {...agreementNoticeAccountCopy(locale)}
+                />
+            )
+        };
+    }
     if (
         typeof data.subscriptionId !== 'string' ||
         (data.planName !== undefined && typeof data.planName !== 'string') ||
@@ -71,6 +130,57 @@ function scheduledCancellation(row: EmailOutboxRow, subscriptionUrl: string) {
 function accessEnding(row: EmailOutboxRow, subscriptionUrl: string) {
     const missing = 'Faltan datos requeridos del aviso de fin de acceso';
     const data = objectPayload(row, missing);
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        const instant =
+            typeof data.serviceEndsAt === 'string' && ISO_INSTANT.test(data.serviceEndsAt)
+                ? new Date(data.serviceEndsAt)
+                : null;
+        if (
+            typeof data.subscriptionId !== 'string' ||
+            typeof data.daysRemaining !== 'number' ||
+            !Number.isInteger(data.daysRemaining) ||
+            data.daysRemaining <= 0 ||
+            !instant ||
+            Number.isNaN(instant.getTime())
+        )
+            throw new TypeError(missing);
+        const values = {
+            tradeName: subjectData.agreement.tradeName,
+            date: agreementNoticeDate({ locale, value: getLocalDateString({ instant }) }),
+            days: data.daysRemaining
+        };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'accessEnding.agreement.subject',
+            values
+        });
+        return {
+            subject,
+            react: (
+                <AgreementAccessEnding
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'accessEnding.agreement.heading'
+                    })}
+                    paragraphs={[
+                        agreementNoticeText({
+                            locale,
+                            key: 'accessEnding.agreement.body',
+                            values
+                        })
+                    ]}
+                    lines={agreementNoticeLines({ locale, subject: subjectData })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
+                    {...agreementNoticeAccountCopy(locale)}
+                />
+            )
+        };
+    }
     const serviceEndDate = localDayOf(data.serviceEndsAt);
     if (
         typeof data.subscriptionId !== 'string' ||
