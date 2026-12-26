@@ -35,8 +35,9 @@ export interface PendingCreationRow {
     readonly newestCreateKey: SelectIdempotencyKey | null;
     readonly userEmail: string | null;
     readonly payerEmail: string | null;
-    readonly planName: string;
-    readonly planSlug: string;
+    /** `null` for an agreement payer (`ACUERDO`), whose terms come from its version. */
+    readonly planName: string | null;
+    readonly planSlug: string | null;
 }
 
 /** Input for minting a persisted key before retrying an external creation. */
@@ -142,12 +143,12 @@ export class CreationSweepModel {
                 )
             )
             .leftJoin(users, eq(users.id, subscriptions.userId))
-            .innerJoin(billingOptions, eq(billingOptions.id, subscriptions.billingOptionId))
-            .innerJoin(planVersions, eq(planVersions.id, billingOptions.planVersionId))
-            .innerJoin(plans, eq(plans.id, planVersions.planId))
+            .leftJoin(billingOptions, eq(billingOptions.id, subscriptions.billingOptionId))
+            .leftJoin(planVersions, eq(planVersions.id, billingOptions.planVersionId))
+            .leftJoin(plans, eq(plans.id, planVersions.planId))
             .where(
                 and(
-                    eq(subscriptions.class, 'PRINCIPAL'),
+                    inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
                     eq(subscriptions.status, 'PENDING_AUTHORIZATION'),
                     eq(subscriptions.paymentMethod, 'CARD'),
                     or(

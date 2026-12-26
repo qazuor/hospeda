@@ -1,5 +1,10 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import { creationSweepModel, getDb, reconciliationInventoryModel } from '@repo/db';
+import {
+    creationSweepModel,
+    getDb,
+    partnerApplicationModel,
+    reconciliationInventoryModel
+} from '@repo/db';
 import { createLogger } from '@repo/logger';
 import {
     ApprovalUrlRejectedError,
@@ -11,6 +16,7 @@ import {
 } from '@repo/payments';
 import { extractPostgresErrorCause } from '../../../../utils/postgres-error-cause.js';
 import { buildProviderReason } from '../../plan-display-name.js';
+import { buildAgreementReturnUrl } from '../../subscription/authorization-return-url.js';
 import {
     type AppliedAuthorizationResult,
     appliedAuthorizationResult,
@@ -267,18 +273,38 @@ export async function runCreationsSweep(
                         continue;
                     }
                     recreationKey = minted.key;
-                    await authorizePendingSubscription({
-                        pending: { subscription, idempotencyKey: minted.key },
-                        provider: ports.provider,
-                        clock: ports.clock,
-                        reason: await buildProviderReason({
-                            vertical: subscription.vertical ?? '',
-                            plan: { slug: planSlug, name: planName }
-                        }),
-                        returnUrl: ports.returnUrl,
-                        payerEmail,
-                        firstChargeAt: subscription.firstChargeAt?.toISOString()
-                    });
+                    if (subscription.class === 'ACUERDO') {
+                        // An agreement payer's terms and reason come from its immutable version,
+                        // and its return URL points at the agreement result screen in the account
+                        // locale (the sweep cannot know whether the payer came from a link).
+                        const lang = await partnerApplicationModel.readAccountLocaleByUserId({
+                            tx: getDb(),
+                            userId: subscription.userId ?? ''
+                        });
+                        await authorizePendingSubscription({
+                            pending: { subscription, idempotencyKey: minted.key },
+                            provider: ports.provider,
+                            clock: ports.clock,
+                            returnUrl: ports.returnUrl,
+                            returnUrlBuilder: ({ siteUrl }) =>
+                                buildAgreementReturnUrl({ siteUrl, lang }),
+                            payerEmail,
+                            firstChargeAt: subscription.firstChargeAt?.toISOString()
+                        });
+                    } else {
+                        await authorizePendingSubscription({
+                            pending: { subscription, idempotencyKey: minted.key },
+                            provider: ports.provider,
+                            clock: ports.clock,
+                            reason: await buildProviderReason({
+                                vertical: subscription.vertical ?? '',
+                                plan: { slug: planSlug ?? '', name: planName ?? '' }
+                            }),
+                            returnUrl: ports.returnUrl,
+                            payerEmail,
+                            firstChargeAt: subscription.firstChargeAt?.toISOString()
+                        });
+                    }
                     recreated++;
                 }
             } catch (error) {

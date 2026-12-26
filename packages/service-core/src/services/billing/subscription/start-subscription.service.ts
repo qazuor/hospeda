@@ -21,6 +21,7 @@ import {
 import { BILLING_CYCLE_MONTHS, type BillingCycle, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils';
+import { resolveAuthorizationTerms } from '../agreement/resolve-authorization-terms';
 import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service';
 import { buildProviderReason } from '../plan-display-name';
 import { readAnchoredBillingOption } from '../read-anchored-billing-option';
@@ -175,12 +176,10 @@ export async function readBillingChoice(input: {
     };
 }
 
-/** Provider phase, after the durable row/key transaction has committed. */
-export async function authorizePendingSubscription(input: {
+/** Builds the provider authorize input for an ordinary PRINCIPAL row (S1's own path). */
+async function buildPrincipalAuthorizeInput(input: {
     readonly pending: PendingAuthorizationRow;
-    readonly provider: PaymentProvider;
-    readonly clock: Clock;
-    readonly reason: string;
+    readonly reason?: string;
     readonly returnUrl: string;
     readonly payerEmail?: string;
     readonly paymentToken?: string;
@@ -189,9 +188,8 @@ export async function authorizePendingSubscription(input: {
         readonly siteUrl: string;
         readonly subscriptionId: string;
     }) => string;
-}): Promise<StartSubscriptionResult> {
-    const { pending } = input;
-    const { planVersionId, billingOptionId } = pending.subscription;
+}): Promise<AuthorizeInput> {
+    const { planVersionId, billingOptionId } = input.pending.subscription;
     if (!planVersionId || !billingOptionId)
         throw new ServiceError(
             ServiceErrorCode.INTERNAL_ERROR,
@@ -211,23 +209,96 @@ export async function authorizePendingSubscription(input: {
     const cadence = BILLING_CYCLE_MONTHS[option.cycle as BillingCycle];
     if (!cadence)
         throw new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'Unsupported billing cycle');
-    const sent: AuthorizeInput = {
-        reference: pending.subscription.id,
+    return {
+        reference: input.pending.subscription.id,
         // HOS-3104: the list amount with the row's live promos composed in.
-        amount: await resolveAuthorizationAmount({ subscription: pending.subscription, option }),
+        amount: await resolveAuthorizationAmount({
+            subscription: input.pending.subscription,
+            option
+        }),
         cadence: { everyMonths: cadence },
-        reason: input.reason,
-        // HOS-1979: `input.returnUrl` is the site origin; the payer comes back to the
-        // result screen of THIS attempt, not to the home page. Agreements pass their own
-        // builder (`buildAgreementReturnUrl`) so the result screen has no ids or token.
+        reason: input.reason ?? '',
         returnUrl: (input.returnUrlBuilder ?? buildAuthorizationReturnUrl)({
             siteUrl: input.returnUrl,
-            subscriptionId: pending.subscription.id
+            subscriptionId: input.pending.subscription.id
         }),
         payerEmail: input.payerEmail,
         paymentToken: input.paymentToken,
         firstChargeAt: input.firstChargeAt
     };
+}
+
+/**
+ * Builds the provider authorize input for an agreement payer (`ACUERDO`): amount, currency,
+ * cycle and reason come from the immutable version, never from a plan (HOS-2211 step 6).
+ */
+async function buildAgreementPayerAuthorizeInput(input: {
+    readonly pending: PendingAuthorizationRow;
+    readonly returnUrl: string;
+    readonly payerEmail?: string;
+    readonly paymentToken?: string;
+    readonly firstChargeAt?: string;
+    readonly returnUrlBuilder?: (input: {
+        readonly siteUrl: string;
+        readonly subscriptionId: string;
+    }) => string;
+}): Promise<AuthorizeInput> {
+    const terms = await resolveAuthorizationTerms({
+        subscriptionId: input.pending.subscription.id,
+        tx: getDb()
+    });
+    return {
+        reference: input.pending.subscription.id,
+        amount: { amountMinor: terms.amountMinor, currency: terms.currency },
+        cadence: { everyMonths: terms.cycleMonths },
+        reason: terms.reason,
+        // HOS-1979: `input.returnUrl` is the site origin; agreements pass `buildAgreementReturnUrl`
+        // through the builder so the result screen carries no ids or token (step 7).
+        returnUrl: (input.returnUrlBuilder ?? buildAuthorizationReturnUrl)({
+            siteUrl: input.returnUrl,
+            subscriptionId: input.pending.subscription.id
+        }),
+        payerEmail: input.payerEmail,
+        paymentToken: input.paymentToken,
+        firstChargeAt: input.firstChargeAt
+    };
+}
+
+/** Routes the provider authorize input by the row's class. */
+function resolveProviderAuthorizeInput(input: {
+    readonly pending: PendingAuthorizationRow;
+    readonly reason?: string;
+    readonly returnUrl: string;
+    readonly payerEmail?: string;
+    readonly paymentToken?: string;
+    readonly firstChargeAt?: string;
+    readonly returnUrlBuilder?: (input: {
+        readonly siteUrl: string;
+        readonly subscriptionId: string;
+    }) => string;
+}): Promise<AuthorizeInput> {
+    return input.pending.subscription.class === 'ACUERDO'
+        ? buildAgreementPayerAuthorizeInput(input)
+        : buildPrincipalAuthorizeInput(input);
+}
+
+/** Provider phase, after the durable row/key transaction has committed. */
+export async function authorizePendingSubscription(input: {
+    readonly pending: PendingAuthorizationRow;
+    readonly provider: PaymentProvider;
+    readonly clock: Clock;
+    readonly reason?: string;
+    readonly returnUrl: string;
+    readonly payerEmail?: string;
+    readonly paymentToken?: string;
+    readonly firstChargeAt?: string;
+    readonly returnUrlBuilder?: (input: {
+        readonly siteUrl: string;
+        readonly subscriptionId: string;
+    }) => string;
+}): Promise<StartSubscriptionResult> {
+    const { pending } = input;
+    const sent = await resolveProviderAuthorizeInput(input);
     const act = { kind: 'decision' as const, startedAt: input.clock.now() };
     actStartInstant({ act });
     let created: Awaited<ReturnType<PaymentProvider['authorize']>>;
