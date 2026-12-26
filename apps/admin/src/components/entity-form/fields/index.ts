@@ -35,7 +35,6 @@ export { RichTextField } from './RichTextField';
 export type { SelectFieldProps } from './SelectField';
 // Selection Fields
 export { SelectField } from './SelectField';
-export { StockImageSearchTrigger } from './StockImageSearchTrigger';
 export type { SwitchFieldProps } from './SwitchField';
 export { SwitchField } from './SwitchField';
 export type { TextareaFieldProps } from './TextareaField';

@@ -10,15 +10,6 @@
  * from `@/features/venue`, not from sub-paths.
  */
 
-export type { VenueCardProps } from './components/VenueCard';
-// UI components
-export { VenueCard } from './components/VenueCard';
-export type { VenueFormProps } from './components/VenueForm';
-export { VenueForm } from './components/VenueForm';
-export type { VenueQualityScoreProps } from './components/VenueQualityScore';
-export { VenueQualityScore } from './components/VenueQualityScore';
-// Quality score signals
-export { createVenueSignals } from './config/score-signals';
 // Column factory
 export { createVenueColumns } from './config/venue.columns';
 export type { VenueListItem } from './config/venue.config';
