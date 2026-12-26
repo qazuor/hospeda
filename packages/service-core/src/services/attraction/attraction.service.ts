@@ -518,18 +518,20 @@ export class AttractionService extends BaseCrudRelatedService<
                 const { destinationId } = validatedParams;
 
                 // Run existence check and data fetch in parallel
-                const [destination, relationsResult] = await Promise.all([
+                const [destination, relations] = await Promise.all([
                     this.destinationModel.findOne({
                         id: destinationId as DestinationIdType
                     }),
-                    this.relatedModel.findAll({ destinationId })
+                    this.relatedModel.findAllRows({
+                        where: { destinationId },
+                        maxRows: 2000,
+                        tx: ctx?.tx
+                    })
                 ]);
 
                 if (!destination) {
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Destination not found');
                 }
-
-                const { items: relations } = relationsResult;
 
                 // If no relations, return empty array early
                 if (relations.length === 0) {
@@ -541,7 +543,7 @@ export class AttractionService extends BaseCrudRelatedService<
                 );
 
                 // Fetch all attractions in one query, sorted by displayWeight DESC
-                const { items: attractions } = await this.model.findAll({ id: attractionIds });
+                const attractions = await this.model.findByIds(attractionIds, ctx?.tx);
                 const sorted = [...attractions].sort(
                     (a, b) => (b.displayWeight ?? 50) - (a.displayWeight ?? 50)
                 );
@@ -572,18 +574,20 @@ export class AttractionService extends BaseCrudRelatedService<
                 const { attractionId } = validatedParams;
 
                 // Run existence check and data fetch in parallel
-                const [attraction, relationsResult] = await Promise.all([
+                const [attraction, relations] = await Promise.all([
                     this.model.findOne({
                         id: attractionId as AttractionIdType
                     }),
-                    this.relatedModel.findAll({ attractionId })
+                    this.relatedModel.findAllRows({
+                        where: { attractionId },
+                        maxRows: 2000,
+                        tx: ctx?.tx
+                    })
                 ]);
 
                 if (!attraction) {
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Attraction not found');
                 }
-
-                const { items: relations } = relationsResult;
 
                 // If no relations, return empty array early
                 if (relations.length === 0) {
@@ -595,10 +599,12 @@ export class AttractionService extends BaseCrudRelatedService<
                 );
 
                 // Fetch all destinations in one query
-                const { items: destinations } = await this.destinationModel.findAll({
-                    id: destinationIds
-                });
-                return { destinations };
+                const destinations = await this.destinationModel.findByIds(destinationIds, ctx?.tx);
+                return {
+                    destinations: destinations.filter(
+                        (destination) => destination.deletedAt == null
+                    )
+                };
             }
         });
     }

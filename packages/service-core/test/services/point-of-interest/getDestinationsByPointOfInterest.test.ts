@@ -27,8 +27,18 @@ describe('PointOfInterestService.getDestinationsByPointOfInterest', () => {
 
     beforeEach(() => {
         model = createTypedModelMock(PointOfInterestModel, ['findOne']);
-        relatedModel = createTypedModelMock(RDestinationPointOfInterestModel, ['findAll']);
-        destinationModel = createTypedModelMock(DestinationModel, ['findAll']);
+        relatedModel = createTypedModelMock(RDestinationPointOfInterestModel, [
+            'findAll',
+            'findAllRows'
+        ]);
+        destinationModel = createTypedModelMock(DestinationModel, ['findAll', 'findByIds']);
+        asMock(relatedModel.findAllRows).mockImplementation(
+            async ({ where }: { where: Record<string, unknown> }) =>
+                (await relatedModel.findAll(where))?.items ?? []
+        );
+        asMock(destinationModel.findByIds).mockImplementation(
+            async (ids: readonly string[]) => (await destinationModel.findAll({ id: ids })).items
+        );
         ctx = { logger: createLoggerMock() };
         service = new PointOfInterestService(ctx, model, relatedModel, destinationModel);
         vi.clearAllMocks();
@@ -45,6 +55,29 @@ describe('PointOfInterestService.getDestinationsByPointOfInterest', () => {
         });
         expect(result.data?.destinations).toEqual([destination1, destination2]);
         expect(result.error).toBeUndefined();
+    });
+
+    it('returns more than 20 destinations without exposing deleted destinations', async () => {
+        const live = Array.from({ length: 25 }, (_, index) => ({
+            id: getMockId('destination', `large-${index}`),
+            deletedAt: null
+        }));
+        const deleted = { id: getMockId('destination', 'large-deleted'), deletedAt: new Date() };
+        const destinations = [...live, deleted];
+        const links = destinations.map(({ id }) => ({ pointOfInterestId, destinationId: id }));
+        asMock(model.findOne).mockResolvedValue(pointOfInterest);
+        asMock(relatedModel.findAll).mockResolvedValue({ items: links.slice(0, 20) });
+        asMock(destinationModel.findAll).mockResolvedValue({ items: live.slice(0, 20) });
+        asMock(relatedModel.findAllRows).mockResolvedValue(links);
+        asMock(destinationModel.findByIds).mockImplementation(async (ids: readonly string[]) =>
+            destinations.filter(({ id }) => ids.includes(id))
+        );
+        const result = await service.getDestinationsByPointOfInterest(actorWithPerms, {
+            pointOfInterestId,
+            page: 1,
+            pageSize: 20
+        });
+        expect(result.data?.destinations).toEqual(live);
     });
 
     it('should return NOT_FOUND if point of interest does not exist', async () => {

@@ -40,8 +40,18 @@ describe('PointOfInterestService.getPointsOfInterestForDestination', () => {
     let ctx: ServiceConfig;
 
     beforeEach(() => {
-        model = createTypedModelMock(PointOfInterestModel, ['findAll', 'findOne']);
-        relatedModel = createTypedModelMock(RDestinationPointOfInterestModel, ['findAll']);
+        model = createTypedModelMock(PointOfInterestModel, ['findAll', 'findOne', 'findByIds']);
+        relatedModel = createTypedModelMock(RDestinationPointOfInterestModel, [
+            'findAll',
+            'findAllRows'
+        ]);
+        asMock(model.findByIds).mockImplementation(
+            async (ids: readonly string[]) => (await model.findAll({ id: ids })).items
+        );
+        asMock(relatedModel.findAllRows).mockImplementation(
+            async ({ where }: { where: Record<string, unknown> }) =>
+                (await relatedModel.findAll(where))?.items ?? []
+        );
         destinationModel = createTypedModelMock(DestinationModel, ['findOne']);
         ctx = { logger: createLoggerMock() };
         service = new PointOfInterestService(ctx, model, relatedModel, destinationModel);
@@ -63,6 +73,39 @@ describe('PointOfInterestService.getPointsOfInterestForDestination', () => {
             { ...poi2, relation: PointOfInterestDestinationRelationEnum.PRIMARY }
         ]);
         expect(result.error).toBeUndefined();
+    });
+
+    it('returns all 57 points ordered by weight, keeping NEARBY beyond the first 20', async () => {
+        const points = Array.from({ length: 57 }, (_, displayWeight) => ({
+            ...poi1,
+            id: getMockId('pointOfInterest', `large-poi-${displayWeight}`),
+            displayWeight
+        }));
+        const links = points.map(({ id }, index) => ({
+            ...relation1,
+            pointOfInterestId: id,
+            relation:
+                index === 56 ? PointOfInterestDestinationRelationEnum.NEARBY : relation1.relation
+        }));
+        asMock(destinationModel.findOne).mockResolvedValue(destination);
+        asMock(relatedModel.findAll).mockResolvedValue({ items: links.slice(0, 20) });
+        asMock(model.findAll).mockResolvedValue({ items: points.slice(0, 20) });
+        asMock(relatedModel.findAllRows).mockResolvedValue(links);
+        asMock(model.findByIds).mockImplementation(async (ids: readonly string[]) =>
+            points.filter(({ id }) => ids.includes(id))
+        );
+        const result = await service.getPointsOfInterestForDestination(actorWithPerms, {
+            destinationId,
+            relation: 'ALL',
+            page: 1,
+            pageSize: 20
+        });
+        expect(
+            result.data?.pointsOfInterest.find(({ id }) => id === points[56]?.id)?.relation
+        ).toBe(PointOfInterestDestinationRelationEnum.NEARBY);
+        expect(result.data?.pointsOfInterest.map(({ displayWeight }) => displayWeight)).toEqual(
+            points.map(({ displayWeight }) => displayWeight).reverse()
+        );
     });
 
     it('should return NOT_FOUND if destination does not exist', async () => {
