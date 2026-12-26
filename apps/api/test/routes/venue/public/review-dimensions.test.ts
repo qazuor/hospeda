@@ -1,14 +1,11 @@
 /**
- * @file review-section-states.test.ts
- * @description HOS-1866 / 6.6 (AC:6:10) — the public `getBySlug` response must
- * publish `reviewSectionStates` for the sections a review dimension is bound
- * to, must collapse `locked` to `available`, and must drop a dimension whose
- * section is `absent` from the persisted aggregate.
+ * @file review-dimensions.test.ts
+ * @description HOS-3255 — the public `getBySlug` response publishes the ids of
+ * the review dimensions that apply to the venue, and keeps every stored
+ * aggregate, including ones its current lines no longer offer (D-7).
  *
- * This test reads the HTTP response, not the projector's return value: that is
- * the point. `VenuePublicSchema` is the route's `responseSchema`, so a field
- * missing from its `.pick`/`.extend` is silently discarded and only an
- * end-to-end assertion catches it.
+ * This reads the HTTP response, not the projector's return value:
+ * `VenuePublicSchema` silently discards a field missing from its `.extend`.
  */
 import type { VerticalEnum } from '@repo/schemas';
 import { rehydrateEffectiveSet } from '@repo/verticals';
@@ -113,8 +110,8 @@ function makeVenue({
     };
 }
 
-/** Grants `manage_venue_menu` to the owner so the `menu` section is `available`. */
-function grantMenu(granted: boolean): void {
+/** An owner holding no entitlement: dimensions must not depend on the plan. */
+function grantNothing(): void {
     effectiveSet.mockImplementation(
         async ({ userId, vertical }: { userId: string; vertical: string }) =>
             rehydrateEffectiveSet({
@@ -123,7 +120,7 @@ function grantMenu(granted: boolean): void {
                 vertical: vertical as VerticalEnum,
                 hasLiveNonTrialTitle: false,
                 inheritsTouristVip: false,
-                entries: granted ? [{ key: 'manage_venue_menu', value: 1, strategy: 'MAX' }] : []
+                entries: []
             })
     );
 }
@@ -146,52 +143,44 @@ beforeEach(async () => {
     menu.mockResolvedValue({ data: { sections: [] }, error: null });
     events.mockResolvedValue({ data: { events: [] }, error: null });
     specials.mockResolvedValue({ data: { specials: [] }, error: null });
-    grantMenu(false);
+    grantNothing();
     validateApiEnv();
     app = await initApp();
 });
 
-describe('GET /public/venues/slug/:slug — reviewSectionStates (HOS-1866)', () => {
-    it('TEST:6.6:5 publishes the bound section as absent for a nightclub', async () => {
+describe('GET /public/venues/slug/:slug — reviewDimensions (HOS-3255)', () => {
+    it.each([
+        ['food', 'RESTAURANT', ['food'], ['food', 'service', 'ambiance', 'value']],
+        [
+            'nightlife',
+            'BOLICHE',
+            ['nightlife'],
+            ['drinks', 'music', 'service', 'ambiance', 'value']
+        ],
+        [
+            'both',
+            'BAR',
+            ['food', 'nightlife'],
+            ['food', 'drinks', 'music', 'service', 'ambiance', 'value']
+        ]
+    ])('publishes the dimensions of a %s venue in order', async (_l, type, lines, expected) => {
+        venueSvc.getBySlug.mockResolvedValue({
+            data: makeVenue({ slug: 'venue', type, businessLines: lines })
+        });
+
+        const data = await getVenue('venue');
+
+        expect(data.reviewDimensions).toEqual(expected);
+        expect(data).not.toHaveProperty('reviewSectionStates');
+    });
+
+    it('keeps a stored food aggregate after the venue drops the food line', async () => {
         venueSvc.getBySlug.mockResolvedValue({
             data: makeVenue({ slug: 'boliche', type: 'BOLICHE', businessLines: ['nightlife'] })
         });
 
         const data = await getVenue('boliche');
 
-        expect(data.reviewSectionStates).toEqual({ menu: { state: 'absent' } });
-    });
-
-    it('TEST:6.6:5 collapses a locked menu to available for an unentitled restaurant', async () => {
-        venueSvc.getBySlug.mockResolvedValue({
-            data: makeVenue({ slug: 'restaurant', type: 'RESTAURANT', businessLines: ['food'] })
-        });
-
-        const data = await getVenue('restaurant');
-
-        expect(data.reviewSectionStates).toEqual({ menu: { state: 'available' } });
-    });
-
-    it('TEST:6.6:5 publishes a granted menu as available', async () => {
-        grantMenu(true);
-        venueSvc.getBySlug.mockResolvedValue({
-            data: makeVenue({ slug: 'restaurant', type: 'RESTAURANT', businessLines: ['food'] })
-        });
-
-        const data = await getVenue('restaurant');
-
-        expect(data.reviewSectionStates).toEqual({ menu: { state: 'available' } });
-    });
-
-    it('TEST:6.6:5 drops a stored food aggregate when the section is absent', async () => {
-        venueSvc.getBySlug.mockResolvedValue({
-            data: makeVenue({ slug: 'boliche', type: 'BOLICHE', businessLines: ['nightlife'] })
-        });
-
-        const data = await getVenue('boliche');
-
-        const rating = data.rating as Record<string, unknown>;
-        expect(rating).not.toHaveProperty('food');
-        expect(rating.service).toEqual({ average: 4, count: 2 });
+        expect(data.rating).toMatchObject({ food: { average: 5, count: 1 } });
     });
 });

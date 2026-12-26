@@ -12,15 +12,20 @@
 
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { VenueReviewDimensions } from '../components/VenueReviewDimensions';
+import { ListingReviewDimensions } from '../ListingReviewDimensions';
 
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key })
 }));
 
-describe('VenueReviewDimensions (TEST:7.5:2 / AC:7:6)', () => {
+describe('ListingReviewDimensions (TEST:7.5:2 / AC:7:6)', () => {
     it('lists the voted dimensions with their scores and label keys', () => {
-        render(<VenueReviewDimensions rating={{ food: 4, ambiance: 2 }} />);
+        render(
+            <ListingReviewDimensions
+                vertical="venue"
+                rating={{ food: 4, ambiance: 2 }}
+            />
+        );
 
         expect(screen.getByText('review.dimensions.food')).toBeInTheDocument();
         expect(screen.getByText('4/5')).toBeInTheDocument();
@@ -29,32 +34,57 @@ describe('VenueReviewDimensions (TEST:7.5:2 / AC:7:6)', () => {
     });
 
     it('does not list dimensions the reviewer did not vote', () => {
-        render(<VenueReviewDimensions rating={{ food: 4, ambiance: 2 }} />);
+        render(
+            <ListingReviewDimensions
+                vertical="venue"
+                rating={{ food: 4, ambiance: 2 }}
+            />
+        );
 
         expect(screen.queryByText('review.dimensions.service')).toBeNull();
         expect(screen.queryByText('review.dimensions.value')).toBeNull();
     });
 
     it('exposes the list with the translated aria-label', () => {
-        render(<VenueReviewDimensions rating={{ food: 4 }} />);
+        render(
+            <ListingReviewDimensions
+                vertical="venue"
+                rating={{ food: 4 }}
+            />
+        );
 
         expect(
             screen.getByRole('list', {
-                name: 'admin-entities.venue.reviews.dimensionsLabel'
+                name: 'admin-pages.listingReviews.dimensionsLabel'
             })
         ).toBeInTheDocument();
     });
 
     it('renders nothing for a null or empty breakdown', () => {
-        const { container, rerender } = render(<VenueReviewDimensions rating={null} />);
+        const { container, rerender } = render(
+            <ListingReviewDimensions
+                vertical="venue"
+                rating={null}
+            />
+        );
         expect(container).toBeEmptyDOMElement();
 
-        rerender(<VenueReviewDimensions rating={{}} />);
+        rerender(
+            <ListingReviewDimensions
+                vertical="venue"
+                rating={{}}
+            />
+        );
         expect(container).toBeEmptyDOMElement();
     });
 
     it('renders no button or input: the admin does not edit dimensions', () => {
-        const { container } = render(<VenueReviewDimensions rating={{ food: 4, ambiance: 2 }} />);
+        const { container } = render(
+            <ListingReviewDimensions
+                vertical="venue"
+                rating={{ food: 4, ambiance: 2 }}
+            />
+        );
 
         expect(container.querySelector('button')).toBeNull();
         expect(container.querySelector('input')).toBeNull();

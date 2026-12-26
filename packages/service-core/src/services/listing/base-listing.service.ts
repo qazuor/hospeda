@@ -1253,7 +1253,7 @@ export abstract class BaseListingService<
     public async recomputeRating(
         listingId: string,
         ratingRows: readonly (Partial<Record<string, number | null>> & {
-            readonly overallRating?: number | null;
+            readonly averageRating?: number | null;
         })[],
         tx?: DrizzleClient
     ): Promise<ServiceOutput<TEntity | null>> {
@@ -1269,50 +1269,27 @@ export abstract class BaseListingService<
                 return { data: updated as TEntity };
             }
 
-            const rules = REVIEW_RULES[this._revalidationEntityType] as {
-                readonly dimensionAveraging: 'votedOnly' | 'legacyNullAsZero';
+            const { dimensions } = REVIEW_RULES[this._revalidationEntityType] as {
                 readonly dimensions: readonly { readonly id: string }[];
             };
-            const dimensions = rules.dimensions;
-            const granular: Record<string, { average: number; count: number } | number> = {};
-            let averageRating: number;
-            if (rules.dimensionAveraging === 'legacyNullAsZero') {
-                const sums = new Map<string, number>(dimensions.map(({ id }) => [id, 0]));
-                for (const row of ratingRows)
-                    for (const { id } of dimensions)
-                        sums.set(id, (sums.get(id) ?? 0) + (row[id] ?? 0));
-                for (const { id } of dimensions)
-                    granular[id] = Math.round(((sums.get(id) ?? 0) / count) * 100) / 100;
-                averageRating =
-                    Math.round(
-                        (dimensions.reduce<number>(
-                            (total, { id }) => total + (granular[id] as number),
-                            0
-                        ) /
-                            dimensions.length) *
-                            100
-                    ) / 100;
-            } else {
-                for (const { id } of dimensions) {
-                    const votes = ratingRows.flatMap((row) =>
-                        row[id] == null ? [] : [row[id] as number]
-                    );
-                    if (votes.length > 0)
-                        granular[id] = {
-                            average:
-                                Math.round(
-                                    (votes.reduce((a, b) => a + b, 0) / votes.length) * 100
-                                ) / 100,
-                            count: votes.length
-                        };
+            const round = (value: number): number => Math.round(value * 100) / 100;
+            // HOS-3255 D-6: each dimension averages the reviews that rated it.
+            const granular: Record<string, { average: number; count: number }> = {};
+            for (const { id } of dimensions) {
+                const votes = ratingRows.flatMap((row) =>
+                    row[id] == null ? [] : [row[id] as number]
+                );
+                if (votes.length > 0) {
+                    granular[id] = {
+                        average: round(votes.reduce((a, b) => a + b, 0) / votes.length),
+                        count: votes.length
+                    };
                 }
-                averageRating =
-                    Math.round(
-                        (ratingRows.reduce((sum, row) => sum + (row.overallRating ?? 0), 0) /
-                            count) *
-                            100
-                    ) / 100;
             }
+            // HOS-3255 D-5: the listing average is the mean of the per-review averages.
+            const averageRating = round(
+                ratingRows.reduce((sum, row) => sum + Number(row.averageRating ?? 0), 0) / count
+            );
 
             const updated = await this.model.update(
                 { id: listingId },

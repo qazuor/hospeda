@@ -3,7 +3,7 @@
  * @description The "Reservar" island of the public venue page (HOS-2275).
  *
  * The page is cached and session-blind, so this island resolves the visitor
- * client-side (`useAccountPermissions`, as `VenueReviewForm` does). A guest sees
+ * client-side (`useAccountPermissions`, as `ListingReviewForm` does). A guest sees
  * a link to sign in that returns to the page; a signed-in visitor sees the
  * button that opens a native `<dialog>` with the request form.
  *
