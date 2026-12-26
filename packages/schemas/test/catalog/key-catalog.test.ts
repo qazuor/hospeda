@@ -153,7 +153,9 @@ const EXPECTED_LISTING_CAPS = [
     'max_accommodations',
     'max_experiences',
     'max_venues',
-    'max_properties'
+    'max_properties',
+    'max_complex_units',
+    'max_hotel_rooms'
 ];
 const EXPECTED_METERED_KEYS = [
     'max_ai_accommodation_import_per_month',
