@@ -2,11 +2,13 @@ import { CACHE_TAG_HOME, CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
 import { type PlatformSettingRecord, PlatformSettingsModel } from '@repo/db';
 import {
     AddonPurchasesFreezeValueSchema,
+    AgreementDefaultsValueSchema,
     type AnnouncementItem,
     AnnouncementsValueSchema,
     DEFAULT_SESSION_RECORDING_RETENTION_DAYS,
     DEFAULT_TRACKING_MODE,
     MaintenanceModeValueSchema,
+    ManualPaymentInstructionsValueSchema,
     PaidSignupsFreezeValueSchema,
     PermissionEnum,
     type PlatformSettingsKey,
@@ -64,6 +66,9 @@ import { ServiceError } from '../../types';
  *     read+write collapse).
  *   - `whatsapp.spendAlert` (read or write) → `AI_SETTINGS_MANAGE` (HOS-3020: the permission
  *     of the AI usage and WhatsApp cost reports the screen sits next to).
+ *   - `billing.agreementDefaults` and `billing.manualPaymentInstructions` (read or
+ *     write) → `BILLING_MANAGE_AGREEMENTS` (HOS-2211 D46: only the agreement screens
+ *     read them, so one permission opens both; the billing settings permissions do not).
  *
  * Side effect (per tech-analysis D7; tag purge since HOS-369 W1-1): a
  * successful write to `seo.defaults` purges the `site-config` and `home`
@@ -104,7 +109,13 @@ const UpsertInputSchema = z.discriminatedUnion('key', [
     // A complete write (HOS-3217): visibility, minimums and rounding replace the stored value.
     z.object({ key: z.literal('analytics.publicStats'), value: PublicStatsConfigValueSchema }),
     // A complete write (HOS-3020): thresholds, prices and recipients replace the stored value.
-    z.object({ key: z.literal('whatsapp.spendAlert'), value: WhatsAppSpendAlertSettingsSchema })
+    z.object({ key: z.literal('whatsapp.spendAlert'), value: WhatsAppSpendAlertSettingsSchema }),
+    // Complete writes (HOS-2211): the whole value replaces the stored one.
+    z.object({ key: z.literal('billing.agreementDefaults'), value: AgreementDefaultsValueSchema }),
+    z.object({
+        key: z.literal('billing.manualPaymentInstructions'),
+        value: ManualPaymentInstructionsValueSchema
+    })
     // `billing.providerWatchAuthorization` is deliberately absent: it is written only through
     // `setProviderWatchAuthorization`, after the API confirmed the provider account (HOS-1512 D5).
 ]);
@@ -131,6 +142,9 @@ function requiredReadPermission(key: PlatformSettingsKey): PermissionEnum {
             return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
         case 'whatsapp.spendAlert':
             return PermissionEnum.AI_SETTINGS_MANAGE;
+        case 'billing.agreementDefaults':
+        case 'billing.manualPaymentInstructions':
+            return PermissionEnum.BILLING_MANAGE_AGREEMENTS;
         default: {
             const exhaustive: never = key;
             return exhaustive;
@@ -157,6 +171,9 @@ function requiredWritePermission(key: PlatformSettingsKey): PermissionEnum {
             return PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE;
         case 'whatsapp.spendAlert':
             return PermissionEnum.AI_SETTINGS_MANAGE;
+        case 'billing.agreementDefaults':
+        case 'billing.manualPaymentInstructions':
+            return PermissionEnum.BILLING_MANAGE_AGREEMENTS;
         default: {
             const exhaustive: never = key;
             return exhaustive;

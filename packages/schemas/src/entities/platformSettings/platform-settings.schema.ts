@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { PublicStatsConfigValueSchema } from '../publicStats/public-stats-config.schema.js';
 import { WhatsAppSpendAlertSettingsSchema } from '../whatsapp/whatsapp-spend.schema.js';
+import {
+    AgreementDefaultsValueSchema,
+    ManualPaymentInstructionsValueSchema
+} from './agreement-settings.schema.js';
 
 /**
  * Platform settings — Zod schemas (SPEC-156).
@@ -37,7 +41,9 @@ export const PlatformSettingsKeySchema = z.enum([
     'analytics.sessionRecording',
     'analytics.trackingMode',
     'analytics.publicStats',
-    'whatsapp.spendAlert'
+    'whatsapp.spendAlert',
+    'billing.agreementDefaults',
+    'billing.manualPaymentInstructions'
 ]);
 
 /** TypeScript type for the supported key set. */
@@ -449,6 +455,18 @@ export const PlatformSettingsResponseSchema = z.discriminatedUnion('key', [
     z.object({
         key: z.literal('whatsapp.spendAlert'),
         value: WhatsAppSpendAlertSettingsSchema,
+        updatedAt: z.string().datetime({ offset: true }),
+        updatedBy: z.string().uuid()
+    }),
+    z.object({
+        key: z.literal('billing.agreementDefaults'),
+        value: AgreementDefaultsValueSchema,
+        updatedAt: z.string().datetime({ offset: true }),
+        updatedBy: z.string().uuid()
+    }),
+    z.object({
+        key: z.literal('billing.manualPaymentInstructions'),
+        value: ManualPaymentInstructionsValueSchema,
         updatedAt: z.string().datetime({ offset: true }),
         updatedBy: z.string().uuid()
     })
