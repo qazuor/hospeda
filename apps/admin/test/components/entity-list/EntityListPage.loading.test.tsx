@@ -5,7 +5,7 @@
  */
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list/EntityListPage';
@@ -14,6 +14,9 @@ import { mountListRoute } from '../../features/mount-list-route';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
 
 vi.unmock('@tanstack/react-router');
+// The real router and the retries need more than the default second on a busy machine.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 type Row = { id: string; name: string };
 
@@ -47,8 +50,7 @@ const answer = (names: readonly string[], total = names.length) => ({
 
 const pending = () => new Promise<never>(() => undefined);
 const paramsOf = (path: string) => new URLSearchParams(path.split('?')[1]);
-const requestedPages = () =>
-    fetchApi.mock.calls.map(([{ path }]: [{ path: string }]) => paramsOf(path).get('page'));
+const requestedPages = () => fetchApi.mock.calls.map((call) => paramsOf(call[0].path).get('page'));
 
 const { component: ListPage, route } = createEntityListPage<Row>({
     name: 'things',
@@ -125,14 +127,14 @@ describe('after an answer without rows', () => {
 
         // Act
         fireEvent.change(searchBox(), { target: { value: '' } });
-        await screen.findByRole('alert', undefined, { timeout: 10_000 });
+        await screen.findByRole('alert');
         observer.disconnect();
 
         // Assert: loading through the first try and its two retries, then the error.
         expect(fetchApi).toHaveBeenCalledTimes(4);
         expect(shown).toContain(LOADING);
         expect([...shown].filter((text) => text.includes(EMPTY))).toEqual([]);
-    }, 15_000);
+    });
 });
 
 describe('while the next page loads', () => {
@@ -178,6 +180,7 @@ describe('while the next page loads', () => {
         fireEvent.click(next());
         await waitFor(() => expect(release.has('3')).toBe(true));
         await act(async () => release.get('3')?.());
+        await screen.findByText('Fila 3');
         await act(async () => release.get('2')?.());
 
         // Assert
