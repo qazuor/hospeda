@@ -322,7 +322,7 @@
         "actions": {
             "approve": "Approve",
             "reject": "Reject",
-            "reasonLabel": "Reason (optional, shown to whoever wrote it)",
+            "reasonLabel": "Reason (required to reject, shown to whoever wrote it)",
             "reasonPlaceholder": "For example: it includes personal details of third parties."
         },
         "errors": {
