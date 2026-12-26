@@ -1,8 +1,10 @@
 import type { TranslationKey } from '@repo/i18n';
 import { PermissionEnum } from '@repo/schemas';
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { InlineFeaturedCell } from '@/components/entity-list/InlineFeaturedCell';
 import { InlineStateSelectCell } from '@/components/entity-list/InlineStateSelectCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type {
     ColumnConfig,
     ColumnTFunction,
@@ -23,7 +25,11 @@ import type {
 import { formatCalendarShortDate, formatShortDate } from '@/lib/format-helpers';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { EventCategoryBadge } from '../components/EventCategoryBadge';
-import { EVENT_STATE_MUTATIONS, useUpdateEventMutation } from '../hooks/useEventQuery';
+import {
+    EVENT_STATE_MUTATIONS,
+    useRestoreEventMutation,
+    useUpdateEventMutation
+} from '../hooks/useEventQuery';
 import type { Event } from '../schemas/events.schemas';
 
 /**
@@ -205,19 +211,21 @@ export const createEventsColumns = (
             startVisibleOnTable: false,
             startVisibleOnGrid: true,
             widgetRenderer: (row) =>
-                createElement(InlineStateSelectCell<LifecycleStatePatch>, {
-                    entityId: row.id,
-                    entityName: row.name,
-                    entityLabelKey: 'admin-entities.entities.event.singular',
-                    field: 'lifecycleState',
-                    currentValue: row.lifecycleState,
-                    successMessageKey: 'admin-entities.messages.stateChanged',
-                    options: CONTENT_LIFECYCLE_OPTIONS(t),
-                    permission: PermissionEnum.EVENT_LIFECYCLE_CHANGE,
-                    useUpdateMutation: EVENT_STATE_MUTATIONS.useSetLifecycleStateMutation,
-                    confirmValues: ['ARCHIVED'],
-                    confirmCopyKey: 'archive'
-                })
+                row.deletedAt
+                    ? createElement(DeletedRowBadge)
+                    : createElement(InlineStateSelectCell<LifecycleStatePatch>, {
+                          entityId: row.id,
+                          entityName: row.name,
+                          entityLabelKey: 'admin-entities.entities.event.singular',
+                          field: 'lifecycleState',
+                          currentValue: row.lifecycleState,
+                          successMessageKey: 'admin-entities.messages.stateChanged',
+                          options: CONTENT_LIFECYCLE_OPTIONS(t),
+                          permission: PermissionEnum.EVENT_LIFECYCLE_CHANGE,
+                          useUpdateMutation: EVENT_STATE_MUTATIONS.useSetLifecycleStateMutation,
+                          confirmValues: ['ARCHIVED'],
+                          confirmCopyKey: 'archive'
+                      })
         },
         {
             id: 'moderationState',
@@ -248,6 +256,33 @@ export const createEventsColumns = (
             accessorKey: 'createdAt',
             enableSorting: true,
             columnType: ColumnType.TIME_AGO
+        },
+        {
+            // Events offer Restore on a deleted row only: adding Delete to this list is
+            // out of scope (HOS-3816), so a live row shows nothing here.
+            id: 'actions',
+            header: t('admin-entities.columns.actions'),
+            accessorKey: 'id',
+            enableSorting: false,
+            columnType: ColumnType.WIDGET,
+            widgetRenderer: (row) =>
+                row.deletedAt
+                    ? createElement(
+                          Fragment,
+                          null,
+                          createElement(RestoreRowButton, {
+                              entityId: row.id,
+                              entityName: row.name,
+                              entityLabel: t('admin-entities.entities.event.singular'),
+                              permission: PermissionEnum.EVENT_RESTORE,
+                              useRestoreMutation: useRestoreEventMutation,
+                              variant: 'icon',
+                              entityGender: 'm',
+                              confirmMessageNoteKey:
+                                  'admin-entities.confirmations.restore.noteEvent'
+                          })
+                      )
+                    : null
         }
     ];
 
