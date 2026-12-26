@@ -24,6 +24,8 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
+import { cancelAgreementPayerInTx } from '../agreement/cancel-agreement-payer.ts';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes.ts';
 import { recordCoverageLossForRow } from '../coverage/coverage-loss';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
@@ -286,7 +288,8 @@ async function cancelAtProvider(input: {
  * a credited payment through `sucedida_por`, the 10-day window, the payment the preview showed),
  * `CANCELLED` with the service ended now and the grace clock off, the open pause closed, the
  * coverage loss, the decision to cancel at the provider (card payers only), the RF1, S18 when
- * this is a live succession predecessor, orphanhood and one-time-addon refunds. Then,
+ * this is a live succession predecessor, orphanhood and one-time-addon refunds. On an agreement
+ * payer the children and the agreement end with it, and the RF1 is of the whole charge. Then,
  * after the commit, the coverage notice and the provider call.
  *
  * @param input.actor - The person registering the revocation
@@ -334,6 +337,23 @@ export async function revokeSubscription(
                 now,
                 clock: ports.clock
             });
+        // S49 and AG4: children and agreement end with their payer. A staff act is never refused
+        // for a drifted child: it is forced, and its mark opened and lifted here (AC-6.13).
+        const agreement = reading.agreement
+            ? await cancelAgreementPayerInTx({
+                  tx,
+                  payer: reading.agreement.payer,
+                  transition: {
+                      kind: 'CANCELLED',
+                      cause: 'REVOKED',
+                      scopeLock: reading.agreement.scopeLock
+                  },
+                  notice: { kind: 'REVOCATION' },
+                  now,
+                  onMismatch: 'FORCE',
+                  staffActorId: input.actor.id
+              })
+            : null;
         // h3. the decision the sweep retries by (AC:B11:6, Coord-286); a manual payer has no call
         if (reading.cardPayer && reading.authorizationId !== null)
             await recordProviderCancellationDecided({
@@ -352,6 +372,9 @@ export async function revokeSubscription(
             now,
             clock: ports.clock
         });
+        // An agreement has neither a succession nor add-ons.
+        if (agreement)
+            return { reading, refundId, agreement, cancelled: [], oneTime: { refunds: [] } };
         await closeSuccessionIfPredecessor(
             { predecessorSubscriptionId: reading.subscriptionId, tx },
             { successionCloser: ports.successionCloser ?? unimplementedSuccessionCloser }
@@ -366,20 +389,24 @@ export async function revokeSubscription(
             now,
             clock: ports.clock
         });
-        return { reading, refundId, cancelled, oneTime };
+        return { reading, refundId, agreement: null, cancelled, oneTime };
     });
 
-    const { reading, refundId, cancelled, oneTime } = committed;
+    const { reading, refundId, agreement, cancelled, oneTime } = committed;
     const vertical = VerticalEnumSchema.safeParse(reading.vertical);
-    if (reading.userId && vertical.success && !isAgreementChild(reading))
+    const factSubject = agreement
+        ? { subscriptionClass: 'ACUERDO' as const, ...agreement.lines }
+        : vertical.success && !isAgreementChild(reading)
+          ? { subscriptionClass: 'PRINCIPAL' as const, vertical: vertical.data }
+          : null;
+    if (reading.userId && factSubject)
         emitBillingFact({
             sink: ports.billingFacts,
             fact: {
                 kind: 'SUBSCRIPTION_CANCELLED',
                 userId: reading.userId,
-                vertical: vertical.data,
                 subscriptionId: reading.subscriptionId,
-                subscriptionClass: 'PRINCIPAL',
+                ...factSubject,
                 actorKind: 'ADMIN',
                 cancelledBy: 'ADMIN',
                 path: 'REVOKED',
@@ -387,7 +414,12 @@ export async function revokeSubscription(
                 occurredAt: now
             }
         });
-    await emitRemoved({ reading, coverageNotices: ports.coverageNotices });
+    if (reading.userId && agreement)
+        await emitAgreementCoverageChanges(
+            { userId: reading.userId, verticals: agreement.changedVerticals },
+            ports.coverageNotices
+        );
+    else await emitRemoved({ reading, coverageNotices: ports.coverageNotices });
     const provider = await cancelAtProvider({ reading, ports });
     let addonCancelCalls: Awaited<ReturnType<typeof cancelAddonComplementsAtProvider>>['results'] =
         [];
