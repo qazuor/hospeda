@@ -363,10 +363,7 @@ describe('HostTradeService', () => {
 
         it('returns empty trades array when host has no accommodations', async () => {
             const { service, accommodationModel } = buildService();
-            (accommodationModel.findAll as ReturnType<typeof vi.fn>).mockResolvedValue({
-                items: [],
-                total: 0
-            });
+            (accommodationModel.findAllRows as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
             const result = await service.listForHost(actorWithView);
 
@@ -384,10 +381,7 @@ describe('HostTradeService', () => {
             const { service } = buildService(
                 { findForHost: findForHostMock },
                 {
-                    findAll: vi.fn().mockResolvedValue({
-                        items: [acc1, acc2, acc3],
-                        total: 3
-                    })
+                    findAllRows: vi.fn().mockResolvedValue([acc1, acc2, acc3])
                 }
             );
 
@@ -411,10 +405,7 @@ describe('HostTradeService', () => {
             const { service } = buildService(
                 {},
                 {
-                    findAll: vi.fn().mockResolvedValue({
-                        items: [accNoDestination],
-                        total: 1
-                    })
+                    findAllRows: vi.fn().mockResolvedValue([accNoDestination])
                 }
             );
 
@@ -429,7 +420,7 @@ describe('HostTradeService', () => {
             const findForHostMock = vi.fn().mockResolvedValue([makeHostTrade()]);
             const { service } = buildService(
                 { findForHost: findForHostMock },
-                { findAll: vi.fn().mockResolvedValue({ items: [acc], total: 1 }) }
+                { findAllRows: vi.fn().mockResolvedValue([acc]) }
             );
 
             await service.listForHost(actorWithView, undefined, {
@@ -447,7 +438,7 @@ describe('HostTradeService', () => {
             const findForHostMock = vi.fn().mockResolvedValue([makeHostTrade()]);
             const { service } = buildService(
                 { findForHost: findForHostMock },
-                { findAll: vi.fn().mockResolvedValue({ items: [acc], total: 1 }) }
+                { findAllRows: vi.fn().mockResolvedValue([acc]) }
             );
 
             await service.listForHost(actorWithView, undefined, { categories: [] });
@@ -460,21 +451,22 @@ describe('HostTradeService', () => {
             const trades = [makeHostTrade()];
             const fakeTx = Symbol('tx') as unknown as import('@repo/db').DrizzleClient;
             const findForHostMock = vi.fn().mockResolvedValue(trades);
-            const findAllMock = vi.fn().mockResolvedValue({ items: [acc], total: 1 });
+            const findAllRowsMock = vi.fn().mockResolvedValue([acc]);
 
             const { service } = buildService(
                 { findForHost: findForHostMock },
-                { findAll: findAllMock }
+                { findAllRows: findAllRowsMock }
             );
 
             await service.listForHost(actorWithView, { tx: fakeTx });
 
-            expect(findAllMock).toHaveBeenCalledWith(
-                expect.objectContaining({ ownerId: actorWithView.id }),
-                undefined,
-                undefined,
-                fakeTx
-            );
+            // HOS-3963: the host's accommodations are read through a bounded
+            // `findAllRows` with the soft-delete condition explicit.
+            expect(findAllRowsMock).toHaveBeenCalledWith({
+                where: { ownerId: actorWithView.id, deletedAt: null },
+                maxRows: 2000,
+                tx: fakeTx
+            });
             expect(findForHostMock).toHaveBeenCalledWith([DEST_ID_1], fakeTx);
         });
     });

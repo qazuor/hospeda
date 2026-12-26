@@ -58,7 +58,7 @@ function QrCodesListPage() {
      */
     const debouncedSearch = useDebounce(search.trim(), 300);
 
-    const { data, isLoading } = useQrCodesList({
+    const { data, isLoading, error, refetch } = useQrCodesList({
         page,
         pageSize,
         q: debouncedSearch === '' ? undefined : debouncedSearch,
@@ -216,6 +216,8 @@ function QrCodesListPage() {
                     total={data?.total ?? 0}
                     rowId={(row) => row.id}
                     loading={isLoading}
+                    error={error ?? undefined}
+                    onRetry={() => void refetch()}
                     page={page}
                     pageSize={pageSize}
                     onPageChange={setPage}

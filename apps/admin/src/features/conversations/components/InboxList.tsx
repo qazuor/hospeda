@@ -17,6 +17,8 @@ import {
     useReactTable
 } from '@tanstack/react-table';
 import { useState } from 'react';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
+import { isPresent, StaleDataNotice } from '@/components/table/DataTableBody';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
@@ -37,6 +39,10 @@ export interface InboxListProps {
     onPageChange: (page: number) => void;
     /** Whether data is loading */
     isLoading?: boolean;
+    /** The error of the last load, if it failed. */
+    error?: unknown;
+    /** Loads the list again. Without it, the error states offer no retry. */
+    onRetry?: () => void;
 }
 
 /**
@@ -50,7 +56,9 @@ export function InboxList({
     page,
     pageSize,
     onPageChange,
-    isLoading
+    isLoading,
+    error,
+    onRetry
 }: InboxListProps) {
     const { t } = useTranslations();
     const navigate = useNavigate();
@@ -70,6 +78,18 @@ export function InboxList({
 
     const totalPages = Math.ceil(total / pageSize);
 
+    // A failed load is not an empty inbox: say so and offer to try again
+    // instead of reading as if there were no conversations.
+    if (isPresent(error) && items.length === 0) {
+        return (
+            <QueryErrorState
+                error={error}
+                onRetry={onRetry}
+                title={t('admin-common.listStates.loadErrorTitle')}
+            />
+        );
+    }
+
     if (!isLoading && items.length === 0) {
         return (
             <div className="flex min-h-[200px] items-center justify-center rounded-lg border border-dashed">
@@ -82,6 +102,8 @@ export function InboxList({
 
     return (
         <div className="flex flex-col gap-4">
+            {isPresent(error) && items.length > 0 && <StaleDataNotice onRetry={onRetry} />}
+
             {/* Table */}
             <div className="overflow-hidden rounded-lg border bg-card">
                 <table className="w-full text-sm">

@@ -27,7 +27,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { PromotionDetailDialog } from '@/features/owner-promotions/components/PromotionDetailDialog';
 import { PromotionFormDialog } from '@/features/owner-promotions/components/PromotionFormDialog';
 import { DISCOUNT_TYPE_LABEL_KEYS } from '@/features/owner-promotions/discount-type-labels';
@@ -73,7 +72,7 @@ function BillingOwnerPromotionsPage() {
     // request can't be clobbered by an edit/view click on another row.
     const [promotionToDelete, setPromotionToDelete] = useState<OwnerPromotion | null>(null);
 
-    const { data, isLoading, error } = useOwnerPromotionsQuery({
+    const { data, isLoading, error, refetch } = useOwnerPromotionsQuery({
         page,
         pageSize,
         ...filters
@@ -268,23 +267,6 @@ function BillingOwnerPromotionsPage() {
         }
     ];
 
-    if (error) {
-        return (
-            <SidebarPageLayout>
-                <Card>
-                    <CardContent className="py-8">
-                        <div className="text-center">
-                            <p className="text-muted-foreground">
-                                {t('admin-billing.ownerPromotions.loadError')}
-                            </p>
-                            <p className="mt-2 text-destructive text-sm">{error.message}</p>
-                        </div>
-                    </CardContent>
-                </Card>
-            </SidebarPageLayout>
-        );
-    }
-
     const promotions = (data?.items as OwnerPromotion[] | undefined) ?? [];
     const total = (data?.pagination?.total as number | undefined) ?? 0;
 
@@ -374,6 +356,8 @@ function BillingOwnerPromotionsPage() {
                     total={total}
                     rowId={(row) => row.id}
                     loading={isLoading}
+                    error={error ?? undefined}
+                    onRetry={() => void refetch()}
                     page={page}
                     pageSize={pageSize}
                     onPageChange={setPage}
