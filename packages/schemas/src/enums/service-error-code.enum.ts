@@ -208,7 +208,7 @@ export enum ServiceErrorCode {
 
     /** The listing `version` is stale; the caller must re-read. HTTP 409. `details: { currentVersion }`. */
     STALE_VERSION = 'STALE_VERSION',
-    /** A unit of the same group already uses this name. HTTP 409. `details: { name }`. */
+    /** A unit of the same listing already uses this name. HTTP 409. `details: { name }`. */
     UNIT_NAME_TAKEN = 'UNIT_NAME_TAKEN',
     /** Moving to SINGLE would discard units without an explicit confirmation. HTTP 409. `details: { unitCount }`. */
     UNITS_WOULD_BE_DISCARDED = 'UNITS_WOULD_BE_DISCARDED',
@@ -220,7 +220,7 @@ export enum ServiceErrorCode {
     LISTING_NOT_PUBLISHED = 'LISTING_NOT_PUBLISHED',
     /** The unit/group still has future occupancy. HTTP 409. `details: { ranges, total, occupancyToken }`. */
     UNIT_HAS_FUTURE_OCCUPANCY = 'UNIT_HAS_FUTURE_OCCUPANCY',
-    /** Manually blocking dates that are already taken. HTTP 409. `details: { units }`. */
+    /** Manually blocking dates that are already taken. HTTP 409. `details: { units: [{ unitId, dates }] }`. */
     UNIT_DATES_TAKEN = 'UNIT_DATES_TAKEN',
     /** The same calendar is already connected to another unit. HTTP 409. `details: { unitName, listingName }`. */
     CALENDAR_ALREADY_CONNECTED = 'CALENDAR_ALREADY_CONNECTED',

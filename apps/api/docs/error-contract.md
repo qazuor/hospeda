@@ -419,7 +419,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `PUBLISHED_UNIT_REQUIREMENT` | `{ missing }` | The owner sees which required field cannot be removed from a published group. |
 | `LISTING_NOT_PUBLISHED` | `{ status }` | The client explains that the listing must be published before its units. |
 | `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` | The confirmation shows the future ranges blocking the delete, and the token gates the forced retry. |
-| `UNIT_DATES_TAKEN` | `{ units }` | The calendar shows which units already hold the dates being blocked. |
+| `UNIT_DATES_TAKEN` | `{ units: [{ unitId, dates }] }` | The calendar shows which units (with their dates) already hold the dates being blocked. |
 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }` | The connect dialog names the unit/listing that already owns the calendar. |
 | `UNIT_INCOMPLETE` | `{ units: [{ missing }] }` | The publish review lists every unit and the fields it still lacks. |
 | `DERIVED_FROM_UNITS` | `{ fields, editPath }` | The editor points at the derived field and where to edit it instead. |
@@ -457,7 +457,7 @@ current behaviour.
 | 409 | `PUBLISHED_UNIT_REQUIREMENT` | `{ missing }` |
 | 409 | `LISTING_NOT_PUBLISHED` | `{ status }` |
 | 409 | `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` |
-| 409 | `UNIT_DATES_TAKEN` | `{ units }` |
+| 409 | `UNIT_DATES_TAKEN` | `{ units: [{ unitId, dates }] }` |
 | 409 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }` |
 | 409 | `CONVERSION_NOT_ACCEPTED` | — |
 | 409 | `CONVERSION_STALE` | — |
@@ -487,6 +487,21 @@ A code with a public `details` is also a member of `PUBLIC_DETAILS_ERROR_CODES`
 Whoever throws one of these passes the **same code as the fourth argument** of
 `ServiceError` (`code, message, details, reason`) so it travels in `error.reason`
 too — `reason` is emitted unconditionally, unlike `details`.
+
+Two `details` shapes carry a privacy constraint whoever throws them must honour
+(even though none is thrown yet):
+
+- `CALENDAR_ALREADY_CONNECTED` (`unitName`, `listingName`) must be resolved from
+  the caller's **own** listings only. The connect check searches the owner's
+  units and listings for the same calendar (`docs/05` §2), so the two names can
+  never belong to a third party; keep it that way — naming another owner's unit
+  or listing here would be a cross-owner data leak.
+- `KEEP_SELECTION_INVALID.reason` must not distinguish a selection id that is
+  **another owner's** from one that is **nonexistent**. The downgrade selector
+  validates each id as "the owner's, that category, published, not repeated"
+  (`docs/03` §6), but the `reason` the client reads has to be identical for
+  "foreign" and "missing" — the same rule that makes foreign rows answer 404 —
+  so a refusal never confirms which unit ids exist.
 
 ### R5 — an error body never carries SQL, a stack, or the raw input
 
