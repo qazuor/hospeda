@@ -19,6 +19,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { ZodIssue, ZodTypeAny } from 'zod';
 import { PARTNER_APPLICATION_WAIT_ACTIVE } from '../services/partner-application/partner-application-errors';
 import { NO_SOURCE_TEXT_REASON } from '../services/translation/listing-translation-errors';
+import { captureServerError } from './capture-server-error';
 import {
     buildConstraintViolationResponse,
     buildUniqueViolationErrorPayload
@@ -526,7 +527,7 @@ const logRouteError = (
 };
 
 /**
- * Helper function to handle errors in route handlers.
+ * Turns an error thrown by a route handler into its response, and logs it.
  *
  * Provides consistent error handling across all endpoints. `error.details` is
  * debug-only except for the narrow public contract cases: the codes in
@@ -539,7 +540,7 @@ const logRouteError = (
  * business-line case is gated on the propagated top-level `reason` alone; the
  * details shape is never treated as proof.
  */
-export const handleRouteError = (error: unknown, c: Context) => {
+const buildRouteErrorResponse = (error: unknown, c: Context) => {
     // HOS-607: a cross-field refinement rejection raised by `parseRefinedBody`
     // — the second-line check two routes still run for reasons of their own,
     // now that the factory no longer drops `.refine()` when it rebuilds the
@@ -1040,6 +1041,23 @@ export const handleRouteError = (error: unknown, c: Context) => {
         c,
         500
     );
+};
+
+/**
+ * Handles an error thrown by a route handler: builds the response (see
+ * {@link buildRouteErrorResponse}) and reports it to Sentry when it answers a
+ * 5xx (HOS-3617, rule R6 of `apps/api/docs/error-contract.md`).
+ *
+ * @param error - Whatever the handler threw.
+ * @param c - The Hono request context.
+ * @returns The formatted error response.
+ */
+export const handleRouteError = (error: unknown, c: Context) => {
+    const response = buildRouteErrorResponse(error, c);
+    // Some callers stub `c.json` in tests, so the status may be missing.
+    const status = (response as { readonly status?: number } | undefined)?.status;
+    captureServerError({ error, status, c });
+    return response;
 };
 
 /**

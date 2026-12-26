@@ -4,20 +4,19 @@ import { PermissionEnum } from '@repo/schemas';
 import type { NavigateOptions, RegisteredRouter } from '@tanstack/react-router';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { GridCard, GridEmptyState } from '@/components/grid';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import type { DataTableColumn, DataTableSort } from '@/components/table/DataTable';
-import { DataTable } from '@/components/table/DataTable';
 import { DataTableToolbar } from '@/components/table/DataTableToolbar';
 import { TableSearchInput } from '@/components/table/TableSearchInput';
-import { useToast } from '@/components/ui/ToastProvider';
 import { Button } from '@/components/ui-wrapped/Button';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
 import { adminLogger } from '@/utils/logger';
 import { createEntityApi } from './api/createEntityApi';
+import { EntityListResults } from './EntityListResults';
 import { EntitySummarySheet, type SummaryColumn } from './EntitySummarySheet';
 import { FilterBar } from './filters/FilterBar';
+import { buildClearedFilterParams } from './filters/filter-utils';
 import { useFilterState } from './filters/useFilterState';
 import { useEntityQuery } from './hooks/useEntityQuery';
 import type {
@@ -68,38 +67,6 @@ const DEFAULT_PAGINATION_CONFIG = {
  * is the sensible shared default. A config can override it per entity.
  */
 const DEFAULT_SORT_CONFIG: SortConfig = { id: 'createdAt', desc: true };
-
-/**
- * Static Tailwind grid column class map.
- * Dynamic class construction (e.g. \`grid-cols-${n}\`) does not work because
- * Tailwind purges classes it cannot find in source at build time.
- */
-const gridColsMap: Readonly<Record<number, string>> = {
-    1: 'grid-cols-1',
-    2: 'grid-cols-2',
-    3: 'grid-cols-3',
-    4: 'grid-cols-4',
-    5: 'grid-cols-5',
-    6: 'grid-cols-6'
-} as const;
-
-/**
- * Returns static Tailwind grid-cols classes for mobile, tablet, and desktop breakpoints.
- */
-const getGridColsClass = ({
-    mobile,
-    tablet,
-    desktop
-}: {
-    readonly mobile: number;
-    readonly tablet: number;
-    readonly desktop: number;
-}): string => {
-    const mobileClass = gridColsMap[mobile] ?? 'grid-cols-1';
-    const tabletClass = gridColsMap[tablet] ?? 'grid-cols-2';
-    const desktopClass = gridColsMap[desktop] ?? 'grid-cols-3';
-    return `${mobileClass} md:${tabletClass} lg:${desktopClass}`;
-};
 
 /**
  * Creates a complete entity list page with all functionality
@@ -284,7 +251,7 @@ export const createEntityListPage = <TData extends { id: string }>(
         });
 
         // Query data
-        const { data, isLoading, error } = useEntityQuery(config.name, api.getEntities, {
+        const { data, isLoading, error, refetch } = useEntityQuery(config.name, api.getEntities, {
             page: search.page,
             pageSize: search.pageSize,
             q: search.q,
@@ -292,20 +259,9 @@ export const createEntityListPage = <TData extends { id: string }>(
             filters: filterState.activeFilters
         });
 
-        // Handle errors
-        const { addToast } = useToast();
         useEffect(() => {
-            if (error) {
-                addToast({
-                    title: t('admin-entities.messages.error.load' as TranslationKey, {
-                        entity: entityPlural
-                    }),
-                    message: error.message ?? 'Unknown error',
-                    variant: 'error'
-                });
-                adminLogger.error(`Failed to load ${config.name}`, error);
-            }
-        }, [error, addToast, entityPlural, t]);
+            if (error) adminLogger.error(`Failed to load ${config.name}`, error);
+        }, [error]);
 
         const rows: Row[] = (data?.data ?? []) as Row[];
         const total = data?.total ?? 0;
@@ -445,15 +401,22 @@ export const createEntityListPage = <TData extends { id: string }>(
             setPeekRow(null);
         }, [peekRow, navigate]);
 
+        /** Navigate to the edit page of a row. */
+        const handleEdit = useCallback(
+            (row: Row) =>
+                navigate({
+                    to: `${config.basePath}/$id/edit`,
+                    params: { id: row.id }
+                } as DynamicNavigateOptions),
+            [navigate]
+        );
+
         /** Navigate to the edit page of the current peek row. */
         const handlePeekEdit = useCallback(() => {
             if (!peekRow) return;
-            navigate({
-                to: `${config.basePath}/$id/edit`,
-                params: { id: peekRow.id }
-            } as DynamicNavigateOptions);
+            handleEdit(peekRow);
             setPeekRow(null);
-        }, [peekRow, navigate]);
+        }, [peekRow, handleEdit]);
 
         // Handlers
         const handleViewChange = useCallback(
@@ -466,6 +429,18 @@ export const createEntityListPage = <TData extends { id: string }>(
         const handleClearSearch = useCallback(() => {
             setLocalQuery('');
         }, []);
+
+        /** Clears the filters and the search in one navigation. */
+        const handleClearFilters = useCallback(() => {
+            setLocalQuery('');
+            updateSearch((prev) => ({
+                ...prev,
+                ...(config.filterBarConfig &&
+                    buildClearedFilterParams({ filterBarConfig: config.filterBarConfig })),
+                q: '',
+                page: 1
+            }));
+        }, [updateSearch]);
 
         const handlePageChange = useCallback(
             (p: number) => updateSearch((prev) => ({ ...prev, page: p })),
@@ -489,12 +464,6 @@ export const createEntityListPage = <TData extends { id: string }>(
         const handleColsChange = useCallback((v: Record<string, boolean>) => {
             setColumnVisibility(v);
         }, []);
-
-        const getGridVisibleColumns = useCallback((): string[] => {
-            return Object.keys(getInitialColumnVisibility('grid')).filter(
-                (key) => getInitialColumnVisibility('grid')[key]
-            );
-        }, [getInitialColumnVisibility]);
 
         const createButtonAction = useMemo(() => {
             if (!config.layoutConfig?.showCreateButton || !config.layoutConfig?.createButtonPath) {
@@ -584,79 +553,30 @@ export const createEntityListPage = <TData extends { id: string }>(
                         )}
                     </div>
 
-                    {search.view === 'table' ? (
-                        <DataTable<Row>
-                            columns={columns}
-                            data={rows}
-                            total={total}
-                            rowId={(r) => r.id}
-                            loading={isLoading}
-                            page={search.page}
-                            pageSize={search.pageSize}
-                            onPageChange={handlePageChange}
-                            onPageSizeChange={handlePageSizeChange}
-                            sort={parsedSort}
-                            onSortChange={handleSortChange}
-                            columnVisibility={currentViewVisibility}
-                            onColumnVisibilityChange={handleColsChange}
-                            highlightedRowId={peekRow?.id ?? undefined}
-                        />
-                    ) : (
-                        <div
-                            className={`grid gap-4 ${getGridColsClass({
-                                mobile: viewConfig.gridConfig?.columns.mobile ?? 1,
-                                tablet: viewConfig.gridConfig?.columns.tablet ?? 2,
-                                desktop: viewConfig.gridConfig?.columns.desktop ?? 3
-                            })}`}
-                        >
-                            {isLoading ? (
-                                <div className="col-span-full text-muted-foreground text-sm">
-                                    {t('ui.loading.text')}
-                                </div>
-                            ) : rows.length === 0 ? (
-                                <GridEmptyState hasActiveFilters={filterState.hasActiveFilters} />
-                            ) : (
-                                rows.map((r) => {
-                                    // Access renderCard from the original config (not the
-                                    // DEFAULT_VIEW_CONFIG merge) to preserve its optional type.
-                                    // TData is propagated through ViewConfig<TData> so no casts
-                                    // are needed here — row is already typed as TData.
-                                    const renderCard = config.viewConfig?.gridConfig?.renderCard;
-                                    if (renderCard) {
-                                        return renderCard({
-                                            row: r,
-                                            onPeek: (row) => setPeekRow(row as Row),
-                                            onEdit: (row) =>
-                                                navigate({
-                                                    to: `${config.basePath}/$id/edit`,
-                                                    params: { id: (row as Row).id }
-                                                } as DynamicNavigateOptions),
-                                            onDelete: (_row) => {
-                                                // Delete is handled externally; no-op here unless
-                                                // a future spec wires a delete handler into the config.
-                                            }
-                                        });
-                                    }
-                                    return (
-                                        <GridCard<Row>
-                                            key={r.id}
-                                            item={r}
-                                            columns={columns}
-                                            visibleColumns={getGridVisibleColumns()}
-                                            maxFields={viewConfig.gridConfig?.maxFields || 10}
-                                            onPeek={(row) => setPeekRow(row)}
-                                            onEdit={(row) =>
-                                                navigate({
-                                                    to: `${config.basePath}/$id/edit`,
-                                                    params: { id: row.id }
-                                                } as DynamicNavigateOptions)
-                                            }
-                                        />
-                                    );
-                                })
-                            )}
-                        </div>
-                    )}
+                    <EntityListResults<Row>
+                        view={search.view}
+                        rows={rows}
+                        total={total}
+                        columns={columns}
+                        loading={isLoading}
+                        error={error}
+                        onRetry={() => void refetch()}
+                        hasActiveFilters={filterState.hasActiveFilters || Boolean(search.q)}
+                        onClearFilters={handleClearFilters}
+                        page={search.page}
+                        pageSize={search.pageSize}
+                        onPageChange={handlePageChange}
+                        onPageSizeChange={handlePageSizeChange}
+                        sort={parsedSort}
+                        onSortChange={handleSortChange}
+                        columnVisibility={currentViewVisibility}
+                        onColumnVisibilityChange={handleColsChange}
+                        gridConfig={viewConfig.gridConfig}
+                        renderCard={config.viewConfig?.gridConfig?.renderCard}
+                        onPeek={setPeekRow}
+                        onEdit={handleEdit}
+                        highlightedRowId={peekRow?.id}
+                    />
                 </div>
 
                 {/* Peek drawer: shows a summary of the selected row in table view.
