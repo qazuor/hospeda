@@ -378,3 +378,71 @@ describe('EntityPageBase save clears a contact value (HOS-3874)', () => {
         expect(mutateAsync.mock.calls[0]?.[0]).toStrictEqual(expected);
     });
 });
+
+describe('EntityPageBase save omits unchanged amenityIds (HOS-3884)', () => {
+    /**
+     * The venue/experience save REPLACES the amenity set with whatever the
+     * payload carries. If the form sent `amenityIds` on every save, renaming
+     * the listing would wipe its amenities whenever the card failed to load
+     * them (HOS-3884). The payload must therefore carry the ids only when the
+     * user actually touched the field.
+     */
+    function NameEditor() {
+        const ctx = React.useContext(EntityFormContext) as EntityFormContextValue;
+        return (
+            <button
+                type="button"
+                data-testid="edit-name"
+                onClick={() => ctx.setFieldValue('name', 'Nuevo nombre')}
+            >
+                name
+            </button>
+        );
+    }
+
+    const FIVE_IDS = [
+        '00000000-0000-4000-8000-000000000001',
+        '00000000-0000-4000-8000-000000000002',
+        '00000000-0000-4000-8000-000000000003',
+        '00000000-0000-4000-8000-000000000004',
+        '00000000-0000-4000-8000-000000000005'
+    ];
+
+    const amenitySection: SectionConfig = {
+        id: 'listing-operational',
+        title: 'Operational',
+        layout: LayoutTypeEnum.GRID,
+        fields: [
+            field('name'),
+            {
+                id: 'amenityIds',
+                type: FieldTypeEnum.AMENITY_SELECT,
+                label: 'Amenities'
+            }
+        ],
+        customRender: () => <NameEditor />
+    };
+
+    it('saving another field does not send amenityIds', async () => {
+        // Arrange — the card preloaded five amenities (F1.11 read-back).
+        const mutateAsync = vi.fn().mockResolvedValue({});
+        renderPage(mutateAsync, {
+            section: amenitySection,
+            entity: {
+                id: 'venue-1',
+                name: 'La Casa',
+                amenityIds: FIVE_IDS
+            }
+        });
+
+        // Act — change only the name and save.
+        act(() => {
+            fireEvent.click(screen.getByTestId('edit-name'));
+        });
+        await submit();
+
+        // Assert — the amenity set is NOT part of the payload.
+        await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+        expect(mutateAsync.mock.calls[0]?.[0]).toStrictEqual({ name: 'Nuevo nombre' });
+    });
+});
