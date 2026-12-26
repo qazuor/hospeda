@@ -117,6 +117,16 @@ const BUSINESS_REFUSAL_CODE_REASONS: ReadonlySet<string> = new Set([
     VENUE_EVENT_REMINDER_TOO_LATE_REASON
 ]);
 
+/** `VALIDATION_ERROR` reasons that are business refusals: 422, not a malformed request. */
+const UNPROCESSABLE_VALIDATION_REASONS: ReadonlySet<string> = new Set([
+    'PRIVATE_PLAN_VERSION_NOT_ALLOWED',
+    // HOS-2211, administrative action 28.
+    'PRIVATE_PLAN_BASE_VERTICAL_MISMATCH',
+    'PRIVATE_PLAN_BASE_HAS_ROLE',
+    'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE',
+    'PRIVATE_PLAN_INVALID_VALUES'
+]);
+
 /** Resolve transport overrides for specific typed service refusals in either error handler. */
 export function resolveServiceErrorOverride(error: {
     readonly code: ServiceErrorCode;
@@ -128,7 +138,8 @@ export function resolveServiceErrorOverride(error: {
     | undefined {
     if (
         error.code === ServiceErrorCode.VALIDATION_ERROR &&
-        error.reason === 'PRIVATE_PLAN_VERSION_NOT_ALLOWED'
+        error.reason !== undefined &&
+        UNPROCESSABLE_VALIDATION_REASONS.has(error.reason)
     ) {
         return { statusCode: 422, code: ServiceErrorCode.VALIDATION_ERROR };
     }

@@ -514,7 +514,30 @@ export const ROUTE_BINDINGS: Readonly<Record<AdministrativeAction, BoundEntry | 
             }
         ]
     },
-    ACC_28: { unbound: 'HOS-2211: the agreement and private plan routes arrive in A1.18.' }
+    ACC_28: {
+        bindings: [
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/private-plans.ts',
+                route: 'adminListPrivatePlansRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/private-plans.ts',
+                route: 'adminPrivatePlanOptionsRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/private-plans.ts',
+                route: 'adminCreatePrivatePlanRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/private-plans.ts',
+                route: 'adminPublishPrivatePlanVersionRoute'
+            }
+        ]
+    }
 };
 
 /** HOS-1479: the deadline-change routes still use a provisional permission. */
