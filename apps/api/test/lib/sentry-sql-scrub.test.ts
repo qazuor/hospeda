@@ -149,7 +149,10 @@ describe('scrubSqlFromEvent (HOS-3615)', () => {
         });
 
         it('does not take a system error code for a SQLSTATE', () => {
-            const error = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' });
+            const error = Object.assign(new Error('write EPIPE'), {
+                code: 'EPIPE',
+                detail: 'socket closed'
+            });
 
             const event = scrubSqlFromEvent(eventWith([{ type: 'Error', value: error.message }]), {
                 originalException: error
