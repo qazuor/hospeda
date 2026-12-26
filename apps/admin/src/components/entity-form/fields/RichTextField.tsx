@@ -189,10 +189,12 @@ export function RichTextField({
         }
     }, [editor, value]);
 
-    // Toggle editor.editable when `disabled` flips after mount.
+    // Toggle editor.editable when `disabled` flips after mount. Silent: by default
+    // `setEditable` emits an update, which would hand the form a value nobody
+    // typed as soon as the editor mounts (HOS-4464).
     React.useEffect(() => {
         if (!editor) return;
-        editor.setEditable(!disabled);
+        editor.setEditable(!disabled, false);
     }, [editor, disabled]);
 
     if (!editor) {

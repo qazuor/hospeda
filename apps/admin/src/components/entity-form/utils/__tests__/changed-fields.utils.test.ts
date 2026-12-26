@@ -97,6 +97,19 @@ describe('pickChangedFields (HOS-1493)', () => {
         });
         expect(changed).toStrictEqual({ summary: '', website: null });
     });
+
+    it('an empty text that never had a value is not a change; other empties still are', () => {
+        const initial = { a: undefined, b: null, c: '', d: undefined, e: null, f: null };
+        const current = { a: '', b: '', c: null, d: null, e: false, f: 0 };
+
+        const { changed } = pickChangedFields({
+            fieldIds: ['a', 'b', 'c', 'd', 'e', 'f'],
+            readCurrent: reader(current),
+            readInitial: reader(initial)
+        });
+
+        expect(changed).toStrictEqual({ d: null, e: false, f: 0 });
+    });
 });
 
 describe('NoChangesToSaveError', () => {
