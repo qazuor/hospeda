@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PlanPaymentMethodsSchema } from '../api/billing/plan-payment-methods.schema.js';
+import { ACCOMMODATION_FAMILIES } from '../enums/accommodation-family.enum.js';
 import { PlanRoleSchema } from './plan-role.js';
 
 /**
@@ -78,14 +79,24 @@ export const PublishPlanVersionRequestSchema = PlanVersionContentSchema.extend({
 });
 export type PublishPlanVersionRequest = z.infer<typeof PublishPlanVersionRequestSchema>;
 
-/** Create-plan request; `role` is accepted only here, never updated. */
+/** Family of an accommodation plan (HOS-55), one of the closed list. */
+export const PlanFamilySchema = z.enum(ACCOMMODATION_FAMILIES);
+
+/**
+ * Create-plan request; `role` and `family` are accepted only here, never updated.
+ *
+ * Whether `family` is required or forbidden depends on `vertical` and `role`.
+ * `createPlan` enforces it, not this schema: the admin dialog validates with
+ * this schema and has no family field yet.
+ */
 export const CreatePlanRequestSchema = z.object({
     vertical: z.string().min(1).max(32),
     slug: z.string().min(1).max(64),
     name: z.string().min(1).max(120),
     description: z.string().nullable().optional(),
     pricingOrder: z.number().int().optional(),
-    role: PlanRoleSchema.nullable().optional()
+    role: PlanRoleSchema.nullable().optional(),
+    family: PlanFamilySchema.nullable().optional()
 });
 export type CreatePlanRequest = z.infer<typeof CreatePlanRequestSchema>;
 

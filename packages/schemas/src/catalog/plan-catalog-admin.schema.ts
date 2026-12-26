@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { VerticalEnumSchema } from '../enums/vertical.schema.js';
 import {
     BILLING_CYCLES,
+    PlanFamilySchema,
     PlanVersionContentSchema,
     PlanVersionEntitlementInputSchema,
     PlanVersionLimitInputSchema
@@ -26,6 +27,8 @@ export const AdminCatalogPlanSchema = z.object({
     description: z.string().nullable(),
     pricingOrder: z.number().int(),
     role: z.string().nullable(),
+    /** Family of an ordinary accommodation plan; `null` for every other plan. */
+    family: PlanFamilySchema.nullable(),
     currentVersion: AdminCatalogPlanVersionSchema.nullable()
 });
 

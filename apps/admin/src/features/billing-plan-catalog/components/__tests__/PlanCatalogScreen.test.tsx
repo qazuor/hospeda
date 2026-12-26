@@ -21,6 +21,7 @@ const withVersion = {
     description: null,
     pricingOrder: 1,
     role: null,
+    family: null,
     currentVersion: {
         versionId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         rank: 2,
@@ -41,6 +42,7 @@ const withoutVersion = {
     description: null,
     pricingOrder: 2,
     role: 'trial',
+    family: null,
     currentVersion: null
 } as const;
 function renderScreen() {

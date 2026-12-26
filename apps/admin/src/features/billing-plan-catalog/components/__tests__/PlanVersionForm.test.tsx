@@ -22,6 +22,7 @@ const plan: AdminCatalogPlan = {
     description: null,
     pricingOrder: 1,
     role: null,
+    family: null,
     currentVersion: {
         versionId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         rank: 4,

@@ -24,6 +24,7 @@ const plan: AdminCatalogPlan = {
     description: null,
     pricingOrder: 1,
     role: null,
+    family: null,
     currentVersion: {
         versionId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         rank: 4,
@@ -41,6 +42,7 @@ const preview = {
     planId: plan.planId,
     vertical: 'accommodation',
     role: null,
+    family: null,
     sellable: true,
     currentVersionId: plan.currentVersion?.versionId ?? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     anchoredCustomers: 1,

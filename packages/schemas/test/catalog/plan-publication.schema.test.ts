@@ -103,6 +103,21 @@ describe('HOS-1436 V2.3 — action 18 request contracts (AC:V2:6)', () => {
             }).success
         ).toBe(false);
     });
+
+    it('create-plan accepts a family of the closed list and leaves requiring it to createPlan', () => {
+        const parse = (family?: unknown) =>
+            CreatePlanRequestSchema.safeParse({
+                vertical: 'accommodation',
+                slug: 'basic',
+                name: 'Basic',
+                family
+            });
+
+        for (const family of ['SINGLE', 'COMPLEX', 'HOTEL', null, undefined]) {
+            expect(parse(family).success).toBe(true);
+        }
+        expect(parse('CABIN').success).toBe(false);
+    });
 });
 
 describe('HOS-1436 V2.3 — confirmation and published result shapes', () => {

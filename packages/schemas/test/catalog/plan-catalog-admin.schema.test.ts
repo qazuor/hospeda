@@ -17,11 +17,34 @@ describe('TEST:1704 schema for admin plan catalog', () => {
                         description: null,
                         pricingOrder: 1,
                         role: null,
+                        family: null,
                         currentVersion: null
                     }
                 ]
             }).success
         ).toBe(true);
+    });
+
+    it('returns the family of a plan and rejects one outside the closed list', () => {
+        const parse = (family: unknown) =>
+            AdminPlanCatalogResponseSchema.safeParse({
+                vertical: 'accommodation',
+                plans: [
+                    {
+                        planId: '00000000-0000-4000-8000-000000000001',
+                        slug: 'owner-basico',
+                        name: 'Basic',
+                        description: null,
+                        pricingOrder: 1,
+                        role: null,
+                        family,
+                        currentVersion: null
+                    }
+                ]
+            });
+
+        expect(parse('SINGLE').data?.plans[0]?.family).toBe('SINGLE');
+        expect(parse('CABIN').success).toBe(false);
     });
 
     it('rejects unknown verticals and billing cycles', () => {
@@ -37,6 +60,7 @@ describe('TEST:1704 schema for admin plan catalog', () => {
                         description: null,
                         pricingOrder: 1,
                         role: null,
+                        family: null,
                         currentVersion: {
                             versionId: '00000000-0000-4000-8000-000000000002',
                             rank: 1,

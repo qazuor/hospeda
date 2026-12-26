@@ -3,6 +3,7 @@
 // Core enums
 export * from './access-right-scope.enum.js';
 export * from './access-right-scope.schema.js';
+export * from './accommodation-family.enum.js';
 export * from './accommodation-type.enum.js';
 export * from './accommodation-type.schema.js';
 // Catalog attribute enums (HOS-2058)
