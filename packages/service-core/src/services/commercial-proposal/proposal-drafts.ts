@@ -127,6 +127,10 @@ export async function createProposal({
     const values = await buildValues({ deps, input, stored: null });
 
     return withTransaction(async (client) => {
+        // Read again where the insert happens. The row is not locked.
+        if (linkedUserId !== undefined) {
+            await assertLinkableUser({ deps, userId: linkedUserId, tx: client });
+        }
         const proposal = await deps.proposalModel.insertProposal({
             values: {
                 linkedUserId: linkedUserId ?? null,

@@ -67,7 +67,7 @@ describe('createProposalCatalogReader', () => {
             [{ planVersionId: 'version-1' }],
             [{ planVersionId: 'gone' }]
         ]);
-        expect(found).toMatchObject({ vertical: 'venue', current: false, public: true });
+        expect(found).toMatchObject({ vertical: 'venue', current: false });
         expect(missing).toBeNull();
     });
 });

@@ -44,7 +44,6 @@ function version(overrides: Partial<ProposalPlanVersion> = {}): ProposalPlanVers
         vertical: 'accommodation' as ProposalPlanVersion['vertical'],
         current: true,
         sellable: true,
-        public: true,
         ...overrides
     };
 }
