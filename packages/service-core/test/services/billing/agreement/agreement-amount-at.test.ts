@@ -208,3 +208,124 @@ describe('agreement amount effectiveness', () => {
         ).toThrow('not implemented');
     });
 });
+
+describe('agreement amount after a price decrease (payer moved to the DECREASE)', () => {
+    const openedAt = new Date('2026-01-01T00:00:00Z');
+    const activatedAt = new Date('2026-01-10T00:00:00Z');
+    const decreaseAt = new Date('2026-02-10T00:00:00Z');
+    const beforeDecrease = new Date('2026-02-05T00:00:00Z');
+    const afterDecrease = new Date('2026-02-15T00:00:00Z');
+    const initial: AgreementAmountVersion = {
+        id: 'initial',
+        changeKind: 'INITIAL',
+        status: 'SUPERSEDED',
+        amountMinor: 3000,
+        currency: 'ARS',
+        createdAt: openedAt,
+        activatedAt,
+        closedAt: decreaseAt
+    };
+    const decrease: AgreementAmountVersion = {
+        id: 'decrease',
+        changeKind: 'DECREASE',
+        status: 'ACTIVE',
+        amountMinor: 1500,
+        currency: 'ARS',
+        createdAt: decreaseAt,
+        activatedAt: decreaseAt,
+        closedAt: null
+    };
+    const versions = [initial, decrease];
+    const payer = (paymentMethod: 'CARD' | 'MANUAL') => ({
+        paymentMethod,
+        createdAt: openedAt,
+        agreementVersionId: decrease.id
+    });
+
+    it.each([
+        'CARD',
+        'MANUAL'
+    ] as const)('returns the INITIAL price before the decrease and the DECREASE price from it (%s)', (paymentMethod) => {
+        const p = payer(paymentMethod);
+        const purpose =
+            paymentMethod === 'CARD'
+                ? ({ kind: 'PERIOD', chargeCreatedAt: beforeDecrease } as const)
+                : ({ kind: 'INSTALLMENT' } as const);
+        const post =
+            paymentMethod === 'CARD'
+                ? ({ kind: 'PERIOD', chargeCreatedAt: afterDecrease } as const)
+                : ({ kind: 'INSTALLMENT' } as const);
+        expect(agreementAmountAt({ versions, payer: p, at: beforeDecrease, purpose })).toEqual(
+            comparable(3000)
+        );
+        expect(agreementAmountAt({ versions, payer: p, at: afterDecrease, purpose: post })).toEqual(
+            comparable(1500)
+        );
+    });
+
+    it('switches to the DECREASE price exactly at the decrease instant (half-open interval)', () => {
+        expect(
+            agreementAmountAt({
+                versions,
+                payer: payer('CARD'),
+                at: decreaseAt,
+                purpose: { kind: 'PERIOD', chargeCreatedAt: decreaseAt }
+            })
+        ).toEqual(comparable(1500));
+    });
+
+    it('picks the right price across two consecutive decreases', () => {
+        const secondAt = new Date('2026-03-10T00:00:00Z');
+        const secondDecrease: AgreementAmountVersion = {
+            ...decrease,
+            id: 'decrease-2',
+            amountMinor: 1000,
+            createdAt: secondAt,
+            activatedAt: secondAt
+        };
+        const firstDecrease: AgreementAmountVersion = {
+            ...decrease,
+            status: 'SUPERSEDED',
+            closedAt: secondAt
+        };
+        const initialSuperseded: AgreementAmountVersion = { ...initial, closedAt: decreaseAt };
+        const chain = [initialSuperseded, firstDecrease, secondDecrease];
+        const p = payer('MANUAL');
+        expect(
+            agreementAmountAt({
+                versions: chain,
+                payer: p,
+                at: new Date('2026-02-20T00:00:00Z'),
+                purpose: { kind: 'INSTALLMENT' }
+            })
+        ).toEqual(comparable(1500));
+        expect(
+            agreementAmountAt({
+                versions: chain,
+                payer: p,
+                at: new Date('2026-03-10T00:00:00Z'),
+                purpose: { kind: 'INSTALLMENT' }
+            })
+        ).toEqual(comparable(1000));
+    });
+
+    it('never takes a replaced (WITHDRAWN) INITIAL as the candidate after a decrease', () => {
+        const withdrawn: AgreementAmountVersion = {
+            ...initial,
+            id: 'withdrawn',
+            status: 'WITHDRAWN',
+            amountMinor: 2000,
+            activatedAt: null,
+            closedAt: decreaseAt
+        };
+        const payerOnDecrease = payer('CARD');
+        expect(
+            agreementAmountAt({
+                versions: [withdrawn, initial, decrease],
+                payer: payerOnDecrease,
+                at: beforeDecrease,
+                purpose: { kind: 'PERIOD', chargeCreatedAt: beforeDecrease }
+            })
+        ).toEqual(comparable(3000));
+    });
+});

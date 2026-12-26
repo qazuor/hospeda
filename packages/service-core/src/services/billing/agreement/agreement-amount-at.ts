@@ -69,9 +69,17 @@ export function agreementAmountAt({
         })
     )
         return { kind: 'NOT_COMPARABLE', reason: 'VERSION_APPLYING' };
+    // The INITIAL candidate is the payer's own version when it is INITIAL; after a DECREASE
+    // moves agreement_version_id to the decrease, it is the agreement's activated INITIAL (the
+    // one that opened the chain the payer descends from). A replaced offer never activates.
+    const payerVersion = versions.find((v) => v.id === payer.agreementVersionId);
+    const initialCandidateId =
+        payerVersion?.changeKind === 'INITIAL'
+            ? payerVersion.id
+            : versions.find((v) => v.changeKind === 'INITIAL' && v.activatedAt !== null)?.id;
     const matches = versions.filter((v) => {
-        // A replacement INITIAL belongs to another payer, even if its offered interval overlaps.
-        if (v.changeKind === 'INITIAL' && v.id !== payer.agreementVersionId) return false;
+        // Every INITIAL except the single candidate belongs to another payer or a replaced offer.
+        if (v.changeKind === 'INITIAL' && v.id !== initialCandidateId) return false;
         if (
             v.status === 'APPLYING' ||
             v.status === 'FAILED' ||

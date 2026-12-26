@@ -2432,7 +2432,9 @@ state machine and children never run it) and no pause (D15), so:
 - **Amount of one installment.** `manual_payment` stores no amount, so every reader that needs one
   (installment mail, own-installment read, receipt, refund) asks
   `agreementAmountAt({ versions, payer, at, purpose: { kind: 'INSTALLMENT' } })` with
-  `at` = the installment's `period_start` and the payer's version identity: the version in force at that instant,
+  `at` = the installment's `period_start` and the payer's version identity (which resolves the
+  single INITIAL candidate: the payer's own version when it is `INITIAL`, else the agreement's
+  activated `INITIAL`): the version in force at that instant,
   by the same rule as the `PERIOD` purpose of `expected-amount.ts` ("Class gates"), where the
   `INITIAL` version of a MANUAL payer has no lower bound.
 - Extras `071-agreement-version-immutability.trigger.sql`: an UPDATE may change only
@@ -3627,9 +3629,11 @@ Sites:
   first charge is created BEFORE the activation, so `activated_at` would always answer
   `NO_VERSION`, AC-8.11). The pure helper's signature is
   `agreementAmountAt({ versions, payer: { paymentMethod, createdAt, agreementVersionId }, at, purpose })`.
-  For a charge or installment, its only `INITIAL` candidate is the version identified by that
-  payer's `agreementVersionId`, including a `WITHDRAWN` initial version when the compared
-  instant lies in its half-open interval. A replacement offer's INITIAL must never supply the
+  For a charge or installment, the single `INITIAL` candidate is the payer's own version when it
+  is still `INITIAL`, including a `WITHDRAWN` initial version when the compared instant lies in
+  its half-open interval; once a `DECREASE` has moved `agreement_version_id` to it, the candidate
+  is the agreement's activated `INITIAL` (the one that opened the chain, whose `activated_at` is
+  not null). A replacement offer's INITIAL (never activated) must never supply the
   old payer's price. No matching candidate returns `NO_VERSION`, not another payer's amount.
   For a `DECREASE` version, `effective_from` is its `activated_at` (AV4 or AV9), and the
   `APPLYING` interval before it is the `VERSION_APPLYING` case below. For `agreementAmountAt`, and
@@ -4540,8 +4544,9 @@ so from March 20 it would answer April 20. Sites:
 
 **Installment amount.** `agreementAmountAt({ versions, payer, at, purpose: { kind: 'INSTALLMENT' } })`
 resolves the version in force. `payer` includes `paymentMethod`, `createdAt` and the compared
-payer's `agreementVersionId`; only that version can be the INITIAL candidate, including a
-withdrawn one within its interval. This `INITIAL` version covers everything before the first decrease, and a `DECREASE` covers from its
+payer's `agreementVersionId`; when that version is `INITIAL` it is the single INITIAL candidate,
+including a withdrawn one within its interval, and once a `DECREASE` has moved
+`agreement_version_id` to it the candidate is the agreement's activated `INITIAL`. This `INITIAL` version covers everything before the first decrease, and a `DECREASE` covers from its
 `activated_at`. `at` is the installment's `period_start`. It is the `ACUERDO` branch of
 `createCutExpectedAmountPolicy` (`BIL/reconciliation/sweep/comparisons/expected-amount.ts:173-174`),
 so the installment mail and the reconciliation get it through the policy they already call.
