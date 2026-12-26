@@ -144,10 +144,9 @@ export type Actor = {
      * forced `apps/web`'s middleware into a second `get-session` request on
      * every protected route once it stopped reading that endpoint for roles.
      *
-     * NOT the same flag as `AuthMeResponse.passwordChangeRequired`: that one is
-     * `users.adminInfo.passwordChangeRequired`, is computed only for actors
-     * holding `ACCESS_PANEL_ADMIN`, and is therefore always `false` for the
-     * listing owner this field exists to gate. Optional because guests and
+     * `AuthMeResponse.passwordChangeRequired` reads the same column (HOS-4431),
+     * but it is computed only for actors holding `ACCESS_PANEL_ADMIN`, and is
+     * therefore always `false` for the listing owner this field exists to gate. Optional because guests and
      * system actors have no password; callers MUST treat `undefined` as
      * "no rotation required" (fail-open, matching the pre-existing gate).
      */

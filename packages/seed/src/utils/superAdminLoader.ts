@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DrizzleClient } from '@repo/db';
 import { accounts, getDb, UserModel, userRole, users } from '@repo/db';
+import type { User } from '@repo/schemas';
 import { PermissionEnum, RoleEnum, RoleGrantReason } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { grantRole } from '@repo/service-core';
@@ -289,17 +290,21 @@ export async function loadSuperAdminAndGetActor(): Promise<Actor> {
             };
         }
 
-        // Create super admin user with forced password change on first login
+        // Create super admin user with forced password change on first login.
+        // HOS-4431: the `mustChangePassword` column rules. `passwordChangeRequired`
+        // is the old copy, still written during this release.
         const normalizedSuperAdminInput = normalizeUserData(superAdminInput);
         const createdUser = await userModel.create({
             ...(normalizedSuperAdminInput as Record<string, unknown>),
             email: superAdminEmail,
+            mustChangePassword: true,
             adminInfo: {
                 notes: undefined,
                 favorite: false,
                 passwordChangeRequired: true
             }
-        });
+            // `mustChangePassword` is a column that the Zod `User` type does not declare.
+        } as Partial<User>);
 
         if (!createdUser) {
             throw new Error('Failed to create super admin user');

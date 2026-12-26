@@ -1,9 +1,8 @@
 /**
  * @file sentry.config.test.ts
  * @description Tests for the admin Sentry configuration, covering the
- * `setSentryUser` email-anonymization hardening (Sentry must never receive a
- * user's raw email address, only the domain part) and the Session Replay
- * privacy hardening (replay must mask all text and block all media).
+ * `setSentryUser` hardening (Sentry only receives the id of the user) and Session Replay
+ * staying off (its recording keeps the address of the page).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,30 +56,14 @@ describe('admin sentry.config', () => {
         vi.stubEnv('DEV', false);
     });
 
-    it('anonymizes the email (keeps domain only) before attaching the user to Sentry', async () => {
+    it('attaches only the id of the user (HOS-3918)', async () => {
         const { initSentry, setSentryUser } = await import('../../../src/lib/sentry/sentry.config');
+        const user = { id: 'user-123', email: 'jane.doe@example.com', username: 'jane' };
 
         initSentry();
-        setSentryUser({ id: 'user-123', email: 'jane.doe@example.com', username: 'jane' });
+        setSentryUser(user);
 
-        expect(sentrySetUserMock).toHaveBeenCalledWith({
-            id: 'user-123',
-            email: '***@example.com',
-            username: 'jane'
-        });
-    });
-
-    it('handles a malformed email (no domain) by falling back to a fixed mask', async () => {
-        const { initSentry, setSentryUser } = await import('../../../src/lib/sentry/sentry.config');
-
-        initSentry();
-        setSentryUser({ id: 'user-123', email: 'not-an-email' });
-
-        expect(sentrySetUserMock).toHaveBeenCalledWith({
-            id: 'user-123',
-            email: '***',
-            username: undefined
-        });
+        expect(sentrySetUserMock).toHaveBeenCalledWith({ id: 'user-123' });
     });
 
     it('clears the Sentry user context when passed null', async () => {
@@ -96,7 +79,7 @@ describe('admin sentry.config', () => {
         const { setSentryUser } = await import('../../../src/lib/sentry/sentry.config');
 
         // initSentry() was never called in this test, so isInitialized stays false.
-        setSentryUser({ id: 'user-123', email: 'jane.doe@example.com' });
+        setSentryUser({ id: 'user-123' });
 
         expect(sentrySetUserMock).not.toHaveBeenCalled();
     });
@@ -121,14 +104,28 @@ describe('admin sentry.config', () => {
         expect(target?.test('https://other.test/?next=https://api.example.test:8443')).toBe(false);
     });
 
-    it('enables Session Replay with text masking and media blocking', async () => {
+    it('never records the session (HOS-3918)', async () => {
         const { initSentry } = await import('../../../src/lib/sentry/sentry.config');
 
         initSentry();
 
-        expect(replayIntegrationMock).toHaveBeenCalledWith(
-            expect.objectContaining({ maskAllText: true, blockAllMedia: true })
-        );
+        const options = sentryInitMock.mock.calls[0]?.[0] as {
+            readonly integrations: readonly { readonly name: string }[];
+        };
+        expect(options.integrations.map(({ name }) => name)).toEqual(['browserTracing']);
+        expect(replayIntegrationMock).not.toHaveBeenCalled();
+        expect(options).not.toHaveProperty('replaysSessionSampleRate');
+        expect(options).not.toHaveProperty('replaysOnErrorSampleRate');
+    });
+
+    it('cleans spans (HOS-3918)', async () => {
+        const { initSentry } = await import('../../../src/lib/sentry/sentry.config');
+        const { sanitizeSpan } = await import('../../../src/lib/sentry/sanitize-event');
+
+        initSentry();
+
+        const options = sentryInitMock.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(options.beforeSendSpan).toBe(sanitizeSpan);
     });
 
     describe('v11 privacy (HOS-1892)', () => {
@@ -142,6 +139,40 @@ describe('admin sentry.config', () => {
             const options = sentryInitMock.mock.calls[0]?.[0] as Record<string, unknown>;
             expect(options.dataCollection).toBe(SENTRY_DATA_COLLECTION);
             expect(options.beforeSend).toBe(applyBeforeSend);
+        });
+
+        it('cleans events and breadcrumbs of personal data (HOS-3918)', async () => {
+            const { initSentry } = await import('../../../src/lib/sentry/sentry.config');
+
+            initSentry();
+
+            const options = sentryInitMock.mock.calls[0]?.[0] as {
+                readonly beforeSend: (event: unknown, hint: unknown) => unknown;
+                readonly beforeBreadcrumb: (breadcrumb: unknown) => unknown;
+            };
+            const failure = Object.assign(new Error('ana.perez no existe'), {
+                name: 'ApiError',
+                status: 404,
+                method: 'GET',
+                url: 'https://api.test/api/v1/admin/users/ana.perez'
+            });
+            const event = options.beforeSend(
+                { exception: { values: [{ type: 'ApiError', value: failure.message }] } },
+                { originalException: failure }
+            );
+
+            expect(event).toEqual({
+                exception: {
+                    values: [{ type: 'ApiError', value: 'API 404 GET /api/v1/admin/users/:x' }]
+                }
+            });
+            expect(
+                options.beforeBreadcrumb({
+                    category: 'navigation',
+                    data: { from: '/access/users', to: '/access/users/ana.perez' }
+                })
+            ).toMatchObject({ data: { from: '/access/users', to: '/access/users/:x' } });
+            expect(options.beforeBreadcrumb({ category: 'console', message: 'x' })).toBeNull();
         });
 
         it('does not use the removed sendDefaultPii or profilesSampleRate options', async () => {
@@ -192,7 +223,8 @@ describe('admin sentry.config', () => {
 
             const result = applyBeforeSend(event);
 
-            expect(result.request).toEqual({ url: 'https://admin.example.com/cb' });
+            // HOS-3918: the origin goes too, and `cb` is not a route of the panel.
+            expect(result.request).toEqual({ url: '/:x' });
         });
 
         it('removes sensitive headers in beforeSend', async () => {
