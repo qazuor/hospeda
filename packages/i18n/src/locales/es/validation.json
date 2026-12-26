@@ -574,6 +574,11 @@
             "entityId": {
                 "invalidUuid": "El ID de la entidad debe ser un UUID válido"
             }
+        },
+        "credential": {
+            "baseURL": {
+                "invalid": "La dirección del proveedor debe ser una URL http o https, sin usuario ni contraseña"
+            }
         }
     },
     "allianceLead": {

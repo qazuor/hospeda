@@ -185,6 +185,19 @@ vi.mock('drizzle-orm', async (importOriginal) => {
     };
 });
 
+// The global setup replaces the package with a mock whose `ServiceError` keeps no reason.
+vi.mock('@repo/service-core', async (importOriginal) =>
+    importOriginal<typeof import('@repo/service-core')>()
+);
+
+// The address checks have their own suite; here only which addresses reach them.
+vi.mock('@repo/utils/safe-fetch', () => ({
+    checkExternalUrl: async ({ url }: { url: string }) =>
+        url.startsWith('https://') && !url.includes('internal')
+            ? { ok: true }
+            : { ok: false, reason: 'PRIVATE_ADDRESS' }
+}));
+
 vi.mock('../../src/utils/ai-vault.js', () => ({
     encryptSecret: mockEncryptSecret,
     decryptSecret: mockDecryptSecret
@@ -206,7 +219,8 @@ import {
     createAiProviderCredential,
     deleteAiProviderCredential,
     getDecryptedAiProviderCredential,
-    rotateAiProviderCredential
+    rotateAiProviderCredential,
+    updateCredentialMetadata
 } from '../../src/services/ai-credential-vault.service';
 
 // ---------------------------------------------------------------------------
@@ -898,5 +912,157 @@ describe('rotateAiProviderCredential — auto-sync (HOS-94 T-010)', () => {
             expect.stringContaining('auto-sync after credential change failed')
         );
         expect(mockDbUpdateSet).toHaveBeenCalledTimes(1);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// HOS-4435 — the address of a provider, and the key when it moves (AC-F5-10.7/8)
+// ---------------------------------------------------------------------------
+
+describe('the address of a provider (HOS-4435)', () => {
+    const STORED_URL = 'https://ai.example.com/v1';
+    const INVENTED_KEY = 'sk-invented-not-a-real-key';
+    /** Everything written: the credential update and the audit rows. */
+    const written = { credential: [] as unknown[], audit: [] as unknown[] };
+    const forUpdate = vi.fn();
+
+    /** One active credential with this metadata, as the row lock reads it. */
+    function storeCredential(input: { readonly metadata: Record<string, unknown> | null }): void {
+        mockDbSelectLimit.mockResolvedValue([ACTIVE_CREDENTIAL_ROW]);
+        forUpdate.mockResolvedValue([{ ...ACTIVE_CREDENTIAL_ROW, metadata: input.metadata }]);
+    }
+
+    const update = (input: {
+        readonly metadata?: Record<string, unknown>;
+        readonly label?: string;
+        readonly plaintextKey?: string;
+        readonly providerId?: string;
+    }) =>
+        updateCredentialMetadata({
+            actor: MOCK_ACTOR,
+            ipAddress: IP_ADDRESS,
+            providerId: 'custom',
+            ...input
+        });
+
+    const nothingWritten = () => {
+        expect(written).toEqual({ credential: [], audit: [] });
+        expect(mockEncryptSecret).not.toHaveBeenCalled();
+    };
+
+    beforeEach(() => {
+        resetAllMocks();
+        written.credential = [];
+        written.audit = [];
+        mockWithTransaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
+            cb({
+                select: () => ({
+                    from: () => ({ where: () => ({ limit: () => ({ for: forUpdate }) }) })
+                }),
+                update: () => ({
+                    set: (values: unknown) => ({
+                        where: async () => written.credential.push(values)
+                    })
+                }),
+                insert: () => ({ values: async (row: unknown) => written.audit.push(row) })
+            })
+        );
+        storeCredential({ metadata: { baseURL: STORED_URL } });
+    });
+
+    it('refuses another server without the key and writes nothing', async () => {
+        const result = await update({ metadata: { baseURL: 'https://other.example.com/v1' } });
+
+        expect(result.error).toMatchObject({
+            code: 'VALIDATION_ERROR',
+            reason: 'AI_KEY_REQUIRED_FOR_NEW_HOST',
+            details: { field: 'plaintextKey' }
+        });
+        expect(forUpdate).toHaveBeenCalledWith('update');
+        nothingWritten();
+    });
+
+    it('stores the key encrypted, with its audit row, in the transaction of the address', async () => {
+        const metadata = { baseURL: 'https://other.example.com/v1' };
+
+        const result = await update({ metadata, plaintextKey: INVENTED_KEY });
+
+        expect(result.data).toEqual({ id: ACTIVE_CREDENTIAL_ROW.id, providerId: 'custom' });
+        expect(mockEncryptSecret).toHaveBeenCalledExactlyOnceWith({ plaintext: INVENTED_KEY });
+        expect(written.credential).toEqual([
+            {
+                updatedAt: expect.any(Date),
+                metadata,
+                ciphertext: 'MOCK_CIPHERTEXT',
+                iv: 'MOCK_IV',
+                authTag: 'MOCK_AUTHTAG'
+            }
+        ]);
+        expect(written.audit).toEqual([
+            expect.objectContaining({ action: 'updated', providerId: 'custom' }),
+            expect.objectContaining({ action: 'rotated', providerId: 'custom' })
+        ]);
+        const exposed = JSON.stringify([
+            result,
+            written,
+            Object.values(mockApiLogger).map((l) => l.mock.calls)
+        ]);
+        expect(exposed).not.toContain(INVENTED_KEY);
+    });
+
+    it('allows another path of the same server, and a new label, without the key', async () => {
+        expect(
+            (await update({ metadata: { baseURL: `${STORED_URL}/beta` } })).error
+        ).toBeUndefined();
+        expect((await update({ label: 'New label' })).error).toBeUndefined();
+
+        expect(written.credential).toHaveLength(2);
+        expect(written.audit).toHaveLength(2);
+        expect(mockEncryptSecret).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { baseURL: '' },
+        { models: ['a-model'] }
+    ])('reads emptying the address (%j) as moving to the server of the provider', async (metadata) => {
+        const moved = await update({ providerId: 'openai', metadata });
+        expect(moved.error?.reason).toBe('AI_KEY_REQUIRED_FOR_NEW_HOST');
+        nothingWritten();
+
+        storeCredential({ metadata: { baseURL: 'https://api.openai.com/v1' } });
+        expect((await update({ providerId: 'openai', metadata })).error).toBeUndefined();
+    });
+
+    it('refuses an address that is not a public https one, even with the key', async () => {
+        for (const baseURL of ['http://ai.example.com/v1', 'https://internal.example.com/v1']) {
+            const result = await update({ metadata: { baseURL }, plaintextKey: INVENTED_KEY });
+            expect(result.error?.reason).toBe('AI_PROVIDER_URL_NOT_ALLOWED');
+        }
+        nothingWritten();
+    });
+
+    it('refuses it on creation too, before encrypting', async () => {
+        mockDbSelectLimit.mockResolvedValue([]);
+
+        const result = await createAiProviderCredential({
+            actor: MOCK_ACTOR,
+            ipAddress: IP_ADDRESS,
+            providerId: 'custom',
+            plaintextKey: INVENTED_KEY,
+            metadata: { baseURL: 'https://internal.example.com/v1' }
+        });
+
+        expect(result.error?.reason).toBe('AI_PROVIDER_URL_NOT_ALLOWED');
+        nothingWritten();
+        expect(mockDbInsert).not.toHaveBeenCalled();
+    });
+
+    it('answers NOT_FOUND for a provider without a credential, whatever the address', async () => {
+        mockDbSelectLimit.mockResolvedValue([]);
+
+        const result = await update({ metadata: { baseURL: 'http://ai.example.com' } });
+
+        expect(result.error?.code).toBe('NOT_FOUND');
+        nothingWritten();
     });
 });

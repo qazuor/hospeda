@@ -10,7 +10,7 @@
  * - POST /sync-models/preview       — preview a NOT-YET-SAVED key's model catalog (BETA-129)
  * - POST /{providerId}/rotate       — rotate an existing credential in-place
  * - POST /{providerId}/sync-models  — detect + merge the provider's model catalog (HOS-94)
- * - PATCH /{providerId}             — update label and metadata (no key change)
+ * - PATCH /{providerId}             — update label and metadata (and the key, if the server changes)
  * - DELETE /{providerId}            — soft-delete an existing credential
  *
  * SECURITY: plaintext keys, ciphertext, IV, and authTag NEVER appear in any
@@ -40,12 +40,14 @@ import {
     rotateAiProviderCredential,
     updateCredentialMetadata
 } from '../../../services/ai-credential-vault.service.js';
+import { assertAiProviderUrl } from '../../../services/ai-provider-url.js';
 import {
     syncAiProviderModels,
     syncAiProviderModelsPreflight
 } from '../../../services/ai-sync-models.service.js';
 import { getActorFromContext } from '../../../utils/actor.js';
 import { createRouter } from '../../../utils/create-app.js';
+import { env } from '../../../utils/env.js';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination.js';
 import { createAdminListRoute, createAdminRoute } from '../../../utils/route-factory.js';
 
@@ -140,7 +142,12 @@ const createCredentialRoute = createAdminRoute({
         });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         // Only id + providerId — no plaintext, no ciphertext.
@@ -180,6 +187,11 @@ const syncModelsPreflightRoute = createAdminRoute({
     responseSchema: AiSyncModelsResultSchema,
     handler: async (_c, _params, body) => {
         const parsed = AiSyncModelsPreflightInputSchema.parse(body);
+
+        // HOS-4435: before the request, which would carry the key to that address.
+        if (parsed.baseURL !== undefined) {
+            await assertAiProviderUrl({ url: parsed.baseURL, nodeEnv: env.NODE_ENV });
+        }
 
         const result = await syncAiProviderModelsPreflight({
             providerId: parsed.providerId,
@@ -276,7 +288,8 @@ const syncModelsRoute = createAdminRoute({
 
 /**
  * PATCH /api/v1/admin/ai/credentials/{providerId}
- * Updates non-sensitive metadata (label, models, baseURL) for an existing credential.
+ * Updates the label and the metadata (models, baseURL) of an existing credential, with
+ * its key when the address moves to another server (HOS-4435).
  */
 const updateCredentialRoute = createAdminRoute({
     method: 'patch',
@@ -284,7 +297,9 @@ const updateCredentialRoute = createAdminRoute({
     summary: 'Update AI credential metadata',
     description:
         'Updates label and metadata (baseURL, models) for an existing credential. ' +
-        'Does not touch the encrypted key material. ' +
+        'The address must be a public HTTPS one (AI_PROVIDER_URL_NOT_ALLOWED). Moving it ' +
+        'to another server requires plaintextKey (AI_KEY_REQUIRED_FOR_NEW_HOST), stored in ' +
+        'the same transaction and never returned. ' +
         'Requires AI_SETTINGS_MANAGE permission.',
     tags: ['AI Credentials'],
     requiredPermissions: [PermissionEnum.AI_SETTINGS_MANAGE],
@@ -302,11 +317,17 @@ const updateCredentialRoute = createAdminRoute({
             ipAddress,
             providerId,
             label: parsed.label,
-            metadata: parsed.metadata
+            metadata: parsed.metadata,
+            plaintextKey: parsed.plaintextKey
         });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         return { id: result.data.id, providerId: result.data.providerId };

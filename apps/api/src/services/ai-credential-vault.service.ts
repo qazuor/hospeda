@@ -51,10 +51,16 @@
 import { aiCredentialAudit, aiProviderCredentials, getDb, withTransaction } from '@repo/db';
 import type { AiCredentialMasked } from '@repo/schemas';
 import { ServiceErrorCode } from '@repo/schemas';
-import type { Actor, ServiceOutput } from '@repo/service-core';
+import { type Actor, ServiceError, type ServiceOutput } from '@repo/service-core';
 import { and, eq, isNull } from 'drizzle-orm';
 import { decryptSecret, encryptSecret } from '../utils/ai-vault.js';
+import { env } from '../utils/env.js';
 import { apiLogger } from '../utils/logger.js';
+import {
+    assertAiProviderUrl,
+    assertKeyForNewAiProviderHost,
+    readAiProviderUrl
+} from './ai-provider-url.js';
 import { syncAiProviderModels } from './ai-sync-models.service.js';
 
 // ---------------------------------------------------------------------------
@@ -115,6 +121,8 @@ export interface UpdateAiProviderCredentialInput {
     readonly label?: string;
     /** Optional new metadata blob. */
     readonly metadata?: Record<string, unknown>;
+    /** The API key, required when the address moves to another server. NEVER logged. */
+    readonly plaintextKey?: string;
 }
 
 /**
@@ -179,6 +187,15 @@ export interface DecryptedCredentialResult {
  */
 function errorOutput<T>(code: ServiceErrorCode, message: string): ServiceOutput<T> {
     return { error: { code, message } };
+}
+
+/**
+ * Turns a refusal into a failure output, keeping the reason and the field the client
+ * reads.
+ */
+function refusalOutput<T>(error: ServiceError): ServiceOutput<T> {
+    const { code, message, details, reason } = error;
+    return { error: { code, message, details, reason } };
 }
 
 /**
@@ -341,6 +358,11 @@ export async function createAiProviderCredential(
     const { actor, ipAddress, providerId, plaintextKey, label, metadata } = input;
 
     try {
+        const baseURL = readAiProviderUrl({ metadata });
+        if (baseURL !== null) {
+            await assertAiProviderUrl({ url: baseURL, nodeEnv: env.NODE_ENV });
+        }
+
         const db = getDb();
 
         // 1. Check: no active credential for this providerId.
@@ -411,6 +433,7 @@ export async function createAiProviderCredential(
 
         return { data: { id: createdId, providerId } };
     } catch (error) {
+        if (error instanceof ServiceError) return refusalOutput(error);
         // Race-safe duplicate guard: if two concurrent requests slip past the
         // SELECT check above simultaneously, the DB enforces uniqueness via the
         // partial unique index on (provider_id WHERE deleted_at IS NULL).
@@ -545,82 +568,109 @@ export async function rotateAiProviderCredential(
 }
 
 /**
- * Updates non-sensitive metadata (label, models, baseURL) for an active credential.
+ * Updates the label and the metadata (models, baseURL) of an active credential.
  *
- * Does NOT touch ciphertext, IV, or authTag — only metadata fields. An audit row
- * (`action: 'updated'`) is inserted atomically in the same transaction.
+ * The address is judged before anything is written ({@link assertAiProviderUrl}). If
+ * it moves to another server, `plaintextKey` has to come too: the stored key is never
+ * handed to a server it was not typed for (HOS-4435). A key that comes is stored in
+ * the same transaction as the address, with its own `'rotated'` audit row next to the
+ * `'updated'` one.
  *
- * Fails with `NOT_FOUND` when no active credential exists for `providerId`.
+ * The stored address is read under a row lock, inside the transaction that writes, so
+ * two simultaneous edits cannot pair the address of one with the key of the other.
  *
- * @param input - Update input including actor, providerId, and optional label/metadata.
+ * Fails with `NOT_FOUND` when no active credential exists for `providerId`, and with
+ * `VALIDATION_ERROR` (reasons `AI_PROVIDER_URL_NOT_ALLOWED`,
+ * `AI_KEY_REQUIRED_FOR_NEW_HOST`) without writing anything.
+ *
+ * @param input - Update input including actor, providerId, and optional
+ *   label/metadata/plaintextKey.
  * @returns `ServiceOutput` with `{ id, providerId }` on success.
  */
 export async function updateCredentialMetadata(
     input: UpdateAiProviderCredentialInput
 ): Promise<ServiceOutput<CredentialMutationResult>> {
-    const { actor, ipAddress, providerId, label, metadata } = input;
+    const { actor, ipAddress, providerId, label, metadata, plaintextKey } = input;
 
     try {
-        const db = getDb();
-
-        // 1. Find the active credential.
-        const active = await db
-            .select({ id: aiProviderCredentials.id })
-            .from(aiProviderCredentials)
-            .where(
-                and(
-                    eq(aiProviderCredentials.providerId, providerId),
-                    isNull(aiProviderCredentials.deletedAt)
-                )
-            )
-            .limit(1);
-
-        if (active.length === 0) {
-            return errorOutput<CredentialMutationResult>(
+        const activeCredential = and(
+            eq(aiProviderCredentials.providerId, providerId),
+            isNull(aiProviderCredentials.deletedAt)
+        );
+        const notFound = () =>
+            new ServiceError(
                 ServiceErrorCode.NOT_FOUND,
                 `No active credential found for provider '${providerId}'`
             );
+
+        // 1. Existence before any other rule, and before resolving DNS.
+        const active = await getDb()
+            .select({ id: aiProviderCredentials.id })
+            .from(aiProviderCredentials)
+            .where(activeCredential)
+            .limit(1);
+        if (active.length === 0) throw notFound();
+
+        // 2. The new address, outside the transaction: it resolves DNS.
+        const nextUrl = readAiProviderUrl({ metadata });
+        if (nextUrl !== null) {
+            await assertAiProviderUrl({ url: nextUrl, nodeEnv: env.NODE_ENV });
         }
 
-        const credentialId = active[0]?.id;
-        if (credentialId === undefined) {
-            return errorOutput<CredentialMutationResult>(
-                ServiceErrorCode.INTERNAL_ERROR,
-                'Active credential row did not return an ID'
-            );
-        }
+        const auditRow = { actorId: actor.id, providerId, ipAddress: ipAddress ?? null };
 
-        // 2. Build the partial update set — only provided fields.
-        const updateSet: Record<string, unknown> = { updatedAt: new Date() };
-        if (label !== undefined) {
-            updateSet.label = label;
-        }
-        if (metadata !== undefined) {
-            updateSet.metadata = metadata;
-        }
+        // 3. Lock, compare the server, write metadata (+ key) and audit.
+        const credentialId = await withTransaction(async (tx) => {
+            const [stored] = await tx
+                .select({ id: aiProviderCredentials.id, metadata: aiProviderCredentials.metadata })
+                .from(aiProviderCredentials)
+                .where(activeCredential)
+                .limit(1)
+                .for('update');
+            if (stored === undefined) throw notFound();
 
-        // 3. Transactional update: metadata + audit.
-        await withTransaction(async (tx) => {
+            if (metadata !== undefined) {
+                assertKeyForNewAiProviderHost({
+                    providerId,
+                    storedUrl: readAiProviderUrl({ metadata: stored.metadata }),
+                    nextUrl,
+                    hasKey: plaintextKey !== undefined
+                });
+            }
+
             await tx
                 .update(aiProviderCredentials)
-                .set(updateSet)
-                .where(eq(aiProviderCredentials.id, credentialId));
+                .set({
+                    updatedAt: new Date(),
+                    ...(label === undefined ? {} : { label }),
+                    ...(metadata === undefined ? {} : { metadata }),
+                    // ciphertext, iv and authTag, never the plaintext.
+                    ...(plaintextKey === undefined
+                        ? {}
+                        : encryptSecret({ plaintext: plaintextKey }))
+                })
+                .where(eq(aiProviderCredentials.id, stored.id));
 
-            await tx.insert(aiCredentialAudit).values({
-                actorId: actor.id,
-                action: 'updated',
-                providerId,
-                ipAddress: ipAddress ?? null
-            });
+            await tx.insert(aiCredentialAudit).values({ ...auditRow, action: 'updated' });
+            if (plaintextKey !== undefined) {
+                await tx.insert(aiCredentialAudit).values({ ...auditRow, action: 'rotated' });
+            }
+            return stored.id;
         });
 
         apiLogger.info(
-            { providerId, credentialId, actorId: actor.id },
+            {
+                providerId,
+                credentialId,
+                actorId: actor.id,
+                keyReplaced: plaintextKey !== undefined
+            },
             'ai-credential-vault: credential metadata updated'
         );
 
         return { data: { id: credentialId, providerId } };
     } catch (error) {
+        if (error instanceof ServiceError) return refusalOutput(error);
         apiLogger.error(
             {
                 providerId,
