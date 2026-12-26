@@ -158,9 +158,12 @@ overrides:
   protobufjs: ">=7.6.1"
   react: "19.2.7"
   react-dom: "19.2.7"
-  vitest: "5.0.5"
-  "@vitest/coverage-v8": "5.0.5"
-  "@vitest/ui": "5.0.5"
+  # HOS-4272 (F4.3): the admin declares ^5.1.0 and the Start plugin needs 5.1.1+
+  # inside Vitest; the old 5.0.5 override ran tests on a version older than the
+  # one the code declares. All three ride 5.1.2.
+  vitest: "5.1.2"
+  "@vitest/coverage-v8": "5.1.2"
+  "@vitest/ui": "5.1.2"
   # 3.1.2 is vulnerable to both host-confusion advisories (failed IDN
   # canonicalization and literal backslash); 3.1.4 patched those two.
   # GHSA-7p8r-x3mc-p8w7 (high) then landed on 3.1.4 itself, so this exact pin
