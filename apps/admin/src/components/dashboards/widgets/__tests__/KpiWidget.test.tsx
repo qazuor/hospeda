@@ -277,7 +277,7 @@ describe('KpiWidget', () => {
         expect(valueEl).toHaveTextContent('42');
     });
 
-    it('renders the widget label from widget.label.es', async () => {
+    it('renders the widget label', async () => {
         mockResolveForScope.mockReturnValue({
             found: true,
             options: stubQueryOptions({ value: 5 })

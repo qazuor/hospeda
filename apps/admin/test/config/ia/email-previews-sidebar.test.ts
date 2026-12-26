@@ -9,6 +9,7 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
+import { resolveLabel } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 
@@ -35,7 +36,7 @@ describe('HOS-2519 email previews sidebar entry', () => {
         const link = findEmailPreviewsLink();
 
         expect(link.route).toBe('/platform/emails');
-        expect(link.label.es).toBe('Emails');
+        expect(resolveLabel({ label: link.label })).toBe('Emails');
     });
 
     it('is gated on exactly NOTIFICATION_TEMPLATE_PREVIEW and hides without it', () => {

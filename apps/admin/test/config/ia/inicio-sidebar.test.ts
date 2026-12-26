@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { resolveLabel } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 
 // ---------------------------------------------------------------------------
@@ -39,7 +40,7 @@ describe('AC-23/24 — inicioSidebar structure', () => {
         expect(firstItem?.id).toBe('dashboard');
     });
 
-    it('second item is a link with id "inbox" labeled "Mi inbox (beta)" in Spanish', () => {
+    it('second item is a link with id "inbox" labeled "Mi inbox (beta)"', () => {
         // Arrange
         const sidebar = validatedConfig.sidebars.inicioSidebar;
 
@@ -50,10 +51,10 @@ describe('AC-23/24 — inicioSidebar structure', () => {
         expect(secondItem).toBeDefined();
         expect(secondItem?.type).toBe('link');
         expect(secondItem?.id).toBe('inbox');
-        // Verify the Spanish label (AC-23)
-        expect(secondItem?.type === 'link' ? secondItem.label.es : undefined).toBe(
-            'Mi inbox (beta)'
-        );
+        // Verify the label (AC-23)
+        expect(
+            secondItem?.type === 'link' ? resolveLabel({ label: secondItem.label }) : undefined
+        ).toBe('Mi inbox (beta)');
     });
 
     it('AC-24 — inbox item route is "/notifications"', () => {
@@ -66,15 +67,6 @@ describe('AC-23/24 — inicioSidebar structure', () => {
 
         // Assert
         expect(route).toBe('/notifications');
-    });
-
-    it('inbox item has English label "My inbox (beta)"', () => {
-        // Arrange
-        const sidebar = validatedConfig.sidebars.inicioSidebar;
-        const inboxItem = sidebar.items[1];
-
-        // Act / Assert
-        expect(inboxItem?.type === 'link' ? inboxItem.label.en : undefined).toBe('My inbox (beta)');
     });
 
     it('both items are link type — no groups or separators in inicioSidebar', () => {

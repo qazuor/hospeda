@@ -19,6 +19,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { I18nLabel } from '@/config/ia/primitives';
 import type { RoleConfig, Section } from '@/config/ia/schema';
 
 // ---------------------------------------------------------------------------
@@ -62,9 +63,10 @@ vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (k: string) => k, locale: 'es' })
 }));
 
-vi.mock('@/hooks/use-localized-label', () => ({
-    useLocalizedLabel: (label: { es: string; en: string; pt: string }) => label.es
-}));
+vi.mock('@/hooks/use-localized-label', async () => {
+    const { resolveLabel } = await import('@/config/ia/primitives');
+    return { useLocalizedLabel: (label: I18nLabel) => resolveLabel({ label }) };
+});
 
 // ---------------------------------------------------------------------------
 // Mock icons

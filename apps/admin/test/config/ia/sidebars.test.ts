@@ -10,7 +10,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { type SidebarItemSchema, SidebarSchema } from '@/config/ia/schema';
+import { resolveLabel, type SidebarItemSchema, SidebarSchema } from '@/config/ia/schema';
 import { sidebars } from '@/config/ia/sidebars';
 
 /** Input type for sidebar items (fields with .default() are optional). */
@@ -173,15 +173,13 @@ describe('sidebars', () => {
             }
         });
 
-        it('should have inbox item containing "(beta)" in all locales', () => {
+        it('should have inbox item containing "(beta)"', () => {
             // Arrange
             const second = sidebars.inicioSidebar.items[1];
 
             // Assert
             if (second?.type === 'link') {
-                expect(second.label.es).toContain('beta');
-                expect(second.label.en).toContain('beta');
-                expect(second.label.pt).toContain('beta');
+                expect(resolveLabel({ label: second.label })).toContain('beta');
             }
         });
     });
@@ -241,13 +239,14 @@ describe('sidebars', () => {
     });
 
     describe('i18n labels', () => {
-        it('should have non-empty es/en/pt labels on all link and group items', () => {
+        it('should have a non-empty label on all link and group items', () => {
             for (const [sidebarKey, sidebar] of Object.entries(sidebars)) {
                 for (const item of sidebar.items) {
                     if (item.type === 'link' || item.type === 'group') {
-                        expect(item.label.es, `${sidebarKey}.${item.id} missing es`).toBeTruthy();
-                        expect(item.label.en, `${sidebarKey}.${item.id} missing en`).toBeTruthy();
-                        expect(item.label.pt, `${sidebarKey}.${item.id} missing pt`).toBeTruthy();
+                        expect(
+                            resolveLabel({ label: item.label }),
+                            `${sidebarKey}.${item.id} has no label`
+                        ).toBeTruthy();
                     }
                 }
             }

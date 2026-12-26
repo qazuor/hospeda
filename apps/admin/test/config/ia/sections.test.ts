@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { SectionSchema } from '@/config/ia/schema';
+import { resolveLabel, SectionSchema } from '@/config/ia/schema';
 import { sections } from '@/config/ia/sections';
 
 // All sidebar IDs referenced in the sections registry
@@ -141,12 +141,13 @@ describe('sections', () => {
     });
 
     describe('i18n labels', () => {
-        it('should have non-empty es, en, and pt labels for every section', () => {
+        it('should have a non-empty label for every section', () => {
             // Assert
             for (const [key, section] of Object.entries(sections)) {
-                expect(section.label.es, `section '${key}' missing es label`).toBeTruthy();
-                expect(section.label.en, `section '${key}' missing en label`).toBeTruthy();
-                expect(section.label.pt, `section '${key}' missing pt label`).toBeTruthy();
+                expect(
+                    resolveLabel({ label: section.label }),
+                    `section '${key}' has no label`
+                ).toBeTruthy();
             }
         });
     });

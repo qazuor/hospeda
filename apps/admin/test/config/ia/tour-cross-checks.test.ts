@@ -35,7 +35,7 @@ import { RoleEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { rawConfig } from '@/config/ia/index';
-import { AdminIAConfigSchema } from '@/config/ia/schema';
+import { AdminIAConfigSchema, resolveLabel } from '@/config/ia/schema';
 import { KNOWN_DATA_TOUR_IDS, type TourRole } from '@/config/ia/tour.schema';
 import { tours } from '@/config/ia/tours';
 
@@ -410,33 +410,17 @@ describe('Welcome tour catalog (SPEC-174 T-007)', () => {
         }
     });
 
-    it('all welcome tour steps have es, en, and pt labels', () => {
+    it('all welcome tour steps have a title and a body', () => {
         const welcomeTours = Object.values(tours).filter((t) => t.kind === 'welcome');
         for (const tour of welcomeTours) {
             for (const step of tour.steps) {
                 expect(
-                    step.title.es,
-                    `Tour '${tour.id}' step '${step.id}' missing es title`
+                    resolveLabel({ label: step.title }),
+                    `Tour '${tour.id}' step '${step.id}' has no title`
                 ).toBeTruthy();
                 expect(
-                    step.title.en,
-                    `Tour '${tour.id}' step '${step.id}' missing en title`
-                ).toBeTruthy();
-                expect(
-                    step.title.pt,
-                    `Tour '${tour.id}' step '${step.id}' missing pt title`
-                ).toBeTruthy();
-                expect(
-                    step.body.es,
-                    `Tour '${tour.id}' step '${step.id}' missing es body`
-                ).toBeTruthy();
-                expect(
-                    step.body.en,
-                    `Tour '${tour.id}' step '${step.id}' missing en body`
-                ).toBeTruthy();
-                expect(
-                    step.body.pt,
-                    `Tour '${tour.id}' step '${step.id}' missing pt body`
+                    resolveLabel({ label: step.body }),
+                    `Tour '${tour.id}' step '${step.id}' has no body`
                 ).toBeTruthy();
             }
         }

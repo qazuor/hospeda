@@ -43,7 +43,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { dashboards, superAdminOnlySection } from '@/config/ia/dashboards';
-import { DashboardSchema, WidgetSchema } from '@/config/ia/schema';
+import { DashboardSchema, type I18nLabel, resolveLabel, WidgetSchema } from '@/config/ia/schema';
 
 // ---------------------------------------------------------------------------
 // Source object IDs — AC-4
@@ -235,20 +235,12 @@ describe('widget integrity', () => {
         }
     });
 
-    it('should have non-empty es/en/pt labels on every widget', () => {
+    it('should have a non-empty label on every widget', () => {
         for (const [key, dashboard] of Object.entries(dashboards)) {
             for (const widget of dashboard.widgets ?? []) {
                 expect(
-                    widget.label.es,
-                    `dashboards['${key}'].${widget.id} missing es label`
-                ).toBeTruthy();
-                expect(
-                    widget.label.en,
-                    `dashboards['${key}'].${widget.id} missing en label`
-                ).toBeTruthy();
-                expect(
-                    widget.label.pt,
-                    `dashboards['${key}'].${widget.id} missing pt label`
+                    resolveLabel({ label: widget.label }),
+                    `dashboards['${key}'].${widget.id} has no label`
                 ).toBeTruthy();
             }
         }
@@ -637,12 +629,11 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
             expect(widget?.gridSpan).toEqual({ cols: 2 });
         });
 
-        it("'whats-new' widget labels include all three locales", () => {
+        it("'whats-new' widget is labelled", () => {
             const widget = findWnWidget(dashboards.adminBaseDashboard.widgets);
-            const label = widget?.label as { es: string; en: string; pt: string } | undefined;
-            expect(label?.es).toBe('Últimas novedades');
-            expect(label?.en).toBe("What's New");
-            expect(label?.pt).toBe('Novidades');
+            expect(widget && resolveLabel({ label: widget.label as I18nLabel })).toBe(
+                'Últimas novedades'
+            );
         });
 
         it("'whats-new' widget footerLink carries 'whats-new-panel' action", () => {

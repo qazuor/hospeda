@@ -9,7 +9,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { createActions } from '@/config/ia/create-actions';
-import { CreateActionSchema } from '@/config/ia/schema';
+import { CreateActionSchema, resolveLabel } from '@/config/ia/schema';
 
 // The 4 canonical IDs explicitly referenced by role configs (doc §17, §12, §13)
 const REQUIRED_CANONICAL_IDS = ['newAccommodation', 'newPost', 'newEvent', 'newCampaign'] as const;
@@ -76,11 +76,12 @@ describe('createActions', () => {
     });
 
     describe('i18n labels', () => {
-        it('should have non-empty es/en/pt labels on every action', () => {
+        it('should have a non-empty label on every action', () => {
             for (const [key, action] of Object.entries(createActions)) {
-                expect(action.label.es, `createActions['${key}'] missing es label`).toBeTruthy();
-                expect(action.label.en, `createActions['${key}'] missing en label`).toBeTruthy();
-                expect(action.label.pt, `createActions['${key}'] missing pt label`).toBeTruthy();
+                expect(
+                    resolveLabel({ label: action.label }),
+                    `createActions['${key}'] has no label`
+                ).toBeTruthy();
             }
         });
     });

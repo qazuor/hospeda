@@ -15,6 +15,7 @@
 import type { TrackableEntityType } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { resolveLabel } from '@/config/ia/primitives';
 import type { Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { useTranslations } from '@/hooks/use-translations';
@@ -203,7 +204,7 @@ export function ViewsWidget({ widget }: ViewsWidgetProps) {
         staleTime: 60_000
     });
 
-    const displayLabel = widget.label.es;
+    const displayLabel = resolveLabel({ label: widget.label });
 
     const windowToggle = (
         <WindowToggle

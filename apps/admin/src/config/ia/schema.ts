@@ -36,11 +36,18 @@ import {
     I18nLabelSchema,
     OnMissingSchema,
     PermissionExpressionSchema,
-    PermissionGateSchema
+    PermissionGateSchema,
+    resolveLabel
 } from './primitives';
 
 export type { I18nLabel, OnMissing, PermissionExpression, PermissionGate } from './primitives';
-export { I18nLabelSchema, OnMissingSchema, PermissionExpressionSchema, PermissionGateSchema };
+export {
+    I18nLabelSchema,
+    OnMissingSchema,
+    PermissionExpressionSchema,
+    PermissionGateSchema,
+    resolveLabel
+};
 
 // ============================================================================
 // TOUR CONFIG (re-exported from tour.schema.ts — SPEC-174)

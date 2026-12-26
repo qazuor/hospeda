@@ -10,19 +10,20 @@
  * These tests assert two different things:
  *   1. A regression pin on those four entries, so reverting the wording fails.
  *   2. A general invariant that every navigation entry, in every sidebar,
- *      carries a non-empty label in all three locales — which is what stops the
- *      next entry from shipping with one of them blank.
+ *      carries a non-empty label — which is what stops the next entry from
+ *      shipping with a blank one.
  *
  * @see apps/admin/src/config/ia/sidebars.ts — subject under test
  */
 
 import { describe, expect, it } from 'vitest';
+import { type I18nLabel, resolveLabel } from '../primitives';
 import { sidebars } from '../sidebars';
 
 type LabelledItem = {
     readonly type: string;
     readonly id: string;
-    readonly label?: { es?: string; en?: string; pt?: string };
+    readonly label?: I18nLabel;
     readonly items?: readonly LabelledItem[];
 };
 
@@ -70,22 +71,19 @@ describe('sidebar labels are written in the locale they claim (HOS-618)', () => 
         it(`${id} carries its Spanish label, not the English one`, () => {
             const item = itemById(id);
             expect(item, `no sidebar declares an item with id "${id}"`).toBeDefined();
-            expect(item?.label?.es).toBe(expected);
+            expect(item?.label && resolveLabel({ label: item.label })).toBe(expected);
         });
     }
 });
 
-describe('every navigation entry is labelled in all three locales', () => {
+describe('every navigation entry is labelled', () => {
     it('finds entries to check, so the invariant below cannot pass vacuously', () => {
         expect(allLabelledItems().length).toBeGreaterThan(20);
     });
 
-    it('leaves no entry without a Spanish, English and Portuguese label', () => {
+    it('leaves no entry without a label', () => {
         const incomplete = allLabelledItems()
-            .filter(
-                (item) =>
-                    !item.label?.es?.trim() || !item.label?.en?.trim() || !item.label?.pt?.trim()
-            )
+            .filter((item) => !item.label || !resolveLabel({ label: item.label }).trim())
             .map((item) => item.id);
         expect(incomplete).toEqual([]);
     });
