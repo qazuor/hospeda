@@ -2,7 +2,7 @@
  * Admin moderate destination review endpoint — SPEC-166 T-020.
  *
  * Approves or rejects a single destination review. Delegates the state
- * transition to `DestinationReviewService.moderateReview()`, which gates the
+ * transition to `DestinationReviewService.moderateReviewWithOutcome()`, which gates the
  * action on {@link PermissionEnum.DESTINATION_REVIEW_MODERATE}.
  *
  * @module routes/destination/reviews/admin/moderate
@@ -34,6 +34,8 @@ const destinationReviewService = new DestinationReviewService({ logger: apiLogge
  * @throws 400 if `decision` is not `APPROVED` or `REJECTED`.
  * @throws 403 if the actor lacks `DESTINATION_REVIEW_MODERATE`.
  * @throws 404 if the review does not exist.
+ * @throws 409 (`error.reason = MODERATION_ALREADY_RESOLVED`) if `expectedState` was sent
+ *   and the review is no longer in that state.
  */
 export const adminModerateDestinationReviewRoute = createAdminRoute({
     method: 'post',
@@ -56,19 +58,25 @@ export const adminModerateDestinationReviewRoute = createAdminRoute({
     ) => {
         const actor = getActorFromContext(ctx);
         const id = params.id as string;
-        const { decision, reason } = ReviewModerateInputSchema.parse(body);
+        const { decision, reason, expectedState } = ReviewModerateInputSchema.parse(body);
 
-        const result = await destinationReviewService.moderateReview({
+        const result = await destinationReviewService.moderateReviewWithOutcome({
             id,
             decision,
             reason,
+            expectedState,
             actor
         });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
-        return result.data;
+        return result.data.review;
     }
 });

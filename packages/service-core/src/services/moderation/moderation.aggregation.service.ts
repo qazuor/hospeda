@@ -2,7 +2,11 @@
  * Moderation aggregation service — SPEC-155 T-010.
  *
  * Cross-entity service that counts content items pending moderation across
- * the four main content entities: accommodations, destinations, posts, and events.
+ * the moderated content entities: destinations, posts and events.
+ *
+ * Accommodations are left out on purpose: `accommodations` has no `moderation_state`
+ * column since HOS-1641, and the query builder drops a condition over an unknown column,
+ * so asking for the PENDING ones counted every accommodation (HOS-4157).
  *
  * This service does NOT extend BaseCrudService because it is a pure aggregation
  * with no entity lifecycle. It holds no mutable state and is safe to reuse across
@@ -11,7 +15,7 @@
  * @module services/moderation/moderation.aggregation.service
  * @see SPEC-155 T-010
  */
-import { accommodationModel, destinationModel, eventModel, postModel } from '@repo/db';
+import { destinationModel, eventModel, postModel } from '@repo/db';
 import type { ModerationPendingCount } from '@repo/schemas';
 import { ModerationStatusEnum, PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import type { Actor, ServiceContext, ServiceOutput } from '../../types';
@@ -22,7 +26,7 @@ import { hasPermission } from '../../utils/permission';
 /**
  * ModerationAggregationService
  *
- * Provides a single method `getPendingCount` that fans out four DB count
+ * Provides a single method `getPendingCount` that fans out three DB count
  * queries (one per entity) in parallel and returns the aggregated result.
  *
  * Permission gate: `ACCOMMODATION_MODERATION_CHANGE`.
@@ -33,9 +37,9 @@ import { hasPermission } from '../../utils/permission';
  */
 export class ModerationAggregationService {
     /**
-     * Returns the count of PENDING-moderation items across all four content entities.
+     * Returns the count of PENDING-moderation items across the three content entities.
      *
-     * Only non-deleted rows (`deletedAt IS NULL`) are counted. The four queries run
+     * Only non-deleted rows (`deletedAt IS NULL`) are counted. The three queries run
      * in parallel via `Promise.all` to minimise latency.
      *
      * @param actor - The actor performing the request. Must hold `ACCOMMODATION_MODERATION_CHANGE`.
@@ -65,16 +69,15 @@ export class ModerationAggregationService {
             const PENDING = ModerationStatusEnum.PENDING;
             const tx = ctx?.tx;
 
-            // Fan out four count queries in parallel, each scoped to non-deleted PENDING rows.
-            const [accommodations, destinations, posts, events] = await Promise.all([
-                accommodationModel.count({ moderationState: PENDING, deletedAt: null }, { tx }),
+            // Fan out three count queries in parallel, each scoped to non-deleted PENDING rows.
+            const [destinations, posts, events] = await Promise.all([
                 destinationModel.count({ moderationState: PENDING, deletedAt: null }, { tx }),
                 postModel.count({ moderationState: PENDING, deletedAt: null }, { tx }),
                 eventModel.count({ moderationState: PENDING, deletedAt: null }, { tx })
             ]);
 
-            const byEntity = { accommodations, destinations, posts, events };
-            const total = accommodations + destinations + posts + events;
+            const byEntity = { destinations, posts, events };
+            const total = destinations + posts + events;
 
             serviceLogger.debug({ total, byEntity }, 'getPendingCount result');
 

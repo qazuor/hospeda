@@ -400,7 +400,12 @@ export type AdminSearchExecuteParams<TEntityFilters = Record<string, unknown>> =
     /** Pagination parameters */
     readonly pagination: { readonly page: number; readonly pageSize: number };
     /** Sort parameters */
-    readonly sort: { readonly sortBy: string; readonly sortOrder: 'asc' | 'desc' };
+    readonly sort: {
+        readonly sortBy: string;
+        readonly sortOrder: 'asc' | 'desc';
+        /** Tie-break column (ascending) that keeps pages stable when `sortBy` values repeat */
+        readonly thenSortBy?: string;
+    };
     /** Optional SQL condition for text search */
     readonly search?: SQL;
     /** Optional additional SQL conditions */
