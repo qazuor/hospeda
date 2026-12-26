@@ -18,6 +18,17 @@ import {
     seedStaff
 } from './fixtures';
 
+const audit = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/utils/audit-logger', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    auditLog: audit
+}));
+
+const proposalAudits = () =>
+    audit.mock.calls
+        .map(([entry]) => entry)
+        .filter((entry) => entry.resourceType === 'commercial_proposal');
+
 describe('commercial proposal issue and pdf', () => {
     let app: ReturnType<typeof createProposalApp>;
     let staffId: string;
@@ -36,6 +47,7 @@ describe('commercial proposal issue and pdf', () => {
         vi.unstubAllEnvs();
         await testDb.teardown();
     });
+    afterEach(() => audit.mockClear());
 
     const send = (
         method: string,
@@ -70,6 +82,12 @@ describe('commercial proposal issue and pdf', () => {
         });
         expect(issued.status).toBe(200);
         expect((await issued.json()).data).toMatchObject({ versionNumber: 1 });
+        expect(proposalAudits()).toContainEqual(
+            expect.objectContaining({
+                action: 'update',
+                metadata: { operation: 'issue', versionNumber: 1 }
+            })
+        );
 
         const [version] = await getDb()
             .select()

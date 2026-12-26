@@ -24,6 +24,8 @@ const actor: Actor = {
     permissions: [PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE]
 };
 
+const forbidden: Actor = { id: STAFF, roles: [RoleEnum.ADMIN], permissions: [] };
+
 const STORED_PDF = new Uint8Array(Buffer.from('hospeda-stored-pdf'));
 const RENDERED_PDF = new Uint8Array(Buffer.from('hospeda-rendered-pdf'));
 
@@ -176,5 +178,19 @@ describe('CommercialProposalService.getVersionPdf', () => {
 
         const erased = await world({ erased: true }).service.getVersionPdf(input());
         expect(erased.error?.reason).toBe('PROPOSAL_ERASED');
+    });
+
+    it('asks the permission before reading', async () => {
+        const { service, documentModel, render } = world();
+
+        const result = await service.getVersionPdf({
+            actor: forbidden,
+            id: PROPOSAL,
+            versionNumber: 1
+        });
+
+        expect(result.error?.code).toBe('FORBIDDEN');
+        expect(documentModel.findByVersionId).not.toHaveBeenCalled();
+        expect(render).not.toHaveBeenCalled();
     });
 });

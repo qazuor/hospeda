@@ -23,6 +23,8 @@ const actor: Actor = {
     permissions: [PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE]
 };
 
+const forbidden: Actor = { id: STAFF, roles: [RoleEnum.ADMIN], permissions: [] };
+
 const TX = { marker: 'outer transaction' } as never;
 
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
@@ -228,6 +230,20 @@ describe('CommercialProposalService.issue', () => {
         expect(result.error?.reason).toBe('PROPOSAL_PDF_TOO_LARGE');
         expect(versionModel.markIssued).not.toHaveBeenCalled();
         expect(documentModel.insertDocument).not.toHaveBeenCalled();
+    });
+
+    it('asks the permission before reading', async () => {
+        const { service, proposalModel, render } = world();
+
+        const result = await service.issue({
+            actor: forbidden,
+            id: PROPOSAL,
+            expectedUpdatedAt: SAVED_AT.toISOString()
+        });
+
+        expect(result.error?.code).toBe('FORBIDDEN');
+        expect(proposalModel.findById).not.toHaveBeenCalled();
+        expect(render).not.toHaveBeenCalled();
     });
 
     it.each([

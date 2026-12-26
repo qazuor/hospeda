@@ -22,6 +22,8 @@ const actor: Actor = {
     permissions: [PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE]
 };
 
+const forbidden: Actor = { id: STAFF, roles: [RoleEnum.ADMIN], permissions: [] };
+
 const TX = { marker: 'outer transaction' } as never;
 
 interface World {
@@ -132,6 +134,20 @@ describe('CommercialProposalService.setLinkedUser', () => {
                 service.setLinkedUser({ actor, id: PROPOSAL, userId: CUSTOMER }, { tx: TX })
             )
         ).toBe(reason);
+        expect(proposalModel.setLinkedUser).not.toHaveBeenCalled();
+    });
+
+    it('asks the permission before reading', async () => {
+        const { service, proposalModel } = world();
+
+        const result = await service.setLinkedUser({
+            actor: forbidden,
+            id: PROPOSAL,
+            userId: CUSTOMER
+        });
+
+        expect(result.error?.code).toBe('FORBIDDEN');
+        expect(proposalModel.isLinkableUser).not.toHaveBeenCalled();
         expect(proposalModel.setLinkedUser).not.toHaveBeenCalled();
     });
 });

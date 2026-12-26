@@ -5,9 +5,11 @@
  * version all refuse in order; rejecting an expired version and undoing succeed.
  */
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CommercialProposalService } from '../../../src/services/commercial-proposal/commercial-proposal.service.js';
 import type { Actor } from '../../../src/types/index.js';
+import { setLogger } from '../../../src/utils/logging.js';
+import { serviceLogger } from '../../../src/utils/service-logger.js';
 import { catalog, catalogPlan } from './proposal-draft.fixtures.js';
 
 const STAFF = '00000000-0000-4000-8000-0000000000a1';
@@ -22,7 +24,13 @@ const actor: Actor = {
     permissions: [PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE]
 };
 
+const forbidden: Actor = { id: STAFF, roles: [RoleEnum.ADMIN], permissions: [] };
+
 const TX = { marker: 'outer transaction' } as never;
+
+afterEach(() => {
+    setLogger(serviceLogger);
+});
 
 interface World {
     readonly found?: boolean;
@@ -225,6 +233,42 @@ describe('CommercialProposalService.setOutcome', () => {
             )
         ).toBe('PROPOSAL_OUTCOME_ALREADY_SET');
     });
+
+    it('asks the permission before reading', async () => {
+        const { service, versionModel } = world();
+
+        const result = await service.setOutcome({
+            actor: forbidden,
+            id: PROPOSAL,
+            versionNumber: 1,
+            outcome: 'ACCEPTED'
+        });
+
+        expect(result.error?.code).toBe('FORBIDDEN');
+        expect(versionModel.findDraft).not.toHaveBeenCalled();
+    });
+
+    it('never logs the note of the answer', async () => {
+        const logged: unknown[] = [];
+        setLogger(
+            new Proxy(serviceLogger, {
+                get:
+                    () =>
+                    (...args: unknown[]) =>
+                        logged.push(args)
+            })
+        );
+        const { service } = world();
+
+        await service.setOutcome(
+            { actor, id: PROPOSAL, versionNumber: 1, outcome: 'ACCEPTED', note: 'Nota Secreta' },
+            { tx: TX }
+        );
+
+        const text = JSON.stringify(logged);
+        expect(logged.length).toBeGreaterThan(0);
+        expect(text).not.toContain('Nota Secreta');
+    });
 });
 
 describe('CommercialProposalService.clearOutcome', () => {
@@ -254,6 +298,15 @@ describe('CommercialProposalService.clearOutcome', () => {
         expect(await refused(service.clearOutcome({ actor, id: PROPOSAL }, { tx: TX }))).toBe(
             reason
         );
+        expect(proposalModel.clearOutcome).not.toHaveBeenCalled();
+    });
+
+    it('asks the permission before reading', async () => {
+        const { service, proposalModel } = world({ outcome: 'ACCEPTED' });
+
+        const result = await service.clearOutcome({ actor: forbidden, id: PROPOSAL });
+
+        expect(result.error?.code).toBe('FORBIDDEN');
         expect(proposalModel.clearOutcome).not.toHaveBeenCalled();
     });
 });
