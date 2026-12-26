@@ -116,8 +116,8 @@ function elapsed(ctx: CronJobContext): number {
     return Date.now() - ctx.startedAt.getTime();
 }
 
-/** Production collaborators. */
-const defaultDeps: CloudinaryUsageWatchDeps = {
+/** Production collaborators. Exported so a test can read the email they really send. */
+export const cloudinaryUsageWatchDeps: CloudinaryUsageWatchDeps = {
     getProvider: getMediaProvider,
     loadRecentRuns: async () => {
         const { items } = await cronRunModel.listRuns({
@@ -165,7 +165,7 @@ const defaultDeps: CloudinaryUsageWatchDeps = {
  * @returns The cron job definition.
  */
 export function createCloudinaryUsageWatchJob({
-    deps = defaultDeps
+    deps = cloudinaryUsageWatchDeps
 }: {
     readonly deps?: CloudinaryUsageWatchDeps;
 } = {}): CronJobDefinition {

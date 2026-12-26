@@ -109,8 +109,8 @@ export function buildSpendAlertPayload({
     };
 }
 
-/** Production collaborators. */
-const defaultDeps: WhatsAppSpendAlertDeps = {
+/** Production collaborators. Exported so a test can read the email they really send. */
+export const whatsappSpendAlertDeps: WhatsAppSpendAlertDeps = {
     loadSettings: () =>
         new PlatformSettingsService({ logger: apiLogger }).getWhatsAppSpendAlertSettings(),
     pricing: whatsappMessagePricingModel,
@@ -299,7 +299,7 @@ async function runAlert({
  * @returns The cron job definition.
  */
 export function createWhatsAppSpendAlertJob({
-    deps = defaultDeps
+    deps = whatsappSpendAlertDeps
 }: {
     readonly deps?: WhatsAppSpendAlertDeps;
 } = {}): CronJobDefinition {

@@ -9,13 +9,18 @@ import type { CronLockDecision } from '../../src/cron/cron-lock';
 import {
     type AlertEmailDisposition,
     type CloudinaryUsageWatchDeps,
+    cloudinaryUsageWatchDeps,
     cloudinaryUsageWatchJob,
     createCloudinaryUsageWatchJob
 } from '../../src/cron/jobs/cloudinary-usage-watch.job';
 import type { RecordedWatchRun } from '../../src/cron/jobs/cloudinary-usage-watch.state';
 import type { CronJobContext } from '../../src/cron/types';
 
-const { mockWithCronLock } = vi.hoisted(() => ({ mockWithCronLock: vi.fn() }));
+const { mockWithCronLock, mockTrySend } = vi.hoisted(() => ({
+    mockWithCronLock: vi.fn(),
+    mockTrySend: vi.fn()
+}));
+vi.mock('../../src/utils/notification-helper', () => ({ trySendNotification: mockTrySend }));
 vi.mock('../../src/cron/cron-lock', () => ({ withCronLock: mockWithCronLock }));
 
 const startedAt = new Date('2026-12-10T12:17:00Z');
@@ -136,6 +141,26 @@ describe('cloudinary-usage-watch cron (HOS-2952)', () => {
             notifiedSeverity: 'warning'
         });
         expect(typeof result.details?.lastAlertEmailAt).toBe('string');
+    });
+
+    it('links the email it really sends to the Cloudinary screen of the panel', async () => {
+        // Arrange: the production sender, stopped only where the notification leaves.
+        mockTrySend.mockResolvedValue({ delivered: true });
+        const { deps } = buildDeps({
+            getThresholdPercent: vi.fn(() => 10),
+            sendAlertEmail: vi.fn(cloudinaryUsageWatchDeps.sendAlertEmail)
+        });
+
+        // Act
+        await createCloudinaryUsageWatchJob({ deps }).handler(context());
+
+        // Assert
+        expect(mockTrySend).toHaveBeenCalledTimes(1);
+        expect(mockTrySend.mock.calls[0]?.[0]).toMatchObject({
+            type: 'admin_system_event',
+            recipientEmail: 'ops@hospeda.com.ar',
+            eventDetails: { adminUrl: 'http://localhost:3000/platform/ops/cloudinary' }
+        });
     });
 
     it('does not email again an hour later while still above the threshold', async () => {
