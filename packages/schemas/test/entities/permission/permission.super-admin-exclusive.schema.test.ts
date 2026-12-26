@@ -32,6 +32,17 @@ describe('SUPER_ADMIN_EXCLUSIVE_PERMISSIONS', () => {
         ).toBe(true);
     });
 
+    it('HOS-3250 AC-5.4: commercialProposal.manage stays assignable to others', () => {
+        expect(SUPER_ADMIN_EXCLUSIVE_PERMISSIONS).not.toContain(
+            PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE
+        );
+        expect(
+            isSuperAdminExclusivePermission({
+                permission: PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE
+            })
+        ).toBe(false);
+    });
+
     it('contains exactly the action-row list in order', () => {
         expect([...SUPER_ADMIN_ACTION_EXCLUSIVE_PERMISSIONS]).toEqual([
             PermissionEnum.MAINTENANCE_MODE_WRITE,

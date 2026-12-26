@@ -44,6 +44,16 @@ it('grants all and only the staff schedule permissions in the baseline (HOS-2637
     );
 });
 
+it('grants commercialProposal.manage to SUPER_ADMIN only in the baseline (HOS-3250 AC-5.4)', () => {
+    const holders = Object.entries(ROLE_PERMISSIONS)
+        .filter(([, permissions]) =>
+            (permissions as readonly string[]).includes('commercialProposal.manage')
+        )
+        .map(([role]) => role);
+
+    expect(holders).toEqual(['SUPER_ADMIN']);
+});
+
 describe('ROLE_PERMISSIONS — EDITOR newsletter permissions (SPEC-155 T-016)', () => {
     // Cast through unknown to satisfy the Record index signature without
     // importing the enums from @repo/schemas.
