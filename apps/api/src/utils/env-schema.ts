@@ -848,27 +848,11 @@ export const ApiEnvBaseSchema = z.object({
     /** Pexels API key for stock image search proxy */
     HOSPEDA_PEXELS_API_KEY: z.string().optional(),
 
-    // Social Automation (SPEC-254)
-    /**
-     * AES-256-GCM master key for the social credentials vault (HOS-64 G-4).
-     * Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY — do not reuse.
-     * `.optional()` at the base-schema level so non-production envs (local/test)
-     * can run without it. In PRODUCTION the key is REQUIRED — enforced by the
-     * cross-field `.superRefine` in env.ts (NODE_ENV === 'production' + missing →
-     * validation error), mirroring HOSPEDA_AI_VAULT_MASTER_KEY. Without it the
-     * vault crypto throws at runtime and every social credential save/rotate
-     * fails with a generic 500 (the bug this guard prevents).
-     */
-    HOSPEDA_SOCIAL_VAULT_MASTER_KEY: z
-        .string()
-        .min(32, 'HOSPEDA_SOCIAL_VAULT_MASTER_KEY must be at least 32 characters')
-        .optional(),
-
     // Outbound integrations (HOS-2780)
     /**
      * Master key of the outbound integrations vault: encrypts each client's signing
      * secret and derives the pepper of the client API key hashes. Separate blast
-     * radius from the AI and social vault keys. Optional at boot: it is needed only
+     * radius from the AI vault key. Optional at boot: it is needed only
      * once an integration client exists (creating or rotating one, signing a
      * delivery, authenticating a feed call), and those paths fail closed without it.
      */
