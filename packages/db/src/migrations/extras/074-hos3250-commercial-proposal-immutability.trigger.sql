@@ -1,5 +1,5 @@
 -- ============================================================================
--- 070 — HOS-3270 (HOS-3250, spec section 10.4, AC-2.4, AC-7.6): an issued
+-- 074 — HOS-3270 (HOS-3250, spec section 10.4, AC-2.4, AC-7.6): an issued
 -- commercial proposal version and its stored PDF cannot be modified or deleted
 --
 -- Carril 2 (extras): Drizzle cannot declare triggers. Idempotent — re-applied
