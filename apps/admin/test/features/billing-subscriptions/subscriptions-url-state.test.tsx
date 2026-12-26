@@ -1,54 +1,41 @@
-import {
-    createMemoryHistory,
-    createRootRoute,
-    createRoute,
-    createRouter,
-    RouterProvider
-} from '@tanstack/react-router';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ComponentProps } from 'react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import type { SubscriptionsListScreen } from '@/features/billing-subscriptions/components/SubscriptionsListScreen';
 import { Route } from '@/routes/_authed/billing/subscriptions';
+import { mountListRoute } from '../mount-list-route';
 
 vi.unmock('@tanstack/react-router');
+vi.mock('@/components/auth/PermissionGate', () => ({
+    PermissionGate: ({ children }: { children: React.ReactNode }) => children
+}));
+
+const query = vi.hoisted(() => vi.fn());
+vi.mock('@/features/billing-subscriptions/hooks/useAdminSubscriptions', () => ({
+    useAdminSubscriptions: (filters: unknown) => {
+        query(filters);
+        return {
+            data: { items: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 1 } }
+        };
+    }
+}));
 
 vi.mock('@/components/layout/SidebarPageLayout', () => ({
     SidebarPageLayout: ({ children }: { children: React.ReactNode }) => children
 }));
-vi.mock('@/features/billing-subscriptions/components/SubscriptionsListScreen', () => ({
-    SubscriptionsListScreen: ({
-        filters,
-        onFiltersChange,
-        onSearchChange
-    }: ComponentProps<typeof SubscriptionsListScreen>) => (
-        <>
-            <output data-testid="filters">{JSON.stringify(filters)}</output>
-            <button
-                type="button"
-                onClick={() =>
-                    onFiltersChange({
-                        vertical: 'venue' as NonNullable<typeof filters.vertical>,
-                        page: 1
-                    })
-                }
-            >
-                Venue
-            </button>
-            <button
-                type="button"
-                onClick={() => onSearchChange('replacement')}
-            >
-                Search
-            </button>
-        </>
-    )
-}));
-
 function validate(search: Record<string, unknown>) {
     const validator = Route.options.validateSearch;
     if (typeof validator !== 'function') throw new Error('Missing subscription search validator');
     return validator({ ...search, __TSearchSchemaInput__: 'TSearchSchemaInput' });
+}
+
+function mount(url: string, beforeLoad?: () => Promise<void>) {
+    return mountListRoute({
+        path: '/billing/subscriptions/',
+        url,
+        component: Route.options.component,
+        validateSearch: validate,
+        beforeLoad
+    });
 }
 
 it('restores the same query from a shared URL', () => {
@@ -78,33 +65,96 @@ it('keeps valid filters while discarding invalid inputs', () => {
 });
 
 it('writes filters to history, restores Back, and replaces the current entry for search', async () => {
-    const root = createRootRoute();
-    const authed = createRoute({ getParentRoute: () => root, id: '_authed' });
-    const list = createRoute({
-        getParentRoute: () => authed,
-        path: '/billing/subscriptions/',
-        component: Route.options.component,
-        validateSearch: validate
-    });
-    const history = createMemoryHistory({
-        initialEntries: ['/billing/subscriptions?q=owner&status=PAUSED&page=4']
-    });
-    const router = createRouter({
-        routeTree: root.addChildren([authed.addChildren([list])]),
-        history
-    });
-    render(<RouterProvider router={router} />);
-    expect(await screen.findByTestId('filters')).toHaveTextContent('"page":4');
-    fireEvent.click(screen.getByRole('button', { name: 'Venue' }));
+    const history = mount('/billing/subscriptions?q=owner&status=PAUSED&page=4&sort=id');
+    const input = await screen.findByTestId('subscriptions-search');
+    expect(input).toHaveValue('owner');
+    expect(query).toHaveBeenLastCalledWith({ q: 'owner', status: 'PAUSED', page: 4, pageSize: 20 });
+    const select = screen.getByTestId('subscriptions-filter-vertical');
+    fireEvent.change(select, { target: { value: 'venue' } });
     await waitFor(() => expect(history.location.search).toContain('vertical=venue'));
-    expect(screen.getByTestId('filters')).toHaveTextContent('"page":1');
-    await act(async () => {
-        history.back();
-    });
-    await waitFor(() => expect(screen.getByTestId('filters')).toHaveTextContent('"page":4'));
+    expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, vertical: 'venue' }));
+    await act(async () => history.back());
+    expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ page: 4 }));
     expect(history.location.search).not.toContain('vertical=');
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
-    await waitFor(() => expect(history.location.search).toContain('q=replacement'));
+    await act(async () => history.forward());
+    expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, vertical: 'venue' }));
+    await act(async () => history.back());
+    fireEvent.change(input, { target: { value: 'replacement' } });
+    await waitFor(() =>
+        expect(query).toHaveBeenLastCalledWith(
+            expect.objectContaining({ q: 'replacement', page: 1 })
+        )
+    );
     expect(history.canGoBack()).toBe(false);
-    expect(screen.getByTestId('filters')).toHaveTextContent('"page":1');
+});
+
+it('keeps letters typed while an earlier search navigation is waiting for its guard', async () => {
+    let block = false;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    const history = mount('/billing/subscriptions', async () => {
+        if (block) await gate;
+    });
+    const input = await screen.findByTestId('subscriptions-search');
+    const user = userEvent.setup({ delay: null });
+    try {
+        block = true;
+        await user.type(input, 'jua');
+        await waitFor(() => expect(history.location.search).toContain('q=jua'));
+        await user.type(input, 'n');
+    } finally {
+        await act(async () => {
+            block = false;
+            release();
+        });
+    }
+    await waitFor(() =>
+        expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'juan' }))
+    );
+    expect(input).toHaveValue('juan');
+});
+
+it('preserves a trailing space across a committed search before the next word', async () => {
+    mount('/billing/subscriptions');
+    const input = await screen.findByTestId('subscriptions-search');
+    const user = userEvent.setup({ delay: null });
+    await user.type(input, 'juan ');
+    await waitFor(() =>
+        expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'juan' }))
+    );
+    await user.type(input, 'perez');
+    await waitFor(() =>
+        expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'juan perez' }))
+    );
+    expect(input).toHaveValue('juan perez');
+});
+
+it('saves the pending draft with a filter change and restores text through Back and Forward', async () => {
+    const history = mount('/billing/subscriptions?q=owner&page=4');
+    const input = await screen.findByTestId('subscriptions-search');
+    fireEvent.change(input, { target: { value: 'juan ' } });
+    fireEvent.change(screen.getByTestId('subscriptions-filter-vertical'), {
+        target: { value: 'venue' }
+    });
+    expect(new URLSearchParams(history.location.search).get('q')).toBe('juan');
+    await waitFor(() =>
+        expect(query).toHaveBeenLastCalledWith(
+            expect.objectContaining({ q: 'juan', vertical: 'venue', page: 1 })
+        )
+    );
+    expect(input).toHaveValue('juan ');
+    expect(history.length).toBe(2);
+    fireEvent.change(input, { target: { value: 'discard me' } });
+    await act(async () => history.back());
+    expect(input).toHaveValue('owner');
+    await act(async () => history.forward());
+    expect(input).toHaveValue('juan');
+});
+
+it.each(['12345', 'true'])('restores hand-written text %s', async (text) => {
+    mount(`/billing/subscriptions?q=${text}`);
+    expect(await screen.findByTestId('subscriptions-search')).toHaveValue(text);
+    expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ q: text }));
 });

@@ -27,7 +27,14 @@ const fetchMock = vi.fn();
 const SCREENS = [
     {
         name: 'list',
-        screen: <SubscriptionsListScreen />,
+        screen: (
+            <SubscriptionsListScreen
+                filters={{ page: 1, pageSize: 20 }}
+                search=""
+                onSearchChange={vi.fn()}
+                onFiltersChange={vi.fn()}
+            />
+        ),
         data: { items: [{ id: SECRET, status: SECRET }], pagination },
         generic: 'No se pudieron cargar las suscripciones.'
     },

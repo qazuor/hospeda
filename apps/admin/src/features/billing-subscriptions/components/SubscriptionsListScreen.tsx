@@ -2,7 +2,7 @@ import type { TranslationKey } from '@repo/i18n';
 import type { AdminSubscriptionListItemHttp, AdminSubscriptionListQuery } from '@repo/schemas';
 import { PermissionEnum, VerticalEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import type { DataTableColumn, DataTableSort } from '@/components/table/DataTable';
 import { DataTable } from '@/components/table/DataTable';
@@ -12,8 +12,6 @@ import { isApiContractError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import type { AdminSubscriptionStatus } from '../hooks/useAdminSubscriptions';
 import { useAdminSubscriptions } from '../hooks/useAdminSubscriptions';
-
-const SEARCH_DEBOUNCE_MS = 300;
 
 const STATUS_VALUES: readonly AdminSubscriptionStatus[] = [
     'PENDING_AUTHORIZATION',
@@ -44,7 +42,8 @@ type Item = AdminSubscriptionListItemHttp;
  */
 export function SubscriptionsListScreen(props: {
     filters: AdminSubscriptionListQuery;
-    onSearchChange: (q: string | undefined) => void;
+    search: string;
+    onSearchChange: (q: string) => void;
     onFiltersChange: (filters: Partial<AdminSubscriptionListQuery>) => void;
 }) {
     return (
@@ -56,22 +55,14 @@ export function SubscriptionsListScreen(props: {
 
 function SubscriptionsBody({
     filters,
+    search,
     onSearchChange,
     onFiltersChange
 }: Parameters<typeof SubscriptionsListScreen>[0]) {
     const { t, locale } = useTranslations();
-    const { page, pageSize, q, vertical, status } = filters;
-    const [draft, setDraft] = useState({ location: filters, value: q ?? '' });
-    if (draft.location !== filters) setDraft({ location: filters, value: q ?? '' });
-    const search = draft.location === filters ? draft.value : (q ?? '');
+    const { page, pageSize, vertical, status } = filters;
     const [sort, setSort] = useState<DataTableSort>([]);
     const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
-    useEffect(() => {
-        const next = search.trim().slice(0, 254).trimEnd() || undefined;
-        if (next === q) return;
-        const timer = setTimeout(() => onSearchChange(next), SEARCH_DEBOUNCE_MS);
-        return () => clearTimeout(timer);
-    }, [search, q, onSearchChange]);
 
     const query = useAdminSubscriptions(filters);
 
@@ -179,7 +170,7 @@ function SubscriptionsBody({
                         value={search}
                         placeholder={t('admin-billing.subscriptionAdmin.searchPlaceholder')}
                         onChange={(event) => {
-                            setDraft({ location: filters, value: event.target.value });
+                            onSearchChange(event.target.value);
                         }}
                     />
                 </label>
