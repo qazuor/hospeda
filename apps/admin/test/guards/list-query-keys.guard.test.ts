@@ -29,11 +29,15 @@
  *
  * Lists whose mutations live in the same file that defines the list key
  * (faqs, owner-promotions, qr-codes, cron-jobs) and read-only lists with no
- * mutations at all (me-accommodations, app-logs, audit-logs, mcp-activity)
- * cannot diverge this way and are out of scope. `moderation-terms` is also out
- * of scope today: its hooks are produced by `createEntityHooks` but the module
- * never re-exports the factory's `queryKeys`, so the guard would have to read
- * source text to reach it.
+ * mutations at all (app-logs, audit-logs, mcp-activity) cannot diverge this
+ * way and are out of scope. `me-accommodations` is also out of scope, but NOT
+ * because it is read-only: editing or creating an accommodation from it
+ * invalidates `accommodations`, never `me-accommodations`, so its rows can go
+ * stale for up to a minute (HOS-3937 review). The screen is deleted by another
+ * sheet, so guarding it here would guard a corpse. `moderation-terms` is also
+ * out of scope today: its hooks are produced by `createEntityHooks` but the
+ * module never re-exports the factory's `queryKeys`, so the guard would have
+ * to read source text to reach it.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -203,7 +207,10 @@ describe('list-query-keys guard (HOS-3937)', () => {
 
     it('covers the partner presence moderation list refresh (HOS-3937)', () => {
         // The partner list is `['partners', 'list', filters]`; the presence
-        // moderation mutation invalidates `partnerQueryKeys.lists()`.
+        // moderation mutation invalidates `partnerQueryKeys.lists()`. That the
+        // invalidation actually FIRES when the mutation runs is proven
+        // behaviorally in `partner-presence-invalidation.test.tsx` (review
+        // round 2): a constant comparison survives deleting the call.
         expect(partnerQueryKeys.lists()[0]).toBe(partnersConfig.name);
         expect(partnerQueryKeys.lists()[1]).toBe('list');
     });
