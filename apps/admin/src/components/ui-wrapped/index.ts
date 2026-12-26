@@ -15,13 +15,6 @@
  * ```
  */
 
-export type {
-    AccordionContentProps,
-    AccordionItemProps,
-    AccordionProps,
-    AccordionTriggerProps
-} from './Accordion';
-export { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './Accordion';
 export type { BadgeProps } from './Badge';
 export { Badge } from './Badge';
 export type { ButtonProps } from './Button';

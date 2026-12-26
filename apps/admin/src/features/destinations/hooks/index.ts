@@ -6,5 +6,3 @@ export {
     useDestinationQuery,
     useUpdateDestinationMutation
 } from './useDestinationQuery';
-export type { UseDestinationsQueryInput } from './useDestinationsQuery';
-export { useDestinationsQuery } from './useDestinationsQuery';
