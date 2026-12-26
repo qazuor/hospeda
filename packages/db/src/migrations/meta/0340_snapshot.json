@@ -39930,6 +39930,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "ck_agreement_link_token_hash": {
+          "name": "ck_agreement_link_token_hash",
+          "value": "\"agreement_link\".\"token_hash\" ~ '^[0-9a-f]{64}$'"
+        },
         "ck_agreement_link_locale": {
           "name": "ck_agreement_link_locale",
           "value": "\"agreement_link\".\"locale\" IN ('es','en','pt')"

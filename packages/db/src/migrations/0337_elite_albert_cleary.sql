@@ -74,6 +74,7 @@ CREATE TABLE "agreement_link" (
 	"created_by" uuid NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "agreement_link_token_hash_unique" UNIQUE("token_hash"),
+	CONSTRAINT "ck_agreement_link_token_hash" CHECK ("agreement_link"."token_hash" ~ '^[0-9a-f]{64}$'),
 	CONSTRAINT "ck_agreement_link_locale" CHECK ("agreement_link"."locale" IN ('es','en','pt')),
 	CONSTRAINT "ck_agreement_link_revoke_reason" CHECK ("agreement_link"."revoke_reason" IN ('REGENERATED', 'VERSION_CLOSED', 'STAFF_REVOKED', 'ACTIVATED')),
 	CONSTRAINT "ck_agreement_link_consumed_pair" CHECK (("agreement_link"."consumed_at" IS NULL) = ("agreement_link"."consumed_subscription_id" IS NULL)),
