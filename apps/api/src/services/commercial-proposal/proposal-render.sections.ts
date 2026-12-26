@@ -5,6 +5,7 @@
  * out top-down on a page flow. Each one receives only {@link ProposalPrintable}.
  */
 
+import { emailPalette } from '@repo/email';
 import { degrees, type PDFImage, type PDFPage } from 'pdf-lib';
 import {
     COLOR,
@@ -13,6 +14,7 @@ import {
     drawRule,
     drawText,
     type Fonts,
+    hex,
     LEADING,
     MARGIN,
     PAGE_HEIGHT,
@@ -29,6 +31,15 @@ export const FOOTER_RESERVE = 76;
 const CONDITIONS_SIZE = 8.5;
 
 const BODY_SIZE = 10.5;
+
+/** Size of the group subtitles inside a vertical. */
+const GROUP_SIZE = 9;
+
+/**
+ * Conditions gray: `neutral[600]` from the palette the PDF already draws with.
+ * Darker than `COLOR.muted` and 8.45:1 on white, well over the 4.5:1 AA floor.
+ */
+export const CONDITIONS_COLOR = hex(emailPalette.userFooterMutedText);
 
 /** Logo, brand, title, number, version and the two dates. */
 export function drawHeader({
@@ -100,6 +111,13 @@ function drawTitle(flow: PageFlow, text: string): void {
     flow.spacer({ height: 2 });
 }
 
+/** A small group subtitle that never stays alone at the bottom of a page. */
+function drawGroupTitle(flow: PageFlow, text: string): void {
+    flow.spacer({ height: 3 });
+    flow.heading({ text, size: GROUP_SIZE, color: COLOR.muted, keepWithNext: true });
+    flow.spacer({ height: 1 });
+}
+
 /** Who the proposal is for. The email is not printed. */
 export function drawPreparedFor(flow: PageFlow, printable: ProposalPrintable): void {
     const { title, name, company } = printable.preparedFor;
@@ -112,13 +130,25 @@ export function drawPreparedFor(flow: PageFlow, printable: ProposalPrintable): v
 export function drawVertical(flow: PageFlow, block: ProposalVerticalBlock): void {
     drawTitle(flow, block.title);
     const groups = [
-        block.features.map(({ label, quota }) => (quota === null ? label : `${label}: ${quota}`)),
-        block.limits.map(({ label, value }) => `${label}: ${value}`),
-        block.complements.map(({ name, quantity }) => `${name} ${quantity}`)
+        {
+            title: block.groupTitles.features,
+            items: block.features.map(({ label, quota }) =>
+                quota === null ? label : `${label}: ${quota}`
+            )
+        },
+        {
+            title: block.groupTitles.limits,
+            items: block.limits.map(({ label, value }) => `${label}: ${value}`)
+        },
+        {
+            title: block.groupTitles.complements,
+            items: block.complements.map(({ name, quantity }) => `${name} ${quantity}`)
+        }
     ];
-    for (const items of groups) {
-        if (items.length === 0) continue;
-        flow.list({ items, size: BODY_SIZE });
+    for (const group of groups) {
+        if (group.items.length === 0) continue;
+        drawGroupTitle(flow, group.title);
+        flow.list({ items: group.items, size: BODY_SIZE, keepTogether: true });
         flow.spacer({ height: 4 });
     }
 }
@@ -127,7 +157,7 @@ export function drawVertical(flow: PageFlow, block: ProposalVerticalBlock): void
 export function drawAlsoIncluded(flow: PageFlow, printable: ProposalPrintable): void {
     if (!printable.alsoIncluded) return;
     drawTitle(flow, printable.alsoIncluded.title);
-    flow.list({ items: printable.alsoIncluded.items, size: BODY_SIZE });
+    flow.list({ items: printable.alsoIncluded.items, size: BODY_SIZE, keepTogether: true });
 }
 
 /** The total on a highlighted box that never splits. */
@@ -185,13 +215,13 @@ export function drawTotal(flow: PageFlow, printable: ProposalPrintable): void {
     });
 }
 
-/** The general conditions, in smaller type. */
+/** The general conditions, in smaller type and a darker gray. */
 export function drawConditions(flow: PageFlow, printable: ProposalPrintable): void {
     drawTitle(flow, printable.conditions.title);
     flow.paragraph({
         text: printable.conditions.text,
         size: CONDITIONS_SIZE,
-        color: COLOR.muted
+        color: CONDITIONS_COLOR
     });
 }
 

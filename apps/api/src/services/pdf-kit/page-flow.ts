@@ -37,6 +37,12 @@ export interface PageFlowListInput extends Omit<PageFlowTextInput, 'text'> {
     readonly items: readonly string[];
     readonly marker?: string;
     readonly markerGap?: number;
+    /**
+     * Keep each bullet whole: if one does not fit in the remaining space it
+     * moves to the next page instead of splitting. A bullet taller than a page
+     * still splits.
+     */
+    readonly keepTogether?: boolean;
 }
 
 /** Context passed to an indivisible block's drawing callback. */
@@ -241,6 +247,10 @@ export function createPageFlow(input: CreatePageFlowInput): PageFlow {
 
         for (const item of listInput.items) {
             const lines = wrapParagraphs({ text: item, font, size: style.size, width: itemWidth });
+            if (listInput.keepTogether && lines.length > 0) {
+                const itemHeight = lines.length * style.lineHeight;
+                if (itemHeight <= usableHeight) ensureFits(itemHeight, 'list item');
+            }
             lines.forEach((line, index) => {
                 // An empty continuation line is only spacing and must not open a page.
                 if (line || index === 0) ensureFits(style.lineHeight, 'line');

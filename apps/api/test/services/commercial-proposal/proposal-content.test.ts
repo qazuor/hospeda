@@ -89,6 +89,11 @@ describe('buildProposalContent - blocks', () => {
             verticals: [
                 {
                     title: 'Alojamiento',
+                    groupTitles: {
+                        features: 'Funciones',
+                        limits: 'Límites',
+                        complements: 'Complementos'
+                    },
                     features: [
                         { label: 'Publicar alojamientos', quota: null },
                         { label: 'Calendario', quota: '1.200' },
