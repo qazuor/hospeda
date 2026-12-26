@@ -4,8 +4,15 @@
  * Modal dialog for creating or editing owner promotions.
  */
 
-import { LifecycleStatusEnum } from '@repo/schemas';
-import { useState } from 'react';
+import {
+    ACCOMMODATION_PROMOTION_DISCOUNT_TYPES,
+    LifecycleStatusEnum,
+    type OwnerPromotionDiscountTypeEnum,
+    VENUE_PROMOTION_DISCOUNT_TYPES
+} from '@repo/schemas';
+import { useEffect, useState } from 'react';
+import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { UserSelectField } from '@/components/entity-form/fields/entity-selects/UserSelectField';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -18,10 +25,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { PromotionTargetField } from '@/features/owner-promotions/components/PromotionTargetField';
+import { DISCOUNT_TYPE_LABEL_KEYS } from '@/features/owner-promotions/discount-type-labels';
 import {
     useCreateOwnerPromotionMutation,
     useUpdateOwnerPromotionMutation
 } from '@/features/owner-promotions/hooks';
+import {
+    toPromotionFormValues,
+    toPromotionUpdateInput
+} from '@/features/owner-promotions/promotion-form-values';
 import type { CreateOwnerPromotionInput, OwnerPromotion } from '@/features/owner-promotions/types';
 import { useTranslations } from '@/hooks/use-translations';
 
@@ -42,44 +55,60 @@ export function PromotionFormDialog({
     mode
 }: PromotionFormDialogProps) {
     const { t } = useTranslations();
-    const [formData, setFormData] = useState<CreateOwnerPromotionInput>({
-        ownerId: promotion?.ownerId || '',
-        entityId:
-            promotion?.entityType === 'accommodation' && promotion.entityId
-                ? promotion.entityId
-                : undefined,
-        title: promotion?.title || '',
-        description: promotion?.description || '',
-        discountType: promotion?.discountType || 'PERCENTAGE',
-        discountValue: promotion?.discountValue || 0,
-        minNights: promotion?.minNights || undefined,
-        validFrom: promotion?.validFrom || '',
-        validUntil: promotion?.validUntil || '',
-        maxRedemptions: promotion?.maxRedemptions || undefined,
-        lifecycleState: promotion?.lifecycleState ?? LifecycleStatusEnum.ACTIVE
-    });
+    const [formData, setFormData] = useState<CreateOwnerPromotionInput>(() =>
+        toPromotionFormValues({ promotion })
+    );
+
+    const [ownerError, setOwnerError] = useState<string>();
 
     const createMutation = useCreateOwnerPromotionMutation();
     const updateMutation = useUpdateOwnerPromotionMutation();
+
+    // The create mode only makes accommodation promotions (see hooks.ts).
+    const discountTypes =
+        promotion && promotion.entityType !== 'accommodation'
+            ? VENUE_PROMOTION_DISCOUNT_TYPES
+            : ACCOMMODATION_PROMOTION_DISCOUNT_TYPES;
+
+    // Both dialogs stay mounted: the edit one reloads the picked row each time it
+    // opens, the create one forgets its owner when it closes.
+    useEffect(() => {
+        if (mode === 'edit') {
+            if (open) setFormData(toPromotionFormValues({ promotion }));
+            return;
+        }
+        if (open) return;
+        setOwnerError(undefined);
+        setFormData((prev) => ({ ...prev, ownerId: '' }));
+    }, [open, mode, promotion]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
         if (mode === 'create') {
+            // HOS-3243: the admin names the owner; an empty id is a 400 at the API.
+            if (!formData.ownerId) {
+                setOwnerError(t('admin-billing.ownerPromotions.form.ownerRequired'));
+                return;
+            }
+
             createMutation.mutate(formData, {
                 onSuccess: () => {
                     onOpenChange(false);
                 }
             });
         } else if (promotion) {
-            updateMutation.mutate(
-                { ...formData, id: promotion.id },
-                {
-                    onSuccess: () => {
-                        onOpenChange(false);
-                    }
+            const update = toPromotionUpdateInput({ promotion, values: formData });
+            if (!update) {
+                onOpenChange(false);
+                return;
+            }
+
+            updateMutation.mutate(update, {
+                onSuccess: () => {
+                    onOpenChange(false);
                 }
-            );
+            });
         }
     };
 
@@ -104,6 +133,35 @@ export function PromotionFormDialog({
 
                 <form onSubmit={handleSubmit}>
                     <div className="grid gap-4">
+                        {/* The owner is fixed once the promotion exists. */}
+                        {mode === 'create' && (
+                            <UserSelectField
+                                config={{
+                                    id: 'ownerId',
+                                    type: FieldTypeEnum.USER_SELECT,
+                                    required: true,
+                                    label: t('admin-billing.ownerPromotions.form.ownerLabel'),
+                                    placeholder: t(
+                                        'admin-billing.ownerPromotions.form.ownerPlaceholder'
+                                    )
+                                }}
+                                value={formData.ownerId}
+                                error={ownerError}
+                                modalPopover
+                                onChange={(value) => {
+                                    setOwnerError(undefined);
+                                    setFormData((prev) => ({
+                                        ...prev,
+                                        ownerId: typeof value === 'string' ? value : ''
+                                    }));
+                                }}
+                            />
+                        )}
+
+                        {mode === 'edit' && promotion?.entityType === 'accommodation' && (
+                            <PromotionTargetField entityId={formData.entityId} />
+                        )}
+
                         <div className="grid gap-2">
                             <Label htmlFor="title">
                                 {t('admin-billing.ownerPromotions.form.titleLabel')}
@@ -153,32 +211,19 @@ export function PromotionFormDialog({
                                     onChange={(e) =>
                                         setFormData((prev) => ({
                                             ...prev,
-                                            discountType: e.target.value as
-                                                | 'PERCENTAGE'
-                                                | 'FIXED_AMOUNT'
-                                                | 'FREE_NIGHT'
-                                                | 'SPECIAL_PRICE'
+                                            discountType: e.target
+                                                .value as OwnerPromotionDiscountTypeEnum
                                         }))
                                     }
                                 >
-                                    <option value="PERCENTAGE">
-                                        {t(
-                                            'admin-billing.ownerPromotions.discountTypes.percentage'
-                                        )}
-                                    </option>
-                                    <option value="FIXED_AMOUNT">
-                                        {t(
-                                            'admin-billing.ownerPromotions.discountTypes.fixedAmount'
-                                        )}
-                                    </option>
-                                    <option value="FREE_NIGHT">
-                                        {t('admin-billing.ownerPromotions.discountTypes.freeNight')}
-                                    </option>
-                                    <option value="SPECIAL_PRICE">
-                                        {t(
-                                            'admin-billing.ownerPromotions.discountTypes.specialPrice'
-                                        )}
-                                    </option>
+                                    {discountTypes.map((discountType) => (
+                                        <option
+                                            key={discountType}
+                                            value={discountType}
+                                        >
+                                            {t(DISCOUNT_TYPE_LABEL_KEYS[discountType])}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
 
@@ -234,7 +279,8 @@ export function PromotionFormDialog({
                                             validUntil: e.target.value
                                         }))
                                     }
-                                    required
+                                    // An existing promotion may have no end date.
+                                    required={mode === 'create'}
                                 />
                             </div>
                         </div>
@@ -260,6 +306,12 @@ export function PromotionFormDialog({
                                 <option value={LifecycleStatusEnum.ACTIVE}>
                                     {t('admin-billing.ownerPromotions.statusActive')}
                                 </option>
+                                {/* Set by the system (HOS-2589), so only offered when the row has it. */}
+                                {promotion?.lifecycleState === LifecycleStatusEnum.INACTIVE && (
+                                    <option value={LifecycleStatusEnum.INACTIVE}>
+                                        {t('admin-entities.states.lifecycle.inactive')}
+                                    </option>
+                                )}
                                 <option value={LifecycleStatusEnum.ARCHIVED}>
                                     {t('admin-billing.ownerPromotions.statusArchived')}
                                 </option>

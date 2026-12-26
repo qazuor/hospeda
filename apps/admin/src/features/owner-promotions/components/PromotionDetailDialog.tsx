@@ -14,6 +14,7 @@ import {
     DialogHeader,
     DialogTitle
 } from '@/components/ui/dialog';
+import { DISCOUNT_TYPE_LABEL_KEYS } from '@/features/owner-promotions/discount-type-labels';
 import type { OwnerPromotion } from '@/features/owner-promotions/types';
 import { useTranslations } from '@/hooks/use-translations';
 
@@ -72,14 +73,16 @@ export function PromotionDetailDialog({
                                         ? t('admin-billing.ownerPromotions.statusActive')
                                         : promotion.lifecycleState === 'DRAFT'
                                           ? t('admin-billing.ownerPromotions.statusDraft')
-                                          : t('admin-billing.ownerPromotions.statusArchived')}
+                                          : promotion.lifecycleState === 'INACTIVE'
+                                            ? t('admin-entities.states.lifecycle.inactive')
+                                            : t('admin-billing.ownerPromotions.statusArchived')}
                                 </Badge>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
                                     {t('admin-billing.ownerPromotions.detail.discountTypeLabel')}
                                 </span>
-                                <span>{promotion.discountType}</span>
+                                <span>{t(DISCOUNT_TYPE_LABEL_KEYS[promotion.discountType])}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">

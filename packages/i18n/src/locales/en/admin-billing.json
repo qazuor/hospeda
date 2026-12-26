@@ -1095,7 +1095,7 @@
             "percentage": "Percentage",
             "fixedAmount": "Fixed amount",
             "freeNight": "Free night",
-            "specialPrice": "Special price"
+            "specialOffer": "Special offer"
         },
         "statusActive": "Active",
         "statusDraft": "Draft",
@@ -1121,6 +1121,10 @@
         "limitGateDescription": "You have reached the maximum active promotions limit for your plan",
         "createButton": "Create promotion",
         "form": {
+            "ownerLabel": "Owner *",
+            "ownerPlaceholder": "Search users...",
+            "ownerRequired": "Choose the owner of the promotion",
+            "allAccommodations": "All of the owner's accommodations",
             "createTitle": "Create promotion",
             "editTitle": "Edit promotion",
             "createDescription": "Fill in the details to create a new promotion",

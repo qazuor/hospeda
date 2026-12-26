@@ -17,6 +17,7 @@ import {
     createExperienceConsolidatedConfig,
     useCreateExperienceMutation
 } from '@/features/experience';
+import { toExperienceCreatePayload } from '@/features/experience/utils/to-experience-create-payload';
 import { useTranslations } from '@/hooks/use-translations';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 
@@ -71,7 +72,11 @@ function ExperienceCreatePage() {
                 zodSchema={ExperienceAdminCreateInputSchema}
                 createConsolidatedConfig={() => createExperienceConsolidatedConfig(t)}
                 configDeps={[t]}
-                createMutation={createMutation}
+                createMutation={{
+                    isPending: createMutation.isPending,
+                    mutateAsync: (values) =>
+                        createMutation.mutateAsync(toExperienceCreatePayload({ values }).payload)
+                }}
                 onNavigate={(path) => navigate({ to: path })}
             />
         </RoutePermissionGuard>

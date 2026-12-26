@@ -53,6 +53,12 @@ export interface EntitySelectFieldProps {
     errorMessage?: string;
     /** Additional CSS classes */
     className?: string;
+    /**
+     * Renders the option list as a modal popover. Needed inside a modal dialog:
+     * the list is portaled outside it, so the dialog's scroll lock would swallow
+     * the mouse wheel (HOS-3243). Leave unset on plain pages.
+     */
+    modalPopover?: boolean;
 }
 
 /**
@@ -70,6 +76,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
             hasError = false,
             errorMessage,
             className,
+            modalPopover = false,
             ...props
         },
         ref
@@ -432,6 +439,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
 
                 {/* Official shadcn/ui Combobox Pattern */}
                 <Popover
+                    modal={modalPopover}
                     open={open}
                     onOpenChange={setOpen}
                 >

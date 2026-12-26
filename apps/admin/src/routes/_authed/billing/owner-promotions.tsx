@@ -5,7 +5,7 @@
  */
 
 import { AddIcon } from '@repo/icons';
-import { LifecycleStatusEnum, PermissionEnum } from '@repo/schemas';
+import { LifecycleStatusEnum, OwnerPromotionDiscountTypeEnum, PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PromotionDetailDialog } from '@/features/owner-promotions/components/PromotionDetailDialog';
 import { PromotionFormDialog } from '@/features/owner-promotions/components/PromotionFormDialog';
+import { DISCOUNT_TYPE_LABEL_KEYS } from '@/features/owner-promotions/discount-type-labels';
 import {
     useDeleteOwnerPromotionMutation,
     useOwnerPromotionsQuery,
@@ -47,12 +48,20 @@ export const Route = createFileRoute('/_authed/billing/owner-promotions')({
     component: BillingOwnerPromotionsPage
 });
 
+const DISCOUNT_TYPE_BADGE_COLORS = {
+    [OwnerPromotionDiscountTypeEnum.PERCENTAGE]: BadgeColor.BLUE,
+    [OwnerPromotionDiscountTypeEnum.FIXED]: BadgeColor.GREEN,
+    [OwnerPromotionDiscountTypeEnum.FREE_NIGHT]: BadgeColor.PURPLE,
+    [OwnerPromotionDiscountTypeEnum.SPECIAL_OFFER]: BadgeColor.ORANGE
+} as const;
+
 function BillingOwnerPromotionsPage() {
     const { t } = useTranslations();
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
+    // `status` is the admin list's name for the lifecycle filter (HOS-3247).
     const [filters, setFilters] = useState<{
-        lifecycleState?: LifecycleStatusEnum;
+        status?: LifecycleStatusEnum;
         discountType?: string;
     }>({});
     const [selectedPromotion, setSelectedPromotion] = useState<OwnerPromotion | null>(null);
@@ -131,28 +140,11 @@ function BillingOwnerPromotionsPage() {
             accessorKey: 'discountType',
             enableSorting: true,
             columnType: ColumnType.BADGE,
-            badgeOptions: [
-                {
-                    value: 'PERCENTAGE',
-                    label: t('admin-billing.ownerPromotions.discountTypes.percentage'),
-                    color: BadgeColor.BLUE
-                },
-                {
-                    value: 'FIXED_AMOUNT',
-                    label: t('admin-billing.ownerPromotions.discountTypes.fixedAmount'),
-                    color: BadgeColor.GREEN
-                },
-                {
-                    value: 'FREE_NIGHT',
-                    label: t('admin-billing.ownerPromotions.discountTypes.freeNight'),
-                    color: BadgeColor.PURPLE
-                },
-                {
-                    value: 'SPECIAL_PRICE',
-                    label: t('admin-billing.ownerPromotions.discountTypes.specialPrice'),
-                    color: BadgeColor.ORANGE
-                }
-            ]
+            badgeOptions: Object.values(OwnerPromotionDiscountTypeEnum).map((value) => ({
+                value,
+                label: t(DISCOUNT_TYPE_LABEL_KEYS[value]),
+                color: DISCOUNT_TYPE_BADGE_COLORS[value]
+            }))
         },
         {
             id: 'discountValue',
@@ -180,7 +172,9 @@ function BillingOwnerPromotionsPage() {
                         ? t('admin-billing.ownerPromotions.statusActive')
                         : row.lifecycleState === 'DRAFT'
                           ? t('admin-billing.ownerPromotions.statusDraft')
-                          : t('admin-billing.ownerPromotions.statusArchived')}
+                          : row.lifecycleState === 'INACTIVE'
+                            ? t('admin-entities.states.lifecycle.inactive')
+                            : t('admin-billing.ownerPromotions.statusArchived')}
                 </Badge>
             )
         },
@@ -200,7 +194,11 @@ function BillingOwnerPromotionsPage() {
             header: t('admin-billing.ownerPromotions.columns.validUntil'),
             accessorKey: 'validUntil',
             enableSorting: true,
-            cell: ({ row }) => <span>{formatCalendarShortDate({ date: row.validUntil })}</span>
+            cell: ({ row }) => (
+                <span>
+                    {row.validUntil ? formatCalendarShortDate({ date: row.validUntil }) : '—'}
+                </span>
+            )
         },
         {
             id: 'redemptions',
@@ -241,6 +239,11 @@ function BillingOwnerPromotionsPage() {
                         <option value={LifecycleStatusEnum.ACTIVE}>
                             {t('admin-billing.ownerPromotions.statusActive')}
                         </option>
+                        {row.lifecycleState === LifecycleStatusEnum.INACTIVE && (
+                            <option value={LifecycleStatusEnum.INACTIVE}>
+                                {t('admin-entities.states.lifecycle.inactive')}
+                            </option>
+                        )}
                         <option value={LifecycleStatusEnum.ARCHIVED}>
                             {t('admin-billing.ownerPromotions.statusArchived')}
                         </option>
@@ -304,11 +307,11 @@ function BillingOwnerPromotionsPage() {
                         <select
                             aria-label={t('admin-billing.ownerPromotions.filters.allStatuses')}
                             className="rounded-md border px-3 py-2 text-sm"
-                            value={filters.lifecycleState ?? 'all'}
+                            value={filters.status ?? 'all'}
                             onChange={(e) =>
                                 setFilters((prev) => ({
                                     ...prev,
-                                    lifecycleState:
+                                    status:
                                         e.target.value === 'all'
                                             ? undefined
                                             : (e.target.value as LifecycleStatusEnum)
@@ -344,18 +347,14 @@ function BillingOwnerPromotionsPage() {
                             <option value="all">
                                 {t('admin-billing.ownerPromotions.filters.allTypes')}
                             </option>
-                            <option value="PERCENTAGE">
-                                {t('admin-billing.ownerPromotions.discountTypes.percentage')}
-                            </option>
-                            <option value="FIXED_AMOUNT">
-                                {t('admin-billing.ownerPromotions.discountTypes.fixedAmount')}
-                            </option>
-                            <option value="FREE_NIGHT">
-                                {t('admin-billing.ownerPromotions.discountTypes.freeNight')}
-                            </option>
-                            <option value="SPECIAL_PRICE">
-                                {t('admin-billing.ownerPromotions.discountTypes.specialPrice')}
-                            </option>
+                            {Object.values(OwnerPromotionDiscountTypeEnum).map((value) => (
+                                <option
+                                    key={value}
+                                    value={value}
+                                >
+                                    {t(DISCOUNT_TYPE_LABEL_KEYS[value])}
+                                </option>
+                            ))}
                         </select>
                     </div>
 

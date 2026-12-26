@@ -2,7 +2,7 @@
  * Owner Promotion Types
  */
 
-import type { LifecycleStatusEnum } from '@repo/schemas';
+import type { LifecycleStatusEnum, OwnerPromotionDiscountTypeEnum } from '@repo/schemas';
 
 export interface OwnerPromotion {
     id: string;
@@ -12,11 +12,12 @@ export interface OwnerPromotion {
     entityId: string | null;
     title: string;
     description: string | null;
-    discountType: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_NIGHT' | 'SPECIAL_PRICE';
+    discountType: OwnerPromotionDiscountTypeEnum;
     discountValue: number;
     minNights: number | null;
     validFrom: string;
-    validUntil: string;
+    /** `null` for a promotion without end date. */
+    validUntil: string | null;
     maxRedemptions: number | null;
     currentRedemptions: number;
     lifecycleState: LifecycleStatusEnum;
@@ -37,7 +38,7 @@ export interface CreateOwnerPromotionInput {
     entityId?: string;
     title: string;
     description?: string;
-    discountType: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_NIGHT' | 'SPECIAL_PRICE';
+    discountType: OwnerPromotionDiscountTypeEnum;
     discountValue: number;
     minNights?: number;
     validFrom: string;
@@ -46,6 +47,9 @@ export interface CreateOwnerPromotionInput {
     lifecycleState: LifecycleStatusEnum;
 }
 
-export interface UpdateOwnerPromotionInput extends Partial<CreateOwnerPromotionInput> {
+export interface UpdateOwnerPromotionInput
+    extends Partial<Omit<CreateOwnerPromotionInput, 'validUntil'>> {
     id: string;
+    /** `null` removes the end date. */
+    validUntil?: string | null;
 }

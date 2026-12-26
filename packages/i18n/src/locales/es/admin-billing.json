@@ -1095,7 +1095,7 @@
             "percentage": "Porcentaje",
             "fixedAmount": "Monto fijo",
             "freeNight": "Noche gratis",
-            "specialPrice": "Precio especial"
+            "specialOffer": "Oferta especial"
         },
         "statusActive": "Activo",
         "statusDraft": "Borrador",
@@ -1121,6 +1121,10 @@
         "limitGateDescription": "Has alcanzado el límite máximo de promociones activas de tu plan",
         "createButton": "Crear promoción",
         "form": {
+            "ownerLabel": "Propietario *",
+            "ownerPlaceholder": "Buscar usuarios...",
+            "ownerRequired": "Elegí el propietario de la promoción",
+            "allAccommodations": "Todos los alojamientos del propietario",
             "createTitle": "Crear promoción",
             "editTitle": "Editar promoción",
             "createDescription": "Completa los datos para crear una nueva promoción",
