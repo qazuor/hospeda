@@ -60,7 +60,12 @@ export {
 export type { RenderEmailBodiesInput, RenderedEmailBodies } from './render.js';
 // Rendering
 export { renderEmailBodies } from './render.js';
-export type { SendEmailFailure, SendEmailInput, SendEmailResult } from './send.js';
+export type {
+    SendEmailErrorCode,
+    SendEmailFailure,
+    SendEmailInput,
+    SendEmailResult
+} from './send.js';
 // Send functionality
 export { sendEmail } from './send.js';
 // Subjects

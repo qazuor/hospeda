@@ -148,6 +148,32 @@ describe('createDirectEmailMailer', () => {
 
         // Assert
         expect(outcome.success).toBe(false);
+        // Nobody was called, so the message was not sent (HOS-3834).
+        expect(outcome.failure).toBe('rejected');
         expect(mockSendDirectAppEmail).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { success: false, error: 'slow down', failure: 'rate_limited' },
+        { success: false, error: 'timed out', failure: 'uncertain' },
+        { success: true, skipped: true }
+    ])('passes on what is known about the message: %o (HOS-3834)', async (result) => {
+        // Arrange
+        mockSendDirectAppEmail.mockResolvedValue(result);
+
+        // Act
+        const outcome = await createDirectEmailMailer().send({
+            to: 'a@example.com',
+            subject: 's',
+            bodyJson: body('Hola'),
+            optOutUrl: OPT_OUT_URL,
+            isTest: false,
+            fromEmail: 'x@y.com',
+            fromName: 'n',
+            replyTo: 'r@y.com'
+        });
+
+        // Assert
+        expect(outcome).toEqual(result);
     });
 });

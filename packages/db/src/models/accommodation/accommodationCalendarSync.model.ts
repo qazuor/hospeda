@@ -1,9 +1,14 @@
-import type { AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
+import type {
+    AccommodationCalendarSync,
+    CalendarConnectionAdmin,
+    CalendarConnectionAdminFilter,
+    OccupancySourceEnum
+} from '@repo/schemas';
 // Value import, not `import type`: `markRevocationFailed` writes the enum
 // MEMBER rather than the string literal 'ERROR' the rest of this file's
 // writers used to hand-spell.
 import { CalendarSyncStatusEnum } from '@repo/schemas';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
@@ -39,6 +44,7 @@ import { logError, logQuery } from '../../utils/logger.ts';
  *   deliberately wider.
  * - {@link markRevocationFailed} — records a grant we could not close.
  * - {@link findAllActiveByProvider} — the cron's iteration entry point.
+ * - {@link listForAdmin} — the panel's list across owners, without any secret column.
  */
 export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationCalendarSync> {
     protected table = accommodationCalendarSync;
@@ -736,6 +742,103 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             throw new DbError(this.entityName, 'findAllActiveByProvider', logContext, err.message);
         }
     }
+
+    /**
+     * Lists the calendar connections of every owner for the admin panel (HOS-3809): failed ones
+     * first, then pending, then healthy, and inside each group the latest run first.
+     *
+     * The columns are picked by hand. NEVER turn this into a full `select()`: the table holds
+     * encrypted tokens, their vectors and tags, and the iCal address, and whoever has that
+     * address reads the calendar. `lastErrorMessage` can quote it, so addresses are hidden here,
+     * before the row leaves the model.
+     *
+     * Leaves out soft-deleted accommodations, like {@link findAllActiveByProvider}, and the
+     * connections of a purged listing that only wait for their remote deletion.
+     *
+     * @param params - Filters, plus `page` (from 1) and `pageSize`.
+     * @param tx - Optional transaction client.
+     * @returns The page and the total of rows the filters match.
+     */
+    async listForAdmin(
+        params: CalendarConnectionAdminFilter & {
+            readonly page: number;
+            readonly pageSize: number;
+        },
+        tx?: DrizzleClient
+    ): Promise<{ readonly items: CalendarConnectionAdmin[]; readonly total: number }> {
+        const { status, provider, accommodationId, isActive, page, pageSize } = params;
+        const db = this.getClient(tx);
+        const logContext = { status, provider, accommodationId, isActive, page, pageSize };
+        const sync = accommodationCalendarSync;
+
+        try {
+            const where = and(
+                isNull(accommodations.deletedAt),
+                isNull(sync.remoteDeletionPendingAt),
+                status === undefined ? undefined : eq(sync.lastSyncStatus, status),
+                provider === undefined ? undefined : eq(sync.provider, provider),
+                accommodationId === undefined
+                    ? undefined
+                    : eq(sync.accommodationId, accommodationId),
+                isActive === undefined ? undefined : eq(sync.isActive, isActive)
+            );
+            const onAccommodation = eq(accommodations.id, sync.accommodationId);
+            const [totals] = await db
+                .select({ total: count() })
+                .from(sync)
+                .innerJoin(accommodations, onAccommodation)
+                .where(where);
+            const rows = await db
+                .select({
+                    id: sync.id,
+                    accommodationId: sync.accommodationId,
+                    accommodationName: accommodations.name,
+                    accommodationSlug: accommodations.slug,
+                    ownerId: accommodations.ownerId,
+                    provider: sync.provider,
+                    status: sync.lastSyncStatus,
+                    isActive: sync.isActive,
+                    lastSyncAt: sync.lastSyncAt,
+                    lastErrorMessage: sync.lastErrorMessage
+                })
+                .from(sync)
+                .innerJoin(accommodations, onAccommodation)
+                .where(where)
+                .orderBy(
+                    sql`CASE ${sync.lastSyncStatus} WHEN ${CalendarSyncStatusEnum.ERROR} THEN 0 WHEN ${CalendarSyncStatusEnum.PENDING} THEN 1 ELSE 2 END`,
+                    sql`${sync.lastSyncAt} DESC NULLS LAST`,
+                    asc(sync.id)
+                )
+                .limit(pageSize)
+                .offset((page - 1) * pageSize);
+
+            const result = {
+                items: rows.map((row) => ({
+                    ...row,
+                    lastErrorMessage: hideAddresses(row.lastErrorMessage)
+                })) as CalendarConnectionAdmin[],
+                total: totals?.total ?? 0
+            };
+            try {
+                logQuery(this.entityName, 'listForAdmin', logContext, result);
+            } catch {}
+            return result;
+        } catch (error) {
+            const err = error instanceof Error ? error : new Error(String(error));
+            try {
+                logError(this.entityName, 'listForAdmin', logContext, err);
+            } catch {}
+            throw new DbError(this.entityName, 'listForAdmin', logContext, err.message);
+        }
+    }
+}
+
+/** An address with a scheme, or a bare `host/path` one, up to the next space. */
+const ADDRESS_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/\S+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?\/\S*/gi;
+
+/** Replaces every address in an error message: an iCal address is a credential. */
+function hideAddresses(message: string | null): string | null {
+    return message?.replace(ADDRESS_PATTERN, '[dirección oculta]') ?? null;
 }
 
 // ---------------------------------------------------------------------------

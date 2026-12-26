@@ -10,6 +10,7 @@
  */
 
 import type { AuthSurface } from '@repo/config';
+import { describeErrorSafely } from '../utils/describe-error-safely.js';
 import { env } from '../utils/env.js';
 import { apiLogger } from '../utils/logger.js';
 import { getRedisClient } from '../utils/redis.js';
@@ -147,7 +148,7 @@ const createRedisStore = (): LockoutStore & {
             return newCount;
         } catch (error) {
             apiLogger.warn(
-                { error },
+                { error: describeErrorSafely(error) },
                 'Redis unavailable for lockout INCR, falling back to in-memory'
             );
             return undefined;
@@ -169,7 +170,7 @@ const createRedisStore = (): LockoutStore & {
             return value === null ? 0 : Number(value);
         } catch (error) {
             apiLogger.warn(
-                { error },
+                { error: describeErrorSafely(error) },
                 'Redis unavailable for lockout GET, falling back to in-memory'
             );
             return undefined;
@@ -189,7 +190,7 @@ const createRedisStore = (): LockoutStore & {
             return redis.ttl(redisKey(key));
         } catch (error) {
             apiLogger.warn(
-                { error },
+                { error: describeErrorSafely(error) },
                 'Redis unavailable for lockout TTL, falling back to in-memory'
             );
             return -2;
@@ -216,7 +217,10 @@ const createRedisStore = (): LockoutStore & {
             const firstAttempt = Date.now() - (windowMs - remainingTtl * 1000);
             return { count, firstAttempt };
         } catch (error) {
-            apiLogger.warn({ error }, 'Redis unavailable for lockout, falling back to in-memory');
+            apiLogger.warn(
+                { error: describeErrorSafely(error) },
+                'Redis unavailable for lockout, falling back to in-memory'
+            );
             return inMemoryStore.get(key);
         }
     },
@@ -232,7 +236,10 @@ const createRedisStore = (): LockoutStore & {
             const ttlSeconds = Math.ceil(windowMs / 1000);
             await redis.set(redisKey(key), String(entry.count), 'EX', ttlSeconds);
         } catch (error) {
-            apiLogger.warn({ error }, 'Redis unavailable for lockout, falling back to in-memory');
+            apiLogger.warn(
+                { error: describeErrorSafely(error) },
+                'Redis unavailable for lockout, falling back to in-memory'
+            );
             await inMemoryStore.set(key, entry, windowMs);
         }
     },
@@ -247,7 +254,10 @@ const createRedisStore = (): LockoutStore & {
 
             await redis.del(redisKey(key));
         } catch (error) {
-            apiLogger.warn({ error }, 'Redis unavailable for lockout, falling back to in-memory');
+            apiLogger.warn(
+                { error: describeErrorSafely(error) },
+                'Redis unavailable for lockout, falling back to in-memory'
+            );
             await inMemoryStore.delete(key);
         }
     },
@@ -275,7 +285,10 @@ const createRedisStore = (): LockoutStore & {
                 }
             } while (cursor !== '0');
         } catch (error) {
-            apiLogger.warn({ error }, 'Redis unavailable for lockout, falling back to in-memory');
+            apiLogger.warn(
+                { error: describeErrorSafely(error) },
+                'Redis unavailable for lockout, falling back to in-memory'
+            );
             await inMemoryStore.clear();
         }
     }

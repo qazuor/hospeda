@@ -50,7 +50,7 @@ export async function recordAppEmail(input: RecordAppEmailInput): Promise<void> 
             templateKey,
             subject: subject.replace(URL_PATTERN, '[link]').slice(0, MAX_SUBJECT_LENGTH),
             status: result.skipped ? 'skipped' : result.success ? 'sent' : 'failed',
-            errorCode: result.success ? null : (result.failure ?? 'unknown'),
+            errorCode: result.success ? null : (result.errorCode ?? 'unknown'),
             providerMessageId: result.messageId ?? null,
             at: new Date()
         });

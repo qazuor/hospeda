@@ -291,7 +291,7 @@ describe('sendEmail', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.error).toBe('API key revoked');
-            expect(result.failure).toBe('provider_rejected');
+            expect(result.errorCode).toBe('provider_rejected');
             expect(result.messageId).toBeUndefined();
         });
 
@@ -309,7 +309,7 @@ describe('sendEmail', () => {
             });
 
             expect(result.success).toBe(false);
-            expect(result.failure).toBe('not_configured');
+            expect(result.errorCode).toBe('not_configured');
         });
 
         it('should fall back to status text when error body has no message', async () => {
@@ -333,7 +333,7 @@ describe('sendEmail', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.error).toBe('503 Service Unavailable');
-            expect(result.failure).toBe('provider_rejected');
+            expect(result.errorCode).toBe('provider_rejected');
         });
 
         it('should handle thrown network errors', async () => {
@@ -352,7 +352,7 @@ describe('sendEmail', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.error).toBe('Network timeout');
-            expect(result.failure).toBe('unknown');
+            expect(result.errorCode).toBe('unknown');
         });
 
         it('should handle non-Error exceptions', async () => {
@@ -393,7 +393,7 @@ describe('sendEmail', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.error).toBe('Email send timed out after 10000ms');
-            expect(result.failure).toBe('provider_timeout');
+            expect(result.errorCode).toBe('provider_timeout');
         });
 
         it('should pass an AbortSignal to fetch so the call is bounded by a timeout', async () => {

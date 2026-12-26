@@ -1372,6 +1372,52 @@
       "howToObtainEs": "El slug del proyecto que aparece en la URL de Sentry: sentry.io/organizations/<org>/projects/<este-valor>/. Lo usa la herramienta de upload de source maps."
     },
     {
+      "name": "HOSPEDA_SENTRY_API_TOKEN",
+      "description": "Sentry API token the API uses to read errors for the admin panel (HOS-3796)",
+      "descriptionEs": "Token de la API de Sentry con el que la API lee errores para el panel (HOS-3796)",
+      "type": "string",
+      "required": false,
+      "secret": true,
+      "exampleValue": "sntryu_xxxxxxxxxxxxxxxxxxxx",
+      "apps": [
+        "api"
+      ],
+      "category": "monitoring",
+      "helpUrl": "https://docs.sentry.io/account/auth-tokens/",
+      "howToObtain": "Sentry → Settings → Custom Integrations → create an internal integration with the single permission `event:read` and copy its token. Do NOT reuse SENTRY_AUTH_TOKEN: that one belongs to the build and carries other permissions. Optional: without it the API starts and the panel says Sentry is not configured.",
+      "howToObtainEs": "Sentry → Settings → Custom Integrations → creá una integración interna con el único permiso `event:read` y copiá su token. NO reutilices SENTRY_AUTH_TOKEN: ese es del build y tiene otros permisos. Opcional: sin él la API arranca y el panel avisa que Sentry no está configurado."
+    },
+    {
+      "name": "HOSPEDA_SENTRY_ORG_SLUG",
+      "description": "Sentry organization slug the admin panel reads errors from (HOS-3796)",
+      "descriptionEs": "Slug de la organización de Sentry de la que el panel lee errores (HOS-3796)",
+      "type": "string",
+      "required": false,
+      "secret": false,
+      "exampleValue": "hospeda",
+      "apps": [
+        "api"
+      ],
+      "category": "monitoring",
+      "howToObtain": "The organization slug shown in your Sentry URL: https://<this-value>.sentry.io/. Optional: used together with HOSPEDA_SENTRY_API_TOKEN.",
+      "howToObtainEs": "El slug de la organización que aparece en la URL de Sentry: https://<este-valor>.sentry.io/. Opcional: se usa junto con HOSPEDA_SENTRY_API_TOKEN."
+    },
+    {
+      "name": "HOSPEDA_SENTRY_PROJECT_SLUGS",
+      "description": "Comma-separated Sentry project slugs the admin panel reads (HOS-3796)",
+      "descriptionEs": "Slugs de los proyectos de Sentry que lee el panel, separados por comas (HOS-3796)",
+      "type": "string",
+      "required": false,
+      "secret": false,
+      "exampleValue": "hospeda-api,hospeda-web,hospeda-admin",
+      "apps": [
+        "api"
+      ],
+      "category": "monitoring",
+      "howToObtain": "The slug of each project to read, as shown in Sentry → Projects, separated by commas. Spaces and empty entries are ignored. Set the projects of the environment the container runs in. Optional.",
+      "howToObtainEs": "El slug de cada proyecto a leer, como figura en Sentry → Projects, separados por comas. Se ignoran los espacios y las entradas vacías. Poné los proyectos del entorno en el que corre el contenedor. Opcional."
+    },
+    {
       "name": "HOSPEDA_HEALTHCHECKS_PING_KEY",
       "description": "Healthchecks.io project ping key for free cron monitors",
       "descriptionEs": "Ping key del proyecto de Healthchecks.io para los monitores de cron gratuitos",
