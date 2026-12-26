@@ -10,6 +10,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { eventTabs, PageTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { ContentGalleryManager } from '@/features/content-media';
 import { useEventQuery } from '@/features/events/hooks/useEventQuery';
 
@@ -22,7 +23,10 @@ function EventGalleryPage() {
     // Same parallel-query note as the post gallery route: `isEntityLoading`
     // keeps the loading gate up until the entity name resolves, so an upload
     // can never be added with no `alt`.
-    const { data: event, isLoading: isEventLoading } = useEventQuery(id);
+    //
+    // Without the entity there is no owner, name or photo limit to work with, so
+    // the manager is not rendered at all (HOS-3950).
+    const { data: event, isLoading: isEventLoading, error, refetch } = useEventQuery(id);
 
     return (
         <SidebarPageLayout titleKey="admin-pages.titles.eventsView">
@@ -33,12 +37,19 @@ function EventGalleryPage() {
                 />
 
                 <div className="rounded-lg border bg-card p-6">
-                    <ContentGalleryManager
-                        entity="event"
-                        entityId={id}
-                        entityName={event?.name}
-                        isEntityLoading={isEventLoading}
-                    />
+                    {error && !event ? (
+                        <DetailErrorState
+                            error={error}
+                            onRetry={() => void refetch()}
+                        />
+                    ) : (
+                        <ContentGalleryManager
+                            entity="event"
+                            entityId={id}
+                            entityName={event?.name}
+                            isEntityLoading={isEventLoading}
+                        />
+                    )}
                 </div>
             </div>
         </SidebarPageLayout>

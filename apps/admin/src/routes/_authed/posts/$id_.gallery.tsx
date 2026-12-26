@@ -10,6 +10,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PageTabs, postTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { ContentGalleryManager } from '@/features/content-media';
 import { usePostQuery } from '@/features/posts/hooks/usePostQuery';
 
@@ -28,7 +29,10 @@ function PostGalleryPage() {
     // the upload controls could render before `title` resolves, producing an
     // upload with no `alt` at all (there is no update-media endpoint to
     // backfill it afterwards).
-    const { data: post, isLoading: isPostLoading } = usePostQuery(id);
+    //
+    // Without the entity there is no owner, name or photo limit to work with, so
+    // the manager is not rendered at all (HOS-3950).
+    const { data: post, isLoading: isPostLoading, error, refetch } = usePostQuery(id);
 
     return (
         <SidebarPageLayout titleKey="admin-pages.titles.postsView">
@@ -39,12 +43,19 @@ function PostGalleryPage() {
                 />
 
                 <div className="rounded-lg border bg-card p-6">
-                    <ContentGalleryManager
-                        entity="post"
-                        entityId={id}
-                        entityName={post?.title}
-                        isEntityLoading={isPostLoading}
-                    />
+                    {error && !post ? (
+                        <DetailErrorState
+                            error={error}
+                            onRetry={() => void refetch()}
+                        />
+                    ) : (
+                        <ContentGalleryManager
+                            entity="post"
+                            entityId={id}
+                            entityName={post?.title}
+                            isEntityLoading={isPostLoading}
+                        />
+                    )}
                 </div>
             </div>
         </SidebarPageLayout>

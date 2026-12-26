@@ -17,6 +17,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { experienceTabs, PageTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { useExperienceQuery } from '@/features/experience';
 import { ListingGalleryManager } from '@/features/listing';
 
@@ -38,7 +39,15 @@ function ExperienceGalleryPage() {
     // queries — otherwise the upload controls could render before `name`
     // resolves, producing an upload with no `alt` at all (there is no
     // update-media endpoint to backfill it afterwards).
-    const { data: experience, isLoading: isExperienceLoading } = useExperienceQuery(id);
+    //
+    // Without the entity there is no owner, name or photo limit to work with, so
+    // the manager is not rendered at all (HOS-3950).
+    const {
+        data: experience,
+        isLoading: isExperienceLoading,
+        error,
+        refetch
+    } = useExperienceQuery(id);
 
     return (
         <SidebarPageLayout titleKey="admin-pages.titles.experiencesView">
@@ -49,13 +58,20 @@ function ExperienceGalleryPage() {
                 />
 
                 <div className="rounded-lg border bg-card p-6">
-                    <ListingGalleryManager
-                        vertical="experience"
-                        entityId={id}
-                        entityName={experience?.name}
-                        entityOwnerId={experience?.ownerId}
-                        isEntityLoading={isExperienceLoading}
-                    />
+                    {error && !experience ? (
+                        <DetailErrorState
+                            error={error}
+                            onRetry={() => void refetch()}
+                        />
+                    ) : (
+                        <ListingGalleryManager
+                            vertical="experience"
+                            entityId={id}
+                            entityName={experience?.name}
+                            entityOwnerId={experience?.ownerId}
+                            isEntityLoading={isExperienceLoading}
+                        />
+                    )}
                 </div>
             </div>
         </SidebarPageLayout>
