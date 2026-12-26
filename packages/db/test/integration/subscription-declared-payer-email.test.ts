@@ -35,6 +35,7 @@ describe('TEST:1730:3 subscription.declared_payer_email', () => {
                 .insert(plans)
                 .values({
                     vertical: 'accommodation',
+                    family: 'SINGLE',
                     slug: `declared-${crypto.randomUUID()}`,
                     name: 'Basic'
                 })

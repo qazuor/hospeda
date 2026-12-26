@@ -53,6 +53,7 @@ async function fixture(sellable: boolean, current = true) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `b3-route-${crypto.randomUUID()}`,
             name: 'Básico'
         })
@@ -237,6 +238,7 @@ describe('TEST:B3:2 and TEST:1723:1 protected S1 route rejections', () => {
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `b3-inheritor-${crypto.randomUUID()}`,
                 name: 'Inherited Basic'
             })
@@ -310,6 +312,7 @@ describe('TEST:B3:2 and TEST:1723:1 protected S1 route rejections', () => {
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `b3-outbox-title-${crypto.randomUUID()}`,
                 name: 'Inherited Basic'
             })

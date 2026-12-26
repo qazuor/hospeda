@@ -65,7 +65,7 @@ async function insertPlanVersion(
     args: { readonly current: boolean }
 ): Promise<string> {
     const plan = await client.query<{ id: string }>(
-        `INSERT INTO plan (vertical, slug, name) VALUES ('accommodation', $1, 'Plan') RETURNING id`,
+        `INSERT INTO plan (vertical, slug, name, family) VALUES ('accommodation', $1, 'Plan', 'SINGLE') RETURNING id`,
         [uniqueSlug('plan')]
     );
     const version = await client.query<{ id: string }>(

@@ -121,6 +121,7 @@ export async function seedSelfComplement(ownerId: string) {
         .insert(plans)
         .values({
             vertical: VerticalEnum.VENUE,
+            family: VerticalEnum.VENUE === 'accommodation' ? 'SINGLE' : null,
             slug: `self-cancel-complement-${crypto.randomUUID()}`,
             name: 'Self cancel complement fixture'
         })

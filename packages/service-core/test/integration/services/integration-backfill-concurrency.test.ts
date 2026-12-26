@@ -96,7 +96,7 @@ async function commitWebhookClient(): Promise<string> {
 async function commitPair(): Promise<Pair> {
     const pool = getServiceTestPool();
     const plan = await pool.query<{ id: string }>(
-        "INSERT INTO plan (vertical, slug, name) VALUES ('accommodation', $1, 'Plan race') RETURNING id",
+        "INSERT INTO plan (vertical, slug, name, family) VALUES ('accommodation', $1, 'Plan race', 'SINGLE') RETURNING id",
         [`race-${randomUUID().slice(0, 8)}`]
     );
     const planId = String(plan.rows[0]?.id);

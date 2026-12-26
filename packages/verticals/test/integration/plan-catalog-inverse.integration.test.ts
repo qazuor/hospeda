@@ -94,7 +94,12 @@ async function seedVersion(args: {
     return db.transaction(async (tx) => {
         const [plan] = await tx
             .insert(plans)
-            .values({ vertical: 'accommodation', slug: `p-${randomUUID()}`, name: 'Plan' })
+            .values({
+                vertical: 'accommodation',
+                family: 'SINGLE',
+                slug: `p-${randomUUID()}`,
+                name: 'Plan'
+            })
             .returning({ id: plans.id });
         const [version] = await tx
             .insert(planVersions)

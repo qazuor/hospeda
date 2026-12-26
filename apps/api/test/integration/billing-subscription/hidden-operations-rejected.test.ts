@@ -67,6 +67,7 @@ async function seedOption(vertical: 'accommodation' | 'tourist', inheritsTourist
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `hidden-operation-${randomUUID()}`,
             name: 'Hidden operation plan'
         })

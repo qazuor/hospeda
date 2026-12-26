@@ -65,6 +65,7 @@ async function seedEligible() {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `self-pause-${crypto.randomUUID()}`,
             name: 'Self pause route'
         })

@@ -51,6 +51,7 @@ async function option(vertical: string, inheritsTouristVip = false) {
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `pricing-situation-${randomUUID()}`,
             name: 'Pricing situation plan'
         })

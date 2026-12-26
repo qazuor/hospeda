@@ -22,6 +22,7 @@ describe('reconciliation pause gift population', () => {
                 .insert(plans)
                 .values({
                     vertical: 'accommodation',
+                    family: 'SINGLE',
                     slug: `gift-${crypto.randomUUID()}`,
                     name: 'Gift'
                 })

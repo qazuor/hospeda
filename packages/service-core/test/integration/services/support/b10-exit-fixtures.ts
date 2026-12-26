@@ -45,6 +45,7 @@ export async function upgradeOptionFrom(principalOptionId: string): Promise<stri
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `b10-exit-upgrade-${crypto.randomUUID()}`,
                 name: 'B10 exit upgrade'
             })

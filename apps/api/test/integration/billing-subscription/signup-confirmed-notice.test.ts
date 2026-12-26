@@ -60,6 +60,7 @@ async function seedChoice() {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `b3-signup-api-${crypto.randomUUID()}`,
             name: 'Plan del correo'
         })

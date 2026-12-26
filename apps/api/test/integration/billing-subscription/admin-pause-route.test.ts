@@ -81,6 +81,7 @@ async function seedEligible() {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `admin-pause-${crypto.randomUUID()}`,
             name: 'Administrative pause route test'
         })

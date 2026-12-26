@@ -58,6 +58,7 @@ async function fixture() {
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `analytics-${crypto.randomUUID()}`,
             name: 'Basic'
         })

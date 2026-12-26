@@ -62,8 +62,8 @@ export async function checkoutFixture() {
     const pool = getServiceTestPool();
     const planId = (
         await pool.query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `checkout-${crypto.randomUUID()}`, 'Checkout plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `checkout-${crypto.randomUUID()}`, 'Checkout plan', 'SINGLE']
         )
     ).rows[0]?.id;
     const versionId = (

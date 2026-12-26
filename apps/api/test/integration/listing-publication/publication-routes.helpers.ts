@@ -238,6 +238,7 @@ async function ensureVersion(args: {
                   .insert(plans)
                   .values({
                       vertical: args.vertical,
+                      family: args.vertical === 'accommodation' ? 'SINGLE' : null,
                       slug: `matrix-${args.role}-${randomUUID()}`,
                       name: `Matrix ${args.role}`,
                       role

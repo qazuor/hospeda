@@ -43,6 +43,7 @@ async function createPendingSignup() {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `unmarked-${crypto.randomUUID()}`,
             name: 'Básico'
         })

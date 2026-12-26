@@ -46,6 +46,7 @@ async function fixture(sellable: boolean) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `b3-succession-route-${crypto.randomUUID()}`,
             name: 'Básico'
         })

@@ -136,7 +136,12 @@ async function seedActiveSubscription({ userId, vertical }: UserVerticalArgs): P
     const db = getDb();
     const [plan] = await db
         .insert(plans)
-        .values({ vertical, slug: `b4-case-sets-${randomUUID()}`, name: 'B4 case sets' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `b4-case-sets-${randomUUID()}`,
+            name: 'B4 case sets'
+        })
         .returning({ id: plans.id });
     if (!plan) throw new Error('Expected plan');
     const [version] = await db

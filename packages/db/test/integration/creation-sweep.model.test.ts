@@ -18,6 +18,7 @@ async function seedAnchors(tx: DrizzleClient) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `creation-${crypto.randomUUID()}`,
             name: 'Plan de prueba'
         })

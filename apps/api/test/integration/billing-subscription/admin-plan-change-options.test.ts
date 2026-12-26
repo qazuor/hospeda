@@ -43,6 +43,7 @@ beforeAll(async () => {
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `plan-options-${crypto.randomUUID()}`,
                 name
             })

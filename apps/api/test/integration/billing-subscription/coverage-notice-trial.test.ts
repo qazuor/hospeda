@@ -139,7 +139,12 @@ async function seedActiveWithPendingPayment(
     const db = getDb();
     const [plan] = await db
         .insert(plans)
-        .values({ vertical, slug: `b4-notice-trial-${randomUUID()}`, name: 'B4 notice trial' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `b4-notice-trial-${randomUUID()}`,
+            name: 'B4 notice trial'
+        })
         .returning({ id: plans.id });
     if (!plan) throw new Error('Expected plan');
     const [version] = await db

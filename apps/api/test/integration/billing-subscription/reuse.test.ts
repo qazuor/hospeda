@@ -48,6 +48,7 @@ async function fixture(sellable: boolean) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `b3-reuse-${crypto.randomUUID()}`,
             name: 'Básico'
         })

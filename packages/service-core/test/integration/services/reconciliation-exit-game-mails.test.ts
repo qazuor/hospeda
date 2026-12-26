@@ -126,7 +126,7 @@ describe('TEST:B11:20 el juego de salida contra el falso — correos, resumen, b
                 [`exit-${token}`, `exit-${token}@example.test`]
             );
             const plan = await client.query<{ id: string }>(
-                "INSERT INTO plan (vertical,slug,name) VALUES ('accommodation',$1,'Exit test') RETURNING id",
+                "INSERT INTO plan (vertical,slug,name,family) VALUES ('accommodation',$1,'Exit test','SINGLE') RETURNING id",
                 [`exit-${token}`]
             );
             const version = await client.query<{ id: string }>(

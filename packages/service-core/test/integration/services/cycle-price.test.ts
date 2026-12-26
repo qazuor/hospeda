@@ -189,6 +189,7 @@ describe('cycle price action 19', () => {
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `cycle-unsellable-${crypto.randomUUID()}`,
                 name: 'Básico'
             })

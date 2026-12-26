@@ -155,6 +155,7 @@ export async function runningTrial(userId: string, endsAt: Date): Promise<string
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `referral-trial-${crypto.randomUUID()}`,
             name: 'Trial'
         })
