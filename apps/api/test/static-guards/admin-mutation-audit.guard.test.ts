@@ -40,7 +40,32 @@ import { getRouteManifest, type RouteManifestRow } from '../helpers/route-manife
 const UNRECORDED: readonly string[] = [];
 
 /** The declared reads, as `METHOD pattern`. A new one is added here on purpose. */
-const EXEMPT: readonly string[] = [];
+const EXEMPT: readonly string[] = [
+    'POST /api/v1/admin/accommodations/batch',
+    'POST /api/v1/admin/amenities/batch',
+    'POST /api/v1/admin/attractions/batch',
+    'POST /api/v1/admin/billing-addon-products/:productId/version-publication/preview',
+    'POST /api/v1/admin/billing-deadlines/preview',
+    'POST /api/v1/admin/billing-permanent-grants/:permanentGrantId/anchors/preview',
+    'POST /api/v1/admin/billing-permanent-grants/preview',
+    'POST /api/v1/admin/billing-prices/preview',
+    'POST /api/v1/admin/destinations/batch',
+    'POST /api/v1/admin/direct-emails/check-recipients',
+    'POST /api/v1/admin/direct-emails/preview',
+    'POST /api/v1/admin/events/batch',
+    'POST /api/v1/admin/experiences/batch',
+    'POST /api/v1/admin/features/batch',
+    'POST /api/v1/admin/newsletter/campaigns/:id/resolve-preview',
+    'POST /api/v1/admin/newsletter/schedules/:id/simulate',
+    'POST /api/v1/admin/plan-catalog/plans/:planId/versions/preview',
+    'POST /api/v1/admin/plan-migrations/preview',
+    'POST /api/v1/admin/points-of-interest/batch',
+    'POST /api/v1/admin/posts/batch',
+    'POST /api/v1/admin/public-stats/preview',
+    'POST /api/v1/admin/users/batch',
+    'POST /api/v1/admin/venues/batch',
+    'POST /api/v1/admin/vertical-deadlines/preview'
+];
 
 /** Floor of the routes checked, so that an empty walk does not pass. */
 const MIN_CHANGES_CHECKED = 400;

@@ -268,6 +268,8 @@ const triggerCronJobRoute = createAdminRoute({
         'Manually executes a registered cron job. Use ?dryRun=true to simulate without making changes.',
     tags: ['Cron'],
     requiredPermissions: [PermissionEnum.SYSTEM_MAINTENANCE_MODE],
+    // The derived name would be `create`; this says who ran which job (HOS-3797).
+    audit: { entity: 'cron', action: 'run', targetParam: 'jobName' },
     requestParams: { jobName: z.string().min(1) },
     requestQuery: { dryRun: cronDryRunQuerySchema, newCycle: cronNewCycleQuerySchema },
     responseSchema: cronJobTriggerResponseSchema,
