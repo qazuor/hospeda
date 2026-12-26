@@ -918,7 +918,7 @@ keys, **so that** the agreement grants exactly what was negotiated and I can reu
   outcome (scheduled date, or "ends now"). A MANUAL payer is in `GRACE_PERIOD` from the 1st until
   its installment is registered, so cancelling on those days ends the service the same day and
   the preview must say so (AC-12.33 is the scheduled case). This keeps today's behaviour of a manual
-  subscription (pending owner confirmation). The card shows "Cancel agreement" for
+  subscription (confirmed by the owner, 2026-12-26). The card shows "Cancel agreement" for
   a payer `ACTIVE`, `GRACE_PERIOD` or `SUSPENDED` (UX).
 - **AC-7.2** **Given** a child id, **When** cancel (S11 or direct), its preview, the
   pending-attempt cancel or revoke (S36) targets it directly, **Then** 409 `ALREADY_EXISTS`,

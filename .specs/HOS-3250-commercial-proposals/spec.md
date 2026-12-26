@@ -36,7 +36,7 @@ that depends on HOS-2211.
 ## 2. Problem
 
 Negotiated deals (hotel groups, complexes, partners) are quoted outside the platform. The quote
-does not use real plan names and limits, nobody can tell which version the customer holds, and
+does not use the real features and limits, nobody can tell which version the customer holds, and
 its content must be retyped when the deal closes. HOS-2211 covers the deal once it is agreed.
 Nothing covers the stage before it.
 
@@ -45,17 +45,20 @@ Nothing covers the stage before it.
 - G1. Build a proposal from the real catalog, without retyping features and limits.
 - G2. Produce a branded PDF in Spanish, English or Portuguese that shows only the total price.
 - G3. Send it by email from the admin, with replies going to the sender, or download it.
-- G4. Keep every issued version and its exact PDF, whatever happens later to the catalog.
+- G4. Keep every issued version and its exact PDF, whatever happens later to the catalog, until the
+  retention period ends.
 - G5. Track validity and the customer's answer.
 - G6. Prefill an agreement from an accepted proposal, without offering it (last phase).
+- G7. Erase the personal data of proposals that never became an agreement.
 
 ## 4. Non-goals
 
 - Charging, granting, reserving a price or creating an account.
 - An accept button, a public proposal page or an electronic signature.
 - Comparing the price with list prices, in the PDF, the email or the admin.
-- A price per vertical, per plan or per complement; discounts; taxes; other currencies.
-- Automatic follow-up emails or expiry reminders.
+- A price per vertical, per plan or per complement; discounts; taxes; other currencies. The
+  customer's texts never mention taxes.
+- Automatic follow-up emails, expiry reminders or price review reminders.
 - Attachments chosen by the user in the direct email module.
 
 ## 5. Current baseline
@@ -78,7 +81,7 @@ Nothing covers the stage before it.
 | Provider bounds | `PROVIDER_AMOUNT_FLOOR_MINOR` and `PROVIDER_AMOUNT_CEILING_MINOR` (`packages/service-core/src/services/billing/promo/provider-amount-floor.ts:9,15`) | Source of the non-blocking `CARD` warning |
 | Service logging | `runWithLoggingAndValidation` serializes the input and the result (`packages/service-core/src/base/base.service.ts:43`), and `BaseModel` logs the row when a write fails (`packages/db/src/base/base.model.ts:423-438`) | Both would log personal data, see section 17 |
 
-## 6. Binding decisions (owner, 2026-12-25)
+## 6. Binding decisions (owner, 2026-12-25 and 2026-12-26)
 
 | # | Decision |
 |---|---|
@@ -86,16 +89,17 @@ Nothing covers the stage before it.
 | P2 | The recipient is a name and an email. No account is needed; an existing one may be linked. |
 | P3 | Content per vertical: a public plan as base, plus adjustments (features and limits), plus complements (existing add-ons with a quantity). |
 | P4 | Free text items, one total price, monthly or annual, payment by card or manual (transfer or cash). |
-| P5 | ONLY the total is shown. No list price comparison and no price per vertical, in the PDF, its file name and metadata, or the email. |
-| P6 | Validity is 15 days by default and editable. An expired proposal must be renewed before converting. |
-| P7 | General conditions are one fixed text at the bottom, editable in the admin. |
+| P5 | ONLY the total is shown. No list price comparison and no price per vertical, in the PDF, its file name and metadata, or the email. The same places never name the public base plan: they show the vertical and what it includes. The plan name is visible only in the admin. |
+| P6 | Validity is 15 days by default and editable. A proposal marked accepted before its validity ends can be converted at any later time. One that expired without that must be renewed first: it can be neither accepted nor converted. |
+| P7 | General conditions are one fixed text at the bottom, editable in the admin. The initial text is in section 15 and does not mention taxes. |
 | P8 | It is emailed from the admin with the PDF attached and a custom message. Replies go to the sender. It can also be downloaded. |
-| P9 | A change after sending creates a new version. Previous versions and their PDFs stay available. |
+| P9 | A change after sending creates a new version. Previous versions and their PDFs stay available until P15 applies. |
 | P10 | Spanish by default; English and Portuguese available. |
 | P11 | No accept button. Staff marks the proposal accepted or rejected. |
 | P12 | Conversion is the last phase: pick the account, create the private plans, prefill the agreement, staff reviews and offers. It never offers by itself. |
 | P13 | SUPER_ADMIN only. |
 | P14 | Independent of billing: buildable before HOS-2211 and without waiting for the billing epic. |
+| P15 | A proposal that never became an agreement loses its personal data 24 months after its last activity (last version, send or status change), even if it was accepted. A record without personal data stays. Converted proposals are excluded and follow the customer's retention. |
 
 ## 7. User stories and acceptance criteria
 
@@ -139,17 +143,20 @@ always read the same document.
 - **AC-2.3** **Given** an issued version, **When** a plan is renamed, republished or retired, or
   the general conditions change, **Then** its content and downloaded bytes are identical to before.
 - **AC-2.4** **Given** an issued version, **When** any `UPDATE` or `DELETE` touches it or its
-  document, **Then** the database raises.
+  document, **Then** the database raises. The only exception is the erasure of US-7.
 - **AC-2.5** **Given** a proposal of 2,500,000 centavos a month, **When** its PDF text is read,
   **Then** the total appears once, and no other amount, list price or discount appears unless
-  staff typed it in a free text field. The file name and the PDF metadata hold no amount, plan
-  name or recipient.
+  staff typed it in a free text field. The file name and the PDF metadata hold no amount or
+  recipient.
 - **AC-2.6** **Given** five verticals with every feature, 20 items and the longest conditions,
   **When** the PDF is rendered, **Then** nothing is cut or overlaps, and every page has the footer
   and "Page X of Y".
 - **AC-2.7** **Given** `locale = 'en'` or `'pt'`, **When** the PDF is rendered, **Then** titles,
-  dates, plan, feature, limit and add-on names, and conditions are in that language, and the total
-  is still in pesos (never `US$` or `R$`).
+  dates, feature, limit and add-on names, and conditions are in that language, and the total is
+  still in pesos (never `US$` or `R$`).
+- **AC-2.8** **Given** a line with a base plan, adjusted or not, **When** the PDF, its preview, its
+  file name, its metadata, the default email and the email preview are inspected in each language,
+  **Then** none of them holds the plan's name or slug, or says that a plan was customized.
 
 ### US-3: Send or download it
 
@@ -199,12 +206,17 @@ the table.
   the outcome, version, person, date and note are stored. No email leaves and nothing is granted.
   **Given** a newer version was issued since I opened the page, **Then** 409
   `PROPOSAL_NOT_LATEST_VERSION`, so I never accept a version I did not see.
-- **AC-4.6** **Given** an expired version, **When** I accept it, **Then** 409 `PROPOSAL_EXPIRED`;
-  rejecting it succeeds. **Given** an open draft, **Then** both answer 409 `PROPOSAL_DRAFT_EXISTS`.
+- **AC-4.6** **Given** an expired version, **When** I accept it, **Then** 409 `PROPOSAL_EXPIRED` and
+  the screen offers to renew; rejecting it succeeds. **Given** an open draft, **Then** both answer
+  409 `PROPOSAL_DRAFT_EXISTS`.
 - **AC-4.7** **Given** an accepted or rejected proposal, **When** I undo the answer, **Then** it
   returns to `ISSUED` or `EXPIRED` according to the date. Issuing a new version also clears it.
+  **Given** the validity already ended, **Then** undoing an acceptance first warns that accepting
+  again will need a renewal.
 - **AC-4.8** **Given** a base plan changed since the draft was saved, **When** I open the draft,
   **Then** I see a warning with a "Refresh from catalog" action, and nothing changes by itself.
+- **AC-4.9** **Given** a proposal accepted in time, **When** its validity ends, **Then** it stays
+  `ACCEPTED` and nothing asks to renew it.
 
 ### US-5: Settings and access
 
@@ -220,12 +232,13 @@ the table.
 
 ### US-6: Convert into an agreement (last phase, after HOS-2211)
 
-- **AC-6.1** **Given** an accepted, unexpired proposal, **When** I press "Create agreement" and pick
-  an account (the linked one is preselected), **Then** the agreement wizard opens prefilled with the
-  trade name (from the company, empty when there is none), lines, complements, items, total, cycle
-  and payment method. No agreement is offered and no email leaves.
-- **AC-6.2** **Given** a proposal that is not accepted, or whose `valid_until` has passed, **Then**
-  409 `PROPOSAL_NOT_ACCEPTED` or `PROPOSAL_EXPIRED`; with an open draft, 409 `PROPOSAL_DRAFT_EXISTS`.
+- **AC-6.1** **Given** an accepted proposal, even if its validity has ended since, **When** I press
+  "Create agreement" and pick an account (the linked one is preselected), **Then** the agreement
+  wizard opens prefilled with the trade name (from the company, empty when there is none), lines,
+  complements, items, total, cycle and payment method. No agreement is offered and no email leaves.
+- **AC-6.2** **Given** a proposal without an acceptance, **When** I convert it, **Then** 409
+  `PROPOSAL_EXPIRED` if it expired without an answer, and `PROPOSAL_NOT_ACCEPTED` otherwise. With
+  an open draft, 409 `PROPOSAL_DRAFT_EXISTS`.
 - **AC-6.3** **Given** a retired plan or add-on, a vertical blocked for that account, or an amount
   outside the provider's bounds with `CARD`, **When** the wizard opens, **Then** the problem is
   shown on its line and HOS-2211's own validations stop the offer.
@@ -233,6 +246,35 @@ the table.
   id and shows `CONVERTED`. A second conversion answers 409 `PROPOSAL_ALREADY_CONVERTED`.
 - **AC-6.5** **Given** I leave the wizard without offering, **Then** the proposal is still
   `ACCEPTED` and can be converted later.
+- **AC-6.6** **Given** an accepted proposal, **When** the conversion screen opens, **Then** it shows
+  the acceptance date, and the date and age in days of the price, counted from the issue date of
+  the accepted version.
+
+### US-7: Erase old personal data
+
+**As the** owner, **I want** old proposals to lose their personal data, **so that** we do not keep
+data about people who never became customers.
+
+- **AC-7.1** **Given** a proposal with no agreement whose last activity was more than 24 months ago,
+  in any state (a draft never issued and an accepted one included), **When** the daily job runs,
+  **Then** in one transaction every version loses its recipient name, email, company and free text
+  items; the answer's note, the linked account, the stored PDFs and the direct email rows of its
+  sends are gone; and `erased_at` is set.
+- **AC-7.2** **Given** an erased proposal, **When** I open it, **Then** I still see its number,
+  verticals, features, limits, complements, amount, cycle, payment method, dates and outcome, with
+  the notice "Personal data erased on <date>".
+- **AC-7.3** **Given** an erased proposal, **When** I download, preview, edit, issue, send, version,
+  answer, link or convert it, **Then** 409 `PROPOSAL_ERASED`.
+- **AC-7.4** **Given** a proposal with an agreement, or active within the last 24 months, **When**
+  the job runs, **Then** nothing in it changes.
+- **AC-7.5** **Given** the job already ran, **When** it runs again, **Then** it changes nothing.
+  **Given** one proposal fails, **Then** that one keeps all its data, the others are erased, and the
+  run reports the error.
+- **AC-7.6** **Given** the erasure setting is absent or names another proposal, or the update changes
+  anything beyond the erased fields, **Then** the database raises as in AC-2.4.
+- **AC-7.7** **Given** a send, an answer or a new version while the job runs, **Then** either that
+  action wins and nothing is erased, or it answers 409 `PROPOSAL_ERASED`. No email leaves from an
+  erased proposal.
 
 ## 8. UX (admin)
 
@@ -247,6 +289,7 @@ under `apps/admin/src/routes/_authed/billing/proposals/` and use `requireAdminPe
 - Columns: number, recipient and company, verticals, total with cycle, version, status, valid
   until, last send, updated.
 - Filters: status, and a search by name, company, email or number. Newest first, paginated.
+- An erased proposal shows "Personal data erased" instead of the recipient.
 - The empty state explains what a proposal is and has a "New proposal" button.
 
 ### 8.2 Builder
@@ -260,7 +303,8 @@ One page with sections and a sticky action bar, not a multi-step wizard:
    a quantity. Changed values are marked and "Restore plan values" undoes them. Changing the base
    plan asks for confirmation when there are adjustments. A `LISTING` add-on reads "all listings of
    <vertical>", which is what it means in an agreement. A Tourist line next to a plan that inherits
-   Tourist VIP shows a non-blocking warning, because HOS-2211 (D18) refuses that pair.
+   Tourist VIP shows a non-blocking warning, because HOS-2211 (D18) refuses that pair. A hint says
+   that the customer never sees the plan's name.
 3. **Additional items**: up to 20 lines, reorderable.
 4. **Price**: total, cycle and payment method. Nothing here compares or suggests a price.
    With `CARD`, an amount outside the provider's bounds shows a non-blocking warning.
@@ -280,10 +324,13 @@ it fails, preview downloads the file; the CSP is not relaxed.
 ### 8.3 Detail
 
 - Header: number, recipient, status, valid until and the next actions for that status.
-- Current version: a summary of its content, and "Download PDF".
+- Current version: a summary of its content, with each base plan's name and an "Adjusted" mark (both
+  internal), and "Download PDF".
 - Version history: number, issue date, author, total, valid until, download, and its sends with
   their delivery status.
-- Answer: "Mark accepted", "Mark rejected" (optional note, 500 characters) and "Undo".
+- Answer: "Mark accepted", "Mark rejected" (optional note, 500 characters) and "Undo". An accepted
+  proposal shows the acceptance date. An expired one offers "Renew" and "Mark rejected".
+- An erased proposal is read-only: the notice of AC-7.2 and no actions.
 
 ### 8.4 Send dialog
 
@@ -317,10 +364,10 @@ Layout, A4 portrait, same palette, logo and margins as the receipt:
 
 1. **Header**: logo, brand, "Commercial proposal", number and version, issue date, valid until.
 2. **Prepared for**: name and company. The email is not printed.
-3. **One block per vertical**: vertical name, base plan name, and "Customized" when adjusted.
-   Then the resulting features with quotas, the limits, and the complements with quantities.
-   Features removed from the base plan are not mentioned. Printed limits exclude the complements,
-   which are listed apart with their quantity.
+3. **One block per vertical**: the vertical name, then the resulting features with quotas, the
+   limits, and the complements with quantities. The base plan, its adjustments and removed features
+   are never mentioned. Printed limits exclude the complements, which are listed apart with their
+   quantity.
 4. **Also included**: free text items.
 5. **Total**: a highlighted box with the amount, "per month" or "per year", and the payment method.
 6. **General conditions**, smaller type.
@@ -333,6 +380,8 @@ total box never splits. Page numbers are drawn at the end.
 
 Rules:
 
+- `proposal-content.ts` drops `planName` and `adjusted`, so the renderer and the email copy never
+  receive them.
 - Output is deterministic: metadata dates come from the version's issue date. The metadata title is
   only "Commercial proposal P-0042 v2" in the version's language.
 - A draft preview prints the dates it would have if issued today.
@@ -364,13 +413,20 @@ so do not copy numbers from here. Objects Drizzle cannot express go to `migratio
 | `outcome_version_id` | uuid NULL | FK to the version it answers |
 | `outcome_note` | varchar(500) NULL | |
 | `outcome_at`, `outcome_by` | timestamptz, uuid NULL | FK `users`, RESTRICT |
+| `last_activity_at` | timestamptz | Set with the injected clock, see section 11 |
+| `erased_at` | timestamptz NULL | Set only by the retention job |
 | `created_by` | uuid | FK `users`, RESTRICT |
 | `created_at`, `updated_at` | timestamptz | |
 
 - `ck_commercial_proposal_outcome`: `outcome` in the two values or NULL.
 - `ck_commercial_proposal_outcome_complete`: `outcome`, `outcome_version_id`, `outcome_at` and
   `outcome_by` are all NULL or all set; the note requires an outcome.
-- Phase 5 adds `agreement_id` (UNIQUE, FK), `converted_at` and `converted_by`, all or none.
+- `ck_commercial_proposal_erased`: when `erased_at` is set, `linked_user_id` and `outcome_note` are
+  NULL.
+- Partial index on `last_activity_at` where `erased_at IS NULL`, for the retention job.
+- `updated_at` cannot measure activity: linking an account, or deleting it, also changes it.
+- Phase 5 adds `agreement_id` (UNIQUE, FK), `converted_at` and `converted_by`, all or none, and a
+  CHECK that `agreement_id` and `erased_at` are never both set.
 
 ### 10.2 `commercial_proposal_version` (new)
 
@@ -395,6 +451,8 @@ so do not copy numbers from here. Objects Drizzle cannot express go to `migratio
 | `created_by`, `created_at`, `updated_at` | | |
 
 - The recipient belongs to the version because it is printed on the PDF.
+- Erasing stores an empty `recipient_name` and `recipient_email`, so the columns stay NOT NULL. Write
+  schemas reject empty values; the read schema accepts them.
 - UNIQUE `(proposal_id, version_number)`.
 - Partial UNIQUE `(proposal_id) WHERE status = 'DRAFT'`: one draft at a time.
 - `ck_..._issued_complete`: `ISSUED` if and only if `valid_until`, `issued_at` and `issued_by` are set.
@@ -419,8 +477,16 @@ integer, `created_at`. CHECK: `byte_size = octet_length(pdf)` and at most 5 MB.
   email visible in the direct email history. No separate "send" table is needed.
 - Extras trigger (new), following `extras/041-plan-catalog-immutability.trigger.sql`: rejects
   UPDATE and DELETE of an `ISSUED` version and of any document. `DRAFT` to `ISSUED` is allowed.
-- `permission_enum` gains the new value in its own migration, before any use.
+- The trigger has one exception, for the erasure, modelled on `hospeda.catalog_additive_grant` in the
+  same file. The transaction-local setting `hospeda.commercial_proposal_erasure` (new) must hold the
+  id of the row's proposal. It then allows only:
+  - deleting that proposal's documents;
+  - updating an `ISSUED` version when `recipient_name` and `recipient_email` become empty,
+    `recipient_company` becomes NULL, `content` equals the old one with `items` set to `[]`, and no
+    other column changes except `updated_at`.
 
+  Deleting an issued version is never allowed.
+- `permission_enum` gains the new value in its own migration, before any use.
 - Both `commercial_proposal` tables with `updated_at` get their trigger from extras 002, which
   attaches it to every table that has the column.
 
@@ -448,7 +514,7 @@ Schema `CommercialProposalContentSchema` (new), in `@repo/schemas`:
 - Plan and add-on ids are kept for the conversion. They are not foreign keys, because the snapshot
   must survive any catalog change.
 - `planName` and the other labels come from the keys in section 5, with the catalog `name` as
-  fallback.
+  fallback. `planName` and `adjusted` are internal: only the admin shows them.
 - `adjusted` compares entitlements and limits with the stored `planVersionId`, which is immutable
   and stays readable after the plan is retired. Complements do not count as an adjustment.
 
@@ -486,8 +552,9 @@ one pure function, `resolveProposalStatus` (new), with an injected clock. In ord
 | Status | Condition |
 |---|---|
 | `CONVERTED` (phase 5) | An agreement id is stored |
+| `ERASED` | `erased_at` is set; the stored outcome, if any, is shown beside it |
 | `DRAFT` | A draft exists; the last issued version, if any, is shown beside it |
-| `ACCEPTED` / `REJECTED` | There is an outcome |
+| `ACCEPTED` / `REJECTED` | There is an outcome, whatever the date |
 | `EXPIRED` | Today (Argentina) is after `valid_until` of the latest version |
 | `ISSUED` | Otherwise |
 
@@ -497,27 +564,32 @@ one pure function, `resolveProposalStatus` (new), with an injected clock. In ord
 | Discard draft | `DRAFT` | Deletes the draft. If nothing was ever issued, deletes the proposal |
 | Issue | `DRAFT` | Freezes, sets `valid_until`, stores the PDF, clears the outcome |
 | Send | The latest issued version, not past `valid_until`; an open draft does not block it | Emails it. Does not extend validity or change the state |
-| New version / Renew | Any without a draft, except `CONVERTED` | Copies the last version into a draft |
+| New version / Renew | Any without a draft, except `CONVERTED` and `ERASED` | Copies the last version into a draft |
 | Accept | `ISSUED` | Stores the outcome |
 | Reject | `ISSUED`, `EXPIRED` | Stores the outcome |
 | Undo answer | `ACCEPTED`, `REJECTED` | Clears the outcome |
-| Convert (phase 5) | `ACCEPTED` and not past `valid_until` | Opens the prefilled wizard |
+| Convert (phase 5) | `ACCEPTED`, whatever the date | Opens the prefilled wizard |
+| Erase (job only) | Any except `CONVERTED` and `ERASED`, after 24 months without activity | Section 17.1 |
 
 - `valid_until` = issue date in Argentina + `validity_days`, inclusive, computed with the helpers of
   `packages/utils/src/local-day.ts`. No cron: expiry is read, never written.
 - The issue instant is taken once, before rendering, and the same value is printed and stored as
   `issued_at`. Otherwise an issue at midnight would print one date and store another.
-- By P6 the date also applies to an accepted proposal at conversion. The detail shows "Accepted,
-  validity ended" and offers to renew (OQ-1). Issuing the renewal clears the answer, so staff marks
-  the new version accepted before converting.
+- Accepting requires a valid version, so a stored `ACCEPTED` always means a timely acceptance and
+  conversion does not look at `valid_until`. The date that counts is when staff marks it, not when the
+  customer answered.
+- `last_activity_at` is written in the same transaction as creating, saving or discarding a draft,
+  issuing, opening a new version, answering and undoing, and before each send. Reading, downloading
+  and linking an account do not count.
 - "Renew" and "New version" are the same operation with two labels. Conditions, language and price
   are copied. Names are kept until the user refreshes a line.
 - Every transition locks the proposal row and checks its state inside the transaction. Rendering
   happens before the transaction, from content identified by `expectedUpdatedAt`, which is checked
   again under the lock, at millisecond precision (JSON dates drop PostgreSQL's microseconds). A slow
   render therefore never holds a lock.
-- Sending is not a transition: it checks the state, then calls the provider with no transaction or
-  lock open. A version issued meanwhile does not cancel an email already leaving.
+- Sending is not a transition: a short transaction locks the proposal, checks the state and writes
+  `last_activity_at`. Then the provider is called with no transaction or lock open. A version issued
+  meanwhile does not cancel an email already leaving.
 - The list filters by the derived status in SQL, with today's Argentine date as a parameter. An
   integration test checks that the filter and `resolveProposalStatus` agree on every status.
 
@@ -533,7 +605,7 @@ Base path `/api/v1/admin/commercial-proposals` (new), in
 | `GET /` | List: `page`, `pageSize`, `status`, `q` | |
 | `GET /options?locale=` | Verticals, plans, allowed keys, complements, and the provider's bounds for a card amount. No prices | |
 | `POST /` | Create with a draft, and `linkedUserId` (optional) | Content reasons, `PROPOSAL_USER_NOT_FOUND` |
-| `GET /{id}` | Detail, versions, sends, catalog warnings. From phase 4, the default subject and message in the version's language | |
+| `GET /{id}` | Detail, versions, sends, catalog warnings. From phase 4a, the default subject and message in the version's language | |
 | `PUT /{id}/draft` | Save the draft (`expectedUpdatedAt`) | Content reasons, `PROPOSAL_NO_DRAFT`, `PROPOSAL_DRAFT_CHANGED` |
 | `DELETE /{id}/draft` | Discard the draft | `PROPOSAL_NO_DRAFT` |
 | `PUT /{id}/linked-user` | Link or unlink an account | `PROPOSAL_USER_NOT_FOUND` |
@@ -545,8 +617,10 @@ Base path `/api/v1/admin/commercial-proposals` (new), in
 | `POST /{id}/outcome` | `versionNumber`, `outcome`, `note` | `PROPOSAL_NOT_ISSUED`, `PROPOSAL_NOT_LATEST_VERSION`, `PROPOSAL_DRAFT_EXISTS`, `PROPOSAL_EXPIRED`, `PROPOSAL_OUTCOME_ALREADY_SET` |
 | `DELETE /{id}/outcome` | Undo the answer | `PROPOSAL_NO_OUTCOME`, `PROPOSAL_ALREADY_CONVERTED` |
 
-Every route with `{id}` or `{number}` also answers `PROPOSAL_NOT_FOUND`. The send response is
-`{ status, error }`, with `status` one of `sent`, `failed`, `suppressed`, `skipped` or `unknown`.
+Every route with `{id}` or `{number}` also answers `PROPOSAL_NOT_FOUND`, and all of them except
+`GET /{id}` answer `PROPOSAL_ERASED` for an erased proposal, before any other business rule. The send
+response is `{ status, error }`, with `status` one of `sent`, `failed`, `suppressed`, `skipped` or
+`unknown`.
 
 Order of refusals: 401, 403, 400 shape, 404, then business rules, as `apps/api/docs/error-contract.md`
 sets. The reason always travels in `error.reason`:
@@ -618,7 +692,7 @@ and checks `COMMERCIAL_PROPOSAL_MANAGE` instead of `DIRECT_EMAIL_SEND`. The serv
   `DIRECT_EMAIL_IDEMPOTENCY_KEY_CONFLICT` in the direct email module, and the reverse answers
   `PROPOSAL_SEND_KEY_CONFLICT`.
 - Outside production, the recipient allowlist can skip an email and still report success
-  (`send.ts:172-174`), and the current mailer drops `skipped`. For proposals the mailer forwards it,
+  (`send.ts:169-171`), and the current mailer drops `skipped`. For proposals the mailer forwards it,
   the row stores `failed` with `error_message = 'recipient_not_allowlisted'`, which reads as `skipped`,
   and the dialog says "Not sent: address not allowed in this environment".
 - Brevo's documentation lists `pdf` among the accepted extensions. This spec found no maximum
@@ -632,7 +706,7 @@ optional `locale` (new), passed to `EmailLayout`, which already accepts one
 Portuguese versions, and `buildDirectEmailOptOutUrl` already takes a locale. Without `locale` the
 output is unchanged.
 
-The default message mentions the number and the validity date, never the price.
+The default message mentions the number and the validity date, never the price or a plan name.
 
 ### 13.4 Existing direct email history
 
@@ -659,6 +733,7 @@ proposal, and it must stay shared so that nobody writes to that person again.
   `create`, `update` or `delete`, `resourceType: 'commercial_proposal'`, the proposal id, the actor,
   and in `metadata` the operation and the version number. Names,
   emails, amounts and message text are left out.
+- The retention job has no actor and writes no audit entry: `erased_at` is its record.
 
 ## 15. Settings
 
@@ -674,16 +749,28 @@ which return `COMMERCIAL_PROPOSAL_MANAGE`:
 - Spanish is required; an empty `en` or `pt` falls back to it.
 - Seeded in the baseline and by a data migration that inserts only if absent, so it never
   overwrites a text edited in production. If the row is missing, reads return the same default.
-- The initial text is the owner's (OQ-7). Until then the seed has a neutral one: "Prices in
-  Argentine pesos. This proposal is valid until the date shown and does not constitute an invoice."
+- The initial text, given by the owner on 2026-12-26, is below. The Spanish one is literal; English and
+  Portuguese are translations. No version mentions taxes.
+
+**es**
+
+> Esta propuesta es válida hasta la fecha indicada. Los precios están expresados en pesos argentinos. Incluye únicamente lo detallado en este documento. El servicio se activa una vez registrado el primer pago y se renueva en cada período hasta que alguna de las partes lo cancele. Los cambios sobre lo acordado se realizan mediante una nueva propuesta. El precio se mantiene fijo durante los primeros 6 meses. Después puede revisarse cada 6 meses, con un aviso previo de al menos 30 días. Si el cliente no está de acuerdo con el nuevo valor, puede cancelar sin costo antes de que entre en vigencia. En los planes anuales, el precio no cambia durante el año ya pagado.
+
+**en**
+
+> This proposal is valid until the date shown. Prices are stated in Argentine pesos. It includes only what is detailed in this document. The service is activated once the first payment is recorded and renews each period until either party cancels it. Changes to what was agreed are made through a new proposal. The price stays fixed for the first 6 months. After that, it may be reviewed every 6 months, with at least 30 days' prior notice. If the customer does not agree with the new price, they may cancel at no cost before it takes effect. On annual plans, the price does not change during the year already paid.
+
+**pt**
+
+> Esta proposta é válida até a data indicada. Os preços estão expressos em pesos argentinos. Inclui somente o que está detalhado neste documento. O serviço é ativado após o registro do primeiro pagamento e é renovado a cada período até que uma das partes o cancele. As alterações no que foi acordado são feitas por meio de uma nova proposta. O preço permanece fixo durante os primeiros 6 meses. Depois disso, pode ser revisado a cada 6 meses, com aviso prévio de pelo menos 30 dias. Se o cliente não concordar com o novo valor, pode cancelar sem custo antes que ele entre em vigor. Nos planos anuais, o preço não muda durante o ano já pago.
 
 ## 16. i18n
 
 - Admin: new namespace `admin-commercial-proposals` (new) in the three locales, registered in
   `packages/i18n/src/config.admin.ts`, with a message for every reason in section 12.
 - PDF and default email copy: `proposal-copy.ts`, typed so that a missing language fails to compile.
-- Plan, feature, limit and add-on names use the existing catalog keys of section 5 through
-  `translateCatalogKey`.
+- Feature, limit and add-on names, and the plan name shown in the admin, use the existing catalog keys
+  of section 5 through `translateCatalogKey`.
 
 ## 17. Security and privacy
 
@@ -709,23 +796,52 @@ which return `COMMERCIAL_PROPOSAL_MANAGE`:
   - The request logger writes the full URL (`apps/api/src/middlewares/logger.ts:29`), and `q` can be a
     name or an email, so the value of `q` on this path is removed before logging.
 
+### 17.1 Retention (P15)
+
+A daily job, `commercial-proposal-retention` (new), in
+`apps/api/src/cron/jobs/commercial-proposal-retention.job.ts`, modelled on
+`venue-reservation-retention.job.ts`. It is exported from `jobs/index.ts` and registered in
+`registry.ts`, `schedules.manifest.ts` (`40 4 * * *`, category `system`) and
+`apps/api/docs/cron-system.md`. It calls `CommercialProposalService.eraseOverdue` (new).
+
+- **Candidates**: `erased_at IS NULL`, `last_activity_at` before now minus
+  `PROPOSAL_RETENTION_MONTHS` (24, new constant in `@repo/schemas`) and, from phase 5,
+  `agreement_id IS NULL`. Oldest first, at most 100 per run; the rest wait for the next day.
+- **One transaction per proposal**: lock it with `FOR UPDATE SKIP LOCKED` and check the conditions
+  again; set `hospeda.commercial_proposal_erasure` with `set_config(..., true)`; blank all its
+  versions, drafts included; delete its documents and the `direct_email_message` rows that point to
+  its versions (recipients go by cascade); clear `linked_user_id` and `outcome_note`; set `erased_at`.
+- **What stays**: the content without `items`, the amount, cycle, payment method, conditions, dates,
+  outcome and staff ids. None of it identifies the prospect.
+- **Idempotent**: `erased_at` takes the proposal out of the candidates. A failure rolls back that
+  proposal only, and the run ends with `success: false` and the error count.
+- **Dry run** counts candidates and writes nothing. Logs carry counts and proposal ids only.
+- **Outside its reach**: the suppression list and the bounce record in `notification_log`, which must
+  survive so that nobody writes to that address again; Brevo's own logs; staff mailboxes; and
+  database backups, until they rotate.
+
 ## 18. Phases
 
 | PR | Contents | Done when |
 |---|---|---|
-| 1. Foundation | Permission and grant, schemas, tables, trigger, setting, status function, error reasons | Migrations apply on an empty and a seeded database; AC-2.4, AC-4.3 and AC-5.4 pass |
-| 2a. PDF | `pdf-kit`, `isWinAnsiPrintable`, copy in three languages, page flow, renderer | AC-2.5, AC-2.6 and AC-2.7 pass from fixtures; receipt tests unchanged |
+| 1. Foundation | Permission and grant, schemas, tables (with `last_activity_at` and `erased_at`), trigger with its erasure exception, setting, status function, error reasons | Migrations apply on an empty and a seeded database; AC-2.4, AC-4.3, AC-5.4 and AC-7.6 pass |
+| 2a. PDF | `pdf-kit`, `isWinAnsiPrintable`, copy in three languages, page flow, renderer | AC-2.5 to AC-2.7 and the PDF part of AC-2.8 pass from fixtures; receipt tests unchanged |
 | 2b. Service and API | Catalog reader, service, all routes except send and email preview, error contract | US-1, the rest of US-2, US-4, AC-3.8, AC-5.1, AC-5.2 and AC-5.3 pass through the API |
 | 3. Admin | List, builder, detail, settings; download in place of email | A proposal can be built, issued, downloaded and answered |
-| 4. Email | Attachments, template language, `commercial_proposal_version_id`, send and preview routes, dialog, history filter | US-3 passes; staging smoke signed after the merge, before closing |
+| 4a. Email | Attachments, template language, `commercial_proposal_version_id`, send and preview routes, dialog, history filter | US-3 and the rest of AC-2.8 pass; staging smoke signed after the merge, before closing |
+| 4b. Retention | Daily job, `eraseOverdue`, erased view in the admin | US-7 passes. Required before closing the issue, not before the first production send |
 | 5. Conversion | Requires HOS-2211 in staging | US-6 passes |
 
 Phases 1 to 4 do not touch billing and need nothing from HOS-2211. Phase 3 is already useful,
-because staff can download the PDF and send it by hand. The issue should close after phase 4, with
+because staff can download the PDF and send it by hand. The issue should close after phase 4b, with
 phase 5 as its own Linear issue, so HOS-3250 does not wait for the agreements (OQ-9).
 
 ### Conversion (phase 5)
 
+- The screen shows the acceptance date and the age of the price (AC-6.6). An old price is information
+  for staff, never a block.
+- Phase 5 adds `agreement_id IS NULL` to the retention query, with its test, in the same PR as the
+  column. Conversion locks the proposal row, so it cannot cross with the erasure.
 - The proposal passes HOS-2211's wizard its account, lines, items, total, cycle and payment method.
 - Every line needs a private plan, even an unadjusted one, because HOS-2211 refuses a line on a public
   plan (`AGREEMENT_LINE_NOT_PRIVATE`). It is based on the proposal's public plan, with the adjustments
@@ -742,15 +858,18 @@ phase 5 as its own Linear issue, so HOS-3250 does not wait for the agreements (O
 |---|---|
 | 1.1 to 1.7, 1.9 | Service unit tests with fake ports, plus API integration for the reasons |
 | 1.8 | API: recursive check that no key or value of `/options` matches a seeded price; reader test that no price column is selected |
-| 1.10, 2.5 to 2.7 | Renderer tests reading the text with `apps/api/test/helpers/pdf-text.ts`; page count, footer on each page, nothing outside the margins |
+| 1.10, 2.5 to 2.8 | Renderer tests reading the text with `apps/api/test/helpers/pdf-text.ts`; page count, footer on each page, nothing outside the margins; for 2.8, a base plan with a unique name searched in the PDF text, metadata, file name, default email and email preview, in the three languages |
 | 2.1 to 2.4 | Integration on PostgreSQL: atomic issue, renderer failure, catalog change, trigger |
 | 3.1 to 3.5, 3.8 to 3.10 | `send.ts` unit test on the exact Brevo body with and without attachments; service tests on key, failure, suppression, skipped, timeout and a pending row; integration with two simultaneous requests and one mailer call |
 | 3.6, 3.7 | Integration: direct email list, count and detail as ADMIN; webhook on a proposal send |
 | 4.1, 4.2 | Integration, including two concurrent requests |
-| 4.3 to 4.7, 6.2 | Unit tests of `resolveProposalStatus` with a fixed clock at 23:59 and 00:00 Argentina time; service transitions |
+| 4.3 to 4.7, 4.9 | Unit tests of `resolveProposalStatus` with a fixed clock at 23:59 and 00:00 Argentina time, including accepted before and after `valid_until`; service transitions |
 | 4.8 | Service unit test: republished, renamed and retired plan |
-| 5.1 to 5.4 | Settings service, permission guard and exclusivity tests |
-| 6.1 to 6.5 | Phase 5, API and admin |
+| 5.1 to 5.4 | Settings service, permission guard and exclusivity tests; the seeded Spanish conditions equal the text of section 15 |
+| 6.1 to 6.6 | Phase 5, API and admin; converting a proposal accepted in time, long after `valid_until` |
+| 7.1 to 7.5 | Integration on PostgreSQL with a fixed clock just before and after 24 months: issued, draft only, accepted, several versions and sends; second run; one failing proposal; dry run. A search for the recipient's data over the proposal and direct email tables finds nothing |
+| 7.6 | Integration: the trigger with no setting, another proposal's id, and an extra changed column |
+| 7.7 | Integration: erasure against a concurrent send and answer |
 | Privacy | Service test with a spy logger: no recipient name, amount or message in any log line, on success and on a failed write |
 | Admin | Component tests: adjusting and restoring, unsaved changes, dialog key reuse, actions per status |
 | Regression | Receipt PDF tests unchanged after moving to `pdf-kit`; a direct email without attachment produces the same body as before |
@@ -767,6 +886,7 @@ PDF the builder can produce.
 - Frozen permission lists: `permission-values.frozen.json`, the enum snapshot, the exclusivity test
   and `permission-system-fallback.guard.test.ts`, all in `packages/schemas/test/`.
 - `scripts/check-seed-dual-write.sh`, for the grant and the setting; the migration drift guard.
+- `apps/api/test/cron/schedules-manifest.test.ts`: the job in the registry and the manifest.
 - `apps/api/route-manifest.json` regenerated. The count in
   `scripts/api-static-guards/rules-route-inventory.ts` covers only protected GET routes, so it does not
   change.
@@ -781,7 +901,11 @@ PDF the builder can produce.
 | The linked account is deleted | The link becomes empty; the proposal stays |
 | Same recipient, several proposals | Allowed; the list search finds them |
 | The base plan is retired after issuing | No effect on the version; warning on new drafts, problem shown at conversion |
-| Plan renamed between two versions | Each version prints the name it stored |
+| Plan renamed between two versions | Each version keeps the name it stored, shown only in the admin |
+| An acceptance undone by mistake after the validity ended | The status becomes `EXPIRED`; it must be renewed and accepted again (AC-4.7 warns first) |
+| The customer accepted in time but staff marks it late | Refused; staff renews first |
+| The opt-out link of an erased send | Answers as an invalid link, because its recipient row is gone. The address stays suppressed if the person had opted out |
+| A late delivery event for an erased send | Finds no recipient and changes nothing |
 | The unlimited value in a limit | Prints "Unlimited" in the version's language |
 | A line left with no features or limits | Allowed only if it has a complement; otherwise 422 `PROPOSAL_KEY_NOT_ALLOWED` |
 | Sender without an email on the account | Existing `DIRECT_EMAIL_SENDER_EMAIL_MISSING`; download still works |
@@ -796,9 +920,11 @@ PDF the builder can produce.
 |---|---|
 | A change to shared email code breaks other emails | The field is optional; a test compares the exact body without attachments |
 | A proposal promises what an agreement cannot express | Same rules as HOS-2211 D39 on lines and complements; free items cover the rest |
-| Staff types a comparison in a free text field | The system cannot detect it; a hint beside the fields states the rule |
+| Staff types a comparison or a plan name in a free text field or in the email | The system cannot detect it; a hint beside the fields states the rule |
 | PDFs grow the database | Small files and few proposals; size is stored and can be measured |
 | HOS-2211 changes before phase 5 | Phase 5 is separate and is revalidated against its code |
+| The conditions allow a price review every 6 months, but HOS-2211 V1 cannot raise the price of a live agreement, and nothing reminds staff of the review date | Raising means ending the agreement and creating a new one, which the customer must accept again. Staff tracks the date, and the 30 days' notice, by hand |
+| The erasure is irreversible | 24 months, conditions checked again under the lock, a dry run, and a trigger that limits what can change |
 | The proposal email lands in spam | Same sender and domain as direct emails; checked in the smoke |
 
 ## 23. Open questions
@@ -807,15 +933,11 @@ Each has a default already written into this spec, so none blocks phase 1.
 
 | # | Question | Default in this spec | Recommendation |
 |---|---|---|---|
-| OQ-1 | If the customer accepted in time, must staff still renew when converting after the date? | Yes, the literal reading of P6 | Let a timely acceptance stop the clock. Renewing a deal already accepted only adds paperwork |
 | OQ-2 | Can a proposal have only free items and no vertical? | No, at least one vertical | Keep. It could not be converted |
-| OQ-3 | Should the PDF name the base plan ("Plan Pro, customized")? | Yes | Keep, but note that the customer can look up that plan's public price |
 | OQ-4 | Block a card amount above MercadoPago's limit (ARS 2,000,000 per charge)? | Warn here, block at conversion | Keep |
 | OQ-6 | Can the email go to more than one address or in copy? | One address, editable when sending | Keep for the first version |
-| OQ-7 | What is the initial text of the general conditions? | A neutral two-sentence text | The owner provides it before the first real send |
 | OQ-8 | Keep the "no more emails" link in proposal emails? | Yes, and the suppression list applies | Keep |
-| OQ-9 | Close HOS-3250 after phase 4 and track conversion in another issue? | Yes | Keep |
-| OQ-10 | How long are proposals to people who never became customers kept? | Indefinitely; issued versions cannot be deleted | Decide a retention period before accumulating data; it needs a controlled exception to the trigger |
+| OQ-9 | Close HOS-3250 after phase 4b and track conversion in another issue? | Yes | Keep |
 
 ## 24. Linear
 
