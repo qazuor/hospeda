@@ -303,14 +303,16 @@ export abstract class BaseCrudRead<
                 const additionalConditions = searchCondition ? [searchCondition] : undefined;
 
                 const sortBy = processedOptions.sortBy;
-                if (sortBy) {
+                const thenSortBy = processedOptions.thenSortBy;
+                for (const field of [sortBy, thenSortBy]) {
+                    if (!field) continue;
                     const table = this.model.getTable();
                     // TYPE-WORKAROUND: Drizzle table reference object structurally matches Record<string, unknown> for dynamic column lookup; runtime safe via hasOwnProperty.
                     const tableRecord = table as unknown as Record<string, unknown>;
-                    if (!Object.hasOwn(tableRecord, sortBy)) {
+                    if (!Object.hasOwn(tableRecord, field)) {
                         throw new ServiceError(
                             ServiceErrorCode.VALIDATION_ERROR,
-                            `Invalid sort field "${sortBy}". Field does not exist on ${this.entityName} table.`
+                            `Invalid sort field "${field}". Field does not exist on ${this.entityName} table.`
                         );
                     }
                 }
@@ -331,6 +333,7 @@ export abstract class BaseCrudRead<
                               pageSize: processedOptions.pageSize,
                               sortBy,
                               sortOrder,
+                              ...(thenSortBy && { thenSortBy }),
                               includeDeleted: processedOptions.includeDeleted
                           },
                           additionalConditions,
@@ -343,6 +346,7 @@ export abstract class BaseCrudRead<
                               pageSize: processedOptions.pageSize,
                               sortBy,
                               sortOrder,
+                              ...(thenSortBy && { thenSortBy }),
                               includeDeleted: processedOptions.includeDeleted
                           },
                           additionalConditions,
