@@ -105,6 +105,25 @@ describe('recorded amount decisions of agreements (AC-8.12)', () => {
         });
     });
 
+    it('ignores a later event of another type on the same subscription', async () => {
+        const subscriptionId = randomUUID();
+        await record({ subscriptionId, transition: 'S30' });
+        await domainEventModel.insert({
+            eventType: 'subscription.scheduled_change_applied',
+            entityType: 'subscription',
+            entityId: subscriptionId,
+            actorType: 'job',
+            actorId: null,
+            correlationId: randomUUID(),
+            changes: [],
+            reason: 'S36',
+            occurredAt: new Date(DECIDED_AT.getTime() + 60_000),
+            tx: getServiceTestDb()
+        });
+
+        expect(await findLatest(subscriptionId)).toMatchObject({ transition: 'S30' });
+    });
+
     it('never reads the failure of a version (AV7) as an amount decision', async () => {
         const subscriptionId = randomUUID();
         const agreementVersionId = randomUUID();
