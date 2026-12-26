@@ -7,17 +7,18 @@ import {
 } from '@/components/entity-form/enums/form-config.enums';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
 
-const CATEGORY_LABEL_KEYS = {
-    [EventCategoryEnum.CULTURE]: 'admin-entities.types.event.culture',
-    [EventCategoryEnum.SPORTS]: 'admin-entities.types.event.sports',
-    [EventCategoryEnum.FESTIVAL]: 'admin-entities.types.event.festival',
-    [EventCategoryEnum.WORKSHOP]: 'admin-entities.types.event.workshop',
-    [EventCategoryEnum.MUSIC]: 'admin-entities.types.event.music',
-    [EventCategoryEnum.GASTRONOMY]: 'admin-entities.types.event.gastronomy',
-    [EventCategoryEnum.NATURE]: 'admin-entities.types.event.nature',
-    [EventCategoryEnum.THEATER]: 'admin-entities.types.event.theater',
-    [EventCategoryEnum.OTHER]: 'admin-entities.types.event.other'
-} satisfies Record<EventCategoryEnum, TranslationKey>;
+/**
+ * Label key of an event category. The key is spelled from the enum, so
+ * a category without its translation key does not compile.
+ */
+const getCategoryLabelKey = ({
+    category
+}: {
+    readonly category: EventCategoryEnum;
+}): TranslationKey => {
+    const slug = category.toLowerCase() as Lowercase<`${EventCategoryEnum}`>;
+    return `admin-entities.types.event.${slug}`;
+};
 
 /**
  * Consolidated configuration for the Basic Info section of event
@@ -130,7 +131,7 @@ export const createBasicInfoConsolidatedSection = (): ConsolidatedSectionConfig 
             typeConfig: {
                 options: Object.values(EventCategoryEnum).map((value) => ({
                     value,
-                    label: trans.es[CATEGORY_LABEL_KEYS[value]] ?? value
+                    label: trans.es[getCategoryLabelKey({ category: value })] ?? value
                 }))
             }
         },

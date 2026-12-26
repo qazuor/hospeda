@@ -10,7 +10,7 @@
  * Mirrors the structure of `apps/admin/test/accommodation-consolidated.test.ts`.
  */
 
-import { PermissionEnum } from '@repo/schemas';
+import { EventCategoryEnum, PermissionEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     FieldTypeEnum,
@@ -33,20 +33,18 @@ describe('EventConsolidatedConfig', () => {
             | undefined;
 
         expect(config?.options).toHaveLength(9);
-        const labels = Object.fromEntries(
-            config?.options.map(({ value, label }) => [value, label]) ?? []
-        );
-        expect(labels).toEqual({
-            CULTURE: 'Cultura',
-            SPORTS: 'Deportes',
-            FESTIVAL: 'Festival',
-            WORKSHOP: 'Taller',
-            MUSIC: 'Música',
-            GASTRONOMY: 'Gastronomía',
-            NATURE: 'Naturaleza',
-            THEATER: 'Teatro',
-            OTHER: 'Otro'
-        });
+        expect(config?.options.map(({ value }) => value)).toEqual(Object.values(EventCategoryEnum));
+        expect(config?.options.map(({ label }) => label)).toEqual([
+            'Música',
+            'Cultura',
+            'Deportes',
+            'Gastronomía',
+            'Festival',
+            'Naturaleza',
+            'Teatro',
+            'Taller',
+            'Otro'
+        ]);
     });
 
     describe('createEventConsolidatedConfig — FR-1 / FR-5', () => {
