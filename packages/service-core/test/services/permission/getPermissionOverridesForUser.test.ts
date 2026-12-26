@@ -34,8 +34,10 @@ describe('PermissionService.getPermissionOverridesForUser', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         getUserRolesMock.mockResolvedValue([RoleEnum.EDITOR]);
-        rolePermissionModelMock = createModelMock(['findAll']);
-        userPermissionModelMock = createModelMock(['findAll']);
+        rolePermissionModelMock = createModelMock(['findAll', 'findAllRows']);
+        userPermissionModelMock = createModelMock(['findAllRows']);
+        rolePermissionModelMock.findAllRows.mockResolvedValue([]);
+        userPermissionModelMock.findAllRows.mockResolvedValue([]);
         userModelMock = createModelMock(['findById']);
         userModelMock.findById.mockResolvedValue({ id: userId });
         loggerMock = createLoggerMock();
@@ -51,18 +53,14 @@ describe('PermissionService.getPermissionOverridesForUser', () => {
     });
 
     it('should return overrides split by effect plus the role permissions', async () => {
-        userPermissionModelMock.findAll.mockResolvedValue({
-            items: [
-                { userId, permission: PermissionEnum.POST_CREATE, effect: 'grant' },
-                { userId, permission: PermissionEnum.USER_DELETE, effect: 'deny' }
-            ]
-        });
-        rolePermissionModelMock.findAll.mockResolvedValue({
-            items: [
-                { role: RoleEnum.EDITOR, permission: PermissionEnum.USER_CREATE },
-                { role: RoleEnum.EDITOR, permission: PermissionEnum.USER_DELETE }
-            ]
-        });
+        userPermissionModelMock.findAllRows.mockResolvedValue([
+            { userId, permission: PermissionEnum.POST_CREATE, effect: 'grant' },
+            { userId, permission: PermissionEnum.USER_DELETE, effect: 'deny' }
+        ]);
+        rolePermissionModelMock.findAllRows.mockResolvedValue([
+            { role: RoleEnum.EDITOR, permission: PermissionEnum.USER_CREATE },
+            { role: RoleEnum.EDITOR, permission: PermissionEnum.USER_DELETE }
+        ]);
 
         const result = await service.getPermissionOverridesForUser(actor, validInput);
 
@@ -73,13 +71,32 @@ describe('PermissionService.getPermissionOverridesForUser', () => {
             denyOverrides: [PermissionEnum.USER_DELETE],
             isTrustedEditor: false
         });
-        expect(rolePermissionModelMock.findAll).toHaveBeenCalledWith({ role: RoleEnum.EDITOR });
+        expect(rolePermissionModelMock.findAllRows).toHaveBeenCalledWith({
+            where: { role: RoleEnum.EDITOR },
+            maxRows: 2000,
+            sortBy: 'permission'
+        });
+    });
+
+    it('includes all 308 inherited ADMIN permissions rather than the first 20', async () => {
+        const permissions = Object.values(PermissionEnum).slice(0, 308);
+        const rows = permissions.map((permission) => ({ role: RoleEnum.ADMIN, permission }));
+        getUserRolesMock.mockResolvedValue([RoleEnum.ADMIN]);
+        rolePermissionModelMock.findAll.mockImplementation(
+            async (_where, options?: { pageSize?: number }) => ({
+                items: rows.slice(0, Math.min(options?.pageSize ?? 20, 200)),
+                total: rows.length
+            })
+        );
+        rolePermissionModelMock.findAllRows.mockResolvedValue(rows);
+
+        const result = await service.getPermissionOverridesForUser(actor, validInput);
+
+        expect(result.error).toBeUndefined();
+        expect(result.data?.fromRole).toEqual(permissions);
     });
 
     it('should return empty buckets when the user has no overrides', async () => {
-        userPermissionModelMock.findAll.mockResolvedValue({ items: [] });
-        rolePermissionModelMock.findAll.mockResolvedValue({ items: [] });
-
         const result = await service.getPermissionOverridesForUser(actor, validInput);
 
         expect(result.data).toEqual({
@@ -93,14 +110,13 @@ describe('PermissionService.getPermissionOverridesForUser', () => {
     // HOS-374 OQ-1: the flag is DERIVED from TRUSTED_EDITOR_PERMISSIONS, so it
     // must flip only when the whole bundle is present as `grant`.
     it('should report isTrustedEditor: true when all four trusted-editor grants are present', async () => {
-        userPermissionModelMock.findAll.mockResolvedValue({
-            items: TRUSTED_EDITOR_PERMISSIONS.map((permission) => ({
+        userPermissionModelMock.findAllRows.mockResolvedValue(
+            TRUSTED_EDITOR_PERMISSIONS.map((permission) => ({
                 userId,
                 permission,
                 effect: 'grant'
             }))
-        });
-        rolePermissionModelMock.findAll.mockResolvedValue({ items: [] });
+        );
 
         const result = await service.getPermissionOverridesForUser(actor, validInput);
 
@@ -108,14 +124,13 @@ describe('PermissionService.getPermissionOverridesForUser', () => {
     });
 
     it('should report isTrustedEditor: false when one of the four is missing', async () => {
-        userPermissionModelMock.findAll.mockResolvedValue({
-            items: TRUSTED_EDITOR_PERMISSIONS.slice(0, -1).map((permission) => ({
+        userPermissionModelMock.findAllRows.mockResolvedValue(
+            TRUSTED_EDITOR_PERMISSIONS.slice(0, -1).map((permission) => ({
                 userId,
                 permission,
                 effect: 'grant'
             }))
-        });
-        rolePermissionModelMock.findAll.mockResolvedValue({ items: [] });
+        );
 
         const result = await service.getPermissionOverridesForUser(actor, validInput);
 
@@ -123,14 +138,13 @@ describe('PermissionService.getPermissionOverridesForUser', () => {
     });
 
     it('should report isTrustedEditor: false when one of the four is a deny override', async () => {
-        userPermissionModelMock.findAll.mockResolvedValue({
-            items: TRUSTED_EDITOR_PERMISSIONS.map((permission, index) => ({
+        userPermissionModelMock.findAllRows.mockResolvedValue(
+            TRUSTED_EDITOR_PERMISSIONS.map((permission, index) => ({
                 userId,
                 permission,
                 effect: index === 2 ? 'deny' : 'grant'
             }))
-        });
-        rolePermissionModelMock.findAll.mockResolvedValue({ items: [] });
+        );
 
         const result = await service.getPermissionOverridesForUser(actor, validInput);
 
@@ -162,15 +176,18 @@ describe('PermissionService.getPermissionOverridesForUser', () => {
     // DERIVED from that list, so a truncated page reports a trusted editor as
     // NOT trusted and the admin toggle shows the opposite of the truth.
     //
-    // The double below reproduces the model's real paging contract (default 20,
-    // honours page/pageSize) over 25 rows whose LAST four are the trusted-editor
-    // bundle. Read one unsized page and those four fall off the end.
-    it('reads EVERY override page, so a user past the default page size is still detected as trusted', async () => {
-        const filler = Array.from({ length: 21 }, (_, index) => ({
-            userId,
-            permission: `filler.${index}` as unknown as PermissionEnum,
-            effect: 'grant'
-        }));
+    it('reads all overrides in one query, including trusted-editor grants after 200 rows', async () => {
+        const filler = Object.values(PermissionEnum)
+            .filter(
+                (permission) =>
+                    !TRUSTED_EDITOR_PERMISSIONS.some((trusted) => trusted === permission)
+            )
+            .slice(0, 201)
+            .map((permission) => ({
+                userId,
+                permission,
+                effect: 'grant'
+            }));
         const backing = [
             ...filler,
             ...TRUSTED_EDITOR_PERMISSIONS.map((permission) => ({
@@ -180,22 +197,17 @@ describe('PermissionService.getPermissionOverridesForUser', () => {
             }))
         ];
 
-        userPermissionModelMock.findAll.mockImplementation(
-            async (_where: unknown, options?: { page?: number; pageSize?: number }) => {
-                // Mirrors BaseModelImpl: page defaults to 1, pageSize to 20,
-                // and pageSize is capped at MAX_PAGE_SIZE (200).
-                const page = options?.page ?? 1;
-                const pageSize = Math.min(options?.pageSize ?? 20, 200);
-                const offset = (page - 1) * pageSize;
-                return { items: backing.slice(offset, offset + pageSize), total: backing.length };
-            }
-        );
-        rolePermissionModelMock.findAll.mockResolvedValue({ items: [] });
+        userPermissionModelMock.findAllRows.mockResolvedValue(backing);
 
         const result = await service.getPermissionOverridesForUser(actor, validInput);
 
         expect(result.error).toBeUndefined();
         expect(result.data?.grantOverrides).toHaveLength(backing.length);
         expect(result.data?.isTrustedEditor).toBe(true);
+        expect(userPermissionModelMock.findAllRows).toHaveBeenCalledExactlyOnceWith({
+            where: { userId },
+            maxRows: 2000,
+            sortBy: 'permission'
+        });
     });
 });
