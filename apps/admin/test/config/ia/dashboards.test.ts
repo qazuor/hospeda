@@ -572,7 +572,6 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
         it('no live-source card in any dashboard uses a deferred type', () => {
             // A "live-source card" is one with config.source set and no config.deferred=true.
             // Deferred types are those NOT in the live set: callout, shortcut, map, calendar.
-            // Note: 'feed' is a LIVE type since SPEC-165 T-016 (dispatches to CommentsFeedCard).
             const deferredTypes = new Set(['callout', 'shortcut', 'map', 'calendar']);
             const allDashboards = [dashboards.adminBaseDashboard, superAdminOnlySection];
             const violations: string[] = [];

@@ -49,18 +49,18 @@ describe('WidgetSchema', () => {
             }
         });
 
-        it('should accept all valid widget types including checklist (T-003)', () => {
+        it('should accept all valid widget types', () => {
             // Arrange
             const types = [
                 'kpi',
                 'list',
                 'chart',
-                'feed',
+                'views',
+                'status',
                 'callout',
                 'shortcut',
                 'map',
-                'calendar',
-                'checklist'
+                'calendar'
             ] as const;
             // Act + Assert
             for (const type of types) {
@@ -69,13 +69,8 @@ describe('WidgetSchema', () => {
             }
         });
 
-        it('should accept type "checklist" (SPEC-155 HOST/EDITOR cards)', () => {
-            // Arrange
-            const input = { ...validWidget, id: 'profile-checklist', type: 'checklist' as const };
-            // Act
-            const result = WidgetSchema.safeParse(input);
-            // Assert
-            expect(result.success).toBe(true);
+        it.each(['checklist', 'feed'])('should reject the retired type "%s" (HOS-3650)', (type) => {
+            expect(WidgetSchema.safeParse({ ...validWidget, type }).success).toBe(false);
         });
 
         it('should default onMissing to "disable" when not provided', () => {

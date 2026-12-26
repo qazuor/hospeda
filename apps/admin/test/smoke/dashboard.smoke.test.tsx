@@ -37,17 +37,11 @@ vi.mock('@/components/dashboards/widgets', () => ({
     ChartWidget: ({ widget }: { widget: { id: string; label: { es: string } } }) => (
         <div data-testid={`chart-widget-${widget.id}`}>{widget.label.es}</div>
     ),
-    ChecklistWidget: ({ widget }: { widget: { id: string; label: { es: string } } }) => (
-        <div data-testid={`checklist-widget-${widget.id}`}>{widget.label.es}</div>
-    ),
     StatusWidget: ({ widget }: { widget: { id: string; label: { es: string } } }) => (
         <div data-testid={`status-widget-${widget.id}`}>{widget.label.es}</div>
     ),
     DeferredWidget: ({ title }: { title: string; phaseSpec: string }) => (
         <div data-testid="deferred-widget">{title}</div>
-    ),
-    CommentsFeedCard: ({ widget }: { widget: { id: string; label: { es: string } } }) => (
-        <div data-testid={`feed-widget-${widget.id}`}>{widget.label.es}</div>
     ),
     ViewsWidget: ({ widget }: { widget: { id: string; label: { es: string } } }) => (
         <div data-testid={`views-widget-${widget.id}`}>{widget.label.es}</div>

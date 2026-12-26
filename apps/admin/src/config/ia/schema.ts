@@ -417,12 +417,11 @@ export type WidgetScope = z.infer<typeof WidgetScopeSchema>;
  * - `'kpi'`       — single big number with optional delta.
  * - `'list'`      — top-N list (recent items, top performers, etc.).
  * - `'chart'`     — line/bar/area chart.
- * - `'feed'`      — chronological feed (activity log, audit preview).
+ * - `'views'`     — view counts with a time-window toggle.
  * - `'callout'`   — notice/banner with CTA.
  * - `'shortcut'`  — group of quick-action buttons.
  * - `'map'`       — geographic visualisation.
  * - `'calendar'`  — date-based visualisation (events, publishing schedule).
- * - `'checklist'` — completeness checklist (HOST/EDITOR profile/listing health).
  * - `'status'`    — health/badge-style status card (system health, subscription status).
  *
  * @example
@@ -434,13 +433,11 @@ export const WidgetTypeSchema = z.enum([
     'kpi',
     'list',
     'chart',
-    'feed',
     'views',
     'callout',
     'shortcut',
     'map',
     'calendar',
-    'checklist',
     'status'
 ]);
 

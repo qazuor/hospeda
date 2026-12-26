@@ -834,8 +834,7 @@ export function StatusWidget({ widget }: StatusWidgetProps) {
                 </div>
             )}
 
-            {/* Upgrade CTA — HOST card B. Link-style consistent with the
-                ChecklistWidget foot CTA so the redesign reads uniformly. */}
+            {/* Upgrade CTA, link-style. */}
             {statusData.upgradeHref && (
                 <a
                     href={statusData.upgradeHref}

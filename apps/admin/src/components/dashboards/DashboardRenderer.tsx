@@ -13,9 +13,7 @@
  * | `kpi`       | KpiWidget         | Single numeric KPI card        |
  * | `list`      | ListWidget        | Top-N list with optional CTA   |
  * | `chart`     | ChartWidget       | Line/bar/area placeholder      |
- * | `checklist` | ChecklistWidget   | Completeness health checklist  |
  * | `status`    | StatusWidget      | Health/badge-style status card |
- * | `feed`      | CommentsFeedCard  | Recent-comments feed (SPEC-165)|
  * | `views`     | ViewsWidget       | View-count stats + WindowToggle (SPEC-197)|
  * | all others  | DeferredWidget    | Phase-2 slots (callout…)       |
  *
@@ -26,7 +24,7 @@
  * ## Deferred slot detection
  *
  * A widget is sent to {@link DeferredWidget} when its `type` is NOT in the set
- * `{ kpi, list, chart, checklist }`. The `phaseSpec` badge text is derived from
+ * `{ kpi, list, chart, status, views }`. The `phaseSpec` badge text is derived from
  * `widget.config?.phaseSpec` (an optional string that phase-5 stub configs may
  * supply) with a fallback of `'SPEC-155 Phase 2'`.
  *
@@ -65,8 +63,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { gridSpanClasses } from './dashboard-grid';
 import {
     ChartWidget,
-    ChecklistWidget,
-    CommentsFeedCard,
     DeferredWidget,
     KpiWidget,
     ListWidget,
@@ -82,21 +78,10 @@ import {
  * The set of widget types that have a live renderer in V1.
  * All other types in WidgetTypeSchema are deferred to phase 2.
  *
- * `'feed'` was added in SPEC-165 T-016 for the EDITOR recent-comments card H.
- * It dispatches to {@link CommentsFeedCard}.
- *
  * `'views'` was added in SPEC-197 T-013..T-015 for views-count widgets.
  * It dispatches to {@link ViewsWidget}.
  */
-const LIVE_WIDGET_TYPES = new Set<WidgetType>([
-    'kpi',
-    'list',
-    'chart',
-    'checklist',
-    'status',
-    'feed',
-    'views'
-]);
+const LIVE_WIDGET_TYPES = new Set<WidgetType>(['kpi', 'list', 'chart', 'status', 'views']);
 
 /**
  * Fallback phaseSpec badge label shown on deferred widgets when
@@ -111,8 +96,8 @@ const DEFERRED_FALLBACK_SPEC = 'SPEC-155 Phase 2';
 /**
  * Dispatches a single widget to its renderer by type.
  *
- * Routes V1 types (kpi, list, chart, checklist, status) to their respective
- * renderer components. Any other type — including phase-2 types (feed, callout,
+ * Routes V1 types (kpi, list, chart, status, views) to their respective
+ * renderer components. Any other type — including phase-2 types (callout,
  * shortcut, map, calendar) and any unknown types from malformed configs —
  * renders a {@link DeferredWidget} placeholder so the page never crashes.
  *
@@ -144,12 +129,8 @@ function WidgetDispatcher({ widget }: { readonly widget: Widget }) {
             return <ListWidget widget={widget} />;
         case 'chart':
             return <ChartWidget widget={widget} />;
-        case 'checklist':
-            return <ChecklistWidget widget={widget} />;
         case 'status':
             return <StatusWidget widget={widget} />;
-        case 'feed':
-            return <CommentsFeedCard widget={widget} />;
         case 'views':
             return <ViewsWidget widget={widget} />;
         default:

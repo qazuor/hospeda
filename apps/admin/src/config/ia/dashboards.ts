@@ -259,7 +259,6 @@ const adminBaseDashboard: DashboardInput = {
             gridSpan: { cols: 2 },
             config: {
                 source: 'admin.views.summary',
-                viewsVariant: 'admin-summary',
                 accent: 'sky',
                 icon: 'activity',
                 emptyText: 'Sin vistas registradas',

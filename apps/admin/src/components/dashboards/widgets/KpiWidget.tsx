@@ -2,7 +2,7 @@
  * KpiWidget — Pilot renderer for dashboard widget system (SPEC-155 T-023).
  *
  * This is the reference implementation that T-024 (ListWidget), T-025
- * (ChartWidget), T-026 (ChecklistWidget), and T-027 (StatusWidget) must follow.
+ * (ChartWidget) and T-027 (StatusWidget) must follow.
  *
  * ## Renderer pattern (canonical, copy verbatim for T-024..T-027)
  *
