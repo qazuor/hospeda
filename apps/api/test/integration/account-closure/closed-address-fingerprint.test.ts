@@ -3,12 +3,14 @@
  * fingerprint, and the address stays suppressed.
  */
 import {
+    type DrizzleClient,
     emailOutbox,
     emailOutboxModel,
     eq,
     getDb,
     notificationLog,
-    notificationLogModel
+    notificationLogModel,
+    sql
 } from '@repo/db';
 import {
     EmailHardBounceError,
@@ -115,6 +117,42 @@ const sendTo = async (
     return { sent: send.mock.calls.length, status: after?.status };
 };
 
+/** Runs `work` in a transaction that stays open, its writes done, until `release`. */
+const holdOpen = async (work: (tx: DrizzleClient) => Promise<unknown>) => {
+    const worked = Promise.withResolvers<void>();
+    const released = Promise.withResolvers<void>();
+    const finished = getDb().transaction(async (tx) => {
+        await work(tx);
+        worked.resolve();
+        await released.promise;
+    });
+    await Promise.race([worked.promise, finished]);
+    return async () => {
+        released.resolve();
+        await finished;
+    };
+};
+
+/** Waits until `other` is queued behind an advisory lock. Fails if it ends without waiting. */
+const expectToWait = async (other: Promise<unknown>) => {
+    let settled = false;
+    const mark = () => {
+        settled = true;
+    };
+    other.then(mark, mark);
+    await vi.waitFor(
+        async () => {
+            const { rows } = await getDb().execute(
+                sql`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+                    AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`
+            );
+            expect(settled || rows.length > 0).toBe(true);
+        },
+        { timeout: 10_000, interval: 20 }
+    );
+    expect(settled).toBe(false);
+};
+
 describe('the bounced address of a closed account (HOS-4494)', () => {
     it('is replaced by its fingerprint everywhere in its bounced rows, and in no other', async () => {
         const owner = await createOwner();
@@ -206,6 +244,67 @@ describe('the bounced address of a closed account (HOS-4494)', () => {
         });
     });
 
+    describe('when the bounce and the closure run at the same time', () => {
+        const recipient = 'race@example.test';
+        const recipientFingerprint = 'f'.repeat(64);
+        const forget = (tx: DrizzleClient) =>
+            notificationLogModel.forgetClosedAccountAddress({
+                recipient,
+                recipientFingerprint,
+                at,
+                tx
+            });
+        const bounces = {
+            'the notice of the provider': (tx?: DrizzleClient) =>
+                notificationLogModel.recordProviderHardBounce({
+                    recipient,
+                    recipientFingerprint,
+                    idempotencyKey: `brevo:${recipient}`,
+                    provider: 'brevo',
+                    reason: `550 no mailbox ${recipient}`,
+                    at,
+                    tx
+                }),
+            'the bounce the sender sees': (tx?: DrizzleClient) =>
+                notificationLogModel.recordEmailAttempt({
+                    outboxId: crypto.randomUUID(),
+                    recipient,
+                    recipientFingerprint,
+                    template: 'verticals.listing-purged',
+                    subject: 's',
+                    status: 'bounced',
+                    emailClass: 'transactional',
+                    at,
+                    tx
+                })
+        };
+        const expectNoAddress = async () => {
+            const rows = await logRows();
+            expect(rows.filter((row) => row.status === 'bounced')).toMatchObject([
+                { recipient: '', recipientFingerprint, errorMessage: null }
+            ]);
+            expect(JSON.stringify(rows)).not.toContain(recipient);
+        };
+
+        it.each(Object.entries(bounces))('%s waits for the closure', async (_name, bounce) => {
+            const commit = await holdOpen(forget);
+            const recorded = bounce();
+            await expectToWait(recorded).finally(commit);
+            await recorded;
+
+            await expectNoAddress();
+        });
+
+        it.each(Object.entries(bounces))('the closure waits for %s', async (_name, bounce) => {
+            const commit = await holdOpen(bounce);
+            const forgotten = getDb().transaction(forget);
+            await expectToWait(forgotten).finally(commit);
+
+            expect(await forgotten).toEqual({ replaced: 1 });
+            await expectNoAddress();
+        });
+    });
+
     it('is untouched while the account is open, also when the closure is refused', async () => {
         const owner = await createOwner();
         await reportBounce(owner.email);
@@ -226,11 +325,14 @@ describe('the bounced address of a closed account (HOS-4494)', () => {
 
         expect((await close({ userId: owner.id })).status).toBe(404);
         await expect(
-            notificationLogModel.forgetClosedAccountAddress({
-                recipient: owner.email,
-                recipientFingerprint: fingerprintAddress({ address: owner.email }),
-                at
-            })
+            getDb().transaction((tx) =>
+                notificationLogModel.forgetClosedAccountAddress({
+                    recipient: owner.email,
+                    recipientFingerprint: fingerprintAddress({ address: owner.email }),
+                    at,
+                    tx
+                })
+            )
         ).resolves.toEqual({ replaced: 0 });
         expect(await logRows()).toEqual(after);
     });

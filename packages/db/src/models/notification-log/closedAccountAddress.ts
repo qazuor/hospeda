@@ -4,6 +4,9 @@
  * @module models/notification-log/closedAccountAddress
  */
 
+import { sql } from 'drizzle-orm';
+import type { DrizzleClient } from '../../types.ts';
+
 /**
  * Status and type of the mark a closing account leaves when its address never bounced
  * (HOS-4494). It carries the fingerprint only, and suppresses nothing: it tells a bounce
@@ -22,6 +25,25 @@ export const ADDRESS_FREE_METADATA_KEYS = [
     'emailClass',
     'attempt'
 ] as const;
+
+/**
+ * Makes the closure of an account and the record of a bounce of its address wait for each
+ * other, until the transaction ends.
+ *
+ * @param input.tx - The transaction that holds the lock.
+ * @param input.recipientFingerprint - Fingerprint of the address.
+ */
+export const lockFingerprint = async ({
+    tx,
+    recipientFingerprint
+}: {
+    readonly tx: DrizzleClient;
+    readonly recipientFingerprint: string;
+}): Promise<void> => {
+    await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`bounced-address:${recipientFingerprint}`}, 0))`
+    );
+};
 
 /**
  * The same `bounced` row with the fingerprint in place of all that can carry the address.

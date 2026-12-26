@@ -7,6 +7,7 @@ import { logError, logQuery } from '../../utils/logger.ts';
 import {
     ADDRESS_FREE_METADATA_KEYS,
     CLOSED_ACCOUNT_LOG_MARK,
+    lockFingerprint,
     withoutAddress
 } from './closedAccountAddress.ts';
 
@@ -107,7 +108,8 @@ export interface ForgetClosedAccountAddressInput {
     readonly recipientFingerprint: string;
     /** Instant of the closure. */
     readonly at: Date;
-    readonly tx?: DrizzleClient;
+    /** The transaction of the closure: the lock on the address lives in it. */
+    readonly tx: DrizzleClient;
 }
 
 /** Input of {@link NotificationLogModel.recordProviderHardBounce}. */
@@ -170,11 +172,8 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
      * @throws DbError if the insert fails.
      */
     async recordEmailAttempt(input: RecordEmailAttemptInput): Promise<NotificationLogRow> {
-        const db = this.getClient(input.tx);
         const logContext = { outboxId: input.outboxId, status: input.status };
         try {
-            const closed =
-                input.status === 'bounced' && (await this.readFingerprint(input)) !== null;
             const values = {
                 type: input.template,
                 channel: 'email',
@@ -193,18 +192,15 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
                     messageId: input.providerMessageId ?? null
                 }
             };
-            const rows = await db
-                .insert(notificationLog)
-                .values(
-                    closed
-                        ? withoutAddress({
-                              values,
-                              recipientFingerprint: input.recipientFingerprint
-                          })
-                        : values
-                )
-                .returning();
-            const row = rows[0];
+            const row =
+                input.status === 'bounced'
+                    ? (await this.insertBounce({ ...input, values })).row
+                    : (
+                          await this.getClient(input.tx)
+                              .insert(notificationLog)
+                              .values(values)
+                              .returning()
+                      )[0];
             if (!row) {
                 throw new Error('notification_log insert returned no row');
             }
@@ -271,14 +267,8 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
     async recordProviderHardBounce(
         input: RecordProviderHardBounceInput
     ): Promise<{ readonly inserted: boolean }> {
-        const db = this.getClient(input.tx);
         const logContext = { op: 'recordProviderHardBounce', provider: input.provider };
         try {
-            const known = await this.readFingerprint(input);
-            if (known === 'bounced') {
-                this.logOk('recordProviderHardBounce', logContext, false);
-                return { inserted: false };
-            }
             const values = {
                 type: 'email_hard_bounce',
                 channel: 'email',
@@ -297,19 +287,8 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
                     idempotencyKey: input.idempotencyKey
                 }
             };
-            const rows = await db
-                .insert(notificationLog)
-                .values(
-                    known
-                        ? withoutAddress({
-                              values,
-                              recipientFingerprint: input.recipientFingerprint
-                          })
-                        : values
-                )
-                .onConflictDoNothing()
-                .returning({ id: notificationLog.id });
-            const inserted = rows.length > 0;
+            const { row } = await this.insertBounce({ ...input, values, once: true });
+            const inserted = row !== undefined;
             this.logOk('recordProviderHardBounce', logContext, inserted);
             return { inserted };
         } catch (error) {
@@ -382,6 +361,8 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
         const db = this.getClient(input.tx);
         const logContext = { op: 'forgetClosedAccountAddress' };
         try {
+            // Its own statement: the update below then sees a bounce that was in flight.
+            await lockFingerprint({ tx: db, recipientFingerprint: input.recipientFingerprint });
             const rows = await db
                 .update(notificationLog)
                 .set({
@@ -418,6 +399,33 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
         } catch (error) {
             this.fail('forgetClosedAccountAddress', logContext, toSafeDbError(error));
         }
+    }
+
+    /**
+     * Writes a `bounced` row, without the address if its account closed. The lock is what
+     * makes the answer hold until the insert: a closure either finds the row or has already
+     * left its fingerprint.
+     */
+    private async insertBounce(input: {
+        readonly values: typeof notificationLog.$inferInsert & {
+            readonly metadata: Record<string, unknown>;
+        };
+        readonly recipientFingerprint?: string;
+        /** Write nothing when the bounce is already recorded. */
+        readonly once?: boolean;
+        readonly tx?: DrizzleClient;
+    }): Promise<{ readonly row: NotificationLogRow | undefined }> {
+        const { values, recipientFingerprint, once } = input;
+        return this.getClient(input.tx).transaction(async (tx) => {
+            if (recipientFingerprint) await lockFingerprint({ tx, recipientFingerprint });
+            const known = await this.readFingerprint({ recipientFingerprint, tx });
+            if (once && known === 'bounced') return { row: undefined };
+            const insert = tx
+                .insert(notificationLog)
+                .values(known ? withoutAddress({ values, recipientFingerprint }) : values);
+            const rows = await (once ? insert.onConflictDoNothing() : insert).returning();
+            return { row: rows[0] };
+        });
     }
 
     /**
