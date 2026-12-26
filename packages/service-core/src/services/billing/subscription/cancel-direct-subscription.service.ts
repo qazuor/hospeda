@@ -181,7 +181,7 @@ async function writeDirectCancellation(input: {
  * decides the provider cancellation, closes S18, runs A5 and records coverage loss; after commit
  * it emits REMOVED, cancels the provider authorization, then processes addon notices/cancellations.
  * On an agreement payer the children and the agreement end with it (S49, AG4); it has neither
- * add-ons nor a succession.
+ * add-ons nor a succession, so those steps find nothing.
  *
  * @param input - Actor and subscription id
  * @param ports - Provider, notice, coverage, orphanhood and clock ports
@@ -287,15 +287,14 @@ export async function cancelDirectSubscription(
                   staffActorId: authority.as === 'ADMIN' ? parsed.actor.id : undefined
               })
             : null;
-        const succession = agreement
-            ? { called: false }
-            : await closeSuccessionIfPredecessor(
-                  { predecessorSubscriptionId: row.id, tx },
-                  { successionCloser: ports.successionCloser ?? unimplementedSuccessionCloser }
-              );
-        const { cancelled } = agreement
-            ? { cancelled: [] }
-            : await runOrphanhood({ tx, subscriptionId: row.id, now }, ports.orphanhood);
+        const succession = await closeSuccessionIfPredecessor(
+            { predecessorSubscriptionId: row.id, tx },
+            { successionCloser: ports.successionCloser ?? unimplementedSuccessionCloser }
+        );
+        const { cancelled } = await runOrphanhood(
+            { tx, subscriptionId: row.id, now },
+            ports.orphanhood
+        );
         if (row.userId)
             await recordCoverageLossForRow({
                 tx,
