@@ -134,6 +134,7 @@ export {
     childStepFor,
     emitAgreementCoverageChanges,
     isAgreementChildRow,
+    issueAgreementLink,
     isTerminalAgreementStatus,
     lockAgreementScope,
     lockAgreementScopeForPayer,
@@ -147,6 +148,8 @@ export {
     readAgreementNoticeSubject,
     resolveAuthorizationTerms,
     resolveGraceDays,
+    revokeAgreementLinks,
+    revokeAgreementLinksByStaff,
     terminalTargetFor,
     verticalInAgreement
 } from './billing/agreement/index.js';

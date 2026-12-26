@@ -1,5 +1,6 @@
 export * from './agreement-amount-at.ts';
 export * from './agreement-errors.ts';
+export * from './agreement-link.service.ts';
 export * from './agreement-notice-subject.ts';
 export * from './agreement-scope-lock.ts';
 export * from './emit-agreement-coverage-changes.ts';
