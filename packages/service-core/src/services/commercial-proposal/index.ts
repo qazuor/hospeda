@@ -8,6 +8,7 @@ export * from './proposal-content.validation.js';
 export * from './proposal-detail.js';
 export * from './proposal-draft-content.js';
 export * from './proposal-drafts.js';
+export * from './proposal-erasure.js';
 export * from './proposal-list.js';
 export * from './proposal-send-status.js';
 export * from './proposal-status.js';

@@ -22,6 +22,7 @@
 
 import {
     CommercialProposalDocumentModel,
+    CommercialProposalErasureModel,
     CommercialProposalListModel,
     CommercialProposalModel,
     CommercialProposalSendsModel,
@@ -57,6 +58,7 @@ import {
     type SavedProposalDraft,
     saveProposalDraft
 } from './proposal-drafts.js';
+import { type EraseOverdueResult, eraseOverdue } from './proposal-erasure.js';
 import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
 import { readProposalOptions } from './proposal-options.js';
 
@@ -74,6 +76,7 @@ export interface CommercialProposalServiceOptions {
     readonly documentModel?: CommercialProposalDocumentModel;
     readonly listModel?: CommercialProposalListModel;
     readonly sendsModel?: CommercialProposalSendsModel;
+    readonly erasureModel?: CommercialProposalErasureModel;
 }
 
 /** What every operation of the service works with. */
@@ -105,7 +108,8 @@ export class CommercialProposalService extends BaseService {
             versionModel: options.versionModel ?? new CommercialProposalVersionModel(),
             documentModel: options.documentModel ?? new CommercialProposalDocumentModel(),
             listModel: options.listModel ?? new CommercialProposalListModel(),
-            sendsModel: options.sendsModel ?? new CommercialProposalSendsModel()
+            sendsModel: options.sendsModel ?? new CommercialProposalSendsModel(),
+            erasureModel: options.erasureModel ?? new CommercialProposalErasureModel()
         };
     }
 
@@ -270,5 +274,28 @@ export class CommercialProposalService extends BaseService {
         });
         if (result.error) return { error: result.error };
         return { data: found as CommercialProposalDetail };
+    }
+
+    /**
+     * Erases the personal data of proposals with no activity in the retention
+     * window (HOS-3322, spec section 17.1). System call: no actor, and
+     * `erased_at` is the record. One transaction per proposal; a failure rolls
+     * back that proposal alone and is counted.
+     *
+     * @param input - The clock instant, the batch size and the mode
+     * @returns The candidate, erased and error counts
+     */
+    async eraseOverdue(input: {
+        readonly now: Date;
+        readonly limit?: number;
+        readonly dryRun?: boolean;
+    }): Promise<EraseOverdueResult> {
+        return eraseOverdue({
+            deps: this.deps,
+            logger: this.logger,
+            now: input.now,
+            limit: input.limit,
+            dryRun: input.dryRun
+        });
     }
 }
