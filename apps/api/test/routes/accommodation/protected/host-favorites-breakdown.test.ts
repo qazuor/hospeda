@@ -213,6 +213,36 @@ describe('hostFavoritesBreakdownRoute handler — SPEC-155 T-005', () => {
     // -----------------------------------------------------------------------
 
     describe('on service success', () => {
+        it('includes all 250 accommodations using stable owner-scoped pages', async () => {
+            const items = Array.from({ length: 250 }, (_, i) => ({
+                id: `id-${i}`,
+                slug: `stay-${i}`
+            }));
+            mockListAccommodations.mockImplementation(async (_actor, { page, pageSize }) => {
+                const size = Math.min(pageSize, 200);
+                return { data: { items: items.slice((page - 1) * size, page * size) } };
+            });
+            mockCountBookmarksForEntity.mockResolvedValue({ data: { count: 1 } });
+
+            const result = await getBreakdownHandler()(buildMockContext(), {}, {});
+
+            expect(result).toEqual(
+                items.map(({ id, slug }) => ({ accommodationId: id, slug, bookmarkCount: 1 }))
+            );
+            expect(mockListAccommodations.mock.calls).toEqual(
+                [1, 2].map((page) => [
+                    HOST_ACTOR,
+                    expect.objectContaining({
+                        where: { ownerId: HOST_ACTOR.id },
+                        page,
+                        pageSize: 200,
+                        sortBy: 'createdAt',
+                        sortOrder: 'desc',
+                        thenSortBy: 'id'
+                    })
+                ])
+            );
+        });
         it('returns an array of breakdown items — one per accommodation', async () => {
             // Arrange
             mockListAccommodations.mockResolvedValue({

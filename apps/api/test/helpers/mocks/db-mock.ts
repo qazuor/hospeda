@@ -72,6 +72,9 @@ class GenericMockModel {
     async findAll(_filters?: unknown) {
         return { items: [], total: 0 };
     }
+    async findAllRows(_input: unknown) {
+        return [];
+    }
     async findAllWithRelations(_relations: unknown, _where?: unknown) {
         return { items: [], total: 0 };
     }

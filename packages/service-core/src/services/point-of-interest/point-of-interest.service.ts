@@ -57,6 +57,7 @@ import {
     ServiceError,
     type ServiceOutput
 } from '../../types';
+import { orderRelatedDestinations } from '../destination/order-related-destinations';
 import {
     NEARBY_POI_ABSOLUTE_MAX_RADIUS_KM,
     NEARBY_POI_CANDIDATE_LIMIT,
@@ -756,21 +757,20 @@ export class PointOfInterestService extends BaseCrudRelatedService<
                 // default 'PRIMARY' is behavior-preserving for every row
                 // that existed before this spec; 'ALL' drops the filter
                 // entirely, 'NEARBY' is the explicit opt-in.
-                const [destination, relationsResult] = await Promise.all([
+                const [destination, relations] = await Promise.all([
                     this.destinationModel.findOne({
                         id: destinationId as DestinationIdType
                     }),
-                    this.relatedModel.findAll({
-                        destinationId,
-                        ...(relation !== 'ALL' && { relation })
+                    this.relatedModel.findAllRows({
+                        where: { destinationId, ...(relation !== 'ALL' && { relation }) },
+                        maxRows: 2000,
+                        tx: ctx?.tx
                     })
                 ]);
 
                 if (!destination) {
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Destination not found');
                 }
-
-                const { items: relations } = relationsResult;
 
                 // If no relations, return empty array early
                 if (relations.length === 0) {
@@ -794,7 +794,7 @@ export class PointOfInterestService extends BaseCrudRelatedService<
                 }
 
                 // Fetch all points of interest in one query, sorted by displayWeight DESC
-                const { items: pointsOfInterest } = await this.model.findAll({ id: poiIds });
+                const pointsOfInterest = await this.model.findByIds(poiIds, ctx?.tx);
                 const withRelation = pointsOfInterest.map((poi) => ({
                     ...poi,
                     relation:
@@ -845,11 +845,15 @@ export class PointOfInterestService extends BaseCrudRelatedService<
                 const { pointOfInterestId } = validatedParams;
 
                 // Run existence check and data fetch in parallel
-                const [pointOfInterest, relationsResult] = await Promise.all([
+                const [pointOfInterest, relations] = await Promise.all([
                     this.model.findOne({
                         id: pointOfInterestId as PointOfInterestIdType
                     }),
-                    this.relatedModel.findAll({ pointOfInterestId })
+                    this.relatedModel.findAllRows({
+                        where: { pointOfInterestId },
+                        maxRows: 2000,
+                        tx: ctx?.tx
+                    })
                 ]);
 
                 if (!pointOfInterest) {
@@ -858,8 +862,6 @@ export class PointOfInterestService extends BaseCrudRelatedService<
                         'Point of interest not found'
                     );
                 }
-
-                const { items: relations } = relationsResult;
 
                 // If no relations, return empty array early
                 if (relations.length === 0) {
@@ -871,10 +873,8 @@ export class PointOfInterestService extends BaseCrudRelatedService<
                 );
 
                 // Fetch all destinations in one query
-                const { items: destinations } = await this.destinationModel.findAll({
-                    id: destinationIds
-                });
-                return { destinations };
+                const destinations = await this.destinationModel.findByIds(destinationIds, ctx?.tx);
+                return orderRelatedDestinations({ destinations });
             }
         });
     }

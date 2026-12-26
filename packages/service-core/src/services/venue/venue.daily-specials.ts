@@ -66,7 +66,7 @@ import { checkVenueCanEditFaqs } from './venue.permissions';
  * the payload cap only bounds what one save writes, not what many saves left
  * behind.
  */
-const DAILY_SPECIALS_READ_PAGE_SIZE = 1000;
+const DAILY_SPECIALS_READ_PAGE_SIZE = 200;
 
 /**
  * Loads a venue listing by ID or throws NOT_FOUND.

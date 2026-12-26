@@ -19,6 +19,7 @@ import { createProtectedRoute } from '../../../utils/route-factory';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
 const bookmarkService = new UserBookmarkService({ logger: apiLogger });
+const FAVORITES_PAGE_SIZE = 200;
 
 /**
  * GET /api/v1/protected/accommodations/my/favorites-breakdown
@@ -30,8 +31,7 @@ const bookmarkService = new UserBookmarkService({ logger: apiLogger });
  * - `ownerId` is always derived from `actor.id` — never from a query param.
  * - The host only sees their own accommodations, regardless of volume.
  *
- * No pagination: the number of accommodations per host is bounded and small
- * enough to return in full for dashboard use cases.
+ * The response is unpaginated; the service is read in bounded pages.
  * Reads the owner's effective view_advanced_stats capability before returning statistics.
  */
 export const hostFavoritesBreakdownRoute = createProtectedRoute({
@@ -54,21 +54,23 @@ export const hostFavoritesBreakdownRoute = createProtectedRoute({
 
         // List all accommodations owned by this host (all lifecycle states so the
         // host sees bookmarks on drafts / archived listings too).
-        const listResult = await accommodationService.list(actor, {
-            where: { ownerId: actor.id },
-            page: 1,
-            // A single host is unlikely to exceed this; for very prolific hosts
-            // this is still a reasonable upper bound for a dashboard widget.
-            pageSize: 500,
-            sortBy: 'createdAt',
-            sortOrder: 'desc'
-        });
-
-        if (listResult.error) {
-            throw new ServiceError(listResult.error.code, listResult.error.message);
+        const accommodations: { id: string; slug: string }[] = [];
+        for (let page = 1; ; page++) {
+            const listResult = await accommodationService.list(actor, {
+                where: { ownerId: actor.id },
+                page,
+                pageSize: FAVORITES_PAGE_SIZE,
+                sortBy: 'createdAt',
+                sortOrder: 'desc',
+                thenSortBy: 'id'
+            });
+            if (listResult.error) {
+                throw new ServiceError(listResult.error.code, listResult.error.message);
+            }
+            const items = listResult.data?.items ?? [];
+            accommodations.push(...items);
+            if (items.length < FAVORITES_PAGE_SIZE) break;
         }
-
-        const accommodations = listResult.data?.items ?? [];
 
         // Count bookmarks for each accommodation in parallel.
         const breakdown = await Promise.all(
