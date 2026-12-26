@@ -20,6 +20,7 @@
  */
 
 import {
+    PROPOSAL_UNPROCESSABLE_REASONS,
     ServiceErrorCode,
     VENUE_EVENT_REMINDER_TOO_LATE_REASON,
     VENUE_RESERVATION_REASONS,
@@ -117,13 +118,19 @@ const BUSINESS_REFUSAL_CODE_REASONS: ReadonlySet<string> = new Set([
     VENUE_EVENT_REMINDER_TOO_LATE_REASON
 ]);
 
+/**
+ * Commercial proposal reasons the wire answers with 422 instead of 400
+ * (HOS-3273). Kept out of {@link BUSINESS_REFUSAL_CODE_REASONS}: that set
+ * renames the code, and these keep `VALIDATION_ERROR`.
+ */
+const UNPROCESSABLE_PROPOSAL_REASONS: ReadonlySet<string> = new Set(PROPOSAL_UNPROCESSABLE_REASONS);
+
 /** Resolve transport overrides for specific typed service refusals in either error handler. */
 export function resolveServiceErrorOverride(error: {
     readonly code: ServiceErrorCode;
     readonly reason?: string;
 }):
-    | { readonly statusCode: 422; readonly code: 'SEND_MODE_NOT_AVAILABLE' }
-    | { readonly statusCode: 422; readonly code: ServiceErrorCode.VALIDATION_ERROR }
+    | { readonly statusCode: 422; readonly code: string }
     | { readonly statusCode: 409; readonly code: string }
     | undefined {
     if (
@@ -137,6 +144,13 @@ export function resolveServiceErrorOverride(error: {
         error.reason === 'SEND_MODE_NOT_AVAILABLE'
     ) {
         return { statusCode: 422, code: error.reason };
+    }
+    if (
+        error.code === ServiceErrorCode.VALIDATION_ERROR &&
+        error.reason !== undefined &&
+        UNPROCESSABLE_PROPOSAL_REASONS.has(error.reason)
+    ) {
+        return { statusCode: 422, code: error.code };
     }
     if (
         error.code === ServiceErrorCode.ALREADY_EXISTS &&

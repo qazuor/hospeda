@@ -16,6 +16,11 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+    COMMERCIAL_PROPOSAL_DEFAULTS,
+    CommercialProposalDefaultsSchema,
+    resolveProposalConditions
+} from '../../../src/entities/commercial-proposal/commercial-proposal.defaults';
+import {
     AddonPurchasesFreezeValueSchema,
     AnnouncementItemSchema,
     AnnouncementsValueSchema,
@@ -688,5 +693,91 @@ describe('HOS-3216 tracking mode', () => {
         });
         expect(valid.success).toBe(true);
         expect(mismatched.success).toBe(false);
+    });
+});
+
+describe('CommercialProposalDefaultsSchema (HOS-3271)', () => {
+    const value = (
+        overrides: { validityDays?: number; es?: string; en?: string; pt?: string } = {}
+    ) => ({
+        validityDays: overrides.validityDays ?? 15,
+        conditions: {
+            es: overrides.es ?? 'Condiciones',
+            en: overrides.en ?? 'Conditions',
+            pt: overrides.pt ?? 'Condições'
+        }
+    });
+    const accepts = (input: unknown) => CommercialProposalDefaultsSchema.safeParse(input).success;
+
+    it('accepts 1 and 365 days and refuses 0, 366 and a fraction', () => {
+        expect(accepts(value({ validityDays: 1 }))).toBe(true);
+        expect(accepts(value({ validityDays: 365 }))).toBe(true);
+        expect(accepts(value({ validityDays: 0 }))).toBe(false);
+        expect(accepts(value({ validityDays: 366 }))).toBe(false);
+        expect(accepts(value({ validityDays: 1.5 }))).toBe(false);
+    });
+
+    it('requires Spanish and lets English and Portuguese be empty', () => {
+        expect(accepts(value({ es: '' }))).toBe(false);
+        expect(accepts(value({ es: '   ' }))).toBe(false);
+        expect(accepts(value({ en: '', pt: '' }))).toBe(true);
+    });
+
+    it.each(['es', 'en', 'pt'])('refuses an emoji in %s', (locale) => {
+        expect(accepts(value({ [locale]: 'Gracias \u{1F600}' }))).toBe(false);
+    });
+
+    it.each(['es', 'en', 'pt'])('accepts 5000 characters and refuses 5001 in %s', (locale) => {
+        expect(accepts(value({ [locale]: 'a'.repeat(5000) }))).toBe(true);
+        expect(accepts(value({ [locale]: 'a'.repeat(5001) }))).toBe(false);
+    });
+
+    it('keeps line breaks', () => {
+        const parsed = CommercialProposalDefaultsSchema.parse(value({ es: 'Uno\nDos' }));
+
+        expect(parsed.conditions.es).toBe('Uno\nDos');
+    });
+
+    it('seeds a value that passes its own schema', () => {
+        expect(CommercialProposalDefaultsSchema.parse(COMMERCIAL_PROPOSAL_DEFAULTS)).toEqual(
+            COMMERCIAL_PROPOSAL_DEFAULTS
+        );
+    });
+
+    it('seeds 15 days and the texts the owner gave, word for word', () => {
+        expect(COMMERCIAL_PROPOSAL_DEFAULTS).toEqual({
+            validityDays: 15,
+            conditions: {
+                es: 'Esta propuesta es válida hasta la fecha indicada. Los precios están expresados en pesos argentinos. Incluye únicamente lo detallado en este documento. El servicio se activa una vez registrado el primer pago y se renueva en cada período hasta que alguna de las partes lo cancele. Los cambios sobre lo acordado se realizan mediante una nueva propuesta. El precio se mantiene fijo durante los primeros 6 meses. Después puede revisarse cada 6 meses, con un aviso previo de al menos 30 días. Si el cliente no está de acuerdo con el nuevo valor, puede cancelar sin costo antes de que entre en vigencia. En los planes anuales, el precio no cambia durante el año ya pagado.',
+                en: "This proposal is valid until the date shown. Prices are stated in Argentine pesos. It includes only what is detailed in this document. The service is activated once the first payment is recorded and renews each period until either party cancels it. Changes to what was agreed are made through a new proposal. The price stays fixed for the first 6 months. After that, it may be reviewed every 6 months, with at least 30 days' prior notice. If the customer does not agree with the new price, they may cancel at no cost before it takes effect. On annual plans, the price does not change during the year already paid.",
+                pt: 'Esta proposta é válida até a data indicada. Os preços estão expressos em pesos argentinos. Inclui somente o que está detalhado neste documento. O serviço é ativado após o registro do primeiro pagamento e é renovado a cada período até que uma das partes o cancele. As alterações no que foi acordado são feitas por meio de uma nova proposta. O preço permanece fixo durante os primeiros 6 meses. Depois disso, pode ser revisado a cada 6 meses, com aviso prévio de pelo menos 30 dias. Se o cliente não concordar com o novo valor, pode cancelar sem custo antes que ele entre em vigor. Nos planos anuais, o preço não muda durante o ano já pago.'
+            }
+        });
+    });
+
+    it('is part of the key enum and of the response union', () => {
+        expect(PlatformSettingsKeySchema.safeParse('commercial.proposalDefaults').success).toBe(
+            true
+        );
+        const response = {
+            key: 'commercial.proposalDefaults',
+            value: value(),
+            updatedAt: '2026-12-26T12:00:00Z',
+            updatedBy: '11111111-1111-4111-8111-111111111111'
+        };
+        expect(PlatformSettingsResponseSchema.safeParse(response).success).toBe(true);
+    });
+});
+
+describe('resolveProposalConditions (HOS-3271)', () => {
+    const conditions = { es: 'Español', en: 'English', pt: '' };
+
+    it('returns the text of the language asked for', () => {
+        expect(resolveProposalConditions({ conditions, locale: 'en' })).toBe('English');
+        expect(resolveProposalConditions({ conditions, locale: 'es' })).toBe('Español');
+    });
+
+    it('uses Spanish when the language is empty', () => {
+        expect(resolveProposalConditions({ conditions, locale: 'pt' })).toBe('Español');
     });
 });

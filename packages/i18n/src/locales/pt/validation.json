@@ -2319,7 +2319,8 @@
             "text": {
                 "controlCharacters": "O texto contém caracteres que não podem ser usados.",
                 "max": "O texto é longo demais.",
-                "min": "Preencha este campo."
+                "min": "Preencha este campo.",
+                "notPrintable": "O texto tem caracteres que não podem ser impressos, como emojis."
             }
         }
     },

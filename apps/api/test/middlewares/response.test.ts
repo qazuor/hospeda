@@ -1348,3 +1348,54 @@ describe('createErrorHandler keeps ServiceError/HTTPException above the constrai
         errorSpy.mockRestore();
     });
 });
+
+describe('createErrorHandler: commercial proposal refusals (HOS-3273)', () => {
+    const answer = async (code: ServiceErrorCode, reason: string, details: unknown) => {
+        const app = new Hono();
+        app.onError(createErrorHandler());
+        app.get('/', () => {
+            throw new ServiceError(code, 'refused', details, reason);
+        });
+        const response = await app.request('/');
+        const body = (await response.json()) as {
+            error: { code: string; reason?: string; details?: unknown };
+        };
+        return { status: response.status, error: body.error };
+    };
+
+    it.each([
+        ['PROPOSAL_NOT_FOUND', ServiceErrorCode.NOT_FOUND, 404, 'NOT_FOUND', false],
+        [
+            'PROPOSAL_DUPLICATE_VERTICAL',
+            ServiceErrorCode.VALIDATION_ERROR,
+            400,
+            'VALIDATION_ERROR',
+            true
+        ],
+        [
+            'PROPOSAL_COMPLEMENT_NOT_ALLOWED',
+            ServiceErrorCode.VALIDATION_ERROR,
+            422,
+            'VALIDATION_ERROR',
+            true
+        ],
+        [
+            'PROPOSAL_PDF_TOO_LARGE',
+            ServiceErrorCode.VALIDATION_ERROR,
+            422,
+            'VALIDATION_ERROR',
+            false
+        ],
+        ['PROPOSAL_ERASED', ServiceErrorCode.ALREADY_EXISTS, 409, 'ALREADY_EXISTS', false]
+    ])('%s answers like handleRouteError', async (reason, code, status, wire, publishesPath) => {
+        const result = await answer(code, reason, {
+            path: 'lines.0',
+            text: 'typed by staff'
+        });
+
+        expect(result.status).toBe(status);
+        expect(result.error.code).toBe(wire);
+        expect(result.error.reason).toBe(reason);
+        expect(result.error.details).toStrictEqual(publishesPath ? { path: 'lines.0' } : undefined);
+    });
+});
