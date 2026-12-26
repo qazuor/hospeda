@@ -10,14 +10,6 @@ import type { ScannerRule } from './core.js';
 const BASE_MODEL = 'packages/db/src/base/base.model.ts';
 const ROOTS = ['packages/db/src', 'packages/service-core/src', 'apps/api/src'];
 
-// Count the legacy sites so both a new oversized read and a stale exemption fail.
-const SOCIAL_EXCEPTIONS = [
-    ['social-setting.service.ts', 1000, 1],
-    ['social-publish-dispatch.service.ts', 1000, 5],
-    ['social-post.service.ts', 2000, 2],
-    ['social-post.service.ts', 500, 1]
-] as const;
-
 function unwrapExpression({ node }: { node: ts.Expression }): ts.Expression {
     let expression = node;
     while (ts.isAsExpression(expression) || ts.isParenthesizedExpression(expression)) {
@@ -60,13 +52,6 @@ export const PAGE_SIZE_WITHIN_CAP: ScannerRule = {
         }
 
         const violations: string[] = [];
-        // These social services are scheduled for removal in F3.
-        const exceptions = new Map(
-            SOCIAL_EXCEPTIONS.map(([file, size, count]) => [
-                `packages/service-core/src/services/social/${file}:${size}`,
-                count as number
-            ])
-        );
         for (const dir of ROOTS) {
             for (const path of tree.walk({ dir })) {
                 if (!path.endsWith('.ts') && !path.endsWith('.tsx')) continue;
@@ -89,27 +74,18 @@ export const PAGE_SIZE_WITHIN_CAP: ScannerRule = {
                               ? Number(expression.text)
                               : undefined;
                         if (value !== undefined && value > cap) {
-                            const key = `${path}:${value}`;
-                            const remaining = exceptions.get(key) ?? 0;
-                            if (remaining > 0) {
-                                exceptions.set(key, remaining - 1);
-                            } else {
-                                const { line } = file.getLineAndCharacterOfPosition(
-                                    node.getStart(file)
-                                );
-                                violations.push(
-                                    `${path}:${line + 1}: pageSize ${value} exceeds MAX_PAGE_SIZE (${cap})`
-                                );
-                            }
+                            const { line } = file.getLineAndCharacterOfPosition(
+                                node.getStart(file)
+                            );
+                            violations.push(
+                                `${path}:${line + 1}: pageSize ${value} exceeds MAX_PAGE_SIZE (${cap})`
+                            );
                         }
                     }
                     ts.forEachChild(node, visit);
                 };
                 visit(file);
             }
-        }
-        for (const [key, remaining] of exceptions) {
-            if (remaining > 0) violations.push(`${key}: stale F3 exception (${remaining} unused)`);
         }
         return violations;
     }
