@@ -200,6 +200,8 @@ export async function sendDirectAppEmail(
         subject: decoration.subjectPrefix
             ? `${decoration.subjectPrefix}${input.subject}`
             : input.subject,
-        fromName: decoration.fromName
+        fromEmail: input.fromEmail,
+        fromName: decoration.fromName,
+        ...(input.attachments ? { attachments: input.attachments } : {})
     });
 }
