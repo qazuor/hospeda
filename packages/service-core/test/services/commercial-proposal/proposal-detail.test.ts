@@ -194,9 +194,10 @@ describe('CommercialProposalService.getDetail', () => {
     });
 
     it('logs only the id, never a name, an email, an amount or the PDF', async () => {
-        const spies = (['info', 'debug', 'warn', 'error', 'log'] as const)
-            .filter((level) => typeof (serviceLogger as never)[level] === 'function')
-            .map((level) => vi.spyOn(serviceLogger as never, level as never));
+        const logger = serviceLogger as unknown as Record<string, (...args: unknown[]) => void>;
+        const spies = ['info', 'debug', 'warn', 'error', 'log']
+            .filter((level) => typeof logger[level] === 'function')
+            .map((level) => vi.spyOn(logger, level));
 
         await service().service.getDetail({ actor, id: PROPOSAL });
 
