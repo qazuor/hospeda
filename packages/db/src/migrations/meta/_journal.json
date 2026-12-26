@@ -2367,6 +2367,13 @@
       "when": 1798289527681,
       "tag": "0338_hos3774_mail_delivery_event",
       "breakpoints": true
+    },
+    {
+      "idx": 339,
+      "version": "7",
+      "when": 1798312994590,
+      "tag": "0339_hos3787_audit_admin_mutation",
+      "breakpoints": true
     }
   ]
 }

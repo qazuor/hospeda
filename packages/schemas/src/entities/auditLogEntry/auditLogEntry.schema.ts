@@ -45,6 +45,14 @@ export const AuditLogEntrySchema = z.object({
     actorRole: z.string().nullable().optional(),
     /** Target user / resource id. */
     targetId: z.string().nullable().optional(),
+    /** Account the action was done on, when it is not the actor's own. */
+    subjectId: z.string().uuid().nullable().optional(),
+    /** Kind of resource an admin change touched. Null on other rows. */
+    entity: z.string().max(80).nullable().optional(),
+    /** What the admin change did. Null on other rows. */
+    action: z.string().max(80).nullable().optional(),
+    /** Names of the fields sent by the change. Never their values. */
+    changedFields: z.array(z.string()).nullable().optional(),
     /** Client IP for security events. */
     ip: z.string().nullable().optional(),
     /** HTTP method of the in-flight request. */
