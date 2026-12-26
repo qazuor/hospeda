@@ -28,6 +28,7 @@ import {
     emitAddonCoverageRemoved
 } from '../addon/addon-instance-a5';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { pauseComplementsS32 } from './complement-pause-s32.js';
@@ -240,7 +241,11 @@ export async function endScheduledServices(
                 const reason = CancellationReasonSchema.safeParse(
                     endedSubscription?.cancellationReason
                 );
-                if (endedSubscription?.userId && vertical.success) {
+                if (
+                    endedSubscription?.userId &&
+                    vertical.success &&
+                    !isAgreementChild(endedSubscription)
+                ) {
                     const lifetimeDays = Math.floor(
                         (now.getTime() - endedSubscription.createdAt.getTime()) / 86_400_000
                     );
