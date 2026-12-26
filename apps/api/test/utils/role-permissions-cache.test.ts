@@ -165,7 +165,9 @@ describe('role-permissions-cache — getPermissionsForRoles (HOS-296)', () => {
     it('does not cache a union whose OTHER role resolved fine', async () => {
         // Arrange — USER resolves, HOST fails. The partial union must not stick.
         findAllMock.mockResolvedValueOnce(
-            PERMISSIONS_BY_ROLE[RoleEnum.USER].map((permission) => ({ permission }))
+            (PERMISSIONS_BY_ROLE[RoleEnum.USER] as PermissionEnum[]).map((permission) => ({
+                permission
+            }))
         );
         findAllMock.mockRejectedValueOnce(new Error('db down'));
 
