@@ -13,94 +13,34 @@ import {
 } from '@repo/db';
 import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
-import {
-    createPrivatePlan,
-    publishPrivatePlanVersion
-} from '../../../src/services/plan-catalog/private-plan.service.js';
+import { createPrivatePlan } from '../../../src/services/plan-catalog/private-plan.service.js';
 import { insertPrivatePlanVersion } from '../../../src/services/plan-catalog/private-plan.writer.js';
-import {
-    type PublicPlanLaunchChange,
-    propagateAdditionsToPrivatePlans
-} from '../../../src/services/plan-catalog/propagate-additions-to-private-plans.js';
+import { propagateAdditionsToPrivatePlans } from '../../../src/services/plan-catalog/propagate-additions-to-private-plans.js';
 import { type AgreementFixtureState, seedAgreement } from './agreement-fixtures.js';
-import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers.js';
-import { waitForBlockedBackends } from './support/lock-waiters.js';
+import { closeServiceTestPool, withServiceTestTransaction } from './helpers.js';
+import {
+    change,
+    feature,
+    keysOf,
+    launch,
+    limitOf,
+    NEW_FEATURE,
+    now,
+    PHOTOS,
+    seedPlan,
+    signalOf
+} from './support/private-plan-launch-fixtures.js';
 import {
     agreementActor,
     createInput,
     readStoredVersion,
     seedAddon,
-    seedBasePlan,
-    uniqueSlug
+    seedBasePlan
 } from './support/private-plan-writer-fixtures.js';
 
 afterAll(closeServiceTestPool);
 
 const actor = agreementActor();
-const now = new Date('2026-12-26T12:00:00Z');
-const NEW_FEATURE = 'venue_event_stats';
-const PHOTOS = 'max_photos_per_venue';
-
-type Launch = Partial<Omit<PublicPlanLaunchChange, 'originPlanId'>>;
-
-const change = (originPlanId: string, launch: Launch): PublicPlanLaunchChange => ({
-    originPlanId,
-    entitlements: [],
-    limits: [],
-    ...launch
-});
-
-const feature = (key = NEW_FEATURE) => ({ entitlements: [{ key, planQuota: null }] });
-
-/** Runs one launch in a transaction of its own and commits it. */
-const launch = (changes: readonly PublicPlanLaunchChange[], launchKey = 'test-launch') =>
-    getServiceTestDb().transaction((tx) =>
-        propagateAdditionsToPrivatePlans({ tx, launchKey, now, changes })
-    );
-
-const signalOf = async (tx: DrizzleClient) => {
-    const { rows } = await tx.execute(
-        sql`SELECT coalesce(current_setting('hospeda.catalog_additive_grant', true), '') AS signal`
-    );
-    return (rows[0] as { signal: string }).signal;
-};
-
-/** A private plan with an OLD version and a current one, over a public base. */
-async function seedPlan(
-    input: { readonly complements?: { addonVersionId: string; quantity: number }[] } = {}
-) {
-    const base = await seedBasePlan();
-    const body = { ...createInput(base.versionId), complements: input.complements ?? [] };
-    const created = await createPrivatePlan({ actor, input: body });
-    const { planVersionId } = await publishPrivatePlanVersion({
-        actor,
-        planId: created.planId,
-        input: {
-            entitlements: body.entitlements,
-            limits: body.limits,
-            inheritsTouristVip: false,
-            complements: body.complements
-        }
-    });
-    return {
-        base,
-        body,
-        planId: created.planId,
-        oldVersionId: created.planVersionId,
-        currentVersionId: planVersionId
-    };
-}
-
-const publishBody = (body: ReturnType<typeof createInput>) => ({
-    entitlements: body.entitlements,
-    limits: body.limits,
-    inheritsTouristVip: false,
-    complements: body.complements
-});
-const keysOf = async (versionId: string) =>
-    (await readStoredVersion(versionId)).entitlements.map((row) => row.key);
-const limitOf = async (versionId: string, key = PHOTOS) =>
-    (await readStoredVersion(versionId)).limits.find((row) => row.key === key)?.value;
 
 describe('propagateAdditionsToPrivatePlans — every version', () => {
     it('AC-17.1: adds and raises on the old and the current version, and moves nothing else', async () => {
@@ -185,6 +125,35 @@ describe('propagateAdditionsToPrivatePlans — every version', () => {
         expect(result.affectedPlanIds).toEqual([plan.planId]);
         expect(await keysOf(plan.oldVersionId)).toContain(NEW_FEATURE);
         expect(await limitOf(plan.oldVersionId)).toBe(12);
+    });
+
+    it('gives each private plan only what its own public plan gains', async () => {
+        const first = await seedPlan();
+        const second = await seedPlan();
+
+        await launch([
+            change(first.base.planId, feature()),
+            change(second.base.planId, feature('ai_translate'))
+        ]);
+
+        expect(await keysOf(first.oldVersionId)).toContain(NEW_FEATURE);
+        expect(await keysOf(first.oldVersionId)).not.toContain('ai_translate');
+        expect(await keysOf(second.oldVersionId)).toContain('ai_translate');
+        expect(await keysOf(second.oldVersionId)).not.toContain(NEW_FEATURE);
+    });
+
+    it('raises an unlimited own value no further', async () => {
+        const base = await seedBasePlan();
+        const input = createInput(base.versionId);
+        input.limits = [{ key: PHOTOS, value: UNLIMITED_LIMIT_VALUE }];
+        const created = await createPrivatePlan({ actor, input });
+
+        const result = await launch([
+            change(base.planId, { limits: [{ key: PHOTOS, value: 25, previousValue: 10 }] })
+        ]);
+
+        expect(result.affectedPlanIds).toEqual([]);
+        expect(await limitOf(created.planVersionId)).toBe(UNLIMITED_LIMIT_VALUE);
     });
 
     // Open question for the owner (HOS-3494): a stored 5 that comes only from a `SUM` add-on
@@ -458,192 +427,5 @@ describe('propagateAdditionsToPrivatePlans — agreements', () => {
             expect(result.affectedPlanIds).toEqual([line.planId]);
             expect(result.affectedAgreementIds).toEqual([]);
         });
-    });
-});
-
-describe('propagateAdditionsToPrivatePlans — two real connections (AC-17.12)', () => {
-    it('reaches the version that was being published when the launch started', async () => {
-        const plan = await seedPlan();
-        let published: Promise<{ planVersionId: string }> | undefined;
-        let launched: ReturnType<typeof launch> | undefined;
-
-        await getServiceTestDb().transaction(async (blocker) => {
-            // Publishing takes the plan lock and then stops here, on the current version.
-            await blocker
-                .select()
-                .from(planVersions)
-                .where(eq(planVersions.id, plan.currentVersionId))
-                .for('update');
-            published = publishPrivatePlanVersion({
-                actor,
-                planId: plan.planId,
-                input: publishBody(plan.body)
-            });
-            await waitForBlockedBackends(1);
-            launched = launch([change(plan.base.planId, feature())]);
-            await waitForBlockedBackends(2);
-        });
-        const [version, result] = await Promise.all([published, launched]);
-
-        expect(result?.affectedPlanIds).toEqual([plan.planId]);
-        for (const id of [plan.oldVersionId, plan.currentVersionId, version?.planVersionId]) {
-            expect(await keysOf(id as string)).toContain(NEW_FEATURE);
-        }
-    });
-
-    it('makes a publication wait for the launch, and loses neither', async () => {
-        const plan = await seedPlan();
-        let published: Promise<{ planVersionId: string }> | undefined;
-
-        await getServiceTestDb().transaction(async (tx) => {
-            await propagateAdditionsToPrivatePlans({
-                tx,
-                launchKey: 'before-publish',
-                now,
-                changes: [change(plan.base.planId, feature())]
-            });
-            published = publishPrivatePlanVersion({
-                actor,
-                planId: plan.planId,
-                input: publishBody(plan.body)
-            });
-            await waitForBlockedBackends(1);
-        });
-        const version = await published;
-
-        expect(await keysOf(plan.oldVersionId)).toContain(NEW_FEATURE);
-        expect(await keysOf(plan.currentVersionId)).toContain(NEW_FEATURE);
-        // The accepted limit of AC-17.12: the new version carries the list its editor sent.
-        expect(await keysOf(version?.planVersionId as string)).not.toContain(NEW_FEATURE);
-    });
-
-    it('reaches the private plan that was being created when the launch started', async () => {
-        const base = await seedBasePlan();
-        const input = createInput(base.versionId);
-        let created: Promise<{ planId: string; planVersionId: string }> | undefined;
-        let launched: ReturnType<typeof launch> | undefined;
-
-        const rollback = new Error('rollback');
-        await getServiceTestDb()
-            .transaction(async (blocker) => {
-                // Creating shares the origin lock and then stops here, on the taken slug.
-                await blocker
-                    .insert(plans)
-                    .values({ vertical: input.vertical, slug: input.slug, name: 'Blocker' });
-                created = createPrivatePlan({ actor, input });
-                await waitForBlockedBackends(1);
-                launched = launch([change(base.planId, feature())]);
-                await waitForBlockedBackends(2);
-                throw rollback;
-            })
-            .catch((error) => {
-                if (error !== rollback) throw error;
-            });
-        const [plan, result] = await Promise.all([created, launched]);
-
-        expect(result?.affectedPlanIds).toEqual([plan?.planId]);
-        expect(await keysOf(plan?.planVersionId as string)).toContain(NEW_FEATURE);
-    });
-
-    it('makes a creation wait for the launch', async () => {
-        const base = await seedBasePlan();
-        let created: Promise<{ planId: string }> | undefined;
-
-        await getServiceTestDb().transaction(async (tx) => {
-            await propagateAdditionsToPrivatePlans({
-                tx,
-                launchKey: 'before-create',
-                now,
-                changes: [change(base.planId, feature())]
-            });
-            created = createPrivatePlan({ actor, input: createInput(base.versionId) });
-            await waitForBlockedBackends(1);
-        });
-
-        expect((await created)?.planId).toBeDefined();
-    });
-
-    it('serializes two launches over the same plans, whatever their order, and keeps both', async () => {
-        const first = await seedPlan();
-        const second = await seedPlan();
-        let other: ReturnType<typeof launch> | undefined;
-
-        await getServiceTestDb().transaction(async (tx) => {
-            await propagateAdditionsToPrivatePlans({
-                tx,
-                launchKey: 'one',
-                now,
-                changes: [
-                    change(first.base.planId, feature()),
-                    change(second.base.planId, feature())
-                ]
-            });
-            other = launch(
-                [
-                    change(second.base.planId, feature('ai_translate')),
-                    change(first.base.planId, feature('ai_translate'))
-                ],
-                'two'
-            );
-            await waitForBlockedBackends(1);
-        });
-        const result = await other;
-
-        expect([...(result?.affectedPlanIds ?? [])]).toEqual([first.planId, second.planId].sort());
-        for (const plan of [first, second]) {
-            const keys = await keysOf(plan.oldVersionId);
-            expect(keys).toEqual(expect.arrayContaining([NEW_FEATURE, 'ai_translate']));
-        }
-    });
-
-    it.each(['PUBLIC', 'PRIVATE'] as const)('locks the %s plans in id order', async (group) => {
-        const db = getServiceTestDb();
-        const suffix = crypto.randomUUID().slice(8);
-        const low = `00000000${suffix}`;
-        const high = `ffffffff${suffix}`;
-        const origin = (await seedBasePlan()).planId;
-        // Stored in the opposite order, so an unordered scan locks the high one first.
-        for (const id of [high, low]) {
-            await db.insert(plans).values({
-                id,
-                vertical: 'venue',
-                slug: uniqueSlug(),
-                name: 'Lock order',
-                ...(group === 'PRIVATE' ? { visibility: 'PRIVATE', originPlanId: origin } : {})
-            });
-        }
-        const changes = (group === 'PUBLIC' ? [high, low] : [origin]).map((id) =>
-            change(id, feature())
-        );
-        let launched: ReturnType<typeof launch> | undefined;
-
-        await db.transaction(async (blocker) => {
-            await blocker.select().from(plans).where(eq(plans.id, low)).for('update');
-            launched = launch(changes);
-            await waitForBlockedBackends(1);
-            // Still free: the launch waits for the low one before touching the high one.
-            const free = await blocker
-                .select({ id: plans.id })
-                .from(plans)
-                .where(eq(plans.id, high))
-                .for('update', { skipLocked: true });
-            expect(free).toEqual([{ id: high }]);
-        });
-
-        expect(await launched).toEqual({ affectedPlanIds: [], affectedAgreementIds: [] });
-    });
-
-    it('raises an unlimited own value no further', async () => {
-        const base = await seedBasePlan();
-        const input = createInput(base.versionId);
-        input.limits = [{ key: PHOTOS, value: UNLIMITED_LIMIT_VALUE }];
-        const created = await createPrivatePlan({ actor, input });
-
-        const result = await launch([
-            change(base.planId, { limits: [{ key: PHOTOS, value: 25, previousValue: 10 }] })
-        ]);
-
-        expect(result.affectedPlanIds).toEqual([]);
-        expect(await limitOf(created.planVersionId)).toBe(UNLIMITED_LIMIT_VALUE);
     });
 });

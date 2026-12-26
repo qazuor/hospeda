@@ -32,7 +32,6 @@ export async function readAgreementsUsingPlans({
     readonly tx: DrizzleClient;
     readonly planIds: readonly string[];
 }): Promise<readonly string[]> {
-    if (planIds.length === 0) return [];
     const rows = await tx
         .selectDistinct({ id: agreementVersions.agreementId })
         .from(agreementVersionLines)
