@@ -300,7 +300,6 @@ describe('HOS-2081 el detalle de suscripción con su estado, plan, próximo cobr
                 .where(eq(users.id, row.userId));
             if (!owner) throw new Error('tombstone owner missing');
             expect(await detail(subscriptionId)).toEqual({
-                agreementId: null,
                 ...(await expectedBase({
                     subscriptionId,
                     userId: row.userId,
