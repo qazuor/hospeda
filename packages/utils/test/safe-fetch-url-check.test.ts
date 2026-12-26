@@ -50,7 +50,13 @@ describe('checkExternalUrl', () => {
         ['https://localhost:11434', 'PRIVATE_ADDRESS'],
         ['https://[::1]/', 'PRIVATE_ADDRESS'],
         ['https://[fd00::1]/', 'PRIVATE_ADDRESS'],
-        ['https://[::ffff:10.0.0.1]/', 'PRIVATE_ADDRESS']
+        ['https://[::ffff:10.0.0.1]/', 'PRIVATE_ADDRESS'],
+        ['https://[::]/', 'PRIVATE_ADDRESS'],
+        ['https://[::127.0.0.1]/', 'PRIVATE_ADDRESS'],
+        ['https://[64:ff9b::a9fe:a9fe]/', 'PRIVATE_ADDRESS'],
+        ['https://[2001::1]/', 'PRIVATE_ADDRESS'],
+        ['https://[2002:7f00:1::]/', 'PRIVATE_ADDRESS'],
+        ['https://[2001:db8::1]/', 'PRIVATE_ADDRESS']
     ])('refuses %j before any DNS lookup: %s', async (url, reason) => {
         resolveTo('93.184.216.34');
 
@@ -63,6 +69,27 @@ describe('checkExternalUrl', () => {
         ['the cloud metadata address', 'https://169.254.169.254', ['169.254.169.254']],
         ['a name that resolves to an internal IPv4', 'https://a.example.com', ['192.168.1.4']],
         ['a name that resolves to an internal IPv6', 'https://a.example.com', ['fe80::1']],
+        ...[
+            '::',
+            '::127.0.0.1',
+            '::7f00:1',
+            '::ffff:127.0.0.1',
+            '64:ff9b::a9fe:a9fe',
+            '2001::1',
+            '2002:7f00:1::',
+            '2001:db8::1',
+            'ff02::1',
+            '0.0.0.0',
+            '100.64.0.1',
+            '192.0.0.1',
+            '198.18.0.1',
+            '224.0.0.1',
+            '255.255.255.255'
+        ].map((address): [string, string, string[]] => [
+            `a name that resolves to ${address}`,
+            'https://a.example.com',
+            [address]
+        ]),
         [
             'a name that mixes public and internal addresses',
             'https://a.example.com',
