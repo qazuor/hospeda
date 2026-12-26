@@ -6,7 +6,7 @@
  * ## Why it is an island and not page markup
  *
  * The venue detail page is cached and session-blind
- * (`cacheable-pages-are-session-blind.guard.test.ts`). Whether the list is open,
+ * (rule `cacheable-pages-are-session-blind` of `scripts/check-web-cache-contract.ts`). Whether the list is open,
  * full or closed, and whether the visitor is signed in, are both facts that
  * change between requests, so neither can be in the HTML. The island renders
  * NOTHING during SSR: it reads the venue-zone date after mount, asks

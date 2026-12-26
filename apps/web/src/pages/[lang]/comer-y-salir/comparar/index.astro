@@ -15,7 +15,7 @@
  * upgrade facts come from the PUBLIC plan catalog, and everything per-user (the
  * selection, the entitlement, the cap) lives in the client island, so the
  * response is identical for every visitor, exactly like the accommodation
- * comparison page (guard: `cacheable-pages-are-session-blind.guard.test.ts`).
+ * comparison page (guard: rule `cacheable-pages-are-session-blind` of `scripts/check-web-cache-contract.ts`).
  *
  * @route /{lang}/comer-y-salir/comparar/
  * @rendering SSR (prerender=false); `noindex` (transient utility view).

@@ -13,7 +13,7 @@
  *
  * Renders nothing and reads nothing session-dependent: the ids are already in
  * the public, cached agenda HTML, so the page stays session-blind
- * (`cacheable-pages-are-session-blind.guard.test.ts`). Without
+ * (rule `cacheable-pages-are-session-blind` of `scripts/check-web-cache-contract.ts`). Without
  * `IntersectionObserver` support the island does nothing (no crash, no beacon).
  */
 
