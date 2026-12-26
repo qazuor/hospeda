@@ -35,33 +35,58 @@ function renewalUpcoming(row: EmailOutboxRow, siteUrl: string) {
             typeof data.daysBefore !== 'number' ||
             !Number.isInteger(data.daysBefore) ||
             data.daysBefore <= 0 ||
-            (paymentMethod !== 'CARD' && paymentMethod !== 'MANUAL') ||
-            (data.lastPayableDay !== undefined && typeof data.lastPayableDay !== 'string') ||
-            (data.howToPay !== undefined && typeof data.howToPay !== 'string')
+            (paymentMethod !== 'CARD' && paymentMethod !== 'MANUAL')
+        )
+            throw new TypeError('Faltan datos requeridos del aviso de renovación');
+        // MANUAL names the day the installment is payable until (AC-16.2): the producer sends it
+        // formatted as a day; the renderer never computes it. `howToPay` may be empty.
+        if (
+            paymentMethod === 'MANUAL' &&
+            (typeof data.lastPayableDay !== 'string' ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(data.lastPayableDay) ||
+                (data.howToPay !== undefined && typeof data.howToPay !== 'string'))
         )
             throw new TypeError('Faltan datos requeridos del aviso de renovación');
         const values = {
             tradeName: subjectData.agreement.tradeName,
-            date: agreementNoticeDate({ locale, value: data.renewalDate }),
-            days: data.daysBefore
+            date: agreementNoticeDate({ locale, value: data.renewalDate })
         };
         const subject = agreementNoticeText({
             locale,
             key: 'renewalUpcoming.agreement.subject',
             values
         });
-        const paragraphs = [
-            agreementNoticeText({ locale, key: 'renewalUpcoming.agreement.body', values }),
-            agreementNoticeText({
-                locale,
-                key: `renewalUpcoming.agreement.${paymentMethod === 'CARD' ? 'card' : 'manual'}`,
-                values: {
-                    ...values,
-                    lastPayableDay: data.lastPayableDay ?? '',
-                    howToPay: data.howToPay ?? ''
-                }
-            })
-        ];
+        const isManual = paymentMethod === 'MANUAL';
+        const howToPay =
+            typeof data.howToPay === 'string' && data.howToPay.trim() !== ''
+                ? data.howToPay
+                : agreementNoticeText({
+                      locale,
+                      key: 'renewalUpcoming.agreement.howToPayDefault'
+                  });
+        const paragraphs = isManual
+            ? [
+                  agreementNoticeText({
+                      locale,
+                      key: 'renewalUpcoming.agreement.manualBody',
+                      values: {
+                          ...values,
+                          lastPayableDay: agreementNoticeDate({
+                              locale,
+                              value: data.lastPayableDay as string
+                          })
+                      }
+                  }),
+                  agreementNoticeText({
+                      locale,
+                      key: 'renewalUpcoming.agreement.manualHowToPay',
+                      values: { ...values, howToPay }
+                  })
+              ]
+            : [
+                  agreementNoticeText({ locale, key: 'renewalUpcoming.agreement.body', values }),
+                  agreementNoticeText({ locale, key: 'renewalUpcoming.agreement.card', values })
+              ];
         const accountCopy = agreementNoticeAccountCopy(locale);
         return {
             subject,

@@ -56,7 +56,7 @@ export function renderAgreementBeforeCancel(
                 paragraphs={[agreementNoticeText({ locale, key: `${key}.body`, values })]}
                 lines={agreementNoticeLines({ locale, subject: subjectData })}
                 accountUnclaimed={subjectData.accountUnclaimed}
-                showAccountAction={false}
+                showAccountAction={kind === 'revocation'}
                 {...agreementNoticeAccountCopy(locale)}
             />
         )

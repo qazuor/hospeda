@@ -247,12 +247,14 @@
         "accountCta": "Ir a Mi cuenta",
         "activateAccount": "Para administrarlo online, activá tu cuenta con el link que te enviamos.",
         "touristVipLost": "pierde los beneficios de Turista VIP",
+        "oneTimeAddonRunning": "Tus complementos de única vez siguen corriendo: a «{{name}}» le quedan {{days}} días.",
+        "oneTimeAddonRunningOne": "Tu complemento de única vez sigue corriendo: a «{{name}}» le queda 1 día.",
         "verticals": {
             "accommodation": "Alojamiento",
             "venue": "Comer y salir",
             "experience": "Experiencias",
-            "tourist": "Turismo",
-            "partner": "Partner"
+            "tourist": "Turista",
+            "partner": "Aliados"
         }
     },
     "arrearsSuspension": {
@@ -301,12 +303,12 @@
             "attemptCancelled": {
                 "subject": "Cancelamos el intento de {{tradeName}}",
                 "heading": "El intento pendiente fue cancelado",
-                "body": "Cancelamos el intento pendiente de {{tradeName}}. No se hará ningún cobro."
+                "body": "Cancelamos el intento de pago pendiente de {{tradeName}}. No se hará ningún cobro."
             },
             "attemptReplaced": {
                 "subject": "Reemplazamos el intento de {{tradeName}}",
                 "heading": "El intento anterior fue reemplazado",
-                "body": "Reemplazamos el intento anterior de {{tradeName}} por el nuevo. El anterior no se cobrará."
+                "body": "Reemplazamos el intento de pago anterior de {{tradeName}} por el nuevo. El anterior no se cobrará."
             },
             "firstChargeDeclined": {
                 "subject": "El primer cobro de {{tradeName}} fue rechazado",
@@ -316,7 +318,7 @@
             "revocation": {
                 "subject": "Se revocó la autorización de {{tradeName}}",
                 "heading": "La autorización fue revocada",
-                "body": "La autorización de cobro de {{tradeName}} fue revocada y el acuerdo no se activó."
+                "body": "Revocamos la autorización de cobro de {{tradeName}}: tu acuerdo terminó y te devolvemos el último pago. No se te va a volver a cobrar."
             }
         }
     },
@@ -340,7 +342,9 @@
             "heading": "Tu acuerdo se renueva pronto",
             "body": "El próximo cobro de {{tradeName}} es el {{date}}.",
             "card": "Ese día se cobra la cuota con el medio de pago autorizado. No tenés que hacer nada.",
-            "manual": "La próxima cuota se puede pagar hasta {{lastPayableDay}}. {{howToPay}}"
+            "manualBody": "La próxima cuota de {{tradeName}} se puede pagar hasta {{lastPayableDay}}.",
+            "manualHowToPay": "{{howToPay}}",
+            "howToPayDefault": "El equipo de Hospeda te envía por correo los datos para transferir."
         }
     },
     "graceStarted": {
@@ -355,6 +359,7 @@
             "subject": "Tu acuerdo {{tradeName}} sigue en período de gracia",
             "heading": "Tu acuerdo sigue en período de gracia",
             "body": "Faltan {{days}} días: el período de gracia de {{tradeName}} termina el {{date}}.",
+            "bodyOne": "Falta 1 día: el período de gracia de {{tradeName}} termina el {{date}}.",
             "card": "Si cambiás la tarjeta en Mercado Pago, el cobro se reintenta en el momento.",
             "manual": "Si realizás la transferencia antes de esa fecha, evitás la suspensión del acuerdo."
         }

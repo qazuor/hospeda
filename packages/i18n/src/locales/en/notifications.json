@@ -247,12 +247,14 @@
         "accountCta": "Go to My account",
         "activateAccount": "To manage it online, activate your account with the link we sent you.",
         "touristVipLost": "loses Tourist VIP benefits",
+        "oneTimeAddonRunning": "Your one-time add-ons keep running: «{{name}}» has {{days}} days left.",
+        "oneTimeAddonRunningOne": "Your one-time add-on keeps running: «{{name}}» has 1 day left.",
         "verticals": {
             "accommodation": "Accommodation",
             "venue": "Food & nightlife",
             "experience": "Experiences",
-            "tourist": "Tourism",
-            "partner": "Partner"
+            "tourist": "Tourist",
+            "partner": "Partners"
         }
     },
     "arrearsSuspension": {
@@ -301,12 +303,12 @@
             "attemptCancelled": {
                 "subject": "We cancelled the {{tradeName}} attempt",
                 "heading": "The pending attempt was cancelled",
-                "body": "We cancelled the pending attempt for {{tradeName}}. No charge will be made."
+                "body": "We cancelled the pending payment attempt for {{tradeName}}. No charge will be made."
             },
             "attemptReplaced": {
                 "subject": "We replaced the {{tradeName}} attempt",
                 "heading": "The previous attempt was replaced",
-                "body": "We replaced the previous {{tradeName}} attempt with the new one. The previous attempt will not be charged."
+                "body": "We replaced the previous {{tradeName}} payment attempt with the new one. The previous attempt will not be charged."
             },
             "firstChargeDeclined": {
                 "subject": "The first charge for {{tradeName}} was declined",
@@ -316,7 +318,7 @@
             "revocation": {
                 "subject": "The authorization for {{tradeName}} was revoked",
                 "heading": "The authorization was revoked",
-                "body": "The payment authorization for {{tradeName}} was revoked and the agreement was not activated."
+                "body": "We revoked the payment authorization for {{tradeName}}: your agreement ended and we are refunding your last payment. You will not be charged again."
             }
         }
     },
@@ -340,7 +342,9 @@
             "heading": "Your agreement renews soon",
             "body": "The next charge for {{tradeName}} is on {{date}}.",
             "card": "The installment will be charged that day using the authorized payment method. You do not need to do anything.",
-            "manual": "The next installment can be paid through {{lastPayableDay}}. {{howToPay}}"
+            "manualBody": "The next installment for {{tradeName}} can be paid through {{lastPayableDay}}.",
+            "manualHowToPay": "{{howToPay}}",
+            "howToPayDefault": "The Hospeda team will email you the transfer details."
         }
     },
     "graceStarted": {
@@ -355,6 +359,7 @@
             "subject": "Your {{tradeName}} agreement is still in its grace period",
             "heading": "Your agreement is still in its grace period",
             "body": "There are {{days}} days left: the grace period for {{tradeName}} ends on {{date}}.",
+            "bodyOne": "There is 1 day left: the grace period for {{tradeName}} ends on {{date}}.",
             "card": "If you change your card in Mercado Pago, the charge is retried immediately.",
             "manual": "Pay by bank transfer before that date to avoid suspension of the agreement."
         }

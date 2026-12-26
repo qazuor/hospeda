@@ -19,6 +19,19 @@ const agreement = {
     ]
 };
 
+// 2027-01-10T02:00Z is 2027-01-09 23:00 in Argentina: every instant-based notice
+// names the market-local day (the 9th), never the UTC day (the 10th).
+const localDates = {
+    es: '9 de enero de 2027',
+    en: 'January 9, 2027',
+    pt: '9 de janeiro de 2027'
+} as const;
+const renewalDates = {
+    es: '10 de enero de 2027',
+    en: 'January 10, 2027',
+    pt: '10 de janeiro de 2027'
+} as const;
+
 function payload(template: string, locale: 'es' | 'en' | 'pt', accountUnclaimed: boolean) {
     const common = { subscriptionId: 'payer-id', locale, agreement, accountUnclaimed };
     if (template === 'billing.renewal-upcoming')
@@ -45,6 +58,10 @@ function payload(template: string, locale: 'es' | 'en' | 'pt', accountUnclaimed:
     };
 }
 
+function expectedDate(template: string, locale: 'es' | 'en' | 'pt'): string {
+    return template === 'billing.renewal-upcoming' ? renewalDates[locale] : localDates[locale];
+}
+
 describe('HOS-3546 agreement renewal and grace notices', () => {
     for (const template of [
         'billing.renewal-upcoming',
@@ -56,7 +73,7 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
             ['es', 'Alojamiento', 'Comer y salir'],
             ['en', 'Accommodation', 'Food &amp; nightlife'],
             ['pt', 'Hospedagem', 'Comer e sair']
-        ] as const)(`${template} renders two public lines in %s`, (locale, first, second) => {
+        ] as const)(`${template} renders two public lines and the date in %s`, (locale, first, second) => {
             const result = renderers[template]!({
                 row: row({ template, payload: payload(template, locale, false) })
             });
@@ -66,6 +83,7 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
             expect(html).toContain(second);
             expect(html).toContain('Costa Pro');
             expect(html).toContain('Noche Plus');
+            expect(html).toContain(expectedDate(template, locale));
             expect(html).toContain(`/${locale}/mi-cuenta/suscripcion/`);
         });
 
@@ -77,7 +95,7 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
             expect(html).toContain(
                 'Para administrarlo online, activá tu cuenta con el link que te enviamos.'
             );
-            expect(html).not.toContain('https://hospeda.test/es/mi-cuenta/suscripcion/');
+            expect(html).not.toContain('/mi-cuenta/');
         });
     }
 
@@ -97,20 +115,132 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
         expect(renderToStaticMarkup(result.react)).toContain('Tu plan Plan premium se renueva');
     });
 
-    it('accepts MANUAL renewal payment details', () => {
+    it('renders the plural grace reminder (days: 3)', () => {
+        const html = renderToStaticMarkup(
+            renderers['billing.grace-reminder']!({
+                row: row({
+                    template: 'billing.grace-reminder',
+                    payload: payload('billing.grace-reminder', 'es', false)
+                })
+            }).react
+        );
+        expect(html).toContain('Faltan 3 días');
+        expect(html).not.toContain('Falta 1 día');
+    });
+
+    it('renders the singular grace reminder (days: 1) in the three locales', () => {
+        const expected = {
+            es: 'Falta 1 día',
+            en: 'There is 1 day left',
+            pt: 'Falta 1 dia'
+        } as const;
+        for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
+            const html = renderToStaticMarkup(
+                renderers['billing.grace-reminder']!({
+                    row: row({
+                        template: 'billing.grace-reminder',
+                        payload: {
+                            ...payload('billing.grace-reminder', locale, false),
+                            daysBefore: 1
+                        }
+                    })
+                }).react
+            );
+            expect(html).toContain(copy);
+        }
+    });
+
+    it('renders the MANUAL renewal with a formatted lastPayableDay and howToPay', () => {
+        const html = renderToStaticMarkup(
+            renderers['billing.renewal-upcoming']!({
+                row: row({
+                    template: 'billing.renewal-upcoming',
+                    payload: {
+                        ...payload('billing.renewal-upcoming', 'es', false),
+                        paymentMethod: 'MANUAL',
+                        lastPayableDay: '2027-01-10',
+                        howToPay: 'Transferí a la cuenta informada.'
+                    }
+                })
+            }).react
+        );
+        expect(html).toContain('10 de enero de 2027');
+        expect(html).toContain('Transferí a la cuenta informada.');
+        expect(html).not.toContain('El próximo cobro de');
+    });
+
+    it('falls back to the team-sends-data copy when MANUAL howToPay is empty', () => {
+        const html = renderToStaticMarkup(
+            renderers['billing.renewal-upcoming']!({
+                row: row({
+                    template: 'billing.renewal-upcoming',
+                    payload: {
+                        ...payload('billing.renewal-upcoming', 'es', false),
+                        paymentMethod: 'MANUAL',
+                        lastPayableDay: '2027-01-10'
+                    }
+                })
+            }).react
+        );
+        expect(html).toContain(
+            'El equipo de Hospeda te envía por correo los datos para transferir.'
+        );
+    });
+
+    it('rejects a MANUAL renewal without lastPayableDay', () => {
+        expect(() =>
+            renderers['billing.renewal-upcoming']!({
+                row: row({
+                    template: 'billing.renewal-upcoming',
+                    payload: {
+                        ...payload('billing.renewal-upcoming', 'es', false),
+                        paymentMethod: 'MANUAL'
+                    }
+                })
+            })
+        ).toThrow();
+    });
+
+    it('renders the MANUAL grace reminder naming the lastPayableDay', () => {
+        const html = renderToStaticMarkup(
+            renderers['billing.grace-reminder']!({
+                row: row({
+                    template: 'billing.grace-reminder',
+                    payload: {
+                        ...payload('billing.grace-reminder', 'es', false),
+                        paymentMethod: 'MANUAL',
+                        lastPayableDay: '2027-04-10'
+                    }
+                })
+            }).react
+        );
+        expect(html).toContain('10 de abril de 2027');
+    });
+
+    it('rejects a MANUAL grace reminder without lastPayableDay', () => {
+        expect(() =>
+            renderers['billing.grace-reminder']!({
+                row: row({
+                    template: 'billing.grace-reminder',
+                    payload: {
+                        ...payload('billing.grace-reminder', 'es', false),
+                        paymentMethod: 'MANUAL'
+                    }
+                })
+            })
+        ).toThrow();
+    });
+
+    it('collapses whitespace in the trade name of the subject', () => {
         const result = renderers['billing.renewal-upcoming']!({
             row: row({
                 template: 'billing.renewal-upcoming',
                 payload: {
                     ...payload('billing.renewal-upcoming', 'es', false),
-                    paymentMethod: 'MANUAL',
-                    lastPayableDay: '10 de enero',
-                    howToPay: 'Transferí a la cuenta informada.'
+                    agreement: { ...agreement, tradeName: 'Acuerdo\nCosta' }
                 }
             })
         });
-        const html = renderToStaticMarkup(result.react);
-        expect(html).toContain('10 de enero');
-        expect(html).toContain('Transferí a la cuenta informada.');
+        expect(result.subject).toBe('Tu acuerdo Acuerdo Costa se renueva pronto');
     });
 });

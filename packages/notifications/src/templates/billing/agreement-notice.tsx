@@ -1,6 +1,6 @@
 import { Text } from '@react-email/components';
 import { Button, EmailLayout } from '@repo/email';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Heading } from '../components/heading.js';
 
 /** One public agreement line shown in a billing notice. */
@@ -8,6 +8,7 @@ export interface AgreementNoticeLine {
     readonly vertical: string;
     readonly planName: string;
     readonly detail?: string;
+    readonly addons?: readonly string[];
 }
 
 /** Props shared by the agreement variants of existing billing templates. */
@@ -25,7 +26,13 @@ export interface AgreementNoticeProps {
     readonly children?: ReactNode;
 }
 
-/** Renders the shared agreement identity, public lines and account action. */
+/**
+ * Renders the shared agreement identity, public lines and account action.
+ *
+ * The footer carries no "Mi cuenta" links for an unclaimed customer (AC-18.10) nor for a
+ * notice sent before the agreement was activated (no claim link was sent yet): both cases
+ * render the public footer, with no account or preferences link.
+ */
 export function AgreementNotice({
     locale,
     subject,
@@ -43,16 +50,22 @@ export function AgreementNotice({
         <EmailLayout
             locale={locale}
             previewText={subject}
+            footerLink={accountUnclaimed || !showAccountAction ? 'none' : 'preferences'}
         >
             <Heading>{heading}</Heading>
             {paragraphs.map((paragraph) => (
                 <Text key={paragraph}>{paragraph}</Text>
             ))}
             {lines.map((line) => (
-                <Text key={`${line.vertical}:${line.planName}`}>
-                    <strong>{line.vertical}</strong>: {line.planName}
-                    {line.detail ? ` — ${line.detail}` : null}
-                </Text>
+                <Fragment key={`${line.vertical}:${line.planName}`}>
+                    <Text>
+                        <strong>{line.vertical}</strong>: {line.planName}
+                        {line.detail ? ` — ${line.detail}` : null}
+                    </Text>
+                    {line.addons?.map((addon) => (
+                        <Text key={addon}>{addon}</Text>
+                    ))}
+                </Fragment>
             ))}
             {children}
             {showAccountAction && accountUnclaimed ? <Text>{activateAccount}</Text> : null}

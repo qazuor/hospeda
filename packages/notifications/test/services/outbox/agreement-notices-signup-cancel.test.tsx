@@ -28,8 +28,7 @@ const beforeActivation = new Set([
     'billing.before-cancel',
     'billing.attempt-cancelled-cancel',
     'billing.attempt-replaced-cancel',
-    'billing.first-charge-declined-cancel',
-    'billing.revocation-cancel'
+    'billing.first-charge-declined-cancel'
 ]);
 
 function payload(template: string, locale: 'es' | 'en' | 'pt') {
@@ -76,8 +75,30 @@ describe('HOS-3548 agreement signup and cancellation notices', () => {
                     pt: 'ative sua conta'
                 }[locale];
                 expect(html).toContain(activationCopy);
-                expect(html).not.toContain('https://hospeda.test/es/mi-cuenta/suscripcion/');
             }
+            expect(html).not.toContain('/mi-cuenta/');
         });
     }
+
+    it('says the revoked agreement ended and the last payment is refunded', () => {
+        const expected = {
+            es: 'tu acuerdo terminó y te devolvemos el último pago',
+            en: 'your agreement ended and we are refunding your last payment',
+            pt: 'seu acordo terminou e devolveremos seu último pagamento'
+        } as const;
+        for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
+            const html = renderToStaticMarkup(
+                renderers['billing.revocation-cancel']!({
+                    row: row({
+                        template: 'billing.revocation-cancel',
+                        payload: payload('billing.revocation-cancel', locale)
+                    })
+                }).react
+            );
+            expect(html).toContain(copy);
+            expect(html).not.toContain('no se activó');
+            expect(html).not.toContain('was not activated');
+            expect(html).not.toContain('não foi ativado');
+        }
+    });
 });

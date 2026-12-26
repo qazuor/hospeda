@@ -11,7 +11,11 @@ const agreement = {
         {
             vertical: 'accommodation',
             planName: 'Costa Pro',
-            touristVipLost: true
+            touristVipLost: true,
+            oneTimeAddons: [
+                { name: 'Fotos extra', remainingDays: 5, scope: 'VERTICAL_SUBSCRIPTION' },
+                { name: 'Persona extra', remainingDays: 7, scope: 'USER' }
+            ]
         },
         { vertical: 'venue', planName: 'Noche Plus', touristVipLost: false }
     ]
@@ -58,9 +62,12 @@ describe('HOS-3552 agreement suspension notices', () => {
             expect(html).toContain('Noche Plus');
             if (template === 'billing.paid-after-cancellation') {
                 expect(html).not.toContain(vipCopy);
+                expect(html).not.toContain('Fotos extra');
             } else {
                 expect(html).toContain(vipCopy);
                 expect(html.match(new RegExp(vipCopy, 'g'))).toHaveLength(1);
+                expect(html).toContain('Fotos extra');
+                expect(html).not.toContain('Persona extra');
             }
         });
 
@@ -73,7 +80,55 @@ describe('HOS-3552 agreement suspension notices', () => {
             expect(html).toContain(
                 'Para administrarlo online, activá tu cuenta con el link que te enviamos.'
             );
-            expect(html).not.toContain('https://hospeda.test/es/mi-cuenta/suscripcion/');
+            expect(html).not.toContain('/mi-cuenta/');
         });
     }
+
+    it('lists a one-time add-on with its days in the three locales', () => {
+        const expected = {
+            es: 'le quedan 5 días',
+            en: 'has 5 days left',
+            pt: 'tem 5 dias restantes'
+        } as const;
+        for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
+            const html = renderToStaticMarkup(
+                renderers['billing.arrears-suspension']!({
+                    row: row({
+                        template: 'billing.arrears-suspension',
+                        payload: payload('billing.arrears-suspension', locale)
+                    })
+                }).react
+            );
+            expect(html).toContain(copy);
+        }
+    });
+
+    it('renders the singular one-time add-on copy', () => {
+        const oneDay = {
+            ...agreement,
+            lines: [
+                {
+                    vertical: 'accommodation',
+                    planName: 'Costa Pro',
+                    touristVipLost: false,
+                    oneTimeAddons: [
+                        { name: 'Fotos extra', remainingDays: 1, scope: 'VERTICAL_SUBSCRIPTION' }
+                    ]
+                }
+            ]
+        };
+        const html = renderToStaticMarkup(
+            renderers['billing.chargeback-suspension']!({
+                row: row({
+                    template: 'billing.chargeback-suspension',
+                    payload: {
+                        ...payload('billing.chargeback-suspension', 'es'),
+                        agreement: oneDay
+                    }
+                })
+            }).react
+        );
+        expect(html).toContain('le queda 1 día');
+        expect(html).not.toContain('le quedan');
+    });
 });

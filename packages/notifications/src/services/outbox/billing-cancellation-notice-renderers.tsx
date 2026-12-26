@@ -130,21 +130,25 @@ function scheduledCancellation(row: EmailOutboxRow, subscriptionUrl: string) {
 function accessEnding(row: EmailOutboxRow, subscriptionUrl: string) {
     const missing = 'Faltan datos requeridos del aviso de fin de acceso';
     const data = objectPayload(row, missing);
-    const serviceEndDate = localDayOf(data.serviceEndsAt);
     if ('agreement' in data) {
         const subjectData = agreementNoticeSubjectOf(data);
         const locale = agreementNoticeLocaleOf(data.locale);
+        const instant =
+            typeof data.serviceEndsAt === 'string' && ISO_INSTANT.test(data.serviceEndsAt)
+                ? new Date(data.serviceEndsAt)
+                : null;
         if (
             typeof data.subscriptionId !== 'string' ||
             typeof data.daysRemaining !== 'number' ||
             !Number.isInteger(data.daysRemaining) ||
             data.daysRemaining <= 0 ||
-            !serviceEndDate
+            !instant ||
+            Number.isNaN(instant.getTime())
         )
             throw new TypeError(missing);
         const values = {
             tradeName: subjectData.agreement.tradeName,
-            date: serviceEndDate,
+            date: agreementNoticeDate({ locale, value: getLocalDateString({ instant }) }),
             days: data.daysRemaining
         };
         const subject = agreementNoticeText({
@@ -177,6 +181,7 @@ function accessEnding(row: EmailOutboxRow, subscriptionUrl: string) {
             )
         };
     }
+    const serviceEndDate = localDayOf(data.serviceEndsAt);
     if (
         typeof data.subscriptionId !== 'string' ||
         typeof data.planName !== 'string' ||

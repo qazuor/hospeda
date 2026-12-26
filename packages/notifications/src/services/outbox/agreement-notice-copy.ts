@@ -1,4 +1,5 @@
 import { formatDate, type Locale, trans } from '@repo/i18n';
+import { MARKET_TIMEZONE } from '@repo/utils';
 import type { AgreementNoticeSubject } from './agreement-notice-subject.js';
 import { AgreementNoticeSubjectSchema } from './agreement-notice-subject.js';
 
@@ -41,7 +42,11 @@ export function agreementNoticeText(input: {
     });
 }
 
-/** Formats an ISO day for the recipient's locale. */
+/**
+ * Formats a market-local day (`YYYY-MM-DD`, from `getLocalDateString`) in the recipient's
+ * locale. The day is pinned to Argentina noon so the calendar day never shifts whatever the
+ * process time zone is; the recipient locale alone decides the wording.
+ */
 export function agreementNoticeDate(input: {
     readonly locale: AgreementNoticeLocale;
     readonly value: string;
@@ -49,7 +54,12 @@ export function agreementNoticeDate(input: {
     return formatDate({
         date: new Date(`${input.value}T12:00:00.000Z`),
         locale: input.locale,
-        options: { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }
+        options: {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: MARKET_TIMEZONE
+        }
     });
 }
 
@@ -64,11 +74,58 @@ export function agreementNoticeLines(input: {
     }));
 }
 
-/** Resolves suspension lines and their per-line Tourist VIP consequence. */
+/** One resolved agreement suspension line, with its one-time add-ons already localized. */
+export interface AgreementSuspensionLine {
+    readonly vertical: string;
+    readonly planName: string;
+    readonly detail?: string;
+    readonly addons?: readonly string[];
+}
+
+/**
+ * Renders the one-time add-ons of one suspension line, excluding `USER`-scope add-ons:
+ * those apply to the person across every compatible vertical (D20 P7b), not to an agreement
+ * vertical, and the payer's suspension does not touch them, so listing them as "lost" would
+ * be false.
+ */
+function oneTimeAddonsOf(value: unknown, locale: AgreementNoticeLocale): readonly string[] {
+    if (value === undefined) return [];
+    if (!Array.isArray(value)) throw new TypeError('Invalid agreement suspension addons');
+    const result: string[] = [];
+    for (const addon of value) {
+        if (!addon || typeof addon !== 'object' || Array.isArray(addon))
+            throw new TypeError('Invalid agreement suspension addon');
+        const record = addon as Record<string, unknown>;
+        if (
+            typeof record.name !== 'string' ||
+            typeof record.remainingDays !== 'number' ||
+            !Number.isInteger(record.remainingDays) ||
+            record.remainingDays < 1
+        )
+            throw new TypeError('Invalid agreement suspension addon');
+        if (record.scope === 'USER') continue;
+        result.push(
+            record.remainingDays === 1
+                ? agreementNoticeText({
+                      locale,
+                      key: 'agreementNotices.oneTimeAddonRunningOne',
+                      values: { name: record.name }
+                  })
+                : agreementNoticeText({
+                      locale,
+                      key: 'agreementNotices.oneTimeAddonRunning',
+                      values: { name: record.name, days: record.remainingDays }
+                  })
+        );
+    }
+    return result;
+}
+
+/** Resolves suspension lines and their per-line Tourist VIP and one-time add-on consequences. */
 export function agreementSuspensionLines(input: {
     readonly locale: AgreementNoticeLocale;
     readonly value: unknown;
-}): readonly { readonly vertical: string; readonly planName: string; readonly detail?: string }[] {
+}): readonly AgreementSuspensionLine[] {
     if (!input.value || typeof input.value !== 'object' || Array.isArray(input.value))
         throw new TypeError('Invalid agreement suspension lines');
     const lines = (input.value as { readonly lines?: unknown }).lines;
@@ -84,6 +141,7 @@ export function agreementSuspensionLines(input: {
             typeof record.touristVipLost !== 'boolean'
         )
             throw new TypeError('Invalid agreement suspension line');
+        const addons = oneTimeAddonsOf(record.oneTimeAddons, input.locale);
         return {
             vertical: read(
                 input.locale,
@@ -94,7 +152,8 @@ export function agreementSuspensionLines(input: {
                 ? {
                       detail: read(input.locale, 'notifications.agreementNotices.touristVipLost')
                   }
-                : {})
+                : {}),
+            ...(addons.length > 0 ? { addons } : {})
         };
     });
 }

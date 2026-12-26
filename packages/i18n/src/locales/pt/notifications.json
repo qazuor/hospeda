@@ -247,12 +247,14 @@
         "accountCta": "Ir para Minha conta",
         "activateAccount": "Para gerenciar online, ative sua conta com o link que enviamos.",
         "touristVipLost": "perde os benefícios do Turista VIP",
+        "oneTimeAddonRunning": "Seus complementos de uma vez seguem ativos: «{{name}}» tem {{days}} dias restantes.",
+        "oneTimeAddonRunningOne": "Seu complemento de uma vez segue ativo: «{{name}}» tem 1 dia restante.",
         "verticals": {
             "accommodation": "Hospedagem",
             "venue": "Comer e sair",
             "experience": "Experiências",
             "tourist": "Turista",
-            "partner": "Parceiro"
+            "partner": "Parceiros"
         }
     },
     "arrearsSuspension": {
@@ -301,12 +303,12 @@
             "attemptCancelled": {
                 "subject": "Cancelamos a tentativa de {{tradeName}}",
                 "heading": "A tentativa pendente foi cancelada",
-                "body": "Cancelamos a tentativa pendente de {{tradeName}}. Nenhuma cobrança será feita."
+                "body": "Cancelamos a tentativa de pagamento pendente de {{tradeName}}. Nenhuma cobrança será feita."
             },
             "attemptReplaced": {
                 "subject": "Substituímos a tentativa de {{tradeName}}",
                 "heading": "A tentativa anterior foi substituída",
-                "body": "Substituímos a tentativa anterior de {{tradeName}} pela nova. A anterior não será cobrada."
+                "body": "Substituímos a tentativa de pagamento anterior de {{tradeName}} pela nova. A anterior não será cobrada."
             },
             "firstChargeDeclined": {
                 "subject": "A primeira cobrança de {{tradeName}} foi recusada",
@@ -316,7 +318,7 @@
             "revocation": {
                 "subject": "A autorização de {{tradeName}} foi revogada",
                 "heading": "A autorização foi revogada",
-                "body": "A autorização de cobrança de {{tradeName}} foi revogada e o acordo não foi ativado."
+                "body": "Revogamos a autorização de cobrança de {{tradeName}}: seu acordo terminou e devolveremos seu último pagamento. Você não será cobrado novamente."
             }
         }
     },
@@ -340,7 +342,9 @@
             "heading": "Seu acordo será renovado em breve",
             "body": "A próxima cobrança de {{tradeName}} será em {{date}}.",
             "card": "A parcela será cobrada nesse dia com o meio de pagamento autorizado. Você não precisa fazer nada.",
-            "manual": "A próxima parcela pode ser paga até {{lastPayableDay}}. {{howToPay}}"
+            "manualBody": "A próxima parcela de {{tradeName}} pode ser paga até {{lastPayableDay}}.",
+            "manualHowToPay": "{{howToPay}}",
+            "howToPayDefault": "A equipe da Hospeda vai te enviar por e-mail os dados para a transferência."
         }
     },
     "graceStarted": {
@@ -355,6 +359,7 @@
             "subject": "Seu acordo {{tradeName}} continua no período de carência",
             "heading": "Seu acordo continua no período de carência",
             "body": "Faltam {{days}} dias: o período de carência de {{tradeName}} termina em {{date}}.",
+            "bodyOne": "Falta 1 dia: o período de carência de {{tradeName}} termina em {{date}}.",
             "card": "Se você trocar o cartão no Mercado Pago, a cobrança será tentada novamente na hora.",
             "manual": "Faça a transferência antes dessa data para evitar a suspensão do acordo."
         }

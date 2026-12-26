@@ -39,12 +39,23 @@ function renderGraceReminder(row: EmailOutboxRow, siteUrl: string) {
             (paymentMethod !== 'CARD' && paymentMethod !== 'MANUAL')
         )
             throw new TypeError('Faltan datos requeridos del aviso de período de gracia');
+        // MANUAL names the day the installment is payable until (AC-16.4), sent by the producer;
+        // the renderer never computes the 10th. It is required, so the payload is rejected without it.
+        if (
+            paymentMethod === 'MANUAL' &&
+            (typeof data.lastPayableDay !== 'string' ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(data.lastPayableDay))
+        )
+            throw new TypeError('Faltan datos requeridos del aviso de período de gracia');
         const values = {
             tradeName: subjectData.agreement.tradeName,
-            date: agreementNoticeDate({
-                locale,
-                value: getLocalDateString({ instant: endDate })
-            }),
+            date:
+                paymentMethod === 'MANUAL'
+                    ? agreementNoticeDate({ locale, value: data.lastPayableDay as string })
+                    : agreementNoticeDate({
+                          locale,
+                          value: getLocalDateString({ instant: endDate })
+                      }),
             days: data.daysBefore
         };
         const subject = agreementNoticeText({
@@ -66,7 +77,10 @@ function renderGraceReminder(row: EmailOutboxRow, siteUrl: string) {
                     paragraphs={[
                         agreementNoticeText({
                             locale,
-                            key: 'graceReminder.agreement.body',
+                            key:
+                                data.daysBefore === 1
+                                    ? 'graceReminder.agreement.bodyOne'
+                                    : 'graceReminder.agreement.body',
                             values
                         }),
                         agreementNoticeText({
