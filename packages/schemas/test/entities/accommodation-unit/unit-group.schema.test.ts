@@ -87,6 +87,18 @@ describe('UnitGroupInputSchema', () => {
         });
     });
 
+    describe('areaM2', () => {
+        it('rejects a surface above the smallint maximum', () => {
+            const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), areaM2: 40_000 });
+            expect(result.success).toBe(false);
+        });
+
+        it('accepts the smallint maximum', () => {
+            const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), areaM2: 32_767 });
+            expect(result.success).toBe(true);
+        });
+    });
+
     describe('bathroom', () => {
         it('rejects a shared bathroom together with own bathrooms', () => {
             const result = UnitGroupInputSchema.safeParse({
