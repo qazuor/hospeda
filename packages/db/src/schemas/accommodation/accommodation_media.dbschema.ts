@@ -2,6 +2,8 @@ import type { ImageAttribution } from '@repo/schemas';
 import { relations, sql } from 'drizzle-orm';
 import {
     boolean,
+    check,
+    foreignKey,
     index,
     integer,
     jsonb,
@@ -14,6 +16,8 @@ import {
 import { ModerationStatusPgEnum } from '../enums.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
 import { accommodations } from './accommodation.dbschema.ts';
+import { accommodationCommonAreas } from './accommodation_common_area.dbschema.ts';
+import { accommodationUnitGroups } from './accommodation_unit_group.dbschema.ts';
 
 /**
  * PostgreSQL enum for the visibility state of a single accommodation media row.
@@ -62,6 +66,14 @@ export const accommodationMedia = pgTable(
         accommodationId: uuid('accommodation_id')
             .notNull()
             .references(() => accommodations.id, { onDelete: 'cascade' }),
+        /**
+         * HOS-55: the unit group the photo belongs to, or NULL. With both owner columns
+         * NULL the photo is of the listing itself, which is every photo of a common one.
+         * Its FK is `NO ACTION`: a cascade would delete the row before the remote copy.
+         */
+        unitGroupId: uuid('unit_group_id'),
+        /** HOS-55: the common area the photo belongs to, or NULL. Same FK rule. */
+        commonAreaId: uuid('common_area_id'),
         /**
          * Full public URL of the photo (e.g. a Cloudinary delivery URL or an external
          * CDN URL). Mirrors `ImageSchema.url`. Required — every media row must have a URL.
@@ -149,6 +161,25 @@ export const accommodationMedia = pgTable(
         remoteDeletionPendingAt: timestamp('remote_deletion_pending_at', { withTimezone: true })
     },
     (table) => ({
+        accommodationMedia_unitGroupId_accommodationId_fk: foreignKey({
+            name: 'accommodationMedia_unitGroupId_accommodationId_fk',
+            columns: [table.unitGroupId, table.accommodationId],
+            foreignColumns: [accommodationUnitGroups.id, accommodationUnitGroups.accommodationId]
+        }).onDelete('no action'),
+        accommodationMedia_commonAreaId_accommodationId_fk: foreignKey({
+            name: 'accommodationMedia_commonAreaId_accommodationId_fk',
+            columns: [table.commonAreaId, table.accommodationId],
+            foreignColumns: [accommodationCommonAreas.id, accommodationCommonAreas.accommodationId]
+        }).onDelete('no action'),
+        accommodation_media_single_owner: check(
+            'accommodation_media_single_owner',
+            sql`num_nonnulls(${table.unitGroupId}, ${table.commonAreaId}) <= 1`
+        ),
+        /** The cover of a listing never shows a single unit group (AC-3.6). */
+        accommodation_media_group_not_cover: check(
+            'accommodation_media_group_not_cover',
+            sql`NOT (${table.isFeatured} AND ${table.unitGroupId} IS NOT NULL)`
+        ),
         /** Index for fetching all media belonging to one accommodation (the dominant query). */
         accommodationMedia_accommodationId_idx: index('accommodationMedia_accommodationId_idx').on(
             table.accommodationId

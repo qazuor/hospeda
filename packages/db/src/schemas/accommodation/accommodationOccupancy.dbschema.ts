@@ -1,8 +1,19 @@
 import { relations } from 'drizzle-orm';
-import { boolean, date, pgTable, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+    boolean,
+    date,
+    foreignKey,
+    pgTable,
+    timestamp,
+    unique,
+    uniqueIndex,
+    uuid,
+    varchar
+} from 'drizzle-orm/pg-core';
 import { OccupancySourcePgEnum } from '../enums.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
 import { accommodations } from './accommodation.dbschema.ts';
+import { accommodationUnits } from './accommodation_unit.dbschema.ts';
 
 /**
  * `accommodation_occupancy` — one row per occupied day PER SOURCE for an
@@ -30,6 +41,11 @@ export const accommodationOccupancy = pgTable(
         accommodationId: uuid('accommodation_id')
             .notNull()
             .references(() => accommodations.id, { onDelete: 'cascade' }),
+        /**
+         * HOS-55: the occupied unit. NULL for a `SINGLE` listing, required for the other
+         * families (enforced by the `enforce_unit_scope` trigger of the extras carril).
+         */
+        unitId: uuid('unit_id'),
         /** The occupied day, native Postgres `date` (no time component). */
         date: date('date').notNull(),
         /** Always `true` in Phase 1; reserved for a future free/blocked distinction. */
@@ -66,7 +82,20 @@ export const accommodationOccupancy = pgTable(
         // `NOT EXISTS` only checks for presence of ANY matching row.
         accommodationOccupancy_accommodationId_date_source_uq: uniqueIndex(
             'accommodationOccupancy_accommodationId_date_source_uq'
-        ).on(table.accommodationId, table.date, table.source)
+        ).on(table.accommodationId, table.date, table.source),
+        // HOS-55: the same key per unit. It lives NEXT to the old index, which the code in
+        // production still names in its `ON CONFLICT`; the old one goes in U14.9.
+        // `NULLS NOT DISTINCT` makes two rows of a common listing collide.
+        accommodationOccupancy_accommodationId_unitId_date_source_uq: unique(
+            'accommodationOccupancy_accommodationId_unitId_date_source_uq'
+        )
+            .on(table.accommodationId, table.unitId, table.date, table.source)
+            .nullsNotDistinct(),
+        accommodationOccupancy_unitId_accommodationId_fk: foreignKey({
+            name: 'accommodationOccupancy_unitId_accommodationId_fk',
+            columns: [table.unitId, table.accommodationId],
+            foreignColumns: [accommodationUnits.id, accommodationUnits.accommodationId]
+        }).onDelete('cascade')
     })
 );
 

@@ -534,5 +534,14 @@
         "inPurged": "deleted with the content, by the cascade of its unit group; its occupancy and calendar exports go with it",
         "spec": ".specs/HOS-55-multi-unit-accommodation-capacity/docs/01-modelo-de-datos.md:73",
         "addedBy": "HOS-55"
+    },
+    {
+        "table": "accommodation_common_area",
+        "specTable": "accommodation_common_area",
+        "hangsBy": "fk",
+        "owner": "listing owner",
+        "inPurged": "deleted with the content, after its photos (the photo FK is NO ACTION)",
+        "spec": ".specs/HOS-55-multi-unit-accommodation-capacity/docs/01-modelo-de-datos.md:98",
+        "addedBy": "HOS-55"
     }
 ]

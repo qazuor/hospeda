@@ -1,7 +1,17 @@
 import { relations } from 'drizzle-orm';
-import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+    foreignKey,
+    index,
+    pgTable,
+    text,
+    timestamp,
+    unique,
+    uniqueIndex,
+    uuid
+} from 'drizzle-orm/pg-core';
 import { users } from '../user/user.dbschema.ts';
 import { accommodations } from './accommodation.dbschema.ts';
+import { accommodationUnits } from './accommodation_unit.dbschema.ts';
 
 /**
  * `accommodation_calendar_export` — the secret iCal feed an owner subscribes
@@ -25,6 +35,13 @@ export const accommodationCalendarExport = pgTable(
         accommodationId: uuid('accommodation_id')
             .notNull()
             .references(() => accommodations.id, { onDelete: 'cascade' }),
+        /** HOS-55: the unit the feed exports; NULL for a `SINGLE` listing. */
+        unitId: uuid('unit_id'),
+        /**
+         * HOS-55: id used inside the exported UIDs. NULL means the unit's own, or the
+         * listing's when there is no unit.
+         */
+        uidScope: uuid('uid_scope'),
         /** The owner who issued the token; a different current owner invalidates it. */
         ownerId: uuid('owner_id')
             .notNull()
@@ -44,6 +61,18 @@ export const accommodationCalendarExport = pgTable(
         accommodationCalendarExport_accommodationId_uq: uniqueIndex(
             'accommodationCalendarExport_accommodationId_uq'
         ).on(table.accommodationId),
+        // HOS-55: one feed per unit, next to the old index, which the code in production
+        // still names in its `ON CONFLICT`; the old one goes in U14.9.
+        accommodationCalendarExport_accommodationId_unitId_uq: unique(
+            'accommodationCalendarExport_accommodationId_unitId_uq'
+        )
+            .on(table.accommodationId, table.unitId)
+            .nullsNotDistinct(),
+        accommodationCalendarExport_unitId_accommodationId_fk: foreignKey({
+            name: 'accommodationCalendarExport_unitId_accommodationId_fk',
+            columns: [table.unitId, table.accommodationId],
+            foreignColumns: [accommodationUnits.id, accommodationUnits.accommodationId]
+        }).onDelete('cascade'),
         accommodationCalendarExport_tokenDigest_uq: uniqueIndex(
             'accommodationCalendarExport_tokenDigest_uq'
         ).on(table.tokenDigest),

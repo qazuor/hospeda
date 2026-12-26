@@ -1,4 +1,5 @@
 export * from './accommodation.dbschema.ts';
+export * from './accommodation_common_area.dbschema.ts';
 export * from './accommodation_faq.dbschema.ts';
 export * from './accommodation_iaData.dbschema.ts';
 export * from './accommodation_media.dbschema.ts';

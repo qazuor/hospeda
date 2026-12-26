@@ -1,5 +1,14 @@
-import { relations } from 'drizzle-orm';
-import { boolean, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { relations, sql } from 'drizzle-orm';
+import {
+    boolean,
+    pgTable,
+    text,
+    timestamp,
+    unique,
+    uniqueIndex,
+    uuid,
+    varchar
+} from 'drizzle-orm/pg-core';
 import { CalendarSyncStatusPgEnum, OccupancySourcePgEnum } from '../enums.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
 import { accommodations } from './accommodation.dbschema.ts';
@@ -39,6 +48,29 @@ export const accommodationCalendarSync = pgTable(
         accommodationId: uuid('accommodation_id')
             .notNull()
             .references(() => accommodations.id, { onDelete: 'cascade' }),
+
+        /**
+         * HOS-55: the unit this calendar belongs to; NULL for a `SINGLE` listing.
+         *
+         * It has NO foreign key ON PURPOSE: the connection must outlive the unit until its
+         * grant is revoked at the provider, and a cascade would destroy the credentials the
+         * revocation needs. The `enforce_unit_scope` trigger of the extras carril checks that
+         * the unit exists and is of this listing.
+         */
+        unitId: uuid('unit_id'),
+
+        /**
+         * HOS-55: HMAC-SHA256 of the provider and the normalized feed URL (for Google, of
+         * the provider and the calendar id). Detects one feed connected to two units. NULL
+         * in the older rows until their next sync fills it in.
+         */
+        feedDigest: varchar('feed_digest', { length: 64 }),
+
+        /**
+         * HOS-55: HMAC of the Google account. Only tells whether this is the account's last
+         * connection when revoking; never used to look for duplicates.
+         */
+        providerAccountDigest: varchar('provider_account_digest', { length: 64 }),
 
         /**
          * Origin of this connection. Reuses `occupancy_source_enum` — Phase 2
@@ -137,7 +169,22 @@ export const accommodationCalendarSync = pgTable(
         // One connection row per provider per accommodation.
         accommodationCalendarSync_accommodationId_provider_uq: uniqueIndex(
             'accommodationCalendarSync_accommodationId_provider_uq'
-        ).on(table.accommodationId, table.provider)
+        ).on(table.accommodationId, table.provider),
+        // HOS-55: the same key per unit, next to the old index, which the code in production
+        // still names in its `ON CONFLICT`; the old one goes in U14.9.
+        accommodationCalendarSync_accommodationId_unitId_provider_uq: unique(
+            'accommodationCalendarSync_accommodationId_unitId_provider_uq'
+        )
+            .on(table.accommodationId, table.unitId, table.provider)
+            .nullsNotDistinct(),
+        // HOS-55: one feed feeds one unit. Settles two simultaneous connections.
+        accommodationCalendarSync_accommodationId_feedDigest_uq: uniqueIndex(
+            'accommodationCalendarSync_accommodationId_feedDigest_uq'
+        )
+            .on(table.accommodationId, table.feedDigest)
+            .where(
+                sql`${table.unitId} IS NOT NULL AND ${table.isActive} AND ${table.feedDigest} IS NOT NULL`
+            )
     })
 );
 
