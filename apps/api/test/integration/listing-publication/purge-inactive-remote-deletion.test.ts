@@ -45,12 +45,12 @@ vi.mock('../../../src/services/media', () => ({
 
 const calendar = {
     down: true,
-    revokeCalls: [] as { accommodationId: string; provider: string }[],
+    revokeCalls: [] as { connectionId: string; accommodationId: string; provider: string }[],
     observed: [] as string[]
 };
 const fakeRevocation: CalendarConnectionRevocationPort = {
-    revoke: async ({ accommodationId, provider }) => {
-        calendar.revokeCalls.push({ accommodationId, provider });
+    revoke: async ({ connectionId, accommodationId, provider }) => {
+        calendar.revokeCalls.push({ connectionId, accommodationId, provider });
         const result = await getDb().execute(sql<{ status: string }>`
             SELECT publication_status AS status FROM accommodations WHERE id = ${accommodationId}::uuid
         `);
@@ -317,6 +317,7 @@ describe('TEST:V9b:3 AC:V9b:3 — production remote deletion adapters and daily 
         expect((await mediaRow(accommodation)).rows).toEqual([]);
         expect(storage.stored.has(accommodation.publicId)).toBe(false);
         expect(calendar.revokeCalls.at(-1)).toEqual({
+            connectionId: accommodation.connectionId,
             accommodationId: accommodation.listingId,
             provider: 'GOOGLE_CALENDAR'
         });
@@ -336,7 +337,11 @@ describe('TEST:V9b:3 AC:V9b:3 — production remote deletion adapters and daily 
         expect(immediateResult).toMatchObject({ purged: true, warnings: [] });
         expect(storage.stored.has(immediate.publicId)).toBe(false);
         expect(calendar.revokeCalls.slice(revocationsBefore)).toEqual([
-            { accommodationId: immediate.listingId, provider: 'GOOGLE_CALENDAR' }
+            {
+                connectionId: immediate.connectionId,
+                accommodationId: immediate.listingId,
+                provider: 'GOOGLE_CALENDAR'
+            }
         ]);
         expect((await mediaRow(immediate)).rows).toEqual([]);
         expect(
@@ -367,7 +372,7 @@ describe('TEST:V9b:3 AC:V9b:3 — production remote deletion adapters and daily 
         const icalResult = await runPurge(ical);
         expect(icalResult).toMatchObject({ purged: true, warnings: [] });
         expect(calendar.revokeCalls.slice(icalBefore)).toEqual([
-            { accommodationId: ical.listingId, provider: 'AIRBNB' }
+            { connectionId: ical.connectionId, accommodationId: ical.listingId, provider: 'AIRBNB' }
         ]);
         expect(
             (

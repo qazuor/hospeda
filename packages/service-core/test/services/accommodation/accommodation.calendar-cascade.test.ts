@@ -159,10 +159,12 @@ describe('HOS-663 — soft-deleting an accommodation shuts down its calendar con
 
         expect(revoke).toHaveBeenCalledTimes(2);
         expect(revoke).toHaveBeenCalledWith({
+            connectionId: 'conn-GOOGLE_CALENDAR',
             accommodationId: 'acc-2',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
         expect(revoke).toHaveBeenCalledWith({
+            connectionId: 'conn-AIRBNB',
             accommodationId: 'acc-2',
             provider: OccupancySourceEnum.AIRBNB
         });
@@ -238,10 +240,42 @@ describe('HOS-663 — a connection disconnected BEFORE the delete is still revok
 
         expect(revoke).toHaveBeenCalledTimes(1);
         expect(revoke).toHaveBeenCalledWith({
+            connectionId: 'conn-GOOGLE_CALENDAR',
             accommodationId: 'acc-5',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
         expect(result).toEqual({ deactivated: 0, revoked: 1, revocationFailures: 0 });
+    });
+
+    it('asks for each unit connection by its own id, not by the provider (HOS-4084)', async () => {
+        const revoke = vi
+            .fn()
+            .mockImplementation(async ({ connectionId }: { connectionId: string }) =>
+                connectionId === 'conn-coral'
+                    ? { revoked: true }
+                    : { revoked: false, reason: 'google responded 503' }
+            );
+        setCalendarConnectionRevocationPort({ revoke });
+        const google = connectionRow(OccupancySourceEnum.GOOGLE_CALENDAR, 'acc-units');
+        findAllByAccommodation.mockResolvedValue([
+            { ...google, id: 'conn-coral', unitId: 'unit-coral' },
+            { ...google, id: 'conn-ceibo', unitId: 'unit-ceibo' }
+        ]);
+
+        const result = await cascadeCalendarConnectionsOnAccommodationDelete({
+            accommodationId: 'acc-units',
+            logger: mockLogger
+        });
+
+        expect(revoke.mock.calls.map(([input]) => input.connectionId)).toEqual([
+            'conn-coral',
+            'conn-ceibo'
+        ]);
+        expect(result).toMatchObject({ revoked: 1, revocationFailures: 1 });
+        expect(markRevocationFailed).toHaveBeenCalledTimes(1);
+        expect(markRevocationFailed).toHaveBeenCalledWith(
+            expect.objectContaining({ connectionId: 'conn-ceibo' })
+        );
     });
 
     it('revokes the mixed case — one row flipped now, one inactive since before', async () => {
@@ -339,11 +373,11 @@ describe('HOS-663 — a revocation that does not happen is recorded, never swall
         expect(result).toEqual({ deactivated: 1, revoked: 0, revocationFailures: 1 });
         expect(markRevocationFailed).toHaveBeenCalledTimes(1);
         const [stamped] = asMock(markRevocationFailed).mock.calls[0] as [
-            { errorMessage: string; provider: string }
+            { errorMessage: string; connectionId: string }
         ];
         expect(stamped.errorMessage).toContain(REVOCATION_FAILURE_PREFIX);
         expect(stamped.errorMessage).toContain('no revocation endpoint');
-        expect(stamped.provider).toBe(OccupancySourceEnum.AIRBNB);
+        expect(stamped.connectionId).toBe('conn-AIRBNB');
     });
 
     it('stamps the row when no revocation adapter is registered at all', async () => {

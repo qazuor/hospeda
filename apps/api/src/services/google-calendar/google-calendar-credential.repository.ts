@@ -10,8 +10,9 @@
  *
  * Unlike the MercadoLibre credential repository (one global row in
  * `external_oauth_credentials`), Google Calendar credentials are PER
- * ACCOMMODATION: keyed by `(accommodationId, provider=GOOGLE_CALENDAR)` via the
- * table's unique index. The idempotent connect/reconnect race handling lives in
+ * CONNECTION: one per unit, or per common listing (`unitId: null`), found by
+ * `(accommodationId, unitId, provider=GOOGLE_CALENDAR)`; once read, every other
+ * step names it by `connectionId` (HOS-4084). The idempotent connect/reconnect race handling lives in
  * the model's `upsertConnection` (`onConflictDoUpdate`), so this module stays a
  * thin encrypt/decrypt shim.
  *
@@ -30,7 +31,7 @@
  */
 
 import { accommodationCalendarSyncModel } from '@repo/db';
-import { OccupancySourceEnum } from '@repo/schemas';
+import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
 import { decryptSecret, encryptSecret } from '../../utils/oauth-vault.js';
 
 /** The `provider` value for all Google Calendar connection rows. */
@@ -41,6 +42,10 @@ const GOOGLE_PROVIDER = OccupancySourceEnum.GOOGLE_CALENDAR;
  * {@link getGoogleCredential}.
  */
 export interface GoogleCredential {
+    /** The connection row this credential was read from. */
+    readonly connectionId: string;
+    /** The unit the connection belongs to, or `null` for a common listing. */
+    readonly unitId: string | null;
     /** Decrypted OAuth access token. MUST NOT be logged. */
     readonly accessToken: string;
     /**
@@ -68,8 +73,8 @@ export interface GoogleCredential {
  * Input for {@link saveRefreshedGoogleTokens}.
  */
 export interface SaveRefreshedGoogleTokensInput {
-    /** The accommodation whose token was refreshed. */
-    readonly accommodationId: string;
+    /** The connection whose token was refreshed. */
+    readonly connectionId: string;
     /** The newly-issued plaintext access token to encrypt and persist. MUST NOT be logged. */
     readonly accessToken: string;
     /**
@@ -90,6 +95,8 @@ export interface SaveRefreshedGoogleTokensInput {
 export interface SaveGoogleConnectionInput {
     /** The accommodation being connected. */
     readonly accommodationId: string;
+    /** The unit being connected, or `null` for a common listing. */
+    readonly unitId: string | null;
     /** The Google calendar id to sync (e.g. `'primary'`). */
     readonly externalCalendarId?: string | null;
     /** The plaintext access token to encrypt and persist. MUST NOT be logged. */
@@ -109,12 +116,13 @@ export interface SaveGoogleConnectionInput {
  * accommodation.
  *
  * @param params.accommodationId - The accommodation to look up.
+ * @param params.unitId - The unit, or `null` for a common listing.
  * @returns The decrypted {@link GoogleCredential}, or `null` when no Google
  * Calendar connection row exists for the accommodation.
  *
  * @example
  * ```ts
- * const credential = await getGoogleCredential({ accommodationId });
+ * const credential = await getGoogleCredential({ accommodationId, unitId: null });
  * if (credential?.isActive) {
  *   // Use credential.accessToken — NEVER log it.
  * }
@@ -122,18 +130,35 @@ export interface SaveGoogleConnectionInput {
  */
 export async function getGoogleCredential(params: {
     accommodationId: string;
+    unitId: string | null;
 }): Promise<GoogleCredential | null> {
-    const { accommodationId } = params;
+    const { accommodationId, unitId } = params;
 
     const row = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
         accommodationId,
+        unitId,
         provider: GOOGLE_PROVIDER
     });
 
-    if (row === null) {
-        return null;
-    }
+    return row === null ? null : decryptRow(row);
+}
 
+/**
+ * Reads and decrypts the Google Calendar credential of ONE connection row.
+ *
+ * @param params.connectionId - The connection to read.
+ * @returns The decrypted {@link GoogleCredential}, or `null` when the row does not exist
+ * or is not a Google Calendar connection.
+ */
+export async function getGoogleCredentialByConnection(params: {
+    connectionId: string;
+}): Promise<GoogleCredential | null> {
+    const row = await accommodationCalendarSyncModel.findById(params.connectionId);
+    return row === null || row.provider !== GOOGLE_PROVIDER ? null : decryptRow(row);
+}
+
+/** Decrypts the secrets of a connection row and maps its state. */
+function decryptRow(row: AccommodationCalendarSync): GoogleCredential {
     const { plaintext: accessToken } = decryptSecret({
         ciphertext: row.accessTokenCiphertext,
         iv: row.accessTokenIv,
@@ -154,6 +179,8 @@ export async function getGoogleCredential(params: {
     }
 
     return {
+        connectionId: row.id,
+        unitId: row.unitId,
         accessToken,
         refreshToken,
         expiresAt: row.tokenExpiresAt ?? null,
@@ -166,7 +193,7 @@ export async function getGoogleCredential(params: {
 
 /**
  * Persists a refreshed Google access token (and, only if Google issued one, a
- * new refresh token) for an accommodation, encrypting each secret first.
+ * new refresh token) on its connection row, encrypting each secret first.
  *
  * Never touches sync-state columns. When {@link SaveRefreshedGoogleTokensInput.refreshToken}
  * is omitted, the stored refresh-token columns are left unchanged.
@@ -176,7 +203,7 @@ export async function getGoogleCredential(params: {
  * @example
  * ```ts
  * await saveRefreshedGoogleTokens({
- *   accommodationId,
+ *   connectionId,
  *   accessToken: refreshed.accessToken,
  *   tokenExpiresAt: new Date(Date.now() + refreshed.expiresIn * 1000),
  * });
@@ -185,7 +212,7 @@ export async function getGoogleCredential(params: {
 export async function saveRefreshedGoogleTokens(
     input: SaveRefreshedGoogleTokensInput
 ): Promise<void> {
-    const { accommodationId, accessToken, refreshToken, tokenScope, tokenExpiresAt } = input;
+    const { connectionId, accessToken, refreshToken, tokenScope, tokenExpiresAt } = input;
 
     const accessTokenEncrypted = encryptSecret({ plaintext: accessToken });
 
@@ -202,8 +229,7 @@ export async function saveRefreshedGoogleTokens(
               })();
 
     await accommodationCalendarSyncModel.updateTokens({
-        accommodationId,
-        provider: GOOGLE_PROVIDER,
+        connectionId,
         accessTokenCiphertext: accessTokenEncrypted.ciphertext,
         accessTokenIv: accessTokenEncrypted.iv,
         accessTokenAuthTag: accessTokenEncrypted.authTag,
@@ -227,6 +253,7 @@ export async function saveRefreshedGoogleTokens(
  * ```ts
  * await saveGoogleConnection({
  *   accommodationId,
+ *   unitId: null,
  *   externalCalendarId: 'primary',
  *   accessToken: tokens.accessToken,
  *   refreshToken: tokens.refreshToken,
@@ -239,6 +266,7 @@ export async function saveRefreshedGoogleTokens(
 export async function saveGoogleConnection(input: SaveGoogleConnectionInput): Promise<void> {
     const {
         accommodationId,
+        unitId,
         externalCalendarId,
         accessToken,
         refreshToken,
@@ -263,6 +291,7 @@ export async function saveGoogleConnection(input: SaveGoogleConnectionInput): Pr
 
     await accommodationCalendarSyncModel.upsertConnection({
         accommodationId,
+        unitId,
         provider: GOOGLE_PROVIDER,
         externalCalendarId: externalCalendarId ?? null,
         accessTokenCiphertext: accessTokenEncrypted.ciphertext,

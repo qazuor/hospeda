@@ -1,11 +1,34 @@
 import type { AccommodationOccupancy } from '@repo/schemas';
 import { OccupancySourceEnum } from '@repo/schemas';
-import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { withTransaction } from '../../client.ts';
+import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import { accommodationOccupancy } from '../../schemas/accommodation/accommodationOccupancy.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+import { matchesUnit } from './unit-scope.ts';
+
+/**
+ * Conflict clause of the occupancy inserts: a day the same source already holds is skipped.
+ *
+ * - A common listing names NO target, so it skips on any unique key. While the index that
+ *   predates the units coexists with the new one, naming only the new one would turn two
+ *   simultaneous inserts of one day into a 23505 raised by the old index.
+ * - A unit names the per-unit key. If the old index is still there, two units on one day
+ *   must FAIL loudly: skipping would silently lose a booking.
+ */
+function skipOccupiedDays({ unitId }: { readonly unitId: string | null }) {
+    if (unitId === null) return undefined;
+    return {
+        target: [
+            accommodationOccupancy.accommodationId,
+            accommodationOccupancy.unitId,
+            accommodationOccupancy.date,
+            accommodationOccupancy.source
+        ]
+    };
+}
 
 /**
  * Model for the `accommodation_occupancy` table (HOS-43 Phase 1).
@@ -36,6 +59,10 @@ import type { DrizzleClient } from '../../types.ts';
  *   `(accommodationId, date, source)` — HOS-162: the unique index is
  *   source-scoped, so two sync sources can each hold their own row for the
  *   same date without one silently dropping the other's insert).
+ *
+ * HOS-55: every write names its unit through a REQUIRED `unitId`, `null` for a
+ * common listing. Leaving it out of the sync delete would make one unit's sync
+ * erase the bookings of another, so it has no default on purpose.
  *
  * Reconciliation note: there is currently NO index on `external_event_id` —
  * an accepted Phase 2 limitation given the small per-accommodation row
@@ -108,8 +135,8 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
 
     /**
      * Idempotently inserts one `source=MANUAL`, `isBlocked=true` row per
-     * date. Relies on the `(accommodation_id, date, source)` unique index
-     * (HOS-162): re-running with a date that already has a `MANUAL` row is a
+     * date. Relies on the per-source uniqueness of a day (HOS-162; per unit
+     * since HOS-55, see {@link skipOccupiedDays}): re-running with a date that already has a `MANUAL` row is a
      * no-op for that date. A sync-sourced row for the same date does NOT
      * block this insert — `MANUAL` and sync sources each hold their own row
      * per date — but this call never overwrites a sync-sourced row's data,
@@ -117,6 +144,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * (US-1, risk table).
      *
      * @param params.accommodationId - The accommodation to block dates on.
+     * @param params.unitId - The unit, or `null` for a common listing (HOS-55).
      * @param params.dates - `YYYY-MM-DD` dates to insert. Empty array is a no-op.
      * @param params.createdById - The host (or system actor) creating these rows.
      * @param params.note - Optional note applied to every inserted row.
@@ -127,19 +155,21 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
     async batchUpsertManual(
         params: {
             accommodationId: string;
+            unitId: string | null;
             dates: readonly string[];
             createdById: string;
             note?: string | null;
         },
         tx?: DrizzleClient
     ): Promise<AccommodationOccupancy[]> {
-        const { accommodationId, dates, createdById, note } = params;
+        const { accommodationId, unitId, dates, createdById, note } = params;
         if (dates.length === 0) return [];
 
         const db = this.getClient(tx);
         const now = new Date();
         const values = dates.map((date) => ({
             accommodationId,
+            unitId,
             date,
             isBlocked: true,
             source: OccupancySourceEnum.MANUAL,
@@ -153,13 +183,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
         const inserted = await db
             .insert(accommodationOccupancy)
             .values(values)
-            .onConflictDoNothing({
-                target: [
-                    accommodationOccupancy.accommodationId,
-                    accommodationOccupancy.date,
-                    accommodationOccupancy.source
-                ]
-            })
+            .onConflictDoNothing(skipOccupiedDays({ unitId }))
             .returning();
 
         return inserted as AccommodationOccupancy[];
@@ -175,21 +199,23 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * ever removes the `MANUAL` one.
      *
      * @param params.accommodationId - The accommodation to unblock a date on.
+     * @param params.unitId - The unit, or `null` for a common listing (HOS-55).
      * @param params.date - `YYYY-MM-DD` date to unblock.
      * @param tx - Optional transaction client.
      * @returns The number of rows deleted (0 or 1).
      */
     async deleteManualByDate(
-        params: { accommodationId: string; date: string },
+        params: { accommodationId: string; unitId: string | null; date: string },
         tx?: DrizzleClient
     ): Promise<number> {
-        const { accommodationId, date } = params;
+        const { accommodationId, unitId, date } = params;
         const db = this.getClient(tx);
         const result = await db
             .delete(accommodationOccupancy)
             .where(
                 and(
                     eq(accommodationOccupancy.accommodationId, accommodationId),
+                    matchesUnit({ column: accommodationOccupancy.unitId, unitId }),
                     eq(accommodationOccupancy.date, date),
                     eq(accommodationOccupancy.source, OccupancySourceEnum.MANUAL)
                 )
@@ -205,15 +231,16 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * (one per source); this only ever removes the `MANUAL` one(s).
      *
      * @param params.accommodationId - The accommodation to unblock dates on.
+     * @param params.unitId - The unit, or `null` for a common listing (HOS-55).
      * @param params.dates - `YYYY-MM-DD` dates to unblock. Empty array is a no-op.
      * @param tx - Optional transaction client.
      * @returns The number of rows deleted.
      */
     async deleteManualByDates(
-        params: { accommodationId: string; dates: readonly string[] },
+        params: { accommodationId: string; unitId: string | null; dates: readonly string[] },
         tx?: DrizzleClient
     ): Promise<number> {
-        const { accommodationId, dates } = params;
+        const { accommodationId, unitId, dates } = params;
         if (dates.length === 0) return 0;
 
         const db = this.getClient(tx);
@@ -222,6 +249,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
             .where(
                 and(
                     eq(accommodationOccupancy.accommodationId, accommodationId),
+                    matchesUnit({ column: accommodationOccupancy.unitId, unitId }),
                     inArray(accommodationOccupancy.date, [...dates]),
                     eq(accommodationOccupancy.source, OccupancySourceEnum.MANUAL)
                 )
@@ -242,13 +270,13 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * two steps are therefore all-or-nothing:
      *
      * 1. `DELETE FROM accommodation_occupancy WHERE accommodation_id = :id AND
-     *    source = :source AND date >= :fromDate`. The `source` scope means
+     *    <unit> AND source = :source AND date >= :fromDate`. The `source` scope means
      *    this NEVER deletes a `MANUAL` row, nor a row belonging to any OTHER
      *    sync source; the `date >= fromDate` bound means past occupancy is
      *    never touched.
      * 2. If `rows` is non-empty, one multi-row `INSERT ... ON CONFLICT
-     *    (accommodation_id, date, source) DO NOTHING` of `isBlocked=true`
-     *    rows (HOS-162: the conflict target is source-scoped). The conflict
+     *    DO NOTHING` of `isBlocked=true` rows (uniqueness is per source since
+     *    HOS-162 and per unit since HOS-55). The conflict
      *    clause leaves any `MANUAL` row, or any OTHER sync source's row, on a
      *    shared date intact — so a host's manual block is never overwritten,
      *    and two sync sources (e.g. `AIRBNB` and `BOOKING`) can each hold
@@ -260,6 +288,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * `MANUAL`), not against duplicate desired dates within this same batch.
      *
      * @param params.accommodationId - The accommodation being reconciled.
+     * @param params.unitId - The unit, or `null` for a common listing (HOS-55).
      * @param params.source - The sync source to replace (e.g. `GOOGLE_CALENDAR`).
      * @param params.fromDate - Inclusive lower bound, `YYYY-MM-DD`; rows before it are untouched.
      * @param params.rows - The desired blocked dates (deduped by date), each with its provenance event id.
@@ -267,11 +296,13 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
      * @param params.onlyIfCalendarId - Optional guard: abort (`aborted: true`, nothing written) unless the connection still reads this calendar (HOS-3112).
      * @param tx - Optional transaction client; reused directly when present.
      * @returns `removed` (rows deleted) and `inserted` (rows actually inserted,
-     *   excluding dates skipped by the conflict target).
+     *   excluding dates skipped by the conflict target). `aborted` when nothing was
+     *   written; `unitDeleted` says it was because the unit no longer exists.
      */
     async replaceFutureSyncOccupancy(
         params: {
             accommodationId: string;
+            unitId: string | null;
             source: OccupancySourceEnum;
             fromDate: string;
             rows: readonly {
@@ -293,10 +324,34 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
             onlyIfCalendarId?: string;
         },
         tx?: DrizzleClient
-    ): Promise<{ removed: number; inserted: number; aborted?: true }> {
-        const { accommodationId, source, fromDate, rows, createdById, onlyIfCalendarId } = params;
+    ): Promise<{ removed: number; inserted: number; aborted?: true; unitDeleted?: true }> {
+        const { accommodationId, unitId, source, fromDate, rows, createdById, onlyIfCalendarId } =
+            params;
 
         return withTransaction(async (txClient) => {
+            // The unit is locked BEFORE the connection: the manual block and the unit
+            // delete take the same order, so they cannot deadlock with a sync.
+            if (unitId !== null) {
+                const [unit] = await txClient
+                    .select({ id: accommodationUnits.id })
+                    .from(accommodationUnits)
+                    .where(
+                        and(
+                            eq(accommodationUnits.id, unitId),
+                            eq(accommodationUnits.accommodationId, accommodationId),
+                            isNull(accommodationUnits.deletedAt)
+                        )
+                    )
+                    .for('update');
+                if (unit === undefined) {
+                    return {
+                        removed: 0,
+                        inserted: 0,
+                        aborted: true as const,
+                        unitDeleted: true as const
+                    };
+                }
+            }
             if (onlyIfCalendarId !== undefined) {
                 const [connection] = await txClient
                     .select({ externalCalendarId: accommodationCalendarSync.externalCalendarId })
@@ -304,6 +359,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                     .where(
                         and(
                             eq(accommodationCalendarSync.accommodationId, accommodationId),
+                            matchesUnit({ column: accommodationCalendarSync.unitId, unitId }),
                             eq(accommodationCalendarSync.provider, source)
                         )
                     )
@@ -320,6 +376,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
                 .where(
                     and(
                         eq(accommodationOccupancy.accommodationId, accommodationId),
+                        matchesUnit({ column: accommodationOccupancy.unitId, unitId }),
                         eq(accommodationOccupancy.source, source),
                         gte(accommodationOccupancy.date, fromDate)
                     )
@@ -334,6 +391,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
             const now = new Date();
             const values = rows.map((row) => ({
                 accommodationId,
+                unitId,
                 date: row.date,
                 isBlocked: true,
                 source,
@@ -348,13 +406,7 @@ export class AccommodationOccupancyModel extends BaseModelImpl<AccommodationOccu
             const insertedRows = await txClient
                 .insert(accommodationOccupancy)
                 .values(values)
-                .onConflictDoNothing({
-                    target: [
-                        accommodationOccupancy.accommodationId,
-                        accommodationOccupancy.date,
-                        accommodationOccupancy.source
-                    ]
-                })
+                .onConflictDoNothing(skipOccupiedDays({ unitId }))
                 .returning();
 
             return { removed, inserted: insertedRows.length };

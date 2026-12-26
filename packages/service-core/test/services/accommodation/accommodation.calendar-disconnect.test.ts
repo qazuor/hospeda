@@ -14,7 +14,8 @@
 import { OccupancySourceEnum } from '@repo/schemas';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { deactivate, markRevocationFailed } = vi.hoisted(() => ({
+const { findByAccommodationAndProvider, deactivate, markRevocationFailed } = vi.hoisted(() => ({
+    findByAccommodationAndProvider: vi.fn(),
     deactivate: vi.fn(),
     markRevocationFailed: vi.fn()
 }));
@@ -23,7 +24,11 @@ vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
     return {
         ...actual,
-        accommodationCalendarSyncModel: { deactivate, markRevocationFailed }
+        accommodationCalendarSyncModel: {
+            findByAccommodationAndProvider,
+            deactivate,
+            markRevocationFailed
+        }
     };
 });
 
@@ -51,6 +56,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         setCalendarConnectionRevocationPort({ revoke });
+        findByAccommodationAndProvider.mockResolvedValue({ id: 'conn-1' });
         markRevocationFailed.mockResolvedValue({ id: 'conn-1' });
     });
 
@@ -72,11 +78,14 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
 
         // Assert
         expect(result).toEqual({ disconnected: true, revocation: 'revoked' });
-        expect(deactivate).toHaveBeenCalledWith({
+        expect(findByAccommodationAndProvider).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
+        expect(deactivate).toHaveBeenCalledWith({ connectionId: 'conn-1' });
         expect(revoke).toHaveBeenCalledWith({
+            connectionId: 'conn-1',
             accommodationId: ACCOMMODATION_ID,
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
@@ -101,8 +110,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         // Assert
         expect(result).toEqual({ disconnected: true, revocation: 'failed' });
         expect(markRevocationFailed).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
-            provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+            connectionId: 'conn-1',
             errorMessage: `${REVOCATION_FAILURE_PREFIX}: google revocation failed (network)`
         });
         expect(logger.error).toHaveBeenCalledWith(
@@ -185,14 +193,18 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
 
         // Assert
         expect(result).toEqual({ disconnected: true, revocation: 'not-revocable' });
-        expect(revoke).toHaveBeenCalledWith({ accommodationId: ACCOMMODATION_ID, provider });
+        expect(revoke).toHaveBeenCalledWith({
+            connectionId: 'conn-1',
+            accommodationId: ACCOMMODATION_ID,
+            provider
+        });
         expect(markRevocationFailed).not.toHaveBeenCalled();
         expect(logger.error).not.toHaveBeenCalled();
     });
 
     it('does not revoke anything when there is no connection to disconnect', async () => {
         // Arrange
-        deactivate.mockResolvedValue(null);
+        findByAccommodationAndProvider.mockResolvedValue(null);
 
         // Act
         const result = await disconnectCalendarConnection({
@@ -203,6 +215,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
 
         // Assert
         expect(result).toEqual({ disconnected: false, revocation: 'skipped' });
+        expect(deactivate).not.toHaveBeenCalled();
         expect(revoke).not.toHaveBeenCalled();
     });
 });

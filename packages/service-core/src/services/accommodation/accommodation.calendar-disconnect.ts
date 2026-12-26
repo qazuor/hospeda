@@ -132,13 +132,23 @@ export async function disconnectCalendarConnection(
 ): Promise<DisconnectCalendarConnectionResult> {
     const { accommodationId, provider, logger } = input;
 
-    const row = await accommodationCalendarSyncModel.deactivate({ accommodationId, provider });
+    // The connection of a COMMON listing: the unit reaches here with U5.3 (HOS-55).
+    const connection = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
+        accommodationId,
+        unitId: null,
+        provider
+    });
+    const row =
+        connection === null
+            ? null
+            : await accommodationCalendarSyncModel.deactivate({ connectionId: connection.id });
     if (row === null) {
         return { disconnected: false, revocation: 'skipped' };
     }
 
     const outcome = await askPortToRevoke({
         port: getCalendarConnectionRevocationPort(),
+        connectionId: row.id,
         accommodationId,
         provider
     });
@@ -166,8 +176,7 @@ export async function disconnectCalendarConnection(
 
     try {
         const stamped = await accommodationCalendarSyncModel.markRevocationFailed({
-            accommodationId,
-            provider,
+            connectionId: row.id,
             errorMessage: `${REVOCATION_FAILURE_PREFIX}: ${outcome.reason}`
         });
         if (stamped === null) {

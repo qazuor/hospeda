@@ -103,10 +103,10 @@ export const protectedCalendarSyncRoute = createProtectedRoute({
         await assertOccupancyManageAccess({ actor, accommodationId });
 
         if (providerToken === 'google') {
-            return await syncAccommodationCalendar({ accommodationId });
+            return await syncAccommodationCalendar({ accommodationId, unitId: null });
         }
 
         const provider = ICAL_PROVIDER_BY_TOKEN[providerToken];
-        return await syncAccommodationIcalCalendar({ accommodationId, provider });
+        return await syncAccommodationIcalCalendar({ accommodationId, unitId: null, provider });
     }
 });

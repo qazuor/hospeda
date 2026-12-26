@@ -25,6 +25,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     getGoogleCredential,
+    getGoogleCredentialByConnection,
     saveGoogleConnection,
     saveRefreshedGoogleTokens
 } from '../../../src/services/google-calendar/google-calendar-credential.repository.js';
@@ -33,17 +34,18 @@ import {
 // Hoisted mocks
 // ---------------------------------------------------------------------------
 
-const { mockFindByAccommodationAndProvider, mockUpdateTokens, mockUpsertConnection } = vi.hoisted(
-    () => ({
+const { mockFindByAccommodationAndProvider, mockFindById, mockUpdateTokens, mockUpsertConnection } =
+    vi.hoisted(() => ({
+        mockFindById: vi.fn(),
         mockFindByAccommodationAndProvider: vi.fn(),
         mockUpdateTokens: vi.fn().mockResolvedValue(undefined),
         mockUpsertConnection: vi.fn().mockResolvedValue({})
-    })
-);
+    }));
 
 vi.mock('@repo/db', () => ({
     accommodationCalendarSyncModel: {
         findByAccommodationAndProvider: mockFindByAccommodationAndProvider,
+        findById: mockFindById,
         updateTokens: mockUpdateTokens,
         upsertConnection: mockUpsertConnection
     }
@@ -76,12 +78,16 @@ describe('google-calendar-credential.repository', () => {
             mockFindByAccommodationAndProvider.mockResolvedValue(null);
 
             // Act
-            const result = await getGoogleCredential({ accommodationId: ACCOMMODATION_ID });
+            const result = await getGoogleCredential({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             // Assert
             expect(result).toBeNull();
             expect(mockFindByAccommodationAndProvider).toHaveBeenCalledWith({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: 'GOOGLE_CALENDAR'
             });
         });
@@ -90,6 +96,8 @@ describe('google-calendar-credential.repository', () => {
             // Arrange
             const expiresAt = new Date('2030-01-01T00:00:00Z');
             mockFindByAccommodationAndProvider.mockResolvedValue({
+                id: 'conn-1',
+                unitId: null,
                 accessTokenCiphertext: 'enc:access-plain',
                 accessTokenIv: 'iv',
                 accessTokenAuthTag: 'tag',
@@ -104,10 +112,15 @@ describe('google-calendar-credential.repository', () => {
             });
 
             // Act
-            const result = await getGoogleCredential({ accommodationId: ACCOMMODATION_ID });
+            const result = await getGoogleCredential({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             // Assert
             expect(result).toEqual({
+                connectionId: 'conn-1',
+                unitId: null,
                 accessToken: 'access-plain',
                 refreshToken: 'refresh-plain',
                 expiresAt,
@@ -121,6 +134,8 @@ describe('google-calendar-credential.repository', () => {
         it('should return refreshToken=null when the refresh triplet is incomplete', async () => {
             // Arrange
             mockFindByAccommodationAndProvider.mockResolvedValue({
+                id: 'conn-1',
+                unitId: null,
                 accessTokenCiphertext: 'enc:access-plain',
                 accessTokenIv: 'iv',
                 accessTokenAuthTag: 'tag',
@@ -134,13 +149,52 @@ describe('google-calendar-credential.repository', () => {
             });
 
             // Act
-            const result = await getGoogleCredential({ accommodationId: ACCOMMODATION_ID });
+            const result = await getGoogleCredential({
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
+            });
 
             // Assert
             expect(result?.accessToken).toBe('access-plain');
             expect(result?.refreshToken).toBeNull();
             expect(result?.expiresAt).toBeNull();
             expect(result?.isActive).toBe(false);
+        });
+    });
+
+    describe('getGoogleCredentialByConnection (HOS-4084)', () => {
+        const row = {
+            id: 'conn-ceibo',
+            unitId: 'unit-ceibo',
+            provider: 'GOOGLE_CALENDAR',
+            accessTokenCiphertext: 'enc:access-ceibo',
+            refreshTokenCiphertext: null,
+            isActive: true,
+            createdById: 'host-1'
+        };
+
+        it('decrypts the row of that connection and says which unit it belongs to', async () => {
+            mockFindById.mockResolvedValue(row);
+
+            const result = await getGoogleCredentialByConnection({ connectionId: 'conn-ceibo' });
+
+            expect(mockFindById).toHaveBeenCalledWith('conn-ceibo');
+            expect(result).toMatchObject({
+                connectionId: 'conn-ceibo',
+                unitId: 'unit-ceibo',
+                accessToken: 'access-ceibo'
+            });
+        });
+
+        it.each([
+            ['the row does not exist', null],
+            ['the row is an iCal feed', { ...row, provider: 'AIRBNB' }]
+        ])('returns null when %s', async (_label, found) => {
+            mockFindById.mockResolvedValue(found);
+
+            expect(
+                await getGoogleCredentialByConnection({ connectionId: 'conn-ceibo' })
+            ).toBeNull();
         });
     });
 
@@ -151,7 +205,7 @@ describe('google-calendar-credential.repository', () => {
 
             // Act
             await saveRefreshedGoogleTokens({
-                accommodationId: ACCOMMODATION_ID,
+                connectionId: 'conn-1',
                 accessToken: 'fresh-access',
                 tokenScope: 'scope-x',
                 tokenExpiresAt
@@ -161,8 +215,7 @@ describe('google-calendar-credential.repository', () => {
             expect(mockUpdateTokens).toHaveBeenCalledTimes(1);
             const input = mockUpdateTokens.mock.calls[0]?.[0];
             expect(input).toMatchObject({
-                accommodationId: ACCOMMODATION_ID,
-                provider: 'GOOGLE_CALENDAR',
+                connectionId: 'conn-1',
                 accessTokenCiphertext: 'enc:fresh-access',
                 accessTokenIv: 'iv:fresh-access',
                 accessTokenAuthTag: 'tag:fresh-access',
@@ -178,7 +231,7 @@ describe('google-calendar-credential.repository', () => {
         it('should encrypt and include refresh-token columns when a refresh token is passed', async () => {
             // Act
             await saveRefreshedGoogleTokens({
-                accommodationId: ACCOMMODATION_ID,
+                connectionId: 'conn-1',
                 accessToken: 'fresh-access',
                 refreshToken: 'rotated-refresh',
                 tokenExpiresAt: new Date('2030-06-01T00:00:00Z')
@@ -202,6 +255,7 @@ describe('google-calendar-credential.repository', () => {
             // Act
             await saveGoogleConnection({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 externalCalendarId: 'primary',
                 accessToken: 'conn-access',
                 refreshToken: 'conn-refresh',
@@ -214,6 +268,7 @@ describe('google-calendar-credential.repository', () => {
             expect(mockUpsertConnection).toHaveBeenCalledTimes(1);
             expect(mockUpsertConnection.mock.calls[0]?.[0]).toMatchObject({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: 'GOOGLE_CALENDAR',
                 externalCalendarId: 'primary',
                 accessTokenCiphertext: 'enc:conn-access',
@@ -232,6 +287,7 @@ describe('google-calendar-credential.repository', () => {
             // Act
             await saveGoogleConnection({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 externalCalendarId: 'primary',
                 accessToken: 'conn-access',
                 createdById: 'host-1'

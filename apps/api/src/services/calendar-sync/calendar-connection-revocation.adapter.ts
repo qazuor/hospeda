@@ -49,7 +49,7 @@ import type {
     CalendarConnectionRevocationPort,
     CalendarConnectionRevocationResult
 } from '@repo/service-core';
-import { getGoogleCredential } from '../google-calendar/google-calendar-credential.repository.js';
+import { getGoogleCredentialByConnection } from '../google-calendar/google-calendar-credential.repository.js';
 import { GoogleOAuthClientError, revokeToken } from '../google-calendar/google-oauth-client.js';
 
 /**
@@ -59,23 +59,23 @@ import { GoogleOAuthClientError, revokeToken } from '../google-calendar/google-o
 const ALREADY_INVALID_ERROR = 'invalid_token';
 
 /**
- * Revokes the Google OAuth grant behind one accommodation's calendar
- * connection.
+ * Revokes the Google OAuth grant behind one calendar connection.
  *
  * Revokes the REFRESH token when there is one. Revoking a refresh token
  * invalidates every access token derived from it; revoking an access token
  * alone would leave the refresh token free to mint new ones, which is exactly
  * the access this issue is about closing.
  *
- * @param accommodationId - The accommodation whose Google connection to revoke.
+ * @param connectionId - The connection whose grant to revoke. It names the row, never the
+ * listing, because each unit may hold a grant of its own.
  * @returns Whether the grant is now closed, and why not when it is not.
  */
 async function revokeGoogleConnection(
-    accommodationId: string
+    connectionId: string
 ): Promise<CalendarConnectionRevocationResult> {
-    let credential: Awaited<ReturnType<typeof getGoogleCredential>>;
+    let credential: Awaited<ReturnType<typeof getGoogleCredentialByConnection>>;
     try {
-        credential = await getGoogleCredential({ accommodationId });
+        credential = await getGoogleCredentialByConnection({ connectionId });
     } catch (error) {
         return {
             revoked: false,
@@ -84,8 +84,14 @@ async function revokeGoogleConnection(
     }
 
     if (credential === null) {
-        // Nothing stored, so nothing of ours can reach the host's calendar.
-        return { revoked: true };
+        // FAILS CLOSED. The access token column is NOT NULL, so a connection that exists
+        // always has a credential: finding none means the row is gone or is not a Google
+        // one. Neither proves that the grant was closed, so neither is reported as revoked
+        // (HOS-4084).
+        return {
+            revoked: false,
+            reason: 'no google connection was found with that id, so its grant could not be closed'
+        };
     }
 
     const token = credential.refreshToken ?? credential.accessToken;
@@ -122,10 +128,10 @@ async function revokeGoogleConnection(
  * ```
  */
 export const calendarConnectionRevocationAdapter: CalendarConnectionRevocationPort = {
-    async revoke({ accommodationId, provider }) {
+    async revoke({ connectionId, provider }) {
         switch (provider) {
             case OccupancySourceEnum.GOOGLE_CALENDAR:
-                return revokeGoogleConnection(accommodationId);
+                return revokeGoogleConnection(connectionId);
 
             case OccupancySourceEnum.AIRBNB:
             case OccupancySourceEnum.BOOKING:

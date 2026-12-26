@@ -32,10 +32,10 @@ export const AccommodationOccupancySchema = z.object({
 
     accommodationId: AccommodationIdSchema,
 
-    /**
-     * The occupied day, `YYYY-MM-DD`. One row per day per accommodation
-     * (enforced by the `(accommodation_id, date)` unique index).
-     */
+    /** The occupied unit of a complex or hotel; `null` for a common listing (HOS-55). */
+    unitId: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }).nullable(),
+
+    /** The occupied day, `YYYY-MM-DD`. One row per day, unit and source. */
     date: OccupancyDateSchema,
 
     /**
