@@ -21,6 +21,7 @@ import type {
     PublishStatePatch
 } from '@/features/content/hooks/useContentStateMutations';
 import { formatCalendarShortDate, formatShortDate } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { EventCategoryBadge } from '../components/EventCategoryBadge';
 import { EVENT_STATE_MUTATIONS, useUpdateEventMutation } from '../hooks/useEventQuery';
 import type { Event } from '../schemas/events.schemas';
@@ -62,7 +63,7 @@ export const createEventsColumns = (
                 color: BadgeColor.ORANGE
             },
             linkHandler: (row) => ({
-                to: '/events/$id',
+                to: ADMIN_ROUTES.events.detail,
                 params: { id: row.id }
             })
         },
@@ -87,7 +88,7 @@ export const createEventsColumns = (
             linkHandler: (row) =>
                 row.organizer?.id
                     ? {
-                          to: '/events/organizers/$id',
+                          to: ADMIN_ROUTES.eventOrganizers.detail,
                           params: { id: row.organizer.id }
                       }
                     : undefined
@@ -124,7 +125,7 @@ export const createEventsColumns = (
             linkHandler: (row) =>
                 row.location?.id
                     ? {
-                          to: '/events/locations/$id',
+                          to: ADMIN_ROUTES.eventLocations.detail,
                           params: { id: row.location.id }
                       }
                     : undefined
