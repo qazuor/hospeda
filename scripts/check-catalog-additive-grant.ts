@@ -60,8 +60,13 @@ function stripFunctionDefinitions(sql: string): string {
         );
 }
 
-/** Removes plain reads of the created-version setting: reading it cannot forge the list. */
+/**
+ * Removes plain reads of the created-version setting: reading it cannot forge the list.
+ * Text that runs dynamic SQL keeps them, because `EXECUTE` can turn a read into a write at
+ * run time. `EXECUTE FUNCTION` / `EXECUTE PROCEDURE` only binds a trigger.
+ */
 function stripSettingReads(sql: string): string {
+    if (/\bEXECUTE\b(?!\s+(?:FUNCTION|PROCEDURE)\b)/i.test(sql)) return sql;
     return sql.replace(
         /\bcurrent_setting\s*\(\s*'hospeda\.catalog_versions_created_in_xact'\s*(?:,\s*(?:true|false)\s*)?\)/gi,
         ''

@@ -44,6 +44,21 @@ describe('GUARD:catalog-additive-grant', () => {
         }
     });
 
+    it('refuses a read next to dynamic SQL, but not next to a trigger binding', () => {
+        const read = "current_setting('hospeda.catalog_versions_created_in_xact', true)";
+        const refused = (sql: string) =>
+            inspect({ [sqlFile]: sql }).some((v) =>
+                v.detail.includes('outside the trigger function')
+            );
+
+        expect(
+            refused(`DO $$ BEGIN EXECUTE replace($q$SELECT ${read}$q$, 'a', 'b'); END $$;`)
+        ).toBe(true);
+        expect(
+            refused(`SELECT ${read}; CREATE TRIGGER t BEFORE INSERT ON x EXECUTE FUNCTION f();`)
+        ).toBe(false);
+    });
+
     it('ignores a created-version setting mentioned only in comments', () => {
         expect(
             inspect({
