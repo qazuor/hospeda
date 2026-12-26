@@ -1,0 +1,148 @@
+{
+    "common": {
+        "title": "Propuestas comerciales",
+        "cancel": "Cancelar",
+        "confirm": "Confirmar",
+        "remove": "Quitar",
+        "unlimited": "Ilimitado",
+        "changed": "Cambiado"
+    },
+    "status": {
+        "CONVERTED": "Convertida",
+        "ERASED": "Datos borrados",
+        "DRAFT": "Borrador",
+        "ACCEPTED": "Aceptada",
+        "REJECTED": "Rechazada",
+        "EXPIRED": "Vencida",
+        "ISSUED": "Emitida"
+    },
+    "cycle": {
+        "monthly": "Mensual",
+        "annual": "Anual"
+    },
+    "paymentMethod": {
+        "CARD": "Tarjeta",
+        "MANUAL": "Manual"
+    },
+    "sendStatus": {
+        "sent": "Enviado",
+        "failed": "Falló",
+        "suppressed": "Omitido",
+        "skipped": "No enviado",
+        "unknown": "Sin confirmar",
+        "delivered": "Entregado",
+        "opened": "Abierto",
+        "bounced": "Rebotó"
+    },
+    "errors": {
+        "proposalNotFound": "Esta propuesta no existe o ya no está disponible. Volvé al listado y actualizalo.",
+        "proposalUserNotFound": "La cuenta vinculada ya no existe. Desvinculala o elegí otra cuenta.",
+        "proposalDuplicateVertical": "Una vertical está repetida. Quitá la línea duplicada para continuar.",
+        "proposalTextNotPrintable": "El texto contiene caracteres que el PDF no puede mostrar. Reemplazalos para continuar.",
+        "proposalPlanNotAvailable": "Ese plan ya no está disponible. Elegí otro plan.",
+        "proposalKeyNotAllowed": "Una función o límite ya no está disponible. Restaurá los valores del plan.",
+        "proposalComplementNotAllowed": "Un complemento ya no está disponible. Quitalo o elegí otro.",
+        "proposalPdfTooLarge": "El PDF supera el tamaño permitido. Reducí el contenido de la propuesta.",
+        "proposalNoDraft": "Esta propuesta no tiene un borrador editable. Creá una nueva versión.",
+        "proposalDraftChanged": "Otra persona modificó el borrador. Actualizá la página antes de continuar.",
+        "proposalDraftExists": "Ya existe un borrador. Abrilo y continuá desde ahí.",
+        "proposalNotIssued": "La propuesta todavía no fue emitida. Emitila antes de realizar esta acción.",
+        "proposalExpired": "Esta propuesta venció. Renovala para poder aceptarla.",
+        "proposalNotLatestVersion": "Esa no es la versión vigente. Usá la versión más reciente.",
+        "proposalSendKeyConflict": "Este intento de envío ya se usó con otro contenido. Cerrá el diálogo y volvé a intentar.",
+        "proposalOutcomeAlreadySet": "La respuesta ya fue registrada. Deshacela antes de cambiarla.",
+        "proposalNoOutcome": "La propuesta no tiene una respuesta para deshacer.",
+        "proposalNotAccepted": "La propuesta todavía no fue aceptada. Registrá la aceptación primero.",
+        "proposalAlreadyConverted": "Esta propuesta ya se convirtió en un acuerdo. Abrí el acuerdo existente.",
+        "proposalErased": "Los datos personales de esta propuesta fueron borrados. Ya no se puede modificar.",
+        "senderEmailMissing": "Tu usuario no tiene un email asociado. Agregalo antes de enviar.",
+        "emailNotConfigured": "El envío de correos no está configurado en este entorno. Descargá el PDF o avisá a soporte.",
+        "generic": "No pudimos completar la acción. Actualizá la página e intentá de nuevo."
+    },
+    "list": {},
+    "builder": {
+        "recipient": {
+            "title": "Destinatario",
+            "name": "Nombre",
+            "email": "Email",
+            "company": "Empresa (opcional)",
+            "locale": "Idioma",
+            "linkedUser": "Cuenta vinculada (opcional)",
+            "accountOptionalHelp": "No hace falta que el cliente tenga cuenta.",
+            "localeChangeHelp": "Al cambiar el idioma se actualizan los nombres y las condiciones."
+        },
+        "items": {
+            "title": "Ítems adicionales",
+            "help": "No escribas nombres de planes ni comparaciones de precio.",
+            "add": "Agregar ítem",
+            "itemLabel": "Ítem {{number}}",
+            "moveUp": "Subir ítem {{number}}",
+            "moveDown": "Bajar ítem {{number}}",
+            "remove": "Quitar ítem {{number}}",
+            "maxReached": "Podés agregar hasta 20 ítems."
+        },
+        "price": {
+            "title": "Precio",
+            "amount": "Total en pesos",
+            "cycle": "Ciclo",
+            "paymentMethod": "Forma de pago",
+            "cardBoundsWarning": "El importe está fuera de los topes actuales para tarjeta. Podés guardar el borrador, pero revisalo antes de emitir."
+        },
+        "terms": {
+            "title": "Validez y condiciones",
+            "validityDays": "Validez en días",
+            "conditions": "Condiciones",
+            "readOnlyHelp": "Las condiciones de esta versión son de sólo lectura.",
+            "useCurrent": "Usar las condiciones actuales"
+        },
+        "validation": {
+            "number": "Ingresá un número entero entre {{min}} y {{max}}.",
+            "numberMinimum": "Ingresá un número entero mayor o igual a {{min}}.",
+            "amount": "Ingresá un importe positivo sin separadores de miles, por ejemplo 1234,56.",
+            "printable": "Usá sólo caracteres compatibles con el PDF.",
+            "itemTooLong": "Cada ítem puede tener hasta 300 caracteres."
+        },
+        "lines": {
+            "unavailablePlan": "Plan retirado o no disponible",
+            "removeComplement": "Quitar {{label}}",
+            "unavailableComplement": "Complemento no disponible",
+            "title": "Verticales",
+            "addVertical": "Agregar vertical",
+            "chooseVertical": "Elegí una vertical",
+            "plan": "Plan base",
+            "choosePlan": "Elegí un plan",
+            "suggested": "Sugerida",
+            "suggestedHelp": "Elegí un plan o quitala.",
+            "planHiddenHelp": "El cliente nunca ve el nombre del plan.",
+            "changed": "Cambiado",
+            "restore": "Restaurar valores del plan",
+            "remove": "Quitar vertical",
+            "features": "Funciones",
+            "moreFeatures": "Más funciones",
+            "quota": "Cuota de {{label}}",
+            "limits": "Límites",
+            "unlimited": "Ilimitado",
+            "setUnlimited": "Marcar {{label}} como ilimitado",
+            "setFinite": "Usar un valor para {{label}}",
+            "complements": "Complementos",
+            "addComplement": "Agregar complemento",
+            "quantity": "Cantidad de {{label}}",
+            "allListings": "todas las publicaciones de {{vertical}}",
+            "touristVipWarning": "Turista no se puede combinar con un plan que hereda Turista VIP. Cambiá uno de los dos antes de emitir.",
+            "changePlanTitle": "¿Cambiar el plan base?",
+            "changePlanDescription": "Se eliminarán los ajustes de funciones y límites y todos los complementos de esta vertical.",
+            "changePlanConfirm": "Cambiar plan"
+        },
+        "verticals": {
+            "partner": "Socios comerciales",
+            "tourist": "Turistas",
+            "accommodation": "Alojamientos",
+            "venue": "Comer y salir",
+            "experience": "Experiencias"
+        }
+    },
+    "detail": {},
+    "send": {},
+    "settings": {},
+    "convert": {}
+}

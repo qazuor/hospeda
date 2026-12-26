@@ -31,6 +31,8 @@ export const adminNamespaces = [
     'admin-common',
     // Direct emails module (HOS-2685). Admin-only.
     'admin-direct-email',
+    // Commercial proposal builder and management (HOS-3250). Admin-only.
+    'admin-commercial-proposals',
     // Outbound integrations section (HOS-2780). Admin-only.
     'admin-integrations',
     'admin-entities',
@@ -48,6 +50,7 @@ export type AdminNamespace = (typeof adminNamespaces)[number];
 import adminAiEn from './locales/en/admin-ai.json';
 import adminAuthEn from './locales/en/admin-auth.json';
 import adminBillingEn from './locales/en/admin-billing.json';
+import adminCommercialProposalsEn from './locales/en/admin-commercial-proposals.json';
 import adminCommonEn from './locales/en/admin-common.json';
 import adminDashboardEn from './locales/en/admin-dashboard.json';
 import adminDirectEmailEn from './locales/en/admin-direct-email.json';
@@ -68,6 +71,7 @@ import adminWhatsNewEn from './locales/en/admin-whats-new.json';
 import adminAiEs from './locales/es/admin-ai.json';
 import adminAuthEs from './locales/es/admin-auth.json';
 import adminBillingEs from './locales/es/admin-billing.json';
+import adminCommercialProposalsEs from './locales/es/admin-commercial-proposals.json';
 import adminCommonEs from './locales/es/admin-common.json';
 import adminDashboardEs from './locales/es/admin-dashboard.json';
 import adminDirectEmailEs from './locales/es/admin-direct-email.json';
@@ -89,6 +93,7 @@ import adminWhatsNewEs from './locales/es/admin-whats-new.json';
 import adminAiPt from './locales/pt/admin-ai.json';
 import adminAuthPt from './locales/pt/admin-auth.json';
 import adminBillingPt from './locales/pt/admin-billing.json';
+import adminCommercialProposalsPt from './locales/pt/admin-commercial-proposals.json';
 import adminCommonPt from './locales/pt/admin-common.json';
 import adminDashboardPt from './locales/pt/admin-dashboard.json';
 import adminDirectEmailPt from './locales/pt/admin-direct-email.json';
@@ -117,6 +122,7 @@ const rawAdminTranslations = {
         'admin-nav': adminNavEs,
         'admin-dashboard': adminDashboardEs,
         'admin-direct-email': adminDirectEmailEs,
+        'admin-commercial-proposals': adminCommercialProposalsEs,
         'admin-menu': adminMenuEs,
         'admin-pages': adminPagesEs,
         'admin-qr-codes': adminQrCodesEs,
@@ -136,6 +142,7 @@ const rawAdminTranslations = {
         'admin-nav': adminNavEn,
         'admin-dashboard': adminDashboardEn,
         'admin-direct-email': adminDirectEmailEn,
+        'admin-commercial-proposals': adminCommercialProposalsEn,
         'admin-menu': adminMenuEn,
         'admin-pages': adminPagesEn,
         'admin-qr-codes': adminQrCodesEn,
@@ -155,6 +162,7 @@ const rawAdminTranslations = {
         'admin-nav': adminNavPt,
         'admin-dashboard': adminDashboardPt,
         'admin-direct-email': adminDirectEmailPt,
+        'admin-commercial-proposals': adminCommercialProposalsPt,
         'admin-menu': adminMenuPt,
         'admin-pages': adminPagesPt,
         'admin-qr-codes': adminQrCodesPt,
