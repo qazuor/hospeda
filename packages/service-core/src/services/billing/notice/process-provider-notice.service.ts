@@ -1,14 +1,5 @@
 import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contract';
-import {
-    and,
-    eq,
-    getDb,
-    inArray,
-    isNull,
-    LIVE_SUBSCRIPTION_STATUSES,
-    providerLinks,
-    subscriptions
-} from '@repo/db';
+import { and, eq, getDb, isNull, providerLinks, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import {
     actStartInstant,
@@ -17,15 +8,12 @@ import {
     type PaymentProvider,
     PaymentProviderError
 } from '@repo/payments';
-import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
-import { recordCoverageLossForRow } from '../coverage/coverage-loss.js';
 import type { BillingFactSink } from '../facts/billing-fact-sink.js';
-import {
-    type CoverageNotices,
-    type PromoChargePolicy,
-    type PromoExhaustion,
-    unwiredCoverageNotices
+import type {
+    CoverageNotices,
+    PromoChargePolicy,
+    PromoExhaustion
 } from '../payment/payment-ports.js';
 import { recordChargeFact } from '../payment/record-charge-fact.service.js';
 import type { ChargebackDetection } from '../reconciliation/chargeback/chargeback-detection.js';
@@ -55,8 +43,8 @@ import {
     unknownFirstCharge
 } from '../subscription/subscription-billing-ports.js';
 import { activateAuthorizedPending } from './complement-authorized.js';
-import { emitComplementProviderCancelledFact } from './complement-provider-cancelled-fact.js';
 import { logProviderNoticeFailure } from './log-provider-notice-failure.js';
+import { mirrorProviderCancellationOnActive } from './mirror-cancelled-on-active.ts';
 import { mirrorOurCancellationOnActive } from './mirror-our-cancellation-on-active.js';
 import {
     type OneTimePagePaymentNoticeOutcome,
@@ -429,86 +417,18 @@ export async function processProviderNotice(
                     resolved = true;
                     break;
                 }
-                // NOT_OURS: mirror the provider's (or payer's) cancellation below.
-                const cancelled = await getDb().transaction(async (tx) => {
-                    const cancelledAt = ports.clock.now();
-                    const [updated] = await tx
-                        .update(subscriptions)
-                        .set({
-                            status: 'CANCELLED',
-                            serviceEndsAt: readAt,
-                            updatedAt: cancelledAt
-                        })
-                        .where(
-                            and(eq(subscriptions.id, row.id), eq(subscriptions.status, 'ACTIVE'))
-                        )
-                        .returning();
-                    if (!updated) return null;
-                    const [successor] = await tx
-                        .select({ id: subscriptions.id })
-                        .from(subscriptions)
-                        .where(
-                            and(
-                                eq(subscriptions.succeedsId, row.id),
-                                eq(subscriptions.class, 'PRINCIPAL'),
-                                inArray(subscriptions.status, LIVE_SUBSCRIPTION_STATUSES)
-                            )
-                        )
-                        .limit(1);
-                    if (successor)
-                        await closer.closeSuccession({ predecessorSubscriptionId: row.id, tx });
-                    // coberturaPerdidaEn in the same transaction as the drop (contract §4.1; I-5).
-                    if (updated.userId)
-                        await recordCoverageLossForRow({
-                            tx,
-                            row: {
-                                class: updated.class,
-                                userId: updated.userId,
-                                vertical: updated.vertical
-                            },
-                            now: cancelledAt,
-                            clock: ports.clock
-                        });
-                    return {
-                        userId: updated.userId,
-                        vertical: updated.vertical,
-                        subscriptionClass: updated.class,
-                        cancelledAt
-                    };
-                });
-                if (!cancelled) continue;
-                // CANCELLED emits no source (03-contrato-de-cobertura.md:474): notice after commit.
-                const vertical = VerticalEnumSchema.safeParse(cancelled.vertical);
-                if (cancelled.userId && vertical.success) {
-                    try {
-                        await (ports.coverageNotices ?? unwiredCoverageNotices).emitCoverageChanged(
-                            {
-                                userId: cancelled.userId,
-                                vertical: vertical.data,
-                                sourceType: 'SUBSCRIPTION',
-                                change: 'REMOVED'
-                            }
-                        );
-                    } catch (error) {
-                        logger.error(
-                            { subscriptionId: row.id, error },
-                            'Coverage changed notice failed after provider cancellation commit'
-                        );
+                // NOT_OURS: mirror the provider's (or payer's) cancellation.
+                const cancelled = await mirrorProviderCancellationOnActive(
+                    { subscriptionId: row.id, readAt },
+                    {
+                        clock: ports.clock,
+                        successionCloser: closer,
+                        coverageNotices: ports.coverageNotices,
+                        complements: ports.complements,
+                        billingFacts: ports.billingFacts
                     }
-                } else {
-                    logger.error(
-                        { subscriptionId: row.id, vertical: cancelled.vertical },
-                        'Cancelled subscription has no coverage subject to notify'
-                    );
-                }
-                // HOS-1883: after the coverage notice, the add-on fact nobody else reports.
-                await emitComplementProviderCancelledFact({
-                    subscriptionClass: cancelled.subscriptionClass,
-                    subscriptionId: row.id,
-                    cancelledAt: cancelled.cancelledAt,
-                    billingFacts: ports.billingFacts,
-                    listing: ports.complements?.listing
-                });
+                );
+                if (!cancelled) continue;
             }
             resolved = true;
             break;

@@ -278,8 +278,8 @@
         "reason": "S7 moves SUSPENDED, which emits no source, to ACTIVE or CANCEL_SCHEDULED, which emit one (03-contrato-de-cobertura.md:468, 472-473, the nine states); the coverage notice ADDED is emitted after commit."
     },
     {
-        "file": "packages/service-core/src/services/billing/notice/process-provider-notice.service.ts",
-        "symbol": "processProviderNotice",
+        "file": "packages/service-core/src/services/billing/notice/mirror-cancelled-on-active.ts",
+        "symbol": "mirrorProviderCancellationOnActive",
         "table": "subscriptions",
         "effect": "turns-off",
         "via": "notice",
