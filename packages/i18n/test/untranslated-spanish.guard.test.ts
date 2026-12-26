@@ -31,6 +31,14 @@ type TargetLocale = (typeof TARGET_LOCALES)[number];
  * Brand names and words that are spelled the same in English / Brazilian Portuguese.
  */
 const LEGITIMATE_IDENTICAL: Readonly<Record<string, readonly TargetLocale[]>> = {
+    // HOS-4020 unit nouns: a closed grammatical-gender token read by code, never shown.
+    feminine: ['en', 'pt'],
+    masculine: ['en', 'pt'],
+    // HOS-4020 unit nouns: same word in English / Brazilian Portuguese.
+    bungalow: ['en'],
+    bungalows: ['en'],
+    casa: ['pt'],
+    casas: ['pt'],
     // HOS-3217 public stats page and its admin screen: same spelling in Brazilian Portuguese.
     Métrica: ['pt'],
     Métricas: ['pt'],
