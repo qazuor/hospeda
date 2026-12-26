@@ -110,6 +110,45 @@ export {
     mapAddonVersionPublicationWriteError
 } from './billing/addon-catalog/addon-version-publication-authorization.js';
 export * from './billing/addon-catalog/admin-addon-catalog.read.js';
+export {
+    type AgreementAmountPurpose,
+    type AgreementAmountResult,
+    type AgreementAmountVersion,
+    type AgreementRefusalReason,
+    type AgreementScopeLock,
+    type AgreementSubscriptionState,
+    type AuthorizationTerms,
+    agreementAddonsNotAvailable,
+    agreementAmountAt,
+    agreementChildActOnPayer,
+    agreementCourtesyNotAvailable,
+    agreementManaged,
+    agreementNotCard,
+    agreementPauseNotAvailable,
+    agreementPeriodEnd,
+    agreementTouristVipRedundant,
+    assertNotAgreementChild,
+    type ChildColumns,
+    type ChildStep,
+    childDisagrees,
+    childStepFor,
+    emitAgreementCoverageChanges,
+    isAgreementChildRow,
+    isTerminalAgreementStatus,
+    lockAgreementScope,
+    lockAgreementScopeForPayer,
+    mapPayerStatus,
+    type PayerPropagationResult,
+    type PayerStatusMapping,
+    type PayerTransition,
+    type PropagatePayerTransitionInput,
+    permanentGrantVerticalInAgreement,
+    propagatePayerTransition,
+    resolveAuthorizationTerms,
+    resolveGraceDays,
+    terminalTargetFor,
+    verticalInAgreement
+} from './billing/agreement/index.js';
 export * from './billing/coverage/addon-sources.js';
 export * from './billing/coverage/billing-coverage.js';
 export * from './billing/coverage/can-charge.js';
