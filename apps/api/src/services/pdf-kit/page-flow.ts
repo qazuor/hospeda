@@ -27,7 +27,7 @@ export interface PageFlowTextInput {
     readonly color?: RGB;
 }
 
-/** Heading options, including space reserved for the following content. */
+/** Heading options. `true` reserves one line; a number reserves an exact following block height. */
 export interface PageFlowHeadingInput extends PageFlowTextInput {
     readonly keepWithNext?: boolean | number;
 }

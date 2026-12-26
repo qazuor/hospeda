@@ -63,6 +63,21 @@ describe('createPageFlow', () => {
         expect(flow.cursor.y).toBe(52);
     });
 
+    it('keeps a heading with a following block when its measured height is reserved', async () => {
+        const { doc, flow } = await createFlow({
+            topMargin: 40,
+            bottomReserve: PAGE_HEIGHT - 120
+        });
+        flow.spacer({ height: 40 });
+
+        flow.heading({ text: 'Block heading', size: 10, lineHeight: 12, keepWithNext: 50 });
+        flow.block({ height: 50, draw: vi.fn() });
+
+        expect(doc.getPageCount()).toBe(2);
+        expect(flow.cursor.page).toBe(doc.getPage(1));
+        expect(flow.cursor.y).toBe(102);
+    });
+
     it('moves an indivisible block to the next page and draws it once', async () => {
         const { doc, flow } = await createFlow({
             topMargin: 40,
