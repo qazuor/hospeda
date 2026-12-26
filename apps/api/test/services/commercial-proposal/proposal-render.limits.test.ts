@@ -15,6 +15,7 @@ import {
     StandardFonts
 } from 'pdf-lib';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { buildProposalContent } from '../../../src/services/commercial-proposal/proposal-content';
 import { renderProposalPdf } from '../../../src/services/commercial-proposal/proposal-render';
 import { FOOTER_RESERVE } from '../../../src/services/commercial-proposal/proposal-render.sections';
 import { MARGIN, PAGE_HEIGHT, PAGE_WIDTH } from '../../../src/services/pdf-kit';
@@ -88,7 +89,8 @@ const longest = (locale: ProposalRenderInput['locale'] = 'es'): ProposalRenderIn
     amountMinor: 2_500_000,
     cycle: 'monthly',
     paymentMethod: 'MANUAL',
-    conditionsText: `${'Condición general de la propuesta comercial. '.repeat(170)}FINAL`,
+    // 5.000 characters: the exact maximum the schema admits.
+    conditionsText: `${'Condición general de la propuesta comercial. '.repeat(111)}FINAL`,
     isDraft: false
 });
 
@@ -166,27 +168,32 @@ describe('proposal render limits', () => {
         // The PDF is far below the 5 MB cap: mostly text, one small logo.
         expect(bytes.byteLength).toBeLessThan(PROPOSAL_PDF_MAX_BYTES);
 
+        // Every input text appears WHOLE, with its number: no key, quantity,
+        // limit value, company, condition or the total is dropped or cut.
         for (const key of [...ENTITLEMENT_KEYS, ...LIMIT_KEYS]) {
             expect(body).toContain(key);
         }
+        for (const key of LIMIT_KEYS) {
+            expect(body).toContain(`${key}: 3`);
+        }
         for (const vertical of Object.values(VerticalEnum)) {
             for (let index = 0; index < 20; index += 1) {
-                expect(body).toContain(`Complemento ${vertical} número ${index}`);
+                expect(body).toContain(`Complemento ${vertical} número ${index} × ${index + 1}`);
             }
         }
         for (const item of input.content.items.slice(1)) expect(body).toContain(item);
-        expect(body).toContain(input.conditionsText.slice(0, 60));
-        expect(body).toContain(input.conditionsText.slice(-20));
+        expect(body).toContain(input.conditionsText);
+        expect(body).toContain(buildProposalContent(input).total.amount.replace(/\s+/g, ' '));
 
-        // The max-length recipient and the 300-char word are not cut: every
-        // character they carry is drawn somewhere.
+        // The max-length recipient, company and the 300-char word are drawn as
+        // one unbroken run, not scattered letters that could hide a truncation.
         const allText = pages
             .flat()
             .map((entry) => entry.text)
             .join('');
-        expect((allText.match(/N/g) ?? []).length).toBeGreaterThanOrEqual(120);
-        expect((allText.match(/C/g) ?? []).length).toBeGreaterThanOrEqual(160);
-        expect((allText.match(/W/g) ?? []).length).toBeGreaterThanOrEqual(300);
+        expect(allText).toContain(input.recipientName);
+        expect(allText).toContain(input.recipientCompany);
+        expect(allText).toContain('W'.repeat(300));
 
         for (const [index, entries] of pages.entries()) {
             expect(overlaps(entries)).toEqual([]);
