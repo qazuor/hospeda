@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+    AdminAgreementDetailResponseSchema,
+    AdminAgreementEligibilityResponseSchema,
+    AdminAgreementListResponseSchema,
     AdminAgreementPreviewResponseSchema,
     AgreementCreateRequestSchema,
+    AgreementCustomerLookupResponseSchema,
     AgreementEndInputSchema,
     AgreementProblemCodeSchema,
     AgreementVersionApplyInputSchema,
@@ -171,5 +175,159 @@ describe('AdminAgreementPreviewResponseSchema (HOS-3348)', () => {
             false
         );
         expect(AgreementProblemCodeSchema.options).toHaveLength(13);
+    });
+});
+
+const pagination = {
+    page: 1,
+    pageSize: 20,
+    total: 1,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPreviousPage: false
+};
+
+const detailVersion = {
+    versionId: ID,
+    versionNumber: 1,
+    changeKind: 'INITIAL',
+    status: 'ACTIVE',
+    paymentMethod: 'CARD',
+    amountMinor: 150000,
+    currency: 'ARS',
+    cycle: 'monthly',
+    graceDays: 5,
+    lines: [
+        {
+            vertical: 'accommodation',
+            planId: ID,
+            planVersionId: ID,
+            planName: 'Pro',
+            complements: [{ addonVersionId: ID, slug: 'fotos', name: 'Fotos', quantity: 2 }]
+        }
+    ],
+    items: ['Photo session'],
+    activatedAt: '2026-12-26T12:00:00.000Z',
+    closedAt: null,
+    createdAt: '2026-12-26T11:00:00.000Z'
+};
+
+describe('admin agreement response schemas (HOS-3467)', () => {
+    it('AdminAgreementListResponseSchema accepts a list and rejects an extra key', () => {
+        const valid = {
+            items: [
+                {
+                    agreementId: ID,
+                    tradeName: 'Grupo del Río',
+                    customer: { userId: ID, email: 'ana@example.com', displayName: 'Ana' },
+                    status: 'ACTIVE',
+                    currentVersion: {
+                        versionId: ID,
+                        status: 'ACTIVE',
+                        paymentMethod: 'CARD',
+                        amountMinor: 150000,
+                        cycle: 'monthly',
+                        verticals: ['accommodation', 'venue']
+                    },
+                    payerStatus: 'ACTIVE',
+                    createdAt: '2026-12-26T12:00:00.000Z'
+                }
+            ],
+            pagination
+        };
+        expect(AdminAgreementListResponseSchema.parse(valid)).toEqual(valid);
+        expect(
+            AdminAgreementListResponseSchema.safeParse({
+                ...valid,
+                items: [{ ...valid.items[0], token: 'secret' }]
+            }).success
+        ).toBe(false);
+        expect(AdminAgreementListResponseSchema.safeParse({ ...valid, extra: 1 }).success).toBe(
+            false
+        );
+    });
+
+    it('AdminAgreementDetailResponseSchema accepts a detail and rejects an extra key', () => {
+        const valid = {
+            agreementId: ID,
+            tradeName: 'Grupo del Río',
+            customer: {
+                userId: ID,
+                email: 'ana@example.com',
+                displayName: 'Ana',
+                claimed: true,
+                hasPartnerProfile: false,
+                accountLocale: 'es'
+            },
+            status: 'ACTIVE',
+            endReason: null,
+            endedAt: null,
+            internalNotes: null,
+            versions: [detailVersion],
+            payer: {
+                subscriptionId: ID,
+                status: 'ACTIVE',
+                nextChargeAt: null,
+                graceEndsAt: null,
+                serviceEndsAt: null
+            },
+            openInstallment: null,
+            children: [],
+            link: {
+                state: 'NONE',
+                locale: null,
+                expiresAt: null,
+                consumedAt: null,
+                revokeReason: null
+            },
+            openMarks: []
+        };
+        expect(AdminAgreementDetailResponseSchema.parse(valid)).toEqual(valid);
+        expect(
+            AdminAgreementDetailResponseSchema.safeParse({
+                ...valid,
+                versions: [{ ...detailVersion, leaked: true }]
+            }).success
+        ).toBe(false);
+        expect(
+            AdminAgreementDetailResponseSchema.safeParse({
+                ...valid,
+                endReason: 'NOT_A_REASON'
+            }).success
+        ).toBe(false);
+    });
+
+    it('AdminAgreementEligibilityResponseSchema accepts eligibility and rejects an extra key', () => {
+        const valid = {
+            accountLocale: 'es',
+            claimed: true,
+            hasPartnerProfile: false,
+            blocking: [],
+            currentAgreement: null
+        };
+        expect(AdminAgreementEligibilityResponseSchema.parse(valid)).toEqual(valid);
+        expect(
+            AdminAgreementEligibilityResponseSchema.safeParse({ ...valid, extra: 1 }).success
+        ).toBe(false);
+    });
+
+    it('AgreementCustomerLookupResponseSchema parses both outcomes and stays closed', () => {
+        expect(AgreementCustomerLookupResponseSchema.parse({ found: false })).toEqual({
+            found: false
+        });
+        const found = {
+            found: true,
+            userId: ID,
+            displayName: 'Ana',
+            claimed: true,
+            available: true
+        };
+        expect(AgreementCustomerLookupResponseSchema.parse(found)).toEqual(found);
+        expect(
+            AgreementCustomerLookupResponseSchema.safeParse({ ...found, extra: 1 }).success
+        ).toBe(false);
+        expect(
+            AgreementCustomerLookupResponseSchema.safeParse({ found: false, userId: ID }).success
+        ).toBe(false);
     });
 });
