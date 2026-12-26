@@ -6,6 +6,7 @@ import type { ZodSchema } from 'zod';
 import { EntityFormProvider, EntityFormSection, FormModeEnum } from '@/components/entity-form';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
+import { omitEmptyContactBlocks } from '@/components/entity-form/utils/social-networks-payload.utils';
 import { unflattenValues } from '@/components/entity-form/utils/unflatten-values.utils';
 import { EntityPageHeader } from '@/components/entity-header/EntityPageHeader';
 import { EntityErrorBoundary } from '@/components/error-boundaries';
@@ -175,7 +176,7 @@ export function EntityCreatePageBase({
     const handleSave = async () => {
         setIsSaving(true);
         try {
-            const nested = unflattenValues(values);
+            const nested = omitEmptyContactBlocks({ payload: unflattenValues(values) });
             const payload = toPayload ? toPayload(nested) : nested;
             let validationErrors: Record<string, string>;
             try {

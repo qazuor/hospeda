@@ -1,3 +1,4 @@
+import { ContactInfoSchema } from '@repo/schemas';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -178,6 +179,25 @@ describe('EntityCreatePageBase', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
         expect(mutateAsync).toHaveBeenCalledWith({ contactInfo: { mobilePhone: ' 123 ' } });
     });
+
+    it('omits a contact field typed and erased, since there is nothing to clear (HOS-3874)', async () => {
+        const mutateAsync = vi.fn().mockResolvedValue({ id: 'new-id' });
+        render(
+            <EntityCreatePageBase
+                config={baseConfig}
+                createConsolidatedConfig={contactConfig}
+                zodSchema={z.object({ contactInfo: ContactInfoSchema.nullish() })}
+                createMutation={{ mutateAsync, isPending: false }}
+                onNavigate={vi.fn()}
+            />
+        );
+        const phone = screen.getByRole('textbox', { name: 'Celular' });
+        await userEvent.type(phone, '1');
+        await userEvent.clear(phone);
+        await userEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
+        expect(mutateAsync).toHaveBeenCalledWith({});
+    });
+
     it('renders the EntityPageHeader landmark in create mode with the config title', () => {
         render(
             <EntityCreatePageBase
