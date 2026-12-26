@@ -40,6 +40,7 @@ export * from './plan-change.schema.js';
 export * from './plan-migration-admin.schema.js';
 export * from './plan-payment-methods.schema.js';
 export * from './pricing-situation.schema.js';
+export * from './private-plan.schema.js';
 export * from './promo-code.schema.js';
 export * from './promo-code-admin.schema.js';
 export * from './promo-redemption.schema.js';

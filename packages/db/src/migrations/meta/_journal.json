@@ -2374,6 +2374,13 @@
       "when": 1798286037336,
       "tag": "0339_hos2211_commercial_agreements",
       "breakpoints": true
+    },
+    {
+      "idx": 340,
+      "version": "7",
+      "when": 1798288082774,
+      "tag": "0340_hos2211_manage_agreements_permission",
+      "breakpoints": true
     }
   ]
 }

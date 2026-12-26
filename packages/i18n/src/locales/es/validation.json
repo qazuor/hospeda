@@ -1403,6 +1403,17 @@
                     "min": "El plan slug debe tener al menos {{min}} caracteres"
                 }
             }
+        },
+        "privatePlan": {
+            "entitlements": {
+                "duplicate": "Las capacidades no se pueden repetir"
+            },
+            "limits": {
+                "duplicate": "Los límites no se pueden repetir"
+            },
+            "complements": {
+                "duplicate": "Los complementos no se pueden repetir"
+            }
         }
     },
     "listing": {

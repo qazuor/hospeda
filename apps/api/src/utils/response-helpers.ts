@@ -532,6 +532,7 @@ const logRouteError = (
  * debug-only except for the narrow public contract cases: the codes in
  * {@link PUBLIC_DETAILS_ERROR_CODES}, the `SECTION_ABSENT`, `DUPLICATE_LOCATION` and
  * `PARTNER_APPLICATION_WAIT_ACTIVE` (the public form shows its `reapplyAfter` date) reasons, the
+ * `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE` reason (which add-on and why, HOS-2211), the
  * stable venue reservation reasons (HOS-2275, `details.reason` is what the client branches on), the
  * `VALIDATION_ERROR` + `NO_SOURCE_TEXT` reason of "Traducir con IA" (HOS-2658 AC-20), and the
  * business-lines invalid reason, whose `{ field, reason }` payload the owner
@@ -731,6 +732,7 @@ export const handleRouteError = (error: unknown, c: Context) => {
                     error.reason === BUSINESS_LINES_INVALID_REASON ||
                     error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
                     isVenueReservationReason(error.reason) ||
+                    error.reason === 'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE' ||
                     (error.code === ServiceErrorCode.VALIDATION_ERROR &&
                         error.reason === NO_SOURCE_TEXT_REASON)
                         ? error.details

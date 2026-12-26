@@ -16,6 +16,11 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+    AGREEMENT_DEFAULTS,
+    AgreementDefaultsValueSchema,
+    ManualPaymentInstructionsValueSchema
+} from '../../../src/entities/platformSettings/agreement-settings.schema';
+import {
     AddonPurchasesFreezeValueSchema,
     AnnouncementItemSchema,
     AnnouncementsValueSchema,
@@ -688,5 +693,86 @@ describe('HOS-3216 tracking mode', () => {
         });
         expect(valid.success).toBe(true);
         expect(mismatched.success).toBe(false);
+    });
+});
+
+describe('agreement settings values (HOS-2211)', () => {
+    const base = {
+        defaultGraceDays: 10,
+        maxChargeMinor: 200_000_000,
+        linkExpiryDays: 14,
+        applyingStaleHours: 24
+    };
+
+    it('pins the defaults of an absent billing.agreementDefaults row', () => {
+        expect(AGREEMENT_DEFAULTS).toEqual(base);
+        expect(AgreementDefaultsValueSchema.parse(AGREEMENT_DEFAULTS)).toEqual(base);
+    });
+
+    it.each([
+        ['defaultGraceDays', 0],
+        ['defaultGraceDays', 400],
+        ['maxChargeMinor', 1_500],
+        ['maxChargeMinor', 200_000_000],
+        ['linkExpiryDays', 1],
+        ['linkExpiryDays', 60],
+        ['applyingStaleHours', 1],
+        ['applyingStaleHours', 168]
+    ])('accepts %s = %d', (field, value) => {
+        expect(AgreementDefaultsValueSchema.safeParse({ ...base, [field]: value }).success).toBe(
+            true
+        );
+    });
+
+    it.each([
+        ['defaultGraceDays', -1],
+        ['defaultGraceDays', 1.5],
+        ['maxChargeMinor', 1_499],
+        ['maxChargeMinor', 200_000_001],
+        ['maxChargeMinor', 2_000.5],
+        ['linkExpiryDays', 0],
+        ['linkExpiryDays', 61],
+        ['applyingStaleHours', 0],
+        ['applyingStaleHours', 169]
+    ])('rejects %s = %d', (field, value) => {
+        const parsed = AgreementDefaultsValueSchema.safeParse({ ...base, [field]: value });
+
+        expect(parsed.error?.issues.map((issue) => issue.path)).toEqual([[field]]);
+    });
+
+    it.each(Object.keys(base))('rejects a value without %s', (field) => {
+        const partial = Object.fromEntries(Object.entries(base).filter(([key]) => key !== field));
+
+        expect(AgreementDefaultsValueSchema.safeParse(partial).success).toBe(false);
+    });
+
+    it('rejects an unknown field in either value', () => {
+        expect(AgreementDefaultsValueSchema.safeParse({ ...base, extra: 1 }).success).toBe(false);
+        expect(
+            ManualPaymentInstructionsValueSchema.safeParse({ text: 'x', extra: 1 }).success
+        ).toBe(false);
+    });
+
+    it('accepts an empty and a 2000 character instruction text and rejects 2001', () => {
+        const parse = (text: string) =>
+            ManualPaymentInstructionsValueSchema.safeParse({ text }).success;
+
+        expect(parse('')).toBe(true);
+        expect(parse('a'.repeat(2000))).toBe(true);
+        expect(parse('a'.repeat(2001))).toBe(false);
+    });
+
+    it('routes both keys through the response union with their own value shape', () => {
+        const meta = {
+            updatedAt: VALID_TIMESTAMP,
+            updatedBy: VALID_ACTOR_UUID
+        };
+        const parse = (key: string, value: unknown) =>
+            PlatformSettingsResponseSchema.safeParse({ key, value, ...meta }).success;
+
+        expect(parse('billing.agreementDefaults', base)).toBe(true);
+        expect(parse('billing.manualPaymentInstructions', { text: 'CBU' })).toBe(true);
+        expect(parse('billing.agreementDefaults', { text: 'CBU' })).toBe(false);
+        expect(parse('billing.manualPaymentInstructions', base)).toBe(false);
     });
 });

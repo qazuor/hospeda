@@ -513,6 +513,30 @@ export const ROUTE_BINDINGS: Readonly<Record<AdministrativeAction, BoundEntry | 
                 markers: ["administrativeAction: 'ACC_27'"]
             }
         ]
+    },
+    ACC_28: {
+        bindings: [
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/private-plans.ts',
+                route: 'adminListPrivatePlansRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/private-plans.ts',
+                route: 'adminPrivatePlanOptionsRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/private-plans.ts',
+                route: 'adminCreatePrivatePlanRoute'
+            },
+            {
+                kind: 'required',
+                file: 'apps/api/src/routes/billing-agreement/admin/private-plans.ts',
+                route: 'adminPublishPrivatePlanVersionRoute'
+            }
+        ]
     }
 };
 

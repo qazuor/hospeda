@@ -129,7 +129,13 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
             `packages/seed/src/data-migrations/${file}#up`,
             'Historical migration targets fixed PUBLIC catalog slugs, then reads their current version by plan ID; not a sellable listing.'
         ])
-    )
+    ),
+    [`${SERVICES}plan-catalog/private-plan.reader.ts#readPrivatePlans`]:
+        'Action 28 editor list, permission checked first; selects PRIVATE plans only.',
+    [`${SERVICES}plan-catalog/private-plan.reader.ts#readPrivatePlanOptions`]:
+        'Action 28 editor options, permission checked first; private plans can be a base.',
+    [`${SERVICES}plan-catalog/private-plan.service.ts#publishPrivatePlanVersion`]:
+        'Action 28 writer reads its base version, public or private; returns only ids.'
 };
 
 function nameOf(node: ts.Node): string | undefined {

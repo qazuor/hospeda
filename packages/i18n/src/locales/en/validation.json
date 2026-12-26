@@ -1403,6 +1403,17 @@
                     "min": "El plan slug debe tener al menos {{min}} caracteres"
                 }
             }
+        },
+        "privatePlan": {
+            "entitlements": {
+                "duplicate": "Entitlements must not repeat"
+            },
+            "limits": {
+                "duplicate": "Limits must not repeat"
+            },
+            "complements": {
+                "duplicate": "Complements must not repeat"
+            }
         }
     },
     "listing": {

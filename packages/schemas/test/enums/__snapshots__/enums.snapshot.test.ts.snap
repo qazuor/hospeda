@@ -821,6 +821,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "BILLING_DECLARE_MANUAL_UNPAID": "billing.declareManualUnpaid",
     "BILLING_GRANT_COMPLIMENTARY": "billing.grantComplimentary",
     "BILLING_LIFT_RECONCILIATION_MARK": "billing.liftReconciliationMark",
+    "BILLING_MANAGE_AGREEMENTS": "billing.manageAgreements",
     "BILLING_MANAGE_PROMO_CODES": "billing.managePromoCodes",
     "BILLING_MANAGE_REFERRALS": "billing.manageReferrals",
     "BILLING_MIGRATE_PLAN": "billing.migratePlan",
