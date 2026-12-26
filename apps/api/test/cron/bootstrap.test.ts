@@ -10,6 +10,7 @@
 import { currentTrafficContext, ProviderTrafficGovernor } from '@repo/payments';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CRON_SCHEDULES } from '../../src/cron/schedules.manifest';
+import { APP_IMPORT_TIMEOUT_MS } from '../helpers/app-import-timeout';
 
 // ---------------------------------------------------------------------------
 // Hoisted mock variables — must be declared before any vi.mock factory
@@ -79,22 +80,26 @@ vi.mock('node-cron', () => ({
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../../src/cron/types';
 
 describe('startup with the live cron inventory', () => {
-    it('does not register or schedule the retired social dispatch job', async () => {
-        const { cronJobs, getEnabledCronJobs } =
-            await vi.importActual<typeof import('../../src/cron/registry')>(
-                '../../src/cron/registry'
-            );
-        const { startCronScheduler } = await import('../../src/cron/bootstrap');
-        const retiredJob = 'social-publish-dispatch';
-        mockSchedule.mockClear();
-        mockGetEnabledCronJobs.mockReturnValue(getEnabledCronJobs());
+    it(
+        'does not register or schedule the retired social dispatch job',
+        async () => {
+            const { cronJobs, getEnabledCronJobs } =
+                await vi.importActual<typeof import('../../src/cron/registry')>(
+                    '../../src/cron/registry'
+                );
+            const { startCronScheduler } = await import('../../src/cron/bootstrap');
+            const retiredJob = 'social-publish-dispatch';
+            mockSchedule.mockClear();
+            mockGetEnabledCronJobs.mockReturnValue(getEnabledCronJobs());
 
-        await startCronScheduler();
+            await startCronScheduler();
 
-        expect(mockSchedule).toHaveBeenCalled();
-        expect(cronJobs.map(({ name }) => name)).not.toContain(retiredJob);
-        expect(CRON_SCHEDULES.map(({ name }) => name)).not.toContain(retiredJob);
-    });
+            expect(mockSchedule).toHaveBeenCalled();
+            expect(cronJobs.map(({ name }) => name)).not.toContain(retiredJob);
+            expect(CRON_SCHEDULES.map(({ name }) => name)).not.toContain(retiredJob);
+        },
+        APP_IMPORT_TIMEOUT_MS
+    );
 });
 
 /** HOS-1424: every schedule is registered on the Buenos Aires wall clock, never via TZ. */
