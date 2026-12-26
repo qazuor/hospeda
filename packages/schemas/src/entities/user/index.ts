@@ -33,3 +33,5 @@ export * from './user.settings.schema.js';
 export * from './user.tour-progress.schema.js';
 // Multi-role capability set (HOS-296): one row per hat held by a user
 export * from './user-role.schema.js';
+// Role change history of a person (HOS-3799)
+export * from './user-role-audit.schema.js';
