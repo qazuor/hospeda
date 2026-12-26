@@ -3,7 +3,8 @@
  *
  * The list of commercial proposals (HOS-3291, spec section 8.1): one row per
  * proposal with its latest version, its latest issued version and its last
- * email, in one query that never loads the content snapshot whole.
+ * email, in one query that never loads the content snapshot whole. Only a page
+ * past the end costs a second query, for the total.
  *
  * The status filter repeats in SQL the precedence of `resolveProposalStatus`,
  * with today's Argentine date passed as a parameter. The search text never
@@ -130,13 +131,6 @@ export class CommercialProposalListModel {
                     ORDER BY v.version_number DESC LIMIT 1
                 )`;
 
-                const [totals] = await client
-                    .select({ total: count() })
-                    .from(commercialProposals)
-                    .innerJoin(latest, latestJoin)
-                    .leftJoin(issued, issuedJoin)
-                    .where(where);
-
                 const rows = await client
                     .select({
                         id: commercialProposals.id,
@@ -162,7 +156,9 @@ export class CommercialProposalListModel {
                         validUntil: issued.validUntil,
                         lastSentAt: lastSend.createdAt,
                         lastSendStatus: directEmailRecipients.status,
-                        lastSendError: directEmailRecipients.errorMessage
+                        lastSendError: directEmailRecipients.errorMessage,
+                        // Counted before LIMIT, so the page carries the filtered total.
+                        total: sql<number>`count(*) OVER ()`.mapWith(Number)
                     })
                     .from(commercialProposals)
                     .innerJoin(latest, latestJoin)
@@ -185,6 +181,18 @@ export class CommercialProposalListModel {
                     .orderBy(desc(commercialProposals.number))
                     .limit(pageSize)
                     .offset((page - 1) * pageSize);
+
+                const first = rows[0];
+                if (first) return { rows, total: first.total };
+                if (page === 1) return { rows, total: 0 };
+
+                // A page past the end has no row to carry the total.
+                const [totals] = await client
+                    .select({ total: count() })
+                    .from(commercialProposals)
+                    .innerJoin(latest, latestJoin)
+                    .leftJoin(issued, issuedJoin)
+                    .where(where);
 
                 return { rows, total: totals?.total ?? 0 };
             }

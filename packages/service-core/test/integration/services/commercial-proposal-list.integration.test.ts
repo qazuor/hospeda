@@ -18,12 +18,18 @@ import {
     PermissionEnum,
     RoleEnum
 } from '@repo/schemas';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CommercialProposalService } from '../../../src/services/commercial-proposal/commercial-proposal.service.js';
 import { resolveProposalStatus } from '../../../src/services/commercial-proposal/proposal-status.js';
 import { DIRECT_EMAIL_PENDING_MARKER } from '../../../src/services/direct-email/direct-email-send.helpers.js';
 import type { Actor } from '../../../src/types/index.js';
-import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers.js';
+import {
+    closeServiceTestPool,
+    getServiceTestDb,
+    getServiceTestPool,
+    withServiceTestTransaction
+} from './helpers.js';
 
 const ACTOR: Actor = {
     id: '00000000-0000-4000-8000-000000000009',
@@ -382,5 +388,33 @@ describe('commercial proposal list - search and pages', () => {
             expect(await pageOf(2)).toEqual([[percent.id], 3, 2]);
             expect(await pageOf(3)).toEqual([[], 3, 3]);
         });
+    });
+
+    it('reads a page in one query, and counts apart only past the end', async () => {
+        const statements: string[] = [];
+        const db = drizzle({
+            client: getServiceTestPool(),
+            logger: { logQuery: (query: string) => statements.push(query) }
+        });
+        const rollback = new Error('rollback');
+        await db
+            .transaction(async (logged) => {
+                const tx = logged as unknown as DrizzleClient;
+                await seedSearch(tx);
+                const readsFor = async (filters: { page: number; q?: string }) => {
+                    statements.length = 0;
+                    await listAll(tx, LAST_SECOND, { actor: ACTOR, pageSize: 2, ...filters });
+                    return statements.length;
+                };
+
+                expect(await readsFor({ page: 1 })).toBe(1);
+                expect(await readsFor({ page: 2 })).toBe(1);
+                expect(await readsFor({ page: 1, q: 'nobody' })).toBe(1);
+                expect(await readsFor({ page: 3 })).toBe(2);
+                throw rollback;
+            })
+            .catch((error: unknown) => {
+                if (error !== rollback) throw error;
+            });
     });
 });
