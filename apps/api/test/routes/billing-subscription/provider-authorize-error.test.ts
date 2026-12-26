@@ -6,10 +6,32 @@
  */
 
 import { PaymentProviderError } from '@repo/payments';
+import { ServiceErrorCode } from '@repo/schemas';
+import { ServiceError } from '@repo/service-core/types';
 import { Hono } from 'hono';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { respondToAuthorizeProviderError } from '../../../src/routes/billing-subscription/provider-authorize-error';
 import type { AppBindings } from '../../../src/types';
+
+vi.mock('../../../src/utils/logger', () => ({
+    apiLogger: {
+        warn: vi.fn(),
+        info: vi.fn(),
+        error: vi.fn(),
+        debug: vi.fn()
+    }
+}));
+
+vi.mock('../../../src/utils/env', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../src/utils/env')>()),
+    env: {
+        NODE_ENV: 'test',
+        HOSPEDA_API_DEBUG_ERRORS: false
+    },
+    validateApiEnv: vi.fn()
+}));
+
+import { handleRouteError } from '../../../src/utils/response-helpers';
 
 /** Calls the helper through a minimal Hono context and returns the raw response. */
 function probe(error: unknown) {
@@ -99,5 +121,45 @@ describe('respondToAuthorizeProviderError', () => {
         const res = await probe(new Error('some other failure'));
         expect(res.status).toBe(200);
         await expect(res.json()).resolves.toBeNull();
+    });
+
+    it('does not swallow the CREATION_NOT_APPLIED ServiceError (it falls through to common handling)', async () => {
+        const error = new ServiceError(
+            ServiceErrorCode.PROVIDER_ERROR,
+            'Created authorization differs from requested fields',
+            undefined,
+            'CREATION_NOT_APPLIED'
+        );
+        const res = await probe(error);
+        expect(res.status).toBe(200);
+        await expect(res.json()).resolves.toBeNull();
+    });
+
+    it('maps CREATION_NOT_APPLIED through the common handler to 502', () => {
+        const calls: { body: unknown; status: number | undefined }[] = [];
+        const ctx = {
+            req: { method: 'GET', path: '/test' },
+            get: (key: string) => (key === 'requestId' ? 'req-test-1' : undefined),
+            json: (body: unknown, status?: number) => {
+                calls.push({ body, status });
+                return { body, status } as unknown as Response;
+            }
+        };
+        const error = new ServiceError(
+            ServiceErrorCode.PROVIDER_ERROR,
+            'Created authorization differs from requested fields',
+            undefined,
+            'CREATION_NOT_APPLIED'
+        );
+
+        handleRouteError(error, ctx as never);
+
+        expect(calls[0]?.status).toBe(502);
+        expect(
+            (calls[0]?.body as { error?: { code?: string; reason?: string } })?.error
+        ).toMatchObject({
+            code: 'PROVIDER_ERROR',
+            reason: 'CREATION_NOT_APPLIED'
+        });
     });
 });
