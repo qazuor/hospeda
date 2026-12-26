@@ -101,6 +101,8 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Coverage follows the current version of a specific plan, including PRIVATE plans.',
     [`${MODEL}#findAgreementSelectableVersions`]:
         'Agreement selector deliberately lists PRIVATE current sellable versions for all customers.',
+    'packages/db/src/models/agreement/agreement.model.ts#findVersionWithLines':
+        'Reads the lines of one agreement version by ID; fk_agreement_line_version_visibility makes every line PRIVATE. Callers own authorization.',
     'apps/api/src/routes/owner-promotion/tourist-promotion-access.ts#readFloorPlanLimit':
         'Reads role=floor. ck_plan_private_has_no_role excludes private plans.',
     'apps/api/src/routes/plan-catalog/public/read-sellable-catalog.ts#readSellablePlanCatalog':
