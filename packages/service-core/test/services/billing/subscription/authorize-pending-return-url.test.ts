@@ -60,4 +60,38 @@ describe('authorizePendingSubscription back_url (HOS-1979)', () => {
         expect(sent.pathname).toBe('/es/mi-cuenta/suscripcion/');
         expect(sent.searchParams.get('subscription')).toBe(subscriptionId);
     });
+
+    it('hands the provider the builder URL when a returnUrlBuilder is provided', async () => {
+        const clock = { now: () => new Date('2026-11-02T12:00:00.000Z') };
+        const provider = new FakePaymentProvider({ idNamespace: crypto.randomUUID(), clock });
+        const authorize = vi.spyOn(provider, 'authorize');
+        const returnUrlBuilder = vi.fn(
+            ({ siteUrl, subscriptionId: id }: { siteUrl: string; subscriptionId: string }) =>
+                `${siteUrl}/en/acuerdo/resultado/?ref=${id}`
+        );
+
+        await authorizePendingSubscription({
+            pending: {
+                subscription: {
+                    id: subscriptionId,
+                    vertical: 'accommodation',
+                    planVersionId: crypto.randomUUID(),
+                    billingOptionId: crypto.randomUUID()
+                },
+                idempotencyKey: { id: crypto.randomUUID() }
+            } as never,
+            provider,
+            clock,
+            reason: 'test',
+            returnUrl: 'https://hospeda.com.ar',
+            returnUrlBuilder
+        }).catch(() => undefined);
+
+        const sent = new URL(authorize.mock.calls[0]?.[0].returnUrl ?? '');
+        expect(sent.pathname).toBe('/en/acuerdo/resultado/');
+        expect(returnUrlBuilder).toHaveBeenCalledWith({
+            siteUrl: 'https://hospeda.com.ar',
+            subscriptionId
+        });
+    });
 });
