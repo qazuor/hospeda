@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { hasFormChanges } from '@/lib/form-changes';
 import { QrCodeRenderFields } from './QrCodeRenderFields';
 import { QrCodeTagPicker } from './QrCodeTagPicker';
 import {
@@ -130,7 +131,7 @@ export function QrCodeForm({
         >
             {hasTagChanges && (
                 <UnsavedChangesGuard
-                    isDirty={() => form.state.isDirty || hasTagChanges()}
+                    isDirty={() => hasFormChanges({ form }) || hasTagChanges()}
                     isSaving={() => form.state.isSubmitting || isSaving}
                 />
             )}

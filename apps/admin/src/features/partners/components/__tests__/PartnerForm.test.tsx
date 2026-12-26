@@ -40,6 +40,14 @@ const CATALOG = [
     { id: LEGACY_TYPE_ID, slug: 'legacy', nameI18n: { es: 'Antiguo' }, lifecycleState: 'INACTIVE' }
 ];
 
+const guard = vi.hoisted(() => ({ isDirty: undefined as undefined | (() => boolean) }));
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
+    UnsavedChangesGuard: ({ isDirty }: { isDirty: () => boolean }) => {
+        guard.isDirty = isDirty;
+        return null;
+    }
+}));
+
 vi.mock('@/hooks/use-partner-types', async (importActual) => {
     const actual = await importActual<typeof import('@/hooks/use-partner-types')>();
     return {
@@ -264,4 +272,17 @@ describe('PartnerForm — catalog type select (HOS-2336 AC-4.1)', () => {
         expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ typeId: LEGACY_TYPE_ID });
     });
 });
-vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
+
+describe('PartnerForm — unsaved changes (HOS-3930)', () => {
+    it('tells the guard about an edit, and forgets it once undone', () => {
+        renderForm();
+        const name = screen.getByDisplayValue('Fundación Entre Ríos Sustentable');
+        expect(guard.isDirty?.()).toBe(false);
+
+        fireEvent.change(name, { target: { value: 'Otra fundación' } });
+        expect(guard.isDirty?.()).toBe(true);
+
+        fireEvent.change(name, { target: { value: 'Fundación Entre Ríos Sustentable' } });
+        expect(guard.isDirty?.()).toBe(false);
+    });
+});

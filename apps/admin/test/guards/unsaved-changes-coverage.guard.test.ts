@@ -38,17 +38,33 @@ function rendersGuard({
     return covered;
 }
 
-const routes = [...files.keys()].filter((file) =>
-    /^routes\/_authed\/.*\/(new|\$id_\.edit)\.tsx$/.test(file)
+/** `new.tsx`, `edit.tsx` and any `$param_.edit.tsx`, whatever the param is called. */
+const isFormRoute = (file: string) =>
+    /^routes\/_authed\/(.*\/)?(new|([^/]+\.)?edit)\.tsx$/.test(file);
+
+/** Detail routes that also edit. Their name does not say so, hence the list. */
+const detailEditors = [
+    'routes/_authed/newsletter/schedules/$scheduleId.tsx',
+    'routes/_authed/newsletter/campaigns/$campaignId.tsx'
+];
+const routes = [...files.keys()].filter(
+    (file) => isFormRoute(file) || detailEditors.includes(file)
 );
 const inScope = routes.filter((file) =>
     /\/(partners|qr-codes|announcements|direct-emails)\//.test(file)
 );
 const exceptions = [
-    { prefix: 'routes/_authed/social/', reason: 'Social editors are covered in phase F3.' },
     {
         prefix: 'routes/_authed/platform/feature-flags/',
         reason: 'Feature-flag editors are covered in phase F3.'
+    },
+    {
+        prefix: detailEditors[0],
+        reason: 'Editing a schedule neither autosaves nor asks yet: left to a separate leaf.'
+    },
+    {
+        prefix: detailEditors[1],
+        reason: 'Editing a campaign autosaves after 3 s without asking: left to a separate leaf. Its guard only runs on create.'
     }
 ];
 
@@ -63,7 +79,7 @@ it('mounts the shared guard on the custom form routes in F1.43', () => {
     expect(missingGuards({ routes: inScope })).toEqual([]);
 });
 
-it('mounts the shared guard on every authenticated new/edit route except F3', () => {
+it('mounts the shared guard on every authenticated new/edit route except the listed ones', () => {
     expect(routes.length).toBeGreaterThan(inScope.length);
     expect(
         missingGuards({
@@ -72,4 +88,21 @@ it('mounts the shared guard on every authenticated new/edit route except F3', ()
             )
         })
     ).toEqual([]);
+});
+
+it('lists no exception without a route behind it', () => {
+    expect(
+        exceptions.filter(({ prefix }) => !routes.some((file) => file.startsWith(prefix)))
+    ).toEqual([]);
+});
+
+it.each([
+    ['routes/_authed/things/new.tsx', true],
+    ['routes/_authed/things/$id_.edit.tsx', true],
+    ['routes/_authed/things/$itemId.edit.tsx', true],
+    ['routes/_authed/things/edit.tsx', true],
+    ['routes/_authed/things/$id.tsx', false],
+    ['routes/_authed/things/credit.tsx', false]
+])('%s is a form route: %s', (file, expected) => {
+    expect(isFormRoute(file)).toBe(expected);
 });
