@@ -29,6 +29,7 @@
         "@repo/email": "workspace:*",
         "@repo/i18n": "workspace:*",
         "@repo/logger": "workspace:*",
+        "@repo/schemas": "workspace:*",
         "@repo/utils": "workspace:*",
         "ioredis": "^6.0.0",
         "react": "^19.2.8",

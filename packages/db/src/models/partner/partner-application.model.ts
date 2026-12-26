@@ -352,6 +352,23 @@ export const partnerApplicationModel = {
     },
 
     /**
+     * By-user-id sibling of {@link readAccountLocaleByEmail}: the account's supported web
+     * locale, falling back to Spanish.
+     */
+    async readAccountLocaleByUserId(args: {
+        readonly tx: DrizzleClient;
+        readonly userId: string;
+    }): Promise<'es' | 'en' | 'pt'> {
+        const result = await args.tx.execute(sql`
+            SELECT COALESCE(settings->>'languageWeb', settings->>'language') AS locale
+            FROM users
+            WHERE id = ${args.userId}
+            LIMIT 1`);
+        const locale = result.rows[0]?.locale;
+        return locale === 'en' || locale === 'pt' || locale === 'es' ? locale : 'es';
+    },
+
+    /**
      * Reads the date a rejected application's wait ends, for the same row the
      * `partner_application_wait_active` trigger consults: the latest REJECTED application of
      * the email (case-insensitive) whose wait was not cancelled. Null when there is none or its

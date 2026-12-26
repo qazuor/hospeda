@@ -1,4 +1,5 @@
 import { and, asc, countDistinct, eq, inArray } from 'drizzle-orm';
+import { addons, addonVersions } from '../../schemas/vertical/addon-catalog.dbschema.ts';
 import {
     type AGREEMENT_STATUSES,
     type AGREEMENT_VERSION_STATUSES,
@@ -8,7 +9,11 @@ import {
     agreementVersionLines,
     agreementVersions
 } from '../../schemas/vertical/agreement.dbschema.ts';
-import { plans, planVersions } from '../../schemas/vertical/plan-catalog.dbschema.ts';
+import {
+    plans,
+    planVersions,
+    privatePlanComplements
+} from '../../schemas/vertical/plan-catalog.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 
 type AgreementStatus = (typeof AGREEMENT_STATUSES)[number];
@@ -72,6 +77,29 @@ export class AgreementModel {
             .where(eq(agreementVersionItems.agreementVersionId, versionId))
             .orderBy(asc(agreementVersionItems.position));
         return { ...row, lines, items };
+    }
+
+    /** Complements of the given private versions, named by their add-on, ordered by slug. */
+    async findComplements({
+        planVersionIds,
+        tx
+    }: {
+        readonly planVersionIds: readonly string[];
+        readonly tx: DrizzleClient;
+    }) {
+        if (planVersionIds.length === 0) return [];
+        return tx
+            .select({
+                planVersionId: privatePlanComplements.planVersionId,
+                slug: addons.slug,
+                name: addons.name,
+                quantity: privatePlanComplements.quantity
+            })
+            .from(privatePlanComplements)
+            .innerJoin(addonVersions, eq(addonVersions.id, privatePlanComplements.addonVersionId))
+            .innerJoin(addons, eq(addons.id, addonVersions.addonId))
+            .where(inArray(privatePlanComplements.planVersionId, [...planVersionIds]))
+            .orderBy(asc(addons.slug));
     }
 
     /** Compare-and-set lifecycle state; zero affected rows are the caller's decision. */
