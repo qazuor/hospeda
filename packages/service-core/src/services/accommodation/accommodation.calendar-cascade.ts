@@ -166,7 +166,6 @@ export interface CalendarConnectionRevocationPort {
     revoke(input: {
         /** The connection row whose credential to revoke. */
         readonly connectionId: string;
-        readonly accommodationId: string;
         readonly provider: OccupancySourceEnum;
     }): Promise<CalendarConnectionRevocationResult>;
 }
@@ -347,7 +346,6 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
             const outcome = await askPortToRevoke({
                 port,
                 connectionId: connection.id,
-                accommodationId,
                 provider
             });
             return {
@@ -366,7 +364,7 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
         if (outcome.revoked) {
             revoked += 1;
             logger.info(
-                { accommodationId, provider, mode },
+                { connectionId, accommodationId, provider, mode },
                 '[calendar-cascade] Revoked calendar credential for a deleted accommodation'
             );
             continue;
@@ -397,14 +395,14 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
         // `HARD_DELETE_REVOCATION_FAILURE_MARKER` is its WHERE clause.
         if (mode === 'hard-delete') {
             logger.error(
-                { accommodationId, provider, reason: outcome.reason, mode },
+                { connectionId, accommodationId, provider, reason: outcome.reason, mode },
                 `[calendar-cascade] ${HARD_DELETE_REVOCATION_FAILURE_MARKER}: the accommodation is being erased, so the stored credential is about to be destroyed and this grant can never be revoked by anyone`
             );
             continue;
         }
 
         logger.error(
-            { accommodationId, provider, reason: outcome.reason, mode },
+            { connectionId, accommodationId, provider, reason: outcome.reason, mode },
             `[calendar-cascade] ${REVOCATION_FAILURE_PREFIX}: the connection is deactivated but its credential may still be valid at the provider`
         );
 
@@ -420,7 +418,7 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
         // stops the sync.
         if (stillActive) {
             logger.error(
-                { accommodationId, provider },
+                { connectionId, accommodationId, provider },
                 '[calendar-cascade] Not stamping the connection row: it is still active, and its error message is rendered to the owner'
             );
             continue;
@@ -437,13 +435,13 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
                 // The row vanished between the read and the stamp. Say so,
                 // rather than letting a silent no-op stand in for a record.
                 logger.error(
-                    { accommodationId, provider },
+                    { connectionId, accommodationId, provider },
                     `[calendar-cascade] ${REVOCATION_FAILURE_PREFIX}: the connection row disappeared before the failure could be stamped on it`
                 );
             }
         } catch (error) {
             logger.error(
-                { error, accommodationId, provider },
+                { error, connectionId, accommodationId, provider },
                 '[calendar-cascade] Could not record the revocation failure on the connection row'
             );
         }

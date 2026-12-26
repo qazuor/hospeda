@@ -680,7 +680,6 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
         expect(res.status).toBe(200);
         expect(mockRevoke).toHaveBeenCalledWith({
             connectionId: 'conn-1',
-            accommodationId: ACCOMMODATION_ID,
             provider: 'GOOGLE_CALENDAR'
         });
         expect(mockMarkRevocationFailed).not.toHaveBeenCalled();
@@ -722,7 +721,6 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
         expect(body.data).toEqual({ disconnected: true });
         expect(mockRevoke).toHaveBeenCalledWith({
             connectionId: 'conn-1',
-            accommodationId: ACCOMMODATION_ID,
             provider: 'AIRBNB'
         });
         expect(mockMarkRevocationFailed).not.toHaveBeenCalled();

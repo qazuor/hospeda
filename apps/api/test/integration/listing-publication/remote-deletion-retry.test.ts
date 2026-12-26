@@ -39,8 +39,8 @@ vi.mock('../../../src/services/media', () => ({
 
 const calendar = { down: true, revokeCalls: [] as string[] };
 const fakeRevocation: CalendarConnectionRevocationPort = {
-    revoke: async ({ accommodationId }) => {
-        calendar.revokeCalls.push(accommodationId);
+    revoke: async ({ connectionId }) => {
+        calendar.revokeCalls.push(connectionId);
         return calendar.down ? { revoked: false, reason: 'provider down' } : { revoked: true };
     }
 };
@@ -237,7 +237,7 @@ describe('TEST:V6:38 the daily retry of the PB12 remote deletions', () => {
         await waitFor(
             () =>
                 storage.deleteCalls.includes(fixture.publicId) &&
-                calendar.revokeCalls.includes(fixture.listingId),
+                calendar.revokeCalls.includes(fixture.connectionId),
             'the PB12 post-commit attempts'
         );
 
@@ -362,7 +362,7 @@ describe('TEST:V6:38 the daily retry of the PB12 remote deletions', () => {
         expect(await readMedia()).toBeUndefined();
         expect(await readConnection()).toBeUndefined();
         expect(storage.stored.has(fixture.publicId)).toBe(false);
-        expect(calendar.revokeCalls.slice(revokesBefore)).toEqual([fixture.listingId]);
+        expect(calendar.revokeCalls.slice(revokesBefore)).toEqual([fixture.connectionId]);
         expect(pings).toEqual(['listing-remote-deletion-retry', 'listing-remote-deletion-retry']);
     });
 });
