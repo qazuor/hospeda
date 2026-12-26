@@ -39,6 +39,7 @@ export interface CatalogPlan {
 /** Everything the G-R3 validation and the confirmation need. */
 export interface PublicationContext {
     readonly planId: string;
+    readonly visibility: string;
     readonly vertical: string;
     readonly activationEvent: string | null;
     readonly role: PlanRole | null;

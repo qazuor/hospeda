@@ -1869,7 +1869,8 @@
             "PLAN_MIGRATION_ALREADY_CANCELLED": "This migration was already cancelled.",
             "PLAN_MIGRATION_INCREASE_OTHER_PLAN": "A price increase goes from one version of the same plan to another.",
             "PLAN_MIGRATION_INCREASE_SOURCE_CURRENT": "The source version is the current one: publish the new version with the new price first.",
-            "PLAN_MIGRATION_INCREASE_CYCLE_MISSING": "The new version does not offer every customer cycle."
+            "PLAN_MIGRATION_INCREASE_CYCLE_MISSING": "The new version does not offer every customer cycle.",
+            "PRIVATE_PLAN_VERSION_NOT_ALLOWED": "Private plans cannot be used in a migration. Select a public plan."
         }
     },
     "billing": {

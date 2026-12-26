@@ -45,11 +45,17 @@ export async function loadCatalog(input: {
     const planRows = await client
         .select({ id: plans.id, role: plans.role })
         .from(plans)
-        .where(eq(plans.vertical, vertical));
+        .where(and(eq(plans.vertical, vertical), eq(plans.visibility, 'PUBLIC')));
     const currentRows = await client
         .select()
         .from(planVersions)
-        .where(and(eq(planVersions.vertical, vertical), eq(planVersions.current, true)));
+        .where(
+            and(
+                eq(planVersions.vertical, vertical),
+                eq(planVersions.current, true),
+                eq(planVersions.visibility, 'PUBLIC')
+            )
+        );
     const byPlan = new Map(currentRows.map((row) => [row.planId, row]));
     return planRows.map((row) => ({
         id: row.id,
@@ -101,7 +107,12 @@ export async function buildPublicationContext(input: {
 }): Promise<PublicationContext> {
     const { client, planId, content } = input;
     const [planRow] = await client
-        .select({ id: plans.id, vertical: plans.vertical, role: plans.role })
+        .select({
+            id: plans.id,
+            vertical: plans.vertical,
+            role: plans.role,
+            visibility: plans.visibility
+        })
         .from(plans)
         .where(eq(plans.id, planId))
         .limit(1);
@@ -126,6 +137,7 @@ export async function buildPublicationContext(input: {
         : undefined;
     return {
         planId: planRow.id,
+        visibility: planRow.visibility,
         vertical: planRow.vertical,
         activationEvent: verticalRow?.activationEvent ?? null,
         role: planRow.role as PlanRole | null,

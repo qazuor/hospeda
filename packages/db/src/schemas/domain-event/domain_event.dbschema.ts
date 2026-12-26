@@ -92,6 +92,8 @@ import {
  *   beginning at reactivation (AC:B5:18); changes record both period starts.
  */
 export const DOMAIN_EVENT_TYPES = [
+    /** An APPLYING agreement decrease failed (AV7, HOS-3526). */
+    'agreement_version.failed',
     'email.undeliverable',
     'listing.created',
     'listing.edited',

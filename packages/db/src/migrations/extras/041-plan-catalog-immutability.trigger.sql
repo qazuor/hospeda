@@ -133,6 +133,7 @@ BEGIN
   IF NEW.id IS DISTINCT FROM OLD.id
      OR NEW.plan_id IS DISTINCT FROM OLD.plan_id
      OR NEW.vertical IS DISTINCT FROM OLD.vertical
+     OR NEW.visibility IS DISTINCT FROM OLD.visibility
      OR NEW.rank IS DISTINCT FROM OLD.rank
      OR NEW.sellable IS DISTINCT FROM OLD.sellable
      OR NEW.grace_days IS DISTINCT FROM OLD.grace_days
