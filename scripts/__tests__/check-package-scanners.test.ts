@@ -87,11 +87,13 @@ describe('check:package-scanners over the real tree', () => {
         }
     );
 
-    it('carries unique ids, and every origin is a package test path', () => {
+    it('carries unique ids, and every origin points to a package or scanner test', () => {
         const ids = PACKAGE_SCANNER_RULES.map((candidate) => candidate.id);
         expect(new Set(ids).size).toBe(ids.length);
         for (const { origin } of PACKAGE_SCANNER_RULES)
-            expect(origin).toMatch(/^packages\/[^/]+\/(test|src\/__tests__)\//);
+            expect(origin).toMatch(
+                /^(packages\/[^/]+\/(test|src\/__tests__)\/|scripts\/__tests__\/)/
+            );
     });
 
     it('reports a rule that throws as a violation, never as a pass', () => {
