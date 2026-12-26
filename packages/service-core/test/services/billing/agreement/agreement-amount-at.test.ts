@@ -28,7 +28,7 @@ const decrease: AgreementAmountVersion = {
     activatedAt: appliedAt,
     closedAt: null
 };
-const payer = { paymentMethod: 'CARD' as const, createdAt };
+const payer = { paymentMethod: 'CARD' as const, createdAt, agreementVersionId: initial.id };
 const comparable = (amountMinor: number) => ({
     kind: 'COMPARABLE',
     amountMinor,
@@ -37,6 +37,63 @@ const comparable = (amountMinor: number) => ({
 });
 
 describe('agreement amount effectiveness', () => {
+    it('binds each replaced payer to its own INITIAL, including withdrawn versions', () => {
+        const oldCreatedAt = new Date('2026-01-01T00:00:00Z');
+        const replacementAt = new Date('2026-01-10T00:00:00Z');
+        const oldChargeAt = new Date('2026-01-05T00:00:00Z');
+        const newChargeAt = new Date('2026-01-11T00:00:00Z');
+        const versions = [
+            {
+                ...initial,
+                id: 'old-offer',
+                createdAt: oldCreatedAt,
+                activatedAt: null,
+                closedAt: replacementAt,
+                status: 'WITHDRAWN',
+                amountMinor: 1500
+            },
+            {
+                ...initial,
+                id: 'new-offer',
+                createdAt: replacementAt,
+                activatedAt: null,
+                status: 'OFFERED',
+                amountMinor: 900
+            }
+        ];
+        expect(
+            agreementAmountAt({
+                versions,
+                payer: { ...payer, createdAt: oldCreatedAt, agreementVersionId: 'old-offer' },
+                at: oldChargeAt,
+                purpose: { kind: 'PERIOD', chargeCreatedAt: oldChargeAt }
+            })
+        ).toEqual(comparable(1500));
+        expect(
+            agreementAmountAt({
+                versions,
+                payer: { ...payer, createdAt: replacementAt, agreementVersionId: 'new-offer' },
+                at: newChargeAt,
+                purpose: { kind: 'PERIOD', chargeCreatedAt: newChargeAt }
+            })
+        ).toEqual(comparable(900));
+        expect(
+            agreementAmountAt({
+                versions,
+                payer: { ...payer, createdAt: oldCreatedAt, agreementVersionId: 'old-offer' },
+                at: newChargeAt,
+                purpose: { kind: 'PERIOD', chargeCreatedAt: newChargeAt }
+            })
+        ).toEqual({ kind: 'NOT_COMPARABLE', reason: 'NO_VERSION' });
+        expect(
+            agreementAmountAt({
+                versions: [versions[1] as AgreementAmountVersion],
+                payer: { ...payer, createdAt: oldCreatedAt, agreementVersionId: 'old-offer' },
+                at: oldChargeAt,
+                purpose: { kind: 'PERIOD', chargeCreatedAt: oldChargeAt }
+            })
+        ).toEqual({ kind: 'NOT_COMPARABLE', reason: 'NO_VERSION' });
+    });
     it('uses payer creation for CARD charges, including credited-pending before activation', () => {
         const at = new Date(createdAt.getTime() - 1);
         expect(

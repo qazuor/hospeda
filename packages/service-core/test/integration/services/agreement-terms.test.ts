@@ -49,7 +49,10 @@ it.each([
     });
 });
 
-it('keeps principal option terms, provider description and plan policy behavior', async () => {
+it.each([
+    'CARD',
+    'MANUAL'
+] as const)('keeps %s principal option terms, provider description and plan policy behavior', async (paymentMethod) => {
     await withServiceTestTransaction(async (tx) => {
         const userId = crypto.randomUUID();
         const planId = crypto.randomUUID();
@@ -86,14 +89,14 @@ it('keeps principal option terms, provider description and plan policy behavior'
                 planVersionId,
                 billingOptionId,
                 class: 'PRINCIPAL',
-                paymentMethod: 'CARD',
+                paymentMethod,
                 status: 'ACTIVE',
                 vertical: 'venue'
             })
             .returning();
         if (!subscription) throw new Error('Missing fixture');
         expect(await resolveAuthorizationTerms({ tx, subscriptionId: id })).toEqual({
-            paymentMethod: 'CARD',
+            paymentMethod,
             amountMinor: 34567,
             currency: 'ARS',
             cycle: 'quarterly',

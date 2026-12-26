@@ -37,7 +37,12 @@ export function agreementAmountAt({
     purpose
 }: {
     readonly versions: readonly AgreementAmountVersion[];
-    readonly payer: { readonly paymentMethod: 'CARD' | 'MANUAL'; readonly createdAt: Date };
+    readonly payer: {
+        readonly paymentMethod: 'CARD' | 'MANUAL';
+        readonly createdAt: Date;
+        /** The payer version associated with the charge or installment being compared. */
+        readonly agreementVersionId: string;
+    };
     readonly at: Date;
     readonly purpose: AgreementAmountPurpose;
 }): AgreementAmountResult {
@@ -65,7 +70,13 @@ export function agreementAmountAt({
     )
         return { kind: 'NOT_COMPARABLE', reason: 'VERSION_APPLYING' };
     const matches = versions.filter((v) => {
-        if (v.status === 'APPLYING' || v.status === 'FAILED' || v.status === 'WITHDRAWN')
+        // A replacement INITIAL belongs to another payer, even if its offered interval overlaps.
+        if (v.changeKind === 'INITIAL' && v.id !== payer.agreementVersionId) return false;
+        if (
+            v.status === 'APPLYING' ||
+            v.status === 'FAILED' ||
+            (v.status === 'WITHDRAWN' && v.changeKind !== 'INITIAL')
+        )
             return false;
         const start =
             v.changeKind === 'INITIAL'
