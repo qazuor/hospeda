@@ -88,6 +88,8 @@ export interface CreateOpenApiRouteInterface {
      */
     requestBodyRequired?: boolean;
     requestQuery?: Record<string, z.ZodTypeAny>;
+    /** Rejects undeclared query parameters after authorization. */
+    rejectUnknownQuery?: boolean;
     /**
      * Zod schema that every route MUST declare.
      * Used by {@link createResponse} and {@link createPaginatedResponse} to strip
@@ -208,6 +210,21 @@ const createParamsRequest = (params: Record<string, z.ZodTypeAny>) => z.object(p
  * Reduces boilerplate for query requests
  */
 const createQueryRequest = (params: Record<string, z.ZodTypeAny>) => z.object(params);
+
+function unknownQueryResponse({ ctx, allowed }: { ctx: Context; allowed: readonly string[] }) {
+    const invalid = Object.keys(ctx.req.query()).filter((param) => !allowed.includes(param));
+    if (invalid.length === 0) return undefined;
+    return ctx.json(
+        {
+            success: false,
+            error: {
+                code: ServiceErrorCode.VALIDATION_ERROR,
+                message: `Unknown query parameters: ${invalid.join(', ')}`
+            }
+        },
+        400
+    );
+}
 
 /**
  * Helper function to create request options for OpenAPI routes
@@ -433,6 +450,7 @@ export const createSimpleRoute = (options: SimpleRouteInterface) => {
  */
 export const createCRUDRoute = (options: CreateOpenApiRouteInterface) => {
     const app = createRouter();
+    const allowedQuery = Object.keys(options.requestQuery ?? {});
 
     // Apply route-specific middlewares
     applyRouteMiddlewares({
@@ -503,8 +521,12 @@ export const createCRUDRoute = (options: CreateOpenApiRouteInterface) => {
                       // biome-ignore lint/suspicious/noExplicitAny: Hono ctx.req.valid() type narrowing not available in generic context
                       (ctx.req as any).valid('json')
                     : {};
+            if (options.rejectUnknownQuery) {
+                const rejection = unknownQueryResponse({ ctx, allowed: allowedQuery });
+                if (rejection) return rejection;
+            }
             const query =
-                options.requestQuery && Object.keys(options.requestQuery).length > 0
+                allowedQuery.length > 0
                     ? // Hono's .valid() requires route-specific type params that are unavailable in a generic factory.
                       // biome-ignore lint/suspicious/noExplicitAny: Hono ctx.req.valid() type narrowing not available in generic context
                       (ctx.req as any).valid('query')
@@ -605,23 +627,8 @@ export const createListRoute = (
 
     app.openapi(route, async (ctx) => {
         try {
-            // Validate that only allowed query parameters are provided
-            const rawQuery = ctx.req.query();
-            const providedParams = Object.keys(rawQuery);
-            const invalidParams = providedParams.filter((param) => !allowedParams.includes(param));
-
-            if (invalidParams.length > 0) {
-                return ctx.json(
-                    {
-                        success: false,
-                        error: {
-                            code: ServiceErrorCode.VALIDATION_ERROR,
-                            message: `Unknown query parameters: ${invalidParams.join(', ')}`
-                        }
-                    },
-                    400
-                );
-            }
+            const rejection = unknownQueryResponse({ ctx, allowed: allowedParams });
+            if (rejection) return rejection;
 
             // ✅ Use proper validation for query parameters (they get transformed by Zod)
             const params = ctx.req.param() || {};
