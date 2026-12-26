@@ -38,7 +38,7 @@ const mockState = {
     isLoading: false,
     hasSeen: (_input: { tourId: string; version: number }) => false,
     isRunning: false,
-    role: 'HOST' as string | null,
+    role: 'ADMIN' as string | null,
     navigate: vi.fn()
 };
 
@@ -81,7 +81,7 @@ vi.mock('@/contexts/tour-context', () => ({
 const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
     const WELCOME: import('@/config/ia/tour.schema').Tour = {
         id: 'host.welcome',
-        roles: ['HOST'],
+        roles: ['ADMIN'],
         kind: 'welcome',
         version: 1,
         trigger: 'auto-first-visit',
@@ -98,7 +98,7 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
 
     const CONTEXTUAL: import('@/config/ia/tour.schema').Tour = {
         id: 'host.misAlojamientos',
-        roles: ['HOST'],
+        roles: ['ADMIN'],
         kind: 'contextual',
         route: '/me/accommodations',
         version: 1,
@@ -152,7 +152,7 @@ describe('TourAutoTrigger', () => {
         mockState.isLoading = false;
         mockState.hasSeen = () => false;
         mockState.isRunning = false;
-        mockState.role = 'HOST';
+        mockState.role = 'ADMIN';
         mockState.navigate = vi.fn();
     });
 

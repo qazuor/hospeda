@@ -2,15 +2,6 @@
  * Barrel export for custom hooks
  */
 
-// Re-export types
-export type {
-    EntityPageConfig,
-    EntityPermissions,
-    EntityQueryHook,
-    UseEntityPageConfig
-} from './useEntityPage';
-// Entity hooks
-export { useEntityPage } from './useEntityPage';
 export type { IntelligentNavigationConfig } from './useIntelligentNavigation';
 // Navigation hooks
 export { useIntelligentNavigation } from './useIntelligentNavigation';
