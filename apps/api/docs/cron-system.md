@@ -947,6 +947,7 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `page-revalidation` | search-cache | `0 * * * *` | `apps/api/src/cron/jobs/page-revalidation.job.ts` |
 | `search-index-refresh` | search-cache | `0 */6 * * *` | `apps/api/src/cron/jobs/search-index-refresh.job.ts` |
 | `ai-listing-questions-retention` | system | `45 3 * * *` | `apps/api/src/cron/jobs/ai-listing-questions-retention.job.ts` |
+| `commercial-proposal-retention` | system | `40 4 * * *` | `apps/api/src/cron/jobs/commercial-proposal-retention.job.ts` (HOS-3323: erase the personal data of proposals inactive for 24 months) |
 | `venue-reservation-retention` | system | `30 4 * * *` | `apps/api/src/cron/jobs/venue-reservation-retention.job.ts` (HOS-2275) |
 | `app-log-purge` | system | `0 5 * * *` | `apps/api/src/cron/jobs/app-log-purge.job.ts` |
 | `conversation-token-cleanup` | system | `0 3 * * *` | `apps/api/src/cron/jobs/conversation-token-cleanup.job.ts` |
