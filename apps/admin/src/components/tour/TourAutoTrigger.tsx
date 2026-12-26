@@ -8,7 +8,8 @@
  * ## Decision logic (§7.6, D13)
  *
  * On each unique `[pathname, isLoaded, role]` combination the component:
- * 1. Bails when `!isLoaded`, `isRunning`, or `!role`.
+ * 1. Bails when `!isLoaded` (still loading, or the read failed), `isRunning`,
+ *    or `!role`.
  * 2. Calls `decideAutoTrigger` with the full tour catalog and seen-state.
  * 3. Dispatches the action:
  *    - `'welcome'` — double-rAF then `startTour` (ensures `data-tour` targets
@@ -81,10 +82,12 @@ export function TourAutoTrigger() {
     // HOS-296: the user holds a SET of roles; resolve the single tour-eligible
     // role via the documented multi-hat tie-break (see resolvePrimaryTourRole).
     const role = resolvePrimaryTourRole(user?.roles);
-    const { isLoading, hasSeen } = useAdminTourState();
+    const { isLoading, error, hasSeen } = useAdminTourState();
     const { isRunning, startTour } = useTour();
 
-    const isLoaded = !isLoading;
+    // A seen-state that could not be read is not "pending": acting on it took
+    // the person out of the page they were editing (HOS-4463).
+    const isLoaded = !isLoading && !error;
 
     /**
      * Per-pathname latch set — prevents the same pathname from triggering a tour
