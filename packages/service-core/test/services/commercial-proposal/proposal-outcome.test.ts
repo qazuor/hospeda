@@ -180,6 +180,51 @@ describe('CommercialProposalService.setOutcome', () => {
         );
         expect(result.data).toEqual({ id: PROPOSAL, number: 7, versionNumber: 1 });
     });
+
+    it('refuses the open draft before an older version, when both hold', async () => {
+        const both = world({ draft: true, issued: { versionNumber: 3, validUntil: '2026-03-20' } });
+
+        expect(
+            await refused(
+                both.service.setOutcome(
+                    { actor, id: PROPOSAL, versionNumber: 1, outcome: 'ACCEPTED' },
+                    { tx: TX }
+                )
+            )
+        ).toBe('PROPOSAL_DRAFT_EXISTS');
+    });
+
+    it('refuses a version that is not the latest before the answer already set, when both hold', async () => {
+        const both = world({
+            outcome: 'ACCEPTED',
+            issued: { versionNumber: 3, validUntil: '2026-03-20' }
+        });
+
+        expect(
+            await refused(
+                both.service.setOutcome(
+                    { actor, id: PROPOSAL, versionNumber: 1, outcome: 'ACCEPTED' },
+                    { tx: TX }
+                )
+            )
+        ).toBe('PROPOSAL_NOT_LATEST_VERSION');
+    });
+
+    it('refuses the answer already set before the expiry, when both hold', async () => {
+        const both = world({
+            outcome: 'ACCEPTED',
+            issued: { versionNumber: 1, validUntil: '2026-03-15' }
+        });
+
+        expect(
+            await refused(
+                both.service.setOutcome(
+                    { actor, id: PROPOSAL, versionNumber: 1, outcome: 'ACCEPTED' },
+                    { tx: TX }
+                )
+            )
+        ).toBe('PROPOSAL_OUTCOME_ALREADY_SET');
+    });
 });
 
 describe('CommercialProposalService.clearOutcome', () => {

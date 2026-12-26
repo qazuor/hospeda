@@ -203,8 +203,10 @@ describe('commercial proposal transitions', () => {
         if (!draft || !issued) throw new Error('versions missing');
         expect(draft).toMatchObject({
             status: 'DRAFT',
+            locale: issued.locale,
             recipientName: issued.recipientName,
             recipientEmail: issued.recipientEmail,
+            recipientCompany: issued.recipientCompany,
             amountMinor: issued.amountMinor,
             cycle: issued.cycle,
             paymentMethod: issued.paymentMethod,
@@ -214,6 +216,7 @@ describe('commercial proposal transitions', () => {
         });
         expect(issued.status).toBe('ISSUED');
         expect((await findProposal(id))?.outcome).toBeNull();
+        expect((await findProposal(id))?.lastActivityAt).toEqual(NOW);
     });
 
     it('refuses a second version while a draft is open, and two simultaneous requests create one draft', async () => {
@@ -293,5 +296,22 @@ describe('commercial proposal transitions', () => {
 
         const undo = await service().clearOutcome({ actor, id });
         expect(undo.error?.reason).toBe('PROPOSAL_NO_OUTCOME');
+    });
+
+    it('opens a new version without clearing the recorded answer', async () => {
+        const { id } = await createAndIssue();
+        const accepted = await service().setOutcome({
+            actor,
+            id,
+            versionNumber: 1,
+            outcome: 'ACCEPTED'
+        });
+        expect(accepted.data).toBeDefined();
+
+        const versioned = await service().createVersion({ actor, id });
+
+        expect(versioned.data?.versionNumber).toBe(2);
+        // Opening a draft does not clear the answer; issuing clears it.
+        expect((await findProposal(id))?.outcome).toBe('ACCEPTED');
     });
 });
