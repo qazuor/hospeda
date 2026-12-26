@@ -510,6 +510,14 @@
         "reason": "AC:B8a:7 ends a CANCEL_SCHEDULED principal immediately after a credited chargeback; emitServiceEndRemoved sends the coverage notice after commit."
     },
     {
+        "file": "packages/service-core/src/services/billing/subscription/service-end-s12-chargeback.ts",
+        "symbol": "applyS12ByChargebackOnPayer",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "S12 by chargeback closes an ACUERDO payer, which emits no coverage source (HOS-3567); propagatePayerTransition turns its children off and emitAgreementCoverageChanges emits their notices after commit."
+    },
+    {
         "file": "packages/service-core/src/services/billing/subscription/service-end-s12.ts",
         "symbol": "applyS12ToComplement",
         "table": "subscriptions",
