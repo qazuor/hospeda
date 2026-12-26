@@ -22,6 +22,15 @@ const { commercialProposalVersionId: _proposalLink, ...HISTORY_COLUMNS } =
  */
 const isDirectEmail = isNull(directEmailMessages.commercialProposalVersionId);
 
+/**
+ * A message read by idempotency key: the history columns plus the proposal link,
+ * which the idempotent replay must see to refuse a key first used by a proposal
+ * (HOS-3315). The link never reaches a response.
+ */
+export type DirectEmailMessageByKey = DirectEmailMessage & {
+    readonly commercialProposalVersionId: string | null;
+};
+
 /** Input of {@link DirectEmailMessageModel.findPageWithRecipientCount}. */
 export interface DirectEmailMessagePageInput {
     readonly page: number;
@@ -118,7 +127,8 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
 
     /**
      * Reads the message a compose session already sent. It is NOT filtered: a
-     * key used by a proposal email has to be seen to be refused.
+     * key used by a proposal email has to be seen to be refused (HOS-3315), so
+     * the proposal link is read alongside the history columns.
      *
      * @param idempotencyKey - Client UUID of the compose session
      * @param tx - Optional transaction client
@@ -127,7 +137,7 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
     async findByIdempotencyKey(
         idempotencyKey: string,
         tx?: DrizzleClient
-    ): Promise<DirectEmailMessage | null> {
+    ): Promise<DirectEmailMessageByKey | null> {
         const db = this.getClient(tx);
         const rows = await db
             .select()
@@ -135,6 +145,6 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
             .where(eq(directEmailMessages.idempotencyKey, idempotencyKey))
             .limit(1);
         // DRIZZLE-LIMITATION: jsonb column is `unknown`; cast back to the canonical schema type.
-        return (rows[0] as unknown as DirectEmailMessage) ?? null;
+        return (rows[0] as unknown as DirectEmailMessageByKey) ?? null;
     }
 }

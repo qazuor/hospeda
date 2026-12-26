@@ -392,7 +392,11 @@ describe('DirectEmailMessageService.send idempotency and batch deadline (HOS-268
         // Arrange
         const { mailer, sendFn } = buildMailer(async () => ({ success: true, messageId: 'ok' }));
         const { service, messageModel, recipientModel } = buildService({ mailer });
-        messageModel.findByIdempotencyKey.mockResolvedValue({ id: 'msg-old', sentBy: SENDER.id });
+        messageModel.findByIdempotencyKey.mockResolvedValue({
+            id: 'msg-old',
+            sentBy: SENDER.id,
+            commercialProposalVersionId: null
+        });
         recipientModel.findByMessageId.mockResolvedValue([
             {
                 email: 'a@example.com',
@@ -445,7 +449,23 @@ describe('DirectEmailMessageService.send idempotency and batch deadline (HOS-268
         const { service, messageModel } = buildService({ mailer });
         messageModel.findByIdempotencyKey.mockResolvedValue({
             id: 'msg-old',
-            sentBy: 'someone-else'
+            sentBy: 'someone-else',
+            commercialProposalVersionId: null
+        });
+
+        const result = await service.send(SENDER, request);
+
+        expect(result.error?.reason).toBe('DIRECT_EMAIL_IDEMPOTENCY_KEY_CONFLICT');
+        expect(sendFn).not.toHaveBeenCalled();
+    });
+
+    it('refuses a key a commercial proposal email already used', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
+        const { service, messageModel } = buildService({ mailer });
+        messageModel.findByIdempotencyKey.mockResolvedValue({
+            id: 'msg-old',
+            sentBy: SENDER.id,
+            commercialProposalVersionId: '22222222-2222-4222-8222-222222222222'
         });
 
         const result = await service.send(SENDER, request);
@@ -458,9 +478,11 @@ describe('DirectEmailMessageService.send idempotency and batch deadline (HOS-268
         // Arrange
         const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
         const { service, messageModel, recipientModel } = buildService({ mailer });
-        messageModel.findByIdempotencyKey
-            .mockResolvedValueOnce(null)
-            .mockResolvedValueOnce({ id: 'msg-winner', sentBy: SENDER.id });
+        messageModel.findByIdempotencyKey.mockResolvedValueOnce(null).mockResolvedValueOnce({
+            id: 'msg-winner',
+            sentBy: SENDER.id,
+            commercialProposalVersionId: null
+        });
         messageModel.create.mockRejectedValueOnce(new Error('duplicate key value'));
         recipientModel.findByMessageId.mockResolvedValue([]);
 
