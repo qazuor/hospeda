@@ -6,7 +6,7 @@
  * branches that listed the categories of each group by hand and had NO final
  * `else`: a category no branch claimed was not put in an "other" bucket, it was
  * dropped. Thirty-four of the enum's eighty-one categories — `HOST_TRADE`,
- * `PARTNER`, `MEDIA`, `MODERATION`, every `SOCIAL_*`, and more —
+ * `PARTNER`, `MEDIA`, `MODERATION`, and more —
  * fell through that hole.
  *
  * What that costs, stated precisely: this page is a READ-ONLY catalogue. It
