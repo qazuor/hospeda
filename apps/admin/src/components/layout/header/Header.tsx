@@ -24,6 +24,7 @@ import { useSidebarContext } from '@/contexts/sidebar-context';
 import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
 import { useTranslations } from '@/hooks/use-translations';
 import { HeaderUser as AuthHeader } from '@/integrations/clerk/header-user';
+import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 import { cn } from '@/lib/utils';
 import { MainMenu } from '../main-menu/MainMenu';
 import { QuickCreate } from '../quick-create/QuickCreate';
@@ -109,7 +110,7 @@ export function Header() {
 
                     {/* Logo/Brand */}
                     <Link
-                        to="/dashboard"
+                        to={ADMIN_HOME_PATH}
                         aria-label="Hospeda Admin"
                         className="flex items-center gap-2 font-semibold text-sm"
                     >

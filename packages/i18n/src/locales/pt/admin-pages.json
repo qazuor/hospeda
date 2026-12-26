@@ -1212,54 +1212,6 @@
         "localeTabs": "Idioma do SEO",
         "translatedLocaleNote": "Este título e esta descrição aparecem apenas na página deste idioma. Se ficarem vazios, a página usa o texto gerado neste idioma, nunca o do espanhol."
     },
-    "events": {
-        "attendees": {
-            "managementTitle": "Gerenciamento de Participantes",
-            "eventCapacity": "Capacidade do Evento",
-            "attendeesUnit": "participantes",
-            "underDevelopment": "O sistema de registro e rastreamento de participantes está atualmente em desenvolvimento.",
-            "comingSoon": "Em Breve",
-            "comingSoonDesc": "O sistema completo de gerenciamento de participantes estará disponível em uma atualização futura. Os recursos incluirão:",
-            "featureViewManage": "Ver e gerenciar todos os participantes registrados",
-            "featureCheckin": "Funcionalidade de check-in com leitura de código QR",
-            "featureExport": "Exportar listas e relatórios de participantes",
-            "featureNotifications": "Enviar notificações e atualizações aos participantes",
-            "featureStats": "Rastrear estatísticas e tendências de participação",
-            "featureWaitlists": "Gerenciar listas de espera quando os eventos atingem capacidade"
-        },
-        "tickets": {
-            "pricingInfo": "Informações de Preços",
-            "eventType": "Tipo de Evento",
-            "freeEvent": "Evento Gratuito",
-            "paidEvent": "Evento Pago",
-            "ticketPrice": "Preço do Ingresso",
-            "capacity": "Capacidade",
-            "maxAttendees": "Máximo de Participantes",
-            "people": "pessoas",
-            "comingSoon": "Em Breve",
-            "comingSoonDesc": "Recursos avançados de gerenciamento de ingressos estarão disponíveis em uma atualização futura. Você poderá:",
-            "featureTicketTypes": "Criar múltiplos tipos e categorias de ingressos",
-            "featureDynamicPricing": "Definir preços dinâmicos e descontos antecipados",
-            "featureAvailability": "Configurar janelas de disponibilidade de ingressos",
-            "featureInventory": "Gerenciar inventário e vendas de ingressos",
-            "featureQr": "Gerar códigos QR para validação de ingressos",
-            "featureSalesTracking": "Rastrear vendas e receitas de ingressos"
-        },
-        "locationEvents": {
-            "eventsAt": "Eventos em",
-            "noEvents": "Nenhum evento encontrado neste local.",
-            "comingSoon": "Em Breve",
-            "comingSoonDesc": "Esta aba exibirá todos os eventos realizados neste local, incluindo eventos passados, atuais e futuros com ações rápidas.",
-            "defaultLocationName": "Localização"
-        },
-        "organizerEvents": {
-            "eventsBy": "Eventos de",
-            "noEvents": "Nenhum evento encontrado para este organizador.",
-            "comingSoon": "Em Breve",
-            "comingSoonDesc": "Esta aba exibirá todos os eventos organizados por este organizador, incluindo eventos passados, atuais e futuros com ações rápidas.",
-            "defaultOrganizerName": "Organizador"
-        }
-    },
     "accommodations": {
         "contactInfo": {
             "primaryContact": "Contato Principal",

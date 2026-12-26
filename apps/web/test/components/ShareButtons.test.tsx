@@ -256,6 +256,22 @@ describe('ShareButtons', () => {
             });
         });
 
+        it('leaves no timer behind when it unmounts after copying', async () => {
+            const { unmount } = renderShareButtons();
+            const started = vi.spyOn(globalThis, 'setTimeout');
+            const cleared = vi.spyOn(globalThis, 'clearTimeout');
+            fireEvent.click(screen.getByRole('button', { name: /compartir/i }));
+            fireEvent.click(screen.getByRole('menuitem', { name: /copiar enlace/i }));
+            const copyTimer = () => started.mock.calls.findIndex(([, delay]) => delay === 2000);
+            await waitFor(() => expect(copyTimer()).toBeGreaterThanOrEqual(0));
+
+            unmount();
+
+            expect(cleared).toHaveBeenCalledWith(started.mock.results[copyTimer()]?.value);
+            started.mockRestore();
+            cleared.mockRestore();
+        });
+
         it('closes the popover after copying', async () => {
             renderShareButtons();
             fireEvent.click(screen.getByRole('button', { name: /compartir/i }));
