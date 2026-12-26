@@ -97,6 +97,10 @@ afterAll(async () => {
         .update(planVersions)
         .set({ current: false })
         .where(eq(planVersions.id, planVersionId));
+    // These tests commit, and the next file of this worker shares its database
+    // (the list suite counts every proposal). TRUNCATE passes the trigger that
+    // forbids deleting an issued version.
+    await getServiceTestDb().execute(sql`TRUNCATE TABLE commercial_proposal CASCADE`);
     await closeServiceTestPool();
 });
 
