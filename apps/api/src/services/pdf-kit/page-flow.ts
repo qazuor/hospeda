@@ -242,7 +242,8 @@ export function createPageFlow(input: CreatePageFlowInput): PageFlow {
         for (const item of listInput.items) {
             const lines = wrapParagraphs({ text: item, font, size: style.size, width: itemWidth });
             lines.forEach((line, index) => {
-                ensureFits(style.lineHeight, 'line');
+                // An empty continuation line is only spacing and must not open a page.
+                if (line || index === 0) ensureFits(style.lineHeight, 'line');
                 if (index === 0) {
                     drawText(
                         { page, fonts: input.fonts },

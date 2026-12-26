@@ -144,6 +144,19 @@ describe('createPageFlow', () => {
         expect(flow.cursor.y).toBe(100);
     });
 
+    it('does not open a page for trailing empty lines of a list item', async () => {
+        const { doc, flow } = await createFlow({
+            topMargin: 40,
+            bottomReserve: PAGE_HEIGHT - 100
+        });
+
+        flow.spacer({ height: 40 });
+        flow.list({ items: ['end\n\n\n'], lineHeight: 12 });
+
+        expect(doc.getPageCount()).toBe(1);
+        expect(flow.cursor.y).toBe(100);
+    });
+
     it('runs the footer after pagination with zero-based indexes and the final total', async () => {
         const { doc, flow } = await createFlow({
             topMargin: 40,
