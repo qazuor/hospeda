@@ -20,6 +20,8 @@ import {
     UpdateConversationStatusSchema
 } from '@repo/schemas';
 import { ConversationService } from '@repo/service-core';
+import { adminMutationAudit } from '../../../middlewares/admin-mutation-audit';
+import { requireConversationPermission } from '../../../middlewares/require-conversation-permission.middleware';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
@@ -32,12 +34,38 @@ import {
 
 const router = createRouter();
 
+const BLOCK_PERMISSION_MESSAGE =
+    'Permission denied: block permission required to set BLOCKED status';
+const UPDATE_PERMISSION_MESSAGE =
+    'Permission denied: conversation update-status permission required';
+
+/**
+ * Which permission is needed depends on the body, so this only asks for one that serves some
+ * transition. The handler still decides the rest: the 403 of somebody who may block and not
+ * close, or the reverse, comes from there and does leave its audit rows.
+ */
+const requireSomeStatusPermission = requireConversationPermission({
+    anyOf: [
+        PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN,
+        PermissionEnum.CONVERSATION_UPDATE_STATUS_ANY,
+        PermissionEnum.CONVERSATION_BLOCK_OWN,
+        PermissionEnum.CONVERSATION_BLOCK_ANY
+    ],
+    message: async (c) => {
+        const body = UpdateConversationStatusSchema.safeParse(await c.req.json().catch(() => null));
+        return body.data?.status === ConversationStatusEnum.BLOCKED
+            ? BLOCK_PERMISSION_MESSAGE
+            : UPDATE_PERMISSION_MESSAGE;
+    }
+});
+const auditStatus = adminMutationAudit({ requestBody: UpdateConversationStatusSchema });
+
 /**
  * PATCH /:id/status
  * Transitions a conversation to the requested status.
  * Returns the updated conversation row.
  */
-router.patch('/:id/status', async (c) => {
+router.patch('/:id/status', requireSomeStatusPermission, auditStatus, async (c) => {
     try {
         const conversationId = c.req.param('id');
         const actor = getActorFromContext(c);
@@ -82,8 +110,7 @@ router.patch('/:id/status', async (c) => {
                 return createErrorResponse(
                     {
                         code: ServiceErrorCode.FORBIDDEN,
-                        message:
-                            'Permission denied: block permission required to set BLOCKED status'
+                        message: BLOCK_PERMISSION_MESSAGE
                     },
                     c,
                     403
@@ -95,7 +122,7 @@ router.patch('/:id/status', async (c) => {
                 return createErrorResponse(
                     {
                         code: ServiceErrorCode.FORBIDDEN,
-                        message: 'Permission denied: conversation update-status permission required'
+                        message: UPDATE_PERMISSION_MESSAGE
                     },
                     c,
                     403

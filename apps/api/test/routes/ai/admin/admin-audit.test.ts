@@ -56,8 +56,15 @@ describe('admin AI routes reach the audit register (HOS-3790)', () => {
         expect(createConfiguredAiService).not.toHaveBeenCalled();
     });
 
-    it('runs after the permission gate', async () => {
-        expect((await send('POST', '/translate', {}, [])).status).toBe(403);
+    it.each([
+        ['POST', '/translate'],
+        ['POST', '/translate/batch'],
+        ['PUT', '/translate/override'],
+        ['POST', '/post-generate']
+    ])('%s %s without the permission is a 403 with no row', async (method, path) => {
+        const panelOnly = [PermissionEnum.ACCESS_PANEL_ADMIN, PermissionEnum.ACCESS_API_ADMIN];
+        expect((await send(method, path, {}, panelOnly)).status).toBe(403);
+        expect((await send(method, path, {}, [])).status).toBe(403);
         expect(register.recordAdminMutation).not.toHaveBeenCalled();
     });
 });

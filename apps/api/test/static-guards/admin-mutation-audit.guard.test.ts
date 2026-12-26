@@ -4,7 +4,7 @@
  *
  * It walks the REAL mounted app, not the files, and fails when a POST, PUT, PATCH or DELETE
  * under `/api/v1/admin/` neither runs `adminMutationAudit` before its handler (writing the
- * intent first, HOS-3785) nor is declared a read, with its reason, in
+ * intent first, HOS-3785, and after a permission check) nor is declared a read, with its reason, in
  * `src/middlewares/admin-mutation-audit.exemptions.ts`.
  *
  * The lists below are frozen in BOTH directions: a new offender fails, and so does an entry
@@ -16,8 +16,10 @@
  * - An action that modifies with a GET.
  * - Whether an exempt route really changes nothing: that is read by a person, and is why the
  *   exemptions are frozen here too.
- * - An audit mounted before the permission gate, or without the body's schema (the row is
- *   there, with no field names).
+ * - A permission decided inside a handler. It fails when NO permission check is mounted
+ *   before the audit, but it cannot tell that the mounted one asks for the right permission,
+ *   nor that the handler refuses something else later: that 403 does leave its rows.
+ * - An audit mounted without the body's schema: the row is there, with no field names.
  *
  * @module test/static-guards/admin-mutation-audit
  */
@@ -30,6 +32,7 @@ import {
     type AdminAuditExemption,
     READS_SENT_AS_ADMIN_POST
 } from '../../src/middlewares/admin-mutation-audit.exemptions';
+import { adminAuthMiddleware } from '../../src/middlewares/authorization';
 import { validateApiEnv } from '../../src/utils/env';
 import { getRouteManifest, type RouteManifestRow } from '../helpers/route-manifest';
 
@@ -71,6 +74,13 @@ const auditViolations = ({
                     `${row.key} modifies and leaves no audit row. Build it with createAdminRoute, ` +
                     'or mount adminMutationAudit after its permission gate. If it only reads, add ' +
                     'it with its reason to admin-mutation-audit.exemptions.ts and to EXEMPT here.'
+            ),
+        ...[...changes.values()]
+            .filter((row) => row.audit === 'before-permission')
+            .map(
+                (row) =>
+                    `${row.key} is audited before any permission check, so anybody with a session ` +
+                    'fills the register. Mount the check before adminMutationAudit.'
             ),
         ...unrecorded
             .filter((key) => changes.get(key)?.audit !== null)
@@ -130,7 +140,10 @@ describe('HOS-3786 static guard: it fails when it should', () => {
         return getRouteManifest({ app }).rows;
     };
     const bare = manifest((app) => app.post(PATH, (c) => c.text('')));
-    const recorded = manifest((app) => app.post(PATH, adminMutationAudit(), (c) => c.text('')));
+    const gate = adminAuthMiddleware();
+    const recorded = manifest((app) =>
+        app.post(PATH, gate, adminMutationAudit(), (c) => c.text(''))
+    );
 
     it('names an unrecorded route and says what to do', () => {
         const [message, ...rest] = auditViolations({ rows: bare });
@@ -142,7 +155,7 @@ describe('HOS-3786 static guard: it fails when it should', () => {
 
     it('accepts a recorded route, also behind a router-level mount', () => {
         const routerLevel = manifest((app) => {
-            app.use('/api/v1/admin/things/*', adminMutationAudit());
+            app.use('/api/v1/admin/things/*', gate, adminMutationAudit());
             app.delete(PATH, (c) => c.text(''));
         });
         expect(auditViolations({ rows: recorded })).toEqual([]);
@@ -155,6 +168,18 @@ describe('HOS-3786 static guard: it fails when it should', () => {
             app.use('/api/v1/admin/things/*', adminMutationAudit());
         });
         expect(auditViolations({ rows: late })).toHaveLength(1);
+    });
+
+    it('does not accept an audit without a permission check before it', () => {
+        const open = manifest((app) => app.post(PATH, adminMutationAudit(), (c) => c.text('')));
+        const late = manifest((app) =>
+            app.post(PATH, adminMutationAudit(), gate, (c) => c.text(''))
+        );
+        for (const rows of [open, late]) {
+            expect(auditViolations({ rows })).toEqual([
+                expect.stringContaining('before any permission check')
+            ]);
+        }
     });
 
     it('ignores reads and the other tiers', () => {

@@ -24,6 +24,7 @@ import type { PermissionEnum } from '@repo/schemas';
 import type { Hono } from 'hono';
 import { readAdminMutationAuditDescriptor } from '../../src/middlewares/admin-mutation-audit';
 import { findAdminAuditExemption } from '../../src/middlewares/admin-mutation-audit.exemptions';
+import { isPermissionPrecheck } from '../../src/middlewares/require-conversation-permission.middleware';
 import {
     type RouteGateDescriptor,
     readRouteGateDescriptor
@@ -36,9 +37,11 @@ export type RouteTier = AuthorizationLevel | 'none';
 /**
  * How an admin route that modifies reaches the audit register (HOS-3786): `recorded` when
  * the middleware runs before its handler and writes the intent, `exempt` with its reason,
- * `null` when nothing records it (or when the route is not an admin change).
+ * `before-permission` when it does but no permission check runs first, so anybody with a
+ * session could fill the register, and `null` when nothing records it (or when the route is
+ * not an admin change).
  */
-export type RouteAudit = 'recorded' | { readonly exempt: string } | null;
+export type RouteAudit = 'recorded' | 'before-permission' | { readonly exempt: string } | null;
 
 /** One row of the manifest. */
 export interface RouteManifestRow {
@@ -153,16 +156,18 @@ export const getRouteManifest = ({
         const gates: RouteGateDescriptor[] = [];
         const exemption = findAdminAuditExemption({ method, routePath: path });
         let audit: RouteAudit = null;
+        let checked = false;
         for (const [[handler, route]] of matched) {
             if (terminals.has(route)) break;
             const registered = unwrapHandler(handler);
             const gate = readRouteGateDescriptor({ handler: registered });
             if (gate) gates.push(gate);
+            if (gate || isPermissionPrecheck({ handler: registered })) checked = true;
             if (
                 method !== 'GET' &&
                 readAdminMutationAuditDescriptor({ handler: registered })?.recordsIntent
             ) {
-                audit = 'recorded';
+                audit ??= checked ? 'recorded' : 'before-permission';
             }
         }
         const requiredPermissions = [...new Set(gates.flatMap((g) => g.requiredPermissions))];

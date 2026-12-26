@@ -36,18 +36,24 @@ describe('admin conversations reach the audit register (HOS-3790)', () => {
         vi.restoreAllMocks();
     });
 
-    const send = (method: string, suffix: string, body?: unknown) =>
+    const PERMISSIONS = [
+        'conversation.view.own',
+        'conversation.reply.own',
+        'conversation.updateStatus.own',
+        'conversation.block.own',
+        'conversation.delete.any'
+    ];
+    const send = (
+        method: string,
+        suffix: string,
+        body?: unknown,
+        permissions: readonly string[] = PERMISSIONS
+    ) =>
         app.request(`/api/v1/admin/conversations/${CONVERSATION_ID}${suffix}`, {
             method,
             headers: actorHeaders({
                 role: 'ADMIN',
-                permissions: [
-                    'conversation.view.own',
-                    'conversation.reply.own',
-                    'conversation.updateStatus.own',
-                    'conversation.block.own',
-                    'conversation.delete.any'
-                ],
+                permissions,
                 json: body !== undefined
             }),
             ...(body === undefined ? {} : { body: JSON.stringify(body) })
@@ -88,6 +94,31 @@ describe('admin conversations reach the audit register (HOS-3790)', () => {
             { statusCode: response.status, intentId: INTENT_ID }
         ]);
         expect(JSON.stringify(rows())).not.toContain('ana@example.com');
+    });
+
+    it.each([
+        ['POST', '/messages', { body: TEXT }, 'conversation reply permission required'],
+        ['PATCH', '/status', { status: 'CLOSED' }, 'conversation update-status permission'],
+        ['PATCH', '/status', { status: 'BLOCKED', blockReason: TEXT }, 'block permission required'],
+        ['PATCH', '/status', { nothing: 1 }, 'conversation update-status permission'],
+        ['PATCH', '/archive', { archived: true }, 'CONVERSATION_UPDATE_STATUS_OWN required'],
+        ['DELETE', '', undefined, 'CONVERSATION_DELETE_ANY required']
+    ])('%s %s without the permission is a 403 with no row', async (method, suffix, body, text) => {
+        const response = await send(method, suffix, body, ['conversation.view.own']);
+
+        expect(response.status).toBe(403);
+        const { error } = await response.json();
+        expect(error).toMatchObject({ code: 'FORBIDDEN', message: expect.stringContaining(text) });
+        expect(rows()).toEqual([]);
+    });
+
+    it('records the finer 403 of the status handler', async () => {
+        const response = await send('PATCH', '/status', { status: 'CLOSED' }, [
+            'conversation.block.own'
+        ]);
+
+        expect(response.status).toBe(403);
+        expect(rows()).toMatchObject([{ statusCode: null }, { statusCode: 403 }]);
     });
 
     it('records a change the service refused, with its code', async () => {
