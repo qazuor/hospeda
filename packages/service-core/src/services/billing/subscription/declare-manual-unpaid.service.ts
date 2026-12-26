@@ -9,7 +9,12 @@ import {
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
-import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    type DeclareManualUnpaidRejection,
+    PermissionEnum,
+    RoleEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
@@ -37,21 +42,10 @@ const inputSchema = z.strictObject({
     manualPaymentId: z.uuid()
 });
 
-/** Stable reasons returned by MP2. */
-export const DECLARE_MANUAL_UNPAID_REJECTIONS = [
-    'SUBSCRIPTION_NOT_FOUND',
-    'MANUAL_PAYMENT_NOT_FOUND',
-    'ADMINISTRATIVE_ACTION_FORBIDDEN',
-    'MANUAL_PAYMENT_NOT_MANUAL',
-    'MANUAL_PAYMENT_NOT_AWAITING',
-    'MANUAL_PAYMENT_NOT_IN_GRACE',
-    'SUCCESSION_IN_PROGRESS',
-    'RETAINED_PAYMENT',
-    'LOST_RACE'
-] as const;
-
 /** One rejected MP2 condition. */
-export type DeclareManualUnpaidRejection = (typeof DECLARE_MANUAL_UNPAID_REJECTIONS)[number];
+export type { DeclareManualUnpaidRejection } from '@repo/schemas';
+/** Stable reasons returned by MP2. */
+export { DECLARE_MANUAL_UNPAID_REJECTIONS } from '@repo/schemas';
 
 /** Dependencies for MP2's post-commit effects. */
 export interface DeclareManualUnpaidPorts {

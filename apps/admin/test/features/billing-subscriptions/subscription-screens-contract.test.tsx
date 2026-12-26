@@ -1,0 +1,77 @@
+/**
+ * What the operator reads when the API breaks the contract (HOS-4318, AC-F5-2.1).
+ *
+ * The real screens with their real hooks and texts: only `fetch`, the session and the router
+ * are replaced.
+ */
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SubscriptionDetailScreen } from '@/features/billing-subscriptions/components/SubscriptionDetailScreen';
+import { SubscriptionsListScreen } from '@/features/billing-subscriptions/components/SubscriptionsListScreen';
+
+vi.unmock('@/hooks/use-translations');
+vi.mock('@tanstack/react-router', () => ({ Link: () => null }));
+vi.mock('@/hooks/use-user-permissions', () => ({
+    useUserPermissions: () => ['billing.subscription.inspect']
+}));
+vi.mock('@/hooks/use-auth-context', () => ({ useAuthContext: () => ({ isLoading: false }) }));
+
+const MESSAGE = 'La respuesta del servidor no tiene el formato esperado.';
+const SECRET = 'marked-secret';
+const pagination = { page: 1, pageSize: 20, total: 1, totalPages: 1 };
+const fetchMock = vi.fn();
+
+const SCREENS = [
+    {
+        name: 'list',
+        screen: <SubscriptionsListScreen />,
+        data: { items: [{ id: SECRET, status: SECRET }], pagination },
+        generic: 'No se pudieron cargar las suscripciones.'
+    },
+    {
+        name: 'detail',
+        screen: <SubscriptionDetailScreen subscriptionId="11111111-1111-4111-8111-111111111111" />,
+        data: { id: SECRET, status: SECRET },
+        generic: 'No se pudo cargar el detalle de la suscripción.'
+    }
+] as const;
+
+/** Shows a screen while the API answers `body`. */
+function show(element: ReactNode, body: unknown, status = 200): void {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(body), { status }));
+    render(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
+}
+
+describe.each(SCREENS)('subscription $name with an answer the panel cannot read', (scene) => {
+    beforeEach(() => {
+        fetchMock.mockReset();
+        vi.stubGlobal('fetch', fetchMock);
+        vi.stubEnv('VITE_API_URL', 'http://api.test');
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+    });
+
+    it('should say that the format is not the expected one, without its values, and retry', async () => {
+        show(scene.screen, { success: true, data: scene.data });
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(MESSAGE);
+        expect(document.body).not.toHaveTextContent(SECRET);
+
+        const before = fetchMock.mock.calls.length;
+        fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+        await waitFor(() => expect(fetchMock.mock.calls.length).toBe(before + 1));
+    });
+
+    it('should keep the generic message for any other failure', async () => {
+        show(scene.screen, { success: false, error: { message: SECRET } }, 500);
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent(scene.generic);
+        expect(alert).not.toHaveTextContent(MESSAGE);
+    });
+});

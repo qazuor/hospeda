@@ -83,7 +83,7 @@ describe('HOS-2519 email template preview seed migration', () => {
         expect(conflictHandled()).toBe(true);
         expect(tables()).toHaveLength(1);
         // Compared by name: the test and the module under test may hold distinct
-        // instances of the drizzle table object (same pattern as 0007's test).
+        // instances of the drizzle table object.
         expect(getTableName(tables()[0] as Parameters<typeof getTableName>[0])).toBe(
             getTableName(rolePermission)
         );

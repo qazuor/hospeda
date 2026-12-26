@@ -60,7 +60,7 @@ export const useCreateVenueMutation = () => venueHooks.useCreate();
  *
  * @returns TanStack Query `UseMutationResult`
  */
-export const useUpdateVenueMutation = () => venueHooks.useUpdate();
+export const useUpdateVenueMutation = () => venueHooks.useUpdate({ errorNotice: 'silent' });
 
 /**
  * Mutation hook to reassign the owner of a venue listing.

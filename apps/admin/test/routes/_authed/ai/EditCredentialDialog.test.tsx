@@ -2,9 +2,7 @@
  * Component tests for EditCredentialDialog's "change the API key from Edit"
  * follow-up (HOS-94 owner adjustment).
  *
- * Mocking strategy mirrors the sibling
- * `test/routes/_authed/social/credentials/EditCredentialDialog.test.tsx`
- * (Dialog/Button/Input/Label stubs driven by a real React context so
+ * Mocking strategy: Dialog/Button/Input/Label stubs (driven by a real React context so
  * `DialogTrigger`'s click routes through the component's own
  * `onOpenChange`), plus the identity-`t` i18n mock used by
  * `SyncModelsSection.test.tsx` so assertions stay stable across copy changes.

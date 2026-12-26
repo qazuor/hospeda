@@ -48,6 +48,7 @@ import {
     resolveConfig,
     StubProvider
 } from '@repo/ai-core';
+import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { aiProviderCredentials, getDb } from '@repo/db';
 import type { AiProviderId } from '@repo/schemas';
 import { isNull } from 'drizzle-orm';
@@ -300,7 +301,7 @@ export async function createConfiguredAiService(input?: {
     if (unconfiguredFeatures.length > 0) {
         apiLogger.error(
             { unconfiguredFeatures },
-            'ai-service.factory: ai_settings does not configure every AI feature — those features will be refused until an admin configures them at /ai/settings'
+            `ai-service.factory: ai_settings does not configure every AI feature — those features will be refused until an admin configures them at ${ADMIN_PANEL_PATHS.aiSettings.path()}`
         );
     }
 

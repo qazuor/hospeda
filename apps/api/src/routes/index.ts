@@ -14,7 +14,6 @@ import { mustChangePasswordGate } from '../middlewares/must-change-password';
 import { mountPartnerCacheInvalidation } from '../middlewares/partner-cache-invalidation';
 import { mountPublicCacheWriteRules } from '../middlewares/public-cache-strategy';
 import { createSlidingWindowPerUserRateLimit } from '../middlewares/rate-limit';
-import { socialFeatureTagMiddleware } from '../middlewares/social-feature-tag';
 import type { AppOpenAPI } from '../types';
 import { env, getRateLimitConfig } from '../utils/env';
 import { apiLogger } from '../utils/logger';
@@ -67,6 +66,7 @@ import { publicAuthorRoutes } from './author/public/index.js';
 import { protectedAddonPurchaseRoutes } from './billing-addon/index.js';
 import { adminBillingAddonProductRoutes } from './billing-addon-product/admin/index.js';
 import { adminBillingDeadlineRoutes } from './billing-deadlines/admin/index.js';
+import { adminBillingInsightsRoutes } from './billing-insights/admin/index.js';
 import { adminBillingPermanentGrantRoutes } from './billing-permanent-grant/admin/index.js';
 import { adminPlanMigrationRoutes } from './billing-plan-migration/admin/index.js';
 import { adminBillingPriceRoutes } from './billing-price/admin/index.js';
@@ -222,23 +222,6 @@ import { protectedSearchHistoryRoutes } from './search-history';
 import { adminSessionRecordingRoutes } from './session-recording/admin/index.js';
 // Retired-slug redirects (HOS-3080): old detail URLs answer 301 to the current slug
 import { publicSlugRedirectRoutes } from './slug-redirect/index.js';
-import {
-    adminGetGptActionSchemaRoute,
-    adminGetMakeWebhookSchemaRoute,
-    adminSocialAudienceRoutes,
-    adminSocialAuditLogRoutes,
-    adminSocialBatchRoutes,
-    adminSocialCampaignRoutes,
-    adminSocialCredentialRoutes,
-    adminSocialDashboardRoutes,
-    adminSocialFooterRoutes,
-    adminSocialHashtagRoutes,
-    adminSocialHashtagSetRoutes,
-    adminSocialPlatformFormatRoutes,
-    adminSocialPostTransitionRoutes,
-    adminSocialPublishLogRoutes,
-    adminSocialSettingRoutes
-} from './social/index';
 import { adminSponsorshipRoutes, protectedSponsorshipRoutes } from './sponsorship';
 import { adminSponsorshipLevelRoutes } from './sponsorship-level';
 import { adminSponsorshipPackageRoutes } from './sponsorship-package';
@@ -854,6 +837,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         // HOS-3059: referral program admin (BILLING_MANAGE_REFERRALS)
         app.route('/api/v1/admin/billing/referrals', adminBillingReferralRoutes);
         app.route('/api/v1/admin/billing-prices', adminBillingPriceRoutes);
+        app.route('/api/v1/admin/billing-insights', adminBillingInsightsRoutes);
         app.route('/api/v1/admin/plan-migrations', adminPlanMigrationRoutes);
         app.route('/api/v1/admin/billing-addon-products', adminBillingAddonProductRoutes);
         app.route('/api/v1/admin/addon-catalog', adminAddonCatalogRoutes);
@@ -872,12 +856,6 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/ai/post-generate', adminAiPostGenerateRoute);
         // HOS-2185 T-050: staff pilot cost report (AI_SETTINGS_MANAGE)
         app.route('/api/v1/admin/whatsapp-assistant', adminWhatsAppAssistantRoutes);
-
-        // SPEC-254 T-052: tag the remaining social-automation routes for Sentry grouping.
-        // Registered at the mount-point prefix (before the routes below) so the
-        // `feature: 'social-automation'` tag is set in ONE place, not on each of
-        // the 60+ social route files.
-        app.use('/api/v1/admin/social/*', socialFeatureTagMiddleware());
 
         // HOS-2780: machine tier of outbound integrations. Authenticated by the client
         // key (`x-hospeda-integration-key`) and a per-route scope, never a session;
@@ -900,45 +878,6 @@ export const setupRoutes = (app: AppOpenAPI) => {
 
         // Media (entity image uploads + asset deletion)
         app.route('/api/v1/admin/media', adminMediaRoutes);
-
-        // Social catalog admin routes (SPEC-254 T-018)
-        // Catalog entity management: hashtags, hashtag-sets, footers, campaigns, batches, audiences.
-        app.route('/api/v1/admin/social/hashtags', adminSocialHashtagRoutes);
-        app.route('/api/v1/admin/social/hashtag-sets', adminSocialHashtagSetRoutes);
-        app.route('/api/v1/admin/social/footers', adminSocialFooterRoutes);
-        app.route('/api/v1/admin/social/campaigns', adminSocialCampaignRoutes);
-        app.route('/api/v1/admin/social/batches', adminSocialBatchRoutes);
-        app.route('/api/v1/admin/social/audiences', adminSocialAudienceRoutes);
-
-        // Social config admin routes (SPEC-254 T-019)
-        // Platform-format config (seed-only, list + patch) and settings (list + patch-by-key).
-        app.route('/api/v1/admin/social/platform-formats', adminSocialPlatformFormatRoutes);
-        app.route('/api/v1/admin/social/settings', adminSocialSettingRoutes);
-
-        // Social credential vault (HOS-64 G-4, T-026)
-        app.route('/api/v1/admin/social/credentials', adminSocialCredentialRoutes);
-
-        // Social post routes (SPEC-254 T-036 transitions + T-037 CRUD)
-        // Transition paths: /{id}/approve, /{id}/reject, etc.
-        // CRUD paths: / (list), /{id} (detail, PATCH).
-        app.route('/api/v1/admin/social/posts', adminSocialPostTransitionRoutes);
-
-        // Social dashboard (SPEC-254 T-037)
-        app.route('/api/v1/admin/social/dashboard', adminSocialDashboardRoutes);
-
-        // Social publish logs (SPEC-254 T-037)
-        app.route('/api/v1/admin/social/publish-logs', adminSocialPublishLogRoutes);
-
-        // Social audit log (SPEC-254 T-037)
-        app.route('/api/v1/admin/social/audit-log', adminSocialAuditLogRoutes);
-
-        // GPT Action schema export (SPEC-254 T-030)
-        // Returns the OpenAPI 3.1 document the operator pastes into the Custom GPT Actions config.
-        app.route('/api/v1/admin/social/gpt-action-schema', adminGetGptActionSchemaRoute);
-
-        // Make.com webhook config export (HOS-67 G-6)
-        // Returns the dispatch payload/response JSON Schemas + webhook URL + API key.
-        app.route('/api/v1/admin/social/make-webhook-schema', adminGetMakeWebhookSchemaRoute);
 
         apiLogger.debug('✅ Admin routes registered successfully');
 

@@ -5,7 +5,7 @@ import { PermissionEnum } from '@repo/schemas';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
-import { ApiError } from '@/lib/errors';
+import { ApiError, isApiContractError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import { useAdminSubscriptionDetail } from '../hooks/useAdminSubscriptionDetail';
 import { LateManualPaymentSection } from './LateManualPaymentSection';
@@ -42,17 +42,16 @@ function DetailBody({ subscriptionId }: { readonly subscriptionId: string }) {
     }
     if (query.isError) {
         const notFound = isNotFound(query.error);
+        const failure = isApiContractError(query.error)
+            ? query.error.message
+            : t('admin-billing.subscriptionAdmin.detail.error');
         return (
             <div
                 data-testid="subscription-detail"
                 role="alert"
                 className="space-y-2"
             >
-                <p>
-                    {notFound
-                        ? t('admin-billing.subscriptionAdmin.detail.notFound')
-                        : t('admin-billing.subscriptionAdmin.detail.error')}
-                </p>
+                <p>{notFound ? t('admin-billing.subscriptionAdmin.detail.notFound') : failure}</p>
                 {notFound ? null : (
                     <Button onClick={() => void query.refetch()}>
                         {t('admin-billing.subscriptionAdmin.detail.retry')}

@@ -146,6 +146,14 @@
             "spec": [
                 ".specs/HOS-1352-billing-verticals-redesign/docs/39-fases-6-y-7/20-pase-fase-6.md:112-115"
             ]
+        },
+        {
+            "file": "packages/schemas/src/entities/permission/permission.panel-access.schema.ts",
+            "symbol": "withoutPanelAccessForOtherRoles",
+            "form": "membership-set",
+            "count": 1,
+            "why": "Effective permission resolution strips panel access outside eligible roles; routes remain permission-gated",
+            "spec": [".specs/HOS-3606-admin-panel/fases/F3.md:149-152"]
         }
     ]
 }
