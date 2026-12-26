@@ -42,25 +42,25 @@ export type IntegrationEventType = (typeof INTEGRATION_EVENT_TYPES)[number];
 export const IntegrationEventTypeSchema = z.enum(INTEGRATION_EVENT_TYPES);
 
 /**
- * Event types whose envelope `subject.vertical` is never null (contract v1:
- * "`trial.*`, `subscription.*` y `payment.*` siempre traen `subject.vertical` no nulo").
+ * Event types whose envelope `subject.vertical` is always required (contract v1:
+ * trial events and plan changes always carry a vertical; the payer of an
+ * agreement is the one `subscription.*`/`payment.*` exception, below).
  */
 export const INTEGRATION_EVENT_TYPES_WITH_VERTICAL: readonly IntegrationEventType[] =
     INTEGRATION_EVENT_TYPES.filter(
-        (type) =>
-            type.startsWith('trial.') ||
-            type.startsWith('subscription.') ||
-            type.startsWith('payment.')
+        (type) => type.startsWith('trial.') || type === 'subscription.plan_changed'
     );
 
 /**
- * The payment event types that may carry `subject.vertical: null`, and only when their
- * `data.subscriptionId` is null (addendum, owner decision 2026-12-05): a one-time
- * addon instance payment whose product fits several verticals stores none of them, so
- * no vertical exists to send. Every other event of these types keeps the rule above.
+ * Event types whose envelope `subject.vertical` may be null only when their
+ * `data` carries class `ACUERDO` (HOS-2211): an agreement payer is vertical-less,
+ * and the agreement block carries the lines instead. The `subscription.*` and
+ * `payment.*` events without a class in their data (`status_changed`, `released`,
+ * `refunded`, `chargeback_reversed`) accept null unconditionally: the translators
+ * keep the non-null rule with an assertion (AC-15.8).
  */
-export const INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_WITHOUT_SUBSCRIPTION: readonly IntegrationEventType[] =
-    ['payment.refunded', 'payment.chargeback_reversed'];
+export const INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_FOR_AGREEMENT: readonly IntegrationEventType[] =
+    ['subscription.created', 'payment.credited'];
 
 /** Event types whose envelope vertical is null (user and multi-vertical agreement events). */
 export const INTEGRATION_EVENT_TYPES_WITHOUT_VERTICAL: readonly IntegrationEventType[] = [
