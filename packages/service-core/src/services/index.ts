@@ -410,6 +410,7 @@ export {
 export * from './billing/subscription/suspend-for-arrears.service.js';
 export * from './billing/subscription/suspend-for-chargeback.service.js';
 export * from './billing/subscription/temporary-courtesy-preview.js';
+export * from './commercial-proposal/index.js';
 export * from './contentModeration';
 export * from './conversation/index.js';
 export * from './cronRun/index.js';

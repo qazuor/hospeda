@@ -269,7 +269,7 @@ export const CommercialProposalListItemSchema = CommercialProposalRecipientReadS
     id: z.string().uuid(),
     number: z.number().int().positive(),
     status: statusSchema,
-    /** The stored answer, shown beside `ERASED` (and `CONVERTED`). */
+    /** The stored answer, shown beside `ERASED`. */
     showsOutcome: outcomeSchema.nullable(),
     verticals: z.array(VerticalEnumSchema),
     amountMinor: z.number().int().positive(),
