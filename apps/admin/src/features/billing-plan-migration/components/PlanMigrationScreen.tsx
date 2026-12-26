@@ -31,7 +31,7 @@ export const PLAN_MIGRATION_ERROR_KEYS: Readonly<Record<PlanMigrationRejection, 
         'admin-pages.planMigration.errors.ADMINISTRATIVE_ACTION_FORBIDDEN',
     INVALID_PLAN_MIGRATION_INPUT: 'admin-pages.planMigration.errors.INVALID_PLAN_MIGRATION_INPUT',
     PRIVATE_PLAN_VERSION_NOT_ALLOWED:
-        'admin-pages.planMigration.errors.INVALID_PLAN_MIGRATION_INPUT',
+        'admin-pages.planMigration.errors.PRIVATE_PLAN_VERSION_NOT_ALLOWED',
     PLAN_VERSION_NOT_FOUND: 'admin-pages.planMigration.errors.PLAN_VERSION_NOT_FOUND',
     PLAN_MIGRATION_SOURCE_NOT_RETIRED:
         'admin-pages.planMigration.errors.PLAN_MIGRATION_SOURCE_NOT_RETIRED',
