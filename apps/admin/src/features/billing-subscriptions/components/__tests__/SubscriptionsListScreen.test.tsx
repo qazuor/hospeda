@@ -131,8 +131,24 @@ const listPage = {
 function screenElement(client: QueryClient) {
     return (
         <QueryClientProvider client={client}>
-            <SubscriptionsListScreen />
+            <ScreenHarness />
         </QueryClientProvider>
+    );
+}
+
+function ScreenHarness() {
+    const [filters, setFilters] = React.useState<
+        React.ComponentProps<typeof SubscriptionsListScreen>['filters']
+    >({ page: 1, pageSize: 20 });
+    const onSearchChange = React.useCallback((q: string | undefined) => {
+        setFilters((prev) => ({ ...prev, q, page: 1 }));
+    }, []);
+    return (
+        <SubscriptionsListScreen
+            filters={filters}
+            onSearchChange={onSearchChange}
+            onFiltersChange={(next) => setFilters((prev) => ({ ...prev, ...next }))}
+        />
     );
 }
 
