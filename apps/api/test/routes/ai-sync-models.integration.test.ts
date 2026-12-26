@@ -307,7 +307,7 @@ describe('POST /api/v1/admin/ai/credentials/{providerId}/sync-models (HOS-94 T-0
             // Arrange — curated Ollama models: llama3, mistral, codellama, qwen2.5.
             // Ollama is self-hosted: baseURL is required and comes from the
             // credential's stored metadata (getCredentialBaseUrl).
-            mockCredentialMetadataRow({ baseURL: 'http://localhost:11434' });
+            mockCredentialMetadataRow({ baseURL: 'https://93.184.216.34' });
             mockListProviderModels.mockResolvedValue({
                 ids: ['llama3', 'whisper-ggml', 'my-custom-finetune']
             });
@@ -324,7 +324,7 @@ describe('POST /api/v1/admin/ai/credentials/{providerId}/sync-models (HOS-94 T-0
                 expect.objectContaining({
                     providerId: 'ollama',
                     apiKey: PLAINTEXT_KEY,
-                    baseURL: 'http://localhost:11434'
+                    baseURL: 'https://93.184.216.34'
                 })
             );
 
@@ -350,7 +350,7 @@ describe('POST /api/v1/admin/ai/credentials/{providerId}/sync-models (HOS-94 T-0
             // configured with a custom baseURL (metadata.baseURL). Per the
             // merge's documented behavior, an unknown providerId has an empty
             // curated list, so every surfaced model is source: 'detected'.
-            mockCredentialMetadataRow({ baseURL: 'https://custom-llm.example.com/v1' });
+            mockCredentialMetadataRow({ baseURL: 'https://93.184.216.34/v1' });
             mockListProviderModels.mockResolvedValue({
                 ids: ['custom-chat-model-v1', 'custom-embedding-model']
             });
@@ -367,7 +367,7 @@ describe('POST /api/v1/admin/ai/credentials/{providerId}/sync-models (HOS-94 T-0
                 expect.objectContaining({
                     providerId: 'my-custom-llm',
                     apiKey: PLAINTEXT_KEY,
-                    baseURL: 'https://custom-llm.example.com/v1'
+                    baseURL: 'https://93.184.216.34/v1'
                 })
             );
 

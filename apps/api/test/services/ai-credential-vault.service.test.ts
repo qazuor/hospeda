@@ -926,10 +926,11 @@ describe('the address of a provider (HOS-4435)', () => {
     const written = { credential: [] as unknown[], audit: [] as unknown[] };
     const forUpdate = vi.fn();
 
-    /** One active credential with this metadata, as the row lock reads it. */
+    /** One active credential with this metadata, as both reads see it. */
     function storeCredential(input: { readonly metadata: Record<string, unknown> | null }): void {
-        mockDbSelectLimit.mockResolvedValue([ACTIVE_CREDENTIAL_ROW]);
-        forUpdate.mockResolvedValue([{ ...ACTIVE_CREDENTIAL_ROW, metadata: input.metadata }]);
+        const rows = [{ ...ACTIVE_CREDENTIAL_ROW, metadata: input.metadata }];
+        mockDbSelectLimit.mockResolvedValue(rows);
+        forUpdate.mockResolvedValue(rows);
     }
 
     const update = (input: {
@@ -1039,6 +1040,37 @@ describe('the address of a provider (HOS-4435)', () => {
             expect(result.error?.reason).toBe('AI_PROVIDER_URL_NOT_ALLOWED');
         }
         nothingWritten();
+    });
+
+    it.each([
+        'http://ai.example.com/v1',
+        'https://internal.example.com/v1'
+    ])('refuses a new key while the stored address (%s) is not allowed', async (baseURL) => {
+        storeCredential({ metadata: { baseURL } });
+
+        const results = [
+            await rotateAiProviderCredential({
+                actor: MOCK_ACTOR,
+                ipAddress: IP_ADDRESS,
+                providerId: 'custom',
+                newPlaintextKey: INVENTED_KEY
+            }),
+            await update({ plaintextKey: INVENTED_KEY })
+        ];
+
+        for (const { error } of results) {
+            expect(error?.code).toBe('VALIDATION_ERROR');
+            expect(error?.reason).toBe('AI_PROVIDER_URL_NOT_ALLOWED');
+        }
+        nothingWritten();
+        expect(mockSyncAiProviderModels).not.toHaveBeenCalled();
+
+        // Correcting the address together with the key is the way out.
+        const fixed = await update({
+            metadata: { baseURL: 'https://ai.example.com/v1' },
+            plaintextKey: INVENTED_KEY
+        });
+        expect(fixed.error).toBeUndefined();
     });
 
     it('refuses it on creation too, before encrypting', async () => {

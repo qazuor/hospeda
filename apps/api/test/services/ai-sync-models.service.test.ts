@@ -101,6 +101,20 @@ vi.mock('../../src/services/ai-credential-vault.service.js', () => ({
     getDecryptedAiProviderCredential: mockGetDecryptedAiProviderCredential
 }));
 
+// The global setup replaces the package with a mock whose `ServiceError` keeps no reason.
+vi.mock('@repo/service-core', async (importOriginal) =>
+    importOriginal<typeof import('@repo/service-core')>()
+);
+
+// The address checks have their own suite; here only which addresses reach them.
+vi.mock('@repo/utils/safe-fetch', () => ({
+    checkExternalUrl: async ({ url }: { url: string }) =>
+        url.startsWith('https://') && !url.includes('internal')
+            ? { ok: true }
+            : { ok: false, reason: 'PRIVATE_ADDRESS' },
+    safeExternalFetch: vi.fn()
+}));
+
 vi.mock('../../src/utils/logger.js', () => ({
     apiLogger: mockApiLogger
 }));
@@ -110,6 +124,7 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 
 import { AiProviderModelSchema, AiSyncModelsResultSchema, ServiceErrorCode } from '@repo/schemas';
+import { fetchAiProviderModels } from '../../src/services/ai-provider-fetch';
 import {
     syncAiProviderModels,
     syncAiProviderModelsPreflight
@@ -382,13 +397,13 @@ describe('syncAiProviderModelsPreflight', () => {
         await syncAiProviderModelsPreflight({
             providerId: 'ollama',
             plaintextKey: PLAINTEXT_KEY,
-            baseURL: 'http://localhost:11434'
+            baseURL: 'https://ollama.example.com'
         });
 
         // Assert
         expect(mockDbSelectLimit).not.toHaveBeenCalled();
         expect(mockListProviderModels).toHaveBeenCalledWith(
-            expect.objectContaining({ baseURL: 'http://localhost:11434' })
+            expect.objectContaining({ baseURL: 'https://ollama.example.com' })
         );
     });
 
@@ -475,5 +490,55 @@ describe('syncAiProviderModelsPreflight', () => {
             ...mockApiLogger.error.mock.calls
         ];
         expect(JSON.stringify(allCalls)).not.toContain(PLAINTEXT_KEY);
+    });
+});
+
+describe('the address is checked again before the key is sent (HOS-4435)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockListProviderModels.mockResolvedValue({ ids: ['gpt-4o'] });
+        mockGetDecryptedAiProviderCredential.mockResolvedValue({
+            data: { providerId: 'custom', plaintextKey: PLAINTEXT_KEY }
+        });
+    });
+
+    it.each([
+        'http://ai.example.com/v1',
+        'https://internal.example.com/v1',
+        'http://localhost:11434'
+    ])('refuses %s, stored or just typed, and requests nothing', async (baseURL) => {
+        mockDbSelectLimit.mockResolvedValue([{ metadata: { baseURL } }]);
+
+        const results = [
+            await syncAiProviderModels({ providerId: 'custom' }),
+            await syncAiProviderModelsPreflight({
+                providerId: 'custom',
+                plaintextKey: PLAINTEXT_KEY,
+                baseURL
+            })
+        ];
+
+        for (const { error } of results) {
+            expect(error).toMatchObject({
+                code: ServiceErrorCode.VALIDATION_ERROR,
+                reason: 'AI_PROVIDER_URL_NOT_ALLOWED'
+            });
+        }
+        expect(mockListProviderModels).not.toHaveBeenCalled();
+        const exposed = JSON.stringify([
+            results,
+            Object.values(mockApiLogger).map((log) => log.mock.calls)
+        ]);
+        expect(exposed).not.toContain(PLAINTEXT_KEY);
+    });
+
+    it('lists the models of an operator address through the pinned request', async () => {
+        mockDbSelectLimit.mockResolvedValue([
+            { metadata: { baseURL: 'https://ai.example.com/v1' } }
+        ]);
+
+        await syncAiProviderModels({ providerId: 'custom' });
+
+        expect(mockListProviderModels.mock.calls[0]?.[0].fetch).toBe(fetchAiProviderModels);
     });
 });

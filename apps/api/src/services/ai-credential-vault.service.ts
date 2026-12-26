@@ -491,7 +491,7 @@ export async function rotateAiProviderCredential(
 
         // 1. Find the active credential.
         const active = await db
-            .select({ id: aiProviderCredentials.id })
+            .select({ id: aiProviderCredentials.id, metadata: aiProviderCredentials.metadata })
             .from(aiProviderCredentials)
             .where(
                 and(
@@ -516,10 +516,16 @@ export async function rotateAiProviderCredential(
             );
         }
 
-        // 2. Encrypt new key.
+        // 2. The new key would travel to the stored address, which may predate the rule.
+        const baseURL = readAiProviderUrl({ metadata: active[0]?.metadata });
+        if (baseURL !== null) {
+            await assertAiProviderUrl({ url: baseURL, nodeEnv: env.NODE_ENV });
+        }
+
+        // 3. Encrypt new key.
         const { ciphertext, iv, authTag } = encryptSecret({ plaintext: newPlaintextKey });
 
-        // 3. Transactional update: overwrite ciphertext + audit.
+        // 4. Transactional update: overwrite ciphertext + audit.
         await withTransaction(async (tx) => {
             await tx
                 .update(aiProviderCredentials)
@@ -552,6 +558,7 @@ export async function rotateAiProviderCredential(
 
         return { data: { id: credentialId, providerId } };
     } catch (error) {
+        if (error instanceof ServiceError) return refusalOutput(error);
         apiLogger.error(
             {
                 providerId,
@@ -605,16 +612,21 @@ export async function updateCredentialMetadata(
 
         // 1. Existence before any other rule, and before resolving DNS.
         const active = await getDb()
-            .select({ id: aiProviderCredentials.id })
+            .select({ id: aiProviderCredentials.id, metadata: aiProviderCredentials.metadata })
             .from(aiProviderCredentials)
             .where(activeCredential)
             .limit(1);
         if (active.length === 0) throw notFound();
 
-        // 2. The new address, outside the transaction: it resolves DNS.
+        // 2. The address, outside the transaction: it resolves DNS. A new key without a
+        //    new address would travel to the stored one, so that one is checked then.
         const nextUrl = readAiProviderUrl({ metadata });
-        if (nextUrl !== null) {
-            await assertAiProviderUrl({ url: nextUrl, nodeEnv: env.NODE_ENV });
+        const usedUrl =
+            metadata === undefined && plaintextKey !== undefined
+                ? readAiProviderUrl({ metadata: active[0]?.metadata })
+                : nextUrl;
+        if (usedUrl !== null) {
+            await assertAiProviderUrl({ url: usedUrl, nodeEnv: env.NODE_ENV });
         }
 
         const auditRow = { actorId: actor.id, providerId, ipAddress: ipAddress ?? null };

@@ -84,10 +84,13 @@ import {
 import { aiProviderCredentials, getDb } from '@repo/db';
 import type { AiSyncModelsResult } from '@repo/schemas';
 import { ServiceErrorCode } from '@repo/schemas';
-import type { ServiceOutput } from '@repo/service-core';
+import { ServiceError, type ServiceOutput } from '@repo/service-core';
 import { and, eq, isNull } from 'drizzle-orm';
+import { env } from '../utils/env.js';
 import { apiLogger } from '../utils/logger.js';
 import { getDecryptedAiProviderCredential } from './ai-credential-vault.service.js';
+import { fetchAiProviderModels } from './ai-provider-fetch.js';
+import { assertAiProviderUrl, isLocalAiProvider } from './ai-provider-url.js';
 import { filterChatCapableModels } from './ai-sync-models.filter.js';
 import { mergeDetectedAndCuratedModels } from './ai-sync-models.merge.js';
 
@@ -238,6 +241,10 @@ function mapListModelsError<T>(providerId: string, error: unknown): ServiceOutpu
  * {@link syncAiProviderModelsPreflight} (not-yet-saved key path, BETA-129
  * part 1) share it.
  *
+ * The address is checked again here, right before the request that carries the key: a
+ * row saved before the rule existed, or a name that now resolves elsewhere, is refused
+ * with `AI_PROVIDER_URL_NOT_ALLOWED` and nothing is sent (HOS-4435).
+ *
  * @param input - `{ providerId, apiKey, baseURL? }`.
  * @returns `ServiceOutput` with an `AiSyncModelsResult` on success.
  */
@@ -247,13 +254,20 @@ async function syncModelsFromKey(
     const { providerId, apiKey, baseURL } = input;
 
     try {
+        const local =
+            baseURL !== undefined && isLocalAiProvider({ url: baseURL, nodeEnv: env.NODE_ENV });
+        if (baseURL !== undefined) {
+            await assertAiProviderUrl({ url: baseURL, nodeEnv: env.NODE_ENV });
+        }
+
         // 1. Fetch the raw model list from the provider.
         let fetchResult: ListProviderModelsResult;
         try {
             const fetchInput: ListProviderModelsInput = {
                 providerId,
                 apiKey,
-                ...(baseURL === undefined ? {} : { baseURL })
+                ...(baseURL === undefined ? {} : { baseURL }),
+                ...(baseURL === undefined || local ? {} : { fetch: fetchAiProviderModels })
             };
             fetchResult = await listProviderModels(fetchInput);
         } catch (fetchError) {
@@ -287,6 +301,11 @@ async function syncModelsFromKey(
 
         return { data: result };
     } catch (error) {
+        if (error instanceof ServiceError) {
+            const { code, message, details, reason } = error;
+            apiLogger.warn({ providerId, code, reason }, 'ai-sync-models: address refused');
+            return { error: { code, message, details, reason } };
+        }
         apiLogger.error(
             { providerId, error: error instanceof Error ? error.message : String(error) },
             'ai-sync-models: unexpected error in syncModelsFromKey'

@@ -104,9 +104,10 @@ const {
     class MockAiProviderUnconfiguredError extends Error {
         readonly engineCode = 'PROVIDER_UNCONFIGURED';
         readonly providerId: string;
-        constructor(input: { providerId: string }) {
+        constructor(input: { providerId: string; detail?: string }) {
             super(
-                `AI provider '${input.providerId}' is not configured (no resolvable credential). Store a key via the admin credentials API.`
+                input.detail ??
+                    `AI provider '${input.providerId}' is not configured (no resolvable credential). Store a key via the admin credentials API.`
             );
             this.name = 'AiProviderUnconfiguredError';
             this.providerId = input.providerId;
@@ -218,6 +219,14 @@ vi.mock('drizzle-orm', () => ({
     isNull: vi.fn(() => true)
 }));
 
+// The address checks have their own suite; here only which addresses reach them.
+vi.mock('@repo/utils/safe-fetch', () => ({
+    checkExternalUrl: async ({ url }: { url: string }) =>
+        url.startsWith('https://') && !url.includes('internal')
+            ? { ok: true }
+            : { ok: false, reason: 'PRIVATE_ADDRESS' }
+}));
+
 vi.mock('../../src/utils/logger', () => ({
     apiLogger: mockApiLogger
 }));
@@ -226,6 +235,7 @@ vi.mock('../../src/utils/logger', () => ({
 // Import SUT (after mocks are registered)
 // ---------------------------------------------------------------------------
 
+import { getDb } from '@repo/db';
 import {
     buildGetProvider,
     createConfiguredAiService,
@@ -631,5 +641,55 @@ describe('incomplete ai_settings feature configuration (HOS-1220)', () => {
         // Assert — no false alarm on a correctly configured platform.
         const serialised = JSON.stringify(mockApiLogger.error.mock.calls);
         expect(serialised).not.toContain('does not configure every AI feature');
+    });
+});
+
+describe('stored addresses that are not allowed (HOS-4435)', () => {
+    const storeRows = (rows: ReadonlyArray<{ providerId: string; metadata: unknown }>) =>
+        vi.mocked(getDb).mockReturnValueOnce({
+            select: () => ({ from: () => ({ where: async () => rows }) })
+        } as unknown as ReturnType<typeof getDb>);
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        capturedCreateAiServiceInput.current = null;
+        mockGetDecryptedAiProviderCredential.mockImplementation(
+            async ({ providerId }: { providerId: string }) => ({
+                data: { providerId, plaintextKey: 'sk-invented-not-a-real-key' }
+            })
+        );
+    });
+
+    it.each([
+        'http://ai.example.com/v1',
+        'https://internal.example.com/v1',
+        'http://localhost:11434/v1'
+    ])('never builds the adapter of a provider stored at %s, nor decrypts its key', async (baseURL) => {
+        storeRows([
+            { providerId: 'custom', metadata: { baseURL } },
+            { providerId: 'groq', metadata: { baseURL: 'https://ai.example.com/v1' } }
+        ]);
+
+        await createConfiguredAiService();
+        const getProvider = capturedCreateAiServiceInput.current?.getProvider;
+
+        expect(() => getProvider?.('custom')).toThrow(/address is not a public HTTPS address/);
+        expect(mockOpenAiAdapterConstructor).not.toHaveBeenCalled();
+        expect(mockGetDecryptedAiProviderCredential).toHaveBeenCalledExactlyOnceWith({
+            providerId: 'groq'
+        });
+        // The other providers keep working.
+        expect(getProvider?.('groq')).toBeInstanceOf(mockOpenAiAdapterConstructor);
+    });
+
+    it('ignores the address of a built-in provider, which never receives the key', async () => {
+        storeRows([{ providerId: 'openai', metadata: { baseURL: 'http://ai.example.com' } }]);
+
+        await createConfiguredAiService();
+        capturedCreateAiServiceInput.current?.getProvider?.('openai');
+
+        expect(mockOpenAiAdapterConstructor).toHaveBeenCalledWith({
+            apiKey: 'sk-invented-not-a-real-key'
+        });
     });
 });

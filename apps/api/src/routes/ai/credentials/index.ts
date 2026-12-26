@@ -40,14 +40,12 @@ import {
     rotateAiProviderCredential,
     updateCredentialMetadata
 } from '../../../services/ai-credential-vault.service.js';
-import { assertAiProviderUrl } from '../../../services/ai-provider-url.js';
 import {
     syncAiProviderModels,
     syncAiProviderModelsPreflight
 } from '../../../services/ai-sync-models.service.js';
 import { getActorFromContext } from '../../../utils/actor.js';
 import { createRouter } from '../../../utils/create-app.js';
-import { env } from '../../../utils/env.js';
 import { extractPaginationParams, getPaginationResponse } from '../../../utils/pagination.js';
 import { createAdminListRoute, createAdminRoute } from '../../../utils/route-factory.js';
 
@@ -188,11 +186,6 @@ const syncModelsPreflightRoute = createAdminRoute({
     handler: async (_c, _params, body) => {
         const parsed = AiSyncModelsPreflightInputSchema.parse(body);
 
-        // HOS-4435: before the request, which would carry the key to that address.
-        if (parsed.baseURL !== undefined) {
-            await assertAiProviderUrl({ url: parsed.baseURL, nodeEnv: env.NODE_ENV });
-        }
-
         const result = await syncAiProviderModelsPreflight({
             providerId: parsed.providerId,
             plaintextKey: parsed.plaintextKey,
@@ -200,7 +193,12 @@ const syncModelsPreflightRoute = createAdminRoute({
         });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         return result.data;
@@ -238,7 +236,12 @@ const rotateCredentialRoute = createAdminRoute({
         });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         return { id: result.data.id, providerId: result.data.providerId };
@@ -279,7 +282,12 @@ const syncModelsRoute = createAdminRoute({
         const result = await syncAiProviderModels({ providerId });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         return result.data;

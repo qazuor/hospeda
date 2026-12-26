@@ -384,7 +384,6 @@ describe('admin AI credentials routes (SPEC-173 T-026)', () => {
 
     describe('the address of the provider (HOS-4435)', () => {
         const KEY = 'sk-invented-not-a-real-key';
-        const REFUSED_URLS = ['http://ai.example.com/v1', 'https://internal.example.com/v1'];
         const refusal = {
             code: 'VALIDATION_ERROR',
             message: 'The provider address must be a public HTTPS address',
@@ -392,18 +391,18 @@ describe('admin AI credentials routes (SPEC-173 T-026)', () => {
             reason: 'AI_PROVIDER_URL_NOT_ALLOWED'
         };
 
-        it.each(REFUSED_URLS)('refuses to preview the models of %s without asking', async (url) => {
+        it('keeps the reason and the field on the preview of the models', async () => {
+            mockSyncPreflight.mockResolvedValue({ error: refusal });
             const handler = capturedAdminHandlers.get('/sync-models/preview') as CapturedHandler;
 
             const error = await handler(fakeCtx, undefined, {
                 providerId: 'custom',
                 plaintextKey: KEY,
-                baseURL: url
+                baseURL: 'https://internal.example.com/v1'
             }).catch((caught: unknown) => caught);
 
             expect(error).toMatchObject(refusal);
             expect(JSON.stringify(error)).not.toContain(KEY);
-            expect(mockSyncPreflight).not.toHaveBeenCalled();
         });
 
         it('previews the models of a public address', async () => {
