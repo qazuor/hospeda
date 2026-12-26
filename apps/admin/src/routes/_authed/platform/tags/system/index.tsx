@@ -62,7 +62,12 @@ function SystemTagsListPage() {
     const deleteMutation = useDeleteSystemTag();
 
     // Lazily fetch impact count only when the delete dialog is open.
-    const { data: impactData, isLoading: isLoadingImpact } = useSystemTagImpact(
+    const {
+        data: impactData,
+        isLoading: isLoadingImpact,
+        error: impactError,
+        refetch: refetchImpact
+    } = useSystemTagImpact(
         selectedForDelete?.id ?? '',
         deleteDialogOpen && selectedForDelete !== null
     );
@@ -217,7 +222,11 @@ function SystemTagsListPage() {
                                                     tagId={tag.id}
                                                     tagName={tag.name}
                                                     tagType="SYSTEM"
-                                                    impactCount={impactData?.count ?? 0}
+                                                    impactCount={
+                                                        impactError ? undefined : impactData?.count
+                                                    }
+                                                    impactError={impactError}
+                                                    onRetryImpact={() => void refetchImpact()}
                                                     isLoadingImpact={isLoadingImpact}
                                                     open={
                                                         deleteDialogOpen &&

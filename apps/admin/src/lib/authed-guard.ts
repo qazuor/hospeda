@@ -39,6 +39,8 @@ export interface DecideAuthedGuardArgs {
  */
 export type GuardDecision =
     | { readonly kind: 'allow'; readonly authState: AuthState }
+    /** The session could not be read (HOS-4465): neither let in nor sent to the login. */
+    | { readonly kind: 'session-unreadable' }
     | {
           readonly kind: 'redirect-signin';
           /** The admin's own login page (HOS-2766 D-1). */
@@ -77,6 +79,10 @@ export const decideAuthedGuard = ({
     authState,
     pathname
 }: DecideAuthedGuardArgs): GuardDecision => {
+    if (authState.isUnreadable) {
+        return { kind: 'session-unreadable' };
+    }
+
     if (!authState.isAuthenticated) {
         return { kind: 'redirect-signin', to: '/auth/signin', search: { redirect: pathname } };
     }

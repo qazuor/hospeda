@@ -366,6 +366,17 @@
         "stay": "Continuar editando",
         "leave": "Descartar e sair"
     },
+    "detailStates": {
+        "loadErrorTitle": "Não foi possível carregar este registro.",
+        "notFound": "Não encontramos este registro",
+        "usageError": "Não foi possível verificar em quantos lugares é usada",
+        "accountError": "Não foi possível carregar os dados desta conta",
+        "totalsError": "Não foi possível carregar os totais"
+    },
+    "sessionRead": {
+        "title": "Não foi possível conectar ao servidor",
+        "description": "Tente novamente em instantes."
+    },
     "listStates": {
         "loadErrorTitle": "Não foi possível carregar a lista.",
         "staleError": "Não foi possível atualizar a lista.",

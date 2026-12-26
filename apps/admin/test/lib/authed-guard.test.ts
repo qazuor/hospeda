@@ -82,6 +82,29 @@ describe('decideAuthedGuard — no session (HOS-2766 D-1)', () => {
     });
 });
 
+describe('decideAuthedGuard — session that could not be read (HOS-4465)', () => {
+    it('neither redirects nor lets the request through', () => {
+        const decision = decideAuthedGuard({
+            authState: { ...unauthenticated(), isUnreadable: true },
+            pathname: '/accommodations'
+        });
+
+        expect(decision).toEqual({ kind: 'session-unreadable' });
+    });
+
+    it('stays closed even if the state also carries a session and the permission', () => {
+        const decision = decideAuthedGuard({
+            authState: baseAuthState({
+                permissions: [PermissionEnum.ACCESS_PANEL_ADMIN],
+                isUnreadable: true
+            }),
+            pathname: DEFAULT_PATH
+        });
+
+        expect(decision).toEqual({ kind: 'session-unreadable' });
+    });
+});
+
 describe('decideAuthedGuard — no ACCESS_PANEL_ADMIN (HOS-2766 D-8)', () => {
     // HOS-609 kept: every non-panel-access role produces the SAME decision,
     // whatever hats the account wears. HOS-2766 only moved the destination

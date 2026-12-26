@@ -1,6 +1,7 @@
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { PartnerForm } from '@/features/partners/components/PartnerForm';
 import {
     usePartnerQuery,
@@ -26,7 +27,14 @@ function PartnerEditPage() {
     }
 
     if (!query.data) {
-        return <div className="p-6">No encontramos el partner.</div>;
+        return (
+            <div className="p-6">
+                <DetailErrorState
+                    error={query.error}
+                    onRetry={() => void query.refetch()}
+                />
+            </div>
+        );
     }
 
     return (

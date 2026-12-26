@@ -3,6 +3,7 @@
 import { DeleteIcon } from '@repo/icons';
 import { SUPER_ADMIN_ONLY_ACTION_KEYS } from '@repo/schemas';
 import { useEffect, useState } from 'react';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -89,9 +90,21 @@ export function SuperAdminRoleDialog({
             <AlertDialogContent data-testid="super-admin-role-dialog">
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t(`${prefix}.title.${action}`)}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {t(`${prefix}.description.${action}`, { name, email })}
-                    </AlertDialogDescription>
+                    {user.error ? (
+                        <AlertDialogDescription asChild>
+                            <div>
+                                <QueryErrorState
+                                    error={user.error}
+                                    title={t('admin-common.detailStates.accountError')}
+                                    onRetry={() => void user.refetch()}
+                                />
+                            </div>
+                        </AlertDialogDescription>
+                    ) : (
+                        <AlertDialogDescription>
+                            {t(`${prefix}.description.${action}`, { name, email })}
+                        </AlertDialogDescription>
+                    )}
                 </AlertDialogHeader>
                 <ul
                     className="list-disc space-y-1 pl-5"
@@ -122,6 +135,7 @@ export function SuperAdminRoleDialog({
                         disabled={
                             pending ||
                             user.isLoading ||
+                            Boolean(user.error) ||
                             !name ||
                             !email ||
                             reason.trim().length === 0

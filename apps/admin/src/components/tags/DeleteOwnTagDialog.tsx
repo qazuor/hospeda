@@ -1,5 +1,6 @@
 import { LoaderIcon } from '@repo/icons';
 import type { ReactNode } from 'react';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -12,6 +13,7 @@ import {
     AlertDialogTrigger
 } from '@/components/ui/alert-dialog';
 import { useOwnTagImpact } from '@/hooks/use-own-tags';
+import { useTranslations } from '@/hooks/use-translations';
 
 interface DeleteOwnTagDialogProps {
     /** UUID of the own USER tag to delete. */
@@ -43,6 +45,9 @@ interface DeleteOwnTagDialogProps {
  * 3. User clicks "Eliminar" → `onConfirm()` is called.
  * 4. User clicks "Cancelar" → dialog closes, no mutation is triggered.
  *
+ * If the count cannot be read the dialog says so and deletion stays blocked: a
+ * missing count must never look like «0 entidades» (HOS-3941).
+ *
  * @see AC-003-04, D-011 in SPEC-086 decisions.md
  */
 export function DeleteOwnTagDialog({
@@ -54,10 +59,16 @@ export function DeleteOwnTagDialog({
     open,
     onOpenChange
 }: DeleteOwnTagDialogProps) {
+    const { t } = useTranslations();
     // Lazily fetch impact count only while the dialog is open.
-    const { data: impactData, isLoading: isLoadingImpact } = useOwnTagImpact(tagId, open);
+    const {
+        data: impactData,
+        isLoading: isLoadingImpact,
+        error: impactError,
+        refetch: refetchImpact
+    } = useOwnTagImpact(tagId, open);
 
-    const impactCount = impactData?.count ?? 0;
+    const impactCount = impactError ? undefined : impactData?.count;
 
     return (
         <AlertDialog
@@ -81,6 +92,12 @@ export function DeleteOwnTagDialog({
                                     />
                                     Calculando impacto...
                                 </p>
+                            ) : impactCount === undefined ? (
+                                <QueryErrorState
+                                    error={impactError}
+                                    title={t('admin-common.detailStates.usageError')}
+                                    onRetry={() => void refetchImpact()}
+                                />
                             ) : (
                                 <p
                                     data-testid="impact-message"
@@ -107,7 +124,7 @@ export function DeleteOwnTagDialog({
                     </AlertDialogCancel>
                     <AlertDialogAction
                         onClick={onConfirm}
-                        disabled={isDeleting || isLoadingImpact}
+                        disabled={isDeleting || isLoadingImpact || impactCount === undefined}
                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         data-testid="confirm-button"
                         aria-busy={isDeleting}

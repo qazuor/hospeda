@@ -366,6 +366,17 @@
         "stay": "Seguir editando",
         "leave": "Descartar y salir"
     },
+    "detailStates": {
+        "loadErrorTitle": "No pudimos cargar esta ficha.",
+        "notFound": "No encontramos esta ficha",
+        "usageError": "No pudimos comprobar en cuántos lugares se usa",
+        "accountError": "No pudimos cargar los datos de esta cuenta",
+        "totalsError": "No pudimos cargar los totales"
+    },
+    "sessionRead": {
+        "title": "No pudimos conectar con el servidor",
+        "description": "Probá de nuevo en un momento."
+    },
     "listStates": {
         "loadErrorTitle": "No pudimos cargar la lista.",
         "staleError": "No pudimos actualizar la lista.",

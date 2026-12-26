@@ -1,11 +1,25 @@
-import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
+import {
+    createFileRoute,
+    type ErrorComponentProps,
+    Link,
+    Outlet,
+    redirect,
+    useRouter,
+    useRouterState
+} from '@tanstack/react-router';
+import { SessionReadError, SessionReadHold } from '@/components/auth/SessionReadError';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AdminLocaleProvider } from '@/contexts/admin-locale-context';
 import { AuthProvider } from '@/contexts/auth-context';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
-import { fetchAuthSession } from '@/lib/auth-session';
 import { decideAuthedGuard } from '@/lib/authed-guard';
+import {
+    isSessionUnreadableError,
+    readPanelSession,
+    SessionUnreadableError,
+    sessionReadGate
+} from '@/lib/session-read-gate';
 import { adminLogger } from '@/utils/logger';
 
 /**
@@ -52,16 +66,40 @@ function AuthedNotFoundComponent() {
 }
 
 /**
+ * Replaces the whole panel when the session could not be read (HOS-4465). Any
+ * other error keeps going up to the boundary that already handled it.
+ */
+function AuthedErrorComponent({ error }: ErrorComponentProps) {
+    const router = useRouter();
+    const isRetrying = useRouterState({ select: (s) => s.status === 'pending' });
+
+    if (!isSessionUnreadableError(error)) {
+        throw error;
+    }
+
+    return (
+        <SessionReadError
+            onRetry={() => void router.invalidate()}
+            isRetrying={isRetrying}
+        />
+    );
+}
+
+/**
  * Protected Layout Route
  * All routes under this layout require authentication
  * Automatically applies AppLayout to all child routes
  */
 export const Route = createFileRoute('/_authed')({
-    beforeLoad: async ({ location }) => {
+    beforeLoad: async ({ location, preload, abortController }) => {
         // HOS-2766: every redirect below stays inside the admin, so the guard
         // no longer resolves a locale for web URLs (it used to embed one in the
         // web signin and the web access-denied redirects).
-        const authState = await fetchAuthSession();
+        const authState = await readPanelSession({
+            pathname: location.pathname,
+            preload,
+            signal: abortController.signal
+        });
 
         const decision = decideAuthedGuard({
             authState,
@@ -69,6 +107,9 @@ export const Route = createFileRoute('/_authed')({
         });
 
         switch (decision.kind) {
+            case 'session-unreadable':
+                // HOS-4465: thrown, not returned, so no child route runs.
+                throw new SessionUnreadableError();
             case 'redirect-signin':
                 // HOS-2766 D-1: the admin's own login, carrying the requested
                 // path so the signin returns there.
@@ -88,10 +129,12 @@ export const Route = createFileRoute('/_authed')({
             case 'redirect-change-password':
                 throw redirect({ to: '/auth/change-password' });
             case 'allow':
+                if (!preload) sessionReadGate.release();
                 return decision.authState;
         }
     },
     component: AuthedLayout,
+    errorComponent: AuthedErrorComponent,
     notFoundComponent: AuthedNotFoundComponent
 });
 
@@ -106,14 +149,16 @@ function AuthedLayout() {
 
     return (
         <AuthProvider initialAuthState={authState}>
-            <AdminLocaleProvider
-                userId={authState.userId ?? undefined}
-                initialLanguage={authState.languageAdmin}
-            >
-                <AppLayout>
-                    <Outlet />
-                </AppLayout>
-            </AdminLocaleProvider>
+            <SessionReadHold>
+                <AdminLocaleProvider
+                    userId={authState.userId ?? undefined}
+                    initialLanguage={authState.languageAdmin}
+                >
+                    <AppLayout>
+                        <Outlet />
+                    </AppLayout>
+                </AdminLocaleProvider>
+            </SessionReadHold>
         </AuthProvider>
     );
 }

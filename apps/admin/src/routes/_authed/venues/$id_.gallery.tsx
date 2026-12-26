@@ -17,6 +17,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PageTabs, venueTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { ListingGalleryManager } from '@/features/listing';
 import { useVenueQuery } from '@/features/venue';
 
@@ -38,7 +39,10 @@ function VenueGalleryPage() {
     // queries — otherwise the upload controls could render before `name`
     // resolves, producing an upload with no `alt` at all (there is no
     // update-media endpoint to backfill it afterwards).
-    const { data: venue, isLoading: isVenueLoading } = useVenueQuery(id);
+    //
+    // Without the entity there is no owner, name or photo limit to work with, so
+    // the manager is not rendered at all (HOS-3950).
+    const { data: venue, isLoading: isVenueLoading, error, refetch } = useVenueQuery(id);
 
     return (
         <SidebarPageLayout titleKey="admin-pages.titles.venuesView">
@@ -49,13 +53,20 @@ function VenueGalleryPage() {
                 />
 
                 <div className="rounded-lg border bg-card p-6">
-                    <ListingGalleryManager
-                        vertical="venue"
-                        entityId={id}
-                        entityName={venue?.name}
-                        entityOwnerId={venue?.ownerId}
-                        isEntityLoading={isVenueLoading}
-                    />
+                    {error && !venue ? (
+                        <DetailErrorState
+                            error={error}
+                            onRetry={() => void refetch()}
+                        />
+                    ) : (
+                        <ListingGalleryManager
+                            vertical="venue"
+                            entityId={id}
+                            entityName={venue?.name}
+                            entityOwnerId={venue?.ownerId}
+                            isEntityLoading={isVenueLoading}
+                        />
+                    )}
                 </div>
             </div>
         </SidebarPageLayout>

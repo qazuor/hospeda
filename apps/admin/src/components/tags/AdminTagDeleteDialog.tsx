@@ -1,5 +1,6 @@
 import { LoaderIcon } from '@repo/icons';
 import type { ReactNode } from 'react';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -11,6 +12,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger
 } from '@/components/ui/alert-dialog';
+import { useTranslations } from '@/hooks/use-translations';
 
 /** Tag type label for copy variation. */
 type AdminTagType = 'SYSTEM' | 'INTERNAL';
@@ -25,8 +27,15 @@ interface AdminTagDeleteDialogProps {
      * SYSTEM tags affect all entities; INTERNAL tags affect admin workflows.
      */
     readonly tagType: AdminTagType;
-    /** Impact count: number of entities currently using this tag. */
-    readonly impactCount: number;
+    /**
+     * Impact count: number of entities currently using this tag. `undefined`
+     * when it could not be read, which blocks the deletion (HOS-3941).
+     */
+    readonly impactCount: number | undefined;
+    /** Why the impact count could not be read. */
+    readonly impactError?: unknown;
+    /** Reads the impact count again. */
+    readonly onRetryImpact?: () => void;
     /** Whether the impact count is still being fetched. */
     readonly isLoadingImpact: boolean;
     /** Element that triggers the dialog (e.g. a delete icon button). */
@@ -76,6 +85,8 @@ export function AdminTagDeleteDialog({
     tagName,
     tagType,
     impactCount,
+    impactError,
+    onRetryImpact,
     isLoadingImpact,
     trigger,
     onConfirm,
@@ -83,6 +94,7 @@ export function AdminTagDeleteDialog({
     open,
     onOpenChange
 }: AdminTagDeleteDialogProps) {
+    const { t } = useTranslations();
     const entityLabel = IMPACT_COPY[tagType];
     const title = TITLE_COPY[tagType];
 
@@ -106,6 +118,12 @@ export function AdminTagDeleteDialog({
                                     />
                                     Calculando impacto...
                                 </p>
+                            ) : impactCount === undefined ? (
+                                <QueryErrorState
+                                    error={impactError}
+                                    title={t('admin-common.detailStates.usageError')}
+                                    onRetry={onRetryImpact}
+                                />
                             ) : (
                                 <p
                                     data-testid="impact-message"
@@ -133,7 +151,7 @@ export function AdminTagDeleteDialog({
                     </AlertDialogCancel>
                     <AlertDialogAction
                         onClick={onConfirm}
-                        disabled={isDeleting || isLoadingImpact}
+                        disabled={isDeleting || isLoadingImpact || impactCount === undefined}
                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         data-testid="confirm-button"
                         aria-busy={isDeleting}
