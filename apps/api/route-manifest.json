@@ -771,6 +771,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/commercial-proposals/options"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/content-moderation/health"
         },
         {

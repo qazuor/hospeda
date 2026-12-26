@@ -28,7 +28,10 @@ import {
 } from '@repo/db';
 import {
     type CommercialProposalAdminSearch,
-    CommercialProposalAdminSearchSchema
+    CommercialProposalAdminSearchSchema,
+    type CommercialProposalOptions,
+    type CommercialProposalOptionsQuery,
+    CommercialProposalOptionsQuerySchema
 } from '@repo/schemas';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
@@ -40,10 +43,12 @@ import type {
     ProposalSettingsReaderPort
 } from './commercial-proposal.ports.js';
 import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
+import { readProposalOptions } from './proposal-options.js';
 
 /** Constructor options of {@link CommercialProposalService}. */
 export interface CommercialProposalServiceOptions {
-    readonly renderer: ProposalPdfRendererPort;
+    /** Draws the PDFs; only the operations that render need it. */
+    readonly renderer?: ProposalPdfRendererPort;
     readonly catalogReader: ProposalCatalogReaderPort;
     readonly labelResolver: ProposalLabelResolverPort;
     readonly settingsReader: ProposalSettingsReaderPort;
@@ -56,7 +61,10 @@ export interface CommercialProposalServiceOptions {
 }
 
 /** What every operation of the service works with. */
-export type CommercialProposalServiceDeps = Required<CommercialProposalServiceOptions>;
+export type CommercialProposalServiceDeps = Required<
+    Omit<CommercialProposalServiceOptions, 'renderer'>
+> &
+    Pick<CommercialProposalServiceOptions, 'renderer'>;
 
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
@@ -106,5 +114,34 @@ export class CommercialProposalService extends BaseService {
         if (result.error) return { error: result.error };
         // A successful run always went through `execute`, which assigns it.
         return { data: found as CommercialProposalListPage };
+    }
+
+    /**
+     * The catalog the builder offers, with names in the requested language and
+     * no price (HOS-3284).
+     *
+     * @param input - The actor and the language
+     * @param ctx - Optional service context
+     * @returns The options, or FORBIDDEN without `COMMERCIAL_PROPOSAL_MANAGE`
+     */
+    async getOptions(
+        input: { readonly actor: Actor } & CommercialProposalOptionsQuery,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<CommercialProposalOptions>> {
+        let found: CommercialProposalOptions | undefined;
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'getOptions',
+            input: { ...input },
+            schema: CommercialProposalOptionsQuerySchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { locale: input.locale },
+            execute: async ({ locale }) => {
+                found = await readProposalOptions({ deps: this.deps, locale });
+                return { verticals: found.verticals.length };
+            }
+        });
+        if (result.error) return { error: result.error };
+        return { data: found as CommercialProposalOptions };
     }
 }

@@ -88,6 +88,7 @@ import {
 import { publicGetReceiptPdfByTokenRoute } from './billing-subscription/public/receipt-by-token.js';
 import { publicCalendarExportRoutes } from './calendar-export/public/index.js';
 import { protectedCommentRoutes } from './comment';
+import { commercialProposalAdminRoutes } from './commercial-proposals';
 import { contactRoutes } from './contact';
 import { adminContentModerationRoutes } from './content-moderation/admin';
 import {
@@ -708,6 +709,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/direct-emails', directEmailAdminRoutes);
         app.route('/api/v1/admin/direct-email-templates', directEmailTemplateAdminRoutes);
         app.route('/api/v1/admin/direct-email-suppressions', directEmailSuppressionAdminRoutes);
+        app.route('/api/v1/admin/commercial-proposals', commercialProposalAdminRoutes);
 
         apiLogger.debug('✅ Protected routes registered successfully');
 
