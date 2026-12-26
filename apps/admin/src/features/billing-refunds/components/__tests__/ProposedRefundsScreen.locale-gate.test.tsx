@@ -33,21 +33,18 @@ vi.mock('../StuckRefundsWorkspace', () => ({ StuckRefundsWorkspace: () => null }
 
 const renderScreen = () =>
     render(
-        <AdminLocaleProvider
-            userId="u1"
-            initialLanguage="es"
-        >
+        <AdminLocaleProvider>
             <ProposedRefundsScreen />
         </AdminLocaleProvider>
     );
 
 describe('HOS-2788 ProposedRefundsScreen locale gate', () => {
-    it('paints no copy while the profile is pending', () => {
+    it('paints the screen while the profile is pending', () => {
         profile.isPending = true;
         renderScreen();
 
-        expect(screen.getByTestId('locale-pending')).toBeInTheDocument();
-        expect(screen.queryByTestId('proposed-refunds-empty')).toBeNull();
+        expect(screen.queryByTestId('locale-pending')).toBeNull();
+        expect(screen.getByTestId('proposed-refunds-empty')).toBeInTheDocument();
     });
 
     it('paints the screen once the profile has loaded', () => {

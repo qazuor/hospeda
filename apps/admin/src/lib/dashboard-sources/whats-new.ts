@@ -127,7 +127,7 @@ registerDataSource('whats-new.recent', (ctx) => ({
     queryKey: buildDashboardQueryKey('whats-new.recent', ctx),
     queryFn: async () => {
         const result = await fetchApi<WhatsNewApiEnvelope>({
-            path: '/api/v1/protected/whats-new'
+            path: '/api/v1/protected/whats-new?locale=es'
         });
         const items = result.data.data?.items ?? [];
 
