@@ -18,13 +18,37 @@ vi.mock('../../src/utils/logger', () => ({
 
 vi.mock('../../src/utils/env', () => ({
     env: { NODE_ENV: 'test', HOSPEDA_API_DEBUG_ERRORS: false },
-    validateApiEnv: vi.fn()
+    validateApiEnv: vi.fn(),
+    // `createErrorHandler` reads the response format config; mirror the real
+    // defaults from `env-config-helpers.ts` instead of importing the live env.
+    getResponseConfig: () => ({
+        formatEnabled: true,
+        includeTimestamp: true,
+        apiVersion: '1.0.0',
+        includeVersion: true,
+        includeRequestId: true,
+        includeMetadata: true,
+        successMessage: 'Success',
+        errorMessage: 'An error occurred'
+    })
+}));
+
+// Test-environment alignment: in this vitest config `@repo/service-core/types`
+// (imported by `handleRouteError`) and `@repo/service-core` (imported by the
+// global handler in `middlewares/response.ts`) load two copies of
+// `ServiceError`. A probe built from one fails `instanceof` in the other and
+// silently collapses to 500. This mock makes the global handler throw the same
+// class the route formatter checks, so ONE constructor serves both paths.
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    ServiceError: (await import('@repo/service-core/types')).ServiceError
 }));
 
 // MUST come from the `/types` subpath — the `@repo/service-core` barrel
 // re-exports a separate class instance, so building the probe from it makes
 // every `instanceof ServiceError` check fail and every status collapse to 500.
 import { ServiceError } from '@repo/service-core/types';
+import { createErrorHandler } from '../../src/middlewares/response';
 import { handleRouteError } from '../../src/utils/response-helpers';
 
 type JsonCall = { body: unknown; status: number | undefined };
@@ -33,6 +57,9 @@ const createMockContext = (): { ctx: Context; calls: JsonCall[] } => {
     const calls: JsonCall[] = [];
     const ctx = {
         req: { method: 'GET', path: '/test' },
+        // `createErrorHandler`'s `addResponseHeaders` reads the existing CORS
+        // headers; `handleRouteError` never touches `c.res`.
+        res: { headers: { get: () => null } },
         get: (key: string) => (key === 'requestId' ? 'req-unit-1' : undefined),
         json: (body: unknown, status?: number) => {
             calls.push({ body, status });
@@ -120,6 +147,36 @@ describe('multi-unit error codes — transport contract (debug OFF)', () => {
         } else {
             expect(body.error.details).toBeUndefined();
         }
+    });
+});
+
+describe('multi-unit error codes — global handler (onError) parity', () => {
+    const handler = createErrorHandler();
+
+    /**
+     * `ERROR_CODE_TO_HTTP` (`middlewares/response.ts`) is a total
+     * `Record<ServiceErrorCode, number>`, so the compiler forces a member for
+     * every code but NOT the right value. The switch and `statusCodeMap` inside
+     * `handleRouteError` are covered by the table above and by the mapping
+     * guard; this table is the only one that runs the codes through the global
+     * handler, so a wrong value there (e.g. `UNIT_REQUIRED: 500`) fails here
+     * instead of silently answering 500 to every middleware-thrown code.
+     *
+     * Only status, code and `reason` are asserted: the global handler emits
+     * `details` for every 4xx (not just the public allowlist), which is the
+     * pre-existing, sheet-accepted difference documented in the contract.
+     */
+    it.each(CASES)('$code → $status, own code and reason through createErrorHandler', ({
+        code,
+        status
+    }) => {
+        const { ctx, calls } = createMockContext();
+        handler(new ServiceError(code, 'probe message', { probe: 'detail' }, 'REASON_CODE'), ctx);
+
+        expect(calls[0]?.status).toBe(status);
+        const body = calls[0]?.body as ErrorEnvelope;
+        expect(body.error.code).toBe(code);
+        expect(body.error.reason).toBe('REASON_CODE');
     });
 });
 
