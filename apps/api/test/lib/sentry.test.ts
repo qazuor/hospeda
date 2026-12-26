@@ -561,6 +561,22 @@ describe('applyBeforeSend', () => {
         });
     });
 
+    it('should drop query values from the request context, query_string and url (HOS-3617)', () => {
+        // Arrange
+        const event = makeEvent({
+            request: { url: 'https://api.test/x?state=secret', query_string: 'state=secret' },
+            contexts: { request: { method: 'GET', url: '/x', query: { state: 'secret' } } }
+        });
+
+        // Act
+        const result = applyBeforeSend(event);
+
+        // Assert
+        expect(JSON.stringify(result)).not.toContain('secret');
+        expect(result?.contexts?.request).toEqual({ method: 'GET', url: '/x' });
+        expect(result?.request).toEqual({ url: 'https://api.test/x' });
+    });
+
     describe('expected_error:true tag — drop', () => {
         it('should drop events tagged expected_error=true', () => {
             // Arrange

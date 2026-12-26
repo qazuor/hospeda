@@ -104,6 +104,12 @@ export function applyBeforeSend(event: ErrorEvent, hint?: EventHint): ErrorEvent
         }
     }
 
+    // Same rule for the request context, which our own code sets (HOS-3617).
+    if (event.contexts?.request && 'query' in event.contexts.request) {
+        const { query: _query, ...safeRequestContext } = event.contexts.request;
+        event.contexts = { ...event.contexts, request: safeRequestContext };
+    }
+
     // Remove sensitive data from breadcrumbs.
     if (event.breadcrumbs) {
         event.breadcrumbs = event.breadcrumbs.map((breadcrumb) => {

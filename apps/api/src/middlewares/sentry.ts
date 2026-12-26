@@ -34,11 +34,12 @@ export function sentryMiddleware() {
         const requestPath = redactSecretPaths({ value: c.req.path });
         const requestMethod = c.req.method;
 
-        // Add request context
+        // Add request context. Only the NAMES of the query params: their values carry
+        // OAuth codes, tokens and emails, and every 5xx is reported (HOS-3617).
         Sentry.setContext('request', {
             method: requestMethod,
             url: requestPath,
-            query: c.req.query(),
+            queryParams: Object.keys(c.req.query()),
             headers: sanitizeHeaders(c.req.header())
         });
 
