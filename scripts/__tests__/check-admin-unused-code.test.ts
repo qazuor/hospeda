@@ -166,4 +166,109 @@ describe('check-admin-unused-code', () => {
         expect(entries).toContain('apps/admin/src/routes/index.tsx');
         expect(entries).toContain('apps/admin/src/server.ts');
     });
+
+    describe('every way a live file can use another', () => {
+        const barrel = (leaf: string, name: string) => ({
+            'routes/index.tsx': `import { ${name} } from '@/lib';\nexport const Route = ${name};\n`,
+            'lib/index.ts': "export * from './leaf';\n",
+            'lib/leaf.ts': leaf
+        });
+        const route = (code: string, files: Readonly<Record<string, string>>) => ({
+            'routes/index.tsx': `${code}\nexport const Route = {};\n`,
+            ...files
+        });
+
+        it.each<readonly [string, Readonly<Record<string, string>>]>([
+            [
+                'import type',
+                route("import type { T } from '@/t';", { 't.ts': 'export type T = 1;' })
+            ],
+            [
+                'export type from',
+                route("import type { T } from '@/lib';", {
+                    'lib/index.ts': "export type { T } from './t';",
+                    'lib/t.ts': 'export type T = 1;'
+                })
+            ],
+            [
+                "import('...').Name as a type",
+                route("type X = import('@/t').T;", { 't.ts': 'export type T = 1;' })
+            ],
+            ['export * of an enum', barrel('export enum E { A }', 'E')],
+            ['export * of an interface', barrel('export interface I { a: 1 }', 'I')],
+            [
+                'export * of nested destructuring',
+                barrel('export const { a: { deep }, ...rest } = make();', 'deep')
+            ],
+            ['export * of a rest binding', barrel('export const { a, ...rest } = make();', 'rest')],
+            [
+                'import() with a static template literal',
+                route('const load = () => import(`@/page`);', { 'page.ts': 'export const p = 1;' })
+            ],
+            [
+                'CSS @import, quoted, with url() and without a leading dot',
+                route("import '@/a.css';", {
+                    'a.css': "@import './b.css';\n@import url(c.css);",
+                    'b.css': '',
+                    'c.css': ''
+                })
+            ],
+            [
+                'new URL(..., import.meta.url)',
+                route("new Worker(new URL('../worker.ts', import.meta.url));", {
+                    'worker.ts': 'self.onmessage = null;'
+                })
+            ],
+            [
+                'import.meta.glob',
+                route("import.meta.glob(['../g/**/*.{ts,tsx}', '/src/h/?.ts']);", {
+                    'g/a.ts': '',
+                    'g/deep/er/b.tsx': '',
+                    'h/c.ts': ''
+                })
+            ]
+        ])('%s keeps the file', (_name, files) => {
+            const root = makeFixture();
+            for (const [path, code] of Object.entries(files)) {
+                write(root, `apps/admin/src/${path}`, code);
+            }
+            expect(scan(root).unused).toEqual([]);
+        });
+
+        it('still reports what a glob excludes or does not match, and a commented CSS import', () => {
+            const root = makeFixture();
+            const files = route(
+                "import '@/a.css';\nimport.meta.glob(['../g/*.ts', '!../g/no.ts']);",
+                {
+                    'a.css': "/* @import './dead.css'; */",
+                    'dead.css': '',
+                    'g/yes.ts': '',
+                    'g/no.ts': '',
+                    'g/deep/far.ts': ''
+                }
+            );
+            for (const [path, code] of Object.entries(files)) {
+                write(root, `apps/admin/src/${path}`, code);
+            }
+            expect(scan(root).unused).toEqual([
+                'apps/admin/src/dead.css',
+                'apps/admin/src/g/deep/far.ts',
+                'apps/admin/src/g/no.ts'
+            ]);
+        });
+    });
+
+    it('takes a - prefixed file next to a route for a companion, not a route', () => {
+        const root = makeFixture();
+        write(root, 'apps/admin/src/routes/index.tsx', 'export const Route = {};\n');
+        write(root, 'apps/admin/src/routes/-helper.ts', 'export const helper = 1;\n');
+        expect(scan(root).unused).toEqual(['apps/admin/src/routes/-helper.ts']);
+    });
+
+    it('leaves the helpers of a __tests__ folder out of the scan', () => {
+        const root = makeFixture();
+        write(root, 'apps/admin/src/routes/index.tsx', 'export const Route = {};\n');
+        write(root, 'apps/admin/src/lib/__tests__/mock.ts', 'export const mock = 1;\n');
+        expect(scan(root)).toEqual({ scanned: 1, unused: [] });
+    });
 });
