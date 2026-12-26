@@ -29,7 +29,6 @@
  * Pure function — no React, no DOM, no side effects.
  *
  * @module lib/tour/decide-auto-trigger
- * @see apps/admin/src/lib/tour/compare-version.ts — shouldOfferTour
  * @see apps/admin/src/components/tour/TourAutoTrigger.tsx — consumer
  * @see SPEC-174 §7.3, §7.6, D9, D13
  */
