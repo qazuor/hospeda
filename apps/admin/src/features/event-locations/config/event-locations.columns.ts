@@ -9,6 +9,7 @@ import {
 } from '@/components/entity-list/InlineStateSelectCell';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, CompoundLayout, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     useDeleteEventLocationMutation,
     useUpdateEventLocationMutation
@@ -47,7 +48,7 @@ export const createEventLocationsColumns = (
             enableSorting: true,
             columnType: ColumnType.ENTITY,
             entityOptions: { entityType: EntityType.EVENT_LOCATION },
-            linkHandler: (row) => ({ to: `/events/locations/${row.id}` }),
+            linkHandler: (row) => ({ to: `${ADMIN_ROUTES.eventLocations.list}/${row.id}` }),
             startVisibleOnTable: true,
             startVisibleOnGrid: true
         },
@@ -181,7 +182,7 @@ export const createEventLocationsColumns = (
                     createElement(
                         Link,
                         {
-                            to: '/events/locations/$id/edit' as never,
+                            to: ADMIN_ROUTES.eventLocations.edit as never,
                             params: { id: row.id } as never,
                             className:
                                 'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

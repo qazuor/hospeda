@@ -4,6 +4,7 @@ import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
 import type { UserTagWithOwner } from '@/hooks/use-user-tag-moderation';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createUserModerationTagsColumns } from './user-moderation-tags.columns';
 
 /**
@@ -67,7 +68,7 @@ export const userModerationTagsConfig: EntityConfig<UserTagWithOwner> = {
     },
 
     // Routes
-    basePath: '/tags/user-moderation',
+    basePath: ADMIN_ROUTES.userModerationTags.list,
 
     // Schemas.
     // TYPE-WORKAROUND: UserTagWithOwnerSchema is defined locally (not exported from

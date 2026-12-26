@@ -19,6 +19,7 @@ import {
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createConversationColumns } from '../config/columns';
 import type { ConversationListItem } from '../types';
 
@@ -150,7 +151,7 @@ export function InboxList({
                             : table.getRowModel().rows.map((row) => {
                                   const navigateToThread = () =>
                                       navigate({
-                                          to: '/conversations/$id',
+                                          to: ADMIN_ROUTES.conversations.detail,
                                           params: { id: row.original.id }
                                       });
                                   return (

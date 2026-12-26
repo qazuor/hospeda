@@ -3,6 +3,7 @@ import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { BadgeColor, EntityType } from '@/components/table/DataTable';
 import { CONTENT_MODERATION_FILTER } from '@/features/content/config/content-state-options';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Post, PostListItemWithComputedFieldsSchema } from '../schemas/posts.schemas';
 import { createPostsColumns } from './posts.columns';
 
@@ -80,7 +81,7 @@ export const postsConfig: EntityConfig<Post> = {
     },
 
     // Routes
-    basePath: '/posts',
+    basePath: ADMIN_ROUTES.posts.list,
     detailPath: '/posts/[id]',
 
     // Schemas
@@ -118,7 +119,7 @@ export const postsConfig: EntityConfig<Post> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/posts/new'
+        createButtonPath: ADMIN_ROUTES.posts.create
     },
 
     // Columns

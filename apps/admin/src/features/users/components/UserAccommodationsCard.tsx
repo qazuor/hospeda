@@ -16,6 +16,7 @@ import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publ
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 interface UserAccommodationsCardProps {
     readonly userId: string;
@@ -100,7 +101,7 @@ export function UserAccommodationsCard({ userId }: UserAccommodationsCardProps) 
                                     <div className="min-w-0 space-y-2">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <Link
-                                                to="/accommodations/$id"
+                                                to={ADMIN_ROUTES.accommodations.detail}
                                                 params={{ id: accommodation.id }}
                                                 className="truncate font-medium text-primary hover:underline"
                                             >
@@ -130,7 +131,7 @@ export function UserAccommodationsCard({ userId }: UserAccommodationsCardProps) 
                                             size="sm"
                                         >
                                             <Link
-                                                to="/accommodations/$id"
+                                                to={ADMIN_ROUTES.accommodations.detail}
                                                 params={{ id: accommodation.id }}
                                             >
                                                 {t('admin-common.entityPage.actions.view')}
@@ -143,7 +144,7 @@ export function UserAccommodationsCard({ userId }: UserAccommodationsCardProps) 
                                                 size="sm"
                                             >
                                                 <Link
-                                                    to="/accommodations/$id/edit"
+                                                    to={ADMIN_ROUTES.accommodations.edit}
                                                     params={{ id: accommodation.id }}
                                                 >
                                                     {t('admin-common.entityPage.actions.edit')}

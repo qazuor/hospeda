@@ -3,6 +3,7 @@ import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
 import { getPublicationStatusFilterOptions } from '@/features/listing/config/publication-status-options';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Accommodation, AccommodationListItemSchema } from '../schemas/accommodations.schemas';
 import { createAccommodationsColumns } from './accommodations.columns';
 
@@ -80,7 +81,7 @@ export const accommodationsConfig: EntityConfig<Accommodation> = {
     },
 
     // Routes
-    basePath: '/accommodations',
+    basePath: ADMIN_ROUTES.accommodations.list,
     detailPath: '/accommodations/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -121,7 +122,7 @@ export const accommodationsConfig: EntityConfig<Accommodation> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/accommodations/new'
+        createButtonPath: ADMIN_ROUTES.accommodations.create
     },
 
     // Columns

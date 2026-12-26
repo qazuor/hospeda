@@ -3,6 +3,7 @@ import { loadPartnerTypeFilterOptions } from '@/components/entity-form/fields/en
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Partner, PartnerListItemSchema } from '../schemas/partners.schemas';
 import { createPartnersColumns } from './partners.columns.tsx';
 
@@ -38,7 +39,7 @@ export const partnersConfig: EntityConfig<Partner> = {
     },
 
     // Routes
-    basePath: '/partners',
+    basePath: ADMIN_ROUTES.partners.list,
     detailPath: '/partners/[id]',
 
     // Schemas
@@ -76,7 +77,7 @@ export const partnersConfig: EntityConfig<Partner> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/partners/new'
+        createButtonPath: ADMIN_ROUTES.partners.create
     },
 
     // Columns

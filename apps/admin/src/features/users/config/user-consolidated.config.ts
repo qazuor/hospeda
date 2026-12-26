@@ -1,5 +1,6 @@
 import type { useTranslations } from '@repo/i18n';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createBasicInfoConsolidatedSection } from './sections/basic-info.consolidated';
 import { createContactConsolidatedSection } from './sections/contact.consolidated';
 import { createRolePermissionsConsolidatedSection } from './sections/role-permissions.consolidated';
@@ -37,6 +38,6 @@ export const createUserConsolidatedConfig = (
         entityType: 'user',
         entityName: t('admin-entities.entities.user.singular'),
         entityNamePlural: t('admin-entities.entities.user.plural'),
-        baseRoute: '/access/users'
+        baseRoute: ADMIN_ROUTES.users.list
     }
 });

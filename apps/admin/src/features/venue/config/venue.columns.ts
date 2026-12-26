@@ -15,6 +15,7 @@ import { InlineVerifiedCell } from '@/components/entity-list/InlineVerifiedCell'
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publication-status-options';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useVerifyVenueMutation } from '../hooks/useVenueQuery';
 import type { VenueListItem } from './venue.config';
 import { getVenueBusinessLineOptions, hasBusinessLineChoice } from './venue-business-lines';
@@ -92,7 +93,7 @@ export const createVenueColumns = (t: ColumnTFunction): readonly ColumnConfig<Ve
         linkHandler: (row) =>
             row.id
                 ? {
-                      to: '/venues/$id',
+                      to: ADMIN_ROUTES.venues.detail,
                       params: { id: row.id }
                   }
                 : undefined
@@ -212,7 +213,7 @@ export const createVenueColumns = (t: ColumnTFunction): readonly ColumnConfig<Ve
                 createElement(
                     Link,
                     {
-                        to: '/venues/$id/edit' as never,
+                        to: ADMIN_ROUTES.venues.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

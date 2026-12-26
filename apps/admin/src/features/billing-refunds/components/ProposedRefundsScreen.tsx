@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatDateWithTime } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     RECONCILIATION_REASON_KEYS,
     reconciliationLabel
@@ -200,7 +201,7 @@ function ProposedRefundArticle({
                     </ul>
                 )}
                 <a
-                    href="/billing/reconciliation"
+                    href={ADMIN_ROUTES.reconciliation.list}
                     className="text-sm underline"
                 >
                     {t('admin-billing.proposedRefunds.marksLink')}

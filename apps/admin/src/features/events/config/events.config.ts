@@ -3,6 +3,7 @@ import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
 import { CONTENT_MODERATION_FILTER } from '@/features/content/config/content-state-options';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Event, EventListItemSchema } from '../schemas/events.schemas';
 import { createEventsColumns } from './events.columns';
 
@@ -83,7 +84,7 @@ export const eventsConfig: EntityConfig<Event> = {
             }
         ]
     },
-    basePath: '/events',
+    basePath: ADMIN_ROUTES.events.list,
     detailPath: '/events/[id]',
     // Schemas - Use type assertion for Zod version compatibility
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Event>, but EventListItemSchema carries branded effects from @repo/schemas; structurally compatible, brand-only mismatch.
@@ -112,7 +113,7 @@ export const eventsConfig: EntityConfig<Event> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/events/new'
+        createButtonPath: ADMIN_ROUTES.events.create
     },
     createColumns: createEventsColumns,
 

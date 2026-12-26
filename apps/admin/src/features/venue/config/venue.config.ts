@@ -18,6 +18,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import { EntityType } from '@/components/table/DataTable';
 import { createListingListConfig } from '@/features/listing';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createVenueColumns } from './venue.columns';
 import { getVenueBusinessLineFilterOptions, hasBusinessLineChoice } from './venue-business-lines';
 
@@ -79,7 +80,7 @@ export const venueListConfig = createListingListConfig<VenueListItem>({
     entityKey: 'venue',
     entityType: EntityType.VENUE,
     apiEndpoint: '/api/v1/admin/venues',
-    basePath: '/venues',
+    basePath: ADMIN_ROUTES.venues.list,
     detailPath: '/venues/[id]',
     // Use the admin LIST schema, which keeps the eager-loaded `owner` and
     // `destination` relation summaries. The base admin schema strips them, so the
