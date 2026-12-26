@@ -128,7 +128,7 @@ describe('HOS-3539 the writers that turn a payer off record no loss for it', () 
         });
     });
 
-    it('a provider cancellation of the payer while in grace', async () => {
+    it('a provider cancellation in grace records only the losses of the children it ends', async () => {
         await withAgreementReads(async (tx) => {
             // Arrange
             const seeded = await seedCustomer(tx, {
@@ -149,7 +149,13 @@ describe('HOS-3539 the writers that turn a payer off record no loss for it', () 
             // Assert
             expect(result.outcome).toBe('CANCELLED');
             expect(await statusOf(tx, seeded.payerId)).toBe('CANCELLED');
-            expect(await lossesOf(tx, seeded.userId)).toEqual([]);
+            // HOS-3576: the children end with their payer, one loss each; the payer adds none and
+            // the separate venue subscription keeps its coverage.
+            const lostAt = '2026-12-01T02:30:00.000Z';
+            expect(await lossesOf(tx, seeded.userId)).toEqual([
+                { vertical: 'accommodation', lostAt },
+                { vertical: 'experience', lostAt }
+            ]);
         });
     });
 });
