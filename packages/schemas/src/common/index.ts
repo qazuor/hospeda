@@ -31,7 +31,6 @@ export * from './content-media.schema.js';
 export * from './content-state.schema.js';
 // Relation-selector lookup options (SPEC-169 §5.5)
 export * from './entity-options.schema.js';
-export * from './experience-rating.schema.js';
 export * from './faq.schema.js';
 // Shared shapes for the born-featured cover endpoints (HOS-803)
 export * from './featured-media.schema.js';

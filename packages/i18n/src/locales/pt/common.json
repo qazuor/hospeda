@@ -213,7 +213,9 @@
         "ACCOUNT_IS_OWN": "Essa pessoa não precisa de acesso à própria conta.",
         "ACCOUNT_IS_STAFF": "Contas da equipe não podem ser atribuídas.",
         "OPERATOR_NOT_FOUND": "O email de quem vai entrar não corresponde a uma conta ativa.",
-        "OPERATOR_WITHOUT_PERMISSION": "Essa pessoa não tem permissão para entrar em contas de clientes."
+        "OPERATOR_WITHOUT_PERMISSION": "Essa pessoa não tem permissão para entrar em contas de clientes.",
+        "DIMENSION_REQUIRED": "Falta avaliar algum aspecto. Recarregue a página e tente de novo.",
+        "DIMENSION_NOT_APPLICABLE": "Os aspectos deste lugar mudaram. Recarregue a página e tente de novo."
     },
     "filters": "Filtros",
     "filterChips": {
