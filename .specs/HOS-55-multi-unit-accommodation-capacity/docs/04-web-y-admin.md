@@ -186,7 +186,7 @@ Sin JavaScript se ven todas las tarjetas y no el selector.
 - Cada plan: "Alcanza para tus 6 cabañas" o "No alcanza: cargaste 6 cabañas". Al elegir uno que no alcanza: "Van a quedar publicadas 2. Las otras 4 se guardan y vuelven si subís de plan."
 - Filas nuevas en la comparación: unidades de complejo, habitaciones, fotos por unidad, estadísticas por unidad.
 - **Bajar**: lista con `Checkbox`, contador y fecha. Sin elegir: "Si no elegís, quedan las más antiguas." Se puede cambiar hasta el día en que se aplica.
-- **Cambio lateral (H1)**: "Las cabañas se habilitan el 15 de marzo, cuando termina tu período. Con Complejo Pro las publicás hoy." El plan que se ofrece es el complejo del mismo nivel; desde Común Premium dice Complejo Premium.
+- **De común a Complejos u Hoteles (H1)**: "El cambio es inmediato: publicás tus cabañas apenas autorizás el pago." Si sobran fichas comunes, la lista va antes de pedir el cambio: "Complejo Básico incluye 1 ficha común y tenés 3 publicadas. Elegí cuál sigue." Después, y antes de salir a Mercado Pago: "Te quedan 214 días a favor. El primer cobro es el 28 de julio." Con el botón "Ir a Mercado Pago". Hasta autorizar no cambia nada.
 
 ## 9. Admin
 

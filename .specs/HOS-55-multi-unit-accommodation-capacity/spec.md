@@ -89,7 +89,7 @@ Estado: **OWNER** la decidió el dueño. **PROPUESTO** es un valor por defecto r
 | D-30 | Calendario a mano en Básico; Airbnb y Booking desde Pro. Estadísticas: total / total y por unidad / además avanzadas. Chat 50 / 250 / 1250. Fotos por unidad 5 / 10 / 15, aparte de las generales | OWNER |
 | D-31 | Una prueba de 30 días por cuenta para la vertical, desde la publicación, sin tope de unidades. Cambiar de categoría no la reinicia. Si ya se usó, se paga desde el principio | OWNER |
 | D-32 | Fotos por unidad en la prueba: 5 | PROPUESTO |
-| D-33 | Al bajar de plan, el dueño elige qué unidades siguen publicadas. El resto queda guardado y vuelve si sube. Se aplica al terminar el período. Sin elección quedan las más antiguas y se le avisa | OWNER |
+| D-33 | Al bajar de plan, el dueño elige qué unidades siguen publicadas. El resto queda guardado y vuelve si sube. Se aplica al terminar el período, salvo el caso de D-45. Sin elección quedan las más antiguas y se le avisa | OWNER |
 | D-34 | Las guardadas vuelven de la más antigua a la más nueva | PROPUESTO |
 | D-35 | Las fotos que exceden el tope por unidad se archivan, no se borran | PROPUESTO |
 | D-36 | Llegar al tope no apaga nada: solo impide publicar otra unidad | OWNER |
@@ -101,7 +101,7 @@ Estado: **OWNER** la decidió el dueño. **PROPUESTO** es un valor por defecto r
 | D-42 | Una conexión por proveedor y una URL de exportación por unidad real. El mismo calendario externo no puede ir en dos unidades. Bloqueo a mano de varias unidades a la vez. Sin calendarios de grupo | PROPUESTO |
 | D-43 | Precio, capacidad, dormitorios y baños derivados se guardan en las columnas que ya existen, para mostrar. No se usan para buscar fichas múltiples | PROPUESTO |
 | D-44 | Nada llega a `staging` hasta que el MVP esté listo. Todo va a `epic/HOS-55-complejos-hoteles` | OWNER |
-| D-45 | **H1.** Pasar de Común Pro o Premium a Complejo Básico es una baja: las unidades esperan al fin del período. Por defecto se acepta, se explica y se ofrece como inmediato el complejo **del mismo nivel**: Complejo Pro desde Común Pro, Complejo Premium desde Común Premium | EN ESPERA |
+| D-45 | **H1.** Pasar de un plan común a uno de Complejos o de Hoteles es **siempre inmediato**, aunque baje algún tope. Va por el checkout de Mercado Pago, y lo pagado sin usar se convierte en días del plan nuevo. Cualquier otra baja espera al fin del período | OWNER, 2026-12-26 |
 | D-46 | **H2.** Categoría de los APART_HOTEL, MOTEL, RESORT, BED_AND_BREAKFAST y ROOM nuevos. Por defecto siguen como ficha común | EN ESPERA |
 | D-47 | Un complejo u hotel aparece en la búsqueda si sus unidades publicadas, **juntas**, alcanzan para el grupo. Con fechas, cuentan solo las libres toda la estadía | OWNER |
 | D-48 | Precio por noche, comodidades, dormitorios y baños se exigen a cada grupo por separado. Solo los grupos que cumplen todo aportan lugares a la suma. El precio es por unidad, no por el total de la combinación | PROPUESTO |
@@ -116,7 +116,7 @@ Preguntas que aparecieron al escribir la spec. Ninguna frena la implementación:
 
 | # | Pregunta | Qué se construye mientras tanto | Estado |
 |---|---|---|---|
-| P-1 | H1: ¿la baja lateral espera al fin del período? | Sí, con explicación y el complejo del mismo nivel como opción inmediata | EN ESPERA |
+| P-1 | H1: ¿la baja lateral espera al fin del período? | No: es inmediata. Ver D-45 | OWNER, 2026-12-26 |
 | P-2 | H2: ¿a qué categoría van apart hotel, motel, resort, B&B y habitación? | Siguen como ficha común | EN ESPERA |
 | P-4 | Una unidad en arreglo, ¿ocupa lugar en el plan? | Sí. Para liberar el lugar hay que ocultarla | PROPUESTO |
 | P-5 | ¿Las fotos de áreas comunes tienen tope propio? | No: cuentan en las 15 / 30 / 50 generales | PROPUESTO |
@@ -359,8 +359,15 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-14.4** G los planes antes del lanzamiento, W se leen el catálogo público, el checkout o el MCP, T no aparecen ni se pueden comprar.
 - **AC-14.5** G los nueve planes, W se comparan de a pares, T la dirección de cada cambio es la de la tabla de `docs/03`.
 - **AC-14.6** G un cliente con suscripción, W contrata un plan de otra categoría, T es un cambio de plan y nunca una segunda suscripción.
-- **AC-14.7** G Común Pro, W elige Complejo Básico, T ve que las unidades se habilitan al fin del período y la opción inmediata Complejo Pro; desde Común Premium la opción inmediata es Complejo Premium, no Pro.
+- **AC-14.7** G Común Pro o Premium con el período pago, W elige un plan de Complejos o de Hoteles, T el cambio es inmediato aunque baje algún tope: antes de pagar ve los días a favor y la fecha del primer cobro, y al autorizar en Mercado Pago puede publicar unidades.
 - **AC-14.8** G un complemento de fichas extra o fotos extra, W se compra, T no cambia los topes de unidades ni de fotos por unidad, y el texto lo aclara.
+- **AC-14.9** G Común Premium con 10 fichas publicadas, W pasa a Complejo Básico, T antes de ir a pagar elige cuál sigue; al autorizar queda esa y se ocultan las otras 9; sin elección queda la más antigua. Una elección inválida responde 422 `KEEP_SELECTION_INVALID` y no se crea el checkout.
+- **AC-14.10** G ese cambio con el checkout abierto, W lo abandona, lo cancela o vence, T siguen iguales el plan, las fichas publicadas, el monto y la fecha del próximo cobro, y la elección se descarta.
+- **AC-14.11** G una baja ya programada, W pide ese cambio, T la baja sigue programada hasta que se autoriza el checkout; al completarse el cambio se descarta y no se aplica nunca; si se abandona, se aplica en su fecha.
+- **AC-14.12** G Común Premium anual, W pasa a Complejo Básico mensual, T el saldo del año se convierte en días del plan nuevo, sin perder ninguno, y ve la fecha exacta del primer cobro aunque falten muchos meses.
+- **AC-14.13** G un pago en gracia, W pide ese cambio, T responde 409 `GRACE_PERIOD`; G muy poco tiempo hasta el próximo cobro, T responde 409 `CHANGE_WINDOW_TOO_SHORT` con la fecha desde la que puede. En los dos casos no queda nada programado.
+- **AC-14.14** G una promo activa o meses de regalo, W pide ese cambio, T antes de pagar ve que la promo no pasa al plan nuevo; los meses de regalo pasan si el destino es mensual y se pierden si es anual, y también lo ve.
+- **AC-14.15** G cualquier otra baja del mismo ciclo (entre comunes, entre Complejos y Hoteles, o de esos a un plan común), W se pide, T sigue aplicándose al terminar el período.
 
 ### US-15 Prueba
 
