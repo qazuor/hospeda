@@ -50,7 +50,7 @@ Hospeda; los prefijos se leen desde `.qz/project.json`.
 | `run` | Busca y ejecuta scripts del repo con argumentos explícitos. |
 | `db-start` / `db-stop` | Inicia o detiene Postgres y Redis compartidos. |
 | `db-migrate` / `db-seed` | Migra o carga la base del worktree. |
-| `db-studio` / `db-fresh` | Abre Drizzle Studio o rehace la base desde template. |
+| `db-studio` / `db-fresh` | Abre Drizzle Studio o rehace la base desde template y la pone al día con el checkout. |
 | `db-update-template` | Actualiza el template de base desde staging. |
 | `servers-up` / `servers-down` | Levanta o detiene los servidores del worktree. |
 | `update` | Actualiza client-tools y el código del clon principal desde staging; `--install-timer` lo hace cada hora. |

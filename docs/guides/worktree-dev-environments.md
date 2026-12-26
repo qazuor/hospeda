@@ -231,6 +231,12 @@ you: `wt:up` upgrades each fresh clone. Refresh it when the first `wt:up` gets s
 when you want new **demo data** in fresh worktrees: demo rows added without a seed
 data-migration only arrive through a rebuilt template.
 
+**Recreating one database.** `hops db-fresh` drops the database of the current checkout
+(`hospeda_dev` in the main clone) and clones the template again. With a stale template it
+also builds the packages and applies what is missing, like the first `wt:up`. If the build
+fails, the database is left untouched; if a later step fails, the command exits non-zero
+and names the database.
+
 **What a fresh worktree contains.** After a refresh + `wt:up`, the worktree DB clones the
 current template (sentinel OK, no heal) with the venue and experience example data seeded: at last
 check 6 venue listings, 5 experience listings, 3 venue and experience owners, plus the dev test
