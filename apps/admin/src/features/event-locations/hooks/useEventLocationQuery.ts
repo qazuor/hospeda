@@ -83,6 +83,8 @@ export const useUpdateEventLocationMutation = (id: string) => {
         onSuccess: (updatedData) => {
             // Update the cache with new data
             queryClient.setQueryData(eventLocationQueryKeys.detail(id), updatedData);
+            // The PATCH answer has no `cityDestination`, which the detail page shows
+            queryClient.invalidateQueries({ queryKey: eventLocationQueryKeys.detail(id) });
             // Invalidate list queries
             queryClient.invalidateQueries({ queryKey: eventLocationQueryKeys.lists() });
         }
