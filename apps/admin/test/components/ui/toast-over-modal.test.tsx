@@ -156,4 +156,28 @@ describe('a toast over an open modal', () => {
         // Assert
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
+
+    it('still runs the outside handler of the screen', async () => {
+        // Arrange
+        const onInteractOutside = vi.fn((event: Event) => event.preventDefault());
+        const { onOpenChange } = await setup(({ onOpenChange: onChange }) => (
+            <Dialog
+                open
+                onOpenChange={onChange}
+            >
+                <DialogContent onInteractOutside={onInteractOutside}>
+                    <DialogTitle>Título</DialogTitle>
+                    <DialogDescription>Texto</DialogDescription>
+                </DialogContent>
+            </Dialog>
+        ));
+        const user = userEvent.setup({ delay: null, pointerEventsCheck: 0 });
+
+        // Act
+        await user.click(screen.getByText('Afuera'));
+
+        // Assert
+        expect(onInteractOutside).toHaveBeenCalled();
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
 });
