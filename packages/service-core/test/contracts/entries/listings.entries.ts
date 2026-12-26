@@ -133,7 +133,10 @@ export const LISTINGS_CRUD_ENTRIES: readonly CrudContractInput[] = [
     {
         name: 'VenueReviewService',
         makeService: ({ model }) => withModel(new VenueReviewService(logger()), model),
-        makeValidInput: () => ({ venueId: LISTING_ID, overallRating: 4 }),
+        makeValidInput: () => ({
+            venueId: LISTING_ID,
+            rating: { food: 4, service: 4, ambiance: 4, value: 4 }
+        }),
         makeEntity: () => reviewRow({ venueId: LISTING_ID }),
         makeActor: makePlainActor,
         permissions: {
@@ -183,7 +186,10 @@ export const LISTINGS_CRUD_ENTRIES: readonly CrudContractInput[] = [
     {
         name: 'ExperienceReviewService',
         makeService: ({ model }) => withModel(new ExperienceReviewService(logger()), model),
-        makeValidInput: () => ({ experienceId: LISTING_ID, overallRating: 4 }),
+        makeValidInput: () => ({
+            experienceId: LISTING_ID,
+            rating: { guide: 4, organization: 4, safety: 4, value: 4 }
+        }),
         makeEntity: () => reviewRow({ experienceId: LISTING_ID }),
         makeActor: makePlainActor,
         permissions: {
