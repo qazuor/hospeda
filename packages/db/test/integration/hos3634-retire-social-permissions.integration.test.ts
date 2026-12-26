@@ -54,9 +54,6 @@ const RETIRED = [
     'socialDispatch.manage'
 ] as const;
 
-/** Values that must survive, two of them close to the retired spellings. */
-const KEPT = ['campaign.view', 'newsletter.campaign.view', 'user.update.self'] as const;
-
 const ENUM_QUERY = 'SELECT unnest(enum_range(NULL::permission_enum))::text AS value';
 
 let admin: Pool;
@@ -76,52 +73,69 @@ async function apply({
     }
 }
 
-/** Reads the `value` column of a query. */
-async function readValues({
-    client,
-    query
-}: {
-    readonly client: PoolClient;
-    readonly query: string;
-}): Promise<string[]> {
-    const result = await client.query<{ value: string }>(query);
-    return result.rows.map((row) => row.value);
+/** One row of `role_permission`. */
+interface RoleGrant {
+    readonly role: string;
+    readonly permission: string;
 }
 
-/** Grants `permissions` to a role and a user, applies 0336 and 0337, returns what is left. */
-async function migrateWithGrants({ permissions }: { readonly permissions: readonly string[] }) {
+/** One row of `user_permission`. */
+interface UserOverride {
+    readonly user_id: string;
+    readonly permission: string;
+    readonly effect: string;
+}
+
+/** Reads the enum in its declared order and every whole row of both permission tables. */
+async function readState({ client }: { readonly client: PoolClient }) {
+    const values = await client.query<{ value: string }>(ENUM_QUERY);
+    const roleGrants = await client.query<RoleGrant>(
+        `SELECT role::text, permission::text FROM role_permission
+         ORDER BY role::text COLLATE "C", permission::text COLLATE "C"`
+    );
+    const userOverrides = await client.query<UserOverride>(
+        `SELECT user_id::text, permission::text, effect::text FROM user_permission
+         ORDER BY user_id, permission::text COLLATE "C"`
+    );
+    return {
+        values: values.rows.map((row) => row.value),
+        roleGrants: roleGrants.rows,
+        userOverrides: userOverrides.rows
+    };
+}
+
+/**
+ * Gives every permission of the enum, except `skipped`, to a role, to a user as GRANT and
+ * to another user as DENY. Applies 0336 and 0337 and returns the state on both sides.
+ */
+async function migrateWithEveryPermission({ skipped }: { readonly skipped: readonly string[] }) {
     const client = await db.connect();
     try {
         await client.query('BEGIN');
-        const before = await readValues({ client, query: ENUM_QUERY });
-        const user = await client.query<{ id: string }>(
-            "INSERT INTO users (slug, email) VALUES ('hos3634', 'hos3634@example.test') RETURNING id"
-        );
         await client.query('DELETE FROM role_permission');
-        for (const permission of permissions) {
-            await client.query(
-                "INSERT INTO role_permission (role, permission) VALUES ('ADMIN', $1)",
-                [permission]
+        await client.query(
+            `INSERT INTO role_permission (role, permission)
+             SELECT 'ADMIN', value FROM unnest(enum_range(NULL::permission_enum)) AS value
+             WHERE value::text <> ALL($1::text[])`,
+            [skipped]
+        );
+        for (const effect of ['grant', 'deny']) {
+            const user = await client.query<{ id: string }>(
+                'INSERT INTO users (slug, email) VALUES ($1, $2) RETURNING id',
+                [`hos3634-${effect}`, `hos3634-${effect}@example.test`]
             );
             await client.query(
-                'INSERT INTO user_permission (user_id, permission) VALUES ($1, $2)',
-                [user.rows[0]?.id, permission]
+                `INSERT INTO user_permission (user_id, permission, effect)
+                 SELECT $1, value, $2::permission_effect_enum
+                 FROM unnest(enum_range(NULL::permission_enum)) AS value
+                 WHERE value::text <> ALL($3::text[])`,
+                [user.rows[0]?.id, effect, skipped]
             );
         }
 
+        const before = await readState({ client });
         for (const tag of PENDING) await apply({ client, tag });
-
-        const grantsOf = (table: 'role_permission' | 'user_permission') =>
-            readValues({
-                client,
-                query: `SELECT permission::text AS value FROM ${table} ORDER BY permission::text COLLATE "C"`
-            });
-        return {
-            before,
-            after: await readValues({ client, query: ENUM_QUERY }),
-            roleGrants: await grantsOf('role_permission'),
-            userGrants: await grantsOf('user_permission')
-        };
+        return { before, after: await readState({ client }) };
     } finally {
         await client.query('ROLLBACK');
         client.release();
@@ -154,16 +168,28 @@ afterAll(async () => {
 
 describe('migrations 0336 and 0337 — retire the social permissions', () => {
     it.each([
-        { label: 'with social grants', permissions: [...RETIRED, ...KEPT] },
-        { label: 'with no social grants', permissions: [...KEPT] }
-    ])('keeps every other grant and value on a database $label', async ({ permissions }) => {
+        { label: 'with social grants', skipped: [], seededRetired: RETIRED.length },
+        { label: 'with no social grants', skipped: RETIRED, seededRetired: 0 }
+    ])('keeps every other row and value on a database $label', async ({
+        skipped,
+        seededRetired
+    }) => {
         const retired: ReadonlySet<string> = new Set(RETIRED);
+        const survives = (row: { readonly permission: string }) => !retired.has(row.permission);
 
-        const result = await migrateWithGrants({ permissions });
+        const { before, after } = await migrateWithEveryPermission({ skipped });
 
-        expect(result.roleGrants).toEqual([...KEPT]);
-        expect(result.userGrants).toEqual([...KEPT]);
-        expect(result.before.filter((value) => retired.has(value))).toHaveLength(24);
-        expect(result.after).toEqual(result.before.filter((value) => !retired.has(value)));
+        // The seed itself: every kept value is in both tables, with both effects.
+        const kept = before.values.filter((value) => !retired.has(value));
+        expect(before.values).toHaveLength(kept.length + RETIRED.length);
+        expect(before.roleGrants).toHaveLength(kept.length + seededRetired);
+        for (const effect of ['grant', 'deny']) {
+            const overrides = before.userOverrides.filter((row) => row.effect === effect);
+            expect(overrides).toHaveLength(kept.length + seededRetired);
+        }
+
+        expect(after.values).toEqual(kept);
+        expect(after.roleGrants).toEqual(before.roleGrants.filter(survives));
+        expect(after.userOverrides).toEqual(before.userOverrides.filter(survives));
     });
 });
