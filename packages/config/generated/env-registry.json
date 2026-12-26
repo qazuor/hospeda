@@ -4606,21 +4606,6 @@
       "howToObtainEs": "Poné \"true\" solo cuando estés debuggeando code-split o carga lazy de secciones. Mete logs ruidosos en la consola. En el resto, dejalo en false."
     },
     {
-      "name": "VITE_DEBUG_ACTOR_ID",
-      "description": "Hard-coded actor ID injected for local development and testing",
-      "descriptionEs": "ID de actor hardcodeado que se inyecta en dev local y testing",
-      "type": "string",
-      "required": false,
-      "secret": false,
-      "exampleValue": "dev-actor-uuid",
-      "apps": [
-        "admin"
-      ],
-      "category": "client-admin",
-      "howToObtain": "A real user UUID from your DB to impersonate while developing. Get it from db:studio → users table. Leave blank in preview/prod.",
-      "howToObtainEs": "Un UUID real de usuario de tu DB para impersonar mientras desarrollás. Sacalo de db:studio → tabla users. En preview/prod dejalo vacío."
-    },
-    {
       "name": "VITE_ENABLE_LOGGING",
       "description": "Enable client-side console logging in the admin app",
       "descriptionEs": "Activa el logging del lado cliente en la consola en el admin",

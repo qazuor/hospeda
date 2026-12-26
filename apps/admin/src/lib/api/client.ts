@@ -48,7 +48,6 @@ export const fetchApi = async <T>({
             ? path
             : `${base}${path.startsWith('/') ? path : `/${path}`}`;
     const isJson = body !== undefined;
-    const debugActorId = getEnvVar('VITE_DEBUG_ACTOR_ID');
 
     adminLogger.debug(`Making API call to: ${url}`);
 
@@ -60,7 +59,6 @@ export const fetchApi = async <T>({
             method,
             headers: {
                 ...(isJson ? { 'Content-Type': 'application/json' } : {}),
-                ...(debugActorId ? { 'x-actor-id': debugActorId, 'x-user-id': debugActorId } : {}),
                 ...headers
             },
             body: isJson ? JSON.stringify(body) : undefined,
