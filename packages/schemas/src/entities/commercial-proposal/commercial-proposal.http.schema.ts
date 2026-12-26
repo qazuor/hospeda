@@ -382,3 +382,28 @@ export const CommercialProposalSendResultSchema = z.object({
 
 /** TypeScript type inferred from {@link CommercialProposalSendResultSchema}. */
 export type CommercialProposalSendResult = z.infer<typeof CommercialProposalSendResultSchema>;
+
+/**
+ * Response of `POST /` and `PUT /{id}/draft`. `updatedAt` is the draft's date,
+ * which the next save sends back as `expectedUpdatedAt`.
+ */
+export const CommercialProposalDraftSavedSchema = z.object({
+    id: z.string().uuid(),
+    number: z.number().int().positive(),
+    versionNumber: z.number().int().positive(),
+    updatedAt: z.coerce.date()
+});
+
+/** TypeScript type inferred from {@link CommercialProposalDraftSavedSchema}. */
+export type CommercialProposalDraftSaved = z.infer<typeof CommercialProposalDraftSavedSchema>;
+
+/** Response of `DELETE /{id}/draft`. */
+export const CommercialProposalDraftDiscardedSchema = z.object({
+    /** `true` when nothing was ever issued, so the proposal went with the draft. */
+    proposalDeleted: z.boolean()
+});
+
+/** TypeScript type inferred from {@link CommercialProposalDraftDiscardedSchema}. */
+export type CommercialProposalDraftDiscarded = z.infer<
+    typeof CommercialProposalDraftDiscardedSchema
+>;
