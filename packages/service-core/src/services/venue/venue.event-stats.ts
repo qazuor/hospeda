@@ -33,7 +33,7 @@ import { ServiceError } from '../../types';
 import { liveParentOrNull } from '../../utils/live-parent';
 
 /** Upper bound on the agenda rows one read pulls back (above `VENUE_EVENTS_MAX_TOTAL_ENTRIES`). */
-const EVENTS_READ_PAGE_SIZE = 500;
+const EVENTS_READ_PAGE_SIZE = 200;
 
 /** Rolling window label to its width in days. */
 const WINDOW_DAYS: Readonly<Record<VenueEventStatsWindow, number>> = {
