@@ -4456,6 +4456,9 @@
         "moderate": {
             "decision": {
                 "invalid": "A decisão deve ser APPROVED ou REJECTED"
+            },
+            "reason": {
+                "requiredOnReject": "Escreva o motivo da rejeição"
             }
         },
         "dimension": {
