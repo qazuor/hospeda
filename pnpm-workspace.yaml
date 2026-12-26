@@ -202,7 +202,13 @@ overrides:
   preact: ">=10.26.10"
   h3: ">=1.15.6"
   "nitro>h3": "2.0.1-rc.22"
-  minimatch: ">=9.0.7"
+  # GHSA-c859-jr93-m5j4 (>=7.4.0 <=11.0.7) and GHSA-3924-r96c-gp9w (>=11.0.6
+  # <=11.0.9, patched in 11.0.10). There is no patched 10.x, and the previous
+  # ">=9.0.7" floor was itself keeping vulnerable 10.x and 11.x copies.
+  minimatch: ">=11.0.10 <12"
+  # GHSA-r9w7-75q6-r884 (<=5.10.0, patched in 5.10.1): apps/api asks for the
+  # patched version directly; this covers the transitive copy as well.
+  "cron-parser@>=5.0.0 <5.10.1": ">=5.10.1 <6"
   # GHSA-73wf-gq98-2v4g + companion (2026-09-01): 4.28.6 has unbounded memory
   # growth on a cache miss and a prototype write reachable from a crafted
   # query. Transitive only, reached ~100 ways through
