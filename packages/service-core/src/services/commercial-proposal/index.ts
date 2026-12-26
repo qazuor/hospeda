@@ -10,6 +10,7 @@ export * from './proposal-documents.js';
 export * from './proposal-draft-content.js';
 export * from './proposal-drafts.js';
 export * from './proposal-issue.js';
+export * from './proposal-linked-user.js';
 export * from './proposal-list.js';
 export * from './proposal-outcome.js';
 export * from './proposal-send-status.js';

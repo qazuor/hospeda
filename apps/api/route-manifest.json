@@ -794,6 +794,10 @@
             "path": "/api/v1/admin/commercial-proposals/:id/issue"
         },
         {
+            "method": "PUT",
+            "path": "/api/v1/admin/commercial-proposals/:id/linked-user"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/commercial-proposals/:id/versions/:number/pdf"
         },

@@ -14,6 +14,7 @@ import {
     adminSaveProposalDraftRoute
 } from './drafts';
 import { adminIssueProposalRoute } from './issue';
+import { adminSetProposalLinkedUserRoute } from './linked-user';
 import { adminListProposalsRoute } from './list';
 import { adminProposalOptionsRoute } from './options';
 import { adminGetProposalPdfRoute } from './pdf';
@@ -26,5 +27,6 @@ export const commercialProposalAdminRoutes = createRouter()
     .route('/', adminSaveProposalDraftRoute)
     .route('/', adminDiscardProposalDraftRoute)
     .route('/', adminIssueProposalRoute)
+    .route('/', adminSetProposalLinkedUserRoute)
     .route('/', adminGetProposalPdfRoute)
     .route('/', adminProposalDetailRoute);

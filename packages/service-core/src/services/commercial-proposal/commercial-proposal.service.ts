@@ -37,6 +37,8 @@ import {
     CommercialProposalDraftUpdateInputSchema,
     type CommercialProposalIssueInput,
     CommercialProposalIssueInputSchema,
+    type CommercialProposalLinkedUserInput,
+    CommercialProposalLinkedUserInputSchema,
     type CommercialProposalOptions,
     type CommercialProposalOptionsQuery,
     CommercialProposalOptionsQuerySchema,
@@ -63,6 +65,7 @@ import {
     saveProposalDraft
 } from './proposal-drafts.js';
 import { type IssuedProposal, issueProposal } from './proposal-issue.js';
+import { setProposalLinkedUser } from './proposal-linked-user.js';
 import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
 import { readProposalOptions } from './proposal-options.js';
 import {
@@ -112,6 +115,10 @@ const outcomeSchema = CommercialProposalOutcomeInputSchema.extend({
 const versionPdfSchema = z
     .object({ id: z.string().uuid(), versionNumber: z.number().int().positive() })
     .strict();
+
+const linkedUserSchema = CommercialProposalLinkedUserInputSchema.extend({
+    id: z.string().uuid()
+});
 
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
@@ -443,5 +450,29 @@ export class CommercialProposalService extends BaseService {
         });
         if (result.error) return { error: result.error };
         return { data: pdf as ProposalPdf };
+    }
+
+    /**
+     * Links or unlinks the account of a proposal (HOS-3298). Never creates an
+     * account and never counts as activity.
+     *
+     * @param input - The actor, the proposal and the account (`null` unlinks)
+     * @param ctx - Optional service context
+     * @returns The proposal, by id and number
+     */
+    async setLinkedUser(
+        input: { readonly actor: Actor; readonly id: string } & CommercialProposalLinkedUserInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ readonly id: string; readonly number: number }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'setLinkedUser',
+            input: { ...input },
+            schema: linkedUserSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: ({ id, userId }, _actor, context) =>
+                setProposalLinkedUser({ deps: this.deps, id, userId, tx: context.tx })
+        });
     }
 }
