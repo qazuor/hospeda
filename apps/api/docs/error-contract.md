@@ -412,6 +412,22 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `VALIDATION_ERROR` with `reason: 'BUSINESS_LINES_INVALID'` | `{ field: 'businessLines', reason }` | `apps/web/src/lib/forms/field-errors.ts` maps `details.reason` to the business-line selector's message; without it production falls back to the generic banner instead of naming the rejected rule. |
 | `VALIDATION_ERROR` with `reason: 'SECTION_ABSENT'` | `{ reason: 'SECTION_ABSENT', section }` | The admin create form needs the absent section identifier to explain which section the selected business lines do not offer. |
 | `VALIDATION_ERROR` with `reason: 'NO_SOURCE_TEXT'` | `{ reason: 'NO_SOURCE_TEXT' }` | "Traducir con IA" on a field whose Spanish source is empty (HOS-2658 AC-20). The translations section tells the owner to write the Spanish first instead of showing a generic error. Gated on the code AND the exact top-level reason; carries no listing data. |
+| `STALE_VERSION` | `{ currentVersion }` | The editor reloads or merges when the stored `version` no longer matches, instead of overwriting a newer save. |
+| `UNIT_NAME_TAKEN` | `{ name }` | The unit editor points at the exact duplicate name. |
+| `UNITS_WOULD_BE_DISCARDED` | `{ unitCount }` | The family-category switch confirms how many units would be lost. |
+| `FAMILY_INCOMPATIBLE_GROUPS` | `{ groupNames }` | The owner sees which existing groups block the category change. |
+| `PUBLISHED_UNIT_REQUIREMENT` | `{ missing }` | The owner sees which required field cannot be removed from a published group. |
+| `LISTING_NOT_PUBLISHED` | `{ status }` | The client explains that the listing must be published before its units. |
+| `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` | The confirmation shows the future ranges blocking the delete, and the token gates the forced retry. |
+| `UNIT_DATES_TAKEN` | `{ units: [{ unitId, dates }] }` | The calendar shows which units (with their dates) already hold the dates being blocked. |
+| `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }` | The connect dialog names the unit/listing that already owns the calendar. |
+| `UNIT_INCOMPLETE` | `{ units: [{ missing }] }` | The publish review lists every unit and the fields it still lacks. |
+| `DERIVED_FROM_UNITS` | `{ fields, editPath }` | The editor points at the derived field and where to edit it instead. |
+| `UNIT_COUNT_EXCEEDED` | `{ max }` | The unit/group editor explains the cap (300 units / 50 groups). |
+| `TYPE_NOT_ALLOWED_FOR_FAMILY` | `{ allowed }` | The editor offers the classes that fit the listing category. |
+| `UNIT_CURRENCY_MISMATCH` | `{ currency }` | The group editor shows the listing currency it must match. |
+| `KEEP_SELECTION_INVALID` | `{ limitKey, reason }` | The downgrade selector marks which limit key the selection violates and why. |
+| `CONVERSION_SOURCES_INVALID` | `{ reason }` | The conversion plan explains why a source listing cannot be converted. |
 
 This list is deliberately short — a conservative choice over opening `details`
 on every 4xx, made explicitly by the issue owner (see HOS-700's decision
@@ -422,6 +438,70 @@ those codes keep debug-only details. Adding another public details case is a con
 `PUBLIC_DETAILS_ERROR_CODES` in `utils/response-helpers.ts` **and** this table
 in the same PR — do not fall back to "make it match the global handler" for
 every code.
+
+### Multi-unit accommodations: complexes & hotels (HOS-55)
+
+The 31 codes a complex/hotel service can throw. Registered before any service
+throws them, so later work-units only throw and never re-edit this table. None
+of them is thrown while the feature flag is off: common listings keep their
+current behaviour.
+
+| HTTP | `error.code` | `error.details` (public) |
+|---|---|---|
+| 409 | `STALE_VERSION` | `{ currentVersion }` |
+| 409 | `UNIT_NAME_TAKEN` | `{ name }` |
+| 409 | `UNITS_WOULD_BE_DISCARDED` | `{ unitCount }` |
+| 409 | `FAMILY_LOCKED` | — |
+| 409 | `FAMILY_INCOMPATIBLE_GROUPS` | `{ groupNames }` |
+| 409 | `LAST_OPERATIVE_UNIT` | — |
+| 409 | `PUBLISHED_UNIT_REQUIREMENT` | `{ missing }` |
+| 409 | `LISTING_NOT_PUBLISHED` | `{ status }` |
+| 409 | `UNIT_HAS_FUTURE_OCCUPANCY` | `{ ranges (≤20), total, occupancyToken }` |
+| 409 | `UNIT_DATES_TAKEN` | `{ units: [{ unitId, dates }] }` |
+| 409 | `CALENDAR_ALREADY_CONNECTED` | `{ unitName, listingName }` |
+| 409 | `CONVERSION_NOT_ACCEPTED` | — |
+| 409 | `CONVERSION_STALE` | — |
+| 409 | `CONVERSION_ALREADY_APPLIED` | — |
+| 409 | `CONVERSION_PLAN_REQUIRED` | — |
+| 422 | `UNIT_INCOMPLETE` | `{ units: [{ missing }] }` |
+| 422 | `UNIT_REQUIRED` | — |
+| 422 | `DERIVED_FROM_UNITS` | `{ fields, editPath }` |
+| 422 | `UNIT_COUNT_EXCEEDED` | `{ max }` |
+| 422 | `FAMILY_HAS_NO_UNITS` | — |
+| 422 | `FAMILY_NOT_AVAILABLE` | — |
+| 422 | `TYPE_NOT_ALLOWED_FOR_FAMILY` | `{ allowed }` |
+| 422 | `BED_SALE_REQUIRES_HOTEL` | — |
+| 422 | `UNIT_CURRENCY_MISMATCH` | `{ currency }` |
+| 422 | `KEEP_SELECTION_INVALID` | `{ limitKey, reason }` |
+| 422 | `UNIT_PHOTO_CANNOT_BE_COVER` | — |
+| 422 | `CALENDAR_SELF_IMPORT` | — |
+| 422 | `UNIT_GROUP_NOT_IN_LISTING` | — |
+| 422 | `CONVERSION_SOURCES_INVALID` | `{ reason }` |
+| 422 | `CONVERSION_ADDRESS_MISMATCH` | — |
+| 422 | `CONVERSION_CURRENCY_MISMATCH` | — |
+
+A code with a public `details` is also a member of `PUBLIC_DETAILS_ERROR_CODES`
+(`utils/response-helpers.ts`); the others carry no `details`, and
+`handleRouteError` strips it when `HOSPEDA_API_DEBUG_ERRORS` is off.
+
+Whoever throws one of these passes the **same code as the fourth argument** of
+`ServiceError` (`code, message, details, reason`) so it travels in `error.reason`
+too — `reason` is emitted unconditionally, unlike `details`.
+
+Two `details` shapes carry a privacy constraint whoever throws them must honour
+(even though none is thrown yet):
+
+- `CALENDAR_ALREADY_CONNECTED` (`unitName`, `listingName`) must be resolved from
+  the caller's **own** listings only. The connect check searches the owner's
+  units and listings for the same calendar (`docs/05` §2), so the two names can
+  never belong to a third party; keep it that way — naming another owner's unit
+  or listing here would be a cross-owner data leak.
+- `KEEP_SELECTION_INVALID.reason` must not distinguish a selection id that is
+  **another owner's** from one that is **nonexistent**. The downgrade selector
+  validates each id as "the owner's, that category, published, not repeated"
+  (`docs/03` §6), but the `reason` the client reads has to be identical for
+  "foreign" and "missing" — the same rule that makes foreign rows answer 404 —
+  so a refusal never confirms which unit ids exist.
 
 ### R5 — an error body never carries SQL, a stack, or the raw input
 
