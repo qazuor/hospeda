@@ -64,19 +64,19 @@
         "@repo/test-db": "workspace:*",
         "@repo/typescript-config": "workspace:*",
         "@types/bcrypt": "^6.0.0",
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.12",
         "@types/pg": "^8.21.0",
-        "@vitest/coverage-v8": "^5.1.0",
-        "@vitest/ui": "^5.1.0",
+        "@vitest/coverage-v8": "^5.1.2",
+        "@vitest/ui": "^5.1.2",
         "c8": "^12.0.0",
         "dotenv": "^18.0.9",
         "drizzle-kit": "0.31.11",
         "pg": "^8.22.0",
         "tsup": "^8.5.1",
-        "tsx": "^4.23.13",
+        "tsx": "^4.23.16",
         "typescript": "6.0.3",
         "vite-tsconfig-paths": "^6.1.1",
-        "vitest": "^5.1.0"
+        "vitest": "^5.1.2"
     },
     "peerDependencies": {
         "pg": "^8.22.0"
