@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import {
+    pesosToMinor,
+    UNIT_GROUP_MAX_PRICE_MINOR,
+    UnitGroupInputSchema
+} from '../../../src/entities/accommodation-unit/unit-group.schema.js';
+
+const baseGroup = () => ({
+    name: 'Cabaña para 4',
+    unitCount: 6
+});
+
+describe('UnitGroupInputSchema', () => {
+    describe('price', () => {
+        it('rejects zero, negatives and more than two decimals', () => {
+            for (const price of [0, -1, 10.999]) {
+                const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), price });
+                expect(result.success, `price ${price} should be rejected`).toBe(false);
+            }
+        });
+
+        it('accepts valid pesos and carries the exact centavos', () => {
+            const cases = [
+                [0.01, 1],
+                [19.99, 1999],
+                [15000, 1500000]
+            ] as const;
+            for (const [price, expectedMinor] of cases) {
+                const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), price });
+                expect(result.success, `price ${price} should be accepted`).toBe(true);
+                if (result.success) {
+                    expect(result.data.priceMinor).toBe(expectedMinor);
+                }
+            }
+        });
+
+        it('converts pesos to the exact integer centavos despite the float product', () => {
+            expect(pesosToMinor(19.99)).toBe(1999);
+            expect(pesosToMinor(0.01)).toBe(1);
+            expect(pesosToMinor(15000)).toBe(1500000);
+        });
+
+        it('rejects a price whose centavos would not fit a Postgres integer', () => {
+            const justOverMax = UNIT_GROUP_MAX_PRICE_MINOR / 100 + 0.01;
+            const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), price: justOverMax });
+            expect(result.success).toBe(false);
+        });
+    });
+
+    describe('capacity', () => {
+        it('rejects 0, 101 and 1.5', () => {
+            for (const capacity of [0, 101, 1.5]) {
+                const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), capacity });
+                expect(result.success, `capacity ${capacity} should be rejected`).toBe(false);
+            }
+        });
+
+        it('accepts 1 and 100', () => {
+            for (const capacity of [1, 100]) {
+                const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), capacity });
+                expect(result.success, `capacity ${capacity} should be accepted`).toBe(true);
+            }
+        });
+    });
+
+    describe('bathroom', () => {
+        it('rejects a shared bathroom together with own bathrooms', () => {
+            const result = UnitGroupInputSchema.safeParse({
+                ...baseGroup(),
+                bathroomKind: 'SHARED',
+                bathrooms: 1
+            });
+            expect(result.success).toBe(false);
+        });
+
+        it('accepts a shared bathroom with zero own bathrooms', () => {
+            const result = UnitGroupInputSchema.safeParse({
+                ...baseGroup(),
+                bathroomKind: 'SHARED',
+                bathrooms: 0
+            });
+            expect(result.success).toBe(true);
+        });
+    });
+
+    describe('name', () => {
+        it('rejects a name made only of spaces', () => {
+            const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), name: '   ' });
+            expect(result.success).toBe(false);
+        });
+    });
+
+    describe('unknown fields', () => {
+        it('rejects unknown fields', () => {
+            const result = UnitGroupInputSchema.safeParse({ ...baseGroup(), surprise: true });
+            expect(result.success).toBe(false);
+        });
+    });
+});
