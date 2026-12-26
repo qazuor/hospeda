@@ -1080,6 +1080,11 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
         options: Omit<PaginatedListOptions, 'relations'> & {
             includeDeleted?: boolean;
             featuredFirst?: boolean;
+            /**
+             * Tie-break column, ascending, applied after `sortBy`: same contract as in
+             * {@link findAll}. Ignored when `sortBy` is absent.
+             */
+            thenSortBy?: string;
         } = {},
         additionalConditions?: SQL[],
         tx?: DrizzleClient
@@ -1181,10 +1186,14 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
             const featuredColumn = this.featuredFirstColumn
                 ? getTableColumns(this.table)[this.featuredFirstColumn]
                 : undefined;
+            const sortClauses =
+                orderByClause && options.thenSortBy
+                    ? [orderByClause, buildOrderByClause(options.thenSortBy, this.table, 'asc')]
+                    : orderByClause;
             const orderBy =
                 options.featuredFirst && featuredColumn
-                    ? [desc(featuredColumn), ...(orderByClause ? [orderByClause] : [])]
-                    : orderByClause;
+                    ? [desc(featuredColumn), ...(sortClauses ? [sortClauses].flat() : [])]
+                    : sortClauses;
 
             const queryOptions = {
                 where: whereClause,

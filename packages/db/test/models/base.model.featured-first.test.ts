@@ -32,7 +32,12 @@ describe('HOS-1718 featuredFirst pins featured listings first on venue and exper
 
     async function captureOrderBy(
         model: VenueModel | ExperienceModel | DefaultFeaturedModel,
-        options: { featuredFirst?: boolean; sortBy?: string; sortOrder?: 'asc' | 'desc' }
+        options: {
+            featuredFirst?: boolean;
+            sortBy?: string;
+            sortOrder?: 'asc' | 'desc';
+            thenSortBy?: string;
+        }
     ): Promise<SQL | SQL[] | undefined> {
         let orderBy: SQL | SQL[] | undefined;
         const findMany = vi.fn(async (queryOptions: { orderBy?: SQL | SQL[] }) => {
@@ -64,6 +69,25 @@ describe('HOS-1718 featuredFirst pins featured listings first on venue and exper
             '"venues"."featured_by_entitlement" desc',
             '"venues"."name" asc'
         ]);
+    });
+
+    it('thenSortBy goes last, ascending, and does nothing without sortBy (HOS-4156)', async () => {
+        const sorted = { sortBy: 'createdAt', sortOrder: 'desc', thenSortBy: 'id' } as const;
+
+        expect(renderOrderBy(await captureOrderBy(new VenueModel(), sorted))).toEqual([
+            '"venues"."created_at" desc',
+            '"venues"."id" asc'
+        ]);
+        expect(
+            renderOrderBy(
+                await captureOrderBy(new VenueModel(), { ...sorted, featuredFirst: true })
+            )
+        ).toEqual([
+            '"venues"."featured_by_entitlement" desc',
+            '"venues"."created_at" desc',
+            '"venues"."id" asc'
+        ]);
+        expect(await captureOrderBy(new VenueModel(), { thenSortBy: 'id' })).toBeUndefined();
     });
 
     it('ExperienceModel prepends it too', async () => {
