@@ -45,11 +45,13 @@ function isOffered(row: FactRow): boolean {
 /**
  * `plan_version` (spec 7.3): the version enters the sellable current set →
  * `plan_published`; it leaves it → `plan_retired`. A change of `sellable` or
- * `current` that keeps it in (or out of) that set emits nothing.
+ * `current` that keeps it in (or out of) that set emits nothing. A version of a private
+ * plan (HOS-3438) never enters the catalog, so it emits nothing either.
  */
 export const translatePlanVersionFact: IntegrationTranslator<IntegrationReadPort> = async ({
     fact
 }) => {
+    if (factString({ row: fact.new, column: 'visibility' }) === 'PRIVATE') return [];
     const vertical = factString({ row: fact.new, column: 'vertical' });
     const was = fact.op === 'UPDATE' && isOffered(fact.old);
     const is = isOffered(fact.new);
