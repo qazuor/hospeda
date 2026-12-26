@@ -1212,54 +1212,6 @@
         "localeTabs": "Idioma del SEO",
         "translatedLocaleNote": "Este título y esta descripción se muestran solo en la página de este idioma. Si los dejás vacíos, la página usa el texto generado en este idioma, nunca el del español."
     },
-    "events": {
-        "attendees": {
-            "managementTitle": "Gestión de Asistentes",
-            "eventCapacity": "Capacidad del Evento",
-            "attendeesUnit": "asistentes",
-            "underDevelopment": "El sistema de registro y seguimiento de asistentes está actualmente en desarrollo.",
-            "comingSoon": "Próximamente",
-            "comingSoonDesc": "El sistema completo de gestión de asistentes estará disponible en una actualización futura. Las funciones incluirán:",
-            "featureViewManage": "Ver y gestionar todos los asistentes registrados",
-            "featureCheckin": "Funcionalidad de check-in con escaneo de código QR",
-            "featureExport": "Exportar listas e informes de asistentes",
-            "featureNotifications": "Enviar notificaciones y actualizaciones a los asistentes",
-            "featureStats": "Rastrear estadísticas y tendencias de asistencia",
-            "featureWaitlists": "Gestionar listas de espera cuando los eventos llegan a su capacidad"
-        },
-        "tickets": {
-            "pricingInfo": "Información de Precios",
-            "eventType": "Tipo de Evento",
-            "freeEvent": "Evento Gratuito",
-            "paidEvent": "Evento de Pago",
-            "ticketPrice": "Precio del Ticket",
-            "capacity": "Capacidad",
-            "maxAttendees": "Asistentes Máximos",
-            "people": "personas",
-            "comingSoon": "Próximamente",
-            "comingSoonDesc": "Las funciones avanzadas de gestión de tickets estarán disponibles en una actualización futura. Podrás:",
-            "featureTicketTypes": "Crear múltiples tipos y niveles de tickets",
-            "featureDynamicPricing": "Establecer precios dinámicos y descuentos anticipados",
-            "featureAvailability": "Configurar ventanas de disponibilidad de tickets",
-            "featureInventory": "Gestionar inventario y ventas de tickets",
-            "featureQr": "Generar códigos QR para validación de tickets",
-            "featureSalesTracking": "Rastrear ventas e ingresos de tickets"
-        },
-        "locationEvents": {
-            "eventsAt": "Eventos en",
-            "noEvents": "No se encontraron eventos en este lugar.",
-            "comingSoon": "Próximamente",
-            "comingSoonDesc": "Esta pestaña mostrará todos los eventos realizados en este lugar, incluyendo eventos pasados, actuales y próximos con acciones rápidas.",
-            "defaultLocationName": "Ubicación"
-        },
-        "organizerEvents": {
-            "eventsBy": "Eventos de",
-            "noEvents": "No se encontraron eventos para este organizador.",
-            "comingSoon": "Próximamente",
-            "comingSoonDesc": "Esta pestaña mostrará todos los eventos organizados por este organizador, incluyendo eventos pasados, actuales y próximos con acciones rápidas.",
-            "defaultOrganizerName": "Organizador"
-        }
-    },
     "accommodations": {
         "contactInfo": {
             "primaryContact": "Contacto Principal",

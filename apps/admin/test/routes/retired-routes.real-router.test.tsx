@@ -59,6 +59,10 @@ describe('retired admin routes', () => {
         '/sponsor',
         '/sponsor/sponsorships',
         '/sponsor/analytics',
+        '/events/example/tickets',
+        '/events/example/attendees',
+        '/events/locations/example/events',
+        '/events/organizers/example/events',
         '/social',
         '/social/posts',
         '/social/posts/example',
@@ -76,6 +80,21 @@ describe('retired admin routes', () => {
         const router = renderAt({ path });
 
         expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe(path);
+    });
+
+    it.each([
+        '/events',
+        '/events/locations',
+        '/events/organizers'
+    ])('still resolves the detail route under %s as SUPER_ADMIN', async (basePath) => {
+        const path = `${basePath}/example`;
+        const router = renderAt({ path });
+
+        await waitFor(() => {
+            expect(router.state.matches.at(-1)?.routeId).toBe(`/_authed${basePath}/$id`);
+            expect(router.state.matches.at(-1)?.status).toBe('success');
+        });
         expect(router.state.location.pathname).toBe(path);
     });
 
