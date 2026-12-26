@@ -3,6 +3,7 @@ import type { PermissionEnum } from '@repo/schemas';
 import React, { type ReactNode, Suspense } from 'react';
 import type { ZodSchema } from 'zod';
 import { EntityFormProvider, FormModeEnum } from '@/components/entity-form';
+import { useEntityFormContext } from '@/components/entity-form/context/EntityFormContext';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
 import { NoChangesToSaveError } from '@/components/entity-form/utils/changed-fields.utils';
 import { prepareFormValues } from '@/components/entity-form/utils/unflatten-values.utils';
@@ -12,6 +13,7 @@ import {
 } from '@/components/entity-header/EntityPageHeader';
 import { buildEntityUpdatePayload } from '@/components/entity-pages/utils/build-update-payload';
 import { EntityErrorBoundary } from '@/components/error-boundaries';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { useTranslations } from '@/hooks/use-translations';
 import { adminLogger } from '@/utils/logger';
 
@@ -190,6 +192,7 @@ export const EntityPageBase = <T = Record<string, unknown>>({
     // ------------------------------------------------------------------
     // Save handler
     // ------------------------------------------------------------------
+    const savedValues = React.useRef<Record<string, unknown> | null>(null);
     const handleSave = React.useCallback(
         async (values: Record<string, unknown>) => {
             adminLogger.debug('[EntityPageBase] All form values', values);
@@ -225,6 +228,7 @@ export const EntityPageBase = <T = Record<string, unknown>>({
             adminLogger.debug('[EntityPageBase] Filtered values for API', payload);
 
             await updateMutation.mutateAsync(payload);
+            savedValues.current = values;
             onSaveSuccess?.();
             goToView();
         },
@@ -339,7 +343,8 @@ export const EntityPageBase = <T = Record<string, unknown>>({
                         zodSchema={zodSchema}
                     >
                         {/* ---- Sticky hybrid header ---- */}
-                        <EntityPageHeader
+                        <EntityFormPageHeader
+                            savedValues={savedValues}
                             mode={mode}
                             title={pageTitleText}
                             subtitle={headerSubtitle}
@@ -360,13 +365,6 @@ export const EntityPageBase = <T = Record<string, unknown>>({
                                 mode === 'edit'
                                     ? {
                                           onCancel: goToView,
-                                          // Actual save is triggered by form submit;
-                                          // the button calls handleSave indirectly via the
-                                          // EntityFormProvider's save() which is wired in
-                                          // EntityEditContent. Dirty state is unknown here
-                                          // (it lives in the form context); left as `false`
-                                          // until a lifting mechanism is added.
-                                          isDirty: false,
                                           isSaving: updateMutation.isLoading
                                       }
                                     : undefined
@@ -380,3 +378,32 @@ export const EntityPageBase = <T = Record<string, unknown>>({
         </div>
     );
 };
+
+/** Connect the header and route guard to the same live edit form. */
+function EntityFormPageHeader({
+    savedValues,
+    ...header
+}: React.ComponentProps<typeof EntityPageHeader> & {
+    readonly savedValues: React.RefObject<Record<string, unknown> | null>;
+}) {
+    const { hasUnsavedChanges, isSaving, values } = useEntityFormContext();
+    if (header.mode !== 'edit' || !header.editActions) return <EntityPageHeader {...header} />;
+
+    return (
+        <>
+            <UnsavedChangesGuard
+                isDirty={hasUnsavedChanges}
+                // The mutation can resolve before React publishes the saving state.
+                isSaving={() => isSaving || savedValues.current === values}
+            />
+            <EntityPageHeader
+                {...header}
+                editActions={{
+                    ...header.editActions,
+                    isDirty: hasUnsavedChanges(),
+                    isSaving: isSaving || header.editActions.isSaving
+                }}
+            />
+        </>
+    );
+}
