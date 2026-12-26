@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { hasFormChanges } from '@/lib/form-changes';
 import { useCreatePlan } from '../hooks/usePlanCatalog';
 
 type CreatePlanValues = {
@@ -78,7 +79,8 @@ export function CreatePlanDialog({
         }
     });
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
-        isDirty: () => form.state.isDirty,
+        open,
+        isDirty: () => hasFormChanges({ form }),
         onOpenChange: (next) => {
             if (!next) {
                 form.reset();

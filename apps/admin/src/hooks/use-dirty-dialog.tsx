@@ -3,13 +3,19 @@ import { UnsavedChangesConfirmation } from '@/components/shared/UnsavedChangesGu
 
 /** Guard non-save close requests from a controlled form dialog. */
 export function useDirtyDialog({
+    open,
     isDirty,
     onOpenChange
 }: {
+    /** Whether the guarded dialog is open. */
+    readonly open: boolean;
     readonly isDirty: () => boolean;
     readonly onOpenChange: (open: boolean) => void;
 }) {
     const [confirmOpen, setConfirmOpen] = useState(false);
+    // A save in flight can close the dialog under an open confirmation: drop the
+    // question with it, now and for the next time the dialog opens.
+    if (!open && confirmOpen) setConfirmOpen(false);
 
     function handleOpenChange(open: boolean) {
         if (!open && isDirty()) {
@@ -24,7 +30,7 @@ export function useDirtyDialog({
         handleOpenChange,
         confirmDialog: (
             <UnsavedChangesConfirmation
-                open={confirmOpen}
+                open={open && confirmOpen}
                 stay={() => setConfirmOpen(false)}
                 leave={() => {
                     setConfirmOpen(false);

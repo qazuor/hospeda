@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -6,14 +6,20 @@ import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 
 vi.unmock('@/hooks/use-translations');
 
+let finishSave: () => void;
+let reopen: () => void;
+
 function Editor() {
     const [open, setOpen] = useState(true);
+    finishSave = () => setOpen(false);
+    reopen = () => setOpen(true);
     const [value, setValue] = useState('');
     function onOpenChange(next: boolean) {
         if (!next) setValue('');
         setOpen(next);
     }
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
         isDirty: () => value !== '',
         onOpenChange
     });
@@ -102,5 +108,17 @@ describe('dirty dialogs', () => {
         expect(screen.getByRole('textbox')).toHaveValue('Draft text');
         fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('drops the question when a save in flight closes the dialog, also for the next opening', () => {
+        render(<Editor />);
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Draft text' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+        expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+        act(() => finishSave());
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        act(() => reopen());
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
 });

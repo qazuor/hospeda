@@ -83,3 +83,55 @@ describe('TEST:B13b:3 AC:B13b:3 creating an addon keeps its first version when p
         });
     });
 });
+
+describe('CreateAddonDialog dismissal (HOS-3928)', () => {
+    const pressEscape = () => fireEvent.keyDown(document, { key: 'Escape' });
+
+    it('asks before dropping a draft, but keeps the product retry of a created add-on', async () => {
+        fetchApi.mockReset();
+        fetchApi.mockResolvedValueOnce({
+            data: {
+                data: {
+                    addon: { id: '11111111-1111-4111-8111-111111111111' },
+                    version: { id: '22222222-2222-4222-8222-222222222222' }
+                }
+            }
+        });
+        fetchApi.mockRejectedValueOnce(new Error('product failure'));
+        const onOpenChange = vi.fn();
+        const client = new QueryClient();
+        const dialog = (open: boolean) => (
+            <QueryClientProvider client={client}>
+                <CreateAddonDialog
+                    open={open}
+                    onOpenChange={onOpenChange}
+                    onCreated={vi.fn()}
+                />
+            </QueryClientProvider>
+        );
+        const { rerender } = render(dialog(true));
+        for (const [label, value] of [
+            [es.addonCatalogEditor.slug, 'featured'],
+            [es.addonCatalogEditor.name, 'Featured'],
+            [es.addonCatalogEditor.price, '100']
+        ] as const) {
+            fireEvent.change(screen.getByLabelText(label), { target: { value } });
+        }
+        pressEscape();
+        expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+        expect(onOpenChange).not.toHaveBeenCalled();
+        pressEscape();
+
+        fireEvent.click(screen.getByTestId('addon-create-submit'));
+        const retry = es.addonCatalogEditor.retryProduct;
+        await screen.findByRole('button', { name: retry });
+        pressEscape();
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+
+        rerender(dialog(false));
+        rerender(dialog(true));
+        expect(screen.getByRole('button', { name: retry })).toBeInTheDocument();
+        expect(screen.getByLabelText(es.addonCatalogEditor.price)).toHaveValue(100);
+    });
+});

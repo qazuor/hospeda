@@ -78,6 +78,7 @@ export function PromotionFormDialog({
     }, [open, promotion]);
 
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        open,
         isDirty: () =>
             JSON.stringify(formData) !== JSON.stringify(toPromotionFormValues({ promotion })),
         onOpenChange

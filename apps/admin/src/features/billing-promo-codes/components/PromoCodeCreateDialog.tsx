@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
+import { hasFormChanges } from '@/lib/form-changes';
 import { adminLogger } from '@/utils/logger';
 import { useCreatePromoCodeMutation } from '../hooks/usePromoCodes';
 import {
@@ -117,7 +118,8 @@ export function PromoCodeCreateDialog({
     };
 
     const { handleOpenChange, confirmDialog } = useDirtyDialog({
-        isDirty: () => form.state.isDirty,
+        open,
+        isDirty: () => hasFormChanges({ form }),
         onOpenChange: close
     });
 
