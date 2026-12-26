@@ -43,7 +43,8 @@ const EXAMPLE_EVENT_TYPES = [
     'payment.credited',
     'payment.released',
     'payment.refunded',
-    'payment.chargeback_reversed'
+    'payment.chargeback_reversed',
+    'agreement.version_changed'
 ] as const;
 
 const files = readdirSync(EXAMPLES_DIR)

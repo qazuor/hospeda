@@ -43,6 +43,7 @@ describe('HOS-2081 the admin subscription detail schemas validate ids and strip 
         const id = crypto.randomUUID();
         const detail = AdminSubscriptionDetailSchema.parse({
             id,
+            agreementId: null,
             status: 'ACTIVE',
             class: 'PRINCIPAL',
             vertical: 'accommodation',
@@ -68,6 +69,7 @@ describe('HOS-2081 the admin subscription detail schemas validate ids and strip 
             payments: []
         });
         expect(Object.keys(detail).sort()).toEqual([
+            'agreementId',
             'class',
             'courtesy',
             'createdAt',
@@ -94,6 +96,7 @@ describe('HOS-2081 the admin subscription HTTP schemas require ISO strings for d
 
     it('rejects Date objects in the list item and accepts ISO strings', () => {
         const base = {
+            agreementId: null,
             id: crypto.randomUUID(),
             status: 'ACTIVE',
             class: 'PRINCIPAL',
@@ -122,6 +125,7 @@ describe('HOS-2081 the admin subscription HTTP schemas require ISO strings for d
 
     it('rejects Date objects in the detail and accepts ISO strings', () => {
         const base = {
+            agreementId: null,
             id: crypto.randomUUID(),
             status: 'ACTIVE',
             class: 'PRINCIPAL',

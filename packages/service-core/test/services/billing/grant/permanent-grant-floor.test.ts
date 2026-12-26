@@ -3,6 +3,10 @@ import { CatalogVersionNotFoundError } from '@repo/verticals';
 import { describe, expect, it, vi } from 'vitest';
 import { assertAnchorFloorsAcceptable } from '../../../../src/services/billing/grant/permanent-grant-floor.js';
 
+vi.mock('@repo/db', () => ({
+    planCatalogModel: { findPlanVersion: vi.fn(async () => ({ visibility: 'PUBLIC' })) }
+}));
+
 const policy = (current: boolean, sellable = false) => ({
     graceDays: 0,
     allowsPause: false,

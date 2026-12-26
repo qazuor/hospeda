@@ -15,7 +15,12 @@ export const AdminSubscriptionStatusSchema = z.enum([
 ]);
 
 /** Persisted subscription classes exposed in the administrative list. */
-export const AdminSubscriptionClassSchema = z.enum(['PRINCIPAL', 'COMPLEMENTO', 'LAPIDA']);
+export const AdminSubscriptionClassSchema = z.enum([
+    'PRINCIPAL',
+    'COMPLEMENTO',
+    'LAPIDA',
+    'ACUERDO'
+]);
 
 /** Search and pagination accepted by the administrative subscription list. */
 export const AdminSubscriptionListQuerySchema = z
@@ -31,6 +36,7 @@ export const AdminSubscriptionListQuerySchema = z
 /** One administrative list item, before the HTTP route converts dates to ISO. */
 export const AdminSubscriptionListItemSchema = z.object({
     id: z.string().uuid(),
+    agreementId: z.string().uuid().nullable(),
     status: AdminSubscriptionStatusSchema,
     class: AdminSubscriptionClassSchema,
     vertical: VerticalEnumSchema.nullable(),
@@ -50,7 +56,7 @@ export const AdminSubscriptionListItemSchema = z.object({
         })
         .nullable(),
     cycle: z.enum(['monthly', 'quarterly', 'semiannual', 'annual']).nullable(),
-    paymentMethod: z.enum(['CARD', 'MANUAL']).nullable(),
+    paymentMethod: z.enum(['CARD', 'MANUAL', 'AGREEMENT']).nullable(),
     nextChargeAt: z.date().nullable(),
     createdAt: z.date()
 });

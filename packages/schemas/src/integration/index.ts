@@ -1,4 +1,5 @@
 export * from './account-closed.data.schema.js';
+export * from './agreement-version-changed.data.schema.js';
 export * from './catalog-changed.data.schema.js';
 export * from './integration-admin.schema.js';
 export * from './integration-captured-tables.js';

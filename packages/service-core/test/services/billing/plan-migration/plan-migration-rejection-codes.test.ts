@@ -11,6 +11,6 @@ describe('HOS-2110 plan migration rejections live in @repo/schemas', () => {
     it('keeps the same values and length', () => {
         // Arrange + Act + Assert
         expect([...PLAN_MIGRATION_REJECTIONS]).toEqual([...FROM_SCHEMAS]);
-        expect(PLAN_MIGRATION_REJECTIONS).toHaveLength(14);
+        expect(PLAN_MIGRATION_REJECTIONS).toHaveLength(15);
     });
 });

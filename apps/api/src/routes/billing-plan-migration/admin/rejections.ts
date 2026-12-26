@@ -10,6 +10,7 @@ const REJECTION_STATUS: Readonly<Record<PlanMigrationRejection, 400 | 403 | 404 
     ADMINISTRATIVE_ACTION_FORBIDDEN: 403,
     INVALID_PLAN_MIGRATION_INPUT: 400,
     PLAN_VERSION_NOT_FOUND: 404,
+    PRIVATE_PLAN_VERSION_NOT_ALLOWED: 422,
     PLAN_MIGRATION_SOURCE_NOT_RETIRED: 422,
     PLAN_MIGRATION_TARGET_NOT_SELLABLE: 422,
     PLAN_MIGRATION_VERTICAL_MISMATCH: 422,
@@ -37,7 +38,11 @@ export function answerPlanMigrationRejection(args: {
     }
     const reason = error.reason as PlanMigrationRejection;
     return createErrorResponse(
-        { code: reason, message: error.message, reason },
+        {
+            code: reason === 'PRIVATE_PLAN_VERSION_NOT_ALLOWED' ? error.code : reason,
+            message: error.message,
+            reason
+        },
         ctx,
         REJECTION_STATUS[reason]
     );

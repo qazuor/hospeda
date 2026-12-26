@@ -99,8 +99,9 @@ function groupByVersion<T extends { readonly versionId: string }, TValue>(
 /** Reads the catalog a proposal quotes, without any price column. */
 export class ProposalCatalogModel {
     /**
-     * Current and sellable versions of the plans without a role, by vertical and
-     * ascending rank.
+     * Current and sellable versions of the public plans without a role, by
+     * vertical and ascending rank. A private plan is current and sellable too, so
+     * only its visibility keeps it out of a proposal (HOS-2211).
      *
      * @param input - An optional transaction
      * @returns The versions with their features and limits
@@ -125,6 +126,7 @@ export class ProposalCatalogModel {
                         and(
                             eq(planVersions.current, true),
                             eq(planVersions.sellable, true),
+                            eq(plans.visibility, 'PUBLIC'),
                             isNull(plans.role)
                         )
                     )

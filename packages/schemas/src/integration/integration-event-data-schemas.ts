@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { AccountClosedDataSchema } from './account-closed.data.schema.js';
+import { AgreementVersionChangedDataSchema } from './agreement-version-changed.data.schema.js';
 import { CatalogChangedDataSchema } from './catalog-changed.data.schema.js';
 import type { IntegrationEventType } from './integration-event-types.js';
 import { ListingCreatedDataSchema } from './listing-created.data.schema.js';
@@ -44,7 +45,8 @@ export const INTEGRATION_EVENT_DATA_SCHEMAS = {
     'payment.refunded': PaymentRefundedDataSchema,
     'payment.chargeback_reversed': PaymentChargebackReversedDataSchema,
     'account.closed': AccountClosedDataSchema,
-    'catalog.changed': CatalogChangedDataSchema
+    'catalog.changed': CatalogChangedDataSchema,
+    'agreement.version_changed': AgreementVersionChangedDataSchema
 } as const satisfies { readonly [K in IntegrationEventType]: z.ZodType };
 
 /** The `data` shape of one integration event type. */

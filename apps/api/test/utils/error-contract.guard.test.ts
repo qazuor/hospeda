@@ -39,6 +39,20 @@ const SRC = join(__dirname, '../../src');
 const sourceFiles = collectSourceFiles(SRC);
 
 describe('error contract — static guards', () => {
+    it.each([
+        '### Cycle price',
+        '### Plan migration:',
+        '### Public plan publication',
+        '## Permanent grant rejections'
+    ])('M6 documents the private-plan status, code and reason in %s', (heading) => {
+        const contract = readFileSync(join(__dirname, '../../docs/error-contract.md'), 'utf8');
+        const start = contract.indexOf(heading);
+        expect(start).toBeGreaterThanOrEqual(0);
+        const section = contract.slice(start).split(/\n#{2,3} /)[0];
+        expect(section).toContain(
+            '| `PRIVATE_PLAN_VERSION_NOT_ALLOWED` | 422 | `VALIDATION_ERROR` |'
+        );
+    });
     it('scans a non-empty set of source files', () => {
         // The instrument check. Without it, a broken glob or a moved directory
         // turns this whole file into a green no-op.

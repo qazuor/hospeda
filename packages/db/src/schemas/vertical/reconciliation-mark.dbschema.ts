@@ -20,7 +20,7 @@ import {
 } from './reconciliation-mark-reasons.ts';
 import { subscriptions } from './subscription.dbschema.ts';
 
-/** A separate reconciliation mark with a closed MOT:1–MOT:24 reason (B3.md AC:B3:13–16). */
+/** A separate reconciliation mark with a closed MOT:1–MOT:29 reason (B3.md AC:B3:13–16). */
 export const reconciliationMarks = pgTable(
     'reconciliation_mark',
     {

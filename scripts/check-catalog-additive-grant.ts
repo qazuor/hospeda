@@ -60,6 +60,19 @@ function stripFunctionDefinitions(sql: string): string {
         );
 }
 
+/**
+ * Removes plain reads of the created-version setting: reading it cannot forge the list.
+ * Text that runs dynamic SQL keeps them, because `EXECUTE` can turn a read into a write at
+ * run time. `EXECUTE FUNCTION` / `EXECUTE PROCEDURE` only binds a trigger.
+ */
+function stripSettingReads(sql: string): string {
+    if (/\bEXECUTE\b(?!\s+(?:FUNCTION|PROCEDURE)\b)/i.test(sql)) return sql;
+    return sql.replace(
+        /\bcurrent_setting\s*\(\s*'hospeda\.catalog_versions_created_in_xact'\s*(?:,\s*(?:true|false)\s*)?\)/gi,
+        ''
+    );
+}
+
 function migrationIsHistorical(file: string): boolean {
     const match = file.match(/(?:^|\/)(\d{4})_[^/]+\.sql$/);
     return match !== null && Number(match[1]) <= 144;
@@ -114,7 +127,11 @@ export function inspectCatalogAdditiveGrant(args: {
                 violations.push({ file, detail: `${FUNCTION_NAME} body differs from extras 041` });
             }
         }
-        if (/hospeda\.catalog_versions_created_in_xact/i.test(stripFunctionDefinitions(text))) {
+        if (
+            /hospeda\.catalog_versions_created_in_xact/i.test(
+                stripSettingReads(stripFunctionDefinitions(text))
+            )
+        ) {
             violations.push({
                 file,
                 detail: 'writes catalog_versions_created_in_xact outside the trigger function'

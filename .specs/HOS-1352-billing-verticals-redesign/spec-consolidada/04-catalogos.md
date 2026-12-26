@@ -6207,6 +6207,22 @@ Origen: .specs/HOS-1354-billing-cobro-y-proveedor/docs/02-modelo-de-datos.md:104
 
 Origen: .specs/HOS-1354-billing-cobro-y-proveedor/docs/02-modelo-de-datos.md:1046, .specs/HOS-1354-billing-cobro-y-proveedor/docs/02-modelo-de-datos.md:57, .specs/HOS-1354-billing-cobro-y-proveedor/descomposicion.md:149
 
+### Agreement reconciliation reasons (HOS-2211)
+
+All five reasons use a subscription subject and are opened through S14.
+They do not extend the allowed add-on-instance reasons.
+
+| MOT | Persisted reason | Subject | Refund confirmation | Default proposal |
+| --- | --- | --- | --- | --- |
+| 25 | `HIJA_DE_ACUERDO_DESALINEADA` | Mismatched child | false | `NONE` |
+| 26 | `ACTIVACION_SOBRE_VERSION_CERRADA` | CARD payer activated on a closed version | true | `REFUND` |
+| 27 | `VERSION_DE_ACUERDO_SIN_APLICAR` | CARD payer with an unresolved decrease | false | `NONE` |
+| 28 | `ADDON_SOBRE_HIJA_DE_ACUERDO` | Child targeted by a live add-on | false | `NONE` |
+| 29 | `VIP_TURISTA_DUPLICADO_POR_ACUERDO` | Non-agreement principal inheriting duplicate VIP | false | `NONE` |
+
+Source: HOS-2211, “Reconciliation mark reasons (MOT:25-29)”. Opening and lifting
+behavior belongs to Phase 2 and Phase 4; this catalog only defines the vocabulary.
+
 ## Candados: los seis cruces (`B/05` §2)
 
 Cada candado es la sección entera de la fuente, sin lo tachado.

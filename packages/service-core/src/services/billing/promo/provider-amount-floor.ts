@@ -1,18 +1,8 @@
-import { ServiceErrorCode } from '@repo/schemas';
+import { PROVIDER_AMOUNT_FLOOR_MINOR, ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types/index.js';
 import { PromoRedemptionReason } from './promo-redemption-reasons.js';
 
-/** RP:RP3 / B/14 §1.3 PC-2: Mercado Pago's measured ARS 15 floor. */
-const RP3_FLOOR = 1_500;
-
-/** The minimum composed amount (minor units) Mercado Pago will accept for a promo mutation. */
-export const PROVIDER_AMOUNT_FLOOR_MINOR = RP3_FLOOR;
-
-/** RP:RP3: Mercado Pago's measured ARS 2.000.000 ceiling. */
-const RP3_CEILING = 200_000_000;
-
-/** The maximum amount (minor units) Mercado Pago will accept for a charge (RP3). */
-export const PROVIDER_AMOUNT_CEILING_MINOR = RP3_CEILING;
+export { PROVIDER_AMOUNT_CEILING_MINOR, PROVIDER_AMOUNT_FLOOR_MINOR } from '@repo/schemas';
 
 /**
  * Asserts that the composed promo amount meets Mercado Pago's minimum threshold.

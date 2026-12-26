@@ -143,14 +143,20 @@ const insertReceipt = `INSERT INTO receipt (payment_id, manual_payment_id, recei
 VALUES ($1, $2, $3, $4, $5)`;
 
 describe('TEST:B5:16 — B5 schema migration from empty', () => {
-    it('TEST:B5:16 a: creates six empty tables and preserves B3 tables', async () => {
+    it('TEST:B5:16 a: creates billing and agreement tables and preserves B3 tables', async () => {
         const names = [
             'payment',
             'covered_period',
             'refund',
             'refund_call',
             'reconciliation_mark_payment',
-            'receipt'
+            'receipt',
+            'private_plan_complement',
+            'agreement',
+            'agreement_version',
+            'agreement_version_line',
+            'agreement_version_item',
+            'agreement_link'
         ];
         const tables = await getTestPool().query<{ tablename: string }>(
             "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename = ANY($1)",

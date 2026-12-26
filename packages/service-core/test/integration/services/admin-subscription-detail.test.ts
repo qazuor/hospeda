@@ -65,6 +65,7 @@ async function expectedBase(input: {
     if (!option) throw new Error('billing option missing');
     return {
         id: input.subscriptionId,
+        agreementId: null,
         status: subscription.status,
         class: 'PRINCIPAL',
         vertical: VerticalEnum.ACCOMMODATION,

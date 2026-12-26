@@ -1,5 +1,6 @@
 import type { VerticalsForBilling } from '@repo/billing-verticals-contract';
 import {
+    and,
     count,
     eq,
     getDb,
@@ -49,7 +50,12 @@ export async function listRetiredPlanVersions(args: {
         .from(subscriptions)
         .innerJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
         .innerJoin(plans, eq(plans.id, planVersions.planId))
-        .where(inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES]))
+        .where(
+            and(
+                inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES]),
+                eq(planVersions.visibility, 'PUBLIC')
+            )
+        )
         .groupBy(planVersions.id, plans.id);
     const items = [];
     for (const version of grouped) {

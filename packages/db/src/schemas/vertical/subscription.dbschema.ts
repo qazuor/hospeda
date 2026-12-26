@@ -12,13 +12,14 @@ import {
     varchar
 } from 'drizzle-orm/pg-core';
 import { users } from '../user/user.dbschema.ts';
+import { agreementVersions } from './agreement.dbschema.ts';
 import { billingDeadlineVersions } from './billing-deadline-version.dbschema.ts';
 import { billingOptions } from './billing-option.dbschema.ts';
 import { planVersions } from './plan-catalog.dbschema.ts';
 import { quotedList } from './quoted-list.ts';
 import { verticals } from './vertical.dbschema.ts';
 
-export const SUBSCRIPTION_PAYMENT_METHODS = ['CARD', 'MANUAL'] as const;
+export const SUBSCRIPTION_PAYMENT_METHODS = ['CARD', 'MANUAL', 'AGREEMENT'] as const;
 export const SUBSCRIPTION_STATUSES = [
     'PENDING_AUTHORIZATION',
     'ABANDONED',
@@ -30,7 +31,7 @@ export const SUBSCRIPTION_STATUSES = [
     'CANCELLED',
     'CHARGE_DECLINED'
 ] as const;
-export const SUBSCRIPTION_CLASSES = ['PRINCIPAL', 'COMPLEMENTO', 'LAPIDA'] as const;
+export const SUBSCRIPTION_CLASSES = ['PRINCIPAL', 'COMPLEMENTO', 'LAPIDA', 'ACUERDO'] as const;
 export const SUBSCRIPTION_CANCELLATION_REASONS = [
     'TOO_EXPENSIVE',
     'NOT_ENOUGH_RESULTS',
@@ -73,6 +74,12 @@ export const subscriptions = pgTable(
         planVersionId: uuid('plan_version_id'),
         /** billing option */
         billingOptionId: uuid('billing_option_id'),
+        /** Aggregate payer for an agreement child. */
+        payerSubscriptionId: uuid('payer_subscription_id').references(
+            (): AnyPgColumn => subscriptions.id
+        ),
+        /** Immutable commercial terms referenced by an agreement payer. */
+        agreementVersionId: uuid('agreement_version_id').references(() => agreementVersions.id),
         /** método */
         paymentMethod: varchar('payment_method', { length: 16 }),
         /** estado */
@@ -158,12 +165,30 @@ export const subscriptions = pgTable(
         ),
         identityNotNull: check(
             'ck_subscription_identity_not_null',
-            sql`${t.class} = 'LAPIDA' OR (${t.userId} IS NOT NULL AND ${t.vertical} IS NOT NULL AND ${t.paymentMethod} IS NOT NULL)`
+            sql`${t.class} = 'LAPIDA' OR (${t.userId} IS NOT NULL AND ${t.paymentMethod} IS NOT NULL AND (${t.vertical} IS NOT NULL OR ${t.class} = 'ACUERDO'))`
         ),
         principalAnchor: check(
             'ck_subscription_principal_anchor',
-            sql`${t.class} <> 'PRINCIPAL' OR (${t.planVersionId} IS NOT NULL AND ${t.billingOptionId} IS NOT NULL)`
+            sql`${t.class} <> 'PRINCIPAL' OR (${t.planVersionId} IS NOT NULL AND (${t.billingOptionId} IS NOT NULL OR ${t.paymentMethod} = 'AGREEMENT'))`
         ),
+        agreementChild: check(
+            'ck_subscription_agreement_child',
+            sql`(${t.paymentMethod} = 'AGREEMENT') = (${t.payerSubscriptionId} IS NOT NULL) AND (${t.paymentMethod} <> 'AGREEMENT' OR (${t.class} = 'PRINCIPAL' AND ${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL AND ${t.authorizationWindowEndsAt} IS NULL))`
+        ),
+        payerShape: check(
+            'ck_subscription_payer_shape',
+            sql`${t.class} <> 'ACUERDO' OR (${t.vertical} IS NULL AND ${t.planVersionId} IS NULL AND ${t.billingOptionId} IS NULL AND ${t.paymentMethod} IN ('CARD','MANUAL') AND ${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL)`
+        ),
+        agreementVersionOwner: check(
+            'ck_subscription_agreement_version_owner',
+            sql`(${t.class} = 'ACUERDO') = (${t.agreementVersionId} IS NOT NULL)`
+        ),
+        payerIndex: index('idx_subscription_payer').on(t.payerSubscriptionId),
+        livePayer: uniqueIndex('uq_subscription_live_payer_per_version')
+            .on(t.agreementVersionId)
+            .where(
+                sql`${t.class} = 'ACUERDO' AND ${t.status} IN (${quotedList(LIVE_SUBSCRIPTION_STATUSES)})`
+            ),
         authorizationWindowPair: check(
             'ck_subscription_authorization_window_pair',
             sql`(${t.authorizationWindowDeadlineVersion} IS NULL AND ${t.authorizationWindowEndsAt} IS NULL) OR (${t.authorizationWindowDeadlineVersion} IS NOT NULL AND ${t.authorizationWindowEndsAt} IS NOT NULL)`

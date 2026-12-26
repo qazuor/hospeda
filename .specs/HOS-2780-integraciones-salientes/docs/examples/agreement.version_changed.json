@@ -1,0 +1,24 @@
+{
+    "id": "92f5c3a7-14b6-4708-83a9-4b5c6d7e8f91",
+    "seq": 18456,
+    "type": "agreement.version_changed",
+    "version": 1,
+    "occurredAt": "2026-12-26T15:00:00.000Z",
+    "emittedAt": "2026-12-26T15:00:01.000Z",
+    "historical": false,
+    "naturalKey": "agreement.version_changed:00000000-0000-4000-8000-000000000004",
+    "subject": {
+        "userId": "00000000-0000-4000-8000-000000000005",
+        "vertical": null
+    },
+    "data": {
+        "agreementId": "00000000-0000-4000-8000-000000000001",
+        "subscriptionId": "00000000-0000-4000-8000-000000000002",
+        "fromVersionId": "00000000-0000-4000-8000-000000000003",
+        "toVersionId": "00000000-0000-4000-8000-000000000004",
+        "previousAmountMinor": 200000,
+        "amountMinor": 150000,
+        "currency": "ARS",
+        "effectiveAt": "2026-12-26T15:00:00.000Z"
+    }
+}

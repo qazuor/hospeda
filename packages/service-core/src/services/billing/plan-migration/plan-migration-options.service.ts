@@ -38,6 +38,7 @@ export async function listPlanMigrationOptions(args: {
         .where(
             and(
                 eq(subscriptions.class, 'PRINCIPAL'),
+                eq(planVersions.visibility, 'PUBLIC'),
                 inArray(subscriptions.status, [...PLAN_MIGRATION_COHORT_STATUSES])
             )
         )
@@ -59,7 +60,7 @@ export async function listPlanMigrationOptions(args: {
         })
         .from(planVersions)
         .innerJoin(plans, eq(plans.id, planVersions.planId))
-        .where(eq(planVersions.current, true))
+        .where(and(eq(planVersions.current, true), eq(planVersions.visibility, 'PUBLIC')))
         .orderBy(asc(planVersions.id));
     const targets: Record<string, typeof currentVersions> = {};
     for (const version of currentVersions) {

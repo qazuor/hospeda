@@ -1,0 +1,160 @@
+import { and, asc, countDistinct, eq, inArray } from 'drizzle-orm';
+import {
+    type AGREEMENT_STATUSES,
+    type AGREEMENT_VERSION_STATUSES,
+    type AgreementEndReason,
+    agreements,
+    agreementVersionItems,
+    agreementVersionLines,
+    agreementVersions
+} from '../../schemas/vertical/agreement.dbschema.ts';
+import { plans, planVersions } from '../../schemas/vertical/plan-catalog.dbschema.ts';
+import type { DrizzleClient } from '../../types.ts';
+
+type AgreementStatus = (typeof AGREEMENT_STATUSES)[number];
+type VersionStatus = (typeof AGREEMENT_VERSION_STATUSES)[number];
+type AgreementInput = { readonly agreementId: string; readonly tx: DrizzleClient };
+type VersionInput = { readonly versionId: string; readonly tx: DrizzleClient };
+
+/** Transaction-scoped reads and guarded writes for commercial agreements. */
+export class AgreementModel {
+    /** Discover the aggregate before taking its lock; this read takes no row lock. */
+    async findAgreementIdForVersion({ versionId, tx }: VersionInput): Promise<string | null> {
+        const [row] = await tx
+            .select({ agreementId: agreementVersions.agreementId })
+            .from(agreementVersions)
+            .where(eq(agreementVersions.id, versionId));
+        return row?.agreementId ?? null;
+    }
+
+    /** Lock the agreement before its versions and payer. */
+    async lockAgreement({ agreementId, tx }: AgreementInput) {
+        const [row] = await tx
+            .select()
+            .from(agreements)
+            .where(eq(agreements.id, agreementId))
+            .for('update');
+        return row ?? null;
+    }
+
+    /** Lock versions in the global deterministic UUID order. */
+    async lockVersions({ agreementId, tx }: AgreementInput) {
+        return tx
+            .select()
+            .from(agreementVersions)
+            .where(eq(agreementVersions.agreementId, agreementId))
+            .orderBy(asc(agreementVersions.id))
+            .for('update');
+    }
+
+    /** Read complete terms with deterministic line and benefit ordering. */
+    async findVersionWithLines({ versionId, tx }: VersionInput) {
+        const [row] = await tx
+            .select({ agreement: agreements, version: agreementVersions })
+            .from(agreementVersions)
+            .innerJoin(agreements, eq(agreements.id, agreementVersions.agreementId))
+            .where(eq(agreementVersions.id, versionId));
+        if (!row) return null;
+        const lines = await tx
+            .select({
+                vertical: agreementVersionLines.vertical,
+                planVersionId: agreementVersionLines.planVersionId,
+                planName: plans.name
+            })
+            .from(agreementVersionLines)
+            .innerJoin(planVersions, eq(planVersions.id, agreementVersionLines.planVersionId))
+            .innerJoin(plans, eq(plans.id, planVersions.planId))
+            .where(eq(agreementVersionLines.agreementVersionId, versionId))
+            .orderBy(asc(agreementVersionLines.vertical));
+        const items = await tx
+            .select()
+            .from(agreementVersionItems)
+            .where(eq(agreementVersionItems.agreementVersionId, versionId))
+            .orderBy(asc(agreementVersionItems.position));
+        return { ...row, lines, items };
+    }
+
+    /** Compare-and-set lifecycle state; zero affected rows are the caller's decision. */
+    async transitionVersion({
+        versionId,
+        from,
+        to,
+        now,
+        tx
+    }: VersionInput & {
+        readonly from: VersionStatus;
+        readonly to: VersionStatus;
+        readonly now: Date;
+    }): Promise<boolean> {
+        const closed = ['SUPERSEDED', 'WITHDRAWN', 'FAILED', 'ENDED'].includes(to);
+        const rows = await tx
+            .update(agreementVersions)
+            .set({
+                status: to,
+                updatedAt: now,
+                ...(to === 'ACTIVE' ? { activatedAt: now } : {}),
+                ...(closed ? { closedAt: now } : {})
+            })
+            .where(and(eq(agreementVersions.id, versionId), eq(agreementVersions.status, from)))
+            .returning({ id: agreementVersions.id });
+        return rows.length > 0;
+    }
+
+    /** End reason and timestamp are written together; the DB rejects a missing terminal reason. */
+    async transitionAgreement({
+        agreementId,
+        from,
+        to,
+        endReason,
+        now,
+        tx
+    }: AgreementInput & {
+        readonly from: AgreementStatus;
+        readonly to: AgreementStatus;
+        readonly endReason?: AgreementEndReason;
+        readonly now: Date;
+    }): Promise<boolean> {
+        const terminal = to === 'ENDED' || to === 'WITHDRAWN';
+        const rows = await tx
+            .update(agreements)
+            .set({
+                status: to,
+                updatedAt: now,
+                endedAt: terminal ? now : null,
+                endReason: terminal ? (endReason ?? null) : null
+            })
+            .where(and(eq(agreements.id, agreementId), eq(agreements.status, from)))
+            .returning({ id: agreements.id });
+        return rows.length > 0;
+    }
+
+    /** Count distinct live agreements referencing any version of each requested plan. */
+    async countLiveAgreementsForPlan({
+        planIds,
+        tx
+    }: {
+        readonly planIds: readonly string[];
+        readonly tx: DrizzleClient;
+    }) {
+        if (planIds.length === 0) return [];
+        return tx
+            .select({ planId: planVersions.planId, count: countDistinct(agreements.id) })
+            .from(agreements)
+            .innerJoin(agreementVersions, eq(agreementVersions.agreementId, agreements.id))
+            .innerJoin(
+                agreementVersionLines,
+                eq(agreementVersionLines.agreementVersionId, agreementVersions.id)
+            )
+            .innerJoin(planVersions, eq(planVersions.id, agreementVersionLines.planVersionId))
+            .where(
+                and(
+                    inArray(agreements.status, ['OFFERED', 'ACTIVE']),
+                    inArray(planVersions.planId, [...planIds])
+                )
+            )
+            .groupBy(planVersions.planId);
+    }
+}
+
+/** Shared stateless agreement repository. */
+export const agreementModel = new AgreementModel();

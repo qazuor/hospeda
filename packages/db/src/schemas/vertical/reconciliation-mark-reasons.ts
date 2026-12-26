@@ -1,4 +1,4 @@
-/** Closed MOT:1–MOT:24 reason enumeration (B3.md AC:B3:16), ordered by catalog number. */
+/** Closed MOT:1–MOT:29 reason enumeration (B3.md AC:B3:16), ordered by catalog number. */
 export const RECONCILIATION_MARK_REASONS = [
     'REEMBOLSO_POR_CONFIRMAR',
     'COBRO_POSTERIOR_A_LA_BAJA',
@@ -23,10 +23,15 @@ export const RECONCILIATION_MARK_REASONS = [
     'COBRO_DEL_PERIODO_SIN_RESOLVER',
     'PAUSA_NO_APLICADA',
     'ORDEN_PAGADA_SIN_INSTANCIA',
-    'IMPORTE_COBRADO_DE_MAS'
+    'IMPORTE_COBRADO_DE_MAS',
+    'HIJA_DE_ACUERDO_DESALINEADA',
+    'ACTIVACION_SOBRE_VERSION_CERRADA',
+    'VERSION_DE_ACUERDO_SIN_APLICAR',
+    'ADDON_SOBRE_HIJA_DE_ACUERDO',
+    'VIP_TURISTA_DUPLICADO_POR_ACUERDO'
 ] as const;
 
-/** One value of the closed MOT:1–MOT:24 catalog (B3.md AC:B3:16). */
+/** One value of the closed MOT:1–MOT:29 catalog (B3.md AC:B3:16). */
 export type ReconciliationMarkReason = (typeof RECONCILIATION_MARK_REASONS)[number];
 
 /**
@@ -56,7 +61,7 @@ export const CHARGEBACK_OUTCOMES = ['UPHELD', 'REVERSED'] as const;
 /** One recorded outcome of a lifted chargeback mark (HOS-2780 D-6). */
 export type ChargebackOutcome = (typeof CHARGEBACK_OUTCOMES)[number];
 
-/** Closed default proposals for MOT:1–MOT:24 (B3.md AC:B3:16). */
+/** Closed default proposals for MOT:1–MOT:29 (B3.md AC:B3:16). */
 export const RECONCILIATION_MARK_DEFAULT_PROPOSALS = [
     'REFUND',
     'REFUND_DIFFERENCE',
@@ -64,11 +69,11 @@ export const RECONCILIATION_MARK_DEFAULT_PROPOSALS = [
     'NONE'
 ] as const;
 
-/** One default proposal in the closed MOT:1–MOT:24 catalog (B3.md AC:B3:16). */
+/** One default proposal in the closed MOT:1–MOT:29 catalog (B3.md AC:B3:16). */
 export type ReconciliationMarkDefaultProposal =
     (typeof RECONCILIATION_MARK_DEFAULT_PROPOSALS)[number];
 
-/** Closed per-reason metadata for MOT:1–MOT:24 (B3.md AC:B3:16). */
+/** Closed per-reason metadata for MOT:1–MOT:29 (B3.md AC:B3:16). */
 export const RECONCILIATION_MARK_REASON_CATALOG: Readonly<
     Record<
         ReconciliationMarkReason,
@@ -122,5 +127,22 @@ export const RECONCILIATION_MARK_REASON_CATALOG: Readonly<
         number: 24,
         refundConfirmation: true,
         defaultProposal: 'REFUND_DIFFERENCE'
+    },
+    HIJA_DE_ACUERDO_DESALINEADA: { number: 25, refundConfirmation: false, defaultProposal: 'NONE' },
+    ACTIVACION_SOBRE_VERSION_CERRADA: {
+        number: 26,
+        refundConfirmation: true,
+        defaultProposal: 'REFUND'
+    },
+    VERSION_DE_ACUERDO_SIN_APLICAR: {
+        number: 27,
+        refundConfirmation: false,
+        defaultProposal: 'NONE'
+    },
+    ADDON_SOBRE_HIJA_DE_ACUERDO: { number: 28, refundConfirmation: false, defaultProposal: 'NONE' },
+    VIP_TURISTA_DUPLICADO_POR_ACUERDO: {
+        number: 29,
+        refundConfirmation: false,
+        defaultProposal: 'NONE'
     }
 };
