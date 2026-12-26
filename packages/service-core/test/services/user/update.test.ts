@@ -1,11 +1,11 @@
 /**
  * @file update.test.ts
  *
- * Tests for UserService.update method.
+ * Tests for UserService.update and visibility update permissions.
  * Covers: success (self, super admin), forbidden, not found, validation, internal error, edge cases.
  */
 import { UserModel } from '@repo/db';
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, VisibilityEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock } from 'vitest';
 import { UserService } from '../../../src/services/user/user.service';
 import { createActor } from '../../factories/actorFactory';
@@ -91,6 +91,20 @@ describe('UserService.update', () => {
         // Act
         const result = await service.update(actor, user.id, updateInput);
         // Assert
+        expectForbiddenError(result);
+        expect(userModelMock.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects visibility changes by a read-only operator without writing', async () => {
+        const actor = createActor({
+            id: getMockId('user', 'other-user') as string,
+            roles: [RoleEnum.ADMIN],
+            permissions: [PermissionEnum.USER_READ_ALL]
+        });
+        asMock(userModelMock.findById).mockResolvedValue(user);
+
+        const result = await service.updateVisibility(actor, user.id, VisibilityEnum.PUBLIC);
+
         expectForbiddenError(result);
         expect(userModelMock.update).not.toHaveBeenCalled();
     });
