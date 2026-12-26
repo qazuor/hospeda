@@ -60,6 +60,18 @@ async function deleteDestination(id: string) {
 }
 
 /**
+ * Restore a deleted destination. The API answers 200 too when somebody else had already
+ * restored it, and answers SuccessSchema rather than the entity (HOS-3811).
+ */
+async function restoreDestination(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/destinations/${id}/restore`,
+        method: 'POST'
+    });
+    return true;
+}
+
+/**
  * Hook to fetch a single destination
  */
 export const useDestinationQuery = (id: string, options?: { enabled?: boolean }) => {
@@ -116,6 +128,21 @@ export const useDeleteDestinationMutation = () => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: destinationQueryKeys.detail(id) });
             // Invalidate list queries
+            queryClient.invalidateQueries({ queryKey: destinationQueryKeys.lists() });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted destination
+ */
+export const useRestoreDestinationMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restoreDestination(id),
+        onSuccess: (_data, id) => {
+            queryClient.invalidateQueries({ queryKey: destinationQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: destinationQueryKeys.lists() });
         }
     });
