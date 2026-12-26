@@ -2830,7 +2830,11 @@
         "classes": {
             "PRINCIPAL": "Principal",
             "COMPLEMENTO": "Complement",
-            "LAPIDA": "Tombstone"
+            "LAPIDA": "Tombstone",
+            "ACUERDO": "Agreement"
+        },
+        "paymentMethods": {
+            "AGREEMENT": "Via agreement"
         },
         "verticals": {
             "accommodation": "Accommodation",

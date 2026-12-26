@@ -2830,7 +2830,11 @@
         "classes": {
             "PRINCIPAL": "Principal",
             "COMPLEMENTO": "Complemento",
-            "LAPIDA": "Lápida"
+            "LAPIDA": "Lápida",
+            "ACUERDO": "Acuerdo"
+        },
+        "paymentMethods": {
+            "AGREEMENT": "Por acuerdo"
         },
         "verticals": {
             "accommodation": "Alojamiento",

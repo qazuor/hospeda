@@ -2360,6 +2360,13 @@
       "when": 1798274423382,
       "tag": "0337_elite_albert_cleary",
       "breakpoints": true
+    },
+    {
+      "idx": 338,
+      "version": "7",
+      "when": 1798275118549,
+      "tag": "0338_slim_barracuda",
+      "breakpoints": true
     }
   ]
 }

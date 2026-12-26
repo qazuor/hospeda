@@ -113,7 +113,7 @@ function arrangeApi(preview: Record<string, unknown>) {
     );
 }
 
-function renderSection(paymentMethod: 'CARD' | 'MANUAL' | null = 'MANUAL') {
+function renderSection(paymentMethod: 'CARD' | 'MANUAL' | 'AGREEMENT' | null = 'MANUAL') {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={client}>
@@ -140,12 +140,12 @@ beforeEach(() => {
 });
 
 describe('HOS-1640 manual installments section', () => {
-    it('is not rendered for a card subscription', () => {
+    it.each(['CARD', 'AGREEMENT'] as const)('is not rendered for a %s subscription', (method) => {
         // Arrange
         arrangeApi(basePreview);
 
         // Act
-        renderSection('CARD');
+        renderSection(method);
 
         // Assert
         expect(screen.queryByTestId('late-manual-payment-section')).toBeNull();
