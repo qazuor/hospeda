@@ -8,6 +8,9 @@
 import { DbError } from '@repo/db/utils';
 import type { ErrorEvent, StackFrame } from '@sentry/node';
 import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@sentry/node', async (importOriginal) => await importOriginal());
+
 import { scrubSqlFromEvent } from '../../src/lib/sentry-sql-scrub';
 
 const EMAIL = 'ana.perez@example.com';
@@ -104,6 +107,11 @@ describe('scrubSqlFromEvent (HOS-3615)', () => {
                 'Database error: [redacted] (column name)'
             ],
             [`Key (email)=(${EMAIL}`, 'Database error: [redacted] (column email)'],
+            [
+                `Key ("displayName", city)=(${EMAIL}, x) already exists.`,
+                'Database error: [redacted] (column "displayName", city)'
+            ],
+            [`Key ("odd name")=(${EMAIL}) x`, 'Database error: [redacted]'],
             [`Key (lower(email::text))=(${EMAIL}) x`, 'Database error: [redacted]'],
             [`Failing row contains (1, ${EMAIL}, null).`, 'Database error: [redacted]'],
             [`invalid input syntax for type uuid: "${EMAIL}"`, 'Database error: [redacted]'],
@@ -246,48 +254,46 @@ describe('scrubSqlFromEvent (HOS-3615)', () => {
     });
 
     describe('stack frames', () => {
-        it('drops every frame that is not a real code location', () => {
-            // Arrange: what the SDK can build from message lines, after transforming them.
-            const frames: StackFrame[] = [
-                { filename: 'node:internal/process/task_queues', function: 'x', lineno: 105 },
-                { filename: EMAIL.toUpperCase(), function: '?' },
-                { filename: `${EMAIL} (casa)`, function: '?', lineno: 3 },
-                { filename: '/home/ana', function: '?' },
-                { function: PHONE },
-                { filename: 'file:///app/server.js', function: 'handler', lineno: 9 },
-                REAL_FRAME
+        it('drops the frames the SDK builds from the message, whatever they look like', async () => {
+            // Arrange: relative, absolute, URL-encoded and location-bearing lines.
+            const texts = [
+                `llamame at ${EMAIL}`,
+                `at ${EMAIL}:12:3`,
+                'at casa (/home/ana.perez/nota.txt:4:5)',
+                'at file:///home/ana.perez%20gomez/x:1:2'
             ];
+            const error = new Error(`Failed query: select 1\nparams: ${texts.join('\n')}`);
 
             // Act
-            const event = scrubSqlFromEvent(
-                eventWith([{ type: 'Error', value: 'Failed query: select 1', frames }])
-            );
+            const { raw, event } = await captureWithSdk(error);
 
             // Assert
-            expect(event.exception?.values?.[0]?.stacktrace?.frames).toEqual([
-                frames[0],
-                frames[5],
-                REAL_FRAME
-            ]);
+            const rawFrames = JSON.parse(raw).exception.values[0].stacktrace.frames;
+            const frames = event?.exception?.values?.[0]?.stacktrace?.frames;
+            expect(JSON.stringify(rawFrames)).toContain('ana.perez');
+            expect(JSON.stringify(event)).not.toContain('ana.perez');
+            expect(rawFrames).toHaveLength((frames?.length ?? 0) + texts.length);
         });
 
-        it('drops a frame that looks real but was written in the value, even URL-encoded', () => {
+        it('keeps every code frame, in order, even when the message names its file', () => {
             const frames: StackFrame[] = [
-                { filename: '/casa/ana perez', function: 'x', lineno: 1 },
+                { filename: 'node:internal/process/task_queues', function: 'x', lineno: 105 },
+                { filename: 'index.js', function: 'handler', lineno: 8, colno: 2 },
+                { filename: '<anonymous>', function: 'Array.map' },
                 REAL_FRAME
             ];
 
             const event = scrubSqlFromEvent(
                 eventWith([
                     {
-                        type: 'Error',
-                        value: 'Failed query: select 1\nparams: at file:///casa/ana%20perez:1:2',
+                        type: 'DbError',
+                        value: `Failed query: select 1\nparams: at ${REAL_FRAME.filename}\nat index.js`,
                         frames
                     }
                 ])
             );
 
-            expect(event.exception?.values?.[0]?.stacktrace?.frames).toEqual([REAL_FRAME]);
+            expect(event.exception?.values?.[0]?.stacktrace?.frames).toEqual(frames);
         });
 
         it('leaves the frames of an ordinary error alone', () => {

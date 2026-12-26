@@ -17,7 +17,7 @@
  * @module lib/sentry-sql-scrub
  */
 
-import type { ErrorEvent, EventHint, StackFrame } from '@sentry/node';
+import { defaultStackParser, type ErrorEvent, type EventHint, type StackFrame } from '@sentry/node';
 import {
     type DbErrorFacts,
     FAILED_QUERY_MARKER,
@@ -94,30 +94,30 @@ const scrubDeep = (value: unknown, insideDbError: boolean, depth = 0): unknown =
     );
 };
 
-/** Decodes a URL-encoded text the way the SDK's line parser may have done. */
-const safeDecode = (text: string): string => {
-    try {
-        return decodeURIComponent(text);
-    } catch {
-        return text;
-    }
-};
+/** Identity of a frame, to compare one parsed from a message with one in the event. */
+const frameKey = ({ filename, function: name, lineno, colno }: StackFrame): string =>
+    JSON.stringify([filename, name, lineno, colno]);
 
 /**
- * Whether a frame points at code that ran, not at a line of the message.
+ * The frames the SDK builds out of message text.
  *
  * `error.stack` starts with the message, and the SDK's parser accepts any line
  * containing `at <something>`, so a parameter such as `call me at a@b.com`
- * becomes a frame named after the email. A real frame has an absolute path (or
- * `node:` / `file://` location) and a line number, and was not in the message.
+ * becomes a frame named after the email. Running the SAME parser over the
+ * message alone yields exactly those frames, transformations included, without
+ * guessing what a real file name looks like. Line by line, because the parser
+ * stops after a fixed number of frames.
+ *
+ * @param messages - The original messages of the event.
+ * @returns The keys of every frame that comes from text.
  */
-const isRealFrame = (frame: StackFrame, messages: readonly string[]): boolean => {
-    const { filename, lineno } = frame;
-    if (!filename || typeof lineno !== 'number' || !/^(?:\/|node:|file:\/\/)/.test(filename)) {
-        return false;
-    }
-    return !messages.some((message) => message.includes(filename));
-};
+const framesFromText = (messages: readonly string[]): ReadonlySet<string> =>
+    new Set(
+        messages
+            .flatMap((message) => message.split('\n'))
+            .flatMap((line) => defaultStackParser(line))
+            .map(frameKey)
+    );
 
 /** Adds the safe facts where Sentry can search and group by them. */
 const addFactsToEvent = (event: ErrorEvent, facts: DbErrorFacts): void => {
@@ -161,14 +161,14 @@ export function scrubSqlFromEvent(event: ErrorEvent, hint?: EventHint): ErrorEve
         if (event.message) {
             event.message = describeDatabaseError(event.message, facts);
         }
-        const frameSources = [...messages, ...messages.map(safeDecode)];
+        const textFrames = framesFromText(messages);
         for (const exception of exceptions) {
             if (exception.value) {
                 exception.value = describeDatabaseError(exception.value, facts);
             }
             if (exception.stacktrace?.frames) {
-                exception.stacktrace.frames = exception.stacktrace.frames.filter((frame) =>
-                    isRealFrame(frame, frameSources)
+                exception.stacktrace.frames = exception.stacktrace.frames.filter(
+                    (frame) => !textFrames.has(frameKey(frame))
                 );
             }
         }

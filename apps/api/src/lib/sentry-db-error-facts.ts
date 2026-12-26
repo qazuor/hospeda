@@ -55,7 +55,9 @@ const DRIVER_FIELDS = ['severity', 'routine', 'constraint', 'table', 'detail', '
 /** A single schema identifier; anything else is dropped instead of trusted. */
 const IDENTIFIER_PATTERN = /^[A-Za-z_][\w$.]{0,62}$/;
 
-const COLUMN_LIST_PATTERN = /\bKey \(([a-z_]\w*(?:, [a-z_]\w*)*)\)=\(/;
+/** Postgres quotes a column only when its name needs it (`"displayName"`). */
+const COLUMN_LIST_PATTERN =
+    /\bKey \(((?:[a-z_]\w*|"[A-Za-z_]\w*")(?:, (?:[a-z_]\w*|"[A-Za-z_]\w*"))*)\)=\(/;
 
 /** Longest chain inspected; only guards against a pathological payload. */
 const MAX_CHAIN_LENGTH = 20;
