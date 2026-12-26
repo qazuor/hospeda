@@ -44,7 +44,11 @@ describe('page-size-within-cap diagnostics', () => {
 
     it.each([
         'const take = { pageSize: 201 };',
-        'const TAKE = 2_001; const take = { pageSize: TAKE };'
+        'const TAKE = 2_001; const take = { pageSize: TAKE };',
+        'const pageSize = 201; const take = { pageSize };',
+        'const TAKE = 201 as const; const take = { pageSize: TAKE };',
+        'const take = { pageSize: 201 as const };',
+        'const pageSize = 201 as const; const take = { pageSize };'
     ])('rejects an oversized page and reports its line: %s', (source) => {
         const { exitCode, output } = run({
             rules,
@@ -53,6 +57,15 @@ describe('page-size-within-cap diagnostics', () => {
         });
         expect(exitCode).toBe(1);
         expect(output).toContain(`${path}:2: pageSize`);
+    });
+
+    it('accepts a shorthand constant exactly at the cap', () => {
+        const { exitCode } = run({
+            rules,
+            overrides: overlay([{ path, add: 'const pageSize = 200 as const; ({ pageSize });' }]),
+            cache: SHARED_CACHE
+        });
+        expect(exitCode).toBe(0);
     });
 
     it('fails if the cap cannot be read', () => {

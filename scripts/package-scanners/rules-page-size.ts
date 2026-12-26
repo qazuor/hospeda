@@ -1,6 +1,8 @@
 /**
- * Detects oversized literal page sizes and numeric constants in the same file.
- * Does not resolve imported constants, computed values, or reads without pageSize.
+ * Detects oversized numeric literals and same-file numeric consts, including
+ * shorthand properties and `as const` assertions.
+ * Does not resolve lexical shadowing, imports, mutable bindings, member accesses,
+ * computed values (including `??`), or reads without pageSize.
  */
 import ts from 'typescript';
 import type { ScannerRule } from './core.js';
@@ -16,8 +18,12 @@ const SOCIAL_EXCEPTIONS = [
     ['social-post.service.ts', 500, 1]
 ] as const;
 
-function literalNumber({ node }: { node: ts.Expression | undefined }): number | undefined {
-    return node && ts.isNumericLiteral(node) ? Number(node.text) : undefined;
+function unwrapExpression({ node }: { node: ts.Expression }): ts.Expression {
+    let expression = node;
+    while (ts.isAsExpression(expression) || ts.isParenthesizedExpression(expression)) {
+        expression = expression.expression;
+    }
+    return expression;
 }
 
 function constantValues({ file }: { file: ts.SourceFile }): Map<string, number> {
@@ -25,9 +31,11 @@ function constantValues({ file }: { file: ts.SourceFile }): Map<string, number> 
     const visit = (node: ts.Node): void => {
         if (ts.isVariableDeclarationList(node) && node.flags & ts.NodeFlags.Const) {
             for (const declaration of node.declarations) {
-                const value = literalNumber({ node: declaration.initializer });
-                if (ts.isIdentifier(declaration.name) && value !== undefined) {
-                    values.set(declaration.name.text, value);
+                if (ts.isIdentifier(declaration.name) && declaration.initializer) {
+                    const value = unwrapExpression({ node: declaration.initializer });
+                    if (ts.isNumericLiteral(value)) {
+                        values.set(declaration.name.text, Number(value.text));
+                    }
                 }
             }
         }
@@ -67,13 +75,19 @@ export const PAGE_SIZE_WITHIN_CAP: ScannerRule = {
                 const constants = constantValues({ file });
                 const visit = (node: ts.Node): void => {
                     if (
-                        ts.isPropertyAssignment(node) &&
-                        (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+                        ((ts.isPropertyAssignment(node) &&
+                            (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name))) ||
+                            ts.isShorthandPropertyAssignment(node)) &&
                         node.name.text === 'pageSize'
                     ) {
-                        const value = ts.isIdentifier(node.initializer)
-                            ? constants.get(node.initializer.text)
-                            : literalNumber({ node: node.initializer });
+                        const expression = ts.isShorthandPropertyAssignment(node)
+                            ? node.name
+                            : unwrapExpression({ node: node.initializer });
+                        const value = ts.isIdentifier(expression)
+                            ? constants.get(expression.text)
+                            : ts.isNumericLiteral(expression)
+                              ? Number(expression.text)
+                              : undefined;
                         if (value !== undefined && value > cap) {
                             const key = `${path}:${value}`;
                             const remaining = exceptions.get(key) ?? 0;
