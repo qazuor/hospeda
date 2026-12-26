@@ -213,9 +213,8 @@ export const publicGetSimilarRoute = createPublicRoute({
         // @remarks above), so it never reaches `AccommodationService._afterSearch` —
         // the chokepoint that normally composes `media` from the relational
         // `accommodation_media` table (SPEC-204). Load the media rows for this page
-        // in ONE batch query and compose them explicitly, the same way
-        // `SocialPublicDataService.fetchAccommodations` does for its own raw-query
-        // bypass (see `accommodation.media-read.ts` module doc, "Direct consumers").
+        // in ONE batch query and compose them explicitly (see
+        // `accommodation.media-read.ts` module doc, "Direct consumers").
         const mediaByAccommodationId = await accommodationMediaModel.findByAccommodations({
             accommodationIds: rows.map((row) => row.id)
         });

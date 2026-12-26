@@ -175,9 +175,9 @@ describe('secret-vault-crypto', () => {
                 encryptSecret({
                     plaintext: 'x',
                     masterKey: undefined,
-                    masterKeyName: 'HOSPEDA_SOCIAL_VAULT_MASTER_KEY'
+                    masterKeyName: 'HOSPEDA_INTEGRATION_VAULT_MASTER_KEY'
                 })
-            ).toThrow(/HOSPEDA_SOCIAL_VAULT_MASTER_KEY is not set/);
+            ).toThrow(/HOSPEDA_INTEGRATION_VAULT_MASTER_KEY is not set/);
         });
     });
 
