@@ -235,6 +235,7 @@ describe('google-calendar-sync.service', () => {
             // Assert — desired rows are today + (today+1), attributed to `ev`.
             expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 source: 'GOOGLE_CALENDAR',
                 fromDate: todayFromDate,
                 rows: [
@@ -489,6 +490,22 @@ describe('google-calendar-sync.service', () => {
             const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
 
             expect(result).toEqual({ status: 'skipped', reason: 'calendar-changed' });
+            expect(mockUpdateSyncState).not.toHaveBeenCalled();
+        });
+
+        it('says the unit was deleted when that is why nothing was written (HOS-4087)', async () => {
+            mockGetGoogleCredential.mockResolvedValue(buildCredential());
+            mockListEvents.mockResolvedValue({ items: [] });
+            mockReplaceFutureSyncOccupancy.mockResolvedValue({
+                removed: 0,
+                inserted: 0,
+                aborted: true,
+                unitDeleted: true
+            });
+
+            const result = await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+
+            expect(result).toEqual({ status: 'skipped', reason: 'unit-deleted' });
             expect(mockUpdateSyncState).not.toHaveBeenCalled();
         });
     });

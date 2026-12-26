@@ -54,6 +54,7 @@ describe('G17 calendar classification', () => {
         const row = {
             id: 'occupancy',
             accommodationId: 'listing',
+            unitId: null,
             date: '2026-11-25',
             source: OccupancySourceEnum.MANUAL,
             isBlocked: true,
@@ -129,6 +130,7 @@ describe('HOS-3038 checkout day', () => {
     const syncRow = {
         id: 'occupancy',
         accommodationId: 'listing',
+        unitId: null,
         date: '2026-11-25',
         source: OccupancySourceEnum.GOOGLE_CALENDAR,
         isBlocked: true,

@@ -108,8 +108,8 @@ export type IcalCalendarSyncResult =
       }
     | {
           readonly status: 'skipped';
-          /** Why the run was skipped (no connection / inactive). */
-          readonly reason: 'no-connection' | 'inactive';
+          /** Why the run was skipped (no connection / inactive / its unit was deleted). */
+          readonly reason: 'no-connection' | 'inactive' | 'unit-deleted';
       }
     | {
           readonly status: 'error';
@@ -324,8 +324,9 @@ export const syncAccommodationIcalCalendar = async (params: {
     let removed: number;
     let inserted: number;
     try {
-        ({ removed, inserted } = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
+        const written = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
             accommodationId,
+            unitId: null,
             source: provider,
             fromDate,
             // Map the parser's `title` onto the model's `eventTitle` column (HOS-175).
@@ -335,7 +336,11 @@ export const syncAccommodationIcalCalendar = async (params: {
                 eventTitle: row.title
             })),
             createdById: credential.createdById
-        }));
+        });
+        if (written.unitDeleted === true) {
+            return { status: 'skipped', reason: 'unit-deleted' };
+        }
+        ({ removed, inserted } = written);
     } catch (error) {
         return recordFailure(
             accommodationId,

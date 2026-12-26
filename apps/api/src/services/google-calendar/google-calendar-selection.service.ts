@@ -196,6 +196,7 @@ export const selectGoogleCalendar = async (params: {
     if (!unchanged) {
         await accommodationOccupancyModel.replaceFutureSyncOccupancy({
             accommodationId,
+            unitId: null,
             source: PROVIDER,
             fromDate: ALL_TIME_FROM_DATE,
             rows: [],
@@ -247,6 +248,7 @@ export const resolveReconnectCalendarId = async (params: {
     }
     await accommodationOccupancyModel.replaceFutureSyncOccupancy({
         accommodationId,
+        unitId: null,
         source: PROVIDER,
         fromDate: ALL_TIME_FROM_DATE,
         rows: [],

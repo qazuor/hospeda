@@ -158,6 +158,7 @@ describe('selectGoogleCalendar', () => {
         // Empty desired set + all-time lower bound = nothing of the old calendar survives.
         expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
             accommodationId: ACC,
+            unitId: null,
             source: 'GOOGLE_CALENDAR',
             fromDate: '0001-01-01',
             rows: [],
@@ -263,7 +264,12 @@ describe('resolveReconnectCalendarId (HOS-3112)', () => {
         });
         expect(id).toBe('primary');
         expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith(
-            expect.objectContaining({ source: 'GOOGLE_CALENDAR', fromDate: '0001-01-01', rows: [] })
+            expect.objectContaining({
+                unitId: null,
+                source: 'GOOGLE_CALENDAR',
+                fromDate: '0001-01-01',
+                rows: []
+            })
         );
     });
 

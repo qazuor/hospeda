@@ -214,6 +214,7 @@ describe('ical-calendar-sync.service', () => {
             });
             expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 source: 'AIRBNB',
                 fromDate: todayFromDate,
                 // The service maps the parser's `title` onto the model's `eventTitle` (HOS-175).
@@ -497,6 +498,25 @@ describe('ical-calendar-sync.service', () => {
     });
 
     describe('reconcile DB failure', () => {
+        it('skips without touching the sync state when the unit was deleted (HOS-4087)', async () => {
+            mockGetIcalCredential.mockResolvedValue(buildCredential());
+            mockFetchAndParseIcsFeed.mockResolvedValue({ ok: true, rows: [] });
+            mockReplaceFutureSyncOccupancy.mockResolvedValue({
+                removed: 0,
+                inserted: 0,
+                aborted: true,
+                unitDeleted: true
+            });
+
+            const result = await syncAccommodationIcalCalendar({
+                accommodationId: ACCOMMODATION_ID,
+                provider: OccupancySourceEnum.AIRBNB
+            });
+
+            expect(result).toEqual({ status: 'skipped', reason: 'unit-deleted' });
+            expect(mockUpdateSyncState).not.toHaveBeenCalled();
+        });
+
         it('should record ERROR (kind unknown) when replaceFutureSyncOccupancy throws', async () => {
             mockGetIcalCredential.mockResolvedValue(buildCredential());
             mockFetchAndParseIcsFeed.mockResolvedValue({ ok: true, rows: [] });

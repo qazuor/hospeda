@@ -432,6 +432,7 @@ export const syncAccommodationCalendar = async (params: {
     try {
         const written = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
             accommodationId,
+            unitId: null,
             source: PROVIDER,
             fromDate,
             rows,
@@ -442,7 +443,10 @@ export const syncAccommodationCalendar = async (params: {
             onlyIfCalendarId: calendarId
         });
         if (written.aborted === true) {
-            return { status: 'skipped', reason: 'calendar-changed' };
+            return {
+                status: 'skipped',
+                reason: written.unitDeleted === true ? 'unit-deleted' : 'calendar-changed'
+            };
         }
         ({ removed, inserted } = written);
     } catch (error) {
