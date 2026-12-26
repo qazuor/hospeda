@@ -287,6 +287,8 @@ export const CommercialProposalListItemSchema = CommercialProposalRecipientReadS
     versionNumber: z.number().int().positive(),
     validUntil: z.string().date().nullable(),
     lastSentAt: z.coerce.date().nullable(),
+    /** Status of the last email sent, `null` when nothing was sent. */
+    lastSendStatus: sendHistoryStatusSchema.nullable(),
     erasedAt: z.coerce.date().nullable(),
     updatedAt: z.coerce.date()
 });

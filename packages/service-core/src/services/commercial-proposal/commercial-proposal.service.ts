@@ -22,17 +22,24 @@
 
 import {
     CommercialProposalDocumentModel,
+    CommercialProposalListModel,
     CommercialProposalModel,
     CommercialProposalVersionModel
 } from '@repo/db';
+import {
+    type CommercialProposalAdminSearch,
+    CommercialProposalAdminSearchSchema
+} from '@repo/schemas';
 import { BaseService } from '../../base/base.service.js';
-import type { ServiceConfig } from '../../types/index.js';
+import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
+import { assertCanManageProposals } from './commercial-proposal.permissions.js';
 import type {
     ProposalCatalogReaderPort,
     ProposalLabelResolverPort,
     ProposalPdfRendererPort,
     ProposalSettingsReaderPort
 } from './commercial-proposal.ports.js';
+import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
 
 /** Constructor options of {@link CommercialProposalService}. */
 export interface CommercialProposalServiceOptions {
@@ -45,6 +52,7 @@ export interface CommercialProposalServiceOptions {
     readonly proposalModel?: CommercialProposalModel;
     readonly versionModel?: CommercialProposalVersionModel;
     readonly documentModel?: CommercialProposalDocumentModel;
+    readonly listModel?: CommercialProposalListModel;
 }
 
 /** What every operation of the service works with. */
@@ -64,7 +72,39 @@ export class CommercialProposalService extends BaseService {
             clock: options.clock ?? (() => new Date()),
             proposalModel: options.proposalModel ?? new CommercialProposalModel(),
             versionModel: options.versionModel ?? new CommercialProposalVersionModel(),
-            documentModel: options.documentModel ?? new CommercialProposalDocumentModel()
+            documentModel: options.documentModel ?? new CommercialProposalDocumentModel(),
+            listModel: options.listModel ?? new CommercialProposalListModel()
         };
+    }
+
+    /**
+     * Lists proposals, newest first (HOS-3291).
+     *
+     * The search text and the rows hold personal data, so neither is logged.
+     *
+     * @param input - The actor, the page and the optional filters
+     * @param ctx - Optional service context
+     * @returns The page, or FORBIDDEN without `COMMERCIAL_PROPOSAL_MANAGE`
+     */
+    async list(
+        input: { readonly actor: Actor } & Partial<CommercialProposalAdminSearch>,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<CommercialProposalListPage>> {
+        let found: CommercialProposalListPage | undefined;
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'list',
+            input: { ...input },
+            schema: CommercialProposalAdminSearchSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { page: input.page, pageSize: input.pageSize, status: input.status },
+            execute: async (query, _actor, context) => {
+                found = await readProposalPage({ deps: this.deps, query, tx: context.tx });
+                return { total: found.total };
+            }
+        });
+        if (result.error) return { error: result.error };
+        // A successful run always went through `execute`, which assigns it.
+        return { data: found as CommercialProposalListPage };
     }
 }

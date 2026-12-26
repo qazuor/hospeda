@@ -5,5 +5,6 @@ export * from './commercial-proposal.service.js';
 export * from './proposal-catalog.js';
 export * from './proposal-content.validation.js';
 export * from './proposal-draft-content.js';
+export * from './proposal-list.js';
 export * from './proposal-send-status.js';
 export * from './proposal-status.js';
