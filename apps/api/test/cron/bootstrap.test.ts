@@ -9,6 +9,7 @@
 
 import { currentTrafficContext, ProviderTrafficGovernor } from '@repo/payments';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CRON_SCHEDULES } from '../../src/cron/schedules.manifest';
 
 // ---------------------------------------------------------------------------
 // Hoisted mock variables — must be declared before any vi.mock factory
@@ -76,6 +77,25 @@ vi.mock('node-cron', () => ({
 // ---------------------------------------------------------------------------
 
 import type { CronJobContext, CronJobDefinition, CronJobResult } from '../../src/cron/types';
+
+describe('startup with the live cron inventory', () => {
+    it('does not register or schedule the retired social dispatch job', async () => {
+        const { cronJobs, getEnabledCronJobs } =
+            await vi.importActual<typeof import('../../src/cron/registry')>(
+                '../../src/cron/registry'
+            );
+        const { startCronScheduler } = await import('../../src/cron/bootstrap');
+        const retiredJob = 'social-publish-dispatch';
+        mockSchedule.mockClear();
+        mockGetEnabledCronJobs.mockReturnValue(getEnabledCronJobs());
+
+        await startCronScheduler();
+
+        expect(mockSchedule).toHaveBeenCalled();
+        expect(cronJobs.map(({ name }) => name)).not.toContain(retiredJob);
+        expect(CRON_SCHEDULES.map(({ name }) => name)).not.toContain(retiredJob);
+    });
+});
 
 /** HOS-1424: every schedule is registered on the Buenos Aires wall clock, never via TZ. */
 const BA_TIMEZONE = {
@@ -281,7 +301,7 @@ describe('startCronScheduler — resolveSchedule (HOS-64 T-013)', () => {
 
     it('registers with the resolveSchedule output when present', async () => {
         const job: CronJobDefinition = {
-            ...makeJob('social-publish-dispatch', () => Promise.resolve(makeSuccessResult())),
+            ...makeJob('newsletter-schedule-tick', () => Promise.resolve(makeSuccessResult())),
             resolveSchedule: vi.fn().mockResolvedValue('*/10 * * * *')
         };
         mockGetEnabledCronJobs.mockReturnValue([job]);
@@ -298,7 +318,7 @@ describe('startCronScheduler — resolveSchedule (HOS-64 T-013)', () => {
 
     it('falls back to the static schedule when resolveSchedule throws', async () => {
         const job: CronJobDefinition = {
-            ...makeJob('social-publish-dispatch', () => Promise.resolve(makeSuccessResult())),
+            ...makeJob('newsletter-schedule-tick', () => Promise.resolve(makeSuccessResult())),
             resolveSchedule: vi.fn().mockRejectedValue(new Error('settings read failed'))
         };
         mockGetEnabledCronJobs.mockReturnValue([job]);

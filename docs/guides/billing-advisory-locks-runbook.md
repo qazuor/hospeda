@@ -23,7 +23,7 @@ is a quick operational reference. **Always check the registry for the authoritat
 | `43010` | `pg_try_advisory_xact_lock` (non-blocking) | `apps/api/src/cron/jobs/archive-expired-promotions.job.ts` | Prevent overlapping promotion archive runs |
 | `43022` | `pg_try_advisory_xact_lock` (non-blocking) | `apps/api/src/cron/jobs/conversation-token-cleanup.job.ts` | Prevent overlapping token cleanup runs |
 | `43031` | `pg_try_advisory_xact_lock` (non-blocking) | `apps/api/src/cron/jobs/destination-weather-fetch.job.ts` | Prevent overlapping weather fetch runs |
-| `43032` | `pg_try_advisory_xact_lock` (non-blocking) | `apps/api/src/cron/jobs/social-publish-dispatch.job.ts` | Prevent overlapping social publish dispatch runs |
+| `43032` | — | Retired (formerly `social-publish-dispatch`) | Reserved; do not reuse |
 | `(1479, 22)` | `pg_advisory_xact_lock` (blocking) | `packages/service-core/src/services/vertical-deadlines/vertical-deadlines.service.ts` | Serialize publishing vertical deadline versions |
 | `(1516, 22)` | `pg_advisory_xact_lock` (blocking) | `packages/service-core/src/services/billing/deadlines/billing-deadlines.service.ts` | Serialize publishing billing deadline versions |
 | hash-derived | `pg_advisory_xact_lock` (blocking) | `apps/api/src/utils/trial/trial-machine-ports.ts`, `apps/api/src/utils/listing-publication/ports.ts` | Trial machine / publication transitions per user + vertical |
