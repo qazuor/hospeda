@@ -121,7 +121,7 @@ describe('sendDirectAppEmail', () => {
     it.each([
         { success: true, skipped: true },
         { success: false, error: 'Email provider request timed out', timedOut: true }
-    ])('returns the provider outcome unchanged: $result', async (providerResult) => {
+    ])('returns the provider outcome unchanged (success: $success)', async (providerResult) => {
         mockSendEmail.mockResolvedValueOnce(providerResult);
 
         const result = await sendDirectAppEmail(base);
