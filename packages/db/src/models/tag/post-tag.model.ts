@@ -117,7 +117,13 @@ export class PostTagModel extends BaseModelImpl<PostTag> {
      */
     async findMany(
         query: { lifecycleState?: PostTag['lifecycleState']; name?: string } = {},
-        options?: { page?: number; pageSize?: number; sortBy?: string; sortOrder?: 'asc' | 'desc' },
+        options?: {
+            page?: number;
+            pageSize?: number;
+            sortBy?: string;
+            sortOrder?: 'asc' | 'desc';
+            thenSortBy?: string;
+        },
         tx?: DrizzleClient
     ): Promise<{ items: PostTag[]; total: number }> {
         const additionalConditions: SQL[] = [isNull(postTags.deletedAt)];

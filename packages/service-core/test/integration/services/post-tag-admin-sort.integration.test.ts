@@ -1,5 +1,5 @@
 import { postTags } from '@repo/db/schemas';
-import { LifecycleStatusEnum, PermissionEnum, TagColorEnum } from '@repo/schemas';
+import { LifecycleStatusEnum, PermissionEnum, ServiceErrorCode, TagColorEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { PostTagService } from '../../../src/services/tag/post-tag.service';
 import type { Actor } from '../../../src/types';
@@ -61,6 +61,49 @@ describe('PostTagService.listAdmin ordering in PostgreSQL', () => {
             const expectedNames = suffixes.map((suffix) => `${prefix} ${suffix}`);
             expect(first.data?.items.map(({ name }) => name)).toEqual(expectedNames.slice(0, 2));
             expect(second.data?.items.map(({ name }) => name)).toEqual(expectedNames.slice(2));
+        });
+    });
+
+    it.each([
+        'lifecycleState:asc',
+        'createdAt:desc'
+    ])('shows every tag once when %s ties across pages', async (sort) => {
+        await withServiceTestTransaction(async (tx) => {
+            const total = 45;
+            const pageSize = 10;
+            await tx.insert(postTags).values(
+                Array.from({ length: total }, (_, index) => ({
+                    name: `${prefix} tie ${index}`,
+                    slug: `sort-fixture-tie-${index}`,
+                    lifecycleState: LifecycleStatusEnum.ACTIVE,
+                    createdAt: new Date('2026-01-01T00:00:00Z'),
+                    color: TagColorEnum.ORANGE
+                }))
+            );
+            const service = new PostTagService({ logger: createLoggerMock() });
+            const ids: string[] = [];
+
+            for (let page = 1; page <= Math.ceil(total / pageSize); page++) {
+                const result = await service.listAdmin(
+                    actor,
+                    { search: `${prefix} tie`, sort, page, pageSize },
+                    { tx }
+                );
+                ids.push(...(result.data?.items.map(({ id }) => id) ?? []));
+            }
+
+            expect(ids).toHaveLength(total);
+            expect(ids).toEqual([...ids].sort());
+        });
+    });
+
+    it('rejects a sort field that does not exist', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const service = new PostTagService({ logger: createLoggerMock() });
+
+            await expect(
+                service.listAdmin(actor, { sort: 'foo:asc' }, { tx })
+            ).rejects.toMatchObject({ code: ServiceErrorCode.VALIDATION_ERROR });
         });
     });
 });
