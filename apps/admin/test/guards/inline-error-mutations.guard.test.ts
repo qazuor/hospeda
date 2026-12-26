@@ -18,7 +18,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { showsError } from '../helpers/mutation-error-notice/evidence';
+import { raisesErrorToast } from '../helpers/mutation-error-notice/evidence';
 import { type SourceFiles, walk } from '../helpers/mutation-error-notice/module-graph';
 import { PENDING_SILENT_MUTATIONS } from '../helpers/mutation-error-notice/pending';
 import {
@@ -116,10 +116,12 @@ describe('mutations that show their own error (HOS-3906)', () => {
         const saves: boolean[] = [];
         walk(source, (node) => {
             if (ts.isTryStatement(node) && /\bsave\(/.test(node.tryBlock.getText()))
-                saves.push(!!node.catchClause && showsError(node.catchClause.block));
+                saves.push(
+                    // Field errors alone do not reach a failure that names no field.
+                    !!node.catchClause && raisesErrorToast(node.catchClause.block)
+                );
         });
-        expect(saves.length).toBeGreaterThan(0);
-        expect(saves).not.toContain(false);
+        expect(saves).toEqual([true]);
     });
 });
 

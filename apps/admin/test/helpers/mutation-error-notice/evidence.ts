@@ -92,6 +92,16 @@ function isErrorVariant(variant: ts.Node | undefined): boolean {
     return true;
 }
 
+/** Whether `node` raises an error toast by itself, without counting error states. */
+export function raisesErrorToast(node: ts.Node): boolean {
+    let raises = false;
+    walk(node, (child) => {
+        if (ts.isCallExpression(child) && TOAST.test(child.expression.getText()))
+            raises ||= isErrorVariant(property(child.arguments[0], 'variant'));
+    });
+    return raises;
+}
+
 /** The function of the same file that an identifier names. */
 function localFunction(identifier: ts.Identifier): FunctionNode | undefined {
     let found: FunctionNode | undefined;
@@ -102,7 +112,7 @@ function localFunction(identifier: ts.Identifier): FunctionNode | undefined {
 }
 
 /** Whether running `node` shows an error, following the functions of the same file. */
-export function showsError(node: ts.Node, depth = 0): boolean {
+function showsError(node: ts.Node, depth = 0): boolean {
     let shows = false;
     walk(node, (child) => {
         if (shows || !ts.isCallExpression(child)) return;
