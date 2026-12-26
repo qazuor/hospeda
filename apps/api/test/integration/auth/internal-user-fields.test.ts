@@ -13,6 +13,13 @@ describe('server-managed account fields', () => {
         'user-agent': 'vitest',
         origin: 'http://localhost:4321'
     };
+    const submittedFields = {
+        slug: `submitted-${randomUUID()}`,
+        settings: { fixtureMarker: 'submitted' },
+        visibility: 'PRIVATE',
+        lifecycleState: 'ARCHIVED',
+        mustChangePassword: false
+    } as const;
 
     beforeAll(async () => {
         vi.stubEnv('HOSPEDA_DISABLE_AUTH', 'false');
@@ -28,20 +35,30 @@ describe('server-managed account fields', () => {
         validateApiEnv();
     });
 
-    async function register() {
-        const email = `internal-fields-${randomUUID()}@example.test`;
-        const credentials = { email, password: 'FixturePassword123!' };
-        const signup = await app.request('/api/auth/sign-up/email', {
+    function createSignupFixture() {
+        return {
+            email: `internal-fields-${randomUUID()}@example.test`,
+            password: `Aa1!${randomUUID()}`
+        };
+    }
+
+    function requestSignup({ body }: { readonly body: Readonly<Record<string, unknown>> }) {
+        return app.request('/api/auth/sign-up/email', {
             method: 'POST',
             headers,
             body: JSON.stringify({
-                ...credentials,
                 name: 'Account Fixture',
-                newsletterOptIn: false
+                newsletterOptIn: false,
+                ...body
             })
         });
+    }
+
+    async function register() {
+        const credentials = createSignupFixture();
+        const signup = await requestSignup({ body: credentials });
         expect(signup.status).toBe(200);
-        await forceVerifyEmail({ email });
+        await forceVerifyEmail({ email: credentials.email });
         return credentials;
     }
 
@@ -62,6 +79,7 @@ describe('server-managed account fields', () => {
             .select({
                 name: users.displayName,
                 slug: users.slug,
+                settings: users.settings,
                 visibility: users.visibility,
                 lifecycleState: users.lifecycleState,
                 mustChangePassword: users.mustChangePassword
@@ -71,6 +89,71 @@ describe('server-managed account fields', () => {
         return { account };
     }
 
+    async function requirePasswordChange({ email }: { readonly email: string }) {
+        await getDb().update(users).set({ mustChangePassword: true }).where(eq(users.email, email));
+    }
+
+    const updateCases = [
+        'slug',
+        'settings',
+        'visibility',
+        'lifecycleState',
+        'mustChangePassword'
+    ] as const;
+
+    it.each(updateCases)('keeps %s unchanged when submitted by itself', async (field) => {
+        const credentials = await register();
+        await requirePasswordChange(credentials);
+        const session = await signIn(credentials);
+        const { account: before } = await readAccount(credentials);
+        const value = submittedFields[field];
+        expect(before).toBeDefined();
+        expect(before?.[field]).not.toEqual(value);
+
+        const response = await app.request('/api/auth/update-user', {
+            ...session,
+            method: 'POST',
+            body: JSON.stringify({ [field]: value })
+        });
+
+        const { account: after } = await readAccount(credentials);
+        expect(after).toBeDefined();
+        expect(after?.[field]).toEqual(before?.[field]);
+        expect(response.status).toBe(400);
+    });
+
+    it('preserves a required password change when saving an allowed name change', async () => {
+        const credentials = await register();
+        await requirePasswordChange(credentials);
+        const session = await signIn(credentials);
+        const name = 'Updated With Password Flag';
+
+        const response = await app.request('/api/auth/update-user', {
+            ...session,
+            method: 'POST',
+            body: JSON.stringify({ name, mustChangePassword: false })
+        });
+
+        expect(response.status).toBe(200);
+        expect((await readAccount(credentials)).account).toMatchObject({
+            name,
+            mustChangePassword: true
+        });
+    });
+
+    it.each([
+        { scenario: 'all five fields', fields: { ...submittedFields, mustChangePassword: true } },
+        { scenario: 'only the password flag', fields: { mustChangePassword: true } }
+    ])('rejects a signup that submits $scenario and creates no account', async ({ fields }) => {
+        const credentials = createSignupFixture();
+        const response = await requestSignup({ body: { ...credentials, ...fields } });
+        const { account } = await readAccount(credentials);
+
+        // Same body as register() plus the fields, so the rejection comes from them.
+        expect(response.status).toBe(400);
+        expect(account).toBeUndefined();
+    });
+
     it('sets signup defaults, exposes the password flag in the session and clears it after a password change', async () => {
         const credentials = await register();
         const { email, password: currentPassword } = credentials;
@@ -79,7 +162,7 @@ describe('server-managed account fields', () => {
         expect(account?.slug).toMatch(/\S/);
 
         // Model an account for which the server has mandated a password change.
-        await getDb().update(users).set({ mustChangePassword: true }).where(eq(users.email, email));
+        await requirePasswordChange({ email });
         const session = await signIn(credentials);
         const sessionResponse = await app.request('/api/auth/get-session', session);
         expect(sessionResponse.status).toBe(200);
