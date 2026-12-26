@@ -10,7 +10,8 @@ const { getDbRef } = vi.hoisted(() => {
 vi.mock('@repo/db', () => ({
     notificationLog: {
         createdAt: 'createdAt',
-        expiredAt: 'expiredAt'
+        expiredAt: 'expiredAt',
+        status: 'status'
     },
     getDb: getDbRef,
     and: vi.fn((...args: unknown[]) => ({ type: 'and', args })),
@@ -59,6 +60,7 @@ vi.mock('@repo/db', () => ({
 
 vi.mock('drizzle-orm', () => ({
     lt: vi.fn((col: unknown, val: unknown) => ({ type: 'lt', col, val })),
+    ne: vi.fn((col: unknown, val: unknown) => ({ type: 'ne', col, val })),
     // sql is used by withServiceTransaction to issue SET LOCAL statement_timeout.
     // The proxy tx stub's execute() method handles the actual call; sql just
     // needs to be a callable that returns a token-like object.
