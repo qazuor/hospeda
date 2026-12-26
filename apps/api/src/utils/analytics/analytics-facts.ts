@@ -72,6 +72,23 @@ type Capture = (input: {
 }) => void;
 type AnyFactSink = { emit(fact: AnyFact): void };
 
+/** Classes that emit to `billing_*`; complements emit the `addon_*` family (HOS-1883). */
+const BILLING_EVENT_CLASSES: ReadonlySet<string> = new Set(['PRINCIPAL', 'ACUERDO']);
+
+/**
+ * What a billing event is about. An agreement has no `vertical` KEY at all: it carries the
+ * verticals of its lines, sorted here and nowhere else, whatever order the emitter read them in.
+ */
+function billingSubject(fact: BillingFact | CheckoutStartedFact): Record<string, unknown> {
+    if (fact.subscriptionClass === 'ACUERDO')
+        return {
+            subscription_class: fact.subscriptionClass,
+            agreement_verticals: [...fact.agreementVerticals].sort().join(','),
+            line_count: fact.lineCount
+        };
+    return { vertical: fact.vertical, subscription_class: fact.subscriptionClass };
+}
+
 function toEvent(fact: Fact): {
     event: AnalyticsEventName;
     dedupeKey: string;
@@ -81,8 +98,7 @@ function toEvent(fact: Fact): {
     const common =
         'subscriptionId' in fact
             ? {
-                  vertical: fact.vertical,
-                  subscription_class: fact.subscriptionClass,
+                  ...billingSubject(fact),
                   actor_kind: fact.actorKind,
                   subscription_id: fact.subscriptionId
               }
@@ -269,7 +285,7 @@ export function createAnalyticsFactSink(options: { capture: Capture }): AnyFactS
         emit(fact) {
             if (
                 ('subscriptionClass' in fact &&
-                    (fact.subscriptionClass !== 'PRINCIPAL' || !fact.userId)) ||
+                    (!BILLING_EVENT_CLASSES.has(fact.subscriptionClass) || !fact.userId)) ||
                 ('kind' in fact && !('subscriptionClass' in fact) && !fact.userId)
             ) {
                 logger.debug(
@@ -282,7 +298,7 @@ export function createAnalyticsFactSink(options: { capture: Capture }): AnyFactS
                 return;
             }
             // HOS-1883: add-on facts go to the `addon_*` family only (P-10). They carry no
-            // `subscriptionClass`, so the PRINCIPAL filter above never lets a HOS-1878 kind with
+            // `subscriptionClass`, so the class filter above never lets a HOS-1878 kind with
             // `COMPLEMENTO` through, and an add-on fact never reaches `toEvent`.
             const translated = isAddonFact(fact) ? translateAddonFact(fact) : toEvent(fact);
             if (!translated) return;

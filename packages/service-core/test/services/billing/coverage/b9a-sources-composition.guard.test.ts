@@ -29,4 +29,17 @@ describe('TEST:B9a:12 coverage source composition guard', () => {
             expect(source).not.toContain('planPolicy');
         }
     });
+
+    it('HOS-3557 asks the ledger for the payer of a child, read in the same query', () => {
+        // Arrange
+        const source = read(
+            'packages/service-core/src/services/billing/coverage/subscription-sources.ts'
+        );
+
+        // Assert
+        expect(source.match(/hasCreditedPayment\(/g)).toHaveLength(1);
+        expect(source).toContain('subscriptionId: row.payerSubscriptionId ?? row.id');
+        expect(source).toContain('payerSubscriptionId: subscriptions.payerSubscriptionId');
+        expect(source.match(/\.select\(/g)).toHaveLength(2);
+    });
 });

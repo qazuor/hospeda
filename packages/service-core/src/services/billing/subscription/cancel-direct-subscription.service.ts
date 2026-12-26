@@ -13,7 +13,7 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5.js';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports.js';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss.js';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
@@ -277,11 +277,10 @@ export async function cancelDirectSubscription(
             ports.orphanhood
         );
         if (row.userId)
-            await recordCoverageLossIfUncovered({
+            await recordCoverageLossForRow({
                 tx,
-                userId: row.userId,
-                vertical: row.vertical ?? '',
-                lostAt: now,
+                row: { class: row.class, userId: row.userId, vertical: row.vertical },
+                now,
                 clock: ports.clock
             });
         return {
