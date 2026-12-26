@@ -202,6 +202,7 @@ function makeConversation(overrides: Partial<SelectConversation> = {}): SelectCo
         checkIn: null,
         checkOut: null,
         guests: null,
+        requestedUnits: null,
         createdAt: now,
         updatedAt: now,
         createdById: null,
