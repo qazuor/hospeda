@@ -15,6 +15,7 @@ import {
 } from '@repo/db';
 import { PermissionEnum, VerticalEnum } from '@repo/schemas';
 import { getServiceTestDb } from '../helpers.js';
+import { nextPlanVersionRank } from './plan-version-rank.js';
 
 export const agreementActor = () => ({
     id: crypto.randomUUID(),
@@ -23,8 +24,6 @@ export const agreementActor = () => ({
 });
 
 export const uniqueSlug = () => `pp-${crypto.randomUUID().slice(0, 12)}`;
-
-const randomRank = () => 1_000_000 + Math.floor(Math.random() * 900_000_000);
 
 type Entitlement = { key: string; planQuota?: number; trialQuota?: number };
 type Limit = { key: string; value: number };
@@ -66,7 +65,7 @@ export async function seedBasePlan(
             id: versionId,
             planId,
             vertical: VerticalEnum.VENUE,
-            rank: randomRank(),
+            rank: nextPlanVersionRank(),
             sellable: input.role == null,
             current: true,
             graceDays: 6,
