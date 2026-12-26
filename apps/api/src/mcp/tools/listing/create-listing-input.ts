@@ -19,7 +19,7 @@
  */
 
 import {
-    AccommodationCreateDraftHttpSchema,
+    AccommodationCreateDraftHttpFieldsSchema,
     ExperienceOwnerCreateInputSchema,
     PostalAddressSchema,
     requirePricingUnlessOnRequest,
@@ -34,7 +34,7 @@ import { MAPS_LINK_MAX_URL_LENGTH } from './google-maps-link-guard';
 import { LISTING_TOOL_VERTICALS, type ListingToolVertical } from './listing-services';
 
 /** Accommodation: the host-onboarding draft body, strict. */
-export const AccommodationCreateFieldsSchema = AccommodationCreateDraftHttpSchema.pick({
+export const AccommodationCreateFieldsSchema = AccommodationCreateDraftHttpFieldsSchema.pick({
     name: true,
     summary: true,
     type: true,
