@@ -8,6 +8,14 @@
         "reason": "S46/S49/S43 record losses for each child vertical in the payer transaction; callers emit returned changedVerticals after commit."
     },
     {
+        "file": "packages/service-core/src/services/billing/agreement/agreement-consistency-check.ts",
+        "symbol": "closeOrphanedChild",
+        "table": "subscriptions",
+        "effect": "turns-off",
+        "via": "recordCoverageLossIfUncovered",
+        "reason": "Check (d) closes a live child whose payer already ended (HOS-3596, AC-6.14), records its loss in that transaction and emits the coverage notice after commit."
+    },
+    {
         "file": "apps/api/src/utils/listing-publication/ports.ts",
         "symbol": "insertTrial",
         "table": "trials",

@@ -8,6 +8,20 @@
             "why": "S49 permits every live subscription status as a child origin for payer cancellation."
         },
         {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "findLiveAgreementPayersWithChildren",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3596 check (a): compares every live agreement payer with its children; it only marks."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "findLiveChildrenOfTerminalAgreementPayers",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3596 check (d): a child still live under a terminal payer is closed, since no payer transition will move it again."
+        },
+        {
             "file": "packages/db/src/models/reconciliation-inventory/reconciliation-zero-call.model.ts",
             "symbol": "listLiveRowsUnderLiveGrantAnchorsPage",
             "row": 17,
