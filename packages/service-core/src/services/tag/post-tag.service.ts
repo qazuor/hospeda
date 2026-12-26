@@ -25,6 +25,7 @@ import type { PostTag } from '@repo/schemas';
 import {
     CreatePostTagSchema,
     PostTagAdminSearchSchema,
+    parseAdminSort,
     ServiceErrorCode,
     UpdatePostTagSchema
 } from '@repo/schemas';
@@ -381,7 +382,8 @@ export class PostTagService extends BaseService {
             execute: async (validated, _actor, execCtx) => {
                 assertCanViewPostTag(actor);
 
-                const { page = 1, pageSize = 10, lifecycleState, name, search } = validated;
+                const { page = 1, pageSize = 10, lifecycleState, name, search, sort } = validated;
+                const order = sort ? parseAdminSort(sort) : undefined;
 
                 // `search` from AdminSearchBaseSchema and `name` both target name substring
                 const nameFilter = name ?? search;
@@ -391,7 +393,7 @@ export class PostTagService extends BaseService {
                         lifecycleState: lifecycleState as PostTag['lifecycleState'],
                         name: nameFilter
                     },
-                    { page, pageSize },
+                    { page, pageSize, sortBy: order?.field, sortOrder: order?.direction },
                     execCtx.tx
                 );
 
