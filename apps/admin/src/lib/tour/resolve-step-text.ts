@@ -23,7 +23,6 @@
  * Pure function — no React, no DOM, no side effects. Unit-testable in isolation.
  *
  * @module lib/tour/resolve-step-text
- * @see apps/admin/src/lib/whats-new/resolve-entry-locale.ts — shape it mirrors
  * @see apps/admin/src/hooks/use-localized-label.ts           — React hook counterpart
  * @see SPEC-174 §7.3, D7
  */

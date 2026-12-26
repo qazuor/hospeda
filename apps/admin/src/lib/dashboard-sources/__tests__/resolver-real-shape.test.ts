@@ -416,8 +416,8 @@ describe('resolver real-shape contract', () => {
                 envelope({
                     success: true,
                     data: {
-                        total: 3,
-                        byEntity: { accommodations: 1, destinations: 2, posts: 0, events: 0 }
+                        total: 6,
+                        byEntity: { destinations: 1, posts: 2, events: 3 }
                     }
                 })
             );
@@ -427,13 +427,12 @@ describe('resolver real-shape contract', () => {
                 kpis: ReadonlyArray<{ key: string; value: number; href: string }>;
             };
 
-            expect(result.value).toBe(3);
-            expect(result.kpis).toHaveLength(4);
-            expect(result.kpis.find((k) => k.key === 'accommodations')?.value).toBe(1);
-            expect(result.kpis.find((k) => k.key === 'destinations')?.value).toBe(2);
-            expect(result.kpis.find((k) => k.key === 'accommodations')?.href).toBe(
-                '/accommodations'
-            );
+            expect(result.value).toBe(6);
+            expect(result.kpis.map(({ key, value, href }) => ({ key, value, href }))).toEqual([
+                { key: 'destinations', value: 1, href: '/destinations' },
+                { key: 'posts', value: 2, href: '/posts' },
+                { key: 'events', value: 3, href: '/events' }
+            ]);
         });
     });
 

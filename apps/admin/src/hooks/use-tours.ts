@@ -26,7 +26,7 @@
  */
 
 import { useMemo } from 'react';
-import { type Tour, type TourRole, TourRoleSchema } from '@/config/ia/tour.schema';
+import type { Tour, TourRole } from '@/config/ia/tour.schema';
 import { validatedConfig } from '@/config/ia/validate';
 import { useAdminTourState } from './use-admin-tour-state';
 import { useAuthContext } from './use-auth-context';
@@ -37,17 +37,10 @@ import { useCurrentSection } from './use-current-section';
 // ============================================================================
 
 /**
- * Declaration order of `TourRoleSchema` — the multi-hat tie-break for tour
- * role resolution (HOS-296). A user holding e.g. both `HOST` and `ADMIN`
- * resolves to `HOST` here, mirroring the same "declaration order decides"
- * pattern used by `apps/web/src/config/tours.ts` `getWelcomeTourForRoles`
- * (see that file for the reference implementation this mirrors) and by
- * `resolvePrimaryRole` in `use-current-role-config.ts`. A dedicated fixed
- * order (rather than reusing `validatedConfig.roles`' key order) is used here
- * because the tour catalog's role space (`TourRoleSchema`, 4 values) is a
- * strict subset of the full IA role catalog.
+ * Only roles with admin tours participate. Keep the precedence explicit so
+ * schema declaration order and the order of an account's roles cannot affect it.
  */
-const TOUR_ROLE_PRECEDENCE: readonly TourRole[] = TourRoleSchema.options;
+const TOUR_ROLE_PRECEDENCE: readonly TourRole[] = ['SUPER_ADMIN', 'ADMIN'];
 
 /**
  * Resolves the single tour-eligible role to use for tour selectors out of a
@@ -58,7 +51,7 @@ const TOUR_ROLE_PRECEDENCE: readonly TourRole[] = TourRoleSchema.options;
  *
  * @example
  * ```ts
- * resolvePrimaryTourRole(['USER', 'HOST']); // 'HOST'
+ * resolvePrimaryTourRole(['HOST', 'ADMIN']); // 'ADMIN'
  * resolvePrimaryTourRole(['USER']); // null — USER has no tour catalog entries
  * ```
  */
@@ -75,7 +68,7 @@ export function resolvePrimaryTourRole(
 
 /** Input for {@link useTourById}. */
 export interface UseTourByIdInput {
-    /** The catalog id of the tour to look up (e.g. `'host.welcome'`). */
+    /** The catalog id of the tour to look up (e.g. `'admin.welcome'`). */
     readonly tourId: string;
 }
 
@@ -87,7 +80,7 @@ export interface UseTourByIdInput {
  *
  * @example
  * ```ts
- * const tour = useTourById({ tourId: 'host.welcome' });
+ * const tour = useTourById({ tourId: 'admin.welcome' });
  * ```
  */
 export function useTourById({ tourId }: UseTourByIdInput): Tour | undefined {
@@ -103,7 +96,7 @@ export function useTourById({ tourId }: UseTourByIdInput): Tour | undefined {
 /** Input for {@link useToursForRole}. */
 export interface UseToursForRoleInput {
     /**
-     * The role to filter by (e.g. `'HOST'`, `'SUPER_ADMIN'`).
+     * The role to filter by (e.g. `'ADMIN'`, `'SUPER_ADMIN'`).
      * `null`/`undefined` returns an empty array.
      */
     readonly role: TourRole | null | undefined;
@@ -160,8 +153,8 @@ export interface UseWelcomeTourForRoleInput {
  *
  * @example
  * ```ts
- * const welcomeTour = useWelcomeTourForRole({ role: 'HOST' });
- * // { id: 'host.welcome', kind: 'welcome', ... }
+ * const welcomeTour = useWelcomeTourForRole({ role: 'ADMIN' });
+ * // { id: 'admin.welcome', kind: 'welcome', ... }
  * ```
  */
 export function useWelcomeTourForRole({ role }: UseWelcomeTourForRoleInput): Tour | undefined {
@@ -205,8 +198,8 @@ export interface UseContextualTourForRouteInput {
  *
  * @example
  * ```ts
- * const tour = useContextualTourForRoute({ pathname: '/me/accommodations' });
- * // { id: 'host.misAlojamientos', kind: 'contextual', route: '/me/accommodations', ... }
+ * const tour = useContextualTourForRoute({ pathname: '/accommodations' });
+ * // { id: 'admin.catalogo', kind: 'contextual', route: '/accommodations', ... }
  * ```
  */
 export function useContextualTourForRoute({

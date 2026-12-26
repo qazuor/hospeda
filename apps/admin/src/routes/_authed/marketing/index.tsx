@@ -2,10 +2,9 @@
  * @file _authed/marketing/index.tsx
  * @description Marketing hub landing page (HOS-66 T-025 / G-11).
  *
- * Simple navigation hub for the "Marketing" IA section: links to
- * newsletter campaigns. Pure navigation, no data
- * fetching — mirrors the `/sponsor` landing page pattern, which also has
- * no `RoutePermissionGuard` since access to the section itself is already
+ * Simple navigation hub for the "Marketing" IA section: links to newsletter
+ * campaigns. Pure navigation, no data fetching. The hub has no
+ * `RoutePermissionGuard` since section visibility is
  * gated by the sidebar's own permission checks and each sub-section guards
  * its own routes independently.
  */

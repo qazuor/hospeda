@@ -1,5 +1,5 @@
 /**
- * RTL tests for OverrideRow + RolePermissionBadge (SPEC-170 / T-026).
+ * RTL tests for OverrideRow (SPEC-170 / T-026).
  *
  * `useTranslations` is mocked to an identity (`t: (key) => key`) following the
  * admin component-test convention, so assertions target the translation KEYS
@@ -19,20 +19,10 @@ import { PermissionEffectEnum, PermissionEnum } from '@repo/schemas';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OverrideRow } from '@/features/users/components/permissions/OverrideRow';
-import { RolePermissionBadge } from '@/features/users/components/permissions/RolePermissionBadge';
 import { renderWithProviders } from '../../../../helpers/render-with-providers';
 
 const K = 'admin-pages.access.users.permissions';
 const REMOVE_LABEL = `${K}.removeOverride`;
-
-describe('RolePermissionBadge', () => {
-    it('renders the permission with an inherited label', () => {
-        renderWithProviders(<RolePermissionBadge permission={PermissionEnum.POST_CREATE} />);
-
-        expect(screen.getByText(PermissionEnum.POST_CREATE)).toBeInTheDocument();
-        expect(screen.getByText(`${K}.inheritedFromRole`)).toBeInTheDocument();
-    });
-});
 
 describe('OverrideRow', () => {
     it('renders a grant override with the granted badge', () => {
