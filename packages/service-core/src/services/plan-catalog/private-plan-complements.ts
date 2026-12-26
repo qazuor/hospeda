@@ -13,8 +13,14 @@ import {
     FEATURED_EVENT_ENTITLEMENT_KEY,
     inArray
 } from '@repo/db';
-import { getEntitlementKeyCapability, getLimitKeyCapability, type Vertical } from '@repo/schemas';
+import {
+    getEntitlementKeyCapability,
+    getLimitKeyCapability,
+    ServiceErrorCode,
+    type Vertical
+} from '@repo/schemas';
 import { maxComplementQuantity, type PrivatePlanComplementInput } from '@repo/verticals';
+import { ServiceError } from '../../types';
 import { complementRefusal } from './private-plan.errors.js';
 
 /** An add-on version with everything the complement rules read. */
@@ -33,7 +39,35 @@ export interface ComplementCandidate {
     readonly limits: readonly { readonly key: string; readonly value: number }[];
 }
 
-/** Loads the given add-on versions, one query per table. */
+/** Stored catalog rows that contradict their foreign keys. */
+function missingAddon(message: string): ServiceError {
+    return new ServiceError(ServiceErrorCode.INTERNAL_ERROR, message);
+}
+
+/**
+ * The add-on of a STORED complement.
+ *
+ * @throws ServiceError `INTERNAL_ERROR` when the add-on version is missing
+ */
+export function requireComplementCandidate({
+    candidates,
+    addonVersionId
+}: {
+    readonly candidates: ReadonlyMap<string, ComplementCandidate>;
+    readonly addonVersionId: string;
+}): ComplementCandidate {
+    const candidate = candidates.get(addonVersionId);
+    if (!candidate) {
+        throw missingAddon(`Private plan complement: add-on version ${addonVersionId} is missing`);
+    }
+    return candidate;
+}
+
+/**
+ * Loads the given add-on versions, one query per table.
+ *
+ * @throws ServiceError `INTERNAL_ERROR` when a version has no add-on row
+ */
 export async function readComplementCandidates({
     tx,
     addonVersionIds
@@ -62,13 +96,16 @@ export async function readComplementCandidates({
     return new Map(
         versions.map((version) => {
             const identity = identities.find((row) => row.id === version.addonId);
+            if (!identity) {
+                throw missingAddon(`Add-on ${version.addonId} of version ${version.id} is missing`);
+            }
             return [
                 version.id,
                 {
                     addonVersionId: version.id,
                     addonId: version.addonId,
-                    slug: identity?.slug ?? '',
-                    name: identity?.name ?? '',
+                    slug: identity.slug,
+                    name: identity.name,
                     scopeType: version.scopeType,
                     products: products.filter((row) => row.addonId === version.addonId),
                     entitlements: entitlements

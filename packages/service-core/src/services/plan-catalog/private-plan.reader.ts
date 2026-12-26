@@ -28,7 +28,8 @@ import { assertPrivatePlanActionPermitted } from './private-plan.errors.js';
 import {
     complementShelfRefusal,
     needsEvent,
-    readComplementCandidates
+    readComplementCandidates,
+    requireComplementCandidate
 } from './private-plan-complements.js';
 
 const byKey = (a: { key: string }, b: { key: string }) => (a.key < b.key ? -1 : 1);
@@ -118,13 +119,13 @@ export async function readPrivatePlans({
             const values = valuesOf(version.id);
             const own = complements
                 .filter((row) => row.planVersionId === version.id)
-                .map((row) => {
-                    // The FK guarantees the add-on version exists.
-                    const addon = candidates.get(row.addonVersionId) as NonNullable<
-                        ReturnType<typeof candidates.get>
-                    >;
-                    return { ...addon, quantity: row.quantity };
-                })
+                .map((row) => ({
+                    ...requireComplementCandidate({
+                        candidates,
+                        addonVersionId: row.addonVersionId
+                    }),
+                    quantity: row.quantity
+                }))
                 .sort((a, b) => (a.slug < b.slug ? -1 : 1));
             return {
                 planId: plan.id,
