@@ -136,6 +136,8 @@ describe('commercial proposal list and detail routes', () => {
         const real = await forbidden(`/${ids[0]}`);
         expect(real.status).toBe(403);
         expect(await forbidden(`/${randomUUID()}`)).toEqual(real);
+        // Only the route's own gate refuses before reading the id.
+        expect(await forbidden('/not-an-id')).toEqual(real);
         expect((await forbidden('')).status).toBe(403);
         expect((await forbidden('?status=LOST')).status).toBe(403);
         expect((await get('', proposalHeaders())).status).toBe(401);
