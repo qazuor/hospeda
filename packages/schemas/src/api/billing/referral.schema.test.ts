@@ -210,6 +210,18 @@ describe('ReferralSchema', () => {
         expect(ReferralSchema.safeParse(referral).success).toBe(true);
     });
 
+    it('carries the first installment of a manual agreement, null when there is none', () => {
+        // Act / Assert
+        expect(ReferralSchema.parse(referral).firstChargeManualPaymentId).toBeNull();
+        expect(
+            ReferralSchema.parse({ ...referral, firstChargeManualPaymentId: ROW_ID })
+                .firstChargeManualPaymentId
+        ).toBe(ROW_ID);
+        expect(
+            ReferralSchema.safeParse({ ...referral, firstChargeManualPaymentId: 'x' }).success
+        ).toBe(false);
+    });
+
     it('rejects an unknown status and an unknown void reason', () => {
         // Act / Assert
         expect(ReferralSchema.safeParse({ ...referral, status: 'PAID' }).success).toBe(false);
