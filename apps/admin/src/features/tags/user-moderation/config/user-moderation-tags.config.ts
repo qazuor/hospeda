@@ -18,8 +18,8 @@ import { createUserModerationTagsColumns } from './user-moderation-tags.columns'
  * is an admin-only view model — it is not part of the canonical entity contract.
  */
 const UserTagWithOwnerSchema = TagSchema.extend({
-    ownerDisplayName: z.string().optional(),
-    ownerEmail: z.string().optional(),
+    ownerDisplayName: z.string().nullish(),
+    ownerEmail: z.string().nullish(),
     // HOS-296: the API emits the owner's FULL role set, not one scalar.
     ownerRoles: z.array(z.string()).optional(),
     usageCount: z.number().int().min(0).optional()
