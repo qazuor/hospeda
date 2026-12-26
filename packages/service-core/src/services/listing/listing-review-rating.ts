@@ -6,10 +6,16 @@ import {
     scheduleListingMediaRevalidation
 } from './listing-revalidation.js';
 
-/** One review's rating as `recomputeRating` consumes it. */
+/** One review's rating as `recomputeRating` consumes it: its dimensions plus its average. */
 export type ListingRatingRow = Partial<Record<string, number | null>> & {
-    readonly overallRating?: number | null;
+    readonly averageRating?: number | null;
 };
+
+/** Flattens a raw review row into its dimensions plus its stored average. */
+function toListingRatingRow(raw: Record<string, unknown>): ListingRatingRow {
+    const rating = (raw.rating ?? {}) as Record<string, number | null | undefined>;
+    return { ...rating, averageRating: Number(raw.averageRating ?? 0) };
+}
 
 /**
  * Recomputes a venue's or experience's denormalized rating from its APPROVED reviews and
@@ -25,7 +31,6 @@ export type ListingRatingRow = Partial<Record<string, number | null>> & {
  * @param input.listingKey - The review column that points at the listing.
  * @param input.model - The vertical's review model (only `findAll` is used).
  * @param input.service - The vertical's listing service (only `recomputeRating` is used).
- * @param input.toRatingRow - Maps a raw review row to the rating row the recompute reads.
  * @param input.ctx - Service context (carries the active transaction).
  */
 export async function recomputeListingReviewRating(input: {
@@ -47,7 +52,6 @@ export async function recomputeListingReviewRating(input: {
             tx?: DrizzleClient
         ): Promise<ServiceOutput<RevalidatableListing | null>>;
     };
-    readonly toRatingRow: (raw: Record<string, unknown>) => ListingRatingRow;
     readonly ctx: ServiceContext;
 }): Promise<void> {
     try {
@@ -61,7 +65,7 @@ export async function recomputeListingReviewRating(input: {
             undefined,
             input.ctx?.tx
         );
-        const rows = items.map((item) => input.toRatingRow(item as Record<string, unknown>));
+        const rows = items.map((item) => toListingRatingRow(item as Record<string, unknown>));
         const recomputed = await input.service.recomputeRating(
             input.listingId,
             rows,

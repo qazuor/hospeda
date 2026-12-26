@@ -172,7 +172,7 @@ describe.each(verticals)('TEST:V9b:3 AC:V9b:3 reseñas de terceros — %s', (ver
                     userId: reviewer.id,
                     title: 'Third-party title',
                     content: reviewText,
-                    rating: { food: 5, service: 5, ambiance: 5, value: 5 },
+                    rating: { guide: 5, organization: 5, safety: 5, value: 5 },
                     overallRating: 5,
                     moderationState: 'APPROVED',
                     lifecycleState: 'ACTIVE'

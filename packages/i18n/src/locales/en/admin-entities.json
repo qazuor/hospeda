@@ -198,8 +198,7 @@
             "noPending": "No reviews pending moderation",
             "anonymous": "Anonymous",
             "approve": "Approve",
-            "reject": "Reject",
-            "dimensionsLabel": "Rated dimensions"
+            "reject": "Reject"
         },
         "assignOwner": {
             "title": "Assign owner",

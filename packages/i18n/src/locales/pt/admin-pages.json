@@ -2694,7 +2694,8 @@
         "loadError": "Não foi possível carregar as avaliações.",
         "moderateError": "Não foi possível salvar a decisão sobre a avaliação.",
         "approve": "Aprovar avaliação",
-        "reject": "Rejeitar avaliação"
+        "reject": "Rejeitar avaliação",
+        "dimensionsLabel": "Aspectos avaliados"
     },
     "listingReviewReplies": {
         "title": "Respostas do proprietário",
