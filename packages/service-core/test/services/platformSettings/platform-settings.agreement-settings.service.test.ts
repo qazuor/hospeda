@@ -52,13 +52,13 @@ describe('PlatformSettingsService — agreement settings (HOS-2211)', () => {
 
     const holder = (): Actor =>
         createActor({
-            role: RoleEnum.USER,
+            roles: [RoleEnum.USER],
             permissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS]
         });
 
     const admin = (): Actor =>
         createActor({
-            role: RoleEnum.ADMIN,
+            roles: [RoleEnum.ADMIN],
             permissions: [
                 PermissionEnum.BILLING_SETTINGS_VIEW,
                 PermissionEnum.BILLING_SETTINGS_WRITE,
