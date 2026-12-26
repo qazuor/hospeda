@@ -48,7 +48,7 @@ export const createEventLocationsColumns = (
             enableSorting: true,
             columnType: ColumnType.ENTITY,
             entityOptions: { entityType: EntityType.EVENT_LOCATION },
-            linkHandler: (row) => ({ to: `/events/locations/${row.id}` }),
+            linkHandler: (row) => ({ to: `${ADMIN_ROUTES.eventLocations.list}/${row.id}` }),
             startVisibleOnTable: true,
             startVisibleOnGrid: true
         },

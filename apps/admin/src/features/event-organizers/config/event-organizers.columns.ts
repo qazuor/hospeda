@@ -51,7 +51,7 @@ export const createEventOrganizersColumns = (
             enableSorting: true,
             columnType: ColumnType.ENTITY,
             entityOptions: { entityType: EntityType.EVENT_ORGANIZER },
-            linkHandler: (row) => ({ to: `/events/organizers/${row.id}` }),
+            linkHandler: (row) => ({ to: `${ADMIN_ROUTES.eventOrganizers.list}/${row.id}` }),
             startVisibleOnTable: true,
             startVisibleOnGrid: true
         },

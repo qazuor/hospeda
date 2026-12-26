@@ -94,7 +94,7 @@ export function UserSiblingPageShell({ userId, children }: UserSiblingPageShellP
     const headerTabs = (
         <PageTabs
             tabs={userTabs}
-            basePath={`/access/users/${userId}`}
+            basePath={`${ADMIN_ROUTES.users.list}/${userId}`}
             className="!mb-0 !border-b-0"
         />
     );
