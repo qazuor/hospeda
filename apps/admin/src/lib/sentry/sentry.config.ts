@@ -17,10 +17,11 @@
  */
 
 import { anonymizeEmail } from '@repo/utils';
-import type { BrowserOptions, ErrorEvent } from '@sentry/react';
+import type { BrowserOptions, ErrorEvent, EventHint } from '@sentry/react';
 import * as Sentry from '@sentry/react';
 import { env } from '@/env';
 import { adminLogger } from '../../utils/logger';
+import { sanitizeBreadcrumb, sanitizeEvent } from './sanitize-event';
 
 /**
  * Sentry configuration options
@@ -108,20 +109,12 @@ export const SENTRY_DATA_COLLECTION: NonNullable<BrowserOptions['dataCollection'
 };
 
 /**
- * Strip the query string and fragment from a URL-like string.
- */
-function stripQueryAndFragment(url: string): string {
-    const index = url.search(/[?#]/);
-    return index === -1 ? url : url.slice(0, index);
-}
-
-/**
- * `beforeSend` scrubber: drops sensitive headers and, as defense in depth on
- * top of `dataCollection`, never ships a query string or fragment.
+ * `beforeSend` scrubber: drops the credential headers and hands the event to
+ * `sanitizeEvent`, which takes personal data out of the rest (HOS-3918).
  *
  * Exported so it is unit-testable independently of `Sentry.init()`.
  */
-export function applyBeforeSend(event: ErrorEvent): ErrorEvent {
+export function applyBeforeSend(event: ErrorEvent, hint?: EventHint): ErrorEvent {
     if (event.request?.headers) {
         const {
             Authorization: _auth,
@@ -132,17 +125,7 @@ export function applyBeforeSend(event: ErrorEvent): ErrorEvent {
         event.request.headers = cleanHeaders;
     }
 
-    if (event.request) {
-        if ('query_string' in event.request) {
-            const { query_string: _queryString, ...safeRequest } = event.request;
-            event.request = safeRequest;
-        }
-        if (typeof event.request.url === 'string') {
-            event.request.url = stripQueryAndFragment(event.request.url);
-        }
-    }
-
-    return event;
+    return sanitizeEvent({ event, hint });
 }
 
 /**
@@ -241,17 +224,11 @@ export function initSentry(): void {
         // v10 posture explicitly.
         dataCollection: SENTRY_DATA_COLLECTION,
 
-        // Filter out sensitive data (headers, query string, fragment)
+        // Filter out credentials and personal data
         beforeSend: applyBeforeSend,
 
-        // Filter breadcrumbs
-        beforeBreadcrumb(breadcrumb) {
-            // Filter out noisy console logs
-            if (breadcrumb.category === 'console' && breadcrumb.level === 'debug') {
-                return null;
-            }
-            return breadcrumb;
-        }
+        // Same cleaning for what the SDK records of the session
+        beforeBreadcrumb: (breadcrumb) => sanitizeBreadcrumb(breadcrumb)
     });
 
     isInitialized = true;

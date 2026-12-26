@@ -144,6 +144,40 @@ describe('admin sentry.config', () => {
             expect(options.beforeSend).toBe(applyBeforeSend);
         });
 
+        it('cleans events and breadcrumbs of personal data (HOS-3918)', async () => {
+            const { initSentry } = await import('../../../src/lib/sentry/sentry.config');
+
+            initSentry();
+
+            const options = sentryInitMock.mock.calls[0]?.[0] as {
+                readonly beforeSend: (event: unknown, hint: unknown) => unknown;
+                readonly beforeBreadcrumb: (breadcrumb: unknown) => unknown;
+            };
+            const failure = Object.assign(new Error('ana.perez no existe'), {
+                name: 'ApiError',
+                status: 404,
+                method: 'GET',
+                url: 'https://api.test/api/v1/admin/users/ana.perez'
+            });
+            const event = options.beforeSend(
+                { exception: { values: [{ type: 'ApiError', value: failure.message }] } },
+                { originalException: failure }
+            );
+
+            expect(event).toEqual({
+                exception: {
+                    values: [{ type: 'ApiError', value: 'API 404 GET /api/v1/admin/users/:x' }]
+                }
+            });
+            expect(
+                options.beforeBreadcrumb({
+                    category: 'navigation',
+                    data: { from: '/access/users', to: '/access/users/ana.perez' }
+                })
+            ).toMatchObject({ data: { from: '/access/users', to: '/access/users/:x' } });
+            expect(options.beforeBreadcrumb({ category: 'console', message: 'x' })).toBeNull();
+        });
+
         it('does not use the removed sendDefaultPii or profilesSampleRate options', async () => {
             const { initSentry } = await import('../../../src/lib/sentry/sentry.config');
 
@@ -192,7 +226,8 @@ describe('admin sentry.config', () => {
 
             const result = applyBeforeSend(event);
 
-            expect(result.request).toEqual({ url: 'https://admin.example.com/cb' });
+            // HOS-3918: the origin goes too, and `cb` is not a route of the panel.
+            expect(result.request).toEqual({ url: '/:x' });
         });
 
         it('removes sensitive headers in beforeSend', async () => {
