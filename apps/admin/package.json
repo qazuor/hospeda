@@ -95,7 +95,7 @@
         "@biomejs/biome": "2.5.2",
         "@phosphor-icons/react": "^2.1.10",
         "@playwright/test": "^1.65.0",
-        "@sentry/vite-plugin": "^5.4.0",
+        "@sentry/vite-plugin": "^11.27.0",
         "@testing-library/dom": "10.4.2",
         "@testing-library/jest-dom": "^7.0.1",
         "@testing-library/react": "16.3.3",
