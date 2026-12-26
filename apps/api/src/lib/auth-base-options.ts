@@ -217,6 +217,7 @@ export function buildBaseAuthOptions(input: BaseAuthOptionsInput) {
                       // change-password while signed in). When the user has AI assistants
                       // connected it records the reset so the web can OFFER, on the next
                       // login, to disconnect them. Never throws and never disconnects.
+                      revokeSessionsOnPasswordReset: true,
                       onPasswordReset: async ({
                           user
                       }: {
