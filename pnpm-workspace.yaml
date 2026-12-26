@@ -174,8 +174,10 @@ overrides:
   # declares the 3.x line. Fixing an advisory must not smuggle in a major.
   "fast-uri@>=3.0.0 <4": ">=3.1.7 <4"
   devalue: ">=5.9.3 <6"
-  # GHSA-jp82-f5mq-hwhp: solid-js (admin devtools) resolves seroval <=1.6.2.
-  seroval: ">=1.6.3 <2"
+  # GHSA-9wx9-5pv9-3349 (<1.6.10) and GHSA-f86p-h4j2-7qgj (<1.6.11): TanStack Router
+  # and solid-js (admin devtools) resolve an affected seroval. The floor also covers
+  # GHSA-jp82-f5mq-hwhp (<=1.6.2).
+  seroval: ">=1.6.11 <2"
   tar: ">=7.5.11"
   tar-fs: ">=3.1.1"
   node-forge: ">=1.4.1"
