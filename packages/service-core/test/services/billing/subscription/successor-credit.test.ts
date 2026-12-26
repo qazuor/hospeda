@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+    computeRemainingCreditValue,
     computeSuccessorCreditDays,
+    convertUnusedValueToCredit,
     scheduleSuccessorFirstChargeWithCredit
 } from '../../../../src/services/billing/subscription/successor-credit';
 
@@ -89,5 +91,51 @@ describe('DEC-SUB-006 value credit', () => {
             creditDays: 12
         });
         expect(result.firstChargeAt).toEqual(new Date(start.getTime() + 12 * 86400000));
+    });
+});
+
+describe('HOS-4489 carried credit value', () => {
+    const DAY = 86400000;
+    const granted = { numerator: 1000n, denominator: 1n };
+    const daysLater = (days: number) => new Date(start.getTime() + days * DAY);
+    const remainingAt = (now: Date) =>
+        convertUnusedValueToCredit({
+            unused: computeRemainingCreditValue({ granted, creditDays: 10, bornAt: start, now }),
+            now: start,
+            targetAmountMinor: 3000,
+            targetCycle: 'monthly'
+        });
+
+    it('uses the granted value evenly over the credit days', () => {
+        expect(remainingAt(start)).toEqual({ creditDays: 10, unusedMinor: 1000 });
+        expect(remainingAt(daysLater(3))).toEqual({ creditDays: 7, unusedMinor: 700 });
+        expect(remainingAt(daysLater(10))).toEqual({ creditDays: 0, unusedMinor: 0 });
+        expect(remainingAt(daysLater(40))).toEqual({ creditDays: 0, unusedMinor: 0 });
+    });
+
+    it('never exceeds the granted value, even before the birth instant', () => {
+        expect(remainingAt(daysLater(-5))).toEqual({ creditDays: 10, unusedMinor: 1000 });
+    });
+
+    it('leaves nothing when no credit day was granted', () => {
+        const result = computeRemainingCreditValue({
+            granted,
+            creditDays: 0,
+            bornAt: start,
+            now: start
+        });
+        expect(result).toEqual({ numerator: 0n, denominator: 1n });
+    });
+
+    it('splits a value at a change without creating or losing any of it', () => {
+        const odd = { numerator: 1000003n, denominator: 7n };
+        const kept = computeRemainingCreditValue({
+            granted: odd,
+            creditDays: 11,
+            bornAt: start,
+            now: daysLater(4)
+        });
+        // Exactly 7/11 of the value stays: compared by cross product, without rounding.
+        expect(kept.numerator * odd.denominator * 11n).toBe(kept.denominator * odd.numerator * 7n);
     });
 });
