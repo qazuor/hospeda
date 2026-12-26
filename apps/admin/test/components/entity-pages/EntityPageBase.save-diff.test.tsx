@@ -6,9 +6,11 @@
  * fail with 403. These tests drive the real EntityPageBase + EntityEditContent
  * and assert the payload handed to the update mutation.
  */
+import { ContactInfoSchema, SocialNetworkSchema } from '@repo/schemas';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 const addToast = vi.fn();
 
@@ -122,16 +124,23 @@ const entity = {
     succeededByEventId: '00000000-0000-4000-8000-000000002028'
 };
 
-function renderPage(mutateAsync: (values: Record<string, unknown>) => Promise<unknown>) {
+function renderPage(
+    mutateAsync: (values: Record<string, unknown>) => Promise<unknown>,
+    options: {
+        readonly section?: SectionConfig;
+        readonly zodSchema?: z.ZodType;
+        readonly entity?: Record<string, unknown>;
+    } = {}
+) {
     const entityData = {
         mode: 'edit' as const,
         setMode: vi.fn(),
         switchToView: vi.fn(),
         switchToEdit: vi.fn(),
-        entity,
+        entity: options.entity ?? entity,
         isLoading: false,
         error: null,
-        entityConfig: { viewSections: [], editSections: [mixedSection] },
+        entityConfig: { viewSections: [], editSections: [options.section ?? mixedSection] },
         userPermissions: [],
         canView: true,
         canEdit: true,
@@ -146,6 +155,7 @@ function renderPage(mutateAsync: (values: Record<string, unknown>) => Promise<un
             entityId="acc-1"
             initialMode="edit"
             entityData={entityData}
+            zodSchema={options.zodSchema}
         >
             <EntityEditContent entityType="accommodation" />
         </EntityPageBase>
@@ -290,5 +300,81 @@ describe('EntityPageBase save sends null for an opted-in cleared field (HOS-3086
         // Assert
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
         expect(mutateAsync.mock.calls[0]?.[0]).toStrictEqual({ succeededByEventId: null });
+    });
+});
+
+describe('EntityPageBase save clears a contact value (HOS-3874)', () => {
+    /** Types through the live form, the way an input does. */
+    function ClearButton({ fieldId }: { readonly fieldId: string }) {
+        const ctx = React.useContext(EntityFormContext) as EntityFormContextValue;
+        return (
+            <button
+                type="button"
+                onClick={() => ctx.setFieldValue(fieldId, '')}
+            >
+                {`clear ${fieldId}`}
+            </button>
+        );
+    }
+
+    const clearable = ['contactInfo.mobilePhone', 'socialNetworks.facebook', 'profile.website'];
+    const contactSection: SectionConfig = {
+        id: 'contact',
+        title: 'Contact',
+        layout: LayoutTypeEnum.GRID,
+        fields: [
+            field('contactInfo.mobilePhone'),
+            field('contactInfo.website'),
+            field('socialNetworks.facebook'),
+            { ...field('profile.website'), sendNullWhenCleared: true },
+            field('profile.bio')
+        ],
+        customRender: () => (
+            <>
+                {clearable.map((id) => (
+                    <ClearButton
+                        key={id}
+                        fieldId={id}
+                    />
+                ))}
+            </>
+        )
+    };
+    const schema = z.object({
+        contactInfo: ContactInfoSchema.nullish(),
+        socialNetworks: SocialNetworkSchema.nullish(),
+        profile: z.object({ website: z.string().url().nullish(), bio: z.string() }).partial()
+    });
+
+    it.each([
+        [
+            'contactInfo.mobilePhone',
+            { contactInfo: { mobilePhone: null, website: 'https://casa.test' } }
+        ],
+        ['socialNetworks.facebook', { socialNetworks: { facebook: null } }],
+        ['profile.website', { profile: { website: null, bio: 'Hola' } }]
+    ])('validates and sends null for %s', async (fieldId, expected) => {
+        // Arrange
+        const mutateAsync = vi.fn().mockResolvedValue({});
+        renderPage(mutateAsync, {
+            section: contactSection,
+            zodSchema: schema,
+            entity: {
+                id: 'acc-1',
+                contactInfo: { mobilePhone: '+54 9 3442 123456', website: 'https://casa.test' },
+                socialNetworks: { facebook: 'https://facebook.com/casa' },
+                profile: { website: 'https://ana.test', bio: 'Hola' }
+            }
+        });
+
+        // Act
+        act(() => {
+            fireEvent.click(screen.getByText(`clear ${fieldId}`));
+        });
+        await submit();
+
+        // Assert
+        await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+        expect(mutateAsync.mock.calls[0]?.[0]).toStrictEqual(expected);
     });
 });

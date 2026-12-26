@@ -14,7 +14,6 @@ import {
     EventSelectField,
     FeatureSelectField,
     I18nTextField,
-    PostSponsorshipSelectField,
     SelectField,
     SwitchField,
     TextareaField,
@@ -341,14 +340,6 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
                     case FieldTypeEnum.FEATURE_SELECT:
                         return (
                             <FeatureSelectField
-                                {...fieldProps}
-                                value={fieldValue as string | string[]}
-                            />
-                        );
-
-                    case FieldTypeEnum.POST_SPONSORSHIP_SELECT:
-                        return (
-                            <PostSponsorshipSelectField
                                 {...fieldProps}
                                 value={fieldValue as string | string[]}
                             />
