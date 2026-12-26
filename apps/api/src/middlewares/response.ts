@@ -73,7 +73,39 @@ const ERROR_CODE_TO_HTTP: Record<ServiceErrorCode, number> = {
     // WhatsApp link review already resolved or superseded (HOS-2939)
     [ServiceErrorCode.LINK_REVIEW_NOT_PENDING]: 409,
     // Sandbox (demo) account refused a write (HOS-2184)
-    [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
+    [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403,
+    // Multi-unit accommodations — complexes & hotels (HOS-55)
+    [ServiceErrorCode.STALE_VERSION]: 409,
+    [ServiceErrorCode.UNIT_NAME_TAKEN]: 409,
+    [ServiceErrorCode.UNITS_WOULD_BE_DISCARDED]: 409,
+    [ServiceErrorCode.FAMILY_INCOMPATIBLE_GROUPS]: 409,
+    [ServiceErrorCode.PUBLISHED_UNIT_REQUIREMENT]: 409,
+    [ServiceErrorCode.LISTING_NOT_PUBLISHED]: 409,
+    [ServiceErrorCode.UNIT_HAS_FUTURE_OCCUPANCY]: 409,
+    [ServiceErrorCode.UNIT_DATES_TAKEN]: 409,
+    [ServiceErrorCode.CALENDAR_ALREADY_CONNECTED]: 409,
+    [ServiceErrorCode.FAMILY_LOCKED]: 409,
+    [ServiceErrorCode.LAST_OPERATIVE_UNIT]: 409,
+    [ServiceErrorCode.CONVERSION_NOT_ACCEPTED]: 409,
+    [ServiceErrorCode.CONVERSION_STALE]: 409,
+    [ServiceErrorCode.CONVERSION_ALREADY_APPLIED]: 409,
+    [ServiceErrorCode.CONVERSION_PLAN_REQUIRED]: 409,
+    [ServiceErrorCode.UNIT_INCOMPLETE]: 422,
+    [ServiceErrorCode.DERIVED_FROM_UNITS]: 422,
+    [ServiceErrorCode.UNIT_COUNT_EXCEEDED]: 422,
+    [ServiceErrorCode.TYPE_NOT_ALLOWED_FOR_FAMILY]: 422,
+    [ServiceErrorCode.UNIT_CURRENCY_MISMATCH]: 422,
+    [ServiceErrorCode.KEEP_SELECTION_INVALID]: 422,
+    [ServiceErrorCode.CONVERSION_SOURCES_INVALID]: 422,
+    [ServiceErrorCode.UNIT_REQUIRED]: 422,
+    [ServiceErrorCode.FAMILY_HAS_NO_UNITS]: 422,
+    [ServiceErrorCode.FAMILY_NOT_AVAILABLE]: 422,
+    [ServiceErrorCode.BED_SALE_REQUIRES_HOTEL]: 422,
+    [ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER]: 422,
+    [ServiceErrorCode.CALENDAR_SELF_IMPORT]: 422,
+    [ServiceErrorCode.UNIT_GROUP_NOT_IN_LISTING]: 422,
+    [ServiceErrorCode.CONVERSION_ADDRESS_MISMATCH]: 422,
+    [ServiceErrorCode.CONVERSION_CURRENCY_MISMATCH]: 422
 };
 
 /**

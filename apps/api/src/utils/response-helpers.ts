@@ -486,7 +486,26 @@ const PUBLIC_DETAILS_ERROR_CODES: ReadonlySet<ServiceErrorCode> = new Set([
     // HOS-2336 AC-3.4: the admin catalog names how many partners still use the
     // type (`details.count`) so the confirm dialog can say it. Only the count
     // and the type id travel; no partner data.
-    ServiceErrorCode.PARTNER_TYPE_IN_USE
+    ServiceErrorCode.PARTNER_TYPE_IN_USE,
+    // Multi-unit accommodations — complexes & hotels (HOS-55). The 16 codes
+    // whose `details` is part of the public error contract (docs/02 §4): the
+    // web branches on their shape to render cause-specific copy in production.
+    ServiceErrorCode.STALE_VERSION,
+    ServiceErrorCode.UNIT_NAME_TAKEN,
+    ServiceErrorCode.UNITS_WOULD_BE_DISCARDED,
+    ServiceErrorCode.FAMILY_INCOMPATIBLE_GROUPS,
+    ServiceErrorCode.PUBLISHED_UNIT_REQUIREMENT,
+    ServiceErrorCode.LISTING_NOT_PUBLISHED,
+    ServiceErrorCode.UNIT_HAS_FUTURE_OCCUPANCY,
+    ServiceErrorCode.UNIT_DATES_TAKEN,
+    ServiceErrorCode.CALENDAR_ALREADY_CONNECTED,
+    ServiceErrorCode.UNIT_INCOMPLETE,
+    ServiceErrorCode.DERIVED_FROM_UNITS,
+    ServiceErrorCode.UNIT_COUNT_EXCEEDED,
+    ServiceErrorCode.TYPE_NOT_ALLOWED_FOR_FAMILY,
+    ServiceErrorCode.UNIT_CURRENCY_MISMATCH,
+    ServiceErrorCode.KEEP_SELECTION_INVALID,
+    ServiceErrorCode.CONVERSION_SOURCES_INVALID
 ]);
 
 /**
@@ -681,6 +700,42 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 break;
             case ServiceErrorCode.PROVIDER_REVOKED:
             case ServiceErrorCode.PRICE_ALERT_NO_PRICE:
+                statusCode = 422;
+                break;
+            // Multi-unit accommodations — complexes & hotels (HOS-55)
+            case ServiceErrorCode.STALE_VERSION:
+            case ServiceErrorCode.UNIT_NAME_TAKEN:
+            case ServiceErrorCode.UNITS_WOULD_BE_DISCARDED:
+            case ServiceErrorCode.FAMILY_INCOMPATIBLE_GROUPS:
+            case ServiceErrorCode.PUBLISHED_UNIT_REQUIREMENT:
+            case ServiceErrorCode.LISTING_NOT_PUBLISHED:
+            case ServiceErrorCode.UNIT_HAS_FUTURE_OCCUPANCY:
+            case ServiceErrorCode.UNIT_DATES_TAKEN:
+            case ServiceErrorCode.CALENDAR_ALREADY_CONNECTED:
+            case ServiceErrorCode.FAMILY_LOCKED:
+            case ServiceErrorCode.LAST_OPERATIVE_UNIT:
+            case ServiceErrorCode.CONVERSION_NOT_ACCEPTED:
+            case ServiceErrorCode.CONVERSION_STALE:
+            case ServiceErrorCode.CONVERSION_ALREADY_APPLIED:
+            case ServiceErrorCode.CONVERSION_PLAN_REQUIRED:
+                statusCode = 409;
+                break;
+            case ServiceErrorCode.UNIT_INCOMPLETE:
+            case ServiceErrorCode.DERIVED_FROM_UNITS:
+            case ServiceErrorCode.UNIT_COUNT_EXCEEDED:
+            case ServiceErrorCode.TYPE_NOT_ALLOWED_FOR_FAMILY:
+            case ServiceErrorCode.UNIT_CURRENCY_MISMATCH:
+            case ServiceErrorCode.KEEP_SELECTION_INVALID:
+            case ServiceErrorCode.CONVERSION_SOURCES_INVALID:
+            case ServiceErrorCode.UNIT_REQUIRED:
+            case ServiceErrorCode.FAMILY_HAS_NO_UNITS:
+            case ServiceErrorCode.FAMILY_NOT_AVAILABLE:
+            case ServiceErrorCode.BED_SALE_REQUIRES_HOTEL:
+            case ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER:
+            case ServiceErrorCode.CALENDAR_SELF_IMPORT:
+            case ServiceErrorCode.UNIT_GROUP_NOT_IN_LISTING:
+            case ServiceErrorCode.CONVERSION_ADDRESS_MISMATCH:
+            case ServiceErrorCode.CONVERSION_CURRENCY_MISMATCH:
                 statusCode = 422;
                 break;
             default:
@@ -934,7 +989,39 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 // WhatsApp link review already resolved or superseded (HOS-2939)
                 [ServiceErrorCode.LINK_REVIEW_NOT_PENDING]: 409,
                 // Sandbox (demo) account refused a write (HOS-2184)
-                [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
+                [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403,
+                // Multi-unit accommodations — complexes & hotels (HOS-55)
+                [ServiceErrorCode.STALE_VERSION]: 409,
+                [ServiceErrorCode.UNIT_NAME_TAKEN]: 409,
+                [ServiceErrorCode.UNITS_WOULD_BE_DISCARDED]: 409,
+                [ServiceErrorCode.FAMILY_INCOMPATIBLE_GROUPS]: 409,
+                [ServiceErrorCode.PUBLISHED_UNIT_REQUIREMENT]: 409,
+                [ServiceErrorCode.LISTING_NOT_PUBLISHED]: 409,
+                [ServiceErrorCode.UNIT_HAS_FUTURE_OCCUPANCY]: 409,
+                [ServiceErrorCode.UNIT_DATES_TAKEN]: 409,
+                [ServiceErrorCode.CALENDAR_ALREADY_CONNECTED]: 409,
+                [ServiceErrorCode.FAMILY_LOCKED]: 409,
+                [ServiceErrorCode.LAST_OPERATIVE_UNIT]: 409,
+                [ServiceErrorCode.CONVERSION_NOT_ACCEPTED]: 409,
+                [ServiceErrorCode.CONVERSION_STALE]: 409,
+                [ServiceErrorCode.CONVERSION_ALREADY_APPLIED]: 409,
+                [ServiceErrorCode.CONVERSION_PLAN_REQUIRED]: 409,
+                [ServiceErrorCode.UNIT_INCOMPLETE]: 422,
+                [ServiceErrorCode.DERIVED_FROM_UNITS]: 422,
+                [ServiceErrorCode.UNIT_COUNT_EXCEEDED]: 422,
+                [ServiceErrorCode.TYPE_NOT_ALLOWED_FOR_FAMILY]: 422,
+                [ServiceErrorCode.UNIT_CURRENCY_MISMATCH]: 422,
+                [ServiceErrorCode.KEEP_SELECTION_INVALID]: 422,
+                [ServiceErrorCode.CONVERSION_SOURCES_INVALID]: 422,
+                [ServiceErrorCode.UNIT_REQUIRED]: 422,
+                [ServiceErrorCode.FAMILY_HAS_NO_UNITS]: 422,
+                [ServiceErrorCode.FAMILY_NOT_AVAILABLE]: 422,
+                [ServiceErrorCode.BED_SALE_REQUIRES_HOTEL]: 422,
+                [ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER]: 422,
+                [ServiceErrorCode.CALENDAR_SELF_IMPORT]: 422,
+                [ServiceErrorCode.UNIT_GROUP_NOT_IN_LISTING]: 422,
+                [ServiceErrorCode.CONVERSION_ADDRESS_MISMATCH]: 422,
+                [ServiceErrorCode.CONVERSION_CURRENCY_MISMATCH]: 422
             };
 
             const statusCode = statusCodeMap[code] ?? 500;
