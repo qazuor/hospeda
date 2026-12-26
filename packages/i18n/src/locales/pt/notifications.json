@@ -367,7 +367,7 @@
     },
     "accessEnding": {
         "agreement": {
-            "subject": "{{tradeName}} termina em breve",
+            "subject": "Seu acordo de {{tradeName}} termina em breve",
             "heading": "Seu acordo está prestes a terminar",
             "body": "{{tradeName}} segue ativo até {{date}} e não será cobrado novamente."
         }

@@ -84,28 +84,42 @@ describe('HOS-3552 agreement suspension notices', () => {
         });
     }
 
-    it('lists a one-time add-on with its days in the three locales', () => {
-        const expected = {
-            es: 'Lo que compraste por única vez sigue activo:',
-            en: 'What you bought one-time stays active:',
-            pt: 'O que você comprou por uma vez segue ativo:'
-        } as const;
-        for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
-            const html = renderToStaticMarkup(
-                renderers['billing.arrears-suspension']!({
-                    row: row({
-                        template: 'billing.arrears-suspension',
-                        payload: payload('billing.arrears-suspension', locale)
-                    })
-                }).react
-            );
-            expect(html).toContain(copy);
-            expect(html).toContain('Fotos extra');
-            expect(html).toContain('5');
+    const addonCopy = {
+        es: {
+            intro: 'Lo que compraste por única vez sigue activo:',
+            one: 'A «Fotos extra» le queda 1 día.',
+            other: 'A «Fotos extra» le quedan 5 días.'
+        },
+        en: {
+            intro: 'Your one-time purchases stay active:',
+            one: '«Fotos extra» has 1 day left.',
+            other: '«Fotos extra» has 5 days left.'
+        },
+        pt: {
+            intro: 'O que você comprou por uma vez segue ativo:',
+            one: '«Fotos extra» tem 1 dia restante.',
+            other: '«Fotos extra» tem 5 dias restantes.'
         }
+    } as const;
+
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('lists a one-time add-on with its plural days in %s', (locale) => {
+        const html = renderToStaticMarkup(
+            renderers['billing.arrears-suspension']!({
+                row: row({
+                    template: 'billing.arrears-suspension',
+                    payload: payload('billing.arrears-suspension', locale)
+                })
+            }).react
+        );
+        expect(html).toContain(addonCopy[locale].intro);
+        expect(html).toContain(addonCopy[locale].other);
     });
 
-    it('renders the singular one-time add-on copy', () => {
+    it.each(['es', 'en', 'pt'] as const)('renders the singular one-time add-on in %s', (locale) => {
         const oneDay = {
             ...agreement,
             lines: [
@@ -124,14 +138,14 @@ describe('HOS-3552 agreement suspension notices', () => {
                 row: row({
                     template: 'billing.chargeback-suspension',
                     payload: {
-                        ...payload('billing.chargeback-suspension', 'es'),
+                        ...payload('billing.chargeback-suspension', locale),
                         agreement: oneDay
                     }
                 })
             }).react
         );
-        expect(html).toContain('le queda 1 día');
-        expect(html).not.toContain('le quedan');
+        expect(html).toContain(addonCopy[locale].intro);
+        expect(html).toContain(addonCopy[locale].one);
     });
 
     it('renders the chargeback date per locale', () => {

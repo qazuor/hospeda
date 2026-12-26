@@ -170,6 +170,33 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
         expect(html).not.toContain('El próximo cobro de');
     });
 
+    const manualRenewal = (howToPay: string) =>
+        renderToStaticMarkup(
+            renderers['billing.renewal-upcoming']!({
+                row: row({
+                    template: 'billing.renewal-upcoming',
+                    payload: {
+                        ...payload('billing.renewal-upcoming', 'es', false),
+                        paymentMethod: 'MANUAL',
+                        lastPayableDay: '2027-01-10',
+                        howToPay
+                    }
+                })
+            }).react
+        );
+
+    it('keeps the line break of a two-line MANUAL howToPay', () => {
+        expect(manualRenewal('Alias: costa.sur\nTitular: Hospeda')).toContain(
+            'Alias: costa.sur<br/>Titular: Hospeda'
+        );
+    });
+
+    it('escapes HTML carried by the MANUAL howToPay value', () => {
+        const html = manualRenewal('<a href="https://evil.test">Pagar</a>');
+        expect(html).toContain('&lt;a href=&quot;https://evil.test&quot;&gt;Pagar&lt;/a&gt;');
+        expect(html).not.toContain('<a href="https://evil.test">');
+    });
+
     it('falls back to the team-sends-data copy when MANUAL howToPay is empty', () => {
         const html = renderToStaticMarkup(
             renderers['billing.renewal-upcoming']!({
@@ -230,6 +257,20 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
                 })
             })
         ).toThrow();
+    });
+
+    it.each([
+        ['es', 'Tu acuerdo de Acuerdo Costa termina pronto'],
+        ['en', 'Your Acuerdo Costa agreement ends soon'],
+        ['pt', 'Seu acordo de Acuerdo Costa termina em breve']
+    ] as const)('says the agreement is ending in the %s access-ending subject', (locale, subject) => {
+        const result = renderers['billing.access-ending']!({
+            row: row({
+                template: 'billing.access-ending',
+                payload: payload('billing.access-ending', locale, false)
+            })
+        });
+        expect(result.subject).toBe(subject);
     });
 
     it('collapses whitespace in the trade name of the subject', () => {

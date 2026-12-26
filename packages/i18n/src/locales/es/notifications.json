@@ -248,8 +248,8 @@
         "activateAccount": "Para administrarlo online, activá tu cuenta con el link que te enviamos.",
         "touristVipLost": "pierde los beneficios de Turista VIP",
         "oneTimeAddonIntro": "Lo que compraste por única vez sigue activo:",
-        "oneTimeAddonItem_one": "a «{{name}}» le queda 1 día.",
-        "oneTimeAddonItem_other": "a «{{name}}» le quedan {{days}} días.",
+        "oneTimeAddonItem_one": "A «{{name}}» le queda 1 día.",
+        "oneTimeAddonItem_other": "A «{{name}}» le quedan {{days}} días.",
         "verticals": {
             "accommodation": "Alojamiento",
             "venue": "Comer y salir",
@@ -367,7 +367,7 @@
     },
     "accessEnding": {
         "agreement": {
-            "subject": "{{tradeName}} termina pronto",
+            "subject": "Tu acuerdo de {{tradeName}} termina pronto",
             "heading": "Tu acuerdo está por terminar",
             "body": "{{tradeName}} sigue activo hasta el {{date}} y no se vuelve a cobrar."
         }

@@ -247,7 +247,7 @@
         "accountCta": "Go to My account",
         "activateAccount": "To manage it online, activate your account with the link we sent you.",
         "touristVipLost": "loses Tourist VIP benefits",
-        "oneTimeAddonIntro": "What you bought one-time stays active:",
+        "oneTimeAddonIntro": "Your one-time purchases stay active:",
         "oneTimeAddonItem_one": "«{{name}}» has 1 day left.",
         "oneTimeAddonItem_other": "«{{name}}» has {{days}} days left.",
         "verticals": {
@@ -367,7 +367,7 @@
     },
     "accessEnding": {
         "agreement": {
-            "subject": "{{tradeName}} ends soon",
+            "subject": "Your {{tradeName}} agreement ends soon",
             "heading": "Your agreement is about to end",
             "body": "{{tradeName}} stays active through {{date}} and will not be charged again."
         }
