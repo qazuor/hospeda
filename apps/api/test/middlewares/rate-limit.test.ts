@@ -980,30 +980,8 @@ describe('Rate Limit Middleware', () => {
             expect(getEndpointType('/api/v1/ai/social/catalog', 'GET')).toBe('general');
         });
 
-        describe('make-callback classification', () => {
-            it('should return make-callback for a POST to /api/v1/integrations/make/claim', () => {
-                // Arrange
-                const path = '/api/v1/integrations/make/claim';
-                const method = 'POST';
-
-                // Act
-                const result = getEndpointType(path, method);
-
-                // Assert
-                expect(result).toBe('make-callback');
-            });
-
-            it('should return make-callback for a POST to /api/v1/integrations/make/result', () => {
-                // Arrange
-                const path = '/api/v1/integrations/make/result';
-                const method = 'POST';
-
-                // Act
-                const result = getEndpointType(path, method);
-
-                // Assert
-                expect(result).toBe('make-callback');
-            });
+        it('gives the retired Make.com callback prefix no tier of its own', () => {
+            expect(getEndpointType('/api/v1/integrations/make/claim', 'POST')).toBe('general');
         });
 
         describe('protected classification (HOS-186)', () => {
