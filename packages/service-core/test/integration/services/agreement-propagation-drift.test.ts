@@ -39,7 +39,7 @@ describe('previous payer and child states (H2/H3)', () => {
                 actorId: f.userId
             });
             expect(result.forcedChildIds).toEqual([driftedId]);
-            expect(result.changedVerticals).toEqual(['venue']);
+            expect([...result.changedVerticals].sort()).toEqual(['experience', 'venue']);
             const marks = await tx
                 .select()
                 .from(reconciliationMarks)
@@ -54,7 +54,7 @@ describe('previous payer and child states (H2/H3)', () => {
                 .select()
                 .from(coverageLosses)
                 .where(eq(coverageLosses.userId, f.userId));
-            expect(losses.map((loss) => loss.vertical)).toEqual(['venue']);
+            expect(losses.map((loss) => loss.vertical).sort()).toEqual(['experience', 'venue']);
         });
     });
     it.each([
@@ -117,7 +117,7 @@ describe('previous payer and child states (H2/H3)', () => {
         });
     });
 
-    it('does not reset an existing loss when a suspended child becomes cancelled', async () => {
+    it('advances the coverage-loss clock when a suspended child becomes cancelled', async () => {
         await withServiceTestTransaction(async (tx) => {
             const f = await seedAgreement({ tx, state: 'SUSPENDED' });
             const earlier = new Date(now.getTime() - 86_400_000);
@@ -133,12 +133,13 @@ describe('previous payer and child states (H2/H3)', () => {
                 now,
                 onMismatch: 'MARK'
             });
-            expect(result.changedVerticals).toEqual([]);
-            const [loss] = await tx
+            expect(result.changedVerticals).toEqual(['venue']);
+            const losses = await tx
                 .select()
                 .from(coverageLosses)
                 .where(eq(coverageLosses.userId, f.userId));
-            expect(loss?.lostAt).toEqual(earlier);
+            expect(losses).toHaveLength(1);
+            expect(losses[0]?.lostAt).toEqual(now);
         });
     });
 
@@ -181,7 +182,7 @@ describe('previous payer and child states (H2/H3)', () => {
             });
             expect(result.forcedChildIds).toEqual([driftedId]);
             expect(result.mismatchedChildIds).toEqual([driftedId]);
-            expect(result.changedVerticals).toEqual(['experience']);
+            expect([...result.changedVerticals].sort()).toEqual(['experience', 'venue']);
             const marks = await tx
                 .select()
                 .from(reconciliationMarks)

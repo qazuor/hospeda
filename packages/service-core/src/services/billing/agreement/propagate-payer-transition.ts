@@ -140,7 +140,10 @@ export async function propagatePayerTransition(
             );
         }
         const vertical = VerticalSchema.parse(child.vertical);
-        const hadCoverage = (TITLE_EMITTING_STATUSES as readonly string[]).includes(child.status);
+        // Reuse the common-subscription rule: a child had coverage unless it never emitted any
+        // (still PENDING_AUTHORIZATION). A SUSPENDED child counts as covered, so its terminal
+        // transition records the loss (and advances its clock) exactly like a principal.
+        const hadCoverage = child.status !== 'PENDING_AUTHORIZATION';
         const hasCoverage =
             !forcedChildIds.includes(child.id) &&
             (TITLE_EMITTING_STATUSES as readonly string[]).includes(step.to);

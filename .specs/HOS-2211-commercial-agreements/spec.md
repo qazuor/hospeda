@@ -2919,14 +2919,15 @@ Rules:
    a `CANCELLED` or `ABANDONED` transition; any other combination is a programming error the
    unit tests pin).
 2. `recordCoverageLossIfUncovered` (`coverage/coverage-loss.ts:34-69`) runs once per child
-   vertical that loses a source, never for the payer. The child's **previous** status must have
-   emitted coverage (`ACTIVE`, `GRACE_PERIOD`, `CANCEL_SCHEDULED`), and its written status must
-   no longer emit it. A pending child never had coverage: first-charge rejection, pending
-   cancellation and abandonment record no loss or changed vertical. A suspended child becoming
-   terminal does not reset its earlier coverage-loss clock. FORCE follows the same child-local
-   rule, even when the payer itself was pending or suspended. Grace entry/exit keep coverage;
-   activation, reactivation, suspension, terminal source loss and service-end changes return the
-   affected verticals only when an old or new source exists.
+   vertical that loses a source, never for the payer, with the same rule the common subscription
+   writers use. The child's **previous** status must have had coverage — every live status except
+   `PENDING_AUTHORIZATION`, `SUSPENDED` included — and its written status must no longer emit it.
+   A pending child never had coverage: first-charge rejection, pending cancellation and
+   abandonment record no loss or changed vertical. A suspended child becoming terminal records
+   the loss, advancing its clock through the `GREATEST` upsert (no duplicate row). FORCE follows
+   the same child-local rule, even when the payer itself was pending or suspended. Grace
+   entry/exit keep coverage; activation, reactivation, suspension, terminal source loss and
+   service-end changes return the affected verticals only when an old or new source exists.
    Existing call sites that pass `subscription.vertical ?? ''`
    use a shared `recordCoverageLossForRow` that skips `ACUERDO`.
 3. Post-commit: one `CoverageChangedEvent` per changed vertical through `coverageNotices`;

@@ -28,6 +28,7 @@ const cases: readonly [AgreementFixtureState, PayerTransition['kind'], string][]
     ['SUSPENDED', 'REACTIVATED', 'CANCEL_SCHEDULED'],
     ['ACTIVE', 'CANCEL_SCHEDULED', 'CANCEL_SCHEDULED'],
     ['ACTIVE', 'CANCELLED', 'CANCELLED'],
+    ['SUSPENDED', 'CANCELLED', 'CANCELLED'],
     ['CANCEL_SCHEDULED', 'SERVICE_END_MOVED', 'CANCEL_SCHEDULED']
 ];
 
@@ -112,6 +113,11 @@ describe('agreement propagation S41-S50', () => {
             });
             expect(repeat.changedVerticals).toEqual([]);
             expect(repeat.mismatchedChildIds).toEqual([]);
+            const lossesAfterRepeat = await tx
+                .select()
+                .from(coverageLosses)
+                .where(eq(coverageLosses.userId, f.userId));
+            expect(lossesAfterRepeat).toHaveLength(losses.length);
         });
     });
 
