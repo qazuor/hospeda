@@ -73,38 +73,12 @@ export const createEventLocationsColumns = (
         {
             id: 'city',
             header: t('admin-entities.columns.city'),
-            accessorKey: 'city',
-            enableSorting: true,
+            // Projected from the destination: not a column, so the API cannot sort by it
+            accessorKey: 'cityDestination.name',
+            enableSorting: false,
             columnType: ColumnType.STRING,
             startVisibleOnTable: true,
             startVisibleOnGrid: true
-        },
-        {
-            id: 'department',
-            header: t('admin-entities.columns.department'),
-            accessorKey: 'department',
-            enableSorting: true,
-            columnType: ColumnType.STRING,
-            startVisibleOnTable: false,
-            startVisibleOnGrid: false
-        },
-        {
-            id: 'country',
-            header: t('admin-entities.columns.country'),
-            accessorKey: 'country',
-            enableSorting: true,
-            columnType: ColumnType.STRING,
-            startVisibleOnTable: false,
-            startVisibleOnGrid: false
-        },
-        {
-            id: 'neighborhood',
-            header: t('admin-entities.columns.neighborhood'),
-            accessorKey: 'neighborhood',
-            enableSorting: false,
-            columnType: ColumnType.STRING,
-            startVisibleOnTable: false,
-            startVisibleOnGrid: false
         },
         {
             id: 'coordinates',
