@@ -3035,18 +3035,6 @@
         },
         {
             "method": "GET",
-            "path": "/api/v1/ai/social/catalog"
-        },
-        {
-            "method": "POST",
-            "path": "/api/v1/ai/social/drafts"
-        },
-        {
-            "method": "GET",
-            "path": "/api/v1/ai/social/public-data"
-        },
-        {
-            "method": "GET",
             "path": "/api/v1/integrations/catalog"
         },
         {

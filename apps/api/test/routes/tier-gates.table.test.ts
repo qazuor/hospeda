@@ -65,7 +65,6 @@ const TIERLESS_ALLOWLIST: Readonly<Record<string, string>> = {
     '/api/admin-auth/': 'Better Auth instance for the admin panel (HOS-2766)',
     '/.well-known/': 'OAuth/OpenID discovery documents, public by protocol',
     '/mcp': 'MCP endpoint, authenticated by OAuth bearer tokens, not by a session tier',
-    '/api/v1/ai/': 'API-key tier (createApiKeyRoute) for machine callers',
     '/api/v1/integrations/': 'API-key tier for integration callers',
     '/api/v1/webhooks/': 'Provider webhooks, authenticated by signature',
     '/docs': 'OpenAPI documentation',
