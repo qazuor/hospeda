@@ -21,28 +21,46 @@ import {
 /** Any control character other than the line break. */
 const FORBIDDEN_CONTROL_CHARACTERS = /(?!\n)\p{Cc}/u;
 
+/** Any control character, line breaks and Unicode line/paragraph separators. */
+const SINGLE_LINE_FORBIDDEN_CHARACTERS = /[\p{Cc}\u2028\u2029]/u;
+
 /**
- * A trimmed free text that rejects control characters except line breaks.
+ * Whether a raw value is a single line. Run it BEFORE trimming: `trim()` drops
+ * edge control characters, which must be rejected and not normalized.
+ */
+export const isProposalSingleLine = (value: string): boolean =>
+    !SINGLE_LINE_FORBIDDEN_CHARACTERS.test(value);
+
+/**
+ * A trimmed text that rejects control characters. The raw input is checked
+ * before trimming, so an edge control character is refused too.
  *
  * @param input.max - Longest accepted value, in characters
  * @param input.min - Shortest accepted value, in characters
+ * @param input.singleLine - Also refuse line breaks. Free text keeps them
  * @returns The string schema
  */
 export function proposalTextSchema({
     max,
-    min = 0
+    min = 0,
+    singleLine = false
 }: {
     readonly max: number;
     readonly min?: number;
+    readonly singleLine?: boolean;
 }) {
     return z
         .string()
+        .refine(
+            (value) =>
+                singleLine
+                    ? isProposalSingleLine(value)
+                    : !FORBIDDEN_CONTROL_CHARACTERS.test(value),
+            { message: 'zodError.entity.commercialProposal.text.controlCharacters' }
+        )
         .trim()
         .min(min, { message: 'zodError.entity.commercialProposal.text.min' })
-        .max(max, { message: 'zodError.entity.commercialProposal.text.max' })
-        .refine((value) => !FORBIDDEN_CONTROL_CHARACTERS.test(value), {
-            message: 'zodError.entity.commercialProposal.text.controlCharacters'
-        });
+        .max(max, { message: 'zodError.entity.commercialProposal.text.max' });
 }
 
 /** A catalog key or resolved label inside the snapshot. */
@@ -142,7 +160,11 @@ export type CommercialProposalRecipientRead = z.infer<typeof CommercialProposalR
 /** Recipient as written: name and email are required, the email is lowercased. */
 export const CommercialProposalRecipientWriteSchema = z
     .object({
-        recipientName: proposalTextSchema({ min: 1, max: PROPOSAL_RECIPIENT_NAME_MAX_LENGTH }),
+        recipientName: proposalTextSchema({
+            min: 1,
+            max: PROPOSAL_RECIPIENT_NAME_MAX_LENGTH,
+            singleLine: true
+        }),
         recipientEmail: z
             .string()
             .trim()
@@ -155,7 +177,8 @@ export const CommercialProposalRecipientWriteSchema = z
                     })
             ),
         recipientCompany: proposalTextSchema({
-            max: PROPOSAL_RECIPIENT_COMPANY_MAX_LENGTH
+            max: PROPOSAL_RECIPIENT_COMPANY_MAX_LENGTH,
+            singleLine: true
         }).nullish()
     })
     .strict();

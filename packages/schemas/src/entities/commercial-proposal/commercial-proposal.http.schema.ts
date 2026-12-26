@@ -34,6 +34,7 @@ import {
     CommercialProposalContentSchema,
     CommercialProposalRecipientReadSchema,
     CommercialProposalRecipientWriteSchema,
+    isProposalSingleLine,
     proposalTextSchema
 } from './commercial-proposal.schema.js';
 
@@ -160,8 +161,6 @@ export const CommercialProposalOutcomeInputSchema = z
 /** TypeScript type inferred from {@link CommercialProposalOutcomeInputSchema}. */
 export type CommercialProposalOutcomeInput = z.infer<typeof CommercialProposalOutcomeInputSchema>;
 
-/** Whether a subject is a single line: no control characters at all. */
-const isSingleLine = (value: string): boolean => !/\p{Cc}/u.test(value);
 const singleLineMessage = { message: 'zodError.entity.commercialProposal.subject.singleLine' };
 
 /** Body of `POST /{id}/versions/{number}/send`. */
@@ -170,10 +169,10 @@ export const CommercialProposalSendInputSchema = z
         to: DirectEmailAddressSchema,
         subject: z
             .string()
+            .refine(isProposalSingleLine, singleLineMessage)
             .trim()
             .min(1)
-            .max(SUBJECT_MAX_LENGTH)
-            .refine(isSingleLine, singleLineMessage),
+            .max(SUBJECT_MAX_LENGTH),
         bodyJson: DirectEmailBodySchema,
         idempotencyKey: z.string().uuid()
     })
@@ -185,7 +184,11 @@ export type CommercialProposalSendInput = z.infer<typeof CommercialProposalSendI
 /** Body of `POST /{id}/versions/{number}/email-preview`. Both may still be empty. */
 export const CommercialProposalEmailPreviewInputSchema = z
     .object({
-        subject: z.string().trim().max(SUBJECT_MAX_LENGTH).refine(isSingleLine, singleLineMessage),
+        subject: z
+            .string()
+            .refine(isProposalSingleLine, singleLineMessage)
+            .trim()
+            .max(SUBJECT_MAX_LENGTH),
         bodyJson: TiptapDocumentSchema
     })
     .strict();

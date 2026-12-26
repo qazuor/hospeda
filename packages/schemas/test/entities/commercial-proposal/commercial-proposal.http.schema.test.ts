@@ -113,6 +113,13 @@ describe('commercial proposal request bodies (HOS-3268)', () => {
         expect(ok(CommercialProposalOutcomeInputSchema, { ...answer, by: ID })).toBe(false);
     });
 
+    it('refuses an edge control character in the note instead of trimming it', () => {
+        const answer = { versionNumber: 1, outcome: 'REJECTED' };
+
+        expect(ok(CommercialProposalOutcomeInputSchema, { ...answer, note: '\tno' })).toBe(false);
+        expect(ok(CommercialProposalOutcomeInputSchema, { ...answer, note: 'a\nb' })).toBe(true);
+    });
+
     it('sends to one lowercased address with a strict body', () => {
         expect(CommercialProposalSendInputSchema.parse(send).to).toBe('ana@example.com');
         expect(ok(CommercialProposalSendInputSchema, { ...send, attachments: [] })).toBe(false);
@@ -123,6 +130,10 @@ describe('commercial proposal request bodies (HOS-3268)', () => {
         'a\nb',
         'a\r\nBcc: x@y.z',
         'a\tb',
+        '\r\nProposal',
+        'Proposal\n',
+        '\tProposal',
+        'a\u2028b',
         '',
         'x'.repeat(201)
     ])('refuses the subject %j', (subject) => {
