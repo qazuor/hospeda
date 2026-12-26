@@ -17,6 +17,8 @@ import {
     isNull,
     lte,
     ne,
+    not,
+    or,
     sql
 } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
@@ -33,6 +35,7 @@ import {
 import { accounts } from '../../schemas/user/account.dbschema.ts';
 import { users } from '../../schemas/user/user.dbschema.ts';
 import { venues } from '../../schemas/venue/venue.dbschema.ts';
+import { agreements } from '../../schemas/vertical/agreement.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 
 /** An invite that can still be used, with its account. */
@@ -42,6 +45,8 @@ export interface LiveClaimInvite {
     readonly email: string;
     readonly displayName: string | null;
     readonly expiresAt: Date;
+    /** The operator who created the account (not necessarily who sent this invite). */
+    readonly provisionedById: string | null;
 }
 
 /** A listing a claim publishes, with what the customer needs to recognise it. */
@@ -74,6 +79,12 @@ const isUnclaimed = and(
     isNull(users.claimedAt),
     isNull(users.deletedAt)
 );
+
+/**
+ * Agreement statuses that block an unclaimed account from being removed (HOS-3347,
+ * AC-18.6): `WITHDRAWN` does not count because nothing is owed on it.
+ */
+const BINDING_AGREEMENT_STATUSES = ['OFFERED', 'ACTIVE', 'ENDED'] as const;
 
 /** Condition of an invite nobody used, cancelled or let expire. */
 const isLiveInvite = (now: Date) =>
@@ -114,6 +125,28 @@ export const accountClaimModel = {
             .select({ id: users.id })
             .from(users)
             .where(and(eq(users.id, input.userId), isUnclaimed))
+            .limit(1);
+        return row !== undefined;
+    },
+
+    /**
+     * Whether the account holds an agreement in `OFFERED`, `ACTIVE` or `ENDED`. Such an
+     * account must never be removed as "nobody claimed it": it is a paying customer
+     * (HOS-3347, AC-18.6). A `WITHDRAWN` agreement does not count.
+     */
+    async accountHasBindingAgreement(
+        input: { readonly userId: string },
+        tx?: DrizzleClient
+    ): Promise<boolean> {
+        const [row] = await clientOf(tx)
+            .select({ id: agreements.id })
+            .from(agreements)
+            .where(
+                and(
+                    eq(agreements.customerUserId, input.userId),
+                    inArray(agreements.status, BINDING_AGREEMENT_STATUSES)
+                )
+            )
             .limit(1);
         return row !== undefined;
     },
@@ -187,7 +220,8 @@ export const accountClaimModel = {
                 userId: accountClaimInvites.userId,
                 email: users.email,
                 displayName: users.displayName,
-                expiresAt: accountClaimInvites.expiresAt
+                expiresAt: accountClaimInvites.expiresAt,
+                provisionedById: users.provisionedById
             })
             .from(accountClaimInvites)
             .innerJoin(users, eq(users.id, accountClaimInvites.userId))
@@ -474,9 +508,16 @@ export const accountClaimModel = {
             .where(eq(accountAccessGrants.subjectUserId, userId));
     },
 
-    /** Unclaimed accounts created up to an instant, oldest first, with their invites. */
+    /**
+     * Unclaimed accounts created up to an instant, oldest first, with their invites. An
+     * account that holds a binding agreement is excluded once it is past the removal
+     * deadline, so it never fills the batch of 200 while it can never be removed
+     * (HOS-3347, AC-18.6); it still appears — and is reminded — between the reminder and
+     * removal deadlines.
+     */
     async listUnclaimed(input: {
         readonly provisionedUntil: Date;
+        readonly removalDeadline: Date;
         readonly now: Date;
         readonly limit: number;
     }): Promise<
@@ -486,6 +527,7 @@ export const accountClaimModel = {
             readonly provisionedById: string | null;
             readonly lastInvitedAt: Date | null;
             readonly hasLiveInvite: boolean;
+            readonly hasBindingAgreement: boolean;
         }[]
     > {
         const db = getDb();
@@ -497,7 +539,28 @@ export const accountClaimModel = {
                 provisionedById: users.provisionedById
             })
             .from(users)
-            .where(and(isUnclaimed, lte(users.provisionedAt, input.provisionedUntil)))
+            .where(
+                and(
+                    isUnclaimed,
+                    lte(users.provisionedAt, input.provisionedUntil),
+                    or(
+                        not(lte(users.provisionedAt, input.removalDeadline)),
+                        not(
+                            exists(
+                                db
+                                    .select({ id: agreements.id })
+                                    .from(agreements)
+                                    .where(
+                                        and(
+                                            eq(agreements.customerUserId, users.id),
+                                            inArray(agreements.status, BINDING_AGREEMENT_STATUSES)
+                                        )
+                                    )
+                            )
+                        )
+                    )
+                )
+            )
             .orderBy(asc(users.provisionedAt), asc(users.id))
             .limit(input.limit);
         if (rows.length === 0) return [];
@@ -511,6 +574,19 @@ export const accountClaimModel = {
                 )
             )
             .orderBy(desc(accountClaimInvites.createdAt));
+        const binding = await db
+            .select({ userId: agreements.customerUserId })
+            .from(agreements)
+            .where(
+                and(
+                    inArray(
+                        agreements.customerUserId,
+                        rows.map(({ userId }) => userId)
+                    ),
+                    inArray(agreements.status, BINDING_AGREEMENT_STATUSES)
+                )
+            );
+        const bindingUserIds = new Set(binding.map(({ userId }) => userId));
         return rows.flatMap(({ provisionedAt, email, ...row }) => {
             if (!provisionedAt) return [];
             // A cancelled invite, or one sent to a corrected email, told this customer nothing.
@@ -527,7 +603,8 @@ export const accountClaimModel = {
                     lastInvitedAt: own[0]?.createdAt ?? null,
                     hasLiveInvite: own.some(
                         (invite) => !invite.consumedAt && invite.expiresAt > input.now
-                    )
+                    ),
+                    hasBindingAgreement: bindingUserIds.has(row.userId)
                 }
             ];
         });
