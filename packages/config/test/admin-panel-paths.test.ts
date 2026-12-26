@@ -14,7 +14,12 @@ const ID = '5b0c6f7e-3f0a-4a53-9a55-0c2a3f1f7d11';
 const PATHS: Readonly<Record<AdminPanelScreenName, string>> = {
     aiSettings: ADMIN_PANEL_PATHS.aiSettings.path(),
     allianceLeads: ADMIN_PANEL_PATHS.allianceLeads.path(),
+    billingSettings: ADMIN_PANEL_PATHS.billingSettings.path(),
     cloudinaryUsage: ADMIN_PANEL_PATHS.cloudinaryUsage.path(),
+    partner: ADMIN_PANEL_PATHS.partner.path({ id: ID }),
+    proposedRefunds: ADMIN_PANEL_PATHS.proposedRefunds.path(),
+    reconciliation: ADMIN_PANEL_PATHS.reconciliation.path(),
+    reconciliationMark: ADMIN_PANEL_PATHS.reconciliationMark.path({ id: ID }),
     subscription: ADMIN_PANEL_PATHS.subscription.path({ id: ID }),
     whatsappSpend: ADMIN_PANEL_PATHS.whatsappSpend.path()
 };
@@ -39,7 +44,12 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
         expect(PATHS).toEqual({
             aiSettings: '/ai/settings',
             allianceLeads: '/platform/alliance-leads',
+            billingSettings: '/billing/settings',
             cloudinaryUsage: '/platform/ops/cloudinary',
+            partner: `/partners/${ID}`,
+            proposedRefunds: '/billing/reconciliation/refunds',
+            reconciliation: '/billing/reconciliation',
+            reconciliationMark: `/billing/reconciliation/${ID}/events`,
             subscription: `/billing/subscriptions/${ID}`,
             whatsappSpend: '/ai/whatsapp-spend'
         });
@@ -53,7 +63,12 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
         expect(Object.fromEntries(names)).toEqual({
             aiSettings: 'Plataforma → Configuración IA',
             allianceLeads: 'Catálogo → Leads de aliados',
+            billingSettings: 'Comercial → Configuración',
             cloudinaryUsage: 'Plataforma → Uso de Cloudinary',
+            partner: 'Comercial → Partners',
+            proposedRefunds: 'Comercial → Devoluciones propuestas',
+            reconciliation: 'Comercial → Conciliación',
+            reconciliationMark: 'Comercial → Conciliación',
             subscription: 'Comercial → Suscripciones',
             whatsappSpend: 'Plataforma → Gasto de WhatsApp'
         });
