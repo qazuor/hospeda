@@ -198,7 +198,8 @@
             "tooManyRequests": "Demasiadas solicitudes. Espere un momento.",
             "serverError": "Error del servidor. Intente de nuevo más tarde.",
             "serviceUnavailable": "Este servicio todavía no está configurado. Contactá al administrador del sistema.",
-            "invalidResponse": "La respuesta del servidor no es válida. Reintentá en unos segundos."
+            "invalidResponse": "La respuesta del servidor no es válida. Reintentá en unos segundos.",
+            "unexpectedFormat": "La respuesta del servidor no tiene el formato esperado."
         }
     },
     "entityForm": {
