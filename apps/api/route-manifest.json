@@ -83,6 +83,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/accommodation-calendars"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/accommodations"
         },
         {
