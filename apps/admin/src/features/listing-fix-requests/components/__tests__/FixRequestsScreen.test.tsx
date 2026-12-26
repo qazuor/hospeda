@@ -1,7 +1,7 @@
 import es from '@repo/i18n/locales/es/admin-entities.json';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FixRequestsScreen } from '../FixRequestsScreen';
 
@@ -96,9 +96,26 @@ const items = [
 
 function renderScreen() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function Harness() {
+        const [filters, setFilters] = useState<ComponentProps<typeof FixRequestsScreen>['filters']>(
+            {}
+        );
+        const [page, setPage] = useState(1);
+        return (
+            <FixRequestsScreen
+                filters={filters}
+                page={page}
+                onFiltersChange={(next) => {
+                    setFilters(next);
+                    setPage(1);
+                }}
+                onPageChange={setPage}
+            />
+        );
+    }
     return render(
         <QueryClientProvider client={client}>
-            <FixRequestsScreen />
+            <Harness />
         </QueryClientProvider>
     );
 }

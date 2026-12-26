@@ -483,6 +483,9 @@ export * from './partner/partner-stats.service';
 export * from './partner-type';
 // Pending items for the mobile Menú (HOS-2756)
 export * from './pending-items/index.js';
+export * from './pending-work/pending-work.service.js';
+export * from './pending-work/queue-provider.js';
+export * from './pending-work/queue-registry.js';
 export * from './permission/permission.effects';
 export * from './permission/permission.service';
 export * from './plan-catalog/addon-version-creation.service.js';

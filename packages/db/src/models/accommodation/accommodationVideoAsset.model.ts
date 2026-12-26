@@ -1,9 +1,11 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
+import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import {
     accommodationVideoAssets,
     type SelectAccommodationVideoAsset
 } from '../../schemas/accommodation/accommodation_video_asset.dbschema.ts';
+import { users } from '../../schemas/user/user.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 
 /** Moderation decisions an admin can record on a hosted video. */
@@ -169,20 +171,38 @@ export const accommodationVideoAssetModel = {
     async listPendingReview(input: {
         readonly limit: number;
         readonly offset: number;
-    }): Promise<readonly SelectAccommodationVideoAsset[]> {
-        return getDb()
-            .select()
-            .from(accommodationVideoAssets)
-            .where(
-                and(
-                    eq(accommodationVideoAssets.moderationState, 'PENDING'),
-                    eq(accommodationVideoAssets.processingState, 'READY'),
-                    isNull(accommodationVideoAssets.deletedAt)
+        readonly tx?: DrizzleClient;
+    }) {
+        const db = input.tx ?? getDb();
+        const pending = and(
+            eq(accommodationVideoAssets.moderationState, 'PENDING'),
+            eq(accommodationVideoAssets.processingState, 'READY'),
+            isNull(accommodationVideoAssets.deletedAt)
+        );
+        const [rows, totals] = await Promise.all([
+            db
+                .select({
+                    asset: accommodationVideoAssets,
+                    listing: {
+                        id: accommodations.id,
+                        name: accommodations.name,
+                        slug: accommodations.slug
+                    },
+                    owner: { id: users.id, displayName: users.displayName }
+                })
+                .from(accommodationVideoAssets)
+                .innerJoin(
+                    accommodations,
+                    eq(accommodations.id, accommodationVideoAssets.accommodationId)
                 )
-            )
-            .orderBy(asc(accommodationVideoAssets.createdAt))
-            .limit(input.limit)
-            .offset(input.offset);
+                .innerJoin(users, eq(users.id, accommodations.ownerId))
+                .where(pending)
+                .orderBy(asc(accommodationVideoAssets.createdAt), asc(accommodationVideoAssets.id))
+                .limit(input.limit)
+                .offset(input.offset),
+            db.select({ total: count() }).from(accommodationVideoAssets).where(pending)
+        ]);
+        return { rows, total: totals[0]?.total ?? 0 };
     },
 
     /**

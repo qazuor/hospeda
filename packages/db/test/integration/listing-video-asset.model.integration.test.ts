@@ -95,6 +95,39 @@ describe.each(CASES)('$vertical hosted video model (HOS-3066)', ({
     table,
     listingTable
 }) => {
+    it('paginates oldest first and breaks timestamp ties by asset ID', async () => {
+        await withTestTransaction(async (tx) => {
+            const assetId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+            // Deliberately disagree with both insertion order and plain ID order.
+            for (const n of [5, 1, 4, 3, 2, 7, 6]) {
+                const { listing } = await seedListing(tx, vertical);
+                const asset = await model.reserveSlot({
+                    listingId: listing.id,
+                    providerPublicId: `test/${listing.id}`,
+                    tx
+                });
+                if (!asset) throw new Error('Failed to reserve video');
+                await model.markReady({
+                    id: asset.id,
+                    bytes: 10,
+                    durationMs: 100,
+                    width: 1280,
+                    height: 720,
+                    tx
+                });
+                await tx.execute(sql`UPDATE ${sql.identifier(table)} SET id = ${assetId(n)},
+                    created_at = ${n === 7 ? '2024-01-01' : '2024-01-02'}::timestamp WHERE id = ${asset.id}`);
+            }
+            const ids: string[] = [];
+            for (const offset of [0, 2, 4, 6]) {
+                const { rows, total } = await model.listPendingReview({ limit: 2, offset, tx });
+                expect(total).toBe(7);
+                ids.push(...rows.map(({ asset }) => asset.id));
+            }
+            expect(ids).toEqual([7, 1, 2, 3, 4, 5, 6].map(assetId));
+        });
+    });
+
     it('lets exactly one of two CONCURRENT reservations take the live slot', async () => {
         const db = getTestDb();
         const { owner, destination, listing } = await seedListing(db, vertical);
@@ -146,6 +179,17 @@ describe.each(CASES)('$vertical hosted video model (HOS-3066)', ({
             });
             // READY but still PENDING review: not public.
             expect(await candidate()).toBeNull();
+            const page = await model.listPendingReview({ limit: 1, offset: 0, tx });
+            expect(page).toMatchObject({
+                total: 1,
+                rows: [
+                    { asset: { id: reserved.id }, listing: { id: listing.id, name: listing.name } }
+                ]
+            });
+            expect(await model.listPendingReview({ limit: 1, offset: 1, tx })).toEqual({
+                total: 1,
+                rows: []
+            });
             await tx.execute(
                 sql`UPDATE ${sql.identifier(table)} SET moderation_state = 'APPROVED' WHERE id = ${reserved.id}`
             );

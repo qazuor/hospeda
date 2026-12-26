@@ -1,5 +1,5 @@
 import type { TranslationKey } from '@repo/i18n';
-import type { AdminSubscriptionListItemHttp } from '@repo/schemas';
+import type { AdminSubscriptionListItemHttp, AdminSubscriptionListQuery } from '@repo/schemas';
 import { PermissionEnum, VerticalEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
@@ -7,15 +7,11 @@ import { PermissionGate } from '@/components/auth/PermissionGate';
 import type { DataTableColumn, DataTableSort } from '@/components/table/DataTable';
 import { DataTable } from '@/components/table/DataTable';
 import { Button } from '@/components/ui/button';
-import { useDebounce } from '@/hooks/use-debounce';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiContractError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import type { AdminSubscriptionStatus } from '../hooks/useAdminSubscriptions';
 import { useAdminSubscriptions } from '../hooks/useAdminSubscriptions';
-
-const DEFAULT_PAGE_SIZE = 20;
-const SEARCH_DEBOUNCE_MS = 300;
 
 const STATUS_VALUES: readonly AdminSubscriptionStatus[] = [
     'PENDING_AUTHORIZATION',
@@ -44,32 +40,31 @@ type Item = AdminSubscriptionListItemHttp;
  * can find a subscription by the owner email/name or a UUID, filter by vertical
  * and status, and open its detail.
  */
-export function SubscriptionsListScreen() {
+export function SubscriptionsListScreen(props: {
+    filters: AdminSubscriptionListQuery;
+    search: string;
+    onSearchChange: (q: string) => void;
+    onFiltersChange: (filters: Partial<AdminSubscriptionListQuery>) => void;
+}) {
     return (
         <PermissionGate permissions={[PermissionEnum.BILLING_SUBSCRIPTION_INSPECT]}>
-            <SubscriptionsBody />
+            <SubscriptionsBody {...props} />
         </PermissionGate>
     );
 }
 
-function SubscriptionsBody() {
+function SubscriptionsBody({
+    filters,
+    search,
+    onSearchChange,
+    onFiltersChange
+}: Parameters<typeof SubscriptionsListScreen>[0]) {
     const { t, locale } = useTranslations();
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-    const [search, setSearch] = useState('');
-    const [vertical, setVertical] = useState<VerticalEnum | ''>('');
-    const [status, setStatus] = useState<AdminSubscriptionStatus | ''>('');
+    const { page, pageSize, vertical, status } = filters;
     const [sort, setSort] = useState<DataTableSort>([]);
     const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
-    const debouncedSearch = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
 
-    const query = useAdminSubscriptions({
-        page,
-        pageSize,
-        q: debouncedSearch || undefined,
-        vertical: vertical || undefined,
-        status: status || undefined
-    });
+    const query = useAdminSubscriptions(filters);
 
     const columns = useMemo<ReadonlyArray<DataTableColumn<Item>>>(() => {
         const statusLabel = (value: AdminSubscriptionStatus): string =>
@@ -175,8 +170,7 @@ function SubscriptionsBody() {
                         value={search}
                         placeholder={t('admin-billing.subscriptionAdmin.searchPlaceholder')}
                         onChange={(event) => {
-                            setSearch(event.target.value);
-                            setPage(1);
+                            onSearchChange(event.target.value);
                         }}
                     />
                 </label>
@@ -185,10 +179,14 @@ function SubscriptionsBody() {
                     <select
                         data-testid="subscriptions-filter-vertical"
                         className="rounded border px-3 py-2"
-                        value={vertical}
+                        value={vertical ?? ''}
                         onChange={(event) => {
-                            setVertical(event.target.value as VerticalEnum | '');
-                            setPage(1);
+                            onFiltersChange({
+                                vertical: (event.target.value || undefined) as
+                                    | VerticalEnum
+                                    | undefined,
+                                page: 1
+                            });
                         }}
                     >
                         <option value="">
@@ -211,10 +209,14 @@ function SubscriptionsBody() {
                     <select
                         data-testid="subscriptions-filter-status"
                         className="rounded border px-3 py-2"
-                        value={status}
+                        value={status ?? ''}
                         onChange={(event) => {
-                            setStatus(event.target.value as AdminSubscriptionStatus | '');
-                            setPage(1);
+                            onFiltersChange({
+                                status: (event.target.value || undefined) as
+                                    | AdminSubscriptionStatus
+                                    | undefined,
+                                page: 1
+                            });
                         }}
                     >
                         <option value="">{t('admin-billing.subscriptionAdmin.allStatuses')}</option>
@@ -257,10 +259,9 @@ function SubscriptionsBody() {
                     rowId={(row) => row.id}
                     page={page}
                     pageSize={pageSize}
-                    onPageChange={setPage}
+                    onPageChange={(next) => onFiltersChange({ page: next })}
                     onPageSizeChange={(size) => {
-                        setPage(1);
-                        setPageSize(size);
+                        onFiltersChange({ page: 1, pageSize: size });
                     }}
                     sort={sort}
                     onSortChange={setSort}

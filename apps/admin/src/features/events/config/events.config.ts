@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { CONTENT_MODERATION_FILTER } from '@/features/content/config/content-state-options';
 import { type Event, EventListItemSchema } from '../schemas/events.schemas';
 import { createEventsColumns } from './events.columns';
 
@@ -15,6 +16,7 @@ export const eventsConfig: EntityConfig<Event> = {
     apiEndpoint: '/api/v1/admin/events',
     filterBarConfig: {
         filters: [
+            { ...CONTENT_MODERATION_FILTER, options: [...CONTENT_MODERATION_FILTER.options] },
             {
                 paramKey: 'status',
                 labelKey: 'admin-filters.status.label',
