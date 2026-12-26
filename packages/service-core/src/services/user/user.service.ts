@@ -277,7 +277,7 @@ export class UserService extends BaseCrudService<
                 }
 
                 const { items } = await this.model.findAll(
-                    {},
+                    { deletedAt: null },
                     { page: 1, pageSize: validatedInput.limit },
                     additionalConditions,
                     execCtx?.tx

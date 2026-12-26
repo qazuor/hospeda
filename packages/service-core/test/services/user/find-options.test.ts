@@ -106,7 +106,7 @@ describe('UserService.findOptions (SPEC-169 §5.5)', () => {
             if (!condition) throw new Error('Expected a role predicate');
             const { sql, params } = new PgDialect().sqlToQuery(condition);
             expect(sql).toMatch(
-                /"users"\."id" in \(select .* from "user_role" where "user_role"\."role" in/
+                /"users"\."id" in \(select "user_role"\."user_id" from "user_role" where "user_role"\."role" in/
             );
             expect(params).toEqual([RoleEnum.HOST]);
             return { items: [rowWithDisplayName], total: 1 };
