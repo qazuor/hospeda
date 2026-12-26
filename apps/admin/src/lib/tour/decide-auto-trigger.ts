@@ -47,7 +47,7 @@ export type HasSeenFn = (input: { tourId: string; version: number }) => boolean;
  */
 export interface DecideAutoTriggerInput {
     /**
-     * Current router pathname (e.g. `'/dashboard'`, `'/me/accommodations'`).
+     * Current router pathname (e.g. `'/dashboard'`, `'/accommodations'`).
      */
     readonly pathname: string;
     /**
@@ -150,29 +150,29 @@ function isAutoEligible(tour: Tour, hasSeen: HasSeenFn): boolean {
  *
  * @example
  * ```ts
- * // New host, first login, on dashboard:
+ * // New admin, first login, on dashboard:
  * decideAutoTrigger({
  *   pathname: '/dashboard', dashboardRoute: '/dashboard',
- *   role: 'HOST', tours: validatedConfig.tours,
+ *   role: 'ADMIN', tours: validatedConfig.tours,
  *   hasSeen: () => false,
  * });
- * // { kind: 'welcome', tourId: 'host.welcome' }
+ * // { kind: 'welcome', tourId: 'admin.welcome' }
  *
- * // New host, first login, on a different route:
+ * // New admin, first login, on a different route:
  * decideAutoTrigger({
- *   pathname: '/me/accommodations', dashboardRoute: '/dashboard',
- *   role: 'HOST', tours: validatedConfig.tours,
+ *   pathname: '/accommodations', dashboardRoute: '/dashboard',
+ *   role: 'ADMIN', tours: validatedConfig.tours,
  *   hasSeen: () => false,
  * });
- * // { kind: 'welcome-redirect', tourId: 'host.welcome' }
+ * // { kind: 'welcome-redirect', tourId: 'admin.welcome' }
  *
- * // Host has seen welcome, first visit to /me/accommodations:
+ * // Admin has seen welcome, first visit to /accommodations:
  * decideAutoTrigger({
- *   pathname: '/me/accommodations', dashboardRoute: '/dashboard',
- *   role: 'HOST', tours: validatedConfig.tours,
- *   hasSeen: ({ tourId }) => tourId === 'host.welcome',
+ *   pathname: '/accommodations', dashboardRoute: '/dashboard',
+ *   role: 'ADMIN', tours: validatedConfig.tours,
+ *   hasSeen: ({ tourId }) => tourId === 'admin.welcome',
  * });
- * // { kind: 'contextual', tourId: 'host.misAlojamientos' }
+ * // { kind: 'contextual', tourId: 'admin.catalogo' }
  * ```
  */
 export function decideAutoTrigger({

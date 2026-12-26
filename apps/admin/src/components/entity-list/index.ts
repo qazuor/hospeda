@@ -22,7 +22,6 @@ export {
     getVisibilityBadgeOptions
 } from './columns.factory';
 export { createEntityListPage } from './EntityListPage';
-// Export examples
 // Filter components and utilities
 export * from './filters';
 export { useBulkOperations } from './hooks/useBulkOperations';
