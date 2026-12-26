@@ -4,6 +4,8 @@ import { formatTrialVerticals } from '../../utils/product-domain-copy.js';
 import { Heading } from '../components/heading.js';
 import { formatDate } from '../utils/index.js';
 
+export { AgreementNotice as AgreementGraceReminder } from './agreement-notice.js';
+
 export const GRACE_REMINDER_SUBJECT = 'Tu suscripción sigue en período de gracia';
 
 /** Reminder sent while a subscription remains in its grace period. */
