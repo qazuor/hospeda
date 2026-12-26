@@ -2289,6 +2289,10 @@
             }
         }
     },
+    "refundAmountField": {
+        "understood": "Vas a registrar {{amount}}",
+        "howToWrite": "Escribí el importe con coma para los centavos, por ejemplo 1.234,56."
+    },
     "proposedRefunds": {
         "title": "Devoluciones propuestas",
         "description": "Devoluciones que el sistema propuso desde una marca de conciliación y esperan que una persona las confirme o las rechace.",
