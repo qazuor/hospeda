@@ -2,6 +2,29 @@
 
 exports[`enums barrel: values snapshot > matches the reviewed snapshot of every exported enum and derived constant 1`] = `
 {
+  "ACCOMMODATION_CONVERSION_KINDS": [
+    "CONVERT",
+    "MERGE",
+  ],
+  "ACCOMMODATION_CONVERSION_OPEN_STATUSES": [
+    "REQUESTED",
+    "PREPARED",
+    "SENT",
+    "ACCEPTED",
+  ],
+  "ACCOMMODATION_CONVERSION_STATUSES": [
+    "REQUESTED",
+    "PREPARED",
+    "SENT",
+    "ACCEPTED",
+    "APPLIED",
+    "DECLINED",
+    "CANCELLED",
+  ],
+  "ACCOMMODATION_CONVERSION_TARGET_FAMILIES": [
+    "COMPLEX",
+    "HOTEL",
+  ],
   "ACCOMMODATION_FAMILIES": [
     "SINGLE",
     "COMPLEX",

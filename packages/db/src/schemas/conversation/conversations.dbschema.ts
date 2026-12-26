@@ -5,6 +5,7 @@ import {
     date,
     index,
     integer,
+    jsonb,
     pgTable,
     text,
     timestamp,
@@ -19,6 +20,15 @@ import { venues } from '../venue/venue.dbschema.ts';
 import { conversationAccessTokens } from './conversation_access_tokens.dbschema.ts';
 import { conversationNotificationSchedules } from './conversation_notification_schedules.dbschema.ts';
 import { messages } from './messages.dbschema.ts';
+
+/** One line of the units a guest asked about (HOS-55). */
+export interface ConversationRequestedUnit {
+    /** The group at the time of the inquiry. It may no longer exist. */
+    readonly unitGroupId: string;
+    /** Copied, so the inquiry still reads well after the group is deleted. */
+    readonly name: string;
+    readonly count: number;
+}
 
 /**
  * Conversations table.
@@ -82,6 +92,12 @@ export const conversations = pgTable(
 
         /** Inquiry guest count. NULL when the visitor gave none. */
         guests: integer('guests'),
+
+        /**
+         * The units the guest asked about (HOS-55). NULL for a common listing or an inquiry
+         * that names none. Deliberately absent from the read schemas until the inquiry ships.
+         */
+        requestedUnits: jsonb('requested_units').$type<ConversationRequestedUnit[]>(),
 
         /** Current lifecycle state of the conversation. */
         status: ConversationStatusPgEnum('status').notNull().default('PENDING_VERIFICATION'),

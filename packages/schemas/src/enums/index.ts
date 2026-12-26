@@ -3,6 +3,8 @@
 // Core enums
 export * from './access-right-scope.enum.js';
 export * from './access-right-scope.schema.js';
+// Conversion of listings into a complex or hotel (HOS-55)
+export * from './accommodation-conversion.enum.js';
 export * from './accommodation-family.enum.js';
 export * from './accommodation-type.enum.js';
 export * from './accommodation-type.schema.js';

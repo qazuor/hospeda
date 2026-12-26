@@ -17,6 +17,12 @@
  * in a plain unique index: `coalesce(event_id, <nil uuid>)` makes "no event" a
  * single value, so a re-run corrects a month instead of duplicating it.
  *
+ * `unit_group_id` (HOS-55) follows the same two rules: no foreign key, so that a
+ * deleted group does not lower the totals (AC-13.6), and a `coalesce` in the key.
+ * Nobody writes it yet: `rollUpMonth` groups without it. Whoever starts writing
+ * it on `entity_interactions` must add it to that SELECT, GROUP BY and conflict
+ * target together, or the groups of a month would be added into one row.
+ *
  * DO NOT MERGE INTO `entity_view_monthly_rollups` (see the long argument in
  * `partner_logo_click_monthly_rollup.dbschema.ts`): two metrics sharing a table
  * fail open.
@@ -25,7 +31,7 @@ import { sql } from 'drizzle-orm';
 import { date, index, integer, pgTable, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { EntityInteractionKindPgEnum, EntityTypePgEnum } from '../enums.dbschema.ts';
 
-/** The "no event" sentinel used inside the unique-key expression. */
+/** The "no event" (and "no unit group") sentinel used inside the unique-key expressions. */
 export const NIL_EVENT_ID_SQL = '00000000-0000-0000-0000-000000000000';
 
 export const entityInteractionMonthlyRollups = pgTable(
@@ -41,6 +47,8 @@ export const entityInteractionMonthlyRollups = pgTable(
         kind: EntityInteractionKindPgEnum('kind').notNull(),
         /** Venue event, or NULL (see file header). No FK by design. */
         eventId: uuid('event_id'),
+        /** Unit group (HOS-55), or NULL (see file header). No FK by design. */
+        unitGroupId: uuid('unit_group_id'),
         /** First day of the calendar month in `MARKET_TIMEZONE`. A label, hence `date`. */
         month: date('month').notNull(),
         /** Deduplicated total (same 30-minute bucket rule as the live window). */
@@ -70,6 +78,20 @@ export const entityInteractionMonthlyRollups = pgTable(
             table.entityId,
             table.kind,
             sql`coalesce(${table.eventId}, ${sql.raw(`'${NIL_EVENT_ID_SQL}'::uuid`)})`,
+            table.month
+        ),
+        /**
+         * HOS-55: the same key per unit group. It lives next to the old one, which
+         * `rollUpMonth` still names in its `ON CONFLICT`; the old one goes in U14.9.
+         */
+        entityInteractionMonthlyRollups_unitGroup_key_uq: uniqueIndex(
+            'entityInteractionMonthlyRollups_unitGroup_key_uq'
+        ).on(
+            table.entityType,
+            table.entityId,
+            table.kind,
+            sql`coalesce(${table.eventId}, ${sql.raw(`'${NIL_EVENT_ID_SQL}'::uuid`)})`,
+            sql`coalesce(${table.unitGroupId}, ${sql.raw(`'${NIL_EVENT_ID_SQL}'::uuid`)})`,
             table.month
         ),
         /** `rollUpMonth` clears and rewrites a whole month: `DELETE ... WHERE month = $1`. */

@@ -144,7 +144,7 @@ afterAll(async () => {
 });
 
 describe('TEST:V6:15 the schema walk over a database built from empty', () => {
-    it('finds 42 tables by FK and the 21 expected by entity_type, plus the passage table', () => {
+    it('finds 44 tables by FK and the 21 expected by entity_type, plus the passage table', () => {
         // HOS-3066: +2 (venue_video_asset, experience_video_asset, migration 0297).
         // HOS-3080: +1 by entity_type (entity_slug_history, migration 0301).
         // HOS-2275: +2 (venue_reservation_setting, venue_reservation).
@@ -154,7 +154,8 @@ describe('TEST:V6:15 the schema walk over a database built from empty', () => {
         // HOS-354: +1 by entity_type (listing_preview_link).
         // HOS-4012: +1 (accommodation_unit_group). accommodation_unit hangs from the group, not a listing.
         // HOS-4010: +1 (accommodation_common_area).
-        expect(byFk).toHaveLength(42);
+        // HOS-4015: +2 (accommodation_conversion, accommodation_conversion_source).
+        expect(byFk).toHaveLength(44);
         // The passage table is seen by the catalog walk and excluded by name (see PASSAGE_TABLE).
         expect(byEntityType).toContain(PASSAGE_TABLE);
         expect(byFk).not.toContain(PASSAGE_TABLE);

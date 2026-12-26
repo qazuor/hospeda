@@ -55,6 +55,12 @@ export const entityInteractions = pgTable(
          * The total survives and only the per-event detail is lost.
          */
         eventId: uuid('event_id').references(() => venueEvents.id, { onDelete: 'set null' }),
+        /**
+         * The unit group the visitor was looking at (HOS-55); NULL for a common listing and
+         * for an interaction with the whole one. NO foreign key on purpose: deleting a group
+         * must not lower the totals of the listing (AC-13.6).
+         */
+        unitGroupId: uuid('unit_group_id'),
         /** Salted daily hash of the visitor fingerprint. Never `user:<uuid>`, never a raw IP. */
         visitorHash: text('visitor_hash').notNull(),
         /** Wall-clock time of the interaction. */
