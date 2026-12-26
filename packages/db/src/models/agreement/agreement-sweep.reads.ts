@@ -1,6 +1,9 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, exists, inArray, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { getDb } from '../../client.ts';
+import { addonVersions } from '../../schemas/vertical/addon-catalog.dbschema.ts';
+import { addonInstances } from '../../schemas/vertical/addon-product.dbschema.ts';
+import { planVersions } from '../../schemas/vertical/plan-catalog.dbschema.ts';
 import {
     LIVE_SUBSCRIPTION_STATUSES,
     type SelectSubscription,
@@ -8,6 +11,9 @@ import {
 } from '../../schemas/vertical/subscription.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { TERMINAL_SUBSCRIPTION_STATUSES } from '../reconciliation-inventory/reconciliation-inventory.model.ts';
+
+/** The addon instance states that still cover their target. */
+const LIVE_ADDON_INSTANCE_STATUSES = ['PENDING_AUTHORIZATION', 'ACTIVE'] as const;
 
 /** An agreement payer and one of its children, as the consistency sweep read them unlocked. */
 export interface AgreementPayerChildRow {
@@ -56,4 +62,123 @@ export async function findLiveChildrenOfTerminalAgreementPayers(
         payerStatuses: TERMINAL_SUBSCRIPTION_STATUSES,
         childStatuses: LIVE_SUBSCRIPTION_STATUSES
     });
+}
+
+/** A live `VERTICAL_SUBSCRIPTION` or `LISTING` add-on instance (check (b) selection). */
+export interface AgreementAddonTargetRow {
+    readonly addonInstanceId: string;
+    readonly ownerId: string;
+    readonly scopeType: 'VERTICAL_SUBSCRIPTION' | 'LISTING';
+    readonly targetId: string | null;
+}
+
+/**
+ * Every live `VERTICAL_SUBSCRIPTION`/`LISTING` add-on instance, unlocked. The check (b) resolver
+ * turns each one into the child it targets: a `VERTICAL_SUBSCRIPTION` instance names a subscription,
+ * a `LISTING` instance names a listing whose vertical the caller resolves.
+ */
+export async function findLiveAgreementAddonTargets(
+    input: SweepReadInput = {}
+): Promise<readonly AgreementAddonTargetRow[]> {
+    const rows = await (input.db ?? getDb())
+        .select({
+            addonInstanceId: addonInstances.id,
+            ownerId: addonInstances.ownerId,
+            scopeType: addonVersions.scopeType,
+            targetId: addonInstances.targetId
+        })
+        .from(addonInstances)
+        .innerJoin(addonVersions, eq(addonVersions.id, addonInstances.addonVersionId))
+        .where(
+            and(
+                inArray(addonVersions.scopeType, ['VERTICAL_SUBSCRIPTION', 'LISTING']),
+                inArray(addonInstances.status, LIVE_ADDON_INSTANCE_STATUSES)
+            )
+        );
+    return rows.map((row) => ({
+        addonInstanceId: row.addonInstanceId,
+        ownerId: row.ownerId,
+        scopeType: row.scopeType as 'VERTICAL_SUBSCRIPTION' | 'LISTING',
+        targetId: row.targetId
+    }));
+}
+
+/** A live agreement child, for the add-on and Tourist VIP checks. */
+export interface AgreementLiveChildRow {
+    readonly childId: string;
+    readonly userId: string;
+    readonly vertical: string;
+}
+
+/** Every live agreement child, unlocked: `PRINCIPAL` rows paid by a payer. */
+export async function findLiveAgreementChildren(
+    input: SweepReadInput = {}
+): Promise<readonly AgreementLiveChildRow[]> {
+    const rows = await (input.db ?? getDb())
+        .select({
+            childId: subscriptions.id,
+            userId: subscriptions.userId,
+            vertical: subscriptions.vertical
+        })
+        .from(subscriptions)
+        .where(
+            and(
+                eq(subscriptions.paymentMethod, 'AGREEMENT'),
+                inArray(subscriptions.status, LIVE_SUBSCRIPTION_STATUSES)
+            )
+        );
+    return rows.flatMap((row) =>
+        row.userId && row.vertical
+            ? [{ childId: row.childId, userId: row.userId, vertical: row.vertical }]
+            : []
+    );
+}
+
+/** A live non-agreement `PRINCIPAL` whose plan version inherits Tourist VIP (check (e) selection). */
+export interface DuplicatedTouristVipRow {
+    readonly principalId: string;
+    readonly userId: string;
+}
+
+/**
+ * Every customer with a live agreement child in vertical `tourist` AND a live non-agreement
+ * `PRINCIPAL` whose plan version `inherits_tourist_vip`. The D26 refusal and the D18 authorize
+ * check share no lock, so both can commit; check (e) opens MOT:29 on the `PRINCIPAL`.
+ */
+export async function findDuplicatedTouristVipPrincipals(
+    input: SweepReadInput = {}
+): Promise<readonly DuplicatedTouristVipRow[]> {
+    const child = alias(subscriptions, 'agreement_child');
+    const db = input.db ?? getDb();
+    const rows = await db
+        .select({
+            principalId: subscriptions.id,
+            userId: subscriptions.userId
+        })
+        .from(subscriptions)
+        .innerJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
+        .where(
+            and(
+                eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
+                inArray(subscriptions.status, LIVE_SUBSCRIPTION_STATUSES),
+                eq(planVersions.inheritsTouristVip, true),
+                exists(
+                    db
+                        .select({ id: child.id })
+                        .from(child)
+                        .where(
+                            and(
+                                eq(child.userId, subscriptions.userId),
+                                eq(child.paymentMethod, 'AGREEMENT'),
+                                eq(child.vertical, 'tourist'),
+                                inArray(child.status, LIVE_SUBSCRIPTION_STATUSES)
+                            )
+                        )
+                )
+            )
+        );
+    return rows.flatMap((row) =>
+        row.userId ? [{ principalId: row.principalId, userId: row.userId }] : []
+    );
 }

@@ -1,20 +1,25 @@
 /**
- * The hourly consistency check of commercial agreements (HOS-2211, M2; HOS-3596). It finds the
- * children a payer writer marked or never saw. It never grants nor reactivates coverage: over a
- * LIVE payer it only marks, and the one child write it makes closes a child whose payer already
- * ended. Ordinary subscriptions have no payer, so no read here ever returns one.
+ * The hourly consistency check of commercial agreements (HOS-2211, M2; HOS-3596; HOS-3602). It
+ * finds the children a payer writer marked or never saw, the add-ons a purchase should have
+ * refused and the Tourist VIP a D26/D18 race left duplicated. It never grants nor reactivates
+ * coverage: over a LIVE payer it only marks, and the one child write it makes closes a child
+ * whose payer already ended. Ordinary subscriptions have no payer, so no read here ever returns
+ * one.
  *
  * Each check is one entry of {@link CHECKS}: it selects its payers without locks and handles each
  * one in its own transaction, which reads again under the locks before writing. A payer that
  * fails rolls back alone, is counted and is selected again by the next run.
  */
-import { VerticalSchema } from '@repo/billing-verticals-contract';
+import { VerticalSchema, type VerticalsForBilling } from '@repo/billing-verticals-contract';
 import {
     type AgreementPayerChildRow,
     and,
     asc,
     type DrizzleClient,
     eq,
+    findDuplicatedTouristVipPrincipals,
+    findLiveAgreementAddonTargets,
+    findLiveAgreementChildren,
     findLiveAgreementPayersWithChildren,
     findLiveChildrenOfTerminalAgreementPayers,
     getDb,
@@ -53,13 +58,15 @@ export interface AgreementConsistencyCheckInput {
 /** After-commit dependencies of {@link runAgreementConsistencyCheck}. */
 export interface AgreementConsistencyCheckPorts {
     readonly coverageNotices?: CoverageNotices;
+    /** Resolves a `LISTING` add-on's target to its vertical (check (b)); unwired skips LISTING. */
+    readonly listing?: VerticalsForBilling['listing'];
 }
 
 /** What one check did, or would do on a dry run. */
 export interface AgreementCheckResult {
     /** The rows it acted on. */
     readonly subscriptionIds: readonly string[];
-    /** The payers whose transaction failed; the next run selects them again. */
+    /** The subjects whose transaction failed; the next run selects them again. */
     readonly failedPayerIds: readonly string[];
 }
 
@@ -70,6 +77,10 @@ export interface AgreementConsistencyCheckResult {
     readonly misalignedChildren: AgreementCheckResult;
     /** Check (d): live children closed because their payer already ended. */
     readonly orphanedChildren: AgreementCheckResult;
+    /** Check (b): children a live `VERTICAL_SUBSCRIPTION`/`LISTING` add-on targets (MOT:28). */
+    readonly addonOnChild: AgreementCheckResult;
+    /** Check (e): non-agreement principals duplicating an agreement's Tourist VIP (MOT:29). */
+    readonly duplicatedTouristVip: AgreementCheckResult;
 }
 
 /** What handling one payer produced, for the after-commit half. */
@@ -222,6 +233,129 @@ const orphanedChildren: AgreementCheck = {
 /** Every check of the run, in order: (a) hands to (d) a payer that ended in between. */
 const CHECKS = { misalignedChildren, orphanedChildren } as const;
 
+/** Opens (or accumulates) one subject mark under the caller's transaction, without a write. */
+async function openSubjectMark(input: {
+    readonly tx: DrizzleClient;
+    readonly subscriptionId: string;
+    readonly reason: 'ADDON_SOBRE_HIJA_DE_ACUERDO' | 'VIP_TURISTA_DUPLICADO_POR_ACUERDO';
+}): Promise<void> {
+    await openReconciliationMark({
+        tx: input.tx,
+        subject: { kind: 'SUBSCRIPTION', subscriptionId: input.subscriptionId },
+        reason: input.reason,
+        actor: { type: 'job' },
+        correlationId: crypto.randomUUID()
+    });
+}
+
+/**
+ * Check (b), AC-6.17: every live `VERTICAL_SUBSCRIPTION`/`LISTING` add-on that targets a child,
+ * or a listing of a child's vertical, opens MOT:28 on that child. `USER`-scope add-ons are never
+ * selected, and nothing is cancelled. A `LISTING` target is resolved through the caller's `listing`
+ * port; unwired, it is skipped. Each subject mark opens in its own transaction and rolls back alone.
+ */
+async function runAddonOnChildCheck(input: {
+    readonly db: DrizzleClient;
+    readonly dryRun: boolean;
+    readonly ports: AgreementConsistencyCheckPorts;
+}): Promise<AgreementCheckResult> {
+    const targets = await findLiveAgreementAddonTargets({ db: input.db });
+    const children = await findLiveAgreementChildren({ db: input.db });
+    const childById = new Map(children.map((child) => [child.childId, child]));
+    const matched = new Set<string>();
+    for (const target of targets) {
+        if (target.scopeType === 'VERTICAL_SUBSCRIPTION') {
+            const child = target.targetId ? childById.get(target.targetId) : undefined;
+            if (child && child.userId === target.ownerId) matched.add(child.childId);
+            continue;
+        }
+        if (!target.targetId || !input.ports.listing) continue;
+        try {
+            const { vertical } = await input.ports.listing({ listingId: target.targetId });
+            for (const child of children) {
+                if (child.vertical === vertical && child.userId === target.ownerId)
+                    matched.add(child.childId);
+            }
+        } catch (error) {
+            logger.error(
+                { error, addonInstanceId: target.addonInstanceId },
+                'Agreement consistency check could not resolve a LISTING add-on target',
+                { capture: true }
+            );
+        }
+    }
+    if (input.dryRun) return { subscriptionIds: [...matched], failedPayerIds: [] };
+    const subscriptionIds: string[] = [];
+    const failedPayerIds: string[] = [];
+    for (const childId of matched) {
+        try {
+            await openSubjectMark({
+                tx: input.db,
+                subscriptionId: childId,
+                reason: 'ADDON_SOBRE_HIJA_DE_ACUERDO'
+            });
+            subscriptionIds.push(childId);
+            logger.error(
+                { error: new Error('Agreement child is targeted by a live add-on'), childId },
+                'Agreement child is targeted by a live add-on',
+                { capture: true }
+            );
+        } catch (error) {
+            failedPayerIds.push(childId);
+            logger.error(
+                { error, childId },
+                'Agreement consistency check failed to mark an add-on-targeted child; retried next run',
+                { capture: true }
+            );
+        }
+    }
+    return { subscriptionIds, failedPayerIds };
+}
+
+/**
+ * Check (e), AC-6.18: a customer with a live agreement child in `tourist` AND a live non-agreement
+ * `PRINCIPAL` whose plan version inherits Tourist VIP opens MOT:29 on that `PRINCIPAL`. Read-only:
+ * neither row is written. Each subject mark opens in its own transaction and rolls back alone.
+ */
+async function runDuplicatedTouristVipCheck(input: {
+    readonly db: DrizzleClient;
+    readonly dryRun: boolean;
+}): Promise<AgreementCheckResult> {
+    const rows = await findDuplicatedTouristVipPrincipals({ db: input.db });
+    if (input.dryRun)
+        return { subscriptionIds: rows.map((row) => row.principalId), failedPayerIds: [] };
+    const subscriptionIds: string[] = [];
+    const failedPayerIds: string[] = [];
+    for (const { principalId } of rows) {
+        try {
+            await openSubjectMark({
+                tx: input.db,
+                subscriptionId: principalId,
+                reason: 'VIP_TURISTA_DUPLICADO_POR_ACUERDO'
+            });
+            subscriptionIds.push(principalId);
+            logger.error(
+                {
+                    error: new Error(
+                        'Agreement tourist child duplicates a VIP-inheriting principal'
+                    ),
+                    principalId
+                },
+                'Agreement tourist child duplicates a VIP-inheriting principal',
+                { capture: true }
+            );
+        } catch (error) {
+            failedPayerIds.push(principalId);
+            logger.error(
+                { error, principalId },
+                'Agreement consistency check failed to mark a duplicated Tourist VIP; retried next run',
+                { capture: true }
+            );
+        }
+    }
+    return { subscriptionIds, failedPayerIds };
+}
+
 async function runCheck(input: {
     readonly check: AgreementCheck;
     readonly db: DrizzleClient;
@@ -282,7 +416,13 @@ export async function runAgreementConsistencyCheck(
     const result = {
         dryRun,
         misalignedChildren: await runCheck({ ...common, check: CHECKS.misalignedChildren }),
-        orphanedChildren: await runCheck({ ...common, check: CHECKS.orphanedChildren })
+        orphanedChildren: await runCheck({ ...common, check: CHECKS.orphanedChildren }),
+        addonOnChild: await runAddonOnChildCheck({
+            db: common.db,
+            dryRun,
+            ports
+        }),
+        duplicatedTouristVip: await runDuplicatedTouristVipCheck({ db: common.db, dryRun })
     };
     logger.info(result, 'Agreement consistency check finished');
     return result;
