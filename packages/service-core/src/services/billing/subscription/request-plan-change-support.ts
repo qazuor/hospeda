@@ -6,7 +6,7 @@ import {
     desc,
     eq,
     getDb,
-    isNull,
+    lte,
     payments,
     planVersions,
     promoRedemptions,
@@ -30,7 +30,17 @@ import { addCalendarMonths } from '@repo/utils';
 import { ServiceError } from '../../../types/index.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
 import { endPromoRedemptions } from '../promo/end-promo-redemptions.js';
-import { computeSuccessorCreditDays } from './successor-credit.js';
+import {
+    MAX_SUCCESSION_CHAIN_ROWS,
+    successorDeclaredFromPayingBase
+} from './paying-predecessor-successor.js';
+import {
+    computeRemainingCreditValue,
+    computeUnusedPeriodValue,
+    convertUnusedValueToCredit,
+    type SuccessorCredit,
+    type UnusedValue
+} from './successor-credit.js';
 
 /** Reads only the caller's subscription and its provider link. */
 export async function readPlanChangeOrigin(input: {
@@ -100,56 +110,161 @@ export async function readPlanChangeTarget(input: { readonly billingOptionId: st
     return row;
 }
 
-/** Reads the open covered payment and computes the successor's value credit. */
+/** The facts of one succession-chain row that decide the paid value it still holds. */
+interface CreditChainRow {
+    readonly id: string;
+    readonly createdAt: Date;
+    readonly amountMinor: number;
+    readonly cycle: BillingCycle;
+    readonly declaredFromPayingBase: boolean;
+}
+
+/** Reads one chain row by its id, or the closed predecessor of a row by `succeeded_by_id`. */
+async function readCreditChainRow(
+    input: { readonly id: string } | { readonly successorId: string }
+): Promise<CreditChainRow | null> {
+    const [row] = await getDb()
+        .select({
+            id: subscriptions.id,
+            createdAt: subscriptions.createdAt,
+            class: subscriptions.class,
+            paymentMethod: subscriptions.paymentMethod,
+            firstChargeAt: subscriptions.firstChargeAt,
+            authorizationWindowEndsAt: subscriptions.authorizationWindowEndsAt,
+            amountMinor: billingOptions.amount,
+            cycle: billingOptions.cycle
+        })
+        .from(subscriptions)
+        .innerJoin(billingOptions, eq(billingOptions.id, subscriptions.billingOptionId))
+        .where(
+            'id' in input
+                ? eq(subscriptions.id, input.id)
+                : eq(subscriptions.succeededById, input.successorId)
+        )
+        .limit(1);
+    if (!row) return null;
+    const cycle = BillingCycleSchema.safeParse(row.cycle);
+    if (!cycle.success)
+        throw new ServiceError(
+            ServiceErrorCode.INTERNAL_ERROR,
+            'Unknown predecessor cycle',
+            undefined,
+            'PLAN_CHANGE_INVALID_CYCLE'
+        );
+    return {
+        id: row.id,
+        createdAt: row.createdAt,
+        amountMinor: row.amountMinor,
+        cycle: cycle.data,
+        declaredFromPayingBase: successorDeclaredFromPayingBase({ successor: row })
+    };
+}
+
+/**
+ * Reads what the row's own charges say at `now`: the unused value of the open paid period that
+ * covers it, and whether any charge had started a period by then, refunded ones included.
+ */
+async function readOwnPaidValue(input: {
+    readonly row: CreditChainRow;
+    readonly now: Date;
+}): Promise<{ readonly unused: UnusedValue | null; readonly wasCharged: boolean }> {
+    const periods = await getDb()
+        .select({
+            periodStart: coveredPeriods.periodStart,
+            releasedAt: coveredPeriods.releasedAt,
+            amount: payments.amount
+        })
+        .from(coveredPeriods)
+        .leftJoin(payments, eq(payments.id, coveredPeriods.paymentId))
+        .where(
+            and(
+                eq(coveredPeriods.subscriptionId, input.row.id),
+                lte(coveredPeriods.periodStart, input.now)
+            )
+        )
+        .orderBy(desc(coveredPeriods.periodStart));
+    for (const period of periods) {
+        if (period.releasedAt !== null || period.amount === null) continue;
+        const periodEnd = addCalendarMonths({
+            from: period.periodStart,
+            months: BILLING_CYCLE_MONTHS[input.row.cycle],
+            dayOverflow: 'clamp'
+        });
+        if (periodEnd > input.now)
+            return {
+                unused: computeUnusedPeriodValue({
+                    paidAmountMinor: period.amount,
+                    periodStart: period.periodStart,
+                    periodEnd,
+                    now: input.now
+                }),
+                wasCharged: true
+            };
+    }
+    return { unused: null, wasCharged: periods.length > 0 };
+}
+
+/**
+ * Reads the paid value the predecessor still holds and converts it into the successor's credit.
+ *
+ * The value is the unused part of the predecessor's own paid period (DEC-SUB-006). A predecessor
+ * that was never charged lives on the credit of an earlier plan change (HOS-4489): the chain is
+ * walked back by `succeeded_by_id` to the paid period that funded it, and each hop then discounts
+ * what its row used. An abandoned successor is never in the chain, because only S18 writes that
+ * link. A charge that entered after the next hop was born is ignored: that hop's credit was fixed
+ * without it.
+ *
+ * @throws {Error} When the chain has a cycle or exceeds {@link MAX_SUCCESSION_CHAIN_ROWS}
+ */
 export async function readSuccessorCredit(input: {
     readonly subscriptionId: string;
     readonly now: Date;
     readonly targetAmountMinor: number;
     readonly targetCycle: BillingCycle;
-}): Promise<{ readonly creditDays: number; readonly unusedMinor: number }> {
-    const rows = await getDb()
-        .select({
-            periodStart: coveredPeriods.periodStart,
-            amount: payments.amount,
-            cycle: billingOptions.cycle
-        })
-        .from(coveredPeriods)
-        .innerJoin(payments, eq(payments.id, coveredPeriods.paymentId))
-        .innerJoin(subscriptions, eq(subscriptions.id, coveredPeriods.subscriptionId))
-        .innerJoin(billingOptions, eq(billingOptions.id, subscriptions.billingOptionId))
-        .where(
-            and(
-                eq(coveredPeriods.subscriptionId, input.subscriptionId),
-                isNull(coveredPeriods.releasedAt)
-            )
-        )
-        .orderBy(desc(coveredPeriods.periodStart));
-    for (const row of rows) {
-        const cycle = BillingCycleSchema.safeParse(row.cycle);
-        if (!cycle.success)
-            throw new ServiceError(
-                ServiceErrorCode.INTERNAL_ERROR,
-                'Unknown predecessor cycle',
-                undefined,
-                'PLAN_CHANGE_INVALID_CYCLE'
+}): Promise<SuccessorCredit> {
+    const noCredit: SuccessorCredit = { creditDays: 0, unusedMinor: 0 };
+    const visited = new Set<string>();
+    const creditedRows: { readonly row: CreditChainRow; readonly until: Date }[] = [];
+    let row = await readCreditChainRow({ id: input.subscriptionId });
+    let until = input.now;
+    let unused: UnusedValue | null = null;
+    while (unused === null) {
+        if (row === null) return noCredit;
+        if (visited.has(row.id))
+            throw new Error(`Succession chain of ${input.subscriptionId} has a cycle at ${row.id}`);
+        if (visited.size >= MAX_SUCCESSION_CHAIN_ROWS)
+            throw new Error(
+                `Succession chain of ${input.subscriptionId} exceeds ${MAX_SUCCESSION_CHAIN_ROWS} rows`
             );
-        const months = BILLING_CYCLE_MONTHS[cycle.data];
-        const periodEnd = addCalendarMonths({
-            from: row.periodStart,
-            months,
-            dayOverflow: 'clamp'
-        });
-        if (row.periodStart <= input.now && periodEnd > input.now)
-            return computeSuccessorCreditDays({
-                paidAmountMinor: row.amount,
-                periodStart: row.periodStart,
-                periodEnd,
-                now: input.now,
-                targetAmountMinor: input.targetAmountMinor,
-                targetCycle: input.targetCycle
-            });
+        visited.add(row.id);
+        const own = await readOwnPaidValue({ row, now: until });
+        unused = own.unused;
+        if (unused !== null) break;
+        if (own.wasCharged || !row.declaredFromPayingBase || row.amountMinor <= 0) return noCredit;
+        creditedRows.push({ row, until });
+        until = row.createdAt;
+        row = await readCreditChainRow({ successorId: row.id });
     }
-    return { creditDays: 0, unusedMinor: 0 };
+    for (const hop of creditedRows.reverse()) {
+        const { creditDays } = convertUnusedValueToCredit({
+            unused,
+            now: hop.row.createdAt,
+            targetAmountMinor: hop.row.amountMinor,
+            targetCycle: hop.row.cycle
+        });
+        unused = computeRemainingCreditValue({
+            granted: unused,
+            creditDays,
+            bornAt: hop.row.createdAt,
+            now: hop.until
+        });
+    }
+    return convertUnusedValueToCredit({
+        unused,
+        now: input.now,
+        targetAmountMinor: input.targetAmountMinor,
+        targetCycle: input.targetCycle
+    });
 }
 
 /** Reads the complete queued change for collision handling. */
