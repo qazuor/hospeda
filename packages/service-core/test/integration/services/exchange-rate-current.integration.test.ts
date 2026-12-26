@@ -31,7 +31,7 @@ const manual = { ...automatic, source: ExchangeRateSourceEnum.MANUAL, isManualOv
 
 const actor = (permissions: PermissionEnum[]): Actor => ({
     id: crypto.randomUUID(),
-    role: RoleEnum.ADMIN,
+    roles: [RoleEnum.ADMIN],
     permissions
 });
 const viewer = actor([PermissionEnum.EXCHANGE_RATE_VIEW]);
