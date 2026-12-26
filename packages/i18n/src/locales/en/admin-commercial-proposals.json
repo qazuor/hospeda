@@ -127,7 +127,7 @@
             "complements": "Complements",
             "addComplement": "Add complement",
             "quantity": "{{label}} quantity",
-            "allListings": "all {{vertical}} listings",
+            "allListings": "every listing in {{vertical}}",
             "touristVipWarning": "Tourist cannot be combined with a plan that inherits Tourist VIP. Change one before issuing.",
             "changePlanTitle": "Change the base plan?",
             "changePlanDescription": "Feature and limit adjustments and all complements for this vertical will be removed.",
