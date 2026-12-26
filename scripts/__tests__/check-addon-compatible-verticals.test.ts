@@ -19,14 +19,17 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const REAL_SOURCE = readFileSync(path.join(REPO_ROOT, ADDON_SOURCES_FILE), 'utf8');
 
 /** The exact filter line of the real source; every mutation below rewrites it. */
-const FILTER = 'if (instance.product.compatibleVerticals.includes(args.vertical)) {';
+const FILTER = 'if (!instance.product.compatibleVerticals.includes(args.vertical)) return null;';
 
 /** The USER branch of the real source, as written. */
 const USER_BRANCH = `            case 'USER':
                 ${FILTER}
-                    return { scope: scopeType, target: null };
-                }
-                return null;`;
+                governedByAgreement ??= await hasLiveAgreementChild({
+                    db,
+                    userId: args.userId,
+                    vertical: args.vertical
+                });
+                return governedByAgreement ? null : { scope: scopeType, target: null };`;
 
 const tempDirs: string[] = [];
 
@@ -64,12 +67,14 @@ describe('TEST:B4:8 — GUARD:G-R2-C', () => {
         expect(run({ root: makeTree({ source: REAL_SOURCE }) }).exitCode).toBe(0);
     });
 
-    it('is green over an early bail-out on the negated filter', () => {
+    it('is green over an emission nested under the positive filter', () => {
         const source = mutate({
             from: USER_BRANCH,
             to: `            case 'USER':
-                if (!instance.product.compatibleVerticals.includes(args.vertical)) return null;
-                return { scope: scopeType, target: null };`
+                if (instance.product.compatibleVerticals.includes(args.vertical)) {
+                    return { scope: scopeType, target: null };
+                }
+                return null;`
         });
 
         expect(run({ root: makeTree({ source }) }).exitCode).toBe(0);
@@ -90,7 +95,7 @@ describe('TEST:B4:8 — GUARD:G-R2-C', () => {
     });
 
     it('is red when the filter is replaced by `true`', () => {
-        const source = mutate({ from: FILTER, to: 'if (true) {' });
+        const source = mutate({ from: FILTER, to: 'if (!true) return null;' });
 
         const result = run({ root: makeTree({ source }) });
 
@@ -101,7 +106,7 @@ describe('TEST:B4:8 — GUARD:G-R2-C', () => {
     it('is red when the filter checks a constant vertical instead of the requested one', () => {
         const source = mutate({
             from: FILTER,
-            to: "if (instance.product.compatibleVerticals.includes('accommodation')) {"
+            to: "if (!instance.product.compatibleVerticals.includes('accommodation')) return null;"
         });
 
         const result = run({ root: makeTree({ source }) });
@@ -113,7 +118,7 @@ describe('TEST:B4:8 — GUARD:G-R2-C', () => {
     it('is red when `includes` runs over another property', () => {
         const source = mutate({
             from: FILTER,
-            to: 'if (instance.product.otherVerticals.includes(args.vertical)) {'
+            to: 'if (!instance.product.otherVerticals.includes(args.vertical)) return null;'
         });
 
         const result = run({ root: makeTree({ source }) });
