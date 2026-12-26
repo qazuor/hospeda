@@ -75,7 +75,6 @@ export const webNamespaces = [
     'listing',
     'external-reputation',
     'experience',
-    'social',
     'notifications',
     'alliance-leads',
     'authors',
@@ -163,7 +162,6 @@ import publishEn from './locales/en/publish.json';
 import revalidationEn from './locales/en/revalidation.json';
 import reviewEn from './locales/en/review.json';
 import searchEn from './locales/en/search.json';
-import socialEn from './locales/en/social.json';
 import tagsEn from './locales/en/tags.json';
 import termsEn from './locales/en/terms.json';
 import typeLandingsEn from './locales/en/type-landings.json';
@@ -224,7 +222,6 @@ import publishEs from './locales/es/publish.json';
 import revalidationEs from './locales/es/revalidation.json';
 import reviewEs from './locales/es/review.json';
 import searchEs from './locales/es/search.json';
-import socialEs from './locales/es/social.json';
 import tagsEs from './locales/es/tags.json';
 import termsEs from './locales/es/terms.json';
 import typeLandingsEs from './locales/es/type-landings.json';
@@ -286,7 +283,6 @@ import publishPt from './locales/pt/publish.json';
 import revalidationPt from './locales/pt/revalidation.json';
 import reviewPt from './locales/pt/review.json';
 import searchPt from './locales/pt/search.json';
-import socialPt from './locales/pt/social.json';
 import tagsPt from './locales/pt/tags.json';
 import termsPt from './locales/pt/terms.json';
 import typeLandingsPt from './locales/pt/type-landings.json';
@@ -358,7 +354,6 @@ export const rawWebTranslations = {
         listing: listingEs,
         'type-landings': typeLandingsEs,
         experience: experienceEs,
-        social: socialEs,
         notifications: notificationsEs,
         'alliance-leads': allianceLeadsEs,
         authors: authorsEs,
@@ -418,7 +413,6 @@ export const rawWebTranslations = {
         listing: listingEn,
         'type-landings': typeLandingsEn,
         experience: experienceEn,
-        social: socialEn,
         notifications: notificationsEn,
         'alliance-leads': allianceLeadsEn,
         authors: authorsEn,
@@ -478,7 +472,6 @@ export const rawWebTranslations = {
         listing: listingPt,
         'type-landings': typeLandingsPt,
         experience: experiencePt,
-        social: socialPt,
         notifications: notificationsPt,
         'alliance-leads': allianceLeadsPt,
         authors: authorsPt,
