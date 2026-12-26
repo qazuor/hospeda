@@ -28,7 +28,18 @@
         "heading": "Your installment is ready to pay",
         "introFirst": "We set up your Partner subscription. Here are the details of your first installment.",
         "introRenewal": "The installment for a new period of your Partner subscription is open.",
-        "cta": "View my installment"
+        "cta": "View my installment",
+        "agreement": {
+            "subject": "You have an installment to pay for your {{tradeName}} agreement",
+            "heading": "Your installment is ready to pay",
+            "introFirst": "The first installment of your {{tradeName}} agreement is open.",
+            "introRenewal": "A new installment of your {{tradeName}} agreement is open.",
+            "amount": "Amount: {{amount}}",
+            "amountPending": "Amount: our team will confirm it.",
+            "lastPayableDay": "You can pay it through {{date}}.",
+            "howToPayTitle": "How to pay:",
+            "complementsIntro": "With these extras:"
+        }
     },
     "latePaymentRefunded": {
         "subject": "We refunded a payment that arrived late",

@@ -7,27 +7,12 @@
 
 import { defineOutboxEntry } from '../define-entry.js';
 import type { EmailCatalogEntry } from '../types.js';
+import { AGREEMENT_SAMPLE } from './agreement-sample.js';
 
 const SUBSCRIPTION_ID = '00000000-0000-4000-8000-000000000211';
 const PAYMENT_ID = '00000000-0000-4000-8000-000000000212';
 const RECEIPT_ID = '00000000-0000-4000-8000-000000000213';
 const ADDON_INSTANCE_ID = '00000000-0000-4000-8000-000000000214';
-
-const AGREEMENT_SAMPLE = {
-    tradeName: 'Costa del Río',
-    lines: [
-        {
-            vertical: 'accommodation',
-            planName: 'Plan a medida',
-            complements: [
-                { slug: 'extra-photos-20', name: 'Pack de fotos extra', quantity: 2 },
-                { slug: 'visibility-boost-7d', name: 'Impulso de visibilidad', quantity: 1 }
-            ]
-        },
-        { vertical: 'venue', planName: 'Plan Noche' }
-    ],
-    items: ['Sesión de fotos', 'Banner en el newsletter de julio']
-} as const;
 
 /** The signup and lifecycle billing outbox mails. */
 export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [

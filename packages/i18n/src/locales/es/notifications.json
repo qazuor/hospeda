@@ -28,7 +28,18 @@
         "heading": "Tu cuota está lista para pagar",
         "introFirst": "Ya configuramos tu suscripción de Partner. Este es el detalle de tu primera cuota.",
         "introRenewal": "Se abrió la cuota de un nuevo período de tu suscripción de Partner.",
-        "cta": "Ver mi cuota"
+        "cta": "Ver mi cuota",
+        "agreement": {
+            "subject": "Tenés una cuota para pagar de tu acuerdo de {{tradeName}}",
+            "heading": "Tu cuota está lista para pagar",
+            "introFirst": "Se abrió la primera cuota de tu acuerdo de {{tradeName}}.",
+            "introRenewal": "Se abrió una nueva cuota de tu acuerdo de {{tradeName}}.",
+            "amount": "Importe: {{amount}}",
+            "amountPending": "Importe: el equipo te lo confirma.",
+            "lastPayableDay": "Podés pagarla hasta el {{date}}.",
+            "howToPayTitle": "Cómo pagar:",
+            "complementsIntro": "Con estos complementos:"
+        }
     },
     "latePaymentRefunded": {
         "subject": "Te devolvimos un pago que llegó tarde",

@@ -28,7 +28,18 @@
         "heading": "Sua parcela está pronta para pagar",
         "introFirst": "Já configuramos sua assinatura de Partner. Este é o detalhe da sua primeira parcela.",
         "introRenewal": "Foi aberta a parcela de um novo período da sua assinatura de Partner.",
-        "cta": "Ver minha parcela"
+        "cta": "Ver minha parcela",
+        "agreement": {
+            "subject": "Você tem uma parcela para pagar do seu acordo de {{tradeName}}",
+            "heading": "Sua parcela está pronta para pagamento",
+            "introFirst": "A primeira parcela do seu acordo de {{tradeName}} foi aberta.",
+            "introRenewal": "Uma nova parcela do seu acordo de {{tradeName}} foi aberta.",
+            "amount": "Valor: {{amount}}",
+            "amountPending": "Valor: nossa equipe vai confirmar.",
+            "lastPayableDay": "Você pode pagar até {{date}}.",
+            "howToPayTitle": "Como pagar:",
+            "complementsIntro": "Com estes complementos:"
+        }
     },
     "latePaymentRefunded": {
         "subject": "Devolvemos um pagamento que chegou atrasado",

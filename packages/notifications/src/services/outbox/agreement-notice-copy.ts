@@ -1,4 +1,4 @@
-import { formatDate, type Locale, trans } from '@repo/i18n';
+import { formatDate, formatNumber, type Locale, trans } from '@repo/i18n';
 import { MARKET_TIMEZONE } from '@repo/utils';
 import type { AgreementNoticeSubject } from './agreement-notice-subject.js';
 import { AgreementNoticeSubjectSchema } from './agreement-notice-subject.js';
@@ -59,6 +59,25 @@ export function agreementNoticeDate(input: {
             month: 'long',
             year: 'numeric',
             timeZone: MARKET_TIMEZONE
+        }
+    });
+}
+
+/** Formats an ARS amount in centavos for the recipient, without decimals when it has none. */
+export function agreementNoticeAmount(input: {
+    readonly locale: AgreementNoticeLocale;
+    readonly amountMinor: number;
+}): string {
+    return formatNumber({
+        value: input.amountMinor / 100,
+        locale: input.locale,
+        options: {
+            style: 'currency',
+            currency: 'ARS',
+            currencyDisplay: 'symbol',
+            ...(input.amountMinor % 100 === 0
+                ? { minimumFractionDigits: 0, maximumFractionDigits: 0 }
+                : {})
         }
     });
 }
