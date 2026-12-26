@@ -126,7 +126,8 @@ describe('HOS-3409 declined first charges', () => {
             // Act & Assert
             expect(await readOwnDeclinedSignupsForPage({ userId, now })).toEqual({
                 retry: [],
-                expired: []
+                expired: [],
+                agreement: null
             });
             expect(await overdue(userId)).toBe(0);
         });
