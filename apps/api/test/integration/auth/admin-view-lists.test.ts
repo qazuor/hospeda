@@ -66,7 +66,9 @@ describe('HOS-4495 ADMIN reads the six admin lists', () => {
     let app: ReturnType<typeof initApp>;
     let adminPermissions: PermissionEnum[];
     let userPermissions: PermissionEnum[];
-    const inserted: { permission: PermissionEnum }[] = [];
+    // The column is text, so the RETURNING rows carry `permission: string`
+    // (F1.100 follow-up: this was a tsc error, not a behavior change).
+    const inserted: { permission: string }[] = [];
 
     beforeAll(async () => {
         process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';
