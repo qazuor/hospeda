@@ -3,19 +3,23 @@ import {
     addonInstances,
     addonProducts,
     addons,
+    addonVersions,
     and,
     asc,
     eq,
     getDb,
     gt,
     isNull,
+    ne,
     or,
     planCatalogModel,
     promoRedemptions,
     sql,
+    subscriptions,
     touristVipModel
 } from '@repo/db';
 import { z } from 'zod';
+import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject';
 
 const DAY_MS = 86_400_000;
 
@@ -120,6 +124,130 @@ async function versionInheritsTouristVip(planVersionId: string | null): Promise<
     return version?.inheritsTouristVip === true;
 }
 
+/** Whether a title of the user outside `excludedIds` still inherits Tourist VIP. */
+async function anotherTitleInherits(input: {
+    readonly userId: string;
+    readonly excludedIds: readonly string[];
+}): Promise<boolean> {
+    const titles = await touristVipModel.findTitleRows({ userId: input.userId });
+    for (const title of titles) {
+        if (input.excludedIds.includes(title.id)) continue;
+        if (await versionInheritsTouristVip(title.planVersionId)) return true;
+    }
+    return false;
+}
+
+/** The user's live one-time addons that apply to a vertical, soonest to end first. */
+async function findLiveOneTimeAddons(input: {
+    readonly userId: string;
+    readonly vertical: string;
+    readonly now: Date;
+    /** Leaves out the addons of `USER` scope, which no agreement line carries (D20). */
+    readonly excludeUserScope?: boolean;
+}): Promise<readonly { readonly name: string; readonly endsAt: Date }[]> {
+    const rows = await getDb()
+        .select({ name: addons.name, endsAt: addonInstances.endsAt })
+        .from(addonInstances)
+        .innerJoin(addonProducts, eq(addonProducts.id, addonInstances.productId))
+        .innerJoin(addons, eq(addons.id, addonProducts.addonId))
+        .innerJoin(addonVersions, eq(addonVersions.id, addonInstances.addonVersionId))
+        .where(
+            and(
+                eq(addonInstances.ownerId, input.userId),
+                eq(addonInstances.status, 'ACTIVE'),
+                eq(addonProducts.chargeKind, 'UNA_VEZ'),
+                gt(addonInstances.endsAt, input.now),
+                sql`${input.vertical} = ANY(${addonProducts.compatibleVerticals})`,
+                input.excludeUserScope ? ne(addonVersions.scopeType, 'USER') : undefined
+            )
+        )
+        .orderBy(asc(addonInstances.endsAt), asc(addons.name));
+    return rows.flatMap((row) => (row.endsAt ? [{ name: row.name, endsAt: row.endsAt }] : []));
+}
+
+/** What the suspension notice of an agreement says: one line per child (AC-16.3, AC-16.5). */
+export interface AgreementSuspensionNoticeContent {
+    readonly paymentMethod: 'CARD' | 'MANUAL';
+    readonly locale: 'es' | 'en' | 'pt';
+    readonly accountUnclaimed: boolean;
+    readonly agreement: {
+        readonly tradeName: string;
+        readonly lines: readonly {
+            readonly vertical: string;
+            readonly planName: string;
+            readonly touristVipLost: boolean;
+            readonly oneTimeAddons: ArrearsSuspensionNoticeContent['oneTimeAddons'];
+        }[];
+    };
+}
+
+/**
+ * Reads what the suspension notice of an agreement payer says (HOS-3562). The payer has no
+ * vertical, so each child answers for its own: its benefits and its one-time addons. Tourist VIP
+ * is lost by a line only when no title outside this agreement still gives it, because every line
+ * is suspended together. It decides nothing about the suspension.
+ *
+ * @param input.subscription - The `ACUERDO` payer, still in its origin status
+ * @param input.now - The instant the remaining addon days are counted from
+ * @returns The content, or `undefined` when the account has nobody to write to
+ */
+export async function readAgreementSuspensionNoticeContent(input: {
+    readonly subscription: SelectSubscription;
+    readonly now: Date;
+}): Promise<AgreementSuspensionNoticeContent | undefined> {
+    const { subscription: payer, now } = input;
+    if (payer.class !== 'ACUERDO' || !payer.userId)
+        throw new Error('The suspended subscription is not an agreement payer');
+    const userId = payer.userId;
+    const paymentMethod = paymentMethodSchema.parse(payer.paymentMethod);
+    const db = getDb();
+    const notice = await readAgreementNoticeSubject({ tx: db, payerSubscriptionId: payer.id });
+    if (!notice) return undefined;
+    const children = await db
+        .select({
+            id: subscriptions.id,
+            vertical: subscriptions.vertical,
+            planVersionId: subscriptions.planVersionId
+        })
+        .from(subscriptions)
+        .where(eq(subscriptions.payerSubscriptionId, payer.id));
+    const anotherInherits = await anotherTitleInherits({
+        userId,
+        excludedIds: children.map((child) => child.id)
+    });
+    const { tradeName, lines } = notice.subject.agreement;
+    return {
+        paymentMethod,
+        locale: notice.locale,
+        accountUnclaimed: notice.subject.accountUnclaimed,
+        agreement: {
+            tradeName,
+            lines: await Promise.all(
+                lines.map(async ({ vertical, planName }) => {
+                    const child = children.find((row) => row.vertical === vertical);
+                    const { touristVipLost, oneTimeAddons } = buildArrearsSuspensionNoticeContent({
+                        vertical,
+                        paymentMethod,
+                        versionInheritsTouristVip: await versionInheritsTouristVip(
+                            child?.planVersionId ?? null
+                        ),
+                        anotherTitleInheritsTouristVip: anotherInherits,
+                        oneTimeAddons: await findLiveOneTimeAddons({
+                            userId,
+                            vertical,
+                            now,
+                            excludeUserScope: true
+                        }),
+                        hasLivePromo: false,
+                        now
+                    });
+                    return { vertical, planName, touristVipLost, oneTimeAddons };
+                })
+            )
+        }
+    };
+}
+
 /**
  * Reads the facts of the arrears suspension notice for one row and builds its
  * content. Everything read belongs to the row's user and to this subscription.
@@ -142,36 +270,11 @@ export async function readArrearsSuspensionNoticeContent(input: {
     const paymentMethod = paymentMethodSchema.parse(subscription.paymentMethod);
 
     const inherits = await versionInheritsTouristVip(subscription.planVersionId);
-    let anotherTitleInheritsTouristVip = false;
-    if (inherits) {
-        const titles = await touristVipModel.findTitleRows({ userId });
-        for (const title of titles) {
-            if (title.id === subscription.id) continue;
-            if (await versionInheritsTouristVip(title.planVersionId)) {
-                anotherTitleInheritsTouristVip = true;
-                break;
-            }
-        }
-    }
+    const anotherTitleInheritsTouristVip =
+        inherits && (await anotherTitleInherits({ userId, excludedIds: [subscription.id] }));
+    const oneTimeAddons = await findLiveOneTimeAddons({ userId, vertical, now });
 
-    const db = getDb();
-    const oneTimeAddons = await db
-        .select({ name: addons.name, endsAt: addonInstances.endsAt })
-        .from(addonInstances)
-        .innerJoin(addonProducts, eq(addonProducts.id, addonInstances.productId))
-        .innerJoin(addons, eq(addons.id, addonProducts.addonId))
-        .where(
-            and(
-                eq(addonInstances.ownerId, userId),
-                eq(addonInstances.status, 'ACTIVE'),
-                eq(addonProducts.chargeKind, 'UNA_VEZ'),
-                gt(addonInstances.endsAt, now),
-                sql`${vertical} = ANY(${addonProducts.compatibleVerticals})`
-            )
-        )
-        .orderBy(asc(addonInstances.endsAt), asc(addons.name));
-
-    const [promo] = await db
+    const [promo] = await getDb()
         .select({ id: promoRedemptions.id })
         .from(promoRedemptions)
         .where(
@@ -190,9 +293,7 @@ export async function readArrearsSuspensionNoticeContent(input: {
         paymentMethod,
         versionInheritsTouristVip: inherits,
         anotherTitleInheritsTouristVip,
-        oneTimeAddons: oneTimeAddons.flatMap((row) =>
-            row.endsAt ? [{ name: row.name, endsAt: row.endsAt }] : []
-        ),
+        oneTimeAddons,
         hasLivePromo: promo !== undefined,
         now
     });

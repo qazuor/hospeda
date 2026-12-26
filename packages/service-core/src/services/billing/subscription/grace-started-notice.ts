@@ -9,6 +9,7 @@ import {
     users
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
+import { readAgreementNoticeSubject } from '../agreement/agreement-notice-subject.js';
 import { readGraceNoticeScheduledChange } from './grace-notice-scheduled-change.js';
 import { SUCCESSION_CHECKOUT_OPEN_STATUS } from './succession-in-progress.js';
 
@@ -25,10 +26,42 @@ export interface EnqueueGraceStartedNoticeInput {
     readonly graceEndsAt: Date;
 }
 
+/** The grace-start notice of an agreement: one per payer, naming the agreement (AC-16.3). */
+async function enqueueAgreementGraceStartedNotice(
+    input: EnqueueGraceStartedNoticeInput
+): Promise<void> {
+    const { tx, subscription, chargeId, graceEndsAt } = input;
+    const notice = await readAgreementNoticeSubject({ tx, payerSubscriptionId: subscription.id });
+    if (!notice) {
+        logger.warn({ subscriptionId: subscription.id }, 'No recipient for agreement grace notice');
+        return;
+    }
+    await emailOutboxModel.enqueue(
+        {
+            recipientUserId: notice.recipient.userId,
+            recipientEmail: notice.recipient.email,
+            template: GRACE_STARTED_TEMPLATE,
+            payload: {
+                subscriptionId: subscription.id,
+                graceEndsAt: graceEndsAt.toISOString(),
+                locale: notice.locale,
+                ...notice.subject
+            },
+            dedupKey: buildEmailDedupKey({
+                recipient: notice.recipient.userId,
+                template: GRACE_STARTED_TEMPLATE,
+                occurrence: buildEventOccurrence({ eventId: chargeId })
+            })
+        },
+        tx
+    );
+}
+
 /** Enqueues the grace-start notice once per rejected charge when its user has an email. */
 export async function enqueueGraceStartedNotice(
     input: EnqueueGraceStartedNoticeInput
 ): Promise<void> {
+    if (input.subscription.class === 'ACUERDO') return enqueueAgreementGraceStartedNotice(input);
     const { tx, subscription, chargeId, graceEndsAt } = input;
     const userId = subscription.userId;
     const [userRow] = await tx

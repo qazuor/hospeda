@@ -10,6 +10,7 @@ import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import { abandonPendingAgreementPayer } from '../agreement/abandon-pending-agreement-payer.js';
 import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
@@ -42,6 +43,8 @@ export type CancelPendingAttemptRetainedPaymentPorts = Partial<
  * are re-evaluated as in S3.
  * Since HOS-2728 it also abandons an attempt whose newest creation the provider refused (no
  * provider link): nothing exists at the provider, so it neither reads nor cancels anything there.
+ * Since HOS-3556 it also abandons a pending agreement payer together with its children (S42); the
+ * agreement stays `OFFERED` and no `CHECKOUT_ABANDONED` fact is emitted for it.
  */
 export async function cancelPendingAttempt(
     input: { readonly subscriptionId: string; readonly userId: string },
@@ -98,13 +101,23 @@ export async function cancelPendingAttempt(
         if ((locked.providerLink?.providerId ?? null) !== (link?.providerId ?? null)) {
             return 'CONFLICT';
         }
-        const changed = await subscriptionModel.abandonReplacedPendingAuthorization({
-            subscriptionId: candidate.subscription.id,
-            now,
-            tx,
-            ...(predecessorId === null ? {} : { predecessorId })
-        });
-        if (!changed.wrote) return 'CONFLICT';
+        if (locked.subscription.class === 'ACUERDO') {
+            // S40's payer variant (HOS-3556): the children follow in this same transaction.
+            await abandonPendingAgreementPayer({
+                tx,
+                payer: locked.subscription,
+                onMismatch: 'MARK',
+                now
+            });
+        } else {
+            const changed = await subscriptionModel.abandonReplacedPendingAuthorization({
+                subscriptionId: candidate.subscription.id,
+                now,
+                tx,
+                ...(predecessorId === null ? {} : { predecessorId })
+            });
+            if (!changed.wrote) return 'CONFLICT';
+        }
         await recordProviderCancellationDecided({
             subscriptionId: candidate.subscription.id,
             transition: 'S40',
