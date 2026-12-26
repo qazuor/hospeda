@@ -530,6 +530,7 @@ export {
     TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
 } from './user/user.privileged-target';
 export * from './user/user.service';
+export { revokeUserSessions } from './user/user.session-revocation';
 // HOS-296: grant/revoke primitives for the multi-role capability set
 export * from './user-role/index.js';
 export * from './userBookmark/userBookmark.service';

@@ -20,7 +20,9 @@
 
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '@repo/service-core';
+import { compare } from 'bcryptjs';
 import type { Context } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -36,9 +38,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // check silently falls through to the generic-Error branch (500). Restoring
 // the real module here keeps every `ServiceError` reference in this file — the
 // route's own throw, and both twin formatters — pointing at the same class.
-vi.mock('@repo/service-core', async (importOriginal) => {
-    return importOriginal<typeof import('@repo/service-core')>();
-});
+vi.mock('@repo/service-core', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/service-core')>()),
+    withServiceTransaction: (work: (ctx: { tx: unknown }) => Promise<unknown>) => work({ tx: TX }),
+    revokeUserSessions
+}));
 
 vi.mock('../../../src/utils/route-factory', () => ({
     createSimpleRoute: vi.fn((config: { handler: unknown }) => config.handler)
@@ -53,9 +57,16 @@ vi.mock('../../../src/utils/audit-logger', () => ({
     auditLog: vi.fn()
 }));
 
-const { ACCOUNT_ROW } = vi.hoisted(() => ({
-    ACCOUNT_ROW: { id: 'account-1', password: 'hashed-current-password' }
-}));
+const { ACCOUNT_ROW, TX, getDb, revokeUserSessions, savePassword } = vi.hoisted(() => {
+    const savePassword = vi.fn(async () => undefined);
+    return {
+        ACCOUNT_ROW: { id: 'account-1', password: 'hashed-current-password' },
+        TX: { update: () => ({ set: () => ({ where: savePassword }) }) },
+        getDb: vi.fn(),
+        revokeUserSessions: vi.fn(async () => ({ revokedCount: 2 })),
+        savePassword
+    };
+});
 
 vi.mock('@repo/db', () => {
     const selectChain = {
@@ -64,9 +75,10 @@ vi.mock('@repo/db', () => {
         limit: vi.fn().mockResolvedValue([ACCOUNT_ROW])
     };
     return {
-        getDb: vi.fn(() => ({
-            select: vi.fn(() => selectChain)
-        })),
+        getDb: getDb.mockImplementation(() => ({ select: () => selectChain })),
+        UserModel: class {
+            findById = async () => null;
+        },
         accounts: { id: 'id', userId: 'user_id', providerId: 'provider_id', password: 'password' },
         users: { id: 'id', mustChangePassword: 'must_change_password' }
     };
@@ -80,6 +92,7 @@ vi.mock('bcryptjs', () => ({
 vi.mock('../../../src/utils/env', () => ({
     env: { NODE_ENV: 'test', HOSPEDA_API_DEBUG_ERRORS: false },
     validateApiEnv: vi.fn(),
+    getRateLimitConfig: () => ({ trustProxy: false, trustedProxies: [] }),
     getResponseConfig: () => ({
         formatEnabled: true,
         includeMetadata: false,
@@ -96,15 +109,19 @@ vi.mock('../../../src/utils/env', () => ({
 
 import { createErrorHandler } from '../../../src/middlewares/response';
 import { changePasswordRoute } from '../../../src/routes/auth/change-password';
+import { auditLog } from '../../../src/utils/audit-logger';
 import { handleRouteError } from '../../../src/utils/response-helpers';
 
 // `createSimpleRoute` is mocked to hand back the handler itself.
 const handler = changePasswordRoute as unknown as (c: Context) => Promise<unknown>;
 
 /** Builds a minimal Hono `Context` stub carrying an authenticated actor + body. */
-function makeContext(body: unknown): Context {
+function makeContext(
+    body: unknown,
+    variables: Record<string, unknown> = { user: { id: 'user-1' }, session: { id: 'session-1' } }
+): Context {
     return {
-        get: vi.fn((key: string) => (key === 'user' ? { id: 'user-1' } : undefined)),
+        get: vi.fn((key: string) => variables[key]),
         req: {
             json: vi.fn().mockResolvedValue(body),
             header: vi.fn().mockReturnValue(undefined)
@@ -178,5 +195,56 @@ describe('POST /protected/auth/change-password — PASSWORD_INCORRECT (HOS-612)'
         // Assert
         expect(calls[0]?.status).toBe(400);
         expect(calls[0]?.code).toBe('PASSWORD_INCORRECT');
+    });
+});
+
+describe('POST /protected/auth/change-password: the other sessions (HOS-4419)', () => {
+    const BODY = { currentPassword: 'OldPass123!', newPassword: 'NewPass123!' };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(compare).mockResolvedValue(true as never);
+    });
+
+    it('closes all but the current one in the same transaction, and reports how many', async () => {
+        const answer = await handler(makeContext(BODY));
+
+        expect(revokeUserSessions).toHaveBeenCalledExactlyOnceWith({
+            userId: 'user-1',
+            exceptSessionId: 'session-1',
+            tx: TX
+        });
+        expect(answer).toMatchObject({ success: true, otherSessionsClosed: 2 });
+        expect(auditLog).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ actorId: 'user-1', revokedCount: 2 })
+        );
+    });
+
+    it('fails, and audits no change, when closing them fails', async () => {
+        revokeUserSessions.mockRejectedValueOnce(new Error('closing failed'));
+
+        await expect(handler(makeContext(BODY))).rejects.toThrow('closing failed');
+
+        expect(savePassword).toHaveBeenCalled();
+        expect(auditLog).not.toHaveBeenCalled();
+    });
+
+    it('closes nothing when the current password is wrong', async () => {
+        vi.mocked(compare).mockResolvedValue(false as never);
+
+        await expect(handler(makeContext(BODY))).rejects.toThrow(ServiceError);
+
+        expect(revokeUserSessions).not.toHaveBeenCalled();
+    });
+
+    it('answers 401 without a current session, before reading anything', async () => {
+        const error = await handler(makeContext(BODY, { user: { id: 'user-1' } })).catch(
+            (caught: unknown) => caught
+        );
+
+        expect(error).toBeInstanceOf(HTTPException);
+        expect((error as HTTPException).status).toBe(401);
+        expect(getDb).not.toHaveBeenCalled();
+        expect(savePassword).not.toHaveBeenCalled();
     });
 });

@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
-    withServiceTransaction: vi.fn(async () => undefined)
+    withServiceTransaction: vi.fn(async () => ({ revokedCount: 1 }))
 }));
 vi.mock('@repo/db', async (importOriginal) => {
     const chain = {
@@ -206,7 +206,8 @@ describe('AC-F7b-5.4: password change with an open session', () => {
             auditEvent: 'auth.password.changed',
             actorId: `user-${surface}`,
             surface,
-            ip: '203.0.113.9'
+            ip: '203.0.113.9',
+            revokedCount: 1
         });
     });
 

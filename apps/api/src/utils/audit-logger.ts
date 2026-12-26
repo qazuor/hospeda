@@ -61,6 +61,8 @@ interface AuthPasswordChangedEntry extends BaseAuditEntry {
     readonly ip: string;
     /** App the request came through. Lands in the persisted `data` payload (HOS-3795). */
     readonly surface?: AuthSurface;
+    /** Other sessions of the account closed by the change, of both apps (HOS-4419). */
+    readonly revokedCount: number;
 }
 
 interface AccessDeniedEntry extends BaseAuditEntry {
