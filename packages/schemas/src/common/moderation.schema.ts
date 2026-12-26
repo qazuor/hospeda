@@ -2,11 +2,16 @@ import { z } from 'zod';
 import { ModerationStatusEnum, ModerationStatusEnumSchema } from '../enums/index.js';
 
 /**
+ * `error.reason` of the 409 a moderation route answers when the item no longer is in
+ * the state the caller saw (`expectedState`): someone else already resolved it
+ * (HOS-4141). `error.details.currentState` carries the state it is in now.
+ */
+export const MODERATION_ALREADY_RESOLVED_REASON = 'MODERATION_ALREADY_RESOLVED' as const;
+
+/**
  * Input schema for review moderation actions (approve / reject).
  *
- * Used by:
- * - `POST /api/v1/admin/accommodation-reviews/:id/moderate`
- * - `POST /api/v1/admin/destination-reviews/:id/moderate`
+ * Shared by the review and review-reply moderation routes of every entity.
  *
  * `decision` must be `APPROVED` or `REJECTED` (`PENDING` is the initial state
  * set by the service and cannot be chosen as a moderation outcome).
@@ -22,7 +27,14 @@ export const ReviewModerateInputSchema = z.object({
         { error: () => ({ message: 'zodError.review.moderate.decision.invalid' }) }
     ),
     /** Free-text reason for the decision (required for REJECTED by convention). */
-    reason: z.string().max(1000).optional()
+    reason: z.string().max(1000).optional(),
+    /**
+     * The state the caller saw when it decided (HOS-4141). On the routes that honor it
+     * (destination reviews), a review that is no longer in this state answers 409
+     * `MODERATION_ALREADY_RESOLVED` and nothing is written. Without it the decision
+     * applies over whatever state the review is in.
+     */
+    expectedState: ModerationStatusEnumSchema.optional()
 });
 
 export type ReviewModerateInput = z.infer<typeof ReviewModerateInputSchema>;

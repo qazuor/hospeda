@@ -1,5 +1,5 @@
-import type { DestinationReview } from '@repo/schemas';
-import type { AnyColumn, SQL } from 'drizzle-orm';
+import type { DestinationReview, ModerationStatusEnum } from '@repo/schemas';
+import { type AnyColumn, and, eq, isNull, ne, type SQL } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { destinationReviews } from '../../schemas/destination/destination_review.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -104,6 +104,63 @@ export class DestinationReviewModel extends BaseModelImpl<DestinationReview> {
             } catch {}
             throw new DbError(this.entityName, 'findAllWithUser', logContext, err.message);
         }
+    }
+
+    /**
+     * Moves a review into a moderation decision with ONE conditional write and reports
+     * whether THIS call changed its state (HOS-4141). The UPDATE only matches while the
+     * state differs from the decision and, when `expectedState` is given, while it still
+     * is the state the caller saw. So of N concurrent decisions taken over the same
+     * state exactly one changes the row; for the others the review is only READ back.
+     *
+     * @param input.id - The review.
+     * @param input.decision - The moderation state to move into.
+     * @param input.moderatedById - The moderating admin.
+     * @param input.reason - Optional reason.
+     * @param input.expectedState - Optional state the review must still be in.
+     * @param tx - Optional transaction client.
+     * @returns The review as it is now and whether this call changed it; `null` for a
+     *   review that does not exist or is soft-deleted.
+     */
+    async applyModeration(
+        input: {
+            readonly id: string;
+            readonly decision: 'APPROVED' | 'REJECTED';
+            readonly moderatedById: string;
+            readonly reason?: string | null;
+            readonly expectedState?: `${ModerationStatusEnum}`;
+        },
+        tx?: DrizzleClient
+    ): Promise<{ row: DestinationReview; changed: boolean } | null> {
+        const db = this.getClient(tx);
+        const [updated] = await db
+            .update(destinationReviews)
+            .set({
+                moderationState: input.decision,
+                moderatedById: input.moderatedById,
+                moderatedAt: new Date(),
+                moderationReason: input.reason ?? null
+            })
+            .where(
+                and(
+                    eq(destinationReviews.id, input.id),
+                    isNull(destinationReviews.deletedAt),
+                    ne(destinationReviews.moderationState, input.decision),
+                    input.expectedState === undefined
+                        ? undefined
+                        : eq(destinationReviews.moderationState, input.expectedState)
+                )
+            )
+            .returning();
+        // DRIZZLE-LIMITATION: the inferred select row differs from the Zod DestinationReview (branded ids, enums).
+        if (updated) return { row: updated as unknown as DestinationReview, changed: true };
+        const [current] = await db
+            .select()
+            .from(destinationReviews)
+            .where(and(eq(destinationReviews.id, input.id), isNull(destinationReviews.deletedAt)))
+            .limit(1);
+        // DRIZZLE-LIMITATION: same row-type gap as above.
+        return current ? { row: current as unknown as DestinationReview, changed: false } : null;
     }
 }
 
