@@ -1,0 +1,118 @@
+/**
+ * Writers of private plans (HOS-2211), administrative action 28. They never
+ * write a public plan and never go through action 18.
+ */
+import { eq, getDb, plans, planVersions } from '@repo/db';
+import type { CreatePrivatePlanRequest, PrivatePlanWriteResponse } from '@repo/schemas';
+import type { Actor } from '../../types';
+import { extractPostgresErrorCause } from '../../utils/postgres-error-cause.js';
+import { assertPrivatePlanActionPermitted, privatePlanRejection } from './private-plan.errors.js';
+import { insertPrivatePlanVersion } from './private-plan.writer.js';
+import { foldDeclaredValues } from './private-plan-values.js';
+
+export { PRIVATE_PLAN_ACTION } from './private-plan.errors.js';
+
+/**
+ * Creates a private plan from a base version, with its first version and
+ * complements, in one transaction.
+ *
+ * The plan of origin is locked `FOR SHARE` BEFORE the base version is read, so a
+ * public launch (which locks it `FOR UPDATE`) either is already in the values
+ * copied here or finds this plan.
+ *
+ * @throws ServiceError with a `PRIVATE_PLAN_REJECTIONS` reason
+ */
+export async function createPrivatePlan({
+    actor,
+    input
+}: {
+    readonly actor: Actor;
+    readonly input: CreatePrivatePlanRequest;
+}): Promise<PrivatePlanWriteResponse> {
+    assertPrivatePlanActionPermitted({ actor });
+    const baseNotFound = () =>
+        privatePlanRejection({
+            reason: 'PRIVATE_PLAN_BASE_NOT_FOUND',
+            message: 'Base plan version not found'
+        });
+    try {
+        return await getDb().transaction(async (tx) => {
+            // Only the plan id and its origin, both immutable: nothing is copied yet.
+            const [base] = await tx
+                .select({
+                    planId: plans.id,
+                    visibility: plans.visibility,
+                    originPlanId: plans.originPlanId
+                })
+                .from(planVersions)
+                .innerJoin(plans, eq(plans.id, planVersions.planId))
+                .where(eq(planVersions.id, input.basePlanVersionId));
+            if (!base) throw baseNotFound();
+            const originPlanId =
+                base.visibility === 'PRIVATE' ? (base.originPlanId as string) : base.planId;
+            await tx
+                .select({ id: plans.id })
+                .from(plans)
+                .where(eq(plans.id, originPlanId))
+                .for('share');
+
+            const [version] = await tx
+                .select()
+                .from(planVersions)
+                .where(eq(planVersions.id, input.basePlanVersionId));
+            const [basePlan] = await tx.select().from(plans).where(eq(plans.id, base.planId));
+            if (!version || !basePlan) throw baseNotFound();
+            if (version.vertical !== input.vertical) {
+                throw privatePlanRejection({
+                    reason: 'PRIVATE_PLAN_BASE_VERTICAL_MISMATCH',
+                    message: 'The base version belongs to another vertical'
+                });
+            }
+            if (basePlan.role !== null) {
+                throw privatePlanRejection({
+                    reason: 'PRIVATE_PLAN_BASE_HAS_ROLE',
+                    message: 'A trial, pre-trial or floor plan cannot be a base'
+                });
+            }
+            const values = await foldDeclaredValues({
+                tx,
+                vertical: input.vertical,
+                values: input
+            });
+            const [plan] = await tx
+                .insert(plans)
+                .values({
+                    vertical: input.vertical,
+                    slug: input.slug,
+                    name: input.name,
+                    description:
+                        input.description === undefined ? basePlan.description : input.description,
+                    pricingOrder: 0,
+                    role: null,
+                    visibility: 'PRIVATE',
+                    originPlanId
+                })
+                .returning({ id: plans.id });
+            const planId = (plan as { id: string }).id;
+            const planVersionId = await insertPrivatePlanVersion({
+                tx,
+                planId,
+                vertical: input.vertical,
+                graceDays: version.graceDays,
+                inheritsTouristVip: input.inheritsTouristVip,
+                values
+            });
+            return { planId, planVersionId };
+        });
+    } catch (error) {
+        // Drizzle wraps the driver error: the SQLSTATE travels in `cause`.
+        const cause = extractPostgresErrorCause(error);
+        if (cause?.code === '23505' && cause.constraint === 'uq_plan_vertical_slug') {
+            throw privatePlanRejection({
+                reason: 'PRIVATE_PLAN_SLUG_TAKEN',
+                message: 'The slug is already used in this vertical'
+            });
+        }
+        throw error;
+    }
+}

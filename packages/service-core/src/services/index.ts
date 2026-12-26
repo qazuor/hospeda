@@ -491,6 +491,7 @@ export { buildPublicationContext } from './plan-catalog/plan-publication.reader.
 // HOS-1436 (V2.3, AC:V2:6/7): the action 18 — publish a plan version.
 export * from './plan-catalog/plan-publication.service.js';
 export { validatePublication } from './plan-catalog/plan-publication.validation.js';
+export * from './plan-catalog/private-plan.service.js';
 export * from './platformSettings/index.js';
 export * from './poi-category/point-of-interest-category.service';
 export * from './point-of-interest/point-of-interest.nearby-relevance';
