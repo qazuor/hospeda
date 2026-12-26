@@ -11,6 +11,7 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiContractError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { AdminSubscriptionStatus } from '../hooks/useAdminSubscriptions';
 import { useAdminSubscriptions } from '../hooks/useAdminSubscriptions';
 
@@ -89,7 +90,7 @@ function SubscriptionsBody() {
                 enableSorting: false,
                 cell: ({ row }) => (
                     <Link
-                        to="/billing/subscriptions/$subscriptionId"
+                        to={ADMIN_ROUTES.subscriptions.detail}
                         params={{ subscriptionId: row.id }}
                         data-testid="subscriptions-row"
                         className="underline-offset-4 hover:underline"
