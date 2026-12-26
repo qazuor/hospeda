@@ -164,6 +164,138 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5308
+    {
+        id: '2026-12-16-editable-venue-experience-ai-search-prompts',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'editor',
+        roles: ['ADMIN', 'SUPER_ADMIN'],
+        title: {
+            es: 'Editá desde el panel cómo busca la IA locales y experiencias',
+            en: 'Edit how the AI searches venues and experiences from the panel',
+            pt: 'Edite pelo painel como a IA busca locais e experiências'
+        },
+        body: {
+            es: 'En «Prompts IA» aparecen «Búsqueda de locales» y «Búsqueda de experiencias», igual que la de alojamientos. Cada cambio se guarda como una versión nueva y se aplica enseguida en «Buscá con IA»; si algo no sale bien, activás la versión anterior y queda como estaba.',
+            en: 'Under «AI prompts» you now have «Venue search» and «Experience search», just like accommodation search. Each change is saved as a new version and takes effect right away in «Search with AI»; if something goes wrong, activate the previous version and everything is back as it was.',
+            pt: 'Em «Prompts de IA» agora aparecem «Busca de locais» e «Busca de experiências», como a de hospedagens. Cada alteração é salva como uma nova versão e passa a valer na hora em «Busque com IA»; se algo der errado, você ativa a versão anterior e tudo volta a ser como era.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5256, #5260, #5267, #5269, #5272, #5276, #5313
+    {
+        id: '2026-12-15-discover-venues-and-experiences',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Nuevas formas de encontrar dónde salir y qué hacer',
+            en: 'New ways to find where to go and what to do',
+            pt: 'Novas formas de descobrir onde sair e o que fazer'
+        },
+        body: {
+            es: 'Cada destino tiene ahora su página de «Comer y salir» y de «Experiencias», con los «Mejor puntuados», y el inicio muestra locales y experiencias. Podés verlos en un mapa, compararlos lado a lado, entrar a las experiencias por tipo y filtrarlas por precio. En cada ficha aparecen opciones similares y «Qué hay cerca», en las experiencias podés crear alertas de precio y, en las dos secciones, enviar una consulta desde la ficha.',
+            en: "Every destination now has its own «Eat and go out» and «Experiences» page, with the «Top rated» ones, and the home page shows venues and experiences. You can see them on a map, compare them side by side, browse experiences by type and filter them by price. Each listing shows similar options and «What's nearby», you can set price alerts on experiences and, in both sections, send an inquiry from the listing.",
+            pt: 'Cada destino agora tem sua página de «Comer e sair» e de «Experiências», com os «Mais bem avaliados», e a página inicial mostra locais e experiências. Você pode vê-los em um mapa, compará-los lado a lado, navegar pelas experiências por tipo e filtrá-las por preço. Cada anúncio mostra opções parecidas e «O que há por perto», nas experiências você pode criar alertas de preço e, nas duas seções, enviar uma consulta pelo anúncio.'
+        },
+        translations: { en: 'reviewed', pt: 'reviewed' }
+    },
+    // origin: #5258, #5265, #5275, #5283, #5319, #5333, #5386
+    {
+        id: '2026-12-15-venue-experience-listing-pages',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Tu local o experiencia: video, Google, promociones y más',
+            en: 'Your venue or experience: video, Google, promotions and more',
+            pt: 'Seu local ou experiência: vídeo, Google, promoções e mais'
+        },
+        body: {
+            es: 'Ahora podés sumar un video de YouTube, Vimeo o Dailymotion desde «Fotos», en todos los planes, o subir tu propio MP4 (Pro y Premium, o con un complemento en Básico). En «Buscadores (Google)» editás el título y la descripción con que aparecés, en «Reputación externa» mostrás tu puntaje de Google y, según tu plan, publicás promociones. Las fichas verificadas muestran el sello, y una experiencia puede aparecer en hasta 5 destinos con «Destinos adicionales».',
+            en: 'You can now add a YouTube, Vimeo or Dailymotion video from «Photos», on every plan, or upload your own MP4 (Pro and Premium, or with an add-on on Basic). In «Search engines (Google)» you edit the title and description you appear with, in «External reputation» you show your Google score and, depending on your plan, you publish promotions. Verified listings show the badge, and an experience can appear in up to 5 destinations with «Additional destinations».',
+            pt: 'Agora você pode adicionar um vídeo do YouTube, Vimeo ou Dailymotion em «Fotos», em todos os planos, ou enviar seu próprio MP4 (Pro e Premium, ou com um complemento no Básico). Em «Mecanismos de busca (Google)» você edita o título e a descrição com que aparece, em «Reputação externa» mostra sua nota do Google e, conforme o plano, publica promoções. Os anúncios verificados mostram o selo, e uma experiência pode aparecer em até 5 destinos com «Destinos adicionais».'
+        },
+        translations: { en: 'reviewed', pt: 'reviewed' }
+    },
+    // origin: #5270, #5277, #5284, #5303, #5357
+    {
+        id: '2026-12-15-venue-experience-inquiries-reviews-views',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Respondé consultas y reseñas, y mirá tus visitas',
+            en: 'Answer inquiries and reviews, and check your views',
+            pt: 'Responda consultas e avaliações e acompanhe suas visitas'
+        },
+        body: {
+            es: 'Los viajeros ya pueden consultarte desde la ficha de tu local o experiencia, y respondés desde tu bandeja. Te avisamos por mail cuando se publica una reseña y la podés responder como en alojamientos, con el filtro «Sin responder». En Mi cuenta ves tus visitas día por día y las métricas de consultas de cada tipo de ficha.',
+            en: 'Travelers can now send you inquiries from your venue or experience listing, and you reply from your inbox. We email you when a review is published and you can reply to it as with accommodations, with the «Unanswered» filter. In My account you see your views day by day and the inquiry figures for each kind of listing.',
+            pt: 'Os viajantes já podem consultar você pelo anúncio do seu local ou experiência, e você responde na sua caixa de entrada. Avisamos por e-mail quando uma avaliação é publicada e você pode respondê-la como nas hospedagens, com o filtro «Sem resposta». Em Minha conta você vê as visitas dia a dia e as métricas de consultas de cada tipo de anúncio.'
+        },
+        translations: { en: 'reviewed', pt: 'reviewed' }
+    },
+    // origin: #5280, #5305, #5358, #5364, #5372, #5376, #5377, #5378
+    {
+        id: '2026-12-15-venue-menu-events-and-reservations',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'venue',
+        roles: ['VENUE_OWNER'],
+        title: {
+            es: 'Eventos, reservas y carta traducida para tu local',
+            en: 'Events, reservations and a translated menu for your venue',
+            pt: 'Eventos, reservas e cardápio traduzido para seu local'
+        },
+        body: {
+            es: 'Publicá eventos: Básico 1 activo, Pro hasta 10 y con repetición semanal, Premium sin tope y con estadísticas por evento. Los locales de salida nocturna en Pro y Premium pueden abrir una «Lista de invitados» (100 por evento en Pro, sin tope en Premium). Con Premium recibís pedidos de mesa o VIP y de grupos, que aceptás o rechazás, y podés ofrecer un festejo de cumpleaños. Además, la IA te propone la traducción de tu carta y vos la revisás antes de guardar; cada clic usa una sola unidad de tu cupo.',
+            en: 'Publish events: 1 active on Basic, up to 10 with weekly repeats on Pro, unlimited with per-event statistics on Premium. Nightlife venues on Pro and Premium can open a «Guest list» (100 per event on Pro, unlimited on Premium). With Premium you receive table or VIP and group requests, which you accept or decline, and you can offer a birthday celebration. Also, AI suggests the translation of your menu and you review it before saving; each click uses a single unit of your quota.',
+            pt: 'Publique eventos: 1 ativo no Básico, até 10 com repetição semanal no Pro, sem limite e com estatísticas por evento no Premium. Locais de vida noturna nos planos Pro e Premium podem abrir uma «Lista de convidados» (100 por evento no Pro, sem limite no Premium). No Premium você recebe pedidos de mesa ou VIP e de grupos, que aceita ou recusa, e pode oferecer uma comemoração de aniversário. Além disso, a IA sugere a tradução do seu cardápio e você revisa antes de salvar; cada clique usa uma única unidade da sua cota.'
+        },
+        translations: { en: 'reviewed', pt: 'reviewed' }
+    },
+    // origin: #5306, #5368, #5374
+    {
+        id: '2026-12-16-featured-and-vip-only-now-premium',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Cambios en los planes: el destaque y «Solo VIP» pasan a Premium',
+            en: 'Plan changes: featured listing and «VIP only» move to Premium',
+            pt: 'Mudanças nos planos: destaque e «Só VIP» passam para o Premium'
+        },
+        body: {
+            es: 'El destaque de ficha queda incluido solo en Premium: los planes Pro ya no lo traen. Las promociones «Solo VIP» también quedan en Premium; en Básico y Pro las sumás con un complemento. En locales y experiencias, la descripción con formato es de Pro y Premium, y el cupo del chat con IA pasa a 50 en Básico, 250 en Pro y 1.250 en Premium. Si tu local está destacado, sus eventos muestran la marca «Destacado».',
+            en: 'The featured listing is now included only in Premium: Pro plans no longer have it. «VIP only» promotions also stay in Premium; on Basic and Pro you add them with an add-on. For venues and experiences, the formatted description is for Pro and Premium, and the AI chat quota becomes 50 on Basic, 250 on Pro and 1,250 on Premium. If your venue is featured, its events show the «Featured» mark.',
+            pt: 'O destaque do anúncio fica incluído apenas no Premium: os planos Pro não o trazem mais. As promoções «Só VIP» também ficam no Premium; no Básico e no Pro você as adiciona com um complemento. Em locais e experiências, a descrição formatada é do Pro e do Premium, e a cota do chat com IA passa a 50 no Básico, 250 no Pro e 1.250 no Premium. Se seu local está em destaque, os eventos dele mostram a marca «Destaque».'
+        },
+        translations: { en: 'reviewed', pt: 'reviewed' }
+    },
+    // origin: #5467, #5476, #5496
+    {
+        id: '2026-12-24-preview-link-and-account-help',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        roles: ['HOST', 'VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'Mostrá tu ficha antes de publicarla y controlá los accesos de soporte',
+            en: 'Show your listing before publishing it, and control support access',
+            pt: 'Mostre seu anúncio antes de publicar e controle os acessos do suporte'
+        },
+        body: {
+            es: 'Con «Copiar link de vista previa» compartís tu ficha sin publicar: quien tenga el link la ve tal como va a quedar, durante 14 días, y podés revocarlo. Además, nuestro equipo autorizado puede ayudarte entrando a tu cuenta, sin poder pagar, cambiar tu contraseña ni borrar fichas; en «Accesos de soporte» ves esos accesos y los podés quitar. Si te creamos la cuenta, recibís un link para elegir tu contraseña y activarla.',
+            en: 'With «Copy preview link» you share your unpublished listing: anyone with the link sees it as it will look, for 14 days, and you can revoke it. Also, our authorized team can help you by entering your account, without being able to pay, change your password or delete listings; in «Support access» you see those accesses and can remove them. If we create the account for you, you get a link to choose your password and activate it.',
+            pt: 'Com «Copiar link de prévia» você compartilha seu anúncio não publicado: quem tiver o link o vê como vai ficar, por 14 dias, e você pode revogá-lo. Além disso, nossa equipe autorizada pode ajudar entrando na sua conta, sem poder pagar, trocar sua senha ou excluir anúncios; em «Acessos do suporte» você vê esses acessos e pode removê-los. Se criarmos a conta para você, você recebe um link para escolher sua senha e ativá-la.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5495
     {
         id: '2026-12-25-whatsapp-assistant',
@@ -258,7 +390,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5441, #5481
+    // origin: #5441, #5481, #5354
     {
         id: '2026-12-22-no-paying-twice-for-what-your-plan-includes',
         publishedAt: 'on-promotion',
@@ -386,21 +518,21 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5463
+    // origin: #5463, #5472
     {
         id: '2026-12-24-curated-content-wording-fixes',
         publishedAt: 'on-promotion',
         highlight: false,
         section: 'traveler',
         title: {
-            es: 'Ajustamos la redacción de notas y de Concepción del Uruguay',
-            en: 'We fixed the wording of articles and Concepción del Uruguay',
-            pt: 'Ajustamos a redação de artigos e de Concepción del Uruguay'
+            es: 'Ajustamos la redacción sobre localidades y Concepción del Uruguay',
+            en: 'We fixed the wording about localities and Concepción del Uruguay',
+            pt: 'Ajustamos a redação sobre localidades e Concepción del Uruguay'
         },
         body: {
-            es: 'Las notas de viaje ya no llaman «pueblos» a las localidades de la región. Y la página de Concepción del Uruguay ahora cuenta que fue capital de Entre Ríos entre 1860 y 1883, en lugar de decir que fue la «primera capital».',
-            en: 'Travel articles no longer call the region\'s localities "villages". The Concepción del Uruguay page now says it was capital of Entre Ríos between 1860 and 1883, instead of calling it the "first capital".',
-            pt: 'Os artigos de viagem não chamam mais as localidades da região de «povoados». A página de Concepción del Uruguay agora diz que foi capital de Entre Ríos entre 1860 e 1883, em vez de «primeira capital».'
+            es: 'Las notas de viaje, los puntos de interés y otros textos del sitio ya no llaman «pueblos» a las localidades de la región. Y la página de Concepción del Uruguay ahora cuenta que fue capital de Entre Ríos entre 1860 y 1883, en lugar de decir que fue la «primera capital».',
+            en: 'Travel articles, points of interest and other site texts no longer call the region\'s localities "villages". The Concepción del Uruguay page now says it was capital of Entre Ríos between 1860 and 1883, instead of calling it the "first capital".',
+            pt: 'Os artigos de viagem, os pontos de interesse e outros textos do site não chamam mais as localidades da região de «povoados». A página de Concepción del Uruguay agora diz que foi capital de Entre Ríos entre 1860 e 1883, em vez de «primeira capital».'
         },
         translations: { en: 'declared', pt: 'declared' }
     },
@@ -412,18 +544,18 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         section: 'traveler',
         roles: ['USER'],
         title: {
-            es: 'Tu lugar en la lista de invitados ahora es una reserva',
-            en: 'Your spot on a guest list is now called a reservation',
-            pt: 'Sua vaga na lista de convidados agora é uma reserva'
+            es: 'Anotate en listas de invitados y pedí reservas en locales',
+            en: 'Join guest lists and request venue reservations',
+            pt: 'Entre em listas de convidados e peça reservas em locais'
         },
         body: {
-            es: 'Cuando te sumás a la lista de invitados de un evento de un local, el mail de confirmación y la página «Mis reservas» hablan de tu reserva, en tu idioma.',
-            en: "When you join a venue event's guest list, the confirmation email and the «My reservations» page now talk about your reservation, in your language.",
-            pt: 'Quando você entra na lista de convidados de um evento de um local, o e-mail de confirmação e a página «Minhas reservas» falam da sua reserva, no seu idioma.'
+            es: 'En «Comer y salir», según lo que ofrezca cada local, podés anotarte en la lista de invitados de un evento, pedir mesa o reservado VIP (el local acepta o rechaza), reservar para un grupo y sumar a tus amigos con un link, o avisar que es tu cumpleaños. Todo queda en «Mis reservas», y los mails llegan en tu idioma.',
+            en: "In «Eat and go out», depending on what each venue offers, you can join an event's guest list, request a table or VIP booth (the venue accepts or declines), book for a group and add your friends with a link, or say it is your birthday. It all shows up in «My reservations», and the emails arrive in your language.",
+            pt: 'Em «Comer e sair», conforme o que cada local oferece, você pode entrar na lista de convidados de um evento, pedir mesa ou área VIP (o local aceita ou recusa), reservar para um grupo e chamar seus amigos com um link, ou avisar que é seu aniversário. Tudo fica em «Minhas reservas», e os e-mails chegam no seu idioma.'
         },
         translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5388
+    // origin: #5388, #5373
     {
         id: '2026-12-20-video-link-error-says-why',
         publishedAt: 'on-promotion',
@@ -460,25 +592,25 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5440
+    // origin: #5440, #5282, #5302, #5363
     {
         id: '2026-12-22-newsletter-blocks-without-repeats',
         publishedAt: 'on-promotion',
         highlight: false,
         section: 'editor',
         title: {
-            es: 'El newsletter ya no repite contenido entre bloques',
-            en: 'The newsletter no longer repeats content across blocks',
-            pt: 'A newsletter não repete mais conteúdo entre blocos'
+            es: 'Más tipos de contenido en el newsletter, sin repetidos',
+            en: 'More content types in the newsletter, with no repeats',
+            pt: 'Mais tipos de conteúdo na newsletter, sem repetições'
         },
         body: {
-            es: 'Si una experiencia, un local u otro contenido ya aparece en un bloque de la campaña, los bloques siguientes lo saltean y se completan con los próximos de su lista. Un bloque que queda vacío no se muestra.',
-            en: 'If an experience, venue or other item already appears in one block of the campaign, the following blocks skip it and fill up with the next ones on their list. A block left empty is not shown.',
-            pt: 'Se uma experiência, um local ou outro conteúdo já aparece em um bloco da campanha, os blocos seguintes o pulam e se completam com os próximos da sua lista. Um bloco que fica vazio não é exibido.'
+            es: 'Las campañas recurrentes ya pueden incluir bloques de locales, experiencias, notas, eventos y socios, además de alojamientos, y los alojamientos se pueden elegir por destacados. Si un contenido ya aparece en un bloque, los siguientes lo saltean y se completan con los próximos de su lista. Un bloque que queda vacío no se muestra.',
+            en: 'Recurring campaigns can now include blocks of venues, experiences, articles, events and partners, besides accommodations, and accommodations can be picked by featured. If an item already appears in one block, the following ones skip it and fill up with the next ones on their list. A block left empty is not shown.',
+            pt: 'As campanhas recorrentes já podem incluir blocos de locais, experiências, artigos, eventos e parceiros, além de hospedagens, e as hospedagens podem ser escolhidas por destaque. Se um conteúdo já aparece em um bloco, os seguintes o pulam e se completam com os próximos da lista. Um bloco que fica vazio não é exibido.'
         },
         translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5446
+    // origin: #5446, #5375
     {
         id: '2026-12-23-plans-tables-clearer-and-translated',
         publishedAt: 'on-promotion',
@@ -490,9 +622,9 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Tabelas de planos mais claras e no seu idioma'
         },
         body: {
-            es: 'Los planes con un límite ilimitado ya no ofrecen ampliarlo con un complemento, y el sello verificado de locales y experiencias se nombra igual en las tarjetas y en la tabla. Además, la opción «Repetir tour» de tus preferencias ya sale en inglés y portugués.',
-            en: 'When a plan has no cap on something, it no longer offers an add-on to extend it, and the verified badge for venues and experiences has the same name on the cards and in the table. The «Repeat tour» option in your preferences now also appears in English and Portuguese.',
-            pt: 'Os planos com limite ilimitado não oferecem mais ampliá-lo com um complemento, e o selo verificado de locais e experiências tem o mesmo nome nos cartões e na tabela. Além disso, a opção «Repetir tour» das suas preferências agora aparece em inglês e português.'
+            es: 'Las tablas de planes de «Comer y salir» y de «Experiencias» suman filas para promociones y promociones Solo VIP, y la de «Comer y salir» también para eventos. Los planes con un límite ilimitado ya no ofrecen ampliarlo con un complemento, y el sello verificado se nombra igual en las tarjetas y en la tabla. Además, la opción «Repetir tour» de tus preferencias ya sale en inglés y portugués.',
+            en: 'The plan tables for «Food & nightlife» and «Experiences» add rows for promotions and VIP-only promotions, and the «Food & nightlife» one for events too. Plans with an unlimited limit no longer offer to extend it with an add-on, and the verified badge has the same name on the cards and in the table. The «Repeat tour» option in your preferences now also appears in English and Portuguese.',
+            pt: 'As tabelas de planos de «Comer e sair» e de «Experiências» ganham linhas para promoções e promoções só para VIP, e a de «Comer e sair» também para eventos. Os planos com limite ilimitado não oferecem mais ampliá-lo com um complemento, e o selo verificado tem o mesmo nome nos cartões e na tabela. Além disso, a opção «Repetir tour» das suas preferências agora aparece em inglês e português.'
         },
         translations: { en: 'declared', pt: 'declared' }
     },
@@ -901,7 +1033,7 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         },
         translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5381, #5384
+    // origin: #5381, #5384, #5380
     {
         id: '2026-12-20-venue-event-reminder-email',
         publishedAt: 'on-promotion',
@@ -909,18 +1041,18 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
         roles: ['USER'],
         section: 'traveler',
         title: {
-            es: 'Te avisamos por mail antes de los eventos que guardaste con «Avisame»',
-            en: 'We email you before the events you saved with «Notify me»',
-            pt: 'Avisamos você por e-mail antes dos eventos que salvou com «Me avise»'
+            es: 'Seguí tus locales y enterate de sus eventos',
+            en: 'Follow venues and keep up with their events',
+            pt: 'Siga seus locais e fique por dentro dos eventos'
         },
         body: {
-            es: 'Si tocás «Avisame» en un evento de un local de «Comer y salir», te mandamos un recordatorio por mail: el día anterior a las 18:00 si el evento es antes de las 15:00, o el mismo día a las 12:00 si es más tarde. Trae la fecha, la hora, el local, el enlace a la ficha y «Comprar entrada» cuando el evento la tiene. Llega en tu idioma y podés dejar de recibir avisos de ese evento desde el enlace del mail. En los eventos semanales te avisamos solo de la próxima fecha.',
-            en: 'If you tap «Notify me» on an event at a «Food & nightlife» venue, we send you a reminder email: the day before at 18:00 if the event is before 15:00, or the same day at 12:00 if it is later. It includes the date, the time, the venue, a link to the listing and «Buy tickets» when the event has one. It arrives in your language, and you can stop receiving notices for that event from the link in the email. For weekly events, we only remind you of the next date.',
-            pt: 'Se você tocar em «Me avise» em um evento de um estabelecimento de «Comer e sair», enviamos um lembrete por e-mail: no dia anterior às 18:00 se o evento for antes das 15:00, ou no mesmo dia às 12:00 se for mais tarde. Ele traz a data, o horário, o estabelecimento, o link da página do local e «Comprar ingresso» quando o evento tem um. Chega no seu idioma e você pode parar de receber avisos desse evento pelo link do e-mail. Nos eventos semanais, avisamos apenas da próxima data.'
+            es: 'En las fichas de «Comer y salir» que ofrecen avisos ahora podés tocar «Seguir», o «Avisame» en un evento puntual, y ver todo en Mi cuenta → «Avisos de locales». Con «Avisame» te mandamos un recordatorio por mail: el día anterior a las 18:00 si el evento es antes de las 15:00, o el mismo día a las 12:00 si es más tarde. Trae la fecha, la hora, el local, el enlace a la ficha y «Comprar entrada» cuando el evento la tiene. Llega en tu idioma y podés dejar de recibir avisos de ese evento desde el enlace del mail. En los eventos semanales te avisamos solo de la próxima fecha.',
+            en: 'On «Food & nightlife» venue pages that offer notices you can now tap «Follow», or «Notify me» on a single event, and see it all in My account → «Venue notices». With «Notify me» we send you a reminder email: the day before at 18:00 if the event is before 15:00, or the same day at 12:00 if it is later. It includes the date, the time, the venue, a link to the listing and «Buy tickets» when the event has one. It arrives in your language, and you can stop receiving notices for that event from the link in the email. For weekly events, we only remind you of the next date.',
+            pt: 'Nas páginas de «Comer e sair» que oferecem avisos, agora você pode tocar em «Seguir», ou em «Me avise» em um evento específico, e ver tudo em Minha conta → «Avisos de locais». Com «Me avise», enviamos um lembrete por e-mail: no dia anterior às 18:00 se o evento for antes das 15:00, ou no mesmo dia às 12:00 se for mais tarde. Ele traz a data, o horário, o estabelecimento, o link da ficha e «Comprar ingresso» quando o evento tem um. Chega no seu idioma e você pode parar de receber avisos desse evento pelo link do e-mail. Nos eventos semanais, avisamos apenas da próxima data.'
         },
         translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5365
+    // origin: #5365, #5335
     {
         id: '2026-12-19-experience-departures-addons',
         publishedAt: 'on-promotion',
@@ -933,27 +1065,27 @@ export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
             pt: 'Publique saídas com vagas limitadas nas suas experiências'
         },
         body: {
-            es: 'Con el plan Básico ahora podés contratar el complemento «Salidas con cupo» para publicar salidas programadas con fecha, hora y cupo, hasta 5 salidas próximas. Si ya activaste las salidas, podés sumar «Salidas extra (+5)» para ampliar ese tope de a 5.',
-            en: 'On the Basic plan you can now buy the «Departures with capacity» add-on to publish scheduled departures with a date, time and capacity, up to 5 upcoming departures. Once departures are enabled, you can add «Extra departures (+5)» to raise that cap by 5.',
-            pt: 'No plano Básico, agora você pode contratar o complemento «Saídas com vagas» para publicar saídas programadas com data, horário e vagas, até 5 saídas próximas. Se você já ativou as saídas, pode adicionar «Saídas extras (+5)» para ampliar esse limite de 5 em 5.'
+            es: 'Ahora podés publicar salidas programadas con fecha, hora y cupo: las cargás en «Salidas programadas» y se ven en tu ficha en «Próximas salidas». Los planes Pro y Premium ya las incluyen. Con el plan Básico podés contratar el complemento «Salidas con cupo», hasta 5 salidas próximas. Si ya activaste las salidas, podés sumar «Salidas extra (+5)» para ampliar tu tope de a 5.',
+            en: 'You can now publish scheduled departures with a date, time and capacity: you add them in «Scheduled departures» and they show on your listing under «Upcoming departures». The Pro and Premium plans already include them. On the Basic plan you can buy the «Departures with capacity» add-on, up to 5 upcoming departures. Once departures are enabled, you can add «Extra departures (+5)» to raise your cap by 5.',
+            pt: 'Agora você pode publicar saídas programadas com data, horário e vagas: você as cadastra em «Saídas programadas» e elas aparecem no seu anúncio em «Próximas saídas». Os planos Pro e Premium já as incluem. No plano Básico, você pode contratar o complemento «Saídas com vagas», até 5 saídas próximas. Se você já ativou as saídas, pode adicionar «Saídas extras (+5)» para ampliar seu limite de 5 em 5.'
         },
         translations: { en: 'declared', pt: 'declared' }
     },
-    // origin: #5316
+    // origin: #5316, #5289, #5362
     {
         id: '2026-12-16-ai-search-results-preview-venues-experiences',
         publishedAt: 'on-promotion',
         highlight: false,
         section: 'traveler',
         title: {
-            es: 'La búsqueda con IA te muestra los primeros resultados',
-            en: 'AI search shows you the first results',
-            pt: 'A busca com IA mostra os primeiros resultados'
+            es: 'Buscá con IA y mirá los primeros resultados ahí mismo',
+            en: 'Search with AI and see the first results right there',
+            pt: 'Busque com IA e veja os primeiros resultados ali mesmo'
         },
         body: {
-            es: 'En «Comer y salir» y en «Experiencias», el panel de búsqueda con IA ahora muestra una vista previa de los 3 primeros resultados, con foto, nombre y un dato clave como el tipo o el precio («Desde $ 6.500 por persona»). Con «Ver todos» abrís el listado con los mismos filtros y los mismos primeros resultados, en el mismo orden. Si no hay resultados, el panel te lo dice y te ofrece «Ver todos» o reformular la búsqueda.',
-            en: 'In «Food & nightlife» and «Experiences», the AI search panel now shows a preview of the first 3 results, with photo, name and a key fact such as the type or the price («From $ 6,500 per person»). «See all» opens the full results list with the same filters and the same first results, in the same order. When there are no results, the panel says so and offers «See all» or to rephrase your search.',
-            pt: 'Em «Comer e sair» e em «Experiências», o painel de busca com IA agora mostra uma prévia dos 3 primeiros resultados, com foto, nome e um dado importante, como o tipo ou o preço («A partir de $ 6.500 por pessoa»). Com «Ver tudo» você abre a lista com os mesmos filtros e os mesmos primeiros resultados, na mesma ordem. Se não houver resultados, o painel avisa e oferece «Ver tudo» ou reformular a busca.'
+            es: 'Ahora podés buscar con IA también en «Comer y salir» y en «Experiencias», describiendo lo que querés. En esas dos secciones y en alojamientos, el panel muestra una vista previa de los 3 primeros resultados, con foto, nombre y un dato clave como el tipo o el precio («Desde $ 6.500 por persona»). Con «Ver todos» abrís el listado con los mismos filtros y los mismos primeros resultados, en el mismo orden. Si no hay resultados, el panel te lo dice y te ofrece «Ver todos» o reformular la búsqueda.',
+            en: 'You can now search with AI in «Food & nightlife» and «Experiences» too, by describing what you want. In those two sections and in accommodations, the panel shows a preview of the first 3 results, with photo, name and a key fact such as the type or the price («From $ 6,500 per person»). «See all» opens the full results list with the same filters and the same first results, in the same order. When there are no results, the panel says so and offers «See all» or to rephrase your search.',
+            pt: 'Agora você também pode buscar com IA em «Comer e sair» e em «Experiências», descrevendo o que quer. Nessas duas seções e em hospedagens, o painel mostra uma prévia dos 3 primeiros resultados, com foto, nome e um dado importante, como o tipo ou o preço («A partir de $ 6.500 por pessoa»). Com «Ver tudo» você abre a lista com os mesmos filtros e os mesmos primeiros resultados, na mesma ordem. Se não houver resultados, o painel avisa e oferece «Ver tudo» ou reformular a busca.'
         },
         translations: { en: 'declared', pt: 'declared' }
     },
