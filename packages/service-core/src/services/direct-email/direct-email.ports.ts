@@ -18,6 +18,8 @@ export interface DirectEmailRenderInput {
     readonly optOutUrl: string;
     /** `true` adds the test banner. */
     readonly isTest: boolean;
+    /** Language of the email layout and opt-out line. Defaults to Spanish. */
+    readonly locale?: 'es' | 'en' | 'pt';
 }
 
 /** What the mailer needs to send one email to one recipient. */
@@ -29,6 +31,12 @@ export interface DirectEmailMailInput extends DirectEmailRenderInput {
     readonly fromName: string;
     /** Reply-To: the sending admin's own address. */
     readonly replyTo: string;
+    /** Files to attach to the email. */
+    readonly attachments?: readonly {
+        readonly filename: string;
+        readonly content: Uint8Array;
+        readonly contentType: string;
+    }[];
 }
 
 /** Provider outcome of one send. Never throws: failures come back as `success: false`. */
@@ -38,6 +46,10 @@ export interface DirectEmailMailOutcome {
     readonly messageId?: string;
     /** Provider error on failure. */
     readonly error?: string;
+    /** `true` when the recipient allowlist handled the message without sending it. */
+    readonly skipped?: boolean;
+    /** `true` when the provider request exceeded its effective timeout. */
+    readonly timedOut?: true;
 }
 
 /** Renders and sends direct emails. In production: the Brevo sender of `apps/api`. */

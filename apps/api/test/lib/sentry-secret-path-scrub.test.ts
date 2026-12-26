@@ -8,7 +8,8 @@ import type { Breadcrumb, Event } from '@sentry/node';
 import { describe, expect, it } from 'vitest';
 import {
     scrubSecretPathsFromBreadcrumb,
-    scrubSecretPathsFromEvent
+    scrubSecretPathsFromEvent,
+    scrubSecretPathsFromSpan
 } from '../../src/lib/sentry-secret-path-scrub';
 
 const SECRET = 'brevo-path-secret-never-log-me-42';
@@ -126,6 +127,37 @@ describe('scrubSecretPathsFromBreadcrumb (HOS-2754)', () => {
             url: `https://api.hospeda.com.ar${REDACTED_PATH}`,
             status_code: 200
         });
+    });
+});
+
+describe('private proposal queries in Sentry telemetry (HOS-3296)', () => {
+    const PRIVATE_QUERY = 'ana%40hotel.com';
+    const PROPOSALS = '/api/v1/admin/commercial-proposals';
+
+    it('removes standalone query fields from events and breadcrumbs', () => {
+        const event = scrubSecretPathsFromEvent({
+            contexts: { request: { url: PROPOSALS, query: { q: PRIVATE_QUERY, page: '2' } } }
+        } as unknown as Event);
+        const breadcrumb = scrubSecretPathsFromBreadcrumb({
+            category: 'http',
+            data: { url: PROPOSALS, 'url.query': `q=${PRIVATE_QUERY}&page=2` }
+        });
+
+        expect(JSON.stringify([event, breadcrumb])).not.toContain(PRIVATE_QUERY);
+    });
+
+    it('scrubs streamed span names, URLs, and standalone query attributes', () => {
+        const span = scrubSecretPathsFromSpan({
+            name: `GET ${PROPOSALS}/?q=${PRIVATE_QUERY}`,
+            attributes: {
+                'url.full': `https://api.hospeda.com.ar${PROPOSALS}/?q=${PRIVATE_QUERY}`,
+                'url.query': `q=${PRIVATE_QUERY}`,
+                'http.query': `q=${PRIVATE_QUERY}`
+            }
+        });
+
+        expect(JSON.stringify(span)).not.toContain(PRIVATE_QUERY);
+        expect(span.name).toBe(`GET ${PROPOSALS}/?q=[redacted]`);
     });
 });
 

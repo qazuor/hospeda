@@ -1,6 +1,12 @@
 import { Hr, Link, Section, Text } from '@react-email/components';
-import { Callout, EmailLayout } from '@repo/email';
+import { Callout, type EmailFooterLocale, EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
+
+const OPT_OUT_COPY: Readonly<Record<EmailFooterLocale, string>> = {
+    es: 'No quiero recibir más correos de Hospeda',
+    en: 'I do not want to receive more emails from Hospeda',
+    pt: 'Não quero receber mais e-mails da Hospeda'
+};
 
 /**
  * Props for the DirectEmail template (HOS-2685).
@@ -21,6 +27,8 @@ export interface DirectEmailProps {
     optOutUrl: string;
     /** When true, shows the test banner at the top. */
     isTest?: boolean;
+    /** Language of the email layout and opt-out line. Defaults to Spanish. */
+    locale?: EmailFooterLocale;
 }
 
 /**
@@ -33,7 +41,8 @@ export interface DirectEmailProps {
  * @param props - Message payload
  */
 export function DirectEmail(props: DirectEmailProps) {
-    const { subject, bodyHtml, optOutUrl, isTest = false } = props;
+    const { subject, bodyHtml, optOutUrl, isTest = false, locale } = props;
+    const optOutCopy = OPT_OUT_COPY[locale ?? 'es'] ?? OPT_OUT_COPY.es;
 
     // SECURITY: deliberate injection point for the sanitised admin body.
     const sanitisedBody = { __html: bodyHtml };
@@ -41,6 +50,7 @@ export function DirectEmail(props: DirectEmailProps) {
     return (
         <EmailLayout
             footerLink="none"
+            locale={locale}
             previewText={subject}
         >
             {isTest && (
@@ -68,7 +78,7 @@ export function DirectEmail(props: DirectEmailProps) {
                         href={optOutUrl}
                         style={styles.optOutLink}
                     >
-                        No quiero recibir más correos de Hospeda
+                        {optOutCopy}
                     </Link>
                 </Text>
             </Section>

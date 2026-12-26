@@ -27,6 +27,16 @@ const scrubString = (value: string): string => redactSecretPaths({ value });
 const MAX_SCRUB_DEPTH = 12;
 
 /**
+ * Query-only fields have no route context, so route-scoped values cannot be scrubbed safely.
+ *
+ * They are dropped at any depth, including a plain `query` key outside request,
+ * span or breadcrumb data: `extra`, `contexts` and `tags` are free-form, so a
+ * query string attached there would leak if the match were narrowed by location.
+ * Losing some diagnostics is the accepted cost.
+ */
+const QUERY_FIELD_NAMES = new Set(['query', 'query_string', 'http.query', 'url.query']);
+
+/**
  * Scrubs every string reachable from `value`, in place for objects and arrays.
  * Non-plain objects (Dates, class instances) are left as they are.
  */
@@ -53,6 +63,10 @@ const scrubDeep = (value: unknown, depth: number, seen: WeakSet<object>): unknow
     }
     const record = value as Record<string, unknown>;
     for (const key of Object.keys(record)) {
+        if (QUERY_FIELD_NAMES.has(key.toLowerCase())) {
+            delete record[key];
+            continue;
+        }
         // HOS-2765: a receipt credential header is redacted wherever an event keeps
         // headers (contexts, request, extra), whatever put it there.
         record[key] =
@@ -80,12 +94,18 @@ export function scrubSecretPathsFromBreadcrumb(breadcrumb: Breadcrumb): Breadcru
  * breadcrumbs, spans, contexts, tags and extra, at any nesting depth.
  *
  * Wired as `beforeSend` (through `applyBeforeSend`) and `beforeSendTransaction`.
- * If span streaming is ever enabled, `beforeSendTransaction` stops running and
- * a `beforeSendSpan` hook must apply the same scrub.
+ * Span streaming is the SDK default, and `beforeSendTransaction` does not run
+ * in that mode: streamed spans are scrubbed by
+ * {@link scrubSecretPathsFromSpan}, wired as `beforeSendSpan`.
  *
  * @param event - The event to scrub. Mutated and returned.
  * @returns The same event, scrubbed.
  */
 export function scrubSecretPathsFromEvent<T extends Event>(event: T): T {
     return scrubDeep(event, 0, new WeakSet()) as T;
+}
+
+/** Scrubs one streamed Sentry span before it leaves the process. */
+export function scrubSecretPathsFromSpan<T extends object>(span: T): T {
+    return scrubDeep(span, 0, new WeakSet()) as T;
 }

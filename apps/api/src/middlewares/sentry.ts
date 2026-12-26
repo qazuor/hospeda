@@ -38,7 +38,6 @@ export function sentryMiddleware() {
         Sentry.setContext('request', {
             method: requestMethod,
             url: requestPath,
-            query: c.req.query(),
             headers: sanitizeHeaders(c.req.header())
         });
 
