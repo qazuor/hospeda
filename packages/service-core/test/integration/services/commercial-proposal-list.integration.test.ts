@@ -7,23 +7,24 @@ import {
     commercialProposals,
     commercialProposalVersions,
     type DrizzleClient,
-    directEmailMessages,
     directEmailRecipients,
-    eq,
-    users
+    eq
 } from '@repo/db';
-import {
-    COMMERCIAL_PROPOSAL_STATUSES,
-    DirectEmailRecipientStatusEnum,
-    PermissionEnum,
-    RoleEnum
-} from '@repo/schemas';
+import { COMMERCIAL_PROPOSAL_STATUSES, DirectEmailRecipientStatusEnum } from '@repo/schemas';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CommercialProposalService } from '../../../src/services/commercial-proposal/commercial-proposal.service.js';
 import { resolveProposalStatus } from '../../../src/services/commercial-proposal/proposal-status.js';
 import { DIRECT_EMAIL_PENDING_MARKER } from '../../../src/services/direct-email/direct-email-send.helpers.js';
-import type { Actor } from '../../../src/types/index.js';
+import {
+    ACTOR,
+    LAST_SECOND,
+    listAll,
+    type ProposalSeed,
+    seedMessage,
+    seedProposal,
+    seedUser,
+    type VersionSeed
+} from './commercial-proposal-list.fixtures.js';
 import {
     closeServiceTestPool,
     getServiceTestDb,
@@ -31,135 +32,14 @@ import {
     withServiceTestTransaction
 } from './helpers.js';
 
-const ACTOR: Actor = {
-    id: '00000000-0000-4000-8000-000000000009',
-    roles: [RoleEnum.ADMIN],
-    permissions: [PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE]
-};
-
-/** 23:59:59 of 16 March and 00:00 of 17 March in Argentina. */
-const LAST_SECOND = new Date('2026-03-17T02:59:59.000Z');
+/** 00:00 of 17 March in Argentina, one second after `LAST_SECOND`. */
 const NEXT_DAY = new Date('2026-03-17T03:00:00.000Z');
-
-const AT = new Date('2026-03-01T12:00:00.000Z');
 
 beforeAll(() => {
     getServiceTestDb();
 });
 
 afterAll(closeServiceTestPool);
-
-function serviceAt(now: Date): CommercialProposalService {
-    const unused = {} as never;
-    return new CommercialProposalService(
-        {},
-        {
-            renderer: unused,
-            catalogReader: unused,
-            labelResolver: unused,
-            settingsReader: unused,
-            clock: () => now
-        }
-    );
-}
-
-interface VersionSeed {
-    readonly validUntil: string | null;
-    readonly name?: string;
-    readonly company?: string | null;
-    readonly email?: string;
-}
-
-interface ProposalSeed {
-    readonly versions: readonly VersionSeed[];
-    readonly outcome?: 'ACCEPTED' | 'REJECTED';
-    readonly erased?: boolean;
-}
-
-/** Inserts one proposal; a version without `validUntil` is the draft. */
-async function seedProposal(tx: DrizzleClient, userId: string, seed: ProposalSeed) {
-    const [proposal] = await tx
-        .insert(commercialProposals)
-        .values({ createdBy: userId, lastActivityAt: AT })
-        .returning();
-    if (!proposal) throw new Error('proposal fixture missing');
-    const versionIds: string[] = [];
-    for (const [index, version] of seed.versions.entries()) {
-        const issuedFields =
-            version.validUntil === null
-                ? { status: 'DRAFT' as const }
-                : {
-                      status: 'ISSUED' as const,
-                      validUntil: version.validUntil,
-                      issuedAt: AT,
-                      issuedBy: userId
-                  };
-        const [row] = await tx
-            .insert(commercialProposalVersions)
-            .values({
-                proposalId: proposal.id,
-                versionNumber: index + 1,
-                locale: 'es',
-                recipientName: version.name ?? 'Persona',
-                recipientEmail: version.email ?? 'persona@example.com',
-                recipientCompany: version.company ?? null,
-                content: {
-                    schemaVersion: 1,
-                    lines: ['venue', 'accommodation'].map((vertical) => ({
-                        vertical: vertical as never,
-                        planId: userId,
-                        planVersionId: userId,
-                        planName: 'x',
-                        adjusted: false,
-                        entitlements: [],
-                        limits: [],
-                        complements: []
-                    })),
-                    items: []
-                },
-                amountMinor: 2500,
-                cycle: 'annual',
-                paymentMethod: 'CARD',
-                validityDays: 15,
-                conditionsText: 'c',
-                createdBy: userId,
-                ...issuedFields
-            })
-            .returning();
-        if (!row) throw new Error('version fixture missing');
-        versionIds.push(row.id);
-    }
-    const patch = {
-        ...(seed.outcome
-            ? {
-                  outcome: seed.outcome,
-                  outcomeVersionId: versionIds.at(-1),
-                  outcomeAt: AT,
-                  outcomeBy: userId
-              }
-            : {}),
-        ...(seed.erased ? { erasedAt: AT } : {})
-    };
-    if (Object.keys(patch).length > 0) {
-        await tx
-            .update(commercialProposals)
-            .set(patch)
-            .where(eq(commercialProposals.id, proposal.id));
-    }
-    return { id: proposal.id, number: proposal.number, versionIds };
-}
-
-async function seedUser(tx: DrizzleClient): Promise<string> {
-    const id = crypto.randomUUID();
-    await tx.insert(users).values({
-        id,
-        email: `staff-${id}@example.com`,
-        displayName: 'Staff',
-        emailVerified: true,
-        lifecycleState: 'ACTIVE'
-    } as typeof users.$inferInsert);
-    return id;
-}
 
 /** One proposal per case of the precedence table. */
 async function seedCases(tx: DrizzleClient, userId: string) {
@@ -195,16 +75,6 @@ const EXPECTED_AT_LAST_SECOND = {
     erased: 'ERASED',
     erasedDraft: 'ERASED'
 };
-
-async function listAll(
-    tx: DrizzleClient,
-    now: Date,
-    filters: Parameters<CommercialProposalService['list']>[0]
-) {
-    const result = await serviceAt(now).list(filters, { tx });
-    if (!result.data) throw new Error('list failed');
-    return result.data;
-}
 
 describe('commercial proposal list - status filter', () => {
     it.each([
@@ -261,22 +131,9 @@ describe('commercial proposal list - row', () => {
                 ]
             });
             const send = async (versionId: string, at: string, error: string | null) => {
-                const [message] = await tx
-                    .insert(directEmailMessages)
-                    .values({
-                        subject: 's',
-                        bodyJson: {},
-                        sentBy: userId,
-                        fromEmail: 'from@example.com',
-                        replyToEmail: 'reply@example.com',
-                        idempotencyKey: crypto.randomUUID(),
-                        commercialProposalVersionId: versionId,
-                        createdAt: new Date(at)
-                    })
-                    .returning();
-                if (!message) throw new Error('message fixture missing');
+                const messageId = await seedMessage(tx, userId, versionId, at);
                 await tx.insert(directEmailRecipients).values({
-                    messageId: message.id,
+                    messageId,
                     email: 'persona@example.com',
                     optOutToken: crypto.randomUUID(),
                     status: error
@@ -387,6 +244,26 @@ describe('commercial proposal list - search and pages', () => {
             expect(await pageOf(1)).toEqual([[plain.id, underscore.id], 3, 1]);
             expect(await pageOf(2)).toEqual([[percent.id], 3, 2]);
             expect(await pageOf(3)).toEqual([[], 3, 3]);
+        });
+    });
+
+    it.each([
+        ['DRAFT', '%', 1],
+        ['ISSUED', '%', 1],
+        ['ISSUED', 'a_b', 0],
+        ['DRAFT', 'nobody', 0]
+    ] as const)('keeps the status %s and the search %s in the total of every page', async (status, q, total) => {
+        await withServiceTestTransaction(async (tx) => {
+            await seedSearch(tx);
+            await seedProposal(tx, await seedUser(tx), {
+                versions: [{ validUntil: '2026-03-16', name: 'Emitida%' }]
+            });
+
+            for (const page of [1, 3]) {
+                const filters = { actor: ACTOR, status, q, page, pageSize: 2 };
+                const found = await listAll(tx, LAST_SECOND, filters);
+                expect([page, found.total]).toEqual([page, total]);
+            }
         });
     });
 

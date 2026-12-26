@@ -173,9 +173,19 @@ export class CommercialProposalListModel {
                             ORDER BY m.created_at DESC, m.id DESC LIMIT 1
                         )`
                     )
+                    // One recipient at most: the proposal's own, else the latest
+                    // sent. Without this the join would repeat the proposal.
                     .leftJoin(
                         directEmailRecipients,
-                        eq(directEmailRecipients.messageId, lastSend.id)
+                        sql`${directEmailRecipients.id} = (
+                            SELECT r.id FROM ${directEmailRecipients} r
+                            JOIN ${commercialProposalVersions} v
+                                ON v.id = ${lastSend.commercialProposalVersionId}
+                            WHERE r.message_id = ${lastSend.id}
+                            ORDER BY (lower(r.email) = lower(v.recipient_email)) DESC,
+                                r.sent_at DESC NULLS LAST, r.id DESC
+                            LIMIT 1
+                        )`
                     )
                     .where(where)
                     .orderBy(desc(commercialProposals.number))
