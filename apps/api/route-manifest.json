@@ -790,6 +790,14 @@
             "path": "/api/v1/admin/commercial-proposals/:id/draft"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/commercial-proposals/:id/issue"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/commercial-proposals/:id/versions/:number/pdf"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/commercial-proposals/options"
         },

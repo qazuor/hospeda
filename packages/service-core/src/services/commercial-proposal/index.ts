@@ -6,6 +6,7 @@ export * from './proposal-catalog.js';
 export * from './proposal-catalog-warnings.js';
 export * from './proposal-content.validation.js';
 export * from './proposal-detail.js';
+export * from './proposal-documents.js';
 export * from './proposal-draft-content.js';
 export * from './proposal-drafts.js';
 export * from './proposal-issue.js';

@@ -54,6 +54,7 @@ import type {
     ProposalSettingsReaderPort
 } from './commercial-proposal.ports.js';
 import { readProposalDetail } from './proposal-detail.js';
+import { type ProposalPdf, readProposalPdf } from './proposal-documents.js';
 import {
     createProposal,
     type DiscardedProposalDraft,
@@ -107,6 +108,10 @@ const issueSchema = CommercialProposalIssueInputSchema.extend({
 const outcomeSchema = CommercialProposalOutcomeInputSchema.extend({
     id: z.string().uuid()
 });
+
+const versionPdfSchema = z
+    .object({ id: z.string().uuid(), versionNumber: z.number().int().positive() })
+    .strict();
 
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
@@ -402,5 +407,41 @@ export class CommercialProposalService extends BaseService {
             execute: ({ id }, _actor, context) =>
                 clearProposalOutcome({ deps: this.deps, id, tx: context.tx })
         });
+    }
+
+    /**
+     * Reads the PDF of a version: stored and hash-checked for an issued one, a
+     * watermarked render for a draft (HOS-3293). Nothing is stored.
+     *
+     * The bytes leave through a closure, so the log only sees the ids.
+     *
+     * @param input - The actor, the proposal and the version
+     * @param ctx - Optional service context
+     * @returns The PDF and the fields its file name is built from
+     */
+    async getVersionPdf(
+        input: { readonly actor: Actor; readonly id: string; readonly versionNumber: number },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<ProposalPdf>> {
+        let pdf: ProposalPdf | undefined;
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'getVersionPdf',
+            input: { ...input },
+            schema: versionPdfSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id, versionNumber: input.versionNumber },
+            execute: async ({ id, versionNumber }, _actor, context) => {
+                pdf = await readProposalPdf({
+                    deps: this.deps,
+                    id,
+                    versionNumber,
+                    tx: context.tx
+                });
+                return { id, versionNumber };
+            }
+        });
+        if (result.error) return { error: result.error };
+        return { data: pdf as ProposalPdf };
     }
 }

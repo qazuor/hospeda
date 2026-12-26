@@ -13,8 +13,10 @@ import {
     adminDiscardProposalDraftRoute,
     adminSaveProposalDraftRoute
 } from './drafts';
+import { adminIssueProposalRoute } from './issue';
 import { adminListProposalsRoute } from './list';
 import { adminProposalOptionsRoute } from './options';
+import { adminGetProposalPdfRoute } from './pdf';
 
 /** `/api/v1/admin/commercial-proposals`. */
 export const commercialProposalAdminRoutes = createRouter()
@@ -23,4 +25,6 @@ export const commercialProposalAdminRoutes = createRouter()
     .route('/', adminCreateProposalRoute)
     .route('/', adminSaveProposalDraftRoute)
     .route('/', adminDiscardProposalDraftRoute)
+    .route('/', adminIssueProposalRoute)
+    .route('/', adminGetProposalPdfRoute)
     .route('/', adminProposalDetailRoute);
