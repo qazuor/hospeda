@@ -5,7 +5,7 @@
  */
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { createTestQueryClient } from '../../helpers/create-test-query-client';
@@ -210,6 +210,49 @@ describe('analytics business cards', () => {
 
         await screen.findAllByText('3');
         expect(screen.queryByRole('alert')).toBeNull();
+    });
+});
+
+describe.each([
+    ['QR codes list', QrCodesPage, 'ui.errors.noRecordsFound'],
+    ['comments queue', CommentsPage, 'comments.list.empty'],
+    ['conversations inbox', ConversationsPage, 'conversations.empty.ownerInbox']
+] as const)('%s retry', (_name, Page, emptyText) => {
+    it('asks again and recovers', async () => {
+        // Arrange: the API is down.
+        fetchApi.mockRejectedValue(failure());
+        renderScreen(<Page />);
+        const [retry] = await screen.findAllByRole('button', { name: RETRY });
+        fetchApi.mockClear();
+        fetchApi.mockResolvedValue(emptyResponse);
+
+        // Act: it is back and the operator retries.
+        fireEvent.click(retry as HTMLElement);
+
+        // Assert
+        await screen.findByText(emptyText);
+        expect(fetchApi).toHaveBeenCalled();
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+});
+
+describe('analytics business cards retry', () => {
+    it('asks again only for the card whose retry was pressed, and shows its number', async () => {
+        // Arrange
+        fetchApi.mockRejectedValue(failure());
+        renderScreen(<AnalyticsPage />);
+        await waitFor(() => expect(screen.getAllByRole('button', { name: RETRY })).toHaveLength(5));
+        fetchApi.mockClear();
+        fetchApi.mockResolvedValue(countResponse(9));
+
+        // Act: retry the second card, destinations.
+        fireEvent.click(screen.getAllByRole('button', { name: RETRY })[1] as HTMLElement);
+
+        // Assert
+        await screen.findByText('9');
+        expect(fetchApi).toHaveBeenCalledTimes(1);
+        expect(fetchApi.mock.calls[0]?.[0].path).toContain('/admin/destinations');
+        expect(screen.getAllByRole('button', { name: RETRY })).toHaveLength(4);
     });
 });
 
