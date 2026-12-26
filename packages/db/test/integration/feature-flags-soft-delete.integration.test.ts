@@ -1,0 +1,52 @@
+import { readFileSync } from 'node:fs';
+import { sql } from 'drizzle-orm';
+import { afterAll, expect, it } from 'vitest';
+import { featureFlagModel } from '../../src/models/feature-flags/feature-flags.model.ts';
+import { closeTestPool, withTestTransaction } from './helpers.ts';
+
+afterAll(closeTestPool);
+
+it('excludes soft-deleted flags from lookup, evaluation, and updates', async () => {
+    await withTestTransaction(async (tx) => {
+        const key = `test-${crypto.randomUUID()}`;
+        const flag = await featureFlagModel.create({ key, description: 'Test', enabled: true }, tx);
+        expect(await featureFlagModel.findActiveFlags(tx)).toContainEqual(
+            expect.objectContaining({ id: flag.id })
+        );
+        await featureFlagModel.softDelete(flag.id, tx);
+        expect(await featureFlagModel.findById(flag.id, tx)).toBeNull();
+        expect(await featureFlagModel.findByKey(key, tx)).toBeNull();
+        expect(await featureFlagModel.findActiveFlags(tx)).not.toContainEqual(
+            expect.objectContaining({ id: flag.id })
+        );
+    });
+});
+
+it('replaces the old index, reapplies extras, and allows a deleted key to be reused', async () => {
+    await withTestTransaction(async (tx) => {
+        await tx.execute(sql`DROP INDEX IF EXISTS public.idx_feature_flags_key_unique`);
+        await tx.execute(
+            sql`CREATE UNIQUE INDEX idx_feature_flags_key_unique ON public.feature_flags (key)`
+        );
+        const extra = readFileSync(
+            new URL(
+                '../../src/migrations/extras/022-feature-flags-tables.table.sql',
+                import.meta.url
+            ),
+            'utf8'
+        );
+        await tx.execute(sql.raw(extra));
+        const key = `test-${crypto.randomUUID()}`;
+        const first = await featureFlagModel.create(
+            { key, description: 'First', enabled: true },
+            tx
+        );
+        await featureFlagModel.softDelete(first.id, tx);
+        const replacement = await featureFlagModel.create({ key, description: 'Second' }, tx);
+        await tx.execute(sql.raw(extra));
+        expect((await featureFlagModel.findByKey(key, tx))?.id).toBe(replacement.id);
+        await expect(
+            featureFlagModel.create({ key, description: 'Duplicate' }, tx)
+        ).rejects.toThrow();
+    });
+});
