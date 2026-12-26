@@ -124,15 +124,15 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
                 })
             }).react
         );
-        expect(html).toContain('Faltan 3 días');
-        expect(html).not.toContain('Falta 1 día');
+        expect(html).toContain('Tenés 3 días para pagar');
+        expect(html).not.toContain('Tenés 1 día para pagar');
     });
 
     it('renders the singular grace reminder (days: 1) in the three locales', () => {
         const expected = {
-            es: 'Falta 1 día',
-            en: 'There is 1 day left',
-            pt: 'Falta 1 dia'
+            es: 'Tenés 1 día para pagar',
+            en: 'You have 1 day to pay',
+            pt: 'Você tem 1 dia para pagar'
         } as const;
         for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
             const html = renderToStaticMarkup(
@@ -164,7 +164,8 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
                 })
             }).react
         );
-        expect(html).toContain('10 de enero de 2027');
+        expect(html).toContain('se abre el 1');
+        expect(html).toContain('hasta el 10 de enero de 2027');
         expect(html).toContain('Transferí a la cuenta informada.');
         expect(html).not.toContain('El próximo cobro de');
     });
@@ -214,7 +215,7 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
                 })
             }).react
         );
-        expect(html).toContain('10 de abril de 2027');
+        expect(html).toContain('hasta el 10 de abril de 2027');
     });
 
     it('rejects a MANUAL grace reminder without lastPayableDay', () => {

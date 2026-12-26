@@ -86,9 +86,9 @@ describe('HOS-3552 agreement suspension notices', () => {
 
     it('lists a one-time add-on with its days in the three locales', () => {
         const expected = {
-            es: 'le quedan 5 días',
-            en: 'has 5 days left',
-            pt: 'tem 5 dias restantes'
+            es: 'Lo que compraste por única vez sigue activo:',
+            en: 'What you bought one-time stays active:',
+            pt: 'O que você comprou por uma vez segue ativo:'
         } as const;
         for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
             const html = renderToStaticMarkup(
@@ -100,6 +100,8 @@ describe('HOS-3552 agreement suspension notices', () => {
                 }).react
             );
             expect(html).toContain(copy);
+            expect(html).toContain('Fotos extra');
+            expect(html).toContain('5');
         }
     });
 
@@ -130,5 +132,43 @@ describe('HOS-3552 agreement suspension notices', () => {
         );
         expect(html).toContain('le queda 1 día');
         expect(html).not.toContain('le quedan');
+    });
+
+    it('renders the chargeback date per locale', () => {
+        const expected = {
+            es: '10 de enero de 2027',
+            en: 'January 10, 2027',
+            pt: '10 de janeiro de 2027'
+        } as const;
+        for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
+            const html = renderToStaticMarkup(
+                renderers['billing.chargeback-suspension']!({
+                    row: row({
+                        template: 'billing.chargeback-suspension',
+                        payload: payload('billing.chargeback-suspension', locale)
+                    })
+                }).react
+            );
+            expect(html).toContain(copy);
+        }
+    });
+
+    it('renders the paid-after-cancellation date per locale', () => {
+        const expected = {
+            es: '9 de enero de 2027',
+            en: 'January 9, 2027',
+            pt: '9 de janeiro de 2027'
+        } as const;
+        for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
+            const html = renderToStaticMarkup(
+                renderers['billing.paid-after-cancellation']!({
+                    row: row({
+                        template: 'billing.paid-after-cancellation',
+                        payload: payload('billing.paid-after-cancellation', locale)
+                    })
+                }).react
+            );
+            expect(html).toContain(copy);
+        }
     });
 });

@@ -77,10 +77,7 @@ function renderGraceReminder(row: EmailOutboxRow, siteUrl: string) {
                     paragraphs={[
                         agreementNoticeText({
                             locale,
-                            key:
-                                data.daysBefore === 1
-                                    ? 'graceReminder.agreement.bodyOne'
-                                    : 'graceReminder.agreement.body',
+                            key: `graceReminder.agreement.body_${data.daysBefore === 1 ? 'one' : 'other'}`,
                             values
                         }),
                         agreementNoticeText({

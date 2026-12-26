@@ -247,8 +247,9 @@
         "accountCta": "Ir para Minha conta",
         "activateAccount": "Para gerenciar online, ative sua conta com o link que enviamos.",
         "touristVipLost": "perde os benefícios do Turista VIP",
-        "oneTimeAddonRunning": "Seus complementos de uma vez seguem ativos: «{{name}}» tem {{days}} dias restantes.",
-        "oneTimeAddonRunningOne": "Seu complemento de uma vez segue ativo: «{{name}}» tem 1 dia restante.",
+        "oneTimeAddonIntro": "O que você comprou por uma vez segue ativo:",
+        "oneTimeAddonItem_one": "«{{name}}» tem 1 dia restante.",
+        "oneTimeAddonItem_other": "«{{name}}» tem {{days}} dias restantes.",
         "verticals": {
             "accommodation": "Hospedagem",
             "venue": "Comer e sair",
@@ -267,16 +268,16 @@
     },
     "chargebackSuspension": {
         "agreement": {
-            "subject": "Suspendemos {{tradeName}} por uma contestação da cobrança",
+            "subject": "Suspendemos {{tradeName}} por um pagamento que você não reconheceu",
             "heading": "Seu acordo foi suspenso",
-            "body": "A cobrança de {{date}} foi contestada. Suspendemos {{tradeName}} enquanto o caso é resolvido."
+            "body": "Seu banco nos avisou que você não reconheceu um pagamento de {{tradeName}} de {{date}}. Enquanto resolvemos, suspendemos {{tradeName}}."
         }
     },
     "paidAfterCancellation": {
         "agreement": {
             "subject": "Seu pagamento entrou, mas {{tradeName}} não será renovado",
             "heading": "Recebemos seu pagamento",
-            "body": "Você tem acesso por {{tradeName}} até {{date}}, mas o acordo já estava cancelado e não será renovado."
+            "body": "Você tem {{tradeName}} até {{date}}, mas o acordo já estava cancelado e não será renovado."
         }
     },
     "signupIncomplete": {
@@ -296,18 +297,18 @@
     "signupBeforeCancel": {
         "agreement": {
             "authorizationExpired": {
-                "subject": "A autorização de {{tradeName}} expirou",
-                "heading": "A autorização pendente expirou",
-                "body": "O prazo para ativar {{tradeName}} expirou. Cancelamos a autorização pendente e nenhuma cobrança será feita."
+                "subject": "A permissão de pagamento de {{tradeName}} expirou",
+                "heading": "A permissão de pagamento expirou",
+                "body": "O prazo para ativar {{tradeName}} expirou. Cancelamos a permissão de pagamento e nenhuma cobrança será feita."
             },
             "attemptCancelled": {
-                "subject": "Cancelamos a tentativa de {{tradeName}}",
-                "heading": "A tentativa pendente foi cancelada",
+                "subject": "Cancelamos a tentativa de pagamento de {{tradeName}}",
+                "heading": "A tentativa de pagamento pendente foi cancelada",
                 "body": "Cancelamos a tentativa de pagamento pendente de {{tradeName}}. Nenhuma cobrança será feita."
             },
             "attemptReplaced": {
-                "subject": "Substituímos a tentativa de {{tradeName}}",
-                "heading": "A tentativa anterior foi substituída",
+                "subject": "Substituímos a tentativa de pagamento de {{tradeName}}",
+                "heading": "A tentativa de pagamento anterior foi substituída",
                 "body": "Substituímos a tentativa de pagamento anterior de {{tradeName}} pela nova. A anterior não será cobrada."
             },
             "firstChargeDeclined": {
@@ -316,9 +317,9 @@
                 "body": "A primeira cobrança foi recusada, então {{tradeName}} não foi ativado. Nada foi cobrado."
             },
             "revocation": {
-                "subject": "A autorização de {{tradeName}} foi revogada",
-                "heading": "A autorização foi revogada",
-                "body": "Revogamos a autorização de cobrança de {{tradeName}}: seu acordo terminou e devolveremos seu último pagamento. Você não será cobrado novamente."
+                "subject": "Cancelamos a cobrança de {{tradeName}}",
+                "heading": "Seu acordo terminou",
+                "body": "Seu acordo de {{tradeName}} terminou. Devolveremos seu último pagamento e você não será cobrado novamente."
             }
         }
     },
@@ -333,7 +334,7 @@
         "agreement": {
             "subject": "Cancelamos as cobranças automáticas de {{tradeName}}",
             "heading": "Seu acordo tem encerramento programado",
-            "body": "Cancelamos as cobranças automáticas de {{tradeName}}. O acesso continua até {{date}}."
+            "body": "Cancelamos as cobranças automáticas de {{tradeName}}. O serviço segue ativo até {{date}}."
         }
     },
     "renewalUpcoming": {
@@ -342,7 +343,7 @@
             "heading": "Seu acordo será renovado em breve",
             "body": "A próxima cobrança de {{tradeName}} será em {{date}}.",
             "card": "A parcela será cobrada nesse dia com o meio de pagamento autorizado. Você não precisa fazer nada.",
-            "manualBody": "A próxima parcela de {{tradeName}} pode ser paga até {{lastPayableDay}}.",
+            "manualBody": "A próxima parcela de {{tradeName}} abre no dia 1 e pode ser paga até {{lastPayableDay}}.",
             "manualHowToPay": "{{howToPay}}",
             "howToPayDefault": "A equipe da Hospeda vai te enviar por e-mail os dados para a transferência."
         }
@@ -356,19 +357,19 @@
     },
     "graceReminder": {
         "agreement": {
-            "subject": "Seu acordo {{tradeName}} continua no período de carência",
-            "heading": "Seu acordo continua no período de carência",
-            "body": "Faltam {{days}} dias: o período de carência de {{tradeName}} termina em {{date}}.",
-            "bodyOne": "Falta 1 dia: o período de carência de {{tradeName}} termina em {{date}}.",
+            "subject": "Você ainda tem tempo para pagar {{tradeName}}",
+            "heading": "Você ainda tem tempo para pagar",
+            "body_one": "Você tem 1 dia para pagar {{tradeName}}: até {{date}}. Se não, seus anúncios deixam de aparecer.",
+            "body_other": "Você tem {{days}} dias para pagar {{tradeName}}: até {{date}}. Se não, seus anúncios deixam de aparecer.",
             "card": "Se você trocar o cartão no Mercado Pago, a cobrança será tentada novamente na hora.",
-            "manual": "Faça a transferência antes dessa data para evitar a suspensão do acordo."
+            "manual": "Faça a transferência antes dessa data para manter seus anúncios aparecendo."
         }
     },
     "accessEnding": {
         "agreement": {
-            "subject": "O acesso de {{tradeName}} termina em breve",
+            "subject": "{{tradeName}} termina em breve",
             "heading": "Seu acordo está prestes a terminar",
-            "body": "O acesso de {{tradeName}} continua até {{date}} e não será cobrado novamente."
+            "body": "{{tradeName}} segue ativo até {{date}} e não será cobrado novamente."
         }
     }
 }

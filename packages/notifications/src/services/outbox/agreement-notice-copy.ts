@@ -79,19 +79,23 @@ export interface AgreementSuspensionLine {
     readonly vertical: string;
     readonly planName: string;
     readonly detail?: string;
+    readonly addonIntro?: string;
     readonly addons?: readonly string[];
 }
 
 /**
- * Renders the one-time add-ons of one suspension line, excluding `USER`-scope add-ons:
- * those apply to the person across every compatible vertical (D20 P7b), not to an agreement
- * vertical, and the payer's suspension does not touch them, so listing them as "lost" would
- * be false.
+ * Renders the one-time add-ons of one suspension line as a single intro plus one item per
+ * add-on, excluding `USER`-scope add-ons: those apply to the person across every compatible
+ * vertical (D20 P7b), not to an agreement vertical, and the payer's suspension does not touch
+ * them, so listing them as "lost" would be false. Returns `null` when no add-on is left.
  */
-function oneTimeAddonsOf(value: unknown, locale: AgreementNoticeLocale): readonly string[] {
-    if (value === undefined) return [];
+function oneTimeAddonsOf(
+    value: unknown,
+    locale: AgreementNoticeLocale
+): { readonly intro: string; readonly items: readonly string[] } | null {
+    if (value === undefined) return null;
     if (!Array.isArray(value)) throw new TypeError('Invalid agreement suspension addons');
-    const result: string[] = [];
+    const items: string[] = [];
     for (const addon of value) {
         if (!addon || typeof addon !== 'object' || Array.isArray(addon))
             throw new TypeError('Invalid agreement suspension addon');
@@ -104,21 +108,22 @@ function oneTimeAddonsOf(value: unknown, locale: AgreementNoticeLocale): readonl
         )
             throw new TypeError('Invalid agreement suspension addon');
         if (record.scope === 'USER') continue;
-        result.push(
-            record.remainingDays === 1
-                ? agreementNoticeText({
-                      locale,
-                      key: 'agreementNotices.oneTimeAddonRunningOne',
-                      values: { name: record.name }
-                  })
-                : agreementNoticeText({
-                      locale,
-                      key: 'agreementNotices.oneTimeAddonRunning',
-                      values: { name: record.name, days: record.remainingDays }
-                  })
+        const singular = record.remainingDays === 1;
+        items.push(
+            agreementNoticeText({
+                locale,
+                key: `agreementNotices.oneTimeAddonItem_${singular ? 'one' : 'other'}`,
+                values: singular
+                    ? { name: record.name }
+                    : { name: record.name, days: record.remainingDays }
+            })
         );
     }
-    return result;
+    if (items.length === 0) return null;
+    return {
+        intro: read(locale, 'notifications.agreementNotices.oneTimeAddonIntro'),
+        items
+    };
 }
 
 /** Resolves suspension lines and their per-line Tourist VIP and one-time add-on consequences. */
@@ -153,7 +158,7 @@ export function agreementSuspensionLines(input: {
                       detail: read(input.locale, 'notifications.agreementNotices.touristVipLost')
                   }
                 : {}),
-            ...(addons.length > 0 ? { addons } : {})
+            ...(addons ? { addonIntro: addons.intro, addons: addons.items } : {})
         };
     });
 }

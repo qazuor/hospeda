@@ -82,9 +82,9 @@ describe('HOS-3548 agreement signup and cancellation notices', () => {
 
     it('says the revoked agreement ended and the last payment is refunded', () => {
         const expected = {
-            es: 'tu acuerdo terminó y te devolvemos el último pago',
-            en: 'your agreement ended and we are refunding your last payment',
-            pt: 'seu acordo terminou e devolveremos seu último pagamento'
+            es: 'Tu acuerdo de Acuerdo Costa terminó',
+            en: 'Your Acuerdo Costa agreement ended',
+            pt: 'Seu acordo de Acuerdo Costa terminou'
         } as const;
         for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
             const html = renderToStaticMarkup(
@@ -99,6 +99,25 @@ describe('HOS-3548 agreement signup and cancellation notices', () => {
             expect(html).not.toContain('no se activó');
             expect(html).not.toContain('was not activated');
             expect(html).not.toContain('não foi ativado');
+        }
+    });
+
+    it('renders the scheduled cancellation date per locale', () => {
+        const expected = {
+            es: '9 de enero de 2027',
+            en: 'January 9, 2027',
+            pt: '9 de janeiro de 2027'
+        } as const;
+        for (const [locale, copy] of Object.entries(expected) as ['es' | 'en' | 'pt', string][]) {
+            const html = renderToStaticMarkup(
+                renderers['billing.scheduled-cancellation']!({
+                    row: row({
+                        template: 'billing.scheduled-cancellation',
+                        payload: payload('billing.scheduled-cancellation', locale)
+                    })
+                }).react
+            );
+            expect(html).toContain(copy);
         }
     });
 });

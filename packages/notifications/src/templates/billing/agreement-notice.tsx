@@ -8,6 +8,7 @@ export interface AgreementNoticeLine {
     readonly vertical: string;
     readonly planName: string;
     readonly detail?: string;
+    readonly addonIntro?: string;
     readonly addons?: readonly string[];
 }
 
@@ -54,7 +55,14 @@ export function AgreementNotice({
         >
             <Heading>{heading}</Heading>
             {paragraphs.map((paragraph) => (
-                <Text key={paragraph}>{paragraph}</Text>
+                <Text key={paragraph}>
+                    {paragraph.split('\n').map((line, index) => (
+                        <Fragment key={line}>
+                            {index > 0 ? <br /> : null}
+                            {line}
+                        </Fragment>
+                    ))}
+                </Text>
             ))}
             {lines.map((line) => (
                 <Fragment key={`${line.vertical}:${line.planName}`}>
@@ -62,6 +70,7 @@ export function AgreementNotice({
                         <strong>{line.vertical}</strong>: {line.planName}
                         {line.detail ? ` — ${line.detail}` : null}
                     </Text>
+                    {line.addonIntro ? <Text>{line.addonIntro}</Text> : null}
                     {line.addons?.map((addon) => (
                         <Text key={addon}>{addon}</Text>
                     ))}
