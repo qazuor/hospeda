@@ -23,7 +23,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * Stores the handler captured from createAdminRoute for each route file.
  * Keys are the path string from the route config.
  */
-const { capturedHandlers } = vi.hoisted(() => ({
+const { capturedHandlers, readTargetPermissions } = vi.hoisted(() => ({
+    readTargetPermissions: vi.fn(),
     capturedHandlers: new Map<
         string,
         (ctx: unknown, params: unknown, body: unknown) => Promise<unknown>
@@ -91,6 +92,11 @@ vi.mock('../../../src/utils/actor', () => ({
     getActorFromContext: vi.fn()
 }));
 
+// The reader of the target's permissions has its own tests; here only that it is passed.
+vi.mock('../../../src/routes/user/admin/ban-target-permissions', () => ({
+    readBanTargetPermissions: readTargetPermissions
+}));
+
 // Mock UserService so no real DB calls happen.
 //
 // HOS-296: the create route also grants the new account its baseline USER hat,
@@ -100,10 +106,15 @@ vi.mock('@repo/service-core', () => ({
     UserService: vi.fn(function () {
         return {
             create: mockCreate,
-            restore: mockRestore,
+            restoreAccount: mockRestore,
             getById: mockGetById
         };
     }),
+    CANNOT_BAN_LAST_SUPER_ADMIN: 'CANNOT_BAN_LAST_SUPER_ADMIN',
+    CANNOT_BAN_SELF: 'CANNOT_BAN_SELF',
+    CANNOT_DELETE_LAST_SUPER_ADMIN: 'CANNOT_DELETE_LAST_SUPER_ADMIN',
+    CANNOT_DELETE_SELF: 'CANNOT_DELETE_SELF',
+    TARGET_REQUIRES_USER_BLOCK_PRIVILEGED: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED',
     grantRole: mockGrantRole,
     withServiceTransaction: mockWithServiceTransaction,
     // Mirrors the REAL constructor's four-parameter signature so the double
@@ -461,6 +472,37 @@ describe('Admin user create and restore routes - audit log [SPEC-026 GAP-009]', 
             await expect(handler(ctx, params, {})).rejects.toThrow();
 
             // Assert
+            expect(auditLogSpy).not.toHaveBeenCalled();
+        });
+
+        it('answers the privileged-target refusal as 403 with its reason, without an audit entry', async () => {
+            mockRestore.mockResolvedValue({
+                error: {
+                    code: 'FORBIDDEN',
+                    message: 'refused',
+                    reason: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED'
+                }
+            });
+            const ctx = { ...buildMockContext(), json: vi.fn(() => new Response()) };
+
+            await getHandler('/{id}/restore')(ctx, { id: TARGET_USER_ID }, {});
+
+            expect(mockRestore).toHaveBeenCalledWith({
+                actor: ADMIN_ACTOR,
+                userId: TARGET_USER_ID,
+                readTargetPermissions
+            });
+            expect(ctx.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    success: false,
+                    error: expect.objectContaining({
+                        code: 'FORBIDDEN',
+                        reason: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED'
+                    })
+                }),
+                403,
+                undefined
+            );
             expect(auditLogSpy).not.toHaveBeenCalled();
         });
 

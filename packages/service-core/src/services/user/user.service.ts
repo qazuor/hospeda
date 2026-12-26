@@ -96,8 +96,11 @@ import {
 import { canAssignRole, canUpdateUser, checkCanAdminList } from './user.permissions';
 import {
     assertCanDeleteUsers,
+    assertCanRestoreUsers,
+    executeRestoreAccount,
     executeSoftDeleteAccount,
     type ReadTargetPermissions,
+    UserRestoreAccountInputSchema,
     UserSoftDeleteAccountInputSchema
 } from './user.privileged-target';
 import { revokeUserSessions } from './user.session-revocation';
@@ -1879,6 +1882,40 @@ export class UserService extends BaseCrudService<
                     userId: validated.userId,
                     readTargetPermissions,
                     softDelete: (txCtx) => this.softDelete(validatedActor, validated.userId, txCtx),
+                    ctx: execCtx
+                })
+        });
+    }
+
+    /**
+     * Restores a deleted account under the privileged-target rule (HOS-4437). This is
+     * what a route must call: the inherited `restore` only checks `USER_RESTORE`.
+     * See `user.privileged-target.ts` for the refusal order and the reasons.
+     *
+     * @param params - `{ actor, userId, readTargetPermissions, ctx? }`.
+     * @returns How many rows were restored.
+     */
+    public async restoreAccount(params: {
+        readonly actor: Actor;
+        readonly userId: string;
+        /** Reads the target's effective permissions (D-10 privileged-target rule). */
+        readonly readTargetPermissions: ReadTargetPermissions;
+        readonly ctx?: ServiceContext;
+    }): Promise<ServiceOutput<{ count: number }>> {
+        const { actor, ctx, readTargetPermissions, userId } = params;
+        return this.runWithLoggingAndValidation({
+            methodName: 'restoreAccount',
+            input: { userId, actor },
+            schema: UserRestoreAccountInputSchema,
+            ctx,
+            authorize: assertCanRestoreUsers,
+            execute: async (validated, validatedActor, execCtx) =>
+                executeRestoreAccount({
+                    model: this.model,
+                    actor: validatedActor,
+                    userId: validated.userId,
+                    readTargetPermissions,
+                    restore: () => this.restore(validatedActor, validated.userId, execCtx),
                     ctx: execCtx
                 })
         });

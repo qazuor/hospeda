@@ -3,7 +3,7 @@
  *
  * Who may act on a privileged account, and the account deletion that applies it
  * (HOS-4437, AC-F5-10.6). Owner decision D-10 of HOS-2766 set the rule for banning;
- * deleting now follows the same one: an account that can block users itself (it
+ * deleting and restoring now follow the same one: an account that can block users itself (it
  * holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED`) is acted on only by an actor
  * holding `USER_BLOCK_PRIVILEGED`. It reads PERMISSIONS on both sides, never roles.
  */
@@ -113,6 +113,63 @@ export const assertCanDeleteUsers = ({ actor }: { readonly actor: Actor }): void
             'FORBIDDEN: Requires USER_DELETE permission to delete users'
         );
     }
+};
+
+/** Validation schema of `UserService.restoreAccount`. */
+export const UserRestoreAccountInputSchema = z.object({ userId: z.string().uuid() }).strict();
+
+/**
+ * Refuses an actor without `USER_RESTORE`. Runs before input validation so the
+ * route answers 403 before 400 (error-contract order).
+ *
+ * @param input - `{ actor }`
+ * @throws ServiceError FORBIDDEN without `USER_RESTORE`.
+ */
+export const assertCanRestoreUsers = ({ actor }: { readonly actor: Actor }): void => {
+    if (!hasPermission(actor, PermissionEnum.USER_RESTORE)) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'FORBIDDEN: Requires USER_RESTORE permission to restore users'
+        );
+    }
+};
+
+/**
+ * Restores a deleted account under the privileged-target rule: a deleted account
+ * keeps its roles, so restoring a privileged one gives that power back. Refusal
+ * order: NOT_FOUND (the account never existed), FORBIDDEN reason
+ * {@link TARGET_REQUIRES_USER_BLOCK_PRIVILEGED}.
+ *
+ * @param params - `{ model, actor, userId, readTargetPermissions, restore, ctx? }`;
+ *   `restore` is the CRUD restore, run once the rule passed.
+ * @returns How many rows were restored: `0` for an account that was not deleted.
+ * @throws ServiceError for every refusal.
+ */
+export const executeRestoreAccount = async ({
+    model,
+    actor,
+    userId,
+    readTargetPermissions,
+    restore,
+    ctx
+}: {
+    readonly model: UserModel;
+    readonly actor: Actor;
+    readonly userId: string;
+    readonly readTargetPermissions: ReadTargetPermissions;
+    readonly restore: () => Promise<ServiceOutput<{ count: number }>>;
+    readonly ctx?: ServiceContext;
+}): Promise<{ count: number }> => {
+    if (!(await model.findById(userId, ctx?.tx))) {
+        throw entityNotFoundError({ entityName: USER_ENTITY_NAME });
+    }
+    await assertCanActOnPrivilegedTarget({ actor, userId, readTargetPermissions, ctx });
+
+    const { data, error } = await restore();
+    if (error) {
+        throw new ServiceError(error.code, error.message, error.details, error.reason);
+    }
+    return data;
 };
 
 /** Input of {@link executeSoftDeleteAccount}. RO-RO. */

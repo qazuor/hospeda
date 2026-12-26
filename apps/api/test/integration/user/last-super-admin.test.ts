@@ -150,6 +150,46 @@ describe('one operation at a time', () => {
     });
 });
 
+describe('restoring a deleted account', () => {
+    const restore = async (input: { userId: string; permissions: readonly PermissionEnum[] }) => {
+        const { id: actorId } = await createOwner();
+        const response = await app.request(`/api/v1/admin/users/${input.userId}/restore`, {
+            method: 'POST',
+            headers: actorHeaders({
+                id: actorId,
+                role: RoleEnum.ADMIN,
+                permissions: input.permissions
+            })
+        });
+        const body = (await response.json()) as { error?: { code?: string; reason?: string } };
+        return { status: response.status, code: body.error?.code, reason: body.error?.reason };
+    };
+    const every = Object.values(PermissionEnum);
+    const withoutPrivileged = every.filter((p) => p !== PermissionEnum.USER_BLOCK_PRIVILEGED);
+
+    it('a SUPER_ADMIN comes back only through someone holding USER_BLOCK_PRIVILEGED', async () => {
+        const userId = await createSuperAdmin();
+        await getDb().execute(sql`UPDATE users SET deleted_at = now() WHERE id = ${userId}::uuid`);
+
+        expect(await restore({ userId, permissions: withoutPrivileged })).toEqual({
+            status: 403,
+            code: 'FORBIDDEN',
+            reason: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED'
+        });
+        expect(await activeSuperAdmins()).toEqual([]);
+
+        expect((await restore({ userId, permissions: every })).status).toBe(201);
+        expect(await activeSuperAdmins()).toEqual([userId]);
+    });
+
+    it('an ordinary account comes back without it', async () => {
+        const { id: userId } = await createOwner();
+        await getDb().execute(sql`UPDATE users SET deleted_at = now() WHERE id = ${userId}::uuid`);
+
+        expect((await restore({ userId, permissions: withoutPrivileged })).status).toBe(201);
+    });
+});
+
 describe('two at the same time', () => {
     it.each([
         ['delete', 'delete'],
