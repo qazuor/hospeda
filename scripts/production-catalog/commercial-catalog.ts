@@ -294,7 +294,8 @@ const advancedStatsAddon = (input: {
 
 /**
  * Production add-ons: ten migrated offers, two listing photo packs, the unpriced WhatsApp
- * assistant, the three own-video uploads and the three advanced-statistics packs.
+ * assistant and its two sold add-ons (HOS-3253), the three own-video uploads and the three
+ * advanced-statistics packs.
  */
 export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
     limitPack({
@@ -577,6 +578,39 @@ export const PRODUCTION_ADDON_CATALOG: readonly AddonCatalogDefinition[] = [
         },
         product: null
     },
+    /*
+     * HOS-3253 (owner decision, 2026-12-26): the two WhatsApp assistant add-ons, the same pair as
+     * «experience-departures» + «extra-experience-departures-5». The unpriced user-wide
+     * `whatsapp-assistant` above stays unsold: its version 1 (300 interactions, scope USER) is
+     * immutable and is not the offer the owner chose, so the sold enabler is a new add-on.
+     *
+     * - The enabler grants the access key and 150 interactions a month, per vertical
+     *   subscription (ARS 9.000 a month). A plan that already grants both (Premium) makes it
+     *   ALREADY_GRANTED.
+     * - The pack adds 150 interactions a month (ARS 5.000). `LIMIT_KEY_CAPABILITY` declares
+     *   `whatsapp_assistant_access` as the capability of the limit, so the pack is NOT eligible
+     *   (NO_BASE_CAPACITY) until the vertical has the access, from its plan or from the enabler.
+     */
+    recurringAddon({
+        slug: 'whatsapp-assistant-access',
+        name: 'WhatsApp Assistant',
+        description:
+            'Use the Hospeda assistant from WhatsApp, with 150 interactions a month included. Renews monthly.',
+        entitlements: ['whatsapp_assistant_access'],
+        limits: [{ key: 'max_whatsapp_interactions_per_month', value: 150 }],
+        monthlyPesos: 9_000,
+        verticals: ['accommodation', 'venue', 'experience']
+    }),
+    recurringAddon({
+        slug: 'extra-whatsapp-interactions-150',
+        name: 'Extra WhatsApp Interactions (+150)',
+        description:
+            'Adds 150 WhatsApp assistant interactions a month to your plan. Requires the WhatsApp assistant. Renews monthly.',
+        entitlements: [],
+        limits: [{ key: 'max_whatsapp_interactions_per_month', value: 150 }],
+        monthlyPesos: 5_000,
+        verticals: ['accommodation', 'venue', 'experience']
+    }),
     /*
      * HOS-2033 (owner decision, 2026-12-06): the own-MP4 upload of an accommodation, sold as
      * an add-on for Basico (Pro and Premium carry the key in their plan versions). Scope

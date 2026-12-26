@@ -1124,6 +1124,14 @@
         "solo-vip": {
             "name": "Solo VIP promotions",
             "description": "Publish promotions reserved for your VIP guests in every vertical you list. Renews monthly."
+        },
+        "whatsapp-assistant-access": {
+            "name": "WhatsApp Assistant",
+            "description": "Use the Hospeda assistant from WhatsApp, with 150 interactions a month included. Renews monthly."
+        },
+        "extra-whatsapp-interactions-150": {
+            "name": "+150 WhatsApp interactions",
+            "description": "Adds 150 interactions a month to your WhatsApp assistant cap. Requires the assistant, from your plan or its add-on. Renews monthly."
         }
     },
     "addonPurchase": {

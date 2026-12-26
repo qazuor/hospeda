@@ -74,7 +74,9 @@ const LATER_ADDON_SLUGS: ReadonlySet<string> = new Set([
     'experience-certificates',
     'experience-departures',
     'extra-experience-departures-5',
-    'solo-vip'
+    'solo-vip',
+    'whatsapp-assistant-access',
+    'extra-whatsapp-interactions-150'
 ]);
 
 describe('production catalog prices (billing_option)', () => {
@@ -130,7 +132,7 @@ describe('production catalog prices (billing_option)', () => {
 });
 
 describe('production catalog add-ons', () => {
-    it('loads thirty-four add-ons, thirty-three of them sellable, and leaves the properties pack out', () => {
+    it('loads thirty-six add-ons, thirty-five of them sellable, and leaves the properties pack out', () => {
         const [addon, version, entitlement, limit, product] = buildAddonLoads();
         expect(addon.rows.map((row) => row[1])).toEqual([
             'extra-accommodations-5',
@@ -161,6 +163,8 @@ describe('production catalog add-ons', () => {
             'visibility-boost-experience-7d',
             'visibility-boost-experience-30d',
             'whatsapp-assistant',
+            'whatsapp-assistant-access',
+            'extra-whatsapp-interactions-150',
             'accommodation-video-upload',
             'venue-video-upload',
             'experience-video-upload',
@@ -169,7 +173,7 @@ describe('production catalog add-ons', () => {
             'advanced-stats-experience'
         ]);
         expect(addon.rows.some((row) => row[1] === 'extra-properties-5')).toBe(false);
-        expect(version.rows).toHaveLength(34);
+        expect(version.rows).toHaveLength(36);
         expect(entitlement.rows.map((row) => row[2])).toEqual([
             'featured_event',
             'multilingual_venue_menu',
@@ -182,6 +186,7 @@ describe('production catalog add-ons', () => {
             'featured_listing',
             'featured_listing',
             'featured_listing',
+            'whatsapp_assistant_access',
             'whatsapp_assistant_access',
             'can_upload_accommodation_video',
             'can_upload_venue_video',
@@ -208,9 +213,11 @@ describe('production catalog add-ons', () => {
             'max_active_promotions+3',
             'max_experience_departures+5',
             'max_experience_departures+5',
-            'max_whatsapp_interactions_per_month+300'
+            'max_whatsapp_interactions_per_month+300',
+            'max_whatsapp_interactions_per_month+150',
+            'max_whatsapp_interactions_per_month+150'
         ]);
-        // Two re-priced add-ons list their retired product first (HOS-2742): 33 sellable + 2 retired.
+        // Two re-priced add-ons list their retired product first (HOS-2742): 35 sellable + 2 retired.
         expect(product.rows.map((row) => `${row[3]} ${row[5]} ${row[6]} ${row[7]}`)).toEqual([
             '1300000 PERIODICO monthly {accommodation}',
             '3000000 PERIODICO monthly {accommodation}',
@@ -241,6 +248,8 @@ describe('production catalog add-ons', () => {
             '1500000 UNA_VEZ null {venue}',
             '500000 UNA_VEZ null {experience}',
             '1500000 UNA_VEZ null {experience}',
+            '900000 PERIODICO monthly {accommodation,venue,experience}',
+            '500000 PERIODICO monthly {accommodation,venue,experience}',
             '700000 PERIODICO monthly {accommodation}',
             '700000 PERIODICO monthly {venue}',
             '700000 PERIODICO monthly {experience}',
@@ -561,7 +570,7 @@ describe('migration 0176 and GUARD:G18', () => {
         const result = run();
         expect(result.exitCode, result.output).toBe(0);
         expect(result.output).toContain('billing_option 24 row(s)');
-        expect(result.output).toContain('addon_product 35 row(s)');
+        expect(result.output).toContain('addon_product 37 row(s)');
     });
 
     it('mutation: without 0176 G18 is red and names every sellable plan option', () => {

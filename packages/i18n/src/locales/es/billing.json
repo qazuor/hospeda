@@ -1124,6 +1124,14 @@
         "solo-vip": {
             "name": "Promos Solo VIP",
             "description": "Publicá promociones reservadas a tus huéspedes VIP en cada vertical que tengas. Se renueva cada mes."
+        },
+        "whatsapp-assistant-access": {
+            "name": "Asistente por WhatsApp",
+            "description": "Usá el asistente de Hospeda desde WhatsApp, con 150 interacciones por mes incluidas. Se renueva cada mes."
+        },
+        "extra-whatsapp-interactions-150": {
+            "name": "+150 interacciones de WhatsApp",
+            "description": "Suma 150 interacciones por mes al tope del asistente por WhatsApp. Necesitás tener el asistente, por tu plan o por su complemento. Se renueva cada mes."
         }
     },
     "addonPurchase": {

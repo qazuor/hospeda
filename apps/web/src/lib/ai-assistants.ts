@@ -18,6 +18,7 @@ import {
     AiConnectionListSchema,
     AiConnectionPendingResetReviewSchema
 } from '@repo/schemas';
+import { ADDON_STORE_PATH } from '@/lib/billing/addon-purchase-return-actions';
 import type { SupportedLocale } from '@/lib/i18n';
 import { PLANS_PAGE_PATH_BY_VERTICAL } from '@/lib/publish/publish-page-paths';
 import { buildUrl } from '@/lib/urls';
@@ -217,4 +218,28 @@ export function buildAiAssistantPlansUrl({
     readonly vertical?: AiAssistantAccessResponse['vertical'];
 }): string {
     return buildUrl({ locale, path: PLANS_PAGE_PATH_BY_VERTICAL[vertical ?? 'accommodation'] });
+}
+
+/**
+ * Catalog slug of the WhatsApp assistant enabler add-on (HOS-3253): grants
+ * `whatsapp_assistant_access` and 150 interactions a month. Its price and grants live in
+ * the catalog rows; only the identity is named here, to preselect it in the store.
+ */
+export const WHATSAPP_ASSISTANT_ADDON_SLUG = 'whatsapp-assistant-access';
+
+/**
+ * Localized URL of the add-on store with the WhatsApp assistant enabler preselected: where
+ * «Ver el complemento» leads when the plan does not include the assistant (HOS-3253). It
+ * used to point at the plans page, which sells no add-on.
+ *
+ * @param params.locale - Active locale.
+ * @returns The «Complementos» URL with `?product=` set to the enabler.
+ */
+export function buildWhatsAppAssistantAddonUrl({
+    locale
+}: {
+    readonly locale: SupportedLocale;
+}): string {
+    const base = buildUrl({ locale, path: ADDON_STORE_PATH });
+    return `${base}?product=${encodeURIComponent(WHATSAPP_ASSISTANT_ADDON_SLUG)}`;
 }

@@ -9,6 +9,7 @@ import {
     buildAiAssistantPlansUrl,
     buildAiConnectionsResetReviewUrl,
     buildAiConnectionsUrl,
+    buildWhatsAppAssistantAddonUrl,
     parseAiAssistantAccess,
     parseAiConnections,
     resolveAiAssistantsVisibility
@@ -139,5 +140,12 @@ describe('AI assistant access helpers (T-041)', () => {
         [undefined, '/es/planes/anfitriones/']
     ] as const)('links the plans page of %s', (vertical, expected) => {
         expect(buildAiAssistantPlansUrl({ locale: 'es', vertical })).toBe(expected);
+    });
+
+    it.each([
+        ['es', '/es/mi-cuenta/complementos/?product=whatsapp-assistant-access'],
+        ['en', '/en/mi-cuenta/complementos/?product=whatsapp-assistant-access']
+    ] as const)('links the WhatsApp assistant add-on in the %s store (HOS-3253)', (locale, expected) => {
+        expect(buildWhatsAppAssistantAddonUrl({ locale })).toBe(expected);
     });
 });
