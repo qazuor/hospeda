@@ -396,6 +396,12 @@
     ],
     "marca_abierta": [
         {
+            "file": "packages/service-core/src/services/billing/agreement/end-agreement-in-propagation.ts",
+            "symbol": "endAgreementInPropagation",
+            "row": null,
+            "why": "AG4 reads the payer's open MOT:27 and lifts it through S15 in the same transaction that fails the APPLYING version."
+        },
+        {
             "file": "packages/service-core/src/services/billing/reconciliation/open-reconciliation-mark.service.ts",
             "symbol": "openReconciliationMark",
             "row": 10,

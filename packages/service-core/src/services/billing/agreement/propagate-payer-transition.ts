@@ -3,7 +3,10 @@ import { agreementModel, and, asc, type DrizzleClient, eq, subscriptions } from 
 import { createLogger } from '@repo/logger';
 import type { VerticalValue } from '@repo/schemas';
 import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { liftReconciliationMark } from '../reconciliation/lift-reconciliation-mark.service';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service';
+import { endAgreementInPropagation } from './end-agreement-in-propagation.ts';
+import { isTerminalAgreementStatus } from './map-payer-status.ts';
 import { childStepFor, type PayerTransition, type SubscriptionStatus } from './payer-transition.ts';
 
 const logger = createLogger('agreement-propagation');
@@ -31,8 +34,12 @@ export async function propagatePayerTransition(
     input: PropagatePayerTransitionInput
 ): Promise<PayerPropagationResult> {
     const { tx, payerSubscriptionId, transition, now } = input;
-    if (input.onMismatch === 'FORCE')
-        throw new Error('Agreement FORCE propagation is not implemented');
+    if (
+        input.onMismatch === 'FORCE' &&
+        (!input.actorId || (transition.kind !== 'CANCELLED' && transition.kind !== 'ABANDONED'))
+    ) {
+        throw new Error('FORCE requires a terminal staff transition and actorId');
+    }
     const [payer] = await tx
         .select()
         .from(subscriptions)
@@ -56,11 +63,17 @@ export async function propagatePayerTransition(
         .for('update');
     const changedVerticals = new Set<VerticalValue>();
     const mismatchedChildIds: string[] = [];
+    const forcedChildIds: string[] = [];
     for (const child of children) {
         const sameEnd =
             step.to !== 'CANCEL_SCHEDULED' ||
             child.serviceEndsAt?.getTime() === step.columns.serviceEndsAt?.getTime();
         if (child.status === step.to && sameEnd) continue;
+        if (
+            input.onMismatch === 'FORCE' &&
+            isTerminalAgreementStatus(child.status as SubscriptionStatus)
+        )
+            continue;
         const updated = step.from.includes(child.status as SubscriptionStatus)
             ? await tx
                   .update(subscriptions)
@@ -72,7 +85,7 @@ export async function propagatePayerTransition(
             : [];
         if (updated.length === 0) {
             mismatchedChildIds.push(child.id);
-            await openReconciliationMark({
+            const { mark } = await openReconciliationMark({
                 tx,
                 subject: { kind: 'SUBSCRIPTION', subscriptionId: child.id },
                 reason: 'HIJA_DE_ACUERDO_DESALINEADA',
@@ -89,7 +102,24 @@ export async function propagatePayerTransition(
                 },
                 'Agreement propagation marked child drift'
             );
-            continue;
+            if (input.onMismatch !== 'FORCE') continue;
+            const forced = await tx
+                .update(subscriptions)
+                .set({ status: 'CANCELLED', updatedAt: now })
+                .where(and(eq(subscriptions.id, child.id), eq(subscriptions.status, child.status)))
+                .returning({ id: subscriptions.id });
+            // A zero-row child write remains marked; never claim a repair that did not happen.
+            if (forced.length === 0) continue;
+            forcedChildIds.push(child.id);
+            await liftReconciliationMark(
+                {
+                    tx,
+                    markId: mark.id,
+                    expectedVersion: mark.version,
+                    liftedBy: input.actorId as string
+                },
+                { clock: { now: () => now } }
+            );
         }
         const vertical = VerticalSchema.parse(child.vertical);
         if (transition.kind !== 'GRACE_ENTERED' && transition.kind !== 'GRACE_EXITED')
@@ -97,7 +127,8 @@ export async function propagatePayerTransition(
         if (
             transition.kind === 'SUSPENDED' ||
             transition.kind === 'CANCELLED' ||
-            transition.kind === 'CHARGE_DECLINED'
+            transition.kind === 'CHARGE_DECLINED' ||
+            forcedChildIds.includes(child.id)
         ) {
             if (!child.userId) throw new Error('Agreement child has no user');
             await recordCoverageLossIfUncovered({
@@ -109,10 +140,20 @@ export async function propagatePayerTransition(
             });
         }
     }
+    if (transition.kind === 'CANCELLED' || transition.kind === 'CHARGE_DECLINED') {
+        await endAgreementInPropagation({
+            tx,
+            payerSubscriptionId,
+            versionId: payer.agreementVersionId,
+            transition,
+            now,
+            actorId: input.actorId
+        });
+    }
     return {
         changedVerticals: [...changedVerticals],
         childIds: children.map((child) => child.id),
         mismatchedChildIds,
-        forcedChildIds: []
+        forcedChildIds
     };
 }
