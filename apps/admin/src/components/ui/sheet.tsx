@@ -3,6 +3,7 @@ import { CloseIcon } from '@repo/icons';
 import type * as React from 'react';
 
 import { cn } from '@/lib/utils';
+import { keepOpenOnToast } from './keep-open-on-toast';
 
 /**
  * Sheet root component.
@@ -124,6 +125,7 @@ function SheetContent({
                     className
                 )}
                 {...props}
+                {...keepOpenOnToast(props)}
             >
                 {children}
                 {showCloseButton && (
