@@ -13,7 +13,7 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TiptapDocument } from '@/components/newsletter/RichTextEditor';
+import type { RichTextEditorHandle, TiptapDocument } from '@/components/newsletter/RichTextEditor';
 import { ContentFields } from './ContentFields';
 import { RecurrenceFields, recurrenceDraft } from './RecurrenceFields';
 import { ScheduleEditor } from './ScheduleForms';
@@ -52,6 +52,8 @@ it('reports unavailable weekly cap when an older API only returns the day window
     expect(screen.getByRole('status')).toHaveTextContent('configError');
 });
 
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
+
 vi.mock('@/components/newsletter/RichTextEditor', () => ({
     RichTextEditor: ({
         onChange,
@@ -62,7 +64,7 @@ vi.mock('@/components/newsletter/RichTextEditor', () => ({
         onChange: (doc: TiptapDocument) => void;
         enableDynamicBlocks?: boolean;
         value?: TiptapDocument | null;
-        ref?: Ref<{ flush: () => void }>;
+        ref?: Ref<RichTextEditorHandle>;
     }) => {
         const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
         const flush = () => {
@@ -77,7 +79,10 @@ vi.mock('@/components/newsletter/RichTextEditor', () => ({
                 ]
             });
         };
-        useImperativeHandle(ref, () => ({ flush }));
+        useImperativeHandle(ref, () => ({
+            flush,
+            hasPendingChanges: () => timer.current !== undefined
+        }));
         useEffect(() => () => clearTimeout(timer.current), []);
         return (
             <button

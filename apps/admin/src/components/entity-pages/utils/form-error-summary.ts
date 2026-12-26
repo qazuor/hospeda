@@ -16,6 +16,7 @@
  * @module form-error-summary
  */
 
+import { trans } from '@repo/i18n';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
 import { FORM_ERROR_KEY } from '@/lib/validation/validate-form';
 
@@ -84,7 +85,10 @@ function resolveFieldLabel(field: string, labels: ReadonlyMap<string, string>): 
         if (candidate) return candidate;
     }
 
-    return field;
+    return (
+        trans.es['admin-entities.formErrors.undeclaredField']?.replace('{{field}}', () => field) ??
+        field
+    );
 }
 
 /**

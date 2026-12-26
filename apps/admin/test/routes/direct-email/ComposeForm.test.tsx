@@ -37,6 +37,13 @@ vi.mock('@/hooks/use-auth-context', () => ({
 }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useHasPermission: () => mocks.canSend.value }));
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => mocks.navigate }));
+const guard = vi.hoisted(() => ({ isDirty: undefined as undefined | (() => boolean) }));
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
+    UnsavedChangesGuard: ({ isDirty }: { isDirty: () => boolean }) => {
+        guard.isDirty = isDirty;
+        return null;
+    }
+}));
 vi.mock('@/hooks/direct-email', () => ({
     getDirectEmailErrorKey: () => 'admin-direct-email.errors.generic',
     getDirectEmailSendErrorKey: () => 'admin-direct-email.errors.sendFailedCheckHistory',
@@ -303,5 +310,26 @@ describe('ComposeForm', () => {
 
         expect(screen.getByText('admin-direct-email.compose.send')).toBeDisabled();
         expect(screen.getByText('admin-direct-email.compose.testSend')).toBeDisabled();
+    });
+});
+
+describe('ComposeForm — unsaved changes (HOS-3930)', () => {
+    it.each([
+        [
+            'subject',
+            () =>
+                fireEvent.change(screen.getByLabelText('admin-direct-email.compose.subjectLabel'), {
+                    target: { value: 'Propuesta' }
+                })
+        ],
+        ['recipient', () => addRecipient('a@x.com')],
+        ['body', () => fireEvent.click(screen.getByTestId('editor'))]
+    ] as const)('tells the guard about a draft with only a %s', (_name, type) => {
+        render(<ComposeForm />);
+        expect(guard.isDirty?.()).toBe(false);
+
+        type();
+
+        expect(guard.isDirty?.()).toBe(true);
     });
 });

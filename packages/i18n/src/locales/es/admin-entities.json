@@ -1,4 +1,8 @@
 {
+    "formErrors": {
+        "unrecognizedKeys": "El formulario mandó datos que la API no acepta: {{keys}}. Avisá a soporte técnico.",
+        "undeclaredField": "El dato \"{{field}}\" (no está en esta pantalla)"
+    },
     "ratingDimensions": {
         "landscape": "Paisaje",
         "attractions": "Atracciones",

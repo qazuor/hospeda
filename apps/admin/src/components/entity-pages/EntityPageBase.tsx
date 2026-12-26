@@ -3,6 +3,7 @@ import type { PermissionEnum } from '@repo/schemas';
 import React, { type ReactNode, Suspense } from 'react';
 import type { ZodSchema } from 'zod';
 import { EntityFormProvider, FormModeEnum } from '@/components/entity-form';
+import { useEntityFormContext } from '@/components/entity-form/context/EntityFormContext';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
 import { NoChangesToSaveError } from '@/components/entity-form/utils/changed-fields.utils';
 import { prepareFormValues } from '@/components/entity-form/utils/unflatten-values.utils';
@@ -12,6 +13,7 @@ import {
 } from '@/components/entity-header/EntityPageHeader';
 import { buildEntityUpdatePayload } from '@/components/entity-pages/utils/build-update-payload';
 import { EntityErrorBoundary } from '@/components/error-boundaries';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { useTranslations } from '@/hooks/use-translations';
 import { adminLogger } from '@/utils/logger';
 
@@ -190,24 +192,30 @@ export const EntityPageBase = <T = Record<string, unknown>>({
     // ------------------------------------------------------------------
     // Save handler
     // ------------------------------------------------------------------
-    const handleSave = React.useCallback(
-        async (values: Record<string, unknown>) => {
-            adminLogger.debug('[EntityPageBase] All form values', values);
-
+    const savedValues = React.useRef<Record<string, unknown> | null>(null);
+    // Only what changed travels (HOS-1493); see buildEntityUpdatePayload.
+    const buildPayload = React.useCallback(
+        (values: Record<string, unknown>) => {
             const allFields = entityConfig.editSections.flatMap((section) => {
                 const sectionConfig = typeof section === 'function' ? section() : section;
                 return sectionConfig.fields;
             });
-
-            // Only what changed travels (HOS-1493); see buildEntityUpdatePayload.
-            const { payload } = buildEntityUpdatePayload({
+            return buildEntityUpdatePayload({
                 fieldIds: allFields.map((field) => field.id),
                 values,
                 initialValues: preparedValues,
                 nullWhenClearedFieldIds: allFields
                     .filter((field) => field.sendNullWhenCleared)
                     .map((field) => field.id)
-            });
+            }).payload;
+        },
+        [entityConfig.editSections, preparedValues]
+    );
+    const handleSave = React.useCallback(
+        async (values: Record<string, unknown>) => {
+            adminLogger.debug('[EntityPageBase] All form values', values);
+
+            const payload = buildPayload(values);
 
             if (payload === null) {
                 // Nothing to write: no request. The edit surface says so.
@@ -225,17 +233,11 @@ export const EntityPageBase = <T = Record<string, unknown>>({
             adminLogger.debug('[EntityPageBase] Filtered values for API', payload);
 
             await updateMutation.mutateAsync(payload);
+            savedValues.current = values;
             onSaveSuccess?.();
             goToView();
         },
-        [
-            updateMutation,
-            goToView,
-            entityConfig.editSections,
-            extraSavePayload,
-            onSaveSuccess,
-            preparedValues
-        ]
+        [updateMutation, goToView, extraSavePayload, onSaveSuccess, buildPayload]
     );
 
     // ------------------------------------------------------------------
@@ -339,7 +341,9 @@ export const EntityPageBase = <T = Record<string, unknown>>({
                         zodSchema={zodSchema}
                     >
                         {/* ---- Sticky hybrid header ---- */}
-                        <EntityPageHeader
+                        <EntityFormPageHeader
+                            savedValues={savedValues}
+                            hasChangesToSave={(values) => buildPayload(values) !== null}
                             mode={mode}
                             title={pageTitleText}
                             subtitle={headerSubtitle}
@@ -360,13 +364,6 @@ export const EntityPageBase = <T = Record<string, unknown>>({
                                 mode === 'edit'
                                     ? {
                                           onCancel: goToView,
-                                          // Actual save is triggered by form submit;
-                                          // the button calls handleSave indirectly via the
-                                          // EntityFormProvider's save() which is wired in
-                                          // EntityEditContent. Dirty state is unknown here
-                                          // (it lives in the form context); left as `false`
-                                          // until a lifting mechanism is added.
-                                          isDirty: false,
                                           isSaving: updateMutation.isLoading
                                       }
                                     : undefined
@@ -380,3 +377,37 @@ export const EntityPageBase = <T = Record<string, unknown>>({
         </div>
     );
 };
+
+/** Connect the header and route guard to the same live edit form. */
+function EntityFormPageHeader({
+    savedValues,
+    hasChangesToSave,
+    ...header
+}: React.ComponentProps<typeof EntityPageHeader> & {
+    readonly savedValues: React.RefObject<Record<string, unknown> | null>;
+    readonly hasChangesToSave: (values: Record<string, unknown>) => boolean;
+}) {
+    const { hasUnsavedChanges, isSaving, values } = useEntityFormContext();
+    if (header.mode !== 'edit' || !header.editActions) return <EntityPageHeader {...header} />;
+
+    // A field edited and put back by hand is still flagged by the provider.
+    const isDirty = () => hasUnsavedChanges() && hasChangesToSave(values);
+
+    return (
+        <>
+            <UnsavedChangesGuard
+                isDirty={isDirty}
+                // The mutation can resolve before React publishes the saving state.
+                isSaving={() => isSaving || savedValues.current === values}
+            />
+            <EntityPageHeader
+                {...header}
+                editActions={{
+                    ...header.editActions,
+                    isDirty: isDirty(),
+                    isSaving: isSaving || header.editActions.isSaving
+                }}
+            />
+        </>
+    );
+}
