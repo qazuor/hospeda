@@ -43,6 +43,7 @@ function row(payload: Record<string, unknown>): EmailOutboxRow {
         providerMessageId: null,
         lastError: null,
         correlationId: null,
+        resentFromId: null,
         createdAt: new Date('2026-11-20T12:00:00.000Z'),
         updatedAt: new Date('2026-11-20T12:00:00.000Z')
     };
