@@ -60,6 +60,12 @@ interface StatsRecalculation {
     recalculateAndUpdateAccommodationStats: (...args: unknown[]) => Promise<void>;
 }
 
+/** One decision: who takes it and the body it sends. */
+interface Decision {
+    readonly moderatorId: string;
+    readonly body: Record<string, unknown>;
+}
+
 interface ModerateBody {
     readonly success: boolean;
     readonly data?: { readonly moderationState?: string };
@@ -119,10 +125,9 @@ describe('POST /admin/accommodations/reviews/:id/moderate: expected state (HOS-4
         return row.id;
     }
 
-    async function decide(input: {
-        readonly moderatorId: string;
-        readonly body: Record<string, unknown>;
-    }): Promise<{ readonly status: number; readonly body: ModerateBody }> {
+    async function decide(
+        input: Decision
+    ): Promise<{ readonly status: number; readonly body: ModerateBody }> {
         const res = await app.request(`/api/v1/admin/accommodations/reviews/${reviewId}/moderate`, {
             method: 'POST',
             headers: actorHeaders({
@@ -144,9 +149,12 @@ describe('POST /admin/accommodations/reviews/:id/moderate: expected state (HOS-4
         return row;
     }
 
-    it('lets one of two simultaneous decisions win and answers 409 to the other', async () => {
-        // Arrange: a third connection holds the row, so both decisions reach the database
-        // before either can write.
+    /**
+     * Sends two decisions while a third connection holds the review row, and lets them go
+     * only when PostgreSQL reports both waiting for it: neither can write before the
+     * other has already reached the database.
+     */
+    async function collide(decisions: readonly [Decision, Decision]) {
         let release: () => void = () => undefined;
         const gate = new Promise<void>((resolve) => {
             release = resolve;
@@ -163,32 +171,35 @@ describe('POST /admin/accommodations/reviews/:id/moderate: expected state (HOS-4
             await gate;
         });
         await locked;
-
-        // Act
-        const approve = decide({
-            moderatorId: firstModerator,
-            body: { decision: APPROVED, expectedState: PENDING }
-        });
-        const reject = decide({
-            moderatorId: secondModerator,
-            body: { decision: REJECTED, reason: 'Spam', expectedState: PENDING }
-        });
+        const answers = Promise.all([decide(decisions[0]), decide(decisions[1])]);
         let waiting = 0;
         for (let attempt = 0; attempt < 200 && waiting < 2; attempt += 1) {
             const probe = await getDb().execute(
                 sql`SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
                     WHERE datname = current_database() AND wait_event_type = 'Lock'
-                    AND query ILIKE 'update "accommodation_reviews"%'`
+                    AND query ILIKE '%"accommodation_reviews"%'`
             );
             waiting = (probe.rows[0] as { n: number }).n;
             if (waiting < 2) await new Promise((resolve) => setTimeout(resolve, 25));
         }
         release();
         await holder;
-        const [approved, rejected] = await Promise.all([approve, reject]);
-
-        // Assert
         expect(waiting).toBe(2);
+        return answers;
+    }
+
+    it('lets one of two simultaneous decisions win and answers 409 to the other', async () => {
+        const [approved, rejected] = await collide([
+            {
+                moderatorId: firstModerator,
+                body: { decision: APPROVED, expectedState: PENDING }
+            },
+            {
+                moderatorId: secondModerator,
+                body: { decision: REJECTED, reason: 'Spam', expectedState: PENDING }
+            }
+        ]);
+
         expect([approved.status, rejected.status].sort()).toEqual([201, 409]);
         const approveWon = approved.status === 201;
         const loser = approveWon ? rejected : approved;
@@ -273,6 +284,18 @@ describe('POST /admin/accommodations/reviews/:id/moderate: expected state (HOS-4
 
         expect(second.status).toBe(201);
         expect((await readReview()).moderatedById).toBe(secondModerator);
+    });
+
+    it('without expectedState, only one of two simultaneous equal decisions recalculates', async () => {
+        const answers = await collide([
+            { moderatorId: firstModerator, body: { decision: APPROVED } },
+            { moderatorId: secondModerator, body: { decision: APPROVED } }
+        ]);
+
+        expect(answers.map((answer) => answer.status)).toEqual([201, 201]);
+        expect((await readReview()).moderationState).toBe(APPROVED);
+        expect(recalculate).toHaveBeenCalledTimes(1);
+        expect(sendNotification).toHaveBeenCalledTimes(1);
     });
 
     it('without expectedState, repeating the decision saves the new reason, moderator and date but does not recalculate', async () => {
