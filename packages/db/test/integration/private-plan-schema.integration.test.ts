@@ -64,6 +64,78 @@ async function fixture(client: PoolClient) {
 }
 
 describe('private plan schema (HOS-3520)', () => {
+    it('M1: a multi-row insert cannot hide a PRIVATE origin in a later row', async () => {
+        await rollback(async (client) => {
+            const f = await fixture(client);
+            const first = crypto.randomUUID();
+            const later = crypto.randomUUID();
+            const error = await rejection(
+                client,
+                "INSERT INTO plan(id, vertical, slug, name, visibility, origin_plan_id) VALUES ($1::uuid, 'venue', $1::text, 'First', 'PRIVATE', $2::uuid), ($2::uuid, 'venue', $2::text, 'Later', 'PRIVATE', $3::uuid)",
+                [first, later, f.publicId]
+            );
+            expect(error?.code).toBe('23503');
+            expect(error?.constraint).toBe('fk_plan_origin');
+            expect(
+                (
+                    await client.query('SELECT id FROM plan WHERE id = ANY($1::uuid[])', [
+                        [first, later]
+                    ])
+                ).rows
+            ).toEqual([]);
+            // A public origin inserted first is visible to the following private row.
+            await client.query(
+                "INSERT INTO plan(id, vertical, slug, name, visibility, origin_plan_id) VALUES ($1::uuid, 'venue', $1::text, 'Public', 'PUBLIC', NULL), ($2::uuid, 'venue', $2::text, 'Private', 'PRIVATE', $1::uuid)",
+                [first, later]
+            );
+        });
+    });
+
+    it('M2: billing options cannot be repointed to PRIVATE versions', async () => {
+        await rollback(async (client) => {
+            const f = await fixture(client);
+            const option = crypto.randomUUID();
+            await client.query(
+                "INSERT INTO billing_option(id, plan_version_id, cycle, amount, currency) VALUES ($1, $2, 'monthly', 1500, 'ARS')",
+                [option, f.publicVersion]
+            );
+            const error = await rejection(
+                client,
+                'UPDATE billing_option SET plan_version_id = $1 WHERE id = $2',
+                [f.privateVersion, option]
+            );
+            expect(error?.code).toBe('P0001');
+            expect(error?.message).toContain('PRIVATE plan version');
+            await client.query(
+                'UPDATE billing_option SET plan_version_id = $1, amount = 2000 WHERE id = $2',
+                [f.publicVersion, option]
+            );
+            expect(
+                (
+                    await client.query(
+                        'SELECT plan_version_id, amount FROM billing_option WHERE id = $1',
+                        [option]
+                    )
+                ).rows
+            ).toEqual([{ plan_version_id: f.publicVersion, amount: 2000 }]);
+        });
+    });
+
+    it('M4: extras 041 independently rejects version visibility changes', async () => {
+        await rollback(async (client) => {
+            const f = await fixture(client);
+            await client.query(
+                'ALTER TABLE plan_version DISABLE TRIGGER trg_plan_version_visibility_immutable'
+            );
+            const error = await rejection(
+                client,
+                "UPDATE plan_version SET visibility = 'PUBLIC' WHERE id = $1",
+                [f.privateVersion]
+            );
+            expect(error?.code).toBe('P0001');
+            expect(error?.message).toContain('immutable except current');
+        });
+    });
     it('AC-2.6: PUBLIC and PRIVATE current sellable versions coexist at the same rank', async () => {
         await rollback(async (client) => {
             const f = await fixture(client);
