@@ -497,7 +497,10 @@ describe('WhatsAppAssistantSection', () => {
         );
         await renderSection();
         expect(screen.getByText('Tu plan no incluye el asistente por WhatsApp')).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Ver el complemento' })).toBeTruthy();
+        // HOS-3253: the link opens the add-on store with the WhatsApp enabler preselected.
+        expect(screen.getByRole('link', { name: 'Ver el complemento' }).getAttribute('href')).toBe(
+            '/es/mi-cuenta/complementos/?product=whatsapp-assistant-access'
+        );
         expect(screen.queryByRole('button', { name: 'Vincular WhatsApp' })).toBeNull();
     });
 

@@ -35,7 +35,7 @@ import {
     Skeleton,
     useConfirm
 } from '@/components/account/ui';
-import { buildAiAssistantPlansUrl } from '@/lib/ai-assistants';
+import { buildWhatsAppAssistantAddonUrl } from '@/lib/ai-assistants';
 import { whatsappAssistantApi } from '@/lib/api/endpoints-protected-whatsapp-assistant';
 import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -308,7 +308,7 @@ export function WhatsAppAssistantSection({ locale }: WhatsAppAssistantSectionPro
                         action={
                             status.addonAvailable ? (
                                 <LinkButton
-                                    href={buildAiAssistantPlansUrl({ locale })}
+                                    href={buildWhatsAppAssistantAddonUrl({ locale })}
                                     variant="secondary"
                                     size="sm"
                                 >
