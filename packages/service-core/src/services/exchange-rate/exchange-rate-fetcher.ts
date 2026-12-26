@@ -392,12 +392,10 @@ export class ExchangeRateFetcher {
      */
     private async getActiveManualOverrides(): Promise<ExchangeRate[]> {
         try {
-            const allRates = await this.exchangeRateModel.findAll({});
+            const overrides = await this.exchangeRateModel.findManualOverrides();
             const now = new Date();
 
-            return allRates.items.filter((rate: ExchangeRate) => {
-                return rate.isManualOverride && (!rate.expiresAt || rate.expiresAt > now);
-            });
+            return overrides.filter((rate) => !rate.expiresAt || rate.expiresAt > now);
         } catch (error) {
             const errorMsg = error instanceof Error ? error.message : 'Unknown error';
             logger.error(errorMsg, 'Failed to fetch manual overrides');
@@ -435,24 +433,17 @@ export class ExchangeRateFetcher {
      */
     private async getCachedRate(params: GetRateParams): Promise<ExchangeRate | null> {
         try {
-            const allRates = await this.exchangeRateModel.findAll({});
-
-            // Filter for matching rates that are not manual overrides
-            const matchingRates = allRates.items
-                .filter((rate: ExchangeRate) => {
-                    return (
-                        rate.fromCurrency === params.fromCurrency &&
-                        rate.toCurrency === params.toCurrency &&
-                        (!params.rateType || rate.rateType === params.rateType) &&
-                        !rate.isManualOverride
-                    );
-                })
-                .sort((a: ExchangeRate, b: ExchangeRate) => {
-                    // Sort by fetchedAt descending (most recent first)
-                    return b.fetchedAt.getTime() - a.fetchedAt.getTime();
-                });
-
-            return matchingRates[0] ?? null;
+            const { fromCurrency, toCurrency, rateType } = params;
+            const { items } = await this.exchangeRateModel.findAll(
+                {
+                    fromCurrency,
+                    toCurrency,
+                    isManualOverride: false,
+                    ...(rateType && { rateType })
+                },
+                { page: 1, pageSize: 1, sortBy: 'fetchedAt', sortOrder: 'desc' }
+            );
+            return items[0] ?? null;
         } catch (error) {
             const errorMsg = error instanceof Error ? error.message : 'Unknown error';
             const key = this.createRateKey(params);
@@ -476,7 +467,9 @@ export class ExchangeRateFetcher {
                 toCurrency: override.toCurrency,
                 rateType: override.rateType
             });
-            map.set(key, override);
+            if (!map.has(key)) {
+                map.set(key, override);
+            }
         }
 
         return map;
