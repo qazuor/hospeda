@@ -39,7 +39,9 @@ import {
     CommercialProposalIssueInputSchema,
     type CommercialProposalOptions,
     type CommercialProposalOptionsQuery,
-    CommercialProposalOptionsQuerySchema
+    CommercialProposalOptionsQuerySchema,
+    type CommercialProposalOutcomeInput,
+    CommercialProposalOutcomeInputSchema
 } from '@repo/schemas';
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
@@ -62,6 +64,12 @@ import {
 import { type IssuedProposal, issueProposal } from './proposal-issue.js';
 import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
 import { readProposalOptions } from './proposal-options.js';
+import {
+    clearProposalOutcome,
+    type ProposalOutcomeResult,
+    setProposalOutcome
+} from './proposal-outcome.js';
+import { createVersion, type OpenedProposalVersion } from './proposal-versions.js';
 
 /** Constructor options of {@link CommercialProposalService}. */
 export interface CommercialProposalServiceOptions {
@@ -93,6 +101,10 @@ const saveDraftSchema = CommercialProposalDraftUpdateInputSchema.extend({
 });
 
 const issueSchema = CommercialProposalIssueInputSchema.extend({
+    id: z.string().uuid()
+});
+
+const outcomeSchema = CommercialProposalOutcomeInputSchema.extend({
     id: z.string().uuid()
 });
 
@@ -305,6 +317,90 @@ export class CommercialProposalService extends BaseService {
                     expectedUpdatedAt,
                     tx: context.tx
                 })
+        });
+    }
+
+    /**
+     * Opens a new version: a draft copy of the latest issued version (HOS-3289).
+     * "Renew" and "New version" are the same operation.
+     *
+     * @param input - The actor and the proposal
+     * @param ctx - Optional service context
+     * @returns The new draft, or a refusal
+     */
+    async createVersion(
+        input: { readonly actor: Actor; readonly id: string },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<OpenedProposalVersion>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'createVersion',
+            input: { ...input },
+            schema: proposalIdSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: ({ id }, actor, context) =>
+                createVersion({
+                    deps: this.deps,
+                    actorId: actor.id,
+                    id,
+                    tx: context.tx
+                })
+        });
+    }
+
+    /**
+     * Records the customer's answer on the latest issued version (HOS-3289).
+     *
+     * @param input - The actor, the proposal, the version and the answer
+     * @param ctx - Optional service context
+     * @returns The recorded answer, or a refusal
+     */
+    async setOutcome(
+        input: { readonly actor: Actor; readonly id: string } & CommercialProposalOutcomeInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<ProposalOutcomeResult>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'setOutcome',
+            input: { ...input },
+            schema: outcomeSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id, versionNumber: input.versionNumber },
+            execute: ({ id, versionNumber, outcome, note }, actor, context) =>
+                setProposalOutcome({
+                    deps: this.deps,
+                    actorId: actor.id,
+                    id,
+                    versionNumber,
+                    outcome,
+                    note,
+                    tx: context.tx
+                })
+        });
+    }
+
+    /**
+     * Undoes the recorded answer (HOS-3289). The status that results is derived
+     * by `resolveProposalStatus`.
+     *
+     * @param input - The actor and the proposal
+     * @param ctx - Optional service context
+     * @returns The proposal, or a refusal
+     */
+    async clearOutcome(
+        input: { readonly actor: Actor; readonly id: string },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ readonly id: string; readonly number: number }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'clearOutcome',
+            input: { ...input },
+            schema: proposalIdSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: ({ id }, _actor, context) =>
+                clearProposalOutcome({ deps: this.deps, id, tx: context.tx })
         });
     }
 }
