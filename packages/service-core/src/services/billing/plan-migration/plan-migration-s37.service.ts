@@ -249,6 +249,7 @@ async function runInsideTransaction(input: {
         subscription: {
             class: row.class,
             status: row.status,
+            paymentMethod: row.paymentMethod,
             // In progress is read from a live successor; `succeeded_by_id` only marks a
             // closed succession (HOS-2351).
             successionInProgress:

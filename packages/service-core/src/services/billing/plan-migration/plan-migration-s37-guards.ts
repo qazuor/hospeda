@@ -55,6 +55,7 @@ export function evaluateS37Guards(input: {
     readonly subscription: {
         readonly class: string;
         readonly status: string;
+        readonly paymentMethod: string | null;
         readonly successionInProgress: boolean;
     };
     readonly hasQueuedChange: boolean;
@@ -67,7 +68,10 @@ export function evaluateS37Guards(input: {
         return { verdict: 'SKIPPED', reason: 'REASON_NOT_SUPPORTED' };
     if (input.scopeStatus !== 'PENDIENTE')
         return { verdict: 'SKIPPED', reason: 'SCOPE_NOT_PENDING' };
-    if (input.subscription.class !== 'PRINCIPAL')
+    if (
+        input.subscription.class !== 'PRINCIPAL' ||
+        input.subscription.paymentMethod === 'AGREEMENT'
+    )
         return { verdict: 'SKIPPED', reason: 'NOT_PRINCIPAL' };
     if (input.subscription.status !== 'ACTIVE')
         return { verdict: 'WAITING', reason: 'SUBSCRIPTION_NOT_ACTIVE' };
