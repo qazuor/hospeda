@@ -3,7 +3,7 @@ import { and, domainEventModel, eq, getDb, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss.js';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss.js';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports.js';
 import type { SuccessionCloser } from '../subscription/subscription-billing-ports.js';
 import { closeSuccessionIfPredecessor } from '../subscription/succession-end.js';
@@ -49,7 +49,7 @@ export type MirrorProviderCancellationOnGraceResult =
  * successor points at it — calls S18 through `closeSuccessionIfPredecessor` with
  * that same transaction. `CANCELLED` emits no source (`03-contrato-de-cobertura.md:474`),
  * so, still in that transaction, it records the coverage loss when no other source is left
- * (`recordCoverageLossIfUncovered`, the same call and order as the receiver's
+ * (`recordCoverageLossForRow`, the same call and order as the receiver's
  * `PROVIDER_CANCEL` branch; HOS-1676 Coord-376), and the `REMOVED` coverage notice is
  * emitted after the commit; a notice error is only logged. A closer error rolls the
  * cancellation back.
@@ -98,6 +98,7 @@ export async function mirrorProviderCancellationOnGrace(
             )
             .returning({
                 id: subscriptions.id,
+                class: subscriptions.class,
                 userId: subscriptions.userId,
                 vertical: subscriptions.vertical
             });
@@ -123,11 +124,10 @@ export async function mirrorProviderCancellationOnGrace(
         // coberturaPerdidaEn in the same transaction as the drop, after S18, in the same order as
         // the receiver's PROVIDER_CANCEL branch (contract §4.1; I-5; HOS-1676 Coord-376).
         if (row.userId)
-            await recordCoverageLossIfUncovered({
+            await recordCoverageLossForRow({
                 tx,
-                userId: row.userId,
-                vertical: row.vertical ?? '',
-                lostAt: cancelledAt,
+                row: { class: row.class, userId: row.userId, vertical: row.vertical },
+                now: cancelledAt,
                 clock: ports.clock
             });
         return { kind: 'CANCELLED' as const, row, successionClosed: closed.called };

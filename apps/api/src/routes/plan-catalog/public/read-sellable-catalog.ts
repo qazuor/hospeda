@@ -29,6 +29,8 @@ const BILLING_CYCLE_ORDER: Record<BillingCycle, number> = {
  * Reads the sellable, current plan versions of a vertical with their content and
  * billing options, ordered by `pricing_order` then rank. Shared by the public
  * catalog below and the integration catalog (HOS-2780), which also reads partner.
+ * `visibility` is there for the integration catalog, which refuses anything but
+ * `PUBLIC` (HOS-3438); the public response schema drops it.
  *
  * @param args - `{ vertical }`, any vertical of the plan catalog.
  * @returns The sellable plans.
@@ -80,6 +82,7 @@ export async function readSellablePlans(args: { readonly vertical: string }) {
             description: plan.description,
             pricingOrder: plan.pricingOrder,
             rank: summary.rank,
+            visibility: plan.visibility,
             trialDays: content.trialDays,
             inheritsTouristVip: content.inheritsTouristVip,
             entitlements: entitlementRows

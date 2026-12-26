@@ -176,6 +176,24 @@ describe('HOS-1718 a plan that grants featured_listing features every listing of
             listingIds: ['A', 'B', 'C']
         });
     });
+    it.each([
+        true,
+        false
+    ])('HOS-3557 the child of an agreement features them by its plan alone (charged %s)', async (charged) => {
+        // Arrange: a child is a plain SUBSCRIPTION source; `created-later` has no flag yet.
+        const h = setup({
+            vertical: VerticalEnum.VENUE,
+            sources: [{ ...sub('premium-v1'), charged, until: 'NO_KNOWN_DATE' }],
+            rowSet: [
+                { id: 'first', featured: true },
+                { id: 'created-later', featured: false }
+            ]
+        });
+        // Act
+        const result = await sync(h.ports, VerticalEnum.VENUE);
+        // Assert
+        expect(result).toEqual({ featuredOn: ['created-later'], featuredOff: [] });
+    });
     it('a plan without featured_listing features nothing', async () => {
         const h = setup({ sources: [sub('basic-v1')] });
         await sync(h.ports);

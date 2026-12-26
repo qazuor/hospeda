@@ -7,6 +7,11 @@ import {
     decideReferralQualification,
     type ReferralQualificationDecision
 } from './referral-decisions';
+import {
+    type ReferralFirstCharge,
+    readReferralFirstCharge,
+    toReferralFirstChargeColumns
+} from './referral-first-charge';
 import { runIsolatedReferralStep } from './referral-isolation';
 import { lockReferral } from './referral-lock';
 import { enqueueReferralProgressMailIsolated } from './referral-progress-mail';
@@ -134,13 +139,14 @@ export async function qualifyReferralOnCredit(
                   subscriptionId: subscription.id
               })
             : { hadPriorSubscription: false };
+    const charge: ReferralFirstCharge = { source: 'PAYMENT', id: input.paymentId };
     const decision = decideReferralQualification({
         isFirstCharge: input.isFirstCharge,
-        paymentId: input.paymentId,
+        charge,
         referral: referral
             ? {
                   status: referral.status as ReferralStatus,
-                  firstChargePaymentId: referral.firstChargePaymentId
+                  firstCharge: readReferralFirstCharge(referral)
               }
             : null,
         hadPriorSubscription
@@ -154,7 +160,7 @@ export async function qualifyReferralOnCredit(
         .update(referrals)
         .set({
             status: voided ? 'VOIDED' : 'QUALIFYING',
-            firstChargePaymentId: input.paymentId,
+            ...toReferralFirstChargeColumns(charge),
             firstChargeAt: now,
             ...(voided
                 ? {

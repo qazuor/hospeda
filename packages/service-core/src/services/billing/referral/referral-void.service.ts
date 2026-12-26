@@ -29,6 +29,7 @@ import {
     type ReferralVoidDecision,
     VOIDABLE_BY_PAYMENT_STATUSES
 } from './referral-decisions';
+import { readReferralFirstCharge } from './referral-first-charge';
 import { lockReferral } from './referral-lock';
 
 const logger = createLogger('referral-void');
@@ -233,7 +234,7 @@ export async function voidReferralForPayment(
         referral: referral
             ? {
                   status: referral.status as ReferralStatus,
-                  firstChargePaymentId: referral.firstChargePaymentId
+                  firstCharge: readReferralFirstCharge(referral)
               }
             : null,
         firstChargeAt: referral?.firstChargeAt ?? null,

@@ -4,7 +4,8 @@
  *
  * - Plans: the sellable current plans per vertical, read through a port (the reader
  *   behind the public catalog lives in apps/api); a vertical that sells nothing
- *   appears with `plans: []`.
+ *   appears with `plans: []`. Only `PUBLIC` plans are listed, whatever the reader
+ *   returns: a private plan belongs to one customer's agreement (HOS-3438).
  * - `trialDays`: the current version of the vertical's `role='trial'` plan, or null
  *   when the vertical's activation event is null (partner) or it has no trial plan.
  * - Addons: every addon product with `retired_at IS NULL`.
@@ -38,6 +39,8 @@ export interface IntegrationCatalogSellablePlan {
     readonly slug: string;
     readonly name: string;
     readonly rank: number;
+    /** `plan.visibility`; anything but `PUBLIC` is left out of the catalog. */
+    readonly visibility: string;
     readonly billingOptions: readonly {
         readonly id: string;
         readonly cycle: string;
@@ -76,20 +79,22 @@ async function readVertical(input: {
     return {
         vertical,
         trialDays: trialPlanDays,
-        plans: plans.map((plan) => ({
-            planId: plan.planId,
-            planSlug: plan.slug,
-            planName: plan.name,
-            planVersionId: plan.planVersionId,
-            rank: plan.rank,
-            options: plan.billingOptions.map((option) => ({
-                billingOptionId: option.id,
-                billingCycle: option.cycle,
-                cycleMonths: cycleMonths(option.cycle),
-                amountMinor: option.amount,
-                currency: option.currency
+        plans: plans
+            .filter(({ visibility }) => visibility === 'PUBLIC')
+            .map((plan) => ({
+                planId: plan.planId,
+                planSlug: plan.slug,
+                planName: plan.name,
+                planVersionId: plan.planVersionId,
+                rank: plan.rank,
+                options: plan.billingOptions.map((option) => ({
+                    billingOptionId: option.id,
+                    billingCycle: option.cycle,
+                    cycleMonths: cycleMonths(option.cycle),
+                    amountMinor: option.amount,
+                    currency: option.currency
+                }))
             }))
-        }))
     };
 }
 

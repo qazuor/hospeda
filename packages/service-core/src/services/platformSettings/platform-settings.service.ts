@@ -2,6 +2,7 @@ import { CACHE_TAG_HOME, CACHE_TAG_SITE_CONFIG } from '@repo/cache-tags';
 import { type PlatformSettingRecord, PlatformSettingsModel } from '@repo/db';
 import {
     AddonPurchasesFreezeValueSchema,
+    AgreementDefaultsValueSchema,
     type AnnouncementItem,
     AnnouncementsValueSchema,
     type CommercialProposalDefaults,
@@ -9,6 +10,7 @@ import {
     DEFAULT_SESSION_RECORDING_RETENTION_DAYS,
     DEFAULT_TRACKING_MODE,
     MaintenanceModeValueSchema,
+    ManualPaymentInstructionsValueSchema,
     PaidSignupsFreezeValueSchema,
     PermissionEnum,
     type PlatformSettingsKey,
@@ -68,6 +70,9 @@ import { parseProposalDefaults } from './proposal-defaults.js';
  *   - `whatsapp.spendAlert` (read or write) → `AI_SETTINGS_MANAGE` (HOS-3020: the permission
  *     of the AI usage and WhatsApp cost reports the screen sits next to).
  *   - `commercial.proposalDefaults` (read or write) → `COMMERCIAL_PROPOSAL_MANAGE` (HOS-3250).
+ *   - `billing.agreementDefaults` and `billing.manualPaymentInstructions` (read or
+ *     write) → `BILLING_MANAGE_AGREEMENTS` (HOS-2211 D46: only the agreement screens
+ *     read them, so one permission opens both; the billing settings permissions do not).
  *
  * Side effect (per tech-analysis D7; tag purge since HOS-369 W1-1): a
  * successful write to `seo.defaults` purges the `site-config` and `home`
@@ -113,6 +118,12 @@ const UpsertInputSchema = z.discriminatedUnion('key', [
     z.object({
         key: z.literal('commercial.proposalDefaults'),
         value: CommercialProposalDefaultsSchema
+    }),
+    // Complete writes (HOS-2211): the whole value replaces the stored one.
+    z.object({ key: z.literal('billing.agreementDefaults'), value: AgreementDefaultsValueSchema }),
+    z.object({
+        key: z.literal('billing.manualPaymentInstructions'),
+        value: ManualPaymentInstructionsValueSchema
     })
     // `billing.providerWatchAuthorization` is deliberately absent: it is written only through
     // `setProviderWatchAuthorization`, after the API confirmed the provider account (HOS-1512 D5).
@@ -142,6 +153,9 @@ function requiredReadPermission(key: PlatformSettingsKey): PermissionEnum {
             return PermissionEnum.AI_SETTINGS_MANAGE;
         case 'commercial.proposalDefaults':
             return PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE;
+        case 'billing.agreementDefaults':
+        case 'billing.manualPaymentInstructions':
+            return PermissionEnum.BILLING_MANAGE_AGREEMENTS;
         default: {
             const exhaustive: never = key;
             return exhaustive;
@@ -170,6 +184,9 @@ function requiredWritePermission(key: PlatformSettingsKey): PermissionEnum {
             return PermissionEnum.AI_SETTINGS_MANAGE;
         case 'commercial.proposalDefaults':
             return PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE;
+        case 'billing.agreementDefaults':
+        case 'billing.manualPaymentInstructions':
+            return PermissionEnum.BILLING_MANAGE_AGREEMENTS;
         default: {
             const exhaustive: never = key;
             return exhaustive;

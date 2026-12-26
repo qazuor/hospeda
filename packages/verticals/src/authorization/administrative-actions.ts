@@ -4,7 +4,8 @@ import type { ListingOperation } from './listing-operation';
 /**
  * The closed catalog of administrative actions: the 25 of NUCLEO/08 §3 and
  * V5.md §3.3, plus `ACC_27`, a third party's business-line change on somebody
- * else's listing (HOS-1875, DEC-FAC-034, owner decision of 2026-11-05).
+ * else's listing (HOS-1875, DEC-FAC-034, owner decision of 2026-11-05), and
+ * `ACC_28`, the commercial agreements action (HOS-2211, D46).
  */
 export const ADMINISTRATIVE_ACTIONS = [
     'ACC_1',
@@ -32,7 +33,8 @@ export const ADMINISTRATIVE_ACTIONS = [
     'ACC_24',
     'ACC_25',
     'ACC_26',
-    'ACC_27'
+    'ACC_27',
+    'ACC_28'
 ] as const;
 
 /** An action in the closed NUCLEO/08 §3 catalog, as required by V5.md §3.3. */
@@ -140,6 +142,12 @@ export const ADMINISTRATIVE_ACTION_PERMISSIONS: Readonly<
     // Action 15 still rejects `businessLines`; this action writes nothing else.
     ACC_27: {
         permissions: [PermissionEnum.VENUE_EDIT_ALL],
+        pendingOwnPermission: null
+    },
+    // Build and offer commercial agreements, private plans included
+    // (HOS-2211, D46): a permission, never a role, and in no exclusive list.
+    ACC_28: {
+        permissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
         pendingOwnPermission: null
     }
 };

@@ -99,6 +99,29 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
         });
     }
 
+    it('names the agreement, not the business, in the access-ending and grace copy', () => {
+        const textOf = (template: string, extra: Record<string, unknown> = {}) =>
+            renderToStaticMarkup(
+                renderers[template]!({
+                    row: row({
+                        template,
+                        payload: { ...payload(template, 'es', false), ...extra }
+                    })
+                }).react
+            );
+        expect(textOf('billing.access-ending')).toContain(
+            'Tu acuerdo de Acuerdo Costa sigue activo hasta el'
+        );
+        const manual = textOf('billing.grace-reminder', {
+            paymentMethod: 'MANUAL',
+            lastPayableDay: '2027-01-10'
+        });
+        expect(manual).toContain('Si no, lo que incluye tu acuerdo deja de estar activo.');
+        expect(manual).toContain('Podés pagarlo por transferencia.');
+        expect(manual).not.toContain('antes de esa fecha');
+        expect(manual).not.toContain('publicaciones');
+    });
+
     it('keeps rendering the legacy renewal payload', () => {
         const result = renderers['billing.renewal-upcoming']!({
             row: row({

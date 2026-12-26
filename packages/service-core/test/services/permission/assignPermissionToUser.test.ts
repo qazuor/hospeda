@@ -130,6 +130,21 @@ describe('PermissionService.assignPermissionToUser', () => {
         expect(cacheSpy).toHaveBeenCalledWith({ userId: validInput.userId });
     });
 
+    it('HOS-2211 AC-10.5: grants billing.manageAgreements to a non-SUPER_ADMIN user', async () => {
+        userPermissionModelMock.findOne.mockResolvedValue(undefined);
+        userPermissionModelMock.create.mockResolvedValue({});
+
+        const result = await service.assignPermissionToUser(actor, {
+            ...validInput,
+            permission: PermissionEnum.BILLING_MANAGE_AGREEMENTS,
+            effect: PermissionEffectEnum.GRANT
+        });
+
+        expect(result.data).toEqual({ assigned: true });
+        expect(userPermissionModelMock.create).toHaveBeenCalledOnce();
+        expect(cacheSpy).toHaveBeenCalledWith({ userId: validInput.userId });
+    });
+
     it('should invalidate cache and emit audit after a successful assignment', async () => {
         userPermissionModelMock.findOne.mockResolvedValue(undefined);
         userPermissionModelMock.create.mockResolvedValue({});

@@ -12,6 +12,7 @@
 
 import { defineOutboxEntry } from '../define-entry.js';
 import type { EmailCatalogEntry } from '../types.js';
+import { AGREEMENT_SAMPLE } from './agreement-sample.js';
 
 const SUBSCRIPTION_ID = '00000000-0000-4000-8000-000000000201';
 const ADDON_INSTANCE_ID = '00000000-0000-4000-8000-000000000202';
@@ -218,6 +219,22 @@ export const OUTBOX_BILLING_OPS_ENTRIES: readonly EmailCatalogEntry[] = [
         audience: 'staff',
         scenarios: [
             {
+                id: 'agreement',
+                label: 'Cuota de un acuerdo comercial',
+                input: {
+                    payload: {
+                        manualPaymentId: MANUAL_PAYMENT_ID,
+                        subscriptionId: SUBSCRIPTION_ID,
+                        agreement: AGREEMENT_SAMPLE,
+                        lastPayableDay: '2026-03-10',
+                        howToPay: null,
+                        periodStart: '2026-03-01T03:00:00.000Z',
+                        openedAt: '2026-03-01T03:00:00.000Z',
+                        firstInstallment: false
+                    }
+                }
+            },
+            {
                 id: 'first-installment',
                 label: 'Primera cuota',
                 input: {
@@ -253,6 +270,23 @@ export const OUTBOX_BILLING_OPS_ENTRIES: readonly EmailCatalogEntry[] = [
         domain: 'billing',
         audience: 'user',
         scenarios: [
+            {
+                id: 'es-agreement',
+                label: 'Cuota de un acuerdo comercial (español)',
+                input: {
+                    payload: {
+                        manualPaymentId: MANUAL_PAYMENT_ID,
+                        subscriptionId: SUBSCRIPTION_ID,
+                        locale: 'es',
+                        agreement: AGREEMENT_SAMPLE,
+                        amountMinor: 4500000,
+                        currency: 'ARS',
+                        lastPayableDay: '2026-03-10',
+                        howToPay: 'Alias: hospeda.pagos\nMandá el comprobante por WhatsApp.',
+                        firstInstallment: false
+                    }
+                }
+            },
             {
                 id: 'es-first',
                 label: 'Primera cuota con importe (español)',

@@ -141,6 +141,7 @@
     "billing.declareManualUnpaid",
     "billing.grantComplimentary",
     "billing.liftReconciliationMark",
+    "billing.manageAgreements",
     "billing.managePromoCodes",
     "billing.manageReferrals",
     "billing.migratePlan",

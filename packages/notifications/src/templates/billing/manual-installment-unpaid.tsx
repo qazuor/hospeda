@@ -1,5 +1,6 @@
 import { Link, Text } from '@react-email/components';
 import { EmailLayout } from '@repo/email';
+import { agreementNoticeDate } from '../../services/outbox/agreement-notice-copy.js';
 import { formatTrialVerticals } from '../../utils/product-domain-copy.js';
 import { Heading } from '../components/heading.js';
 import { formatDate } from '../utils/format-helpers.js';
@@ -11,7 +12,12 @@ import { adminPanelHref, StaffNoticeAction, StaffNoticeRows } from './staff-noti
 export interface ManualInstallmentUnpaidProps {
     readonly manualPaymentId: string;
     readonly subscriptionId: string;
-    readonly vertical: string;
+    /** The vertical of a plan subscription. Absent for a commercial agreement. */
+    readonly vertical?: string;
+    /** Trade name and lines of a commercial agreement, which has no vertical of its own. */
+    readonly agreement?: { readonly tradeName: string; readonly lines: string };
+    /** Agreement only: last day to pay, Argentina civil day (`YYYY-MM-DD`). */
+    readonly lastPayableDay?: string;
     readonly periodStart: string;
     readonly openedAt: string;
     readonly firstInstallment: boolean;
@@ -50,8 +56,12 @@ export function ManualInstallmentUnpaid(props: ManualInstallmentUnpaidProps) {
                     { label: 'Suscripción', value: props.subscriptionId },
                     {
                         label: 'Vertical',
-                        value: formatTrialVerticals({ verticals: [props.vertical] })
+                        value: props.vertical
+                            ? formatTrialVerticals({ verticals: [props.vertical] })
+                            : undefined
                     },
+                    { label: 'Acuerdo', value: props.agreement?.tradeName },
+                    { label: 'Líneas', value: props.agreement?.lines },
                     {
                         label: 'Cuota',
                         value: props.firstInstallment ? 'Primera cuota' : 'Renovación'
@@ -62,6 +72,12 @@ export function ManualInstallmentUnpaid(props: ManualInstallmentUnpaidProps) {
                         value: formatDate({ dateString: props.periodStart })
                     },
                     { label: 'Abierta el', value: formatDate({ dateString: props.openedAt }) },
+                    {
+                        label: 'Último día de pago',
+                        value: props.lastPayableDay
+                            ? agreementNoticeDate({ locale: 'es', value: props.lastPayableDay })
+                            : undefined
+                    },
                     { label: 'Aliado', value: partner?.name },
                     { label: 'Titular', value: detail?.holder }
                 ]}

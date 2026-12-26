@@ -373,9 +373,15 @@ grant lifecycle in one file: **set it, insert, reset it in the same file**. Driz
 may apply several pending migrations in one transaction, so a local setting remains
 visible to later migrations until it is reset or the transaction ends. The guard
 `pnpm check:catalog-additive-grant` checks the reset after the file's last child
-INSERT. It cannot resolve dynamically generated SQL or prove the signal's business
+write. It cannot resolve dynamically generated SQL or prove the signal's business
 reason; its child-insert scan of TypeScript seed migrations is best effort, and a
 same-file version INSERT is accepted as an exemption.
+
+A published **PRIVATE** plan version (HOS-2211) may also grow in place: under the same
+signal an `UPDATE` may raise `plan_version_limit.value` or
+`plan_version_entitlement.plan_quota`, or turn a quota unlimited (`plan_quota` and
+`trial_quota` to `NULL` together). Lowering, changing any other column and deleting stay
+refused, and PUBLIC and add-on versions admit no `UPDATE` at all (extras 041).
 
 ---
 

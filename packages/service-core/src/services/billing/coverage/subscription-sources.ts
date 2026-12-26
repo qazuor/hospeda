@@ -31,6 +31,8 @@ type TitleEmittingStatus = (typeof TITLE_EMITTING_STATUSES)[number];
 /** The columns of a subscription row this source reads. */
 interface SubscriptionSourceRow {
     readonly id: string;
+    /** The agreement payer of a child (`payment_method` `AGREEMENT`); `null` on every other row. */
+    readonly payerSubscriptionId: string | null;
     readonly planVersionId: string | null;
     readonly status: string;
     readonly serviceEndsAt: Date | null;
@@ -88,7 +90,9 @@ function untilOf(args: {
  * `CANCEL_SCHEDULED` (contract §2.6), except a row whose successor (a row
  * pointing at it by `succeeds_id`) already authorized, and a scheduled
  * cancellation whose end of service is already past. `charged` is the
- * credited-payment ledger; `floor` is always `null` (it only exists on a GRANT).
+ * credited-payment ledger of the row that pays: the row itself, or the payer of an
+ * agreement child, which never holds a payment of its own (HOS-3557). `since` and
+ * `until` always come from the row that covers. `floor` is always `null` (it only exists on a GRANT).
  *
  * @param args.userId - The person
  * @param args.vertical - The vertical asked about
@@ -106,6 +110,7 @@ export async function resolveSubscriptionSources(args: {
     const rows: SubscriptionSourceRow[] = await db
         .select({
             id: subscriptions.id,
+            payerSubscriptionId: subscriptions.payerSubscriptionId,
             planVersionId: subscriptions.planVersionId,
             status: subscriptions.status,
             serviceEndsAt: subscriptions.serviceEndsAt,
@@ -154,7 +159,7 @@ export async function resolveSubscriptionSources(args: {
             since: row.createdAt,
             until,
             charged: await args.ports.payments.hasCreditedPayment({
-                subscriptionId: row.id,
+                subscriptionId: row.payerSubscriptionId ?? row.id,
                 tx: args.tx
             }),
             floor: null
