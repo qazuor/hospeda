@@ -2682,6 +2682,25 @@
         }
     },
     "moderationDecision": {
-        "reasonRequired": "Escribí por qué la rechazás"
+        "reasonRequired": "Escribí por qué la rechazás",
+        "reasonLabel": "Motivo",
+        "reasonHelp": "Queda guardado en el registro de la revisión",
+        "approve": "Aprobar",
+        "approveItem": "Aprobar: {{item}}",
+        "reject": "Rechazar",
+        "rejectItem": "Rechazar: {{item}}",
+        "cancel": "Cancelar",
+        "conflict": "Esto ya lo resolvió otra persona. Actualizamos la cola.",
+        "failed": "No pudimos guardar la decisión. Probá de nuevo.",
+        "loading": "Cargando la cola…",
+        "pageLoading": "Cargando la página…",
+        "loadError": "No pudimos cargar la cola",
+        "retry": "Reintentar",
+        "pagination": {
+            "label": "Páginas de la cola",
+            "previous": "Anterior",
+            "next": "Siguiente",
+            "status": "Página {{page}} de {{total}}"
+        }
     }
 }
