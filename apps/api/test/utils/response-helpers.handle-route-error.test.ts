@@ -38,6 +38,7 @@ vi.mock('../../src/utils/env', async (importOriginal) => ({
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError as RootServiceError } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
+import * as Sentry from '@sentry/node';
 import { Hono } from 'hono';
 import { createErrorHandler } from '../../src/middlewares/response';
 import { apiLogger } from '../../src/utils/logger';
@@ -258,5 +259,94 @@ describe('handleRouteError log level (HOS-622)', () => {
         expect(apiLogger.warn).not.toHaveBeenCalled();
 
         expect(calls[0]?.status).toBe(422);
+    });
+});
+
+describe('handleRouteError Sentry capture (HOS-3617)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    const respond = async (error: unknown): Promise<Response> => {
+        const app = new Hono();
+        app.get('/test', (ctx) => handleRouteError(error, ctx));
+        return app.request('/test');
+    };
+
+    it.each([
+        ['an unexpected Error', new Error('boom'), 500, 'error'],
+        [
+            'an INTERNAL_ERROR ServiceError',
+            new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'boom'),
+            500,
+            'error'
+        ],
+        [
+            'a PROVIDER_ERROR ServiceError',
+            new ServiceError(ServiceErrorCode.PROVIDER_ERROR, 'boom'),
+            502,
+            'error'
+        ],
+        [
+            'a SERVICE_UNAVAILABLE ServiceError',
+            new ServiceError(ServiceErrorCode.SERVICE_UNAVAILABLE, 'boom'),
+            503,
+            'warning'
+        ],
+        ['an HTTPException(504)', new HTTPException(504, { message: 'boom' }), 504, 'warning']
+    ])('captures %s once, as the original object', async (_label, error, status, level) => {
+        const response = await respond(error);
+
+        expect(response.status).toBe(status);
+        expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+        const [captured, hint] = vi.mocked(Sentry.captureException).mock.calls[0] ?? [];
+        expect(captured).toBe(error);
+        expect(hint).toMatchObject({ level, tags: { http_status: String(status) } });
+    });
+
+    it.each([
+        [new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'x'), 400],
+        [new ServiceError(ServiceErrorCode.UNAUTHORIZED, 'x'), 401],
+        [new ServiceError(ServiceErrorCode.FORBIDDEN, 'x'), 403],
+        [new ServiceError(ServiceErrorCode.NOT_FOUND, 'x'), 404],
+        [new ServiceError(ServiceErrorCode.ALREADY_EXISTS, 'x'), 409],
+        [new ServiceError(ServiceErrorCode.PROVIDER_REVOKED, 'x'), 422],
+        [new ServiceError(ServiceErrorCode.QUOTA_EXCEEDED, 'x'), 429],
+        [new Error('NOT_FOUND: gone'), 404],
+        [new ServiceError(ServiceErrorCode.NOT_IMPLEMENTED, 'x'), 501]
+    ])('never captures %s (%i)', async (error, status) => {
+        const response = await respond(error);
+
+        expect(response.status).toBe(status);
+        expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+
+    it('answers the same status and body when the capture fails (AC-F0-4.6)', async () => {
+        const readAnswer = async () => {
+            const response = await respond(new Error('boom'));
+            const body = (await response.json()) as { success: boolean; error: unknown };
+            return { status: response.status, success: body.success, error: body.error };
+        };
+        const expected = await readAnswer();
+        vi.mocked(Sentry.captureException).mockImplementationOnce(() => {
+            throw new Error('sentry is down');
+        });
+
+        const actual = await readAnswer();
+
+        expect(Sentry.captureException).toHaveBeenCalledTimes(2);
+        expect(actual).toEqual(expected);
+        expect(actual.status).toBe(500);
+    });
+
+    it('tolerates a stubbed c.json that returns nothing', () => {
+        const ctx = {
+            req: { method: 'GET', path: '/test' },
+            get: () => undefined,
+            json: () => undefined
+        } as unknown as Context;
+
+        expect(() => handleRouteError(new Error('boom'), ctx)).not.toThrow();
+        expect(Sentry.captureException).not.toHaveBeenCalled();
     });
 });
