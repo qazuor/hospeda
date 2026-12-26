@@ -46,9 +46,10 @@ export const BEFORE_SEND_NOISE_PATTERNS: readonly RegExp[] = [
  * Exported for testing (SPEC-180 T-007).
  *
  * @param event - The Sentry error event being evaluated.
+ * @param hint - Sentry's hint; its original error identifies a database failure.
  * @returns The event to send, or `null` to drop it.
  */
-export function applyBeforeSend(event: ErrorEvent, _hint?: EventHint): ErrorEvent | null {
+export function applyBeforeSend(event: ErrorEvent, hint?: EventHint): ErrorEvent | null {
     // Drop events explicitly tagged as expected — these are domain-normal
     // errors that the operator does NOT need in the alert pipeline.
     if (event.tags && event.tags.expected_error === 'true') {
@@ -127,7 +128,7 @@ export function applyBeforeSend(event: ErrorEvent, _hint?: EventHint): ErrorEven
 
     // HOS-3615: a database error carries the statement and its values.
     // HOS-2754: a webhook secret can travel in the request path.
-    return scrubSecretPathsFromEvent(scrubSqlFromEvent(event));
+    return scrubSecretPathsFromEvent(scrubSqlFromEvent(event, hint));
 }
 
 /**

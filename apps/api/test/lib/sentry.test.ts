@@ -530,34 +530,35 @@ describe('applyBeforeSend', () => {
     });
 
     it('should remove database values and keep the error type, stack and tags (HOS-3615)', () => {
-        // Arrange
+        // Arrange: the wording matches no known shape, so only the hint identifies it.
         const frames = [{ filename: '/app/src/routes/user.ts', function: 'createUser', lineno: 7 }];
+        const driverError = Object.assign(new Error('odd wording ana@example.com'), {
+            code: '23505',
+            severity: 'ERROR',
+            table: 'users'
+        });
         const event = makeEvent({
-            message: 'Failed query: insert into "users"\nparams: ana@example.com',
             tags: { http_status: '500' },
             exception: {
-                values: [
-                    {
-                        type: 'PostgresError',
-                        value: 'Key (email)=(ana@example.com) already exists.',
-                        stacktrace: { frames }
-                    }
-                ]
+                values: [{ type: 'error', value: driverError.message, stacktrace: { frames } }]
             }
         });
 
         // Act
-        const result = applyBeforeSend(event);
+        const result = applyBeforeSend(event, { originalException: driverError });
 
         // Assert
         expect(JSON.stringify(result)).not.toContain('ana@example.com');
-        expect(result?.message).toBe('Failed query: [redacted]');
         expect(result?.exception?.values?.[0]).toEqual({
-            type: 'PostgresError',
-            value: 'Key (email)=([redacted]) already exists.',
+            type: 'error',
+            value: 'Database error: [redacted] (SQLSTATE 23505, table users)',
             stacktrace: { frames }
         });
-        expect(result?.tags).toEqual({ http_status: '500' });
+        expect(result?.tags).toEqual({
+            http_status: '500',
+            db_sqlstate: '23505',
+            db_table: 'users'
+        });
     });
 
     describe('expected_error:true tag — drop', () => {

@@ -2,7 +2,8 @@
  * @file sentry-sql-scrub.test.ts
  * @description HOS-3615 (AC-F0-4.5): a database error carries the statement, its
  * parameters and the offending value. None of them may reach Sentry, while the
- * error type, the real stack and the tags must survive.
+ * error type, the real stack and the tags must survive. The scrub fails closed: a
+ * database message is replaced whole, and only schema metadata is added back.
  */
 import { DbError } from '@repo/db/utils';
 import type { ErrorEvent, StackFrame } from '@sentry/node';
@@ -36,137 +37,333 @@ const eventWith = (
 const scrubValue = (value: string): string | undefined =>
     scrubSqlFromEvent(eventWith([{ type: 'Error', value }])).exception?.values?.[0]?.value;
 
-describe('scrubSqlFromEvent (HOS-3615)', () => {
-    it('removes a multi-line statement and its parameters, keeping what precedes them', () => {
-        expect(scrubValue(`Failed to create user: ${FAILED_QUERY}`)).toBe(
-            'Failed to create user: Failed query: [redacted]'
-        );
-    });
+/** The shape node-postgres reports: values in `message`/`detail`, metadata in fields. */
+const driverError = (message: string, fields: Record<string, unknown> = {}): Error =>
+    Object.assign(new Error(message), { severity: 'ERROR', ...fields });
 
-    it('removes the statement from event.message', () => {
-        const event = scrubSqlFromEvent({ message: FAILED_QUERY } as unknown as ErrorEvent);
+/** The exact wrapping the models produce: DbError -> Drizzle -> driver. */
+const wrappedDbError = ({
+    driver,
+    entity = 'user',
+    method = 'create'
+}: {
+    driver: Error;
+    entity?: string;
+    method?: string;
+}): DbError =>
+    new DbError(entity, method, {}, FAILED_QUERY, new Error(FAILED_QUERY, { cause: driver }));
 
-        expect(event.message).toBe('Failed query: [redacted]');
-    });
-
-    it.each([
-        [`Key (email)=(${EMAIL}) already exists.`, 'Key (email)=([redacted]) already exists.'],
-        [
-            `Key (owner_id, phone)=(7, ${PHONE}) is not present in table "users".`,
-            'Key (owner_id, phone)=([redacted]) is not present in table "users".'
-        ],
-        [
-            `Key (lower(email::text))=(${EMAIL}) already exists.`,
-            'Key (lower(email::text))=([redacted]) already exists.'
-        ],
-        [
-            'Key (name)=(Ana (la\nnueva) Perez) already exists.',
-            'Key (name)=([redacted]) already exists.'
-        ],
-        [`Key (email)=(${EMAIL}`, 'Key (email)=([redacted])'],
-        [`Failing row contains (1, ${EMAIL}, null).`, 'Failing row contains ([redacted]).'],
-        [
-            `invalid input syntax for type uuid: "${EMAIL}"`,
-            'invalid input syntax for type uuid: "[redacted]"'
-        ]
-    ])('redacts the value and keeps the column: %s', (raw, expected) => {
-        expect(scrubValue(raw)).toBe(expected);
-    });
-
-    it('scrubs every exception of the cause chain and keeps type and stack', () => {
-        // Arrange
-        const event = eventWith([
-            { type: 'PostgresError', value: `Key (email)=(${EMAIL}) already exists.` },
-            { type: 'DrizzleQueryError', value: FAILED_QUERY },
-            { type: 'DbError', value: `Failed to create: ${FAILED_QUERY}` }
-        ]);
-
-        // Act
-        const values = scrubSqlFromEvent(event).exception?.values;
-
-        // Assert
-        expect(values?.map((v) => v.type)).toEqual([
-            'PostgresError',
-            'DrizzleQueryError',
-            'DbError'
-        ]);
-        expect(values?.map((v) => v.stacktrace?.frames)).toEqual([
-            [REAL_FRAME],
-            [REAL_FRAME],
-            [REAL_FRAME]
-        ]);
-        expect(JSON.stringify(values)).not.toMatch(/ana\.perez|555123|segunda linea|insert into/);
-    });
-
-    it('scrubs text in extra, contexts and breadcrumbs', () => {
-        // Arrange
-        const event = {
-            extra: { data: { errorMessage: FAILED_QUERY, attempts: [FAILED_QUERY], count: 3 } },
-            contexts: { job: { error: FAILED_QUERY } },
-            breadcrumbs: [{ category: 'db', message: FAILED_QUERY }]
-        } as unknown as ErrorEvent;
-
-        // Act
-        const result = scrubSqlFromEvent(event);
-
-        // Assert
-        expect(result.extra).toEqual({
-            data: {
-                errorMessage: 'Failed query: [redacted]',
-                attempts: ['Failed query: [redacted]'],
-                count: 3
-            }
-        });
-        expect(result.contexts).toEqual({ job: { error: 'Failed query: [redacted]' } });
-        expect(result.breadcrumbs?.[0]?.message).toBe('Failed query: [redacted]');
-    });
-
-    it.each([
-        'Cannot read properties of undefined (reading "id")',
-        'Key not found (email)',
-        'invalid input: the form is incomplete',
-        'The query failed: try again'
-    ])('leaves an ordinary message untouched: %s', (message) => {
-        expect(scrubValue(message)).toBe(message);
-    });
-
-    it('leaves no value in what the real SDK builds from a wrapped database error', async () => {
-        // Arrange: the SDK parses `error.stack`, whose first lines are the message,
-        // so a parameter reading "at x" becomes a stack frame named after the value.
-        const Sentry = await vi.importActual<typeof import('@sentry/node')>('@sentry/node');
-        const sent: ErrorEvent[] = [];
-        let rawEvent = '';
-        const client = new Sentry.NodeClient({
-            dsn: 'https://public@o1.ingest.sentry.io/1',
-            integrations: [Sentry.linkedErrorsIntegration()],
-            stackParser: Sentry.defaultStackParser,
-            transport: () => ({ send: async () => ({}), flush: async () => true }),
-            beforeSend: (event) => {
-                rawEvent = JSON.stringify(event);
-                sent.push(scrubSqlFromEvent(event));
-                return null;
-            }
-        });
-        client.init();
-        const scope = new Sentry.Scope();
-        scope.setClient(client);
-        const message = `Failed query: select 1\nparams: escribime at ${EMAIL}`;
-        const drizzleError = new Error(message, {
-            cause: new Error(`Key (email)=(x\nat ${EMAIL}) already exists.`)
-        });
-
-        // Act
-        scope.captureException(new DbError('user', 'create', {}, message, drizzleError));
-        await client.flush(1000);
-
-        // Assert
-        expect(rawEvent).toContain(`"filename":"${EMAIL}`);
-        expect(sent).toHaveLength(1);
-        expect(JSON.stringify(sent[0])).not.toContain(EMAIL);
-        const values = sent[0]?.exception?.values ?? [];
-        expect(values).toHaveLength(3);
-        for (const { stacktrace } of values) {
-            expect(JSON.stringify(stacktrace?.frames)).toContain('sentry-sql-scrub.test.ts');
+/** Runs an error through the real SDK and returns the event before and after the scrub. */
+const captureWithSdk = async (
+    error: unknown
+): Promise<{ raw: string; event: ErrorEvent | undefined }> => {
+    const Sentry = await vi.importActual<typeof import('@sentry/node')>('@sentry/node');
+    let raw = '';
+    let event: ErrorEvent | undefined;
+    const client = new Sentry.NodeClient({
+        dsn: 'https://public@o1.ingest.sentry.io/1',
+        integrations: [Sentry.linkedErrorsIntegration()],
+        stackParser: Sentry.defaultStackParser,
+        transport: () => ({ send: async () => ({}), flush: async () => true }),
+        beforeSend: (built, hint) => {
+            raw = JSON.stringify(built);
+            event = scrubSqlFromEvent(built, hint);
+            return null;
         }
+    });
+    client.init();
+    const scope = new Sentry.Scope();
+    scope.setClient(client);
+    scope.captureException(error);
+    await client.flush(1000);
+    return { raw, event };
+};
+
+describe('scrubSqlFromEvent (HOS-3615)', () => {
+    describe('messages', () => {
+        it('replaces a multi-line statement and its parameters, and names operation and table', () => {
+            expect(scrubValue(`Failed for ${EMAIL}: ${FAILED_QUERY}`)).toBe(
+                'Failed query: [redacted] (operation insert, table users)'
+            );
+        });
+
+        it('replaces event.message', () => {
+            const event = scrubSqlFromEvent({ message: FAILED_QUERY } as unknown as ErrorEvent);
+
+            expect(event.message).toBe('Failed query: [redacted] (operation insert, table users)');
+        });
+
+        it.each([
+            [`Key (email)=(${EMAIL}) already exists.`, 'Database error: [redacted] (column email)'],
+            [
+                `Key (owner_id, phone)=(7, ${PHONE}) is not present in table "users".`,
+                'Database error: [redacted] (column owner_id, phone)'
+            ],
+            [
+                'Key (name)=(Ana (la\nnueva) Perez) already exists.',
+                'Database error: [redacted] (column name)'
+            ],
+            [`Key (email)=(${EMAIL}`, 'Database error: [redacted] (column email)'],
+            [`Key (lower(email::text))=(${EMAIL}) x`, 'Database error: [redacted]'],
+            [`Failing row contains (1, ${EMAIL}, null).`, 'Database error: [redacted]'],
+            [`invalid input syntax for type uuid: "${EMAIL}"`, 'Database error: [redacted]'],
+            [`invalid input value for enum role: "${EMAIL}"`, 'Database error: [redacted]'],
+            [`value "${PHONE}" is out of range for type integer`, 'Database error: [redacted]'],
+            [`date/time field value out of range: "${EMAIL}"`, 'Database error: [redacted]'],
+            [`malformed array literal: "${EMAIL}"`, 'Database error: [redacted]']
+        ])('replaces a Postgres text even without the error object: %s', (raw, expected) => {
+            expect(scrubValue(raw)).toBe(expected);
+        });
+
+        it('replaces a driver message of unknown shape because of what the error IS', () => {
+            // Arrange: no known wording, only the driver's structured fields.
+            const error = driverError(`some future wording about ${EMAIL}`, {
+                code: '22P99',
+                table: 'users'
+            });
+
+            // Act
+            const event = scrubSqlFromEvent(eventWith([{ type: 'error', value: error.message }]), {
+                originalException: error
+            });
+
+            // Assert
+            expect(event.exception?.values?.[0]?.value).toBe(
+                'Database error: [redacted] (SQLSTATE 22P99, table users)'
+            );
+        });
+
+        it.each([
+            'Cannot read properties of undefined (reading "id")',
+            'Key not found (email)',
+            'invalid input: the form is incomplete',
+            'The query failed: try again'
+        ])('leaves an ordinary message untouched: %s', (message) => {
+            const event = eventWith([{ type: 'Error', value: message }]);
+
+            const result = scrubSqlFromEvent(event, { originalException: new Error(message) });
+
+            expect(result.exception?.values?.[0]?.value).toBe(message);
+            expect(result.fingerprint).toBeUndefined();
+            expect(result.tags).toBeUndefined();
+        });
+
+        it('does not take a system error code for a SQLSTATE', () => {
+            const error = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' });
+
+            const event = scrubSqlFromEvent(eventWith([{ type: 'Error', value: error.message }]), {
+                originalException: error
+            });
+
+            expect(event.exception?.values?.[0]?.value).toBe('write EPIPE');
+        });
+    });
+
+    describe('structured data', () => {
+        it('redacts by key the values of a serialized database error', () => {
+            // Arrange
+            const event = {
+                extra: {
+                    data: {
+                        label: 'sweep',
+                        error: {
+                            entity: 'user',
+                            method: 'create',
+                            params: { email: EMAIL },
+                            query: `select '${EMAIL}'`,
+                            cause: {
+                                code: '23505',
+                                table: 'users',
+                                severity: 'ERROR',
+                                message: `odd wording ${EMAIL}`,
+                                detail: `odd detail ${EMAIL}`,
+                                where: `COPY users, line 1: "${EMAIL}"`,
+                                parameters: [EMAIL, PHONE]
+                            }
+                        }
+                    }
+                }
+            } as unknown as ErrorEvent;
+
+            // Act
+            const result = scrubSqlFromEvent(event);
+
+            // Assert
+            expect(JSON.stringify(result)).not.toMatch(/ana\.perez|555123/);
+            expect(result.extra).toMatchObject({
+                data: {
+                    label: 'sweep',
+                    error: {
+                        entity: 'user',
+                        method: 'create',
+                        cause: { code: '23505', table: 'users', severity: 'ERROR' }
+                    }
+                }
+            });
+        });
+
+        it('keeps the same keys of an object that is not a database error', () => {
+            const extra = { filter: { query: 'hotel', where: 'Colon', detail: 'short' } };
+
+            const result = scrubSqlFromEvent({ extra } as unknown as ErrorEvent);
+
+            expect(result.extra).toEqual(extra);
+        });
+
+        it('redacts the request query of a database event: it carries the same value', () => {
+            const event = eventWith([{ type: 'Error', value: FAILED_QUERY }]);
+            event.contexts = { request: { method: 'GET', query: { email: EMAIL } } };
+
+            const result = scrubSqlFromEvent(event);
+
+            expect(result.contexts).toEqual({ request: { method: 'GET', query: '[redacted]' } });
+        });
+
+        it('scrubs text in extra, contexts, tags and breadcrumbs', () => {
+            const event = {
+                extra: { data: { note: FAILED_QUERY, attempts: [FAILED_QUERY], count: 3 } },
+                contexts: { job: { error: FAILED_QUERY } },
+                tags: { reason: FAILED_QUERY, module: 'x' },
+                breadcrumbs: [{ category: 'db', message: FAILED_QUERY }]
+            } as unknown as ErrorEvent;
+
+            const result = scrubSqlFromEvent(event);
+
+            expect(result.extra).toEqual({
+                data: {
+                    note: 'Failed query: [redacted]',
+                    attempts: ['Failed query: [redacted]'],
+                    count: 3
+                }
+            });
+            expect(result.contexts).toEqual({ job: { error: 'Failed query: [redacted]' } });
+            expect(result.tags).toEqual({ reason: 'Failed query: [redacted]', module: 'x' });
+            expect(result.breadcrumbs?.[0]?.message).toBe('Failed query: [redacted]');
+        });
+    });
+
+    describe('stack frames', () => {
+        it('drops every frame that is not a real code location', () => {
+            // Arrange: what the SDK can build from message lines, after transforming them.
+            const frames: StackFrame[] = [
+                { filename: 'node:internal/process/task_queues', function: 'x', lineno: 105 },
+                { filename: EMAIL.toUpperCase(), function: '?' },
+                { filename: `${EMAIL} (casa)`, function: '?', lineno: 3 },
+                { filename: '/home/ana', function: '?' },
+                { function: PHONE },
+                { filename: 'file:///app/server.js', function: 'handler', lineno: 9 },
+                REAL_FRAME
+            ];
+
+            // Act
+            const event = scrubSqlFromEvent(
+                eventWith([{ type: 'Error', value: 'Failed query: select 1', frames }])
+            );
+
+            // Assert
+            expect(event.exception?.values?.[0]?.stacktrace?.frames).toEqual([
+                frames[0],
+                frames[5],
+                REAL_FRAME
+            ]);
+        });
+
+        it('drops a frame that looks real but was written in the value, even URL-encoded', () => {
+            const frames: StackFrame[] = [
+                { filename: '/casa/ana perez', function: 'x', lineno: 1 },
+                REAL_FRAME
+            ];
+
+            const event = scrubSqlFromEvent(
+                eventWith([
+                    {
+                        type: 'Error',
+                        value: 'Failed query: select 1\nparams: at file:///casa/ana%20perez:1:2',
+                        frames
+                    }
+                ])
+            );
+
+            expect(event.exception?.values?.[0]?.stacktrace?.frames).toEqual([REAL_FRAME]);
+        });
+
+        it('leaves the frames of an ordinary error alone', () => {
+            const frames: StackFrame[] = [{ filename: '<anonymous>', function: 'Array.map' }];
+
+            const event = scrubSqlFromEvent(eventWith([{ type: 'Error', value: 'boom', frames }]));
+
+            expect(event.exception?.values?.[0]?.stacktrace?.frames).toEqual(frames);
+        });
+    });
+
+    describe('through the real SDK', () => {
+        it('leaves no value from a wrapped database error, and keeps type, stack and metadata', async () => {
+            // Arrange: "at x" inside a value becomes a stack frame named after it.
+            const driver = driverError(`duplicate key\nat ${EMAIL}`, {
+                code: '23505',
+                table: 'users',
+                constraint: 'users_email_unique',
+                detail: `Key (email)=(${EMAIL}) already exists.`
+            });
+
+            // Act
+            const { raw, event } = await captureWithSdk(wrappedDbError({ driver }));
+
+            // Assert
+            expect(raw).toContain(`"filename":"${EMAIL}`);
+            expect(JSON.stringify(event)).not.toMatch(/ana\.perez|555123|segunda linea|llamame/);
+            const values = event?.exception?.values ?? [];
+            expect(values).toHaveLength(3);
+            expect(values.map((v) => v.type)).toContain('DbError');
+            for (const { value, stacktrace } of values) {
+                expect(value).toContain('SQLSTATE 23505');
+                expect(value).toContain('constraint users_email_unique');
+                // The real frames survive: this file is where the errors were built.
+                expect(
+                    stacktrace?.frames?.some((f) =>
+                        f.filename?.endsWith('sentry-sql-scrub.test.ts')
+                    )
+                ).toBe(true);
+            }
+            expect(event?.tags).toMatchObject({
+                db_entity: 'user',
+                db_operation: 'create',
+                db_sqlstate: '23505',
+                db_table: 'users',
+                db_constraint: 'users_email_unique'
+            });
+        });
+
+        it('finds the database error a ServiceError keeps in `details`', async () => {
+            const driver = driverError(`odd wording ${EMAIL}`, { code: '40001' });
+            const serviceError = Object.assign(new Error(`An error occurred: ${EMAIL}`), {
+                code: 'INTERNAL_ERROR',
+                details: driver
+            });
+
+            const { event } = await captureWithSdk(serviceError);
+
+            expect(JSON.stringify(event)).not.toContain(EMAIL);
+            expect(event?.tags).toMatchObject({ db_sqlstate: '40001' });
+        });
+
+        it('gives different failures a different fingerprint, and equal ones the same', async () => {
+            const build = (entity: string, method: string, code: string, email: string) =>
+                wrappedDbError({
+                    entity,
+                    method,
+                    driver: driverError(`x ${email}`, { code })
+                });
+            const fingerprintOf = async (error: Error) =>
+                JSON.stringify((await captureWithSdk(error)).event?.fingerprint);
+
+            const base = await fingerprintOf(build('user', 'create', '23505', EMAIL));
+
+            expect(base).toContain('{{ default }}');
+            expect(await fingerprintOf(build('user', 'create', '23505', 'b@x.com'))).toBe(base);
+            expect(await fingerprintOf(build('event', 'create', '23505', EMAIL))).not.toBe(base);
+            expect(await fingerprintOf(build('user', 'update', '23505', EMAIL))).not.toBe(base);
+            expect(await fingerprintOf(build('user', 'create', '40001', EMAIL))).not.toBe(base);
+        });
     });
 });
