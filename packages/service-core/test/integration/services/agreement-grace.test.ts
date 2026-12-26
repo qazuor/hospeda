@@ -1,6 +1,6 @@
 // HOS-3561 (A2.26): a CARD agreement enters grace (S4, S44) and leaves it (S5, S45).
-import { eq, getDb, payments, subscriptions } from '@repo/db';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { emailOutboxModel, eq, getDb, payments, subscriptions } from '@repo/db';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service.js';
 import { enterGraceOnRejectedCharge } from '../../../src/services/billing/subscription/enter-grace.service.js';
 import { reactivateFromGrace } from '../../../src/services/billing/subscription/exit-grace.service.js';
@@ -111,6 +111,17 @@ describe('AC-6.1 S4 on a CARD agreement', () => {
         await expect(linkedAgreement({ paymentMethod: 'MANUAL' })).rejects.toMatchObject({
             cause: { message: 'agreement child and MANUAL payer cannot have a provider link' }
         });
+    });
+
+    it('a mail that cannot be queued rolls payer and children back', async () => {
+        const { f, facts, notice } = await rejectedCycle();
+        const enqueue = vi
+            .spyOn(emailOutboxModel, 'enqueue')
+            .mockRejectedValueOnce(new Error('outbox down'));
+        await expect(notice()).rejects.toThrow('outbox down');
+        enqueue.mockRestore();
+        expect(statuses(await agreementState(f))).toEqual(Array(4).fill('ACTIVE'));
+        expect(facts).toEqual([]);
     });
 
     it('a drifted child is marked and the others follow', async () => {

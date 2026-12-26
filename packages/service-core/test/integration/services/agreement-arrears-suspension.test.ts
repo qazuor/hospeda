@@ -1,6 +1,7 @@
 // HOS-3562 (A2.27): an unpaid CARD agreement is suspended with all its verticals (S6, S46).
 import {
     billingOptions,
+    domainEventModel,
     eq,
     getDb,
     plans,
@@ -162,6 +163,28 @@ describe('AC-6.2 S6 on a CARD agreement whose grace ended', () => {
         expect(await s.suspend()).toMatchObject({ outcome: 'DEFERRED', reason });
         const state = await agreementState(s.f);
         expect(statuses(state)).toEqual(Array(4).fill('GRACE_PERIOD'));
+        expect(state.losses).toEqual([]);
+        expect(s.facts).toEqual([]);
+        expect(s.coverage).toEqual([]);
+    });
+
+    it('a child that cannot be processed rolls the whole suspension back', async () => {
+        const s = await expiredGrace();
+        await getServiceTestDb().transaction((tx) =>
+            driftChild({ tx, childId: s.f.childIds[0] ?? '', status: 'CANCELLED' })
+        );
+        const insert = vi
+            .spyOn(domainEventModel, 'insert')
+            .mockRejectedValueOnce(new Error('event insert failed'));
+        await expect(s.suspend()).rejects.toThrow('event insert failed');
+        insert.mockRestore();
+        const state = await agreementState(s.f);
+        expect(statuses(state).sort()).toEqual([
+            'CANCELLED',
+            'GRACE_PERIOD',
+            'GRACE_PERIOD',
+            'GRACE_PERIOD'
+        ]);
         expect(state.losses).toEqual([]);
         expect(s.facts).toEqual([]);
         expect(s.coverage).toEqual([]);
