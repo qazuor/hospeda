@@ -1,23 +1,34 @@
 /**
- * Tells, inside one file, whether an expression is `AccommodationMediaModel` or the
- * `accommodation_media` table. Used by `check-accommodation-media-owner.ts` (HOS-4023), whose
- * header lists what this resolution cannot see.
+ * Tells, inside one file, whether an expression is a given model of `@repo/db` or its table:
+ * `AccommodationMediaModel` for `check-accommodation-media-owner.ts` (HOS-4023) and
+ * `AccommodationModel` for `check-unit-derived-writers.ts` (HOS-4478). Their headers list what
+ * this resolution cannot see.
  */
 import ts from 'typescript';
 
-const MODEL_CLASS = 'AccommodationMediaModel';
-const MODEL_INSTANCE = 'accommodationMediaModel';
-const TABLE = 'accommodationMedia';
-/** Only this model has a method of this name, so the name is enough. */
-const EXCLUSIVE_METHOD = 'findByAccommodations';
+/** The model and the table to look for. */
+export type ModelTarget = {
+    readonly modelClass: string;
+    readonly modelInstance: string;
+    readonly table: string;
+    /** A method no other model has: its name alone identifies the receiver. */
+    readonly exclusiveMethod?: string;
+};
+
+const MEDIA_TARGET: ModelTarget = {
+    modelClass: 'AccommodationMediaModel',
+    modelInstance: 'accommodationMediaModel',
+    table: 'accommodationMedia',
+    exclusiveMethod: 'findByAccommodations'
+};
 /** How many names may stand between a receiver and its `new`. Stops a cycle of aliases. */
 const MAX_DEPTH = 8;
 
 /** What the guard asks about an expression. */
 export type ModelResolver = {
-    /** True when the receiver of `method` is the media model. */
+    /** True when the receiver of `method` is the model. */
     readonly isModel: (args: { readonly node: ts.Expression; readonly method: string }) => boolean;
-    /** True when the expression is the `accommodationMedia` table. */
+    /** True when the expression is the table. */
     readonly isTable: (node: ts.Expression) => boolean;
 };
 
@@ -37,21 +48,25 @@ export function unwrap(node: ts.Expression): ts.Expression {
 }
 
 /** `_accommodationMediaModel` and `accommodationMediaModel` are the same name. */
-function looksLikeModel(name: string): boolean {
-    return name.replace(/^[_#]+/, '').toLowerCase() === MODEL_INSTANCE.toLowerCase();
+function looksLikeModel(name: string, modelInstance: string): boolean {
+    return name.replace(/^[_#]+/, '').toLowerCase() === modelInstance.toLowerCase();
 }
 
 /**
  * Reads the imports and declarations of a file and returns the questions the guard asks.
  *
  * @param args.sourceFile - The parsed file, with parent pointers
+ * @param args.target - What to look for (defaults to the accommodation photos)
  * @returns The resolver of that file
  */
-export function createModelResolver(args: { readonly sourceFile: ts.SourceFile }): ModelResolver {
-    const { sourceFile } = args;
-    const classes = new Set([MODEL_CLASS]);
-    const instances = new Set([MODEL_INSTANCE]);
-    const tables = new Set([TABLE]);
+export function createModelResolver(args: {
+    readonly sourceFile: ts.SourceFile;
+    readonly target?: ModelTarget;
+}): ModelResolver {
+    const { sourceFile, target = MEDIA_TARGET } = args;
+    const classes = new Set([target.modelClass]);
+    const instances = new Set([target.modelInstance]);
+    const tables = new Set([target.table]);
     /** Every declaration of a name in the file: variables, parameters and class members. */
     const declared = new Map<string, { type?: ts.TypeNode; value?: ts.Expression }[]>();
     const types = new Map<string, ts.Node>();
@@ -64,9 +79,9 @@ export function createModelResolver(args: { readonly sourceFile: ts.SourceFile }
     function collect(node: ts.Node): void {
         if (ts.isImportSpecifier(node)) {
             const original = (node.propertyName ?? node.name).text;
-            if (original === MODEL_CLASS) classes.add(node.name.text);
-            if (original === MODEL_INSTANCE) instances.add(node.name.text);
-            if (original === TABLE) tables.add(node.name.text);
+            if (original === target.modelClass) classes.add(node.name.text);
+            if (original === target.modelInstance) instances.add(node.name.text);
+            if (original === target.table) tables.add(node.name.text);
         } else if (
             ts.isVariableDeclaration(node) ||
             ts.isParameter(node) ||
@@ -112,7 +127,7 @@ export function createModelResolver(args: { readonly sourceFile: ts.SourceFile }
     }
 
     function nameIsModel(name: string, depth: number): boolean {
-        if (instances.has(name) || looksLikeModel(name)) return true;
+        if (instances.has(name) || looksLikeModel(name, target.modelInstance)) return true;
         return (declared.get(name) ?? []).some(
             ({ type, value }) =>
                 typeIsModel(type, depth + 1) || (value ? valueIsModel(value, depth + 1) : false)
@@ -123,9 +138,9 @@ export function createModelResolver(args: { readonly sourceFile: ts.SourceFile }
         if (depth > MAX_DEPTH) return false;
         const node = unwrap(expression);
         if (ts.isNewExpression(node)) {
-            const target = unwrap(node.expression);
-            if (ts.isIdentifier(target)) return classes.has(target.text);
-            return ts.isPropertyAccessExpression(target) && target.name.text === MODEL_CLASS;
+            const callee = unwrap(node.expression);
+            if (ts.isIdentifier(callee)) return classes.has(callee.text);
+            return ts.isPropertyAccessExpression(callee) && callee.name.text === target.modelClass;
         }
         if (ts.isIdentifier(node)) return nameIsModel(node.text, depth);
         if (ts.isPropertyAccessExpression(node)) return nameIsModel(node.name.text, depth);
@@ -145,11 +160,11 @@ export function createModelResolver(args: { readonly sourceFile: ts.SourceFile }
     }
 
     return {
-        isModel: ({ node, method }) => method === EXCLUSIVE_METHOD || valueIsModel(node, 0),
+        isModel: ({ node, method }) => method === target.exclusiveMethod || valueIsModel(node, 0),
         isTable: (expression) => {
             const node = unwrap(expression);
             if (ts.isIdentifier(node)) return tables.has(node.text);
-            return ts.isPropertyAccessExpression(node) && node.name.text === TABLE;
+            return ts.isPropertyAccessExpression(node) && node.name.text === target.table;
         }
     };
 }
