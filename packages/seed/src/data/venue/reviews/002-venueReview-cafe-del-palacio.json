@@ -10,7 +10,7 @@
                 "ambiance": 5,
                 "value": 5
             },
-            "averageRating": 5.0,
+            "averageRating": 5,
             "overallRating": 5,
             "moderationState": "APPROVED"
         },
@@ -25,7 +25,7 @@
                 "value": 4
             },
             "averageRating": 4.5,
-            "overallRating": 5,
+            "overallRating": 4.5,
             "moderationState": "APPROVED"
         }
     ],

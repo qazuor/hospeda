@@ -2694,7 +2694,8 @@
         "loadError": "No se pudieron cargar las reseñas.",
         "moderateError": "No se pudo guardar la decisión sobre la reseña.",
         "approve": "Aprobar reseña",
-        "reject": "Rechazar reseña"
+        "reject": "Rechazar reseña",
+        "dimensionsLabel": "Aspectos puntuados"
     },
     "listingReviewReplies": {
         "title": "Respuestas del propietario",

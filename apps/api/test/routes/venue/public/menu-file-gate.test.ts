@@ -272,7 +272,7 @@ describe('HOS-1792 public venue menu file gate', () => {
     it.each([
         ['getBySlug', BY_SLUG, '/slug/test-venue'],
         ['list', LIST, '/']
-    ] as const)('publishes food dimension only while food business line exists through %s', async (_name, target, url) => {
+    ] as const)('keeps the food average and offers its dimension only with the food line through %s', async (_name, target, url) => {
         let businessLines = ['food'];
         mockGetBySlug.mockImplementation(async () => ({
             data: makeVenue(OWNER_FREE, businessLines),
@@ -293,7 +293,8 @@ describe('HOS-1792 public venue menu file gate', () => {
         expect(restaurant.rating).toHaveProperty('service');
         businessLines = ['nightlife'];
         const boliche = await read();
-        expect(boliche.rating).not.toHaveProperty('food');
+        expect(boliche.rating).toHaveProperty('food');
+        expect(boliche.reviewDimensions).not.toContain('food');
         expect(boliche.rating).toHaveProperty('service');
         businessLines = ['food'];
         const returnedRestaurant = await read();
