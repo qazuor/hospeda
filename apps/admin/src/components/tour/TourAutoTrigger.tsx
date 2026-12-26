@@ -82,12 +82,12 @@ export function TourAutoTrigger() {
     // HOS-296: the user holds a SET of roles; resolve the single tour-eligible
     // role via the documented multi-hat tie-break (see resolvePrimaryTourRole).
     const role = resolvePrimaryTourRole(user?.roles);
-    const { isLoading, error, hasSeen } = useAdminTourState();
+    const { isLoading, readError, hasSeen } = useAdminTourState();
     const { isRunning, startTour } = useTour();
 
     // A seen-state that could not be read is not "pending": acting on it took
     // the person out of the page they were editing (HOS-4463).
-    const isLoaded = !isLoading && !error;
+    const isLoaded = !isLoading && !readError;
 
     /**
      * Per-pathname latch set — prevents the same pathname from triggering a tour
