@@ -29,18 +29,23 @@ export interface LivePromo {
     readonly usableWithAnotherActive: boolean;
 }
 
-/** Columns every live-promo read selects. */
-const livePromoColumns = {
-    redemptionId: promoRedemptions.id,
-    promoCodeId: promoCodes.id,
-    code: promoCodes.code,
-    discountKind: promoCodes.discountKind,
-    value: promoCodes.value,
-    remainingCharges: promoRedemptions.remainingCharges,
-    redeemedAt: promoRedemptions.redeemedAt,
-    stackable: promoCodes.stackable,
-    usableWithAnotherActive: promoCodes.usableWithAnotherActive
-};
+/**
+ * Columns every live-promo read selects. A function, so that importing this module never reads
+ * a table: many API tests replace `@repo/db` with a partial mock.
+ */
+function livePromoColumns() {
+    return {
+        redemptionId: promoRedemptions.id,
+        promoCodeId: promoCodes.id,
+        code: promoCodes.code,
+        discountKind: promoCodes.discountKind,
+        value: promoCodes.value,
+        remainingCharges: promoRedemptions.remainingCharges,
+        redeemedAt: promoRedemptions.redeemedAt,
+        stackable: promoCodes.stackable,
+        usableWithAnotherActive: promoCodes.usableWithAnotherActive
+    };
+}
 
 /** The one definition of a live discount redemption: a discount with a charge left. */
 function livePromoPredicate() {
@@ -73,7 +78,7 @@ export async function readLivePromos(input: {
 }): Promise<readonly LivePromo[]> {
     const db = input.executor ?? getDb();
     const rows = await db
-        .select(livePromoColumns)
+        .select(livePromoColumns())
         .from(promoRedemptions)
         .innerJoin(promoCodes, eq(promoCodes.id, promoRedemptions.promoCodeId))
         .where(
@@ -100,7 +105,7 @@ export async function readLivePromosBatch(input: {
     if (input.subscriptionIds.length === 0) return bySubscription;
     const db = input.executor ?? getDb();
     const rows = await db
-        .select({ ...livePromoColumns, subscriptionId: promoRedemptions.subscriptionId })
+        .select({ ...livePromoColumns(), subscriptionId: promoRedemptions.subscriptionId })
         .from(promoRedemptions)
         .innerJoin(promoCodes, eq(promoCodes.id, promoRedemptions.promoCodeId))
         .where(
