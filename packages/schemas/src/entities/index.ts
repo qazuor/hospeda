@@ -57,7 +57,6 @@ export * from './qr-code/index.js';
 export * from './recommendation/index.js';
 export * from './revalidation/index.js';
 export * from './slug-redirect/index.js';
-export * from './social/index.js';
 export * from './sponsorship/index.js';
 export * from './stats/index.js';
 export * from './tag/index.js';
