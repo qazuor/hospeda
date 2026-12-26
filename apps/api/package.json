@@ -92,7 +92,7 @@
         "@repo/test-clock": "workspace:*",
         "@repo/test-db": "workspace:*",
         "@repo/typescript-config": "workspace:*",
-        "@sentry/cli": "2.58.6",
+        "@sentry/cli": "4.8.0",
         "@types/bcryptjs": "^3.0.0",
         "@types/lru-cache": "^7.10.10",
         "@types/node": "^26.6.6",
