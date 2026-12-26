@@ -101,6 +101,23 @@ describe('T-015 — userModerationTagsConfig shape', () => {
         });
     });
 
+    describe('row schema', () => {
+        it('opens the list when an owner has no name or email', () => {
+            const row = {
+                id: '3f0c2a52-6f0e-4a0b-9d55-0c5b7f0f4b11',
+                name: 'Playa',
+                ownerDisplayName: null,
+                ownerEmail: null
+            };
+
+            const result = userModerationTagsConfig.listItemSchema.safeParse(row);
+            const rejected = result.success ? [] : result.error.issues.map(({ path }) => path[0]);
+
+            expect(rejected).not.toContain('ownerDisplayName');
+            expect(rejected).not.toContain('ownerEmail');
+        });
+    });
+
     describe('pagination config', () => {
         it('has a defaultPageSize', () => {
             expect(userModerationTagsConfig.paginationConfig?.defaultPageSize).toBeGreaterThan(0);

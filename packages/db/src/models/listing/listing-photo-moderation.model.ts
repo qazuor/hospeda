@@ -1,0 +1,124 @@
+import { PublicationStatusEnum } from '@repo/schemas';
+import { sql } from 'drizzle-orm';
+import { getDb } from '../../client.ts';
+import type { DrizzleClient } from '../../types.ts';
+import { TABLES } from './listing-moderation.model.ts';
+import type { ListingVertical } from './listing-publication.model.ts';
+
+/** Photo table and foreign key to the listing of each kind of listing. */
+const PHOTO_TABLES: Readonly<
+    Record<ListingVertical, { readonly table: string; readonly listingKey: string }>
+> = {
+    accommodation: { table: 'accommodation_media', listingKey: 'accommodation_id' },
+    venue: { table: 'venue_media', listingKey: 'venue_id' },
+    experience: { table: 'experience_media', listingKey: 'experience_id' }
+};
+
+/** A person named in the photo queue. The name is null when the account has none. */
+export interface PhotoQueuePerson {
+    readonly id: string;
+    readonly displayName: string | null;
+}
+
+/** One photo that waits for a decision, with its listing, owner and uploader. */
+export interface PendingListingPhotoRow {
+    readonly id: string;
+    readonly vertical: ListingVertical;
+    readonly url: string;
+    readonly caption: string | null;
+    readonly alt: string | null;
+    readonly createdAt: Date;
+    /** Null for a photo older than the uploader column, or whose account is gone. */
+    readonly uploadedBy: PhotoQueuePerson | null;
+    readonly listing: { readonly id: string; readonly name: string; readonly slug: string };
+    readonly owner: PhotoQueuePerson;
+}
+
+interface RawPendingListingPhotoRow {
+    readonly id: string;
+    readonly vertical: ListingVertical;
+    readonly url: string;
+    readonly caption: string | null;
+    readonly alt: string | null;
+    readonly created_at: Date | string;
+    readonly uploaderId: string | null;
+    readonly uploaderName: string | null;
+    readonly listingId: string;
+    readonly listingName: string;
+    readonly listingSlug: string;
+    readonly ownerId: string;
+    readonly ownerName: string | null;
+}
+
+/**
+ * Lists the photos that wait for approval across the requested kinds of listing,
+ * oldest first (HOS-4146).
+ *
+ * A photo waits when it is `PENDING`, visible, not deleted and not already queued
+ * for remote deletion, and its listing is neither deleted nor purged. The listing,
+ * its owner and the uploader come from joins, so a page costs two queries whatever
+ * its size.
+ *
+ * @param input - Verticals to read, 1-based page and page size, optional client.
+ * @returns The page of photos and the total across every requested vertical.
+ */
+export async function listPendingListingPhotos(input: {
+    readonly client?: DrizzleClient;
+    readonly verticals: readonly ListingVertical[];
+    readonly page: number;
+    readonly pageSize: number;
+}): Promise<{ readonly items: readonly PendingListingPhotoRow[]; readonly total: number }> {
+    const client = input.client ?? getDb();
+    if (input.verticals.length === 0) return { items: [], total: 0 };
+
+    const branches = input.verticals.map((vertical) => {
+        const { table, listingKey } = PHOTO_TABLES[vertical];
+        // The three PENDING/live/visible conditions are the predicate of the partial
+        // `*_pendingReview_idx` indexes (HOS-4145).
+        return sql`SELECT m.id, ${vertical}::text AS vertical, m.url, m.caption, m.alt, m.created_at,
+            m.uploaded_by_id, l.id AS listing_id, l.name AS listing_name, l.slug AS listing_slug,
+            l.owner_id
+            FROM ${sql.identifier(table)} m
+            JOIN ${sql.identifier(TABLES[vertical])} l ON l.id = m.${sql.identifier(listingKey)}
+            WHERE m.moderation_state = 'PENDING'
+              AND m.deleted_at IS NULL AND m.state = 'visible'
+              AND m.remote_deletion_pending_at IS NULL
+              AND l.deleted_at IS NULL
+              AND l.publication_status <> ${PublicationStatusEnum.PURGED}`;
+    });
+    const union = sql.join(branches, sql` UNION ALL `);
+    const countResult = await client.execute(
+        sql`SELECT COUNT(*)::int AS total FROM (${union}) photos`
+    );
+    const listResult = await client.execute(sql`
+        SELECT p.id::text AS id, p.vertical, p.url, p.caption, p.alt, p.created_at,
+            uploader.id::text AS "uploaderId", uploader.display_name AS "uploaderName",
+            p.listing_id::text AS "listingId", p.listing_name AS "listingName",
+            p.listing_slug AS "listingSlug",
+            p.owner_id::text AS "ownerId", owner.display_name AS "ownerName"
+        FROM (${union}) p
+        LEFT JOIN users owner ON owner.id = p.owner_id
+        LEFT JOIN users uploader ON uploader.id = p.uploaded_by_id
+        ORDER BY p.created_at ASC, p.id ASC
+        LIMIT ${input.pageSize} OFFSET ${(input.page - 1) * input.pageSize}`);
+    // DRIZZLE-LIMITATION: Raw SQL results are exposed as unknown and need a row-shape assertion.
+    const countRows = countResult.rows as unknown as { total: number | string }[];
+    // DRIZZLE-LIMITATION: Raw SQL results are exposed as unknown and need a row-shape assertion.
+    const rows = listResult.rows as unknown as RawPendingListingPhotoRow[];
+    return {
+        total: Number(countRows[0]?.total ?? 0),
+        items: rows.map((row) => ({
+            id: row.id,
+            vertical: row.vertical,
+            url: row.url,
+            caption: row.caption,
+            alt: row.alt,
+            createdAt: new Date(row.created_at),
+            uploadedBy: row.uploaderId
+                ? { id: row.uploaderId, displayName: row.uploaderName }
+                : null,
+            listing: { id: row.listingId, name: row.listingName, slug: row.listingSlug },
+            owner: { id: row.ownerId, displayName: row.ownerName }
+        }))
+    };
+}

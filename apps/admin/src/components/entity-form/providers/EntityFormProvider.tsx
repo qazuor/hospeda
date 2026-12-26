@@ -1,6 +1,7 @@
 import { useTranslations } from '@repo/i18n';
 import { useForm, useStore } from '@tanstack/react-form';
 import * as React from 'react';
+import { reportError } from '@/lib/errors/error-reporter';
 import { adminLogger } from '@/utils/logger';
 import { validateFieldWithZod, validateFormWithZod } from '../../../lib/validation/validate-form';
 import {
@@ -125,8 +126,8 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
             }
             return formErrors;
         } catch (error) {
-            adminLogger.error('Form validation error', error);
-            return {};
+            reportError({ error, context: { action: 'entity-form-validation' } });
+            return { _form: t('admin-common.validationError.internal') };
         }
     }, [form.state.values, config.sections, t, tAny, zodSchema]);
 

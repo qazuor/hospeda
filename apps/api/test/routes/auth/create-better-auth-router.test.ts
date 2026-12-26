@@ -4,8 +4,8 @@
  * instance of its surface and registers the lockout-protected routes that
  * surface needs (HOS-2766 T-010).
  *
- * - Sign-in lockout runs on every surface (the counter is per email, shared
- *   on purpose: brute force targets the account, not the app).
+ * - Sign-in lockout runs on every surface with the surface, the email
+ *   and the caller's address, so each app counts on its own (HOS-4424).
  * - Forgot-password, sign-up and resend-verification wrappers, and the OAuth
  *   failure observation, are web-only.
  */
@@ -71,16 +71,17 @@ describe('createBetterAuthRouter', () => {
     ] as const)('runs the sign-in lockout and uses the %s instance', async (surface) => {
         // Arrange
         const router = createBetterAuthRouter({ surface });
+        const attempt = { surface, email: 'staff@example.com', ip: '203.0.113.9' };
 
         // Act
         const response = await post(router, '/sign-in/email');
 
         // Assert
         expect(response.status).toBe(200);
-        expect(mocks.checkLockout).toHaveBeenCalledWith({ email: 'staff@example.com' });
+        expect(mocks.checkLockout).toHaveBeenCalledWith(attempt);
         expect(mocks.getAuthForSurface).toHaveBeenCalledWith({ surface });
         expect(mocks.handler).toHaveBeenCalledTimes(1);
-        expect(mocks.resetLockout).toHaveBeenCalledWith({ email: 'staff@example.com' });
+        expect(mocks.resetLockout).toHaveBeenCalledWith(attempt);
     });
 
     it.each([

@@ -2,6 +2,7 @@ import { VerticalEnum } from '@repo/schemas';
 import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { accommodationTabs, PageTabs } from '@/components/layout/PageTabs';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { EffectiveSetSubjectProvider } from '@/features/billing/effective-set-subject';
 import { useAccommodationQuery } from '../hooks/useAccommodationQuery';
 
@@ -27,6 +28,9 @@ export interface AccommodationSubTabLayoutProps {
  * audit found missing (SPEC-135 F-023), so an operator landing on a
  * deep-link tab can immediately see which accommodation they're editing.
  *
+ * Every tab depends on the accommodation: if it cannot be loaded, the tabs stay
+ * and the error takes the place of the content (HOS-3938).
+ *
  * View/edit pages do NOT use this layout — they get the same context via
  * `EntityPageBase`. The sub-tabs are standalone routes that previously
  * rendered just `<PageTabs>` + content with no parent identity.
@@ -37,7 +41,12 @@ export function AccommodationSubTabLayout({
     children
 }: AccommodationSubTabLayoutProps) {
     const displayName = entityName?.trim() ? entityName : accommodationId;
-    const { data: accommodation, isLoading } = useAccommodationQuery(accommodationId);
+    const {
+        data: accommodation,
+        isLoading,
+        error,
+        refetch
+    } = useAccommodationQuery(accommodationId);
 
     return (
         <div className="space-y-4">
@@ -58,6 +67,11 @@ export function AccommodationSubTabLayout({
                 >
                     {children}
                 </EffectiveSetSubjectProvider>
+            ) : error ? (
+                <DetailErrorState
+                    error={error}
+                    onRetry={() => void refetch()}
+                />
             ) : null}
         </div>
     );

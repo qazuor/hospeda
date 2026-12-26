@@ -329,7 +329,7 @@ Applies a moderation decision to a single review.
 |-------|------|-------|
 | `decision` | `"APPROVED" \| "REJECTED"` | Required. `PENDING` is not a valid decision — it is the initial system-assigned state. |
 | `reason` | `string` (max 1000 chars) | Optional. Expected by convention when decision is `REJECTED`. |
-| `expectedState` | `"PENDING" \| "APPROVED" \| "REJECTED"` | Optional. The state the caller saw. Only destination reviews honor it for now: when the review is no longer in that state the decision answers 409 and nothing is written (HOS-4141). Without it the last decision always applies, and repeating the current one still saves the new reason, moderator and date. |
+| `expectedState` | `"PENDING" \| "APPROVED" \| "REJECTED"` | Optional. The state the caller saw. Both reviews honor it: when the review is no longer in that state the decision answers 409 and nothing is written (HOS-4141, HOS-4137). Without it the last decision always applies, and repeating the current one still saves the new reason, moderator and date. |
 
 **Response**: the full admin representation of the updated review.
 
@@ -343,7 +343,7 @@ Sets `moderationState`, `moderatedById`, `moderatedAt`, and optionally
 | 400 | `decision` is not `APPROVED` or `REJECTED`. |
 | 403 | Actor lacks the required moderate permission. |
 | 404 | Review not found. |
-| 409 | Destination reviews, with `expectedState`: someone else already resolved it (`error.reason = MODERATION_ALREADY_RESOLVED`, `error.details.currentState`). |
+| 409 | With `expectedState`: someone else already resolved it (`error.reason = MODERATION_ALREADY_RESOLVED`, `error.details.currentState`). |
 
 Permission required: `ACCOMMODATION_REVIEW_MODERATE` (accommodation) or
 `DESTINATION_REVIEW_MODERATE` (destination).

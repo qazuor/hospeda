@@ -342,7 +342,13 @@ export const conversationNotificationJob: CronJobDefinition = {
                         })
                     });
 
-                    if (!emailResult.success) {
+                    if (emailResult.unconfirmed) {
+                        // The provider took it without confirming: sending again would
+                        // repeat it every tick, so it advances like a sent one.
+                        logger.warn('Notification email accepted without a message id', {
+                            scheduleId
+                        });
+                    } else if (!emailResult.success) {
                         logger.error('Failed to send notification email', {
                             scheduleId,
                             error: emailResult.error

@@ -13,6 +13,7 @@ import {
 import { useForm } from '@tanstack/react-form';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import type { RichTextEditorHandle } from '@/components/newsletter/RichTextEditor';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -132,6 +133,17 @@ export function ScheduleEditor(props: EditorProps) {
             onSubmit={submit}
             noValidate
         >
+            {props.mode === 'create' && (
+                <UnsavedChangesGuard
+                    isDirty={() =>
+                        JSON.stringify(form.state.values) !==
+                            JSON.stringify(form.options.defaultValues) ||
+                        JSON.stringify(draft) !== JSON.stringify(base.content) ||
+                        fields.current?.hasPendingChanges() === true
+                    }
+                    isSaving={() => form.state.isSubmitting}
+                />
+            )}
             {props.mode === 'create' && (
                 <>
                     <form.Field name="name">

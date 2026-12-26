@@ -69,6 +69,25 @@ describe('createAuditLogPersister', () => {
             expect(recordEntry).toHaveBeenCalledTimes(2);
         });
 
+        it('reports the error code, never the values the insert carried (HOS-3795)', async () => {
+            vi.spyOn(Date, 'now').mockReturnValue(9e15);
+            const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+            const { service, recordEntry } = makeServiceMock();
+            recordEntry.mockRejectedValue(
+                new Error('Failed query: insert ... params: staff@example.com,1.2.3.4', {
+                    cause: Object.assign(new Error('bad'), { code: '22001' })
+                })
+            );
+
+            createAuditLogPersister(service)(makeRecord());
+            await flush();
+
+            const report = String(stderr.mock.calls[0]?.[0]);
+            vi.restoreAllMocks();
+            expect(report).toContain('Error (22001)');
+            expect(report).not.toMatch(/staff@example|1\.2\.3\.4/);
+        });
+
         it('reports failures to stderr, throttled to one report per window', async () => {
             const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
             const { service, recordEntry } = makeServiceMock();

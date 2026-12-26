@@ -34,6 +34,9 @@ vi.mock('@repo/notifications', async () => ({
     ConversationAccessLink: mockConversationAccessLink
 }));
 
+// The send log (HOS-3773) has its own suite; here the database is not up.
+vi.mock('../../src/utils/app-email-log', () => ({ recordAppEmail: async () => undefined }));
+
 const mockLoggerError = vi.fn();
 
 vi.mock('../../src/utils/logger', () => ({

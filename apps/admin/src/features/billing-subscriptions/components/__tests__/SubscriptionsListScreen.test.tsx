@@ -1,6 +1,6 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAdminSubscriptionsPath } from '../../hooks/useAdminSubscriptions';
@@ -131,8 +131,28 @@ const listPage = {
 function screenElement(client: QueryClient) {
     return (
         <QueryClientProvider client={client}>
-            <SubscriptionsListScreen />
+            <ScreenHarness />
         </QueryClientProvider>
+    );
+}
+
+const onSearchChange = vi.fn();
+
+function ScreenHarness() {
+    const [filters, setFilters] = React.useState<
+        React.ComponentProps<typeof SubscriptionsListScreen>['filters']
+    >({ page: 1, pageSize: 20 });
+    const [search, setSearch] = React.useState('');
+    return (
+        <SubscriptionsListScreen
+            filters={filters}
+            search={search}
+            onSearchChange={(text) => {
+                onSearchChange(text);
+                setSearch(text);
+            }}
+            onFiltersChange={(next) => setFilters((prev) => ({ ...prev, ...next }))}
+        />
     );
 }
 
@@ -169,25 +189,14 @@ describe('HOS-2081 CA-1 un admin con permiso encuentra una suscripción por el e
         expect(screen.getAllByTestId('subscriptions-row')).toHaveLength(items.length);
     });
 
-    it('sends q after the debounce and returns to the first page', () => {
+    it('hands the typed text to the page, which owns the pause and the address', () => {
         renderScreen();
-        expect(lastArgs()).toMatchObject({ page: 1 });
-
-        fireEvent.click(screen.getByRole('button', { name: 'ui.table.next' }));
-        expect(lastArgs()).toMatchObject({ page: 2 });
 
         fireEvent.change(screen.getByTestId('subscriptions-search'), {
             target: { value: 'owner-one@example.test' }
         });
-        act(() => {
-            vi.advanceTimersByTime(299);
-        });
-        expect(lastArgs().q).toBeUndefined();
 
-        act(() => {
-            vi.advanceTimersByTime(1);
-        });
-        expect(lastArgs()).toMatchObject({ page: 1, q: 'owner-one@example.test' });
+        expect(onSearchChange).toHaveBeenCalledWith('owner-one@example.test');
     });
 
     it('sends the selected status and vertical filters', () => {

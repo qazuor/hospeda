@@ -31,13 +31,13 @@ vi.mock('@/hooks/use-translations', () => ({
 }));
 vi.mock('@/components/ui/ToastProvider', () => ({ useToast: () => ({ addToast }) }));
 
-function renderDialog() {
+function renderDialog({ onOpenChange = vi.fn() } = {}) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={client}>
             <PromoCodeCreateDialog
                 open
-                onOpenChange={vi.fn()}
+                onOpenChange={onOpenChange}
             />
         </QueryClientProvider>
     );
@@ -273,5 +273,23 @@ describe('HOS-3104 PromoCodeCreateDialog reserves a code for the referral progra
         const request = makePromoCodeCreateRequest(values);
         // Assert
         expect(request).not.toHaveProperty('systemPurpose');
+    });
+});
+
+describe('PromoCodeCreateDialog Cancel (HOS-3928)', () => {
+    it('closes an untouched dialog and asks before dropping a draft', () => {
+        const onOpenChange = vi.fn();
+        renderDialog({ onOpenChange });
+        const cancel = screen.getByRole('button', { name: 'Cancelar' });
+        fireEvent.click(cancel);
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+        onOpenChange.mockClear();
+
+        fireEvent.change(screen.getByLabelText('Código (mayúsculas)'), {
+            target: { value: 'PESOS20' }
+        });
+        fireEvent.click(cancel);
+        expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+        expect(onOpenChange).not.toHaveBeenCalled();
     });
 });

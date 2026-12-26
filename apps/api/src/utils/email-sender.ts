@@ -22,6 +22,7 @@
 
 import type { SendEmailInput, SendEmailResult } from '@repo/email';
 import { sendEmail } from '@repo/email';
+import { recordAppEmail } from './app-email-log';
 import { env } from './env';
 
 /**
@@ -142,6 +143,9 @@ export function getEmailEnvironmentLabel(): string | undefined {
  * a static guard rejects direct `sendEmail` imports outside this module, since
  * calling the package directly silently drops the environment marker.
  *
+ * Every send leaves one `notification_log` row per recipient (HOS-3773): template, subject,
+ * outcome and provider message id, never the content. A failure to record it changes nothing.
+ *
  * @param input - Standard send input minus the sender fields, which are resolved here
  * @returns The provider result, unchanged
  */
@@ -155,13 +159,16 @@ export async function sendAppEmail(
     }
 ): Promise<SendEmailResult> {
     const { fromEmail, fromName, subjectPrefix } = getEmailSender();
+    const subject = subjectPrefix ? `${subjectPrefix}${input.subject}` : input.subject;
 
-    return sendEmail({
-        ...input,
-        subject: subjectPrefix ? `${subjectPrefix}${input.subject}` : input.subject,
-        fromEmail,
-        fromName
+    const result = await sendEmail({ ...input, subject, fromEmail, fromName });
+    await recordAppEmail({
+        to: input.to,
+        subject,
+        templateKey: input.attribution.templateKey,
+        result
     });
+    return result;
 }
 
 /**

@@ -35,6 +35,7 @@ import { buildMcpOAuthConfig } from './auth-mcp-oauth';
 import { getMcpOAuthAdapterSchema } from './auth-mcp-oauth-schema';
 import { syncSignupNewsletter } from './auth-newsletter';
 import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
+import { WEB_SESSION_POLICY } from './auth-session-policy';
 import { sendClaimLinkInstead } from './auth-unclaimed-guard';
 import { noteVerifiedOAuthEmail } from './auth-unclaimed-oauth';
 import { readSandboxAccountFlag } from './sandbox-account';
@@ -133,6 +134,7 @@ function buildAuth() {
                 surface: 'web'
             }),
             accountLifecycle: true,
+            sessionPolicy: WEB_SESSION_POLICY,
             extraAdapterSchema: mcpOAuth.enabled ? getMcpOAuthAdapterSchema() : {}
         }),
         ...(mcpOAuth.enabled ? { disabledPaths: [...mcpOAuth.disabledPaths] } : {}),

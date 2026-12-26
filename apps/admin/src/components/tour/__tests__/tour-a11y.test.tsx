@@ -120,7 +120,7 @@ const mockMarkSeen = vi.fn();
 vi.mock('@/hooks/use-admin-tour-state', () => ({
     useAdminTourState: () => ({
         isLoading: false,
-        error: null,
+        readError: null,
         hasSeen: () => false,
         markSeen: mockMarkSeen
     })

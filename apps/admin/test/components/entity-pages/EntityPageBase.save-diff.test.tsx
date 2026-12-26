@@ -12,6 +12,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const addToast = vi.fn();
 
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
+
 vi.mock('@repo/i18n', () => ({
     useTranslations: () => ({ t: (key: string) => key, tPlural: (key: string) => key })
 }));

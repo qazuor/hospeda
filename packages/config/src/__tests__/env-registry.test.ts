@@ -365,8 +365,10 @@ const REGISTRY: readonly EnvVarDefinition[] = ENV_REGISTRY;
  * HOS-2766 T-018 added HOSPEDA_BETTER_AUTH_ADMIN_SECRET (306 + 1 = 307).
  * HOS-2952 added HOSPEDA_CLOUDINARY_USAGE_ALERT_THRESHOLD_PCT (307 + 1 = 308).
  * HOS-3631 removed the social credentials vault key (308 - 1 = 307).
+ * HOS-3796 added HOSPEDA_SENTRY_API_TOKEN, HOSPEDA_SENTRY_ORG_SLUG and
+ * HOSPEDA_SENTRY_PROJECT_SLUGS (307 + 3 = 310).
  */
-const EXPECTED_VAR_COUNT = 307;
+const EXPECTED_VAR_COUNT = 310;
 
 /** Valid type values for an EnvVarDefinition. */
 const VALID_TYPES = ['string', 'url', 'number', 'boolean', 'enum'] as const;

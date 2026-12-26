@@ -26,6 +26,7 @@ import {
 import { getMediaProvider } from '../../../services/media';
 import { revalidateAccommodationListing } from '../../../utils/accommodation-video/revalidate-listing';
 import { getActorFromContext } from '../../../utils/actor';
+import { getPaginationResponse } from '../../../utils/pagination';
 import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
 
@@ -51,18 +52,19 @@ export const adminListPendingAccommodationVideosRoute = createAdminRoute({
         ctx.header('Cache-Control', 'no-store');
         const page = Number((query as Record<string, unknown> | undefined)?.page ?? 1);
         const pageSize = Number((query as Record<string, unknown> | undefined)?.pageSize ?? 20);
-        const rows = await accommodationVideoAssetModel.listPendingReview({
+        const { rows, total } = await accommodationVideoAssetModel.listPendingReview({
             limit: pageSize,
             offset: (page - 1) * pageSize
         });
         const provider = resolveProvider();
         return {
-            items: rows.map((row) =>
-                AccommodationVideoReviewItemSchema.parse({
-                    ...toOwnerView({ row, provider }),
-                    accommodationId: row.accommodationId
-                })
-            )
+            items: rows.map(({ asset, listing, owner }) => ({
+                ...toOwnerView({ row: asset, provider }),
+                accommodationId: asset.accommodationId,
+                listing,
+                owner
+            })),
+            pagination: getPaginationResponse(total, { page, pageSize })
         };
     }
 });

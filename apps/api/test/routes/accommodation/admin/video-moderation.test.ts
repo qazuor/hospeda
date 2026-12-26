@@ -27,7 +27,18 @@ vi.mock('@repo/db', async (importOriginal) => ({
             recordModeration(input);
             return row;
         },
-        listPendingReview: async () => (row ? [row] : [])
+        listPendingReview: async () => ({
+            total: row ? 1 : 0,
+            rows: row
+                ? [
+                      {
+                          asset: row,
+                          listing: { id: row.accommodationId, name: 'Listing', slug: 'listing' },
+                          owner: { id: row.accommodationId, displayName: 'Owner' }
+                      }
+                  ]
+                : []
+        })
     }
 }));
 

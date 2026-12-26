@@ -15,9 +15,11 @@ import type { ListingVideoAssetRow } from '@repo/db';
 import {
     ListingVideoModerationBodySchema,
     type ListingVideoReviewItem,
-    ListingVideoReviewItemSchema
+    ListingVideoReviewItemSchema,
+    type ListingVideoReviewListSchema
 } from '@repo/schemas';
 import type { Context } from 'hono';
+import type { z } from 'zod';
 import { toOwnerView } from '../../services/accommodation-video/accommodation-video.service';
 import {
     getListingVideoModel,
@@ -26,6 +28,7 @@ import {
 import { resolveVideoProvider } from '../../utils/accommodation-video/resolve-video-provider';
 import { getActorFromContext } from '../../utils/actor';
 import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
+import { getPaginationResponse } from '../../utils/pagination';
 import { createErrorResponse } from '../../utils/response-helpers';
 
 /** Default and maximum page size of the review queue. */
@@ -54,15 +57,24 @@ export async function handleListPendingListingVideos(input: {
     readonly ctx: Context;
     readonly vertical: ListingVideoStoreVertical;
     readonly query: Record<string, unknown> | undefined;
-}): Promise<{ readonly items: readonly ListingVideoReviewItem[] }> {
+}): Promise<z.infer<typeof ListingVideoReviewListSchema>> {
     input.ctx.header('Cache-Control', 'no-store');
     const page = Number(input.query?.page ?? 1);
     const pageSize = Number(input.query?.pageSize ?? DEFAULT_PAGE_SIZE);
-    const rows = await getListingVideoModel({ vertical: input.vertical }).listPendingReview({
+    const { rows, total } = await getListingVideoModel({
+        vertical: input.vertical
+    }).listPendingReview({
         limit: pageSize,
         offset: (page - 1) * pageSize
     });
-    return { items: rows.map(toReviewItem) };
+    return {
+        items: rows.map(({ asset, listing, owner }) => ({
+            ...toReviewItem(asset),
+            listing,
+            owner
+        })),
+        pagination: getPaginationResponse(total, { page, pageSize })
+    };
 }
 
 /**

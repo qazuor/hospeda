@@ -362,6 +362,7 @@ another on the admin. Full model:
 | Login page | `src/routes/auth/signin.tsx` | `SignInForm` from `@repo/auth-ui`, email + password only (D-2), no sign-up. `?redirect=` is honoured only for a relative admin path (`sanitizeSigninRedirect`), else `/dashboard`. Errors map to `admin-pages.auth.signin.errors.*` via `src/lib/auth-signin-errors.ts`. |
 | Forgot password | `src/lib/auth-signin-redirect.ts` | Reuses the web flow (D-3): `{VITE_SITE_URL}/{locale}/auth/forgot-password/?callbackUrl={VITE_ADMIN_URL}/auth/signin`. |
 | Guard | `src/lib/authed-guard.ts` + `src/routes/_authed.tsx` | No admin session → `/auth/signin?redirect={pathname}`. Authenticated without `ACCESS_PANEL_ADMIN` → the admin's `/auth/forbidden` (D-8). Every redirect stays inside the admin; nothing points at the web signin or `/{lang}/acceso-denegado/` any more. |
+| Session that could not be read | `src/lib/session-read-gate.ts`, `src/components/auth/SessionReadError.tsx` | A network error, a timeout or a 5xx is NOT "no session" (HOS-4465): `isUnreadable`, always closed. Entering a page throws and shows a notice with «Reintentar»; no child route runs. Moving inside the open page (sort, filter, paginate) holds the navigation, hides the page without unmounting it and pauses every query. |
 | Sign-out | `src/contexts/auth-context.tsx`, `src/integrations/clerk/header-user.tsx`, `src/routes/auth/forbidden.tsx` | Signs out of the ADMIN session only and lands on `/auth/signin`; the web session in the same browser is untouched. |
 
 Rules:
