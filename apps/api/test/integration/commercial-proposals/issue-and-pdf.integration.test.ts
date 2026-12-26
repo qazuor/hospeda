@@ -140,5 +140,12 @@ describe('commercial proposal issue and pdf', () => {
 
         const missing = await send('GET', `/${data.id}/versions/99/pdf`);
         expect(missing.status).toBe(404);
+
+        // An out-of-range version number is a shape refusal (400), never a
+        // Postgres int4 overflow into a 500; the int4 max is a clean 404.
+        const overflow = await send('GET', `/${data.id}/versions/2147483648/pdf`);
+        expect(overflow.status).toBe(400);
+        const maxInt = await send('GET', `/${data.id}/versions/2147483647/pdf`);
+        expect(maxInt.status).toBe(404);
     });
 });

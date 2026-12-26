@@ -113,7 +113,12 @@ const outcomeSchema = CommercialProposalOutcomeInputSchema.extend({
 });
 
 const versionPdfSchema = z
-    .object({ id: z.string().uuid(), versionNumber: z.number().int().positive() })
+    .object({
+        id: z.string().uuid(),
+        // `version_number` is int4: bound it so an out-of-range number is a
+        // validation refusal, never a Postgres overflow into a 500.
+        versionNumber: z.number().int().positive().max(2147483647)
+    })
     .strict();
 
 const linkedUserSchema = CommercialProposalLinkedUserInputSchema.extend({

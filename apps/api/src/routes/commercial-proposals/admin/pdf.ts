@@ -25,7 +25,9 @@ export const adminGetProposalPdfRoute = createAdminRoute({
     requiredPermissions: [PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE],
     requestParams: {
         id: z.string().uuid(),
-        number: z.coerce.number().int().positive()
+        // `version_number` is int4: reject an out-of-range number as 400 shape
+        // instead of letting Postgres overflow it into a 500 (HOS-3293).
+        number: z.coerce.number().int().positive().max(2147483647)
     },
     // Never used: the handler always returns a raw `Response`.
     responseSchema: z.null(),
