@@ -188,7 +188,6 @@
                 "packages/seed/src/data/pointOfInterest/918-point-of-interest-vinedo_la_dominga.json": 1,
                 "packages/seed/src/data/post/002-gastronomy-gastronomia-entrerriana-sabores-autenticos.json": 3,
                 "packages/seed/src/manifest-example.json": 5,
-                "packages/seed/src/required/socialAutomation.seed.ts": 4,
                 "packages/seed/src/schemas/destinationReview.schema.json": 3,
                 "packages/service-core/src/services/destinationReview/destinationReview.helpers.ts": 4,
                 "packages/service-core/src/services/destinationReview/destinationReview.service.ts": 4,
@@ -397,5 +396,5 @@
         }
     },
     "historyWordFiles": 8,
-    "ledgerFingerprint": "77b4ccc641df3e7c3589fc06717987cf79c9e1c4014a6a68575510528e2c00ce"
+    "ledgerFingerprint": "94f6dc9407bdc8aebda15fe0f8563ad8efe5e2f02da5725ff9feae752a4f021a"
 }

@@ -326,7 +326,6 @@ describe('check-seed-dual-write.sh (HOS-25 T-024)', () => {
             'M\tpackages/seed/src/required/rolePermissions.seed.ts',
             'M\tpackages/seed/src/required/aiPrompts.seed.ts',
             'M\tpackages/seed/src/required/aiSettings.seed.ts',
-            'M\tpackages/seed/src/required/socialAutomation.seed.ts',
             'M\tpackages/seed/src/required/contentModeration.seed.ts',
             'M\tpackages/seed/src/required/systemUser.seed.ts'
         ]) {
