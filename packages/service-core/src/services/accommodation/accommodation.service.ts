@@ -216,6 +216,13 @@ type AccommodationEntityFilters = EntityFilters<typeof AccommodationAdminSearchS
  * service-level RO-RO input, mirroring the local `GetNearbyPoisInputSchema`
  * pattern already used by `PointOfInterestService.getNearby`.
  */
+/**
+ * Upper bound for the owner-scoped full reads (HOS-3969). Owner sets grow
+ * slowly; 2000 leaves room for pathological cases while `findAllRows` still
+ * fails loud beyond it instead of cutting the list silently.
+ */
+const OWNER_ACCOMMODATIONS_MAX_ROWS = 2000;
+
 const AccommodationGetNearbyPoisParamsSchema = z.object({
     slug: z.string().min(1),
     radiusKm: z.number().positive().max(20).optional(),
@@ -3511,18 +3518,19 @@ export class AccommodationService extends BaseCrudService<
             execute: async (validated, actor) => {
                 await this._canList(actor);
 
-                const result = await this.model.findAll(
-                    { ownerId: validated.ownerId },
-                    undefined,
-                    undefined,
-                    ctx?.tx
-                );
+                // The owner's set is bounded (an owner cannot grow it without
+                // limit), so read it whole instead of cutting it at the default
+                // page size (HOS-3969). `findAllRows` does not hide soft-deleted
+                // rows the way `findAll` does here, so the condition is explicit.
+                const rows = await this.model.findAllRows({
+                    where: { ownerId: validated.ownerId, deletedAt: null },
+                    maxRows: OWNER_ACCOMMODATIONS_MAX_ROWS,
+                    tx: ctx?.tx
+                });
 
-                const normalized = Array.isArray(result.items)
-                    ? result.items.map(
-                          (item) => normalizeAccommodationOutput(item, actor) as Accommodation
-                      )
-                    : [];
+                const normalized = rows.map(
+                    (item) => normalizeAccommodationOutput(item, actor) as Accommodation
+                );
 
                 // SPEC-204 T-013: batch-read `media` from the relational table (no N+1).
                 const accommodations = await attachComposedMediaList({

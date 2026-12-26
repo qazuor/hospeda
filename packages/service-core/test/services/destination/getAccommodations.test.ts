@@ -48,7 +48,7 @@ describe('DestinationService.getAccommodations', () => {
             new AccommodationFactoryBuilder().with({ destinationId: destination.id }).build()
         ];
         asMock(destinationModelMock.findById).mockResolvedValue(destination);
-        asMock(accommodationModelMock.findAll).mockResolvedValue({ items: accommodations });
+        asMock(accommodationModelMock.findAllRows).mockResolvedValue(accommodations);
         const actor = { id: 'user-1', roles: [RoleEnum.ADMIN], permissions: [] };
         const params: GetDestinationAccommodationsInput = {
             destinationId: destination.id,
@@ -104,7 +104,7 @@ describe('DestinationService.getAccommodations', () => {
             .with({ visibility: VisibilityEnum.PUBLIC })
             .build();
         asMock(destinationModelMock.findById).mockResolvedValue(destination);
-        asMock(accommodationModelMock.findAll).mockResolvedValue({ items: [] });
+        asMock(accommodationModelMock.findAllRows).mockResolvedValue([]);
         const actor = { id: 'user-1', roles: [RoleEnum.ADMIN], permissions: [] };
         const params: GetDestinationAccommodationsInput = {
             destinationId: destination.id,
