@@ -983,9 +983,9 @@ export const API_CONFIG_ENV_VARS = [
         apps: ['api'],
         category: 'api-config',
         howToObtain:
-            'Default true. High-throughput bucket for /webhooks/ paths. Also governs the ai-inbound (/api/v1/ai/*) and make-callback (/api/v1/integrations/make/*) tiers, which map to this same bucket — tuning it moves all three.',
+            'Default true. High-throughput bucket for /webhooks/ paths. Also governs the make-callback (/api/v1/integrations/make/*) tier, which maps to this same bucket — tuning it moves both.',
         howToObtainEs:
-            'Por defecto true. Bucket de alto throughput para rutas /webhooks/. También gobierna los tiers ai-inbound (/api/v1/ai/*) y make-callback (/api/v1/integrations/make/*), que mapean a este mismo bucket: tocarlo mueve los tres.'
+            'Por defecto true. Bucket de alto throughput para rutas /webhooks/. También gobierna el tier make-callback (/api/v1/integrations/make/*), que mapea a este mismo bucket: tocarlo mueve los dos.'
     },
     {
         name: 'API_RATE_LIMIT_WEBHOOK_WINDOW_MS',

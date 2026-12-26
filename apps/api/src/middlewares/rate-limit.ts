@@ -596,7 +596,6 @@ export type RateLimitEndpointType =
     | 'admin'
     | 'protected'
     | 'webhook'
-    | 'ai-inbound'
     | 'make-callback'
     | 'general';
 
@@ -708,22 +707,21 @@ const classifyOauthPath = ({
  * Determines the endpoint type based on the request path and method.
  *
  * The order matters: more specific categories are checked before broader ones
- * so that machine-to-machine endpoints (`ai-inbound`, `make-callback`) are
+ * so that machine-to-machine endpoints (`make-callback`) are
  * classified before the broad `admin`/`public` buckets.
  *
  * Classification order (first match wins):
  *   1. `webhook`      — paths containing `/webhooks/` or `/webhook/`
- *   2. `ai-inbound`   — `/api/v1/ai/*` (Custom GPT inbound calls)
- *   3. `make-callback` — `/api/v1/integrations/make/*` (Make.com callbacks)
- *   4. `mcp`          — `/mcp` and the `/.well-known/*` discovery documents (HOS-2184)
- *   5. `oauth-register` — `POST /api/auth/oauth2/register` (open DCR)
- *   6. `oauth`        — `/api/auth/oauth2/{token,revoke,introspect}`
- *   7. `auth-session-read` — GET on an exact session-read path
- *   8. `auth`         — auth paths
- *   9. `admin`        — `/api/v1/admin/*`
- *  10. `public`       — `/api/v1/public/*`
- *  11. `protected`    — `/api/v1/protected/*`
- *  12. `general`      — everything else
+ *   2. `make-callback` — `/api/v1/integrations/make/*` (Make.com callbacks)
+ *   3. `mcp`          — `/mcp` and the `/.well-known/*` discovery documents (HOS-2184)
+ *   4. `oauth-register` — `POST /api/auth/oauth2/register` (open DCR)
+ *   5. `oauth`        — `/api/auth/oauth2/{token,revoke,introspect}`
+ *   6. `auth-session-read` — GET on an exact session-read path
+ *   7. `auth`         — auth paths
+ *   8. `admin`        — `/api/v1/admin/*`
+ *   9. `public`       — `/api/v1/public/*`
+ *  10. `protected`    — `/api/v1/protected/*`
+ *  11. `general`      — everything else
  *
  * @param path - The request path
  * @param method - The HTTP method (uppercase)
@@ -733,11 +731,6 @@ export const getEndpointType = (path: string, method: string): RateLimitEndpoint
     // Webhook endpoints get their own high-throughput bucket
     if (path.includes('/webhooks/') || path.includes('/webhook/')) {
         return 'webhook';
-    }
-    // Custom GPT inbound calls: catalog GET, drafts POST, etc.
-    // Paths are /api/v1/ai/* — does NOT contain "/webhook" so no collision above.
-    if (path.startsWith('/api/v1/ai/')) {
-        return 'ai-inbound';
     }
     // Make.com callbacks: /claim, /result, dispatch, etc.
     // Paths are /api/v1/integrations/make/* — no "/webhook" segment, no collision above.
@@ -874,16 +867,6 @@ const getRateLimitConfig = (endpointType: RateLimitEndpointType) => {
                 headers: baseConfig.headers
             };
         case 'webhook':
-            return {
-                enabled: baseConfig.webhookEnabled,
-                windowMs: baseConfig.webhookWindowMs,
-                maxRequests: baseConfig.webhookMaxRequests,
-                message: baseConfig.webhookMessage,
-                headers: baseConfig.headers
-            };
-        case 'ai-inbound':
-            // Intentionally maps to the webhook bucket: high-throughput machine-to-machine
-            // traffic with the same traffic profile as webhooks. No new env vars required.
             return {
                 enabled: baseConfig.webhookEnabled,
                 windowMs: baseConfig.webhookWindowMs,

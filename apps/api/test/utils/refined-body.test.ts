@@ -1,21 +1,21 @@
 /**
- * H-54 — the two refined schemas that had no second line of defence.
+ * H-54 — refined schemas parsed through `parseRefinedBody`.
  *
  * The audit measured the factory's real behaviour: of 12 schemas used as
  * `requestBody` that carry a refinement, 2 survive by accident (they contain a
  * `z.coerce.*` field, which trips the factory's other escape hatch) and 10 are
  * rebuilt without their refinement. Eight of those ten re-apply the rule in
- * their service. These two did not:
+ * their service. `CreateBillingPlanSchema` did not:
  *
  *  - `CreateBillingPlanSchema` — `trialDays > 0` required when `hasTrial`.
  *    Without it, `resolvePlanTrialConfig` reads 0 and the plan is silently
  *    created "with no trial".
- *  - `CreateSocialDraftSchema` — `openaiFileIdRefs` required when
- *    `image.mode === 'openai_file_refs'`. Without it the pipeline reads `?.[0]`
- *    and produces a post with no image.
  *
- * Both degrade rather than corrupt, which is why neither was caught: nothing
+ * It degrades rather than corrupts, which is why it was not caught: nothing
  * throws, nothing looks wrong, the result is just quietly less than asked for.
+ *
+ * `AccommodationVideoModerationBodySchema` is the second shape: an optional
+ * field that an enum value makes mandatory.
  *
  * These assertions run against the REAL exported schemas, never a local
  * re-declaration — a fixture rebuilt from the same assumption as the code stays
@@ -23,8 +23,8 @@
  */
 
 import {
+    AccommodationVideoModerationBodySchema,
     CreateBillingPlanSchema,
-    CreateSocialDraftSchema,
     ProductDomainEnum,
     ServiceErrorCode
 } from '@repo/schemas';
@@ -145,69 +145,29 @@ describe('parseRefinedBody', () => {
         });
     });
 
-    describe('CreateSocialDraftSchema — openaiFileIdRefs required for openai_file_refs', () => {
-        /**
-         * Every required field, with values the enums actually accept.
-         *
-         * The first draft of this fixture used `platform: 'instagram'` and no
-         * `targets`, so the schema rejected it on the enum and the "rejects"
-         * assertions below passed WITHOUT the refinement ever running — a green
-         * test measuring the wrong rejection. `baseDraft` is asserted valid on
-         * its own first, precisely so that cannot recur.
-         */
-        const baseDraft = {
-            operatorPin: '000000',
-            draftId: 'guard-probe-draft',
-            title: 'Guard probe title',
-            captionBase: 'Guard probe caption body.',
-            targets: [{ platform: 'INSTAGRAM', publishFormat: 'FEED_POST' }]
-        };
+    describe('AccommodationVideoModerationBodySchema — a rejection needs a reason', () => {
+        const parse = (body: unknown) =>
+            parseRefinedBody({ schema: AccommodationVideoModerationBodySchema, body });
 
-        const fileRef = {
-            download_link: 'https://example.com/guard-probe.png',
-            id: 'file-abc123',
-            name: 'guard-probe.png'
-        };
-
-        it('accepts the base draft, so every later rejection is the refinement', () => {
-            expect(() =>
-                parseRefinedBody({ schema: CreateSocialDraftSchema, body: baseDraft })
-            ).not.toThrow();
+        it('accepts the base body, so every later rejection is the refinement', () => {
+            expect(parse({ decision: 'APPROVED' }).decision).toBe('APPROVED');
         });
 
-        it('rejects image.mode openai_file_refs with no refs', () => {
-            expect(() =>
-                parseRefinedBody({
-                    schema: CreateSocialDraftSchema,
-                    body: { ...baseDraft, image: { mode: 'openai_file_refs' } }
-                })
-            ).toThrow(ServiceError);
+        it('rejects REJECTED with no reason', () => {
+            expect(() => parse({ decision: 'REJECTED' })).toThrow(ServiceError);
         });
 
-        it('rejects it when the refs array is present but empty', () => {
-            expect(() =>
-                parseRefinedBody({
-                    schema: CreateSocialDraftSchema,
-                    body: {
-                        ...baseDraft,
-                        image: { mode: 'openai_file_refs' },
-                        openaiFileIdRefs: []
-                    }
-                })
-            ).toThrow(ServiceError);
+        it('rejects REJECTED when the reason is blank', () => {
+            expect(() => parse({ decision: 'REJECTED', rejectionReason: '   ' })).toThrow(
+                ServiceError
+            );
         });
 
-        it('accepts it once a ref is supplied', () => {
-            expect(() =>
-                parseRefinedBody({
-                    schema: CreateSocialDraftSchema,
-                    body: {
-                        ...baseDraft,
-                        image: { mode: 'openai_file_refs' },
-                        openaiFileIdRefs: [fileRef]
-                    }
-                })
-            ).not.toThrow();
+        it('accepts REJECTED once a reason is supplied', () => {
+            expect(
+                parse({ decision: 'REJECTED', rejectionReason: 'Shows another place.' })
+                    .rejectionReason
+            ).toBe('Shows another place.');
         });
     });
 });

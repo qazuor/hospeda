@@ -351,8 +351,8 @@ export const ApiEnvBaseSchema = z.object({
      * the registry cross-check + generated .env.example (HOS-186). Defaults
      * mirror env-config-helpers.ts exactly; keep the two in sync.
      *
-     * The webhook bucket also backs the `ai-inbound` and `make-callback`
-     * tiers (see getEndpointType) — tuning it moves all three.
+     * The webhook bucket also backs the `make-callback` tier (see
+     * getEndpointType) — tuning it moves both.
      */
     API_RATE_LIMIT_WEBHOOK_ENABLED: boolEnv(true),
     API_RATE_LIMIT_WEBHOOK_WINDOW_MS: z.coerce.number().default(60000),
