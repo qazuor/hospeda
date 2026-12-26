@@ -743,6 +743,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "ACCOMMODATION_BASIC_INFO_EDIT": "accommodation.basicInfo.edit",
     "ACCOMMODATION_CONTACT_INFO_EDIT": "accommodation.contactInfo.edit",
     "ACCOMMODATION_CONTACT_UPDATE": "accommodation.contact.update",
+    "ACCOMMODATION_CONVERT": "accommodation.convert",
     "ACCOMMODATION_CREATE": "accommodation.create",
     "ACCOMMODATION_DELETE_ANY": "accommodation.delete.any",
     "ACCOMMODATION_DELETE_OWN": "accommodation.delete.own",

@@ -14,6 +14,7 @@ import { seedContentModerationData } from './contentModeration.seed.js';
 import { seedDestinations } from './destinations.seed.js';
 import { seedExchangeRateConfig } from './exchangeRateConfig.seed.js';
 import { seedExchangeRates } from './exchangeRates.seed.js';
+import { seedFeatureFlags } from './featureFlags.seed.js';
 import { seedFeatures } from './features.seed.js';
 import {
     seedHostTradeCategories,
@@ -121,6 +122,15 @@ export async function runRequiredSeeds(context: SeedContext): Promise<{
             run: async () => {
                 await withTransaction(async (db) => {
                     await ensureWhatsAppSpendAlertSetting({ db });
+                });
+            }
+        },
+        // HOS-55: complexes and hotels, created off.
+        {
+            name: 'FeatureFlags',
+            run: async () => {
+                await withTransaction(async (db) => {
+                    await seedFeatureFlags({ db });
                 });
             }
         },

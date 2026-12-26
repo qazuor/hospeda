@@ -59,6 +59,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.ACCOMMODATION_VISIBILITY_CHANGE,
         PermissionEnum.ACCOMMODATION_LIFECYCLE_CHANGE,
         PermissionEnum.ACCOMMODATION_MODERATION_CHANGE,
+        PermissionEnum.ACCOMMODATION_CONVERT, // HOS-55
         PermissionEnum.LISTING_LOCATION_EXCEPTION_MANAGE,
         PermissionEnum.LISTING_MODERATE,
         PermissionEnum.LISTING_PURGE_ON_REQUEST,
@@ -574,6 +575,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.ACCOMMODATION_VISIBILITY_CHANGE,
         PermissionEnum.ACCOMMODATION_LIFECYCLE_CHANGE,
         PermissionEnum.ACCOMMODATION_MODERATION_CHANGE,
+        PermissionEnum.ACCOMMODATION_CONVERT, // HOS-55
         PermissionEnum.LISTING_LOCATION_EXCEPTION_MANAGE,
         PermissionEnum.LISTING_MODERATE,
         PermissionEnum.LISTING_PURGE_ON_REQUEST,

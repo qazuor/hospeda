@@ -9,6 +9,7 @@
     "accommodation.basicInfo.edit",
     "accommodation.contact.update",
     "accommodation.contactInfo.edit",
+    "accommodation.convert",
     "accommodation.create",
     "accommodation.delete.any",
     "accommodation.delete.own",

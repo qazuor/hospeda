@@ -2388,6 +2388,13 @@
       "when": 1798308545060,
       "tag": "0341_hos55_unit_stats_conversion",
       "breakpoints": true
+    },
+    {
+      "idx": 342,
+      "version": "7",
+      "when": 1798309012674,
+      "tag": "0342_hos55_convert_permission",
+      "breakpoints": true
     }
   ]
 }

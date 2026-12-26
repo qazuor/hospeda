@@ -177,6 +177,7 @@ export enum PermissionEnum {
     ACCOMMODATION_VISIBILITY_CHANGE = 'accommodation.visibility.change', // Allows changing accommodation visibility
     ACCOMMODATION_LIFECYCLE_CHANGE = 'accommodation.lifecycle.change', // Allows changing accommodation lifecycle state
     ACCOMMODATION_MODERATION_CHANGE = 'accommodation.moderation.change', // Allows changing accommodation moderation state
+    ACCOMMODATION_CONVERT = 'accommodation.convert', // HOS-55: Allows converting or merging listings into a complex or hotel (staff only)
 
     // ACCOMMODATION_LISTING: Permissions related to accommodation listing management
     ACCOMMODATION_LISTING_CREATE = 'accommodationListing.create', // Allows creating a new accommodation listing.
