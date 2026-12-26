@@ -50,18 +50,22 @@ export interface DiscardedProposalDraft {
  * @param input.deps - The service's collaborators
  * @param input.userId - The account
  * @param input.tx - Optional transaction
+ * @param input.forUpdate - Lock the account row until the transaction ends, so
+ *   a concurrent delete cannot slip between this check and the write
  * @throws {ServiceError} `PROPOSAL_USER_NOT_FOUND`
  */
 export async function assertLinkableUser({
     deps,
     userId,
-    tx
+    tx,
+    forUpdate = false
 }: {
     readonly deps: CommercialProposalServiceDeps;
     readonly userId: string;
     readonly tx?: DrizzleClient;
+    readonly forUpdate?: boolean;
 }): Promise<void> {
-    if (await deps.proposalModel.isLinkableUser({ id: userId, tx })) return;
+    if (await deps.proposalModel.isLinkableUser({ id: userId, tx, forUpdate })) return;
     throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_USER_NOT_FOUND });
 }
 

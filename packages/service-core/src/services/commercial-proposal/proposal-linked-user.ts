@@ -42,7 +42,9 @@ export async function setProposalLinkedUser({
         tx,
         run: async ({ proposal, tx: client }) => {
             if (userId !== null) {
-                await assertLinkableUser({ deps, userId, tx: client });
+                // Lock the account row: a delete between the check and the
+                // UPDATE would otherwise answer 500 instead of 404.
+                await assertLinkableUser({ deps, userId, tx: client, forUpdate: true });
             }
             await deps.proposalModel.setLinkedUser({ id, linkedUserId: userId, tx: client });
             return { id, number: proposal.number };

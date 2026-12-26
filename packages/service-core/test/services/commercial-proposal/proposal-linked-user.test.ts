@@ -91,6 +91,11 @@ describe('CommercialProposalService.setLinkedUser', () => {
         );
 
         expect(result.data).toEqual({ id: PROPOSAL, number: 7 });
+        expect(proposalModel.isLinkableUser).toHaveBeenCalledExactlyOnceWith({
+            id: CUSTOMER,
+            tx: TX,
+            forUpdate: true
+        });
         expect(proposalModel.setLinkedUser).toHaveBeenCalledExactlyOnceWith({
             id: PROPOSAL,
             linkedUserId: CUSTOMER,
