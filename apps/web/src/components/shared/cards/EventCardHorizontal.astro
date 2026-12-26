@@ -35,6 +35,7 @@ import { getEventCategoryColor } from "@/lib/colors";
 import { formatEventDate } from "./utils/formatEventDate";
 import { getEventCategoryIconName, getEventCategoryLabel } from "./utils/eventCategoryIcon";
 import type { EventCardData } from "@/data/types";
+import { createTranslations } from "@/lib/i18n";
 import type { SupportedLocale } from "@/lib/i18n";
 
 /**
@@ -53,6 +54,8 @@ interface Props {
 }
 
 const { data, locale } = Astro.props;
+const { t } = createTranslations(locale);
+const featuredLabel = t('events.card.featured');
 
 const detailUrl = buildUrl({ locale, path: `/eventos/${data.slug}/` });
 
@@ -100,9 +103,9 @@ const dateBlockStyle = `background-color: ${categoryColors.fill}; color: ${categ
     <!-- Featured badge: top-left overlay, only when isFeatured=true.
          Sits outside the <a> link for consistent z-index handling. -->
     {data.isFeatured && (
-        <span class="event-card-h__featured featured-badge" aria-label="Evento destacado">
+        <span class="event-card-h__featured featured-badge" aria-label={featuredLabel}>
             <StarIcon size={12} weight="fill" aria-hidden="true" />
-            <span>Destacado</span>
+            <span>{featuredLabel}</span>
         </span>
     )}
     <!-- FavoriteButton island: top-right over photo area, OUTSIDE the <a> link (HTML semantics) -->

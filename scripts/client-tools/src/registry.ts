@@ -232,7 +232,7 @@ export const COMMANDS: readonly CommandEntry[] = [
     },
     {
         name: 'update',
-        summary: 'Actualiza hops a lo último de staging',
+        summary: 'Actualiza hops y el clon principal a lo último de staging',
         load: async () => (await import('./commands/update/command.ts')).updateCommand
     },
     {

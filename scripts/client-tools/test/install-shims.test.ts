@@ -154,3 +154,34 @@ describe('install.sh with the standalone qz CLI installed', () => {
         expect(existsSync(join(sandbox.binDir, 'hops'))).toBe(true);
     }, 120_000);
 });
+
+describe('install.sh on a machine with many worktrees', () => {
+    it('finds the main clone even when git outlives the reader of its list', () => {
+        // Arrange: a list far larger than a pipe buffer, so a reader that quits
+        // after the first line kills git with SIGPIPE (exit 141 under pipefail).
+        const sandbox = createSandbox({ withQzCli: false });
+        const main = join(sandbox.root, 'main clone');
+        const tools = join(sandbox.root, 'hospeda-staging', 'scripts', 'client-tools');
+        mkdirSync(tools, { recursive: true });
+        writeFileSync(join(sandbox.root, 'hospeda-staging', '.git'), '');
+        writeFileSync(join(tools, 'package.json'), '{}');
+        writeFileSync(
+            join(sandbox.binDir, 'git'),
+            `#!/usr/bin/env bash
+case "$*" in
+  *"worktree list"*) echo "worktree ${main}"; seq -f 'worktree /w/%g' 1 200000 ;;
+  *) exec /usr/bin/git "$@" ;;
+esac
+`
+        );
+        chmodSync(join(sandbox.binDir, 'git'), 0o755);
+
+        // Act
+        const check = runScript({ sandbox, script: 'install.sh', args: ['--check'] });
+        rmSync(sandbox.root, { recursive: true, force: true });
+
+        // Assert
+        expect(check.status).toBe(0);
+        expect(check.stdout).toContain(`fuente client-tools=${tools}`);
+    }, 30_000);
+});

@@ -77,6 +77,16 @@ function todayIso(): string {
     return `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, '0')}-${`${now.getDate()}`.padStart(2, '0')}`;
 }
 
+/**
+ * Clicks "add" once the initial load has settled. The button stays disabled
+ * until then, and a click on a disabled button is silently ignored.
+ */
+async function clickAddSpecial(): Promise<void> {
+    const button = screen.getByRole('button', { name: /Agregar plato del día/ });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+}
+
 beforeEach(() => {
     vi.clearAllMocks();
     // Defaults set per test rather than here: a default declared in the wrong
@@ -187,7 +197,7 @@ describe('VenueDailySpecialsManager', () => {
         await waitFor(() => expect(mockGet).toHaveBeenCalled());
 
         // Act
-        fireEvent.click(screen.getByText('Agregar plato del día'));
+        await clickAddSpecial();
 
         // Assert
         const today = todayIso();
@@ -211,7 +221,7 @@ describe('VenueDailySpecialsManager', () => {
         await screen.findByDisplayValue('Milanesa a la napolitana');
 
         // Act
-        fireEvent.click(screen.getByText('Agregar plato del día'));
+        await clickAddSpecial();
         fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
         // Assert

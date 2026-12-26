@@ -51,6 +51,26 @@ So **fix worktree scripts here, by PR**. Editing the skill copy changes nothing
 for this repo. A command run from the main clone uses the main clone's checkout
 of `scripts/worktree/`, so keep that checkout current.
 
+### Keeping the shared checkouts current
+
+`hops update` brings two checkouts to `origin/staging`: `hospeda-staging`, where
+`hops` runs from, and the main clone. Install the hourly timer once per machine:
+
+```bash
+hops update --install-timer               # systemd user timer; --remove-timer undoes it
+hops update --dry-run                     # what it would do now, and why not
+journalctl --user -u hospeda-update -n 50 # what the last runs did
+```
+
+The main clone only ever moves forward, and only when nobody can lose work: it
+must be on a detached HEAD or on `staging`, with no uncommitted changes, no commits
+of its own, no git operation half done, and no test, build, server or install
+running from it. Otherwise it stays put, the reason is logged, and the next run
+tries again. Untracked and ignored files are never overwritten.
+
+Only its **code** is updated. When `pnpm-lock.yaml` changes, the output says so;
+run `CI=true pnpm install` there before running tests or builds from it.
+
 ## Commands
 
 | Command | What it does |
