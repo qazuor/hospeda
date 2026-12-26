@@ -146,7 +146,7 @@ Cuatro índices únicos actuales impiden dos unidades en la misma ficha. Además
 | `accommodation_calendar_export` | `accommodationCalendarExport_accommodationId_uq` | `(accommodation_id, unit_id) NULLS NOT DISTINCT` |
 | `entity_interaction_monthly_rollups` | `entityInteractionMonthlyRollups_key_uq` | La misma clave más `coalesce(unit_group_id, <nil uuid>)` |
 
-`NULLS NOT DISTINCT` hace que dos filas con `unit_id NULL` choquen, que es lo que necesita la ficha común. Pide PostgreSQL 15 o superior y todos los entornos lo cumplen: staging y producción usan 16.16 (comprobado), CI 15 y desarrollo 17.
+`NULLS NOT DISTINCT` hace que dos filas con `unit_id NULL` choquen, que es lo que necesita la ficha común. Pide PostgreSQL 15 o superior y todos los entornos lo cumplen: staging y producción usan 17.x (comprobado), CI 15 y desarrollo 17.
 
 | Paso | Release | Qué pasa |
 |---|---|---|
