@@ -157,4 +157,21 @@ describe('the access-ending reminder of an agreement', () => {
             ]);
         });
     });
+
+    it('never picks the subscription of an add-on', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { subscriptionId, userId } = await seedRenewalSubscription(tx, {
+                status: 'CANCEL_SCHEDULED',
+                nextChargeAt: null
+            });
+            await tx
+                .update(subscriptions)
+                .set({ class: 'COMPLEMENTO', serviceEndsAt: END })
+                .where(eq(subscriptions.id, subscriptionId));
+
+            await run(tx, '2001-06-26');
+
+            expect(await readMailsTo(tx, userId)).toEqual([]);
+        });
+    });
 });
