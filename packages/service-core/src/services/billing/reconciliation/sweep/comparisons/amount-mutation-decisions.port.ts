@@ -1,11 +1,14 @@
 /**
  * Records whether this system decided a subscription amount mutation. S30 in
- * B9b records its decision; S37 and S10 may add further writers later.
+ * B9b, S37 and S10 record their decisions; S52 is an agreement price decrease
+ * (HOS-2211).
  */
 export interface AmountMutationDecisions {
     findLatest(input: { readonly subscriptionId: string }): Promise<{
-        readonly transition: 'S30' | 'S37' | 'S10';
+        readonly transition: 'S30' | 'S37' | 'S10' | 'S52';
         readonly decidedAt: Date;
+        /** The agreement version an S52 applies; `null` for every other transition. */
+        readonly agreementVersionId: string | null;
     } | null>;
 }
 
