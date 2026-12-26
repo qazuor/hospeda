@@ -6,9 +6,7 @@
  *
  * 1. **Decrypt** — `getDecryptedAiProviderCredential` (T-... / SPEC-173 T-022)
  *    resolves the active credential for `providerId` and returns the
- *    plaintext API key. This service additionally reads the credential's
- *    `metadata.baseURL` directly (the vault's read path intentionally does
- *    NOT return metadata — see the module-level gotcha note below).
+ *    plaintext API key with the metadata of the same row, `baseURL` included.
  * 2. **Fetch** — `listProviderModels` (`@repo/ai-core`, T-003/T-004/T-005) is
  *    a plain-`fetch` per-provider dispatcher that returns raw model ids.
  * 3. **Filter** — `filterChatCapableModels` (T-006) classifies raw ids into
@@ -23,17 +21,6 @@
  * is NEVER persisted here (OQ-3: the sync is ephemeral — only the operator's
  * confirmed enabled subset persists, via the existing `PATCH /{providerId}`
  * route).
- *
- * ## Gotcha — `getDecryptedAiProviderCredential` does not return `metadata`
- *
- * The vault service's `DecryptedCredentialResult` shape is
- * `{ providerId, plaintextKey }` only (see `ai-credential-vault.service.ts`).
- * The existing consumer of `metadata.baseURL` (`ai-service.factory.ts`,
- * `createConfiguredAiService`) works around this by running its own
- * `db.select({ providerId, metadata })` query alongside the vault call. This
- * service follows that exact precedent (`getCredentialBaseUrl` below) rather
- * than modifying the vault service's public contract, which is out of scope
- * for T-008 and already covered by its own test suite.
  *
  * ## Design decisions (mirrors `ai-credential-vault.service.ts`)
  *
@@ -81,16 +68,14 @@ import {
     ListModelsUpstreamError,
     listProviderModels
 } from '@repo/ai-core';
-import { aiProviderCredentials, getDb } from '@repo/db';
 import type { AiSyncModelsResult } from '@repo/schemas';
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError, type ServiceOutput } from '@repo/service-core';
-import { and, eq, isNull } from 'drizzle-orm';
 import { env } from '../utils/env.js';
 import { apiLogger } from '../utils/logger.js';
 import { getDecryptedAiProviderCredential } from './ai-credential-vault.service.js';
 import { fetchAiProviderModels } from './ai-provider-fetch.js';
-import { assertAiProviderUrl, isLocalAiProvider } from './ai-provider-url.js';
+import { assertAiProviderUrl, isLocalAiProvider, readAiProviderUrl } from './ai-provider-url.js';
 import { filterChatCapableModels } from './ai-sync-models.filter.js';
 import { mergeDetectedAndCuratedModels } from './ai-sync-models.merge.js';
 
@@ -142,38 +127,6 @@ interface SyncModelsFromKeyInput {
  */
 function errorOutput<T>(code: ServiceErrorCode, message: string): ServiceOutput<T> {
     return { error: { code, message } };
-}
-
-/**
- * Reads the active credential's `metadata.baseURL` for `providerId`,
- * mirroring the metadata query already used by `createConfiguredAiService`
- * (`ai-service.factory.ts`), since `getDecryptedAiProviderCredential` does
- * not expose metadata.
- *
- * @param providerId - AI provider identifier to look up.
- * @returns The stored `baseURL`, or `undefined` when absent/not a string.
- */
-async function getCredentialBaseUrl(providerId: string): Promise<string | undefined> {
-    const db = getDb();
-
-    const rows = await db
-        .select({ metadata: aiProviderCredentials.metadata })
-        .from(aiProviderCredentials)
-        .where(
-            and(
-                eq(aiProviderCredentials.providerId, providerId),
-                isNull(aiProviderCredentials.deletedAt)
-            )
-        )
-        .limit(1);
-
-    const metadata = rows[0]?.metadata;
-    if (metadata === null || metadata === undefined || typeof metadata !== 'object') {
-        return undefined;
-    }
-
-    const baseURL = (metadata as Record<string, unknown>).baseURL;
-    return typeof baseURL === 'string' && baseURL.length > 0 ? baseURL : undefined;
 }
 
 /**
@@ -364,8 +317,8 @@ export async function syncAiProviderModels(
             );
         }
 
-        const { plaintextKey } = credentialResult.data;
-        const baseURL = await getCredentialBaseUrl(providerId);
+        const { plaintextKey, metadata } = credentialResult.data;
+        const baseURL = readAiProviderUrl({ metadata }) ?? undefined;
 
         // 2-4. Fetch -> filter -> merge, shared with the preflight path.
         return await syncModelsFromKey({ providerId, apiKey: plaintextKey, baseURL });

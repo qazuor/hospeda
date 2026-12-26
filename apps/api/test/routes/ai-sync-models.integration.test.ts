@@ -14,17 +14,8 @@
  *   matching the pattern of `test/services/ai-sync-models.service.test.ts`.
  * - `getDecryptedAiProviderCredential` (`ai-credential-vault.service.ts`) —
  *   avoids exercising real AES-GCM decryption / a real Postgres row; returns
- *   a controllable plaintext key (or the vault's own `NOT_FOUND`/error shape
+ *   a controllable plaintext key and metadata (or the vault's own `NOT_FOUND`/error shape
  *   when relevant).
- * - `getDb` (`@repo/db`) — the service's own `getCredentialBaseUrl()` helper
- *   reads `metadata.baseURL` via a direct `db.select(...)` (see the module
- *   doc in `ai-sync-models.service.ts` — `getDecryptedAiProviderCredential`
- *   does not expose metadata). This is reconfigured per-test via
- *   `vi.mocked(getDb).mockReturnValue(...)` (same technique as
- *   `test/routes/billing/admin/subscription-promo-effect.test.ts`) so the
- *   rest of the global `@repo/db` mock (`test/setup.ts` /
- *   `test/helpers/mocks/db-mock.ts`, needed by `initApp()`'s other
- *   module-scope model instantiations) stays intact.
  *
  * No real network call is made anywhere in this file.
  *
@@ -65,27 +56,6 @@ vi.mock('../../src/services/ai-credential-vault.service.js', () => ({
     getDecryptedAiProviderCredential: mockGetDecryptedAiProviderCredential
 }));
 
-// `@repo/db` is already mocked globally (`test/setup.ts` -> `createDbMock()`),
-// which every other module-scope model instantiation reached by `initApp()`
-// depends on. That global mock does NOT export `aiProviderCredentials`
-// though (it is only needed by this HOS-94 feature), and
-// `ai-sync-models.service.ts`'s `getCredentialBaseUrl()` reads
-// `aiProviderCredentials.metadata` directly at the top of its query — an
-// `undefined` export there throws before the mocked `getDb()` chain is even
-// reached. So this file re-derives the SAME base mock and adds the missing
-// table export, keeping every other export intact for `initApp()`.
-vi.mock('@repo/db', async () => {
-    const { createDbMock } = await import('../helpers/mocks/db-mock.js');
-    return {
-        ...createDbMock(),
-        aiProviderCredentials: {
-            providerId: 'providerId',
-            metadata: 'metadata',
-            deletedAt: 'deletedAt'
-        }
-    };
-});
-
 // The global `test/setup.ts` mock of `@repo/service-core` substitutes
 // `ServiceError` with an unrelated local class (`test/helpers/mocks/
 // content-services.ts`), while `apps/api/src/utils/response-helpers.ts`
@@ -110,12 +80,9 @@ vi.mock('@repo/service-core', async (importOriginal) => {
 // ---------------------------------------------------------------------------
 
 import { ListModelsAuthError } from '@repo/ai-core';
-import { getDb } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { initApp } from '../../src/app.js';
 import type { AppOpenAPI } from '../../src/types.js';
-
-const mockGetDb = vi.mocked(getDb);
 
 // ---------------------------------------------------------------------------
 // Fixtures / helpers
@@ -148,28 +115,10 @@ function syncModels(providerId: string) {
     });
 }
 
-/**
- * Configures `getDb().select({...}).from(...).where(...).limit(1)` to
- * resolve with a single credential row exposing the given `metadata`
- * (or no row at all when `metadata` is omitted, matching a credential with
- * no stored `baseURL`).
- */
-function mockCredentialMetadataRow(metadata?: Record<string, unknown>): void {
-    const rows = metadata === undefined ? [] : [{ metadata }];
-    const chain = {
-        from: () => chain,
-        where: () => chain,
-        limit: () => Promise.resolve(rows)
-    };
-    mockGetDb.mockReturnValue({
-        select: vi.fn(() => chain)
-    } as unknown as ReturnType<typeof getDb>);
-}
-
-// A single active credential is assumed for every provider under test.
-function mockActiveCredential(): void {
+/** The active credential of the provider under test: its key and metadata, one row. */
+function mockActiveCredential(metadata: Record<string, unknown> | null = null): void {
     mockGetDecryptedAiProviderCredential.mockResolvedValue({
-        data: { providerId: 'unused-by-caller', plaintextKey: PLAINTEXT_KEY }
+        data: { providerId: 'unused-by-caller', plaintextKey: PLAINTEXT_KEY, metadata }
     });
 }
 
@@ -183,7 +132,6 @@ describe('POST /api/v1/admin/ai/credentials/{providerId}/sync-models (HOS-94 T-0
     beforeEach(() => {
         vi.clearAllMocks();
         mockActiveCredential();
-        mockCredentialMetadataRow(); // no baseURL by default
     });
 
     // -------------------------------------------------------------------------
@@ -306,8 +254,8 @@ describe('POST /api/v1/admin/ai/credentials/{providerId}/sync-models (HOS-94 T-0
         it('Ollama: forwards metadata.baseURL and surfaces an uncertain custom model', async () => {
             // Arrange — curated Ollama models: llama3, mistral, codellama, qwen2.5.
             // Ollama is self-hosted: baseURL is required and comes from the
-            // credential's stored metadata (getCredentialBaseUrl).
-            mockCredentialMetadataRow({ baseURL: 'https://93.184.216.34' });
+            // credential's stored metadata.
+            mockActiveCredential({ baseURL: 'https://93.184.216.34' });
             mockListProviderModels.mockResolvedValue({
                 ids: ['llama3', 'whisper-ggml', 'my-custom-finetune']
             });
@@ -350,7 +298,7 @@ describe('POST /api/v1/admin/ai/credentials/{providerId}/sync-models (HOS-94 T-0
             // configured with a custom baseURL (metadata.baseURL). Per the
             // merge's documented behavior, an unknown providerId has an empty
             // curated list, so every surfaced model is source: 'detected'.
-            mockCredentialMetadataRow({ baseURL: 'https://93.184.216.34/v1' });
+            mockActiveCredential({ baseURL: 'https://93.184.216.34/v1' });
             mockListProviderModels.mockResolvedValue({
                 ids: ['custom-chat-model-v1', 'custom-embedding-model']
             });

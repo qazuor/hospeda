@@ -183,17 +183,24 @@ async function loadProviderResolver() {
     // Load ALL active credentials (built-in + custom providers).
     const db = getDb();
     const allProviders = await db
-        .select({
-            providerId: aiProviderCredentials.providerId,
-            metadata: aiProviderCredentials.metadata
-        })
+        .select({ providerId: aiProviderCredentials.providerId })
         .from(aiProviderCredentials)
         .where(isNull(aiProviderCredentials.deletedAt));
 
-    for (const { providerId, metadata } of allProviders) {
-        // The key of a custom provider travels to its stored address, so the address is
-        // checked at every use: it may predate the rule, or resolve elsewhere by now.
-        // The built-in adapters ignore it.
+    for (const { providerId } of allProviders) {
+        const { data: credential } = await getDecryptedAiProviderCredential({ providerId });
+        if (credential === undefined) {
+            apiLogger.debug(
+                { providerId },
+                'ai-service.factory: no active credential for provider (provider unavailable)'
+            );
+            continue;
+        }
+
+        // The key of a custom provider travels to the address of its own row, so that
+        // address is checked at every use: it may predate the rule, or resolve elsewhere
+        // by now. The built-in adapters ignore it.
+        const { plaintextKey, metadata } = credential;
         const baseURL = readAiProviderUrl({ metadata });
         if (baseURL !== null && !BUILTIN_ADAPTER_IDS.has(providerId)) {
             try {
@@ -208,19 +215,9 @@ async function loadProviderResolver() {
             }
         }
 
-        const result = await getDecryptedAiProviderCredential({ providerId });
-        if (result.data === undefined) {
-            apiLogger.debug(
-                { providerId },
-                'ai-service.factory: no active credential for provider (provider unavailable)'
-            );
-        } else {
-            keyMap.set(providerId, result.data.plaintextKey);
-            if (metadata && typeof metadata === 'object') {
-                metadataMap.set(providerId, metadata as Record<string, unknown>);
-            }
-            apiLogger.debug({ providerId }, 'ai-service.factory: credential loaded for provider');
-        }
+        keyMap.set(providerId, plaintextKey);
+        if (metadata) metadataMap.set(providerId, metadata);
+        apiLogger.debug({ providerId }, 'ai-service.factory: credential loaded for provider');
     }
 
     return buildGetProvider(keyMap, metadataMap, refusedIds);

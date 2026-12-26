@@ -645,26 +645,34 @@ describe('incomplete ai_settings feature configuration (HOS-1220)', () => {
 });
 
 describe('stored addresses that are not allowed (HOS-4435)', () => {
-    const storeRows = (rows: ReadonlyArray<{ providerId: string; metadata: unknown }>) =>
+    /** The rows as they are when the key is read; the list of ids is read before. */
+    const storeRows = (
+        rows: ReadonlyArray<{ providerId: string; metadata: Record<string, unknown> }>
+    ) => {
         vi.mocked(getDb).mockReturnValueOnce({
             select: () => ({ from: () => ({ where: async () => rows }) })
         } as unknown as ReturnType<typeof getDb>);
+        mockGetDecryptedAiProviderCredential.mockImplementation(
+            async ({ providerId }: { providerId: string }) => ({
+                data: {
+                    providerId,
+                    plaintextKey: 'sk-invented-not-a-real-key',
+                    metadata: rows.find((row) => row.providerId === providerId)?.metadata ?? null
+                }
+            })
+        );
+    };
 
     beforeEach(() => {
         vi.clearAllMocks();
         capturedCreateAiServiceInput.current = null;
-        mockGetDecryptedAiProviderCredential.mockImplementation(
-            async ({ providerId }: { providerId: string }) => ({
-                data: { providerId, plaintextKey: 'sk-invented-not-a-real-key' }
-            })
-        );
     });
 
     it.each([
         'http://ai.example.com/v1',
         'https://internal.example.com/v1',
         'http://localhost:11434/v1'
-    ])('never builds the adapter of a provider stored at %s, nor decrypts its key', async (baseURL) => {
+    ])('never builds the adapter of a provider stored at %s', async (baseURL) => {
         storeRows([
             { providerId: 'custom', metadata: { baseURL } },
             { providerId: 'groq', metadata: { baseURL: 'https://ai.example.com/v1' } }
@@ -675,11 +683,28 @@ describe('stored addresses that are not allowed (HOS-4435)', () => {
 
         expect(() => getProvider?.('custom')).toThrow(/address is not a public HTTPS address/);
         expect(mockOpenAiAdapterConstructor).not.toHaveBeenCalled();
-        expect(mockGetDecryptedAiProviderCredential).toHaveBeenCalledExactlyOnceWith({
-            providerId: 'groq'
-        });
         // The other providers keep working.
         expect(getProvider?.('groq')).toBeInstanceOf(mockOpenAiAdapterConstructor);
+    });
+
+    it('pairs the key with the address of its own row, even if the credential changes', async () => {
+        // The list of providers still shows the old address when the key is read.
+        storeRows([{ providerId: 'custom', metadata: { baseURL: 'https://old.example.com/v1' } }]);
+        mockGetDecryptedAiProviderCredential.mockResolvedValue({
+            data: {
+                providerId: 'custom',
+                plaintextKey: 'sk-invented-new-key',
+                metadata: { baseURL: 'https://new.example.com/v1' }
+            }
+        });
+
+        await createConfiguredAiService();
+        capturedCreateAiServiceInput.current?.getProvider?.('custom');
+
+        expect(mockOpenAiAdapterConstructor).toHaveBeenCalledExactlyOnceWith({
+            apiKey: 'sk-invented-new-key',
+            baseURL: 'https://new.example.com/v1'
+        });
     });
 
     it('ignores the address of a built-in provider, which never receives the key', async () => {

@@ -172,6 +172,12 @@ export interface DecryptedCredentialResult {
     readonly providerId: string;
     /** Plaintext API key. MUST NOT be logged. */
     readonly plaintextKey: string;
+    /**
+     * The metadata of the SAME row as the key. Whoever sends the key takes the address
+     * from here: reading it apart could pair one credential's key with the address of
+     * another, if the row changes in between (HOS-4435).
+     */
+    readonly metadata: Record<string, unknown> | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -525,8 +531,34 @@ export async function rotateAiProviderCredential(
         // 3. Encrypt new key.
         const { ciphertext, iv, authTag } = encryptSecret({ plaintext: newPlaintextKey });
 
-        // 4. Transactional update: overwrite ciphertext + audit.
+        // 4. Transactional update: overwrite ciphertext + audit. The row is read again
+        //    under a lock: a key typed for one server must not land on a credential that
+        //    was moved to another one in the meantime.
         await withTransaction(async (tx) => {
+            const [locked] = await tx
+                .select({ metadata: aiProviderCredentials.metadata })
+                .from(aiProviderCredentials)
+                .where(
+                    and(
+                        eq(aiProviderCredentials.id, credentialId),
+                        isNull(aiProviderCredentials.deletedAt)
+                    )
+                )
+                .limit(1)
+                .for('update');
+            if (locked === undefined) {
+                throw new ServiceError(
+                    ServiceErrorCode.NOT_FOUND,
+                    `No active credential found for provider '${providerId}'`
+                );
+            }
+            assertKeyForNewAiProviderHost({
+                providerId,
+                storedUrl: baseURL,
+                nextUrl: readAiProviderUrl({ metadata: locked.metadata }),
+                hasKey: false
+            });
+
             await tx
                 .update(aiProviderCredentials)
                 .set({
@@ -641,6 +673,15 @@ export async function updateCredentialMetadata(
                 .for('update');
             if (stored === undefined) throw notFound();
 
+            if (metadata === undefined && plaintextKey !== undefined) {
+                // The key was typed for the address read in step 1, not for a newer one.
+                assertKeyForNewAiProviderHost({
+                    providerId,
+                    storedUrl: usedUrl,
+                    nextUrl: readAiProviderUrl({ metadata: stored.metadata }),
+                    hasKey: false
+                });
+            }
             if (metadata !== undefined) {
                 assertKeyForNewAiProviderHost({
                     providerId,
@@ -800,7 +841,7 @@ export async function deleteAiProviderCredential(
  * Fails with `NOT_FOUND` when no active credential exists for `providerId`.
  *
  * @param input - Object containing the `providerId` to look up.
- * @returns `ServiceOutput` with `{ providerId, plaintextKey }` on success.
+ * @returns `ServiceOutput` with `{ providerId, plaintextKey, metadata }` on success.
  *
  * @example
  * ```ts
@@ -822,7 +863,8 @@ export async function getDecryptedAiProviderCredential(
             .select({
                 ciphertext: aiProviderCredentials.ciphertext,
                 iv: aiProviderCredentials.iv,
-                authTag: aiProviderCredentials.authTag
+                authTag: aiProviderCredentials.authTag,
+                metadata: aiProviderCredentials.metadata
             })
             .from(aiProviderCredentials)
             .where(
@@ -857,7 +899,9 @@ export async function getDecryptedAiProviderCredential(
         // Log only the providerId — NEVER log the plaintext key.
         apiLogger.debug({ providerId }, 'ai-credential-vault: credential decrypted for engine');
 
-        return { data: { providerId, plaintextKey: plaintext } };
+        return {
+            data: { providerId, plaintextKey: plaintext, metadata: row.metadata ?? null }
+        };
     } catch (error) {
         apiLogger.error(
             {

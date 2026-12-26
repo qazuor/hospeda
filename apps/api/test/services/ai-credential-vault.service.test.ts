@@ -274,7 +274,12 @@ function resetAllMocks(): void {
         const tx = {
             insert: mockDbInsert,
             update: mockDbUpdate,
-            select: mockDbSelectChain
+            // The row read again under a lock is the active one.
+            select: () => ({
+                from: () => ({
+                    where: () => ({ limit: () => ({ for: async () => [ACTIVE_CREDENTIAL_ROW] }) })
+                })
+            })
         };
         await cb(tx);
     });
@@ -675,6 +680,20 @@ describe('getDecryptedAiProviderCredential', () => {
             expect(result.error).toBeUndefined();
         });
 
+        it('returns the metadata of the same row as the key, in one read (HOS-4435)', async () => {
+            const metadata = { baseURL: 'https://ai.example.com/v1' };
+            mockDbSelectLimit.mockResolvedValue([{ ...ENCRYPTED_CREDENTIAL_ROW, metadata }]);
+
+            const result = await getDecryptedAiProviderCredential({ providerId: PROVIDER_ID });
+
+            expect(result.data).toEqual({
+                providerId: PROVIDER_ID,
+                plaintextKey: 'sk-decrypted-key',
+                metadata
+            });
+            expect(mockDbSelectLimit).toHaveBeenCalledOnce();
+        });
+
         it('should NOT log the plaintext key in any logger call (security check)', async () => {
             // Act
             await getDecryptedAiProviderCredential({ providerId: PROVIDER_ID });
@@ -1071,6 +1090,30 @@ describe('the address of a provider (HOS-4435)', () => {
             plaintextKey: INVENTED_KEY
         });
         expect(fixed.error).toBeUndefined();
+    });
+
+    it.each([
+        'rotation',
+        'edition'
+    ])('refuses a new key when the credential moved to another server meanwhile (%s)', async (path) => {
+        // Read at STORED_URL; by the time of the lock someone else had moved it.
+        forUpdate.mockResolvedValue([
+            { ...ACTIVE_CREDENTIAL_ROW, metadata: { baseURL: 'https://other.example.com/v1' } }
+        ]);
+
+        const result =
+            path === 'rotation'
+                ? await rotateAiProviderCredential({
+                      actor: MOCK_ACTOR,
+                      ipAddress: IP_ADDRESS,
+                      providerId: 'custom',
+                      newPlaintextKey: INVENTED_KEY
+                  })
+                : await update({ plaintextKey: INVENTED_KEY });
+
+        expect(result.error?.reason).toBe('AI_KEY_REQUIRED_FOR_NEW_HOST');
+        expect(written).toEqual({ credential: [], audit: [] });
+        expect(mockSyncAiProviderModels).not.toHaveBeenCalled();
     });
 
     it('refuses it on creation too, before encrypting', async () => {
