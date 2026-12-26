@@ -19,6 +19,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { ZodIssue, ZodTypeAny } from 'zod';
 import { PARTNER_APPLICATION_WAIT_ACTIVE } from '../services/partner-application/partner-application-errors';
 import { NO_SOURCE_TEXT_REASON } from '../services/translation/listing-translation-errors';
+import { isAgreementReasonWithDetails } from './agreement-error-reasons';
 import {
     buildConstraintViolationResponse,
     buildUniqueViolationErrorPayload
@@ -537,7 +538,9 @@ const logRouteError = (
  * business-lines invalid reason, whose `{ field, reason }` payload the owner
  * form needs to render the cause of the rejection in production. The
  * business-line case is gated on the propagated top-level `reason` alone; the
- * details shape is never treated as proof.
+ * details shape is never treated as proof. The agreement reasons of
+ * {@link isAgreementReasonWithDetails} (HOS-2211 minor 6) are likewise published by reason,
+ * never by code.
  */
 export const handleRouteError = (error: unknown, c: Context) => {
     // HOS-607: a cross-field refinement rejection raised by `parseRefinedBody`
@@ -731,6 +734,7 @@ export const handleRouteError = (error: unknown, c: Context) => {
                     error.reason === BUSINESS_LINES_INVALID_REASON ||
                     error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
                     isVenueReservationReason(error.reason) ||
+                    isAgreementReasonWithDetails(error.reason) ||
                     (error.code === ServiceErrorCode.VALIDATION_ERROR &&
                         error.reason === NO_SOURCE_TEXT_REASON)
                         ? error.details
