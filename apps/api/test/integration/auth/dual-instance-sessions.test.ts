@@ -14,6 +14,7 @@
  * Runs under `vitest.config.integration.ts` (`pnpm test:integration`).
  */
 import { AUTH_SURFACE_HEADER } from '@repo/config';
+import { eq, sessions } from '@repo/db';
 import { RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
@@ -206,6 +207,23 @@ describe.each([
             const result = await harness.getSession({ cookie, surface: 'admin' });
             expect(result.body, variant).toBeNull();
         }
+    });
+
+    it('HOS-4417: a deleted admin session answers 401 on the very next request', async () => {
+        // Arrange
+        const staff = await harness.createVerifiedUser({ label: 'revoked' });
+        await grantRole({ userId: staff.userId, role: RoleEnum.SUPER_ADMIN });
+        const jar = new Jar();
+        await harness.signIn({ jar, surface: 'admin', email: staff.email });
+        const before = await harness.adminApi({ jar, path: '/api/v1/admin/users' });
+
+        // Act
+        await testDb.getDb().delete(sessions).where(eq(sessions.userId, staff.userId));
+        const after = await harness.adminApi({ jar, path: '/api/v1/admin/users' });
+
+        // Assert
+        expect(before.status).toBe(200);
+        expect(after.status).toBe(401);
     });
 
     it('AC-5: the cap evicts the oldest session of the same surface only', async () => {
