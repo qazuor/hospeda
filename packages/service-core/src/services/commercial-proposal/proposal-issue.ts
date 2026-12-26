@@ -8,7 +8,6 @@
  * slow render never holds the lock and a changed draft is never frozen.
  */
 
-import { createHash } from 'node:crypto';
 import type { DrizzleClient, SelectCommercialProposalVersion } from '@repo/db';
 import {
     COMMERCIAL_PROPOSAL_REASONS,
@@ -19,6 +18,8 @@ import { ServiceError } from '../../types/index.js';
 import { assertNotErased, proposalError } from './commercial-proposal.errors.js';
 import type { ProposalRenderInput } from './commercial-proposal.ports.js';
 import type { CommercialProposalServiceDeps } from './commercial-proposal.service.js';
+import { readExpectedDraft } from './proposal-draft-read.js';
+import { sha256Hex } from './proposal-pdf-hash.js';
 import { computeProposalValidUntil } from './proposal-status.js';
 import { withLockedProposal } from './proposal-transaction.js';
 
@@ -27,11 +28,6 @@ export interface IssuedProposal {
     readonly id: string;
     readonly number: number;
     readonly versionNumber: number;
-}
-
-/** The SHA-256 of the rendered bytes, hex encoded. */
-function sha256Hex(bytes: Uint8Array): string {
-    return createHash('sha256').update(bytes).digest('hex');
 }
 
 /** The render input of a draft frozen at `issuedAt`. */
@@ -61,31 +57,6 @@ function toRenderInput({
         conditionsText: draft.conditionsText,
         isDraft: false
     };
-}
-
-/**
- * Reads the draft and refuses when there is none or when it changed since the
- * caller read it, at millisecond precision (JSON dates drop the microseconds).
- */
-async function readExpectedDraft({
-    deps,
-    id,
-    expectedUpdatedAt,
-    tx
-}: {
-    readonly deps: CommercialProposalServiceDeps;
-    readonly id: string;
-    readonly expectedUpdatedAt: string;
-    readonly tx?: DrizzleClient;
-}): Promise<SelectCommercialProposalVersion> {
-    const draft = await deps.versionModel.findDraft({ proposalId: id, tx });
-    if (!draft) {
-        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NO_DRAFT });
-    }
-    if (draft.updatedAt.getTime() !== new Date(expectedUpdatedAt).getTime()) {
-        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_DRAFT_CHANGED });
-    }
-    return draft;
 }
 
 /**

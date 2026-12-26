@@ -7,12 +7,7 @@
  * any billing or vertical table is written.
  */
 
-import {
-    type CommercialProposalDraftValues,
-    type DrizzleClient,
-    type SelectCommercialProposalVersion,
-    withTransaction
-} from '@repo/db';
+import { type CommercialProposalDraftValues, type DrizzleClient, withTransaction } from '@repo/db';
 import {
     COMMERCIAL_PROPOSAL_REASONS,
     type CommercialProposalContent,
@@ -25,6 +20,7 @@ import type { ProposalPlanVersion } from './commercial-proposal.ports.js';
 import type { CommercialProposalServiceDeps } from './commercial-proposal.service.js';
 import { assertProposalDraftShape, validateProposalDraft } from './proposal-content.validation.js';
 import { buildProposalDraftValues, type StoredProposalDraft } from './proposal-draft-content.js';
+import { readExpectedDraft } from './proposal-draft-read.js';
 import { withLockedProposal } from './proposal-transaction.js';
 
 /** The draft a create or save left, which the next save must name. */
@@ -153,32 +149,6 @@ export async function createProposal({
             updatedAt: draft.version.updatedAt
         };
     }, tx);
-}
-
-/**
- * The draft a save replaces, refused when there is none or when it changed since
- * the caller read it. Compared in milliseconds: PostgreSQL keeps microseconds
- * and a JSON date drops them.
- */
-async function readExpectedDraft({
-    deps,
-    id,
-    expectedUpdatedAt,
-    tx
-}: {
-    readonly deps: CommercialProposalServiceDeps;
-    readonly id: string;
-    readonly expectedUpdatedAt: string;
-    readonly tx?: DrizzleClient;
-}): Promise<SelectCommercialProposalVersion> {
-    const draft = await deps.versionModel.findDraft({ proposalId: id, tx });
-    if (!draft) {
-        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NO_DRAFT });
-    }
-    if (draft.updatedAt.getTime() !== new Date(expectedUpdatedAt).getTime()) {
-        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_DRAFT_CHANGED });
-    }
-    return draft;
 }
 
 /**

@@ -6,7 +6,6 @@
  * draft. Nothing is written, and downloading never counts as activity.
  */
 
-import { createHash } from 'node:crypto';
 import type { DrizzleClient, SelectCommercialProposalVersion } from '@repo/db';
 import {
     COMMERCIAL_PROPOSAL_REASONS,
@@ -17,6 +16,7 @@ import { ServiceError } from '../../types/index.js';
 import { assertNotErased, proposalError } from './commercial-proposal.errors.js';
 import type { ProposalRenderInput } from './commercial-proposal.ports.js';
 import type { CommercialProposalServiceDeps } from './commercial-proposal.service.js';
+import { sha256Hex } from './proposal-pdf-hash.js';
 import { computeProposalValidUntil } from './proposal-status.js';
 
 /** The PDF of a version, safe to hand to the route. */
@@ -25,11 +25,6 @@ export interface ProposalPdf {
     readonly locale: CommercialProposalLocale;
     readonly number: number;
     readonly versionNumber: number;
-}
-
-/** The SHA-256 of a buffer, hex encoded. */
-function sha256Hex(bytes: Uint8Array): string {
-    return createHash('sha256').update(bytes).digest('hex');
 }
 
 /** The render input of a draft, dated as if it were issued today. */
