@@ -34,6 +34,7 @@ import { Label } from '@/components/ui/label';
 import { env } from '@/env';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { ACCESS_LINK_LOCALES, type AccessLinkLocale, buildAccessLinkUrl } from '../access-link-url';
 import { useAccessLinks, useCreateAccessLink, useRevokeAccessLink } from '../use-access-links';
 import { expiryLabel } from './access-link-expiry-label';
@@ -91,7 +92,7 @@ function AccessLinksBody() {
                     <h2 className="font-semibold text-lg">{copy.title}</h2>
                     <p className="text-muted-foreground text-sm">{copy.description}</p>
                     <Link
-                        to="/platform/public-stats"
+                        to={ADMIN_ROUTES.publicStats.list}
                         className="text-primary text-sm underline"
                     >
                         {copy.back}
