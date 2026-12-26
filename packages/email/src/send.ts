@@ -26,9 +26,25 @@ const DEFAULT_FROM_NAME = 'Hospeda';
  */
 const SEND_TIMEOUT_MS = 10_000;
 
-/** Provider response shape on success: `{ messageId }`. */
-interface BrevoSendResponse {
-    readonly messageId?: string;
+/** Matches an email address, plain or percent-encoded, inside free text. */
+const EMAIL_ADDRESS_PATTERN = /[^\s<>"'(),;:=]+(?:@|%40)[^\s<>"'(),;:]+/gi;
+
+/**
+ * Hides the addresses in a provider or exception text: callers log and store the returned
+ * error, and a refusal often quotes the recipient.
+ */
+function hideEmailAddresses(text: string): string {
+    return text.replace(EMAIL_ADDRESS_PATTERN, '[email]');
+}
+
+/**
+ * Reads the message id of a 2xx answer. Brevo confirms a message with `{ messageId }`, so an
+ * answer without a usable one confirms nothing.
+ */
+function readMessageId(body: unknown): string | undefined {
+    if (typeof body !== 'object' || body === null || !('messageId' in body)) return undefined;
+    const { messageId } = body;
+    return typeof messageId === 'string' && messageId.trim() !== '' ? messageId : undefined;
 }
 
 /**
@@ -92,8 +108,8 @@ export interface SendEmailInput {
  * - `rejected`: it was not sent. The provider refused it (4xx), or the failure happened
  *   before the provider was called.
  * - `rate_limited`: it was not sent. The provider asked to wait (429); it can be retried.
- * - `uncertain`: nobody knows. A 5xx, a timeout, a network error or an unreadable answer do
- *   not prove the provider did not take it, so a retry may send it twice.
+ * - `uncertain`: nobody knows. A 5xx, a timeout, a network error or a 2xx without a
+ *   message id do not prove the provider did not take it, so a retry may send it twice.
  */
 export type SendEmailFailure = 'rejected' | 'rate_limited' | 'uncertain';
 
@@ -242,12 +258,22 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
             } catch {
                 detail = `${response.status} ${response.statusText || 'error'}`;
             }
-            logger.error('Failed to send:', detail);
-            return { success: false, error: detail, failure: failureOfStatus(response.status) };
+            // Only the status: the text can quote the recipient (HOS-3834).
+            logger.error('Failed to send:', `HTTP ${response.status}`);
+            return {
+                success: false,
+                error: hideEmailAddresses(detail),
+                failure: failureOfStatus(response.status)
+            };
         }
 
-        const data = (await response.json()) as BrevoSendResponse;
-        return { success: true, ...(data.messageId ? { messageId: data.messageId } : {}) };
+        const messageId = readMessageId(await response.json());
+        if (!messageId) {
+            const error = `HTTP ${response.status} without a message id`;
+            logger.error('Failed to send:', error);
+            return { success: false, error, failure: 'uncertain' };
+        }
+        return { success: true, messageId };
     } catch (err) {
         const isTimeout =
             err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
@@ -256,10 +282,13 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
             : err instanceof Error
               ? err.message
               : 'Unknown error';
-        logger.error('Failed to send:', message);
+        logger.error(
+            'Failed to send:',
+            isTimeout ? message : err instanceof Error ? err.name : 'Unknown error'
+        );
         return {
             success: false,
-            error: message,
+            error: hideEmailAddresses(message),
             failure: providerCalled ? 'uncertain' : 'rejected'
         };
     }

@@ -3,6 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { renderMock } = vi.hoisted(() => ({ renderMock: vi.fn() }));
 vi.mock('@react-email/render', () => ({ render: renderMock }));
+const { logError } = vi.hoisted(() => ({ logError: vi.fn() }));
+vi.mock('@repo/logger', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/logger')>()),
+    createLogger: () => ({ error: logError, warn: vi.fn(), info: vi.fn(), debug: vi.fn() })
+}));
 
 import { sendEmail } from '../src/send.js';
 
@@ -20,6 +25,7 @@ describe('sendEmail failure kind', () => {
 
     beforeEach(() => {
         fetchMock.mockReset();
+        logError.mockReset();
         renderMock.mockReset();
         renderMock.mockResolvedValue('rendered');
         vi.stubGlobal('fetch', fetchMock);
@@ -54,6 +60,46 @@ describe('sendEmail failure kind', () => {
         fetchMock.mockResolvedValue(new Response('<html>', { status: 200 }));
 
         expect(await send()).toMatchObject({ success: false, failure: 'uncertain' });
+    });
+
+    it.each([
+        '{}',
+        'null',
+        '[]',
+        '"ok"',
+        '{"messageId":""}',
+        '{"messageId":7}'
+    ])('reads a 200 that confirms no message as uncertain: %s', async (body) => {
+        fetchMock.mockResolvedValue(new Response(body, { status: 200 }));
+
+        const result = await send();
+
+        expect(result).toMatchObject({ success: false, failure: 'uncertain' });
+        expect(result.messageId).toBeUndefined();
+    });
+
+    it.each([
+        {
+            name: 'a refusal',
+            arrange: () =>
+                fetchMock.mockResolvedValue(
+                    new Response('{"message":"<test@example.com> is blocked"}', { status: 400 })
+                ),
+            error: '<[email]> is blocked'
+        },
+        {
+            name: 'an exception',
+            arrange: () => fetchMock.mockRejectedValue(new Error('to=test%40example.com refused')),
+            error: 'to=[email] refused'
+        }
+    ])('names the recipient neither in the log nor in the error of $name', async (scenario) => {
+        scenario.arrange();
+
+        const result = await send();
+
+        expect(result.error).toBe(scenario.error);
+        expect(logError).toHaveBeenCalledTimes(1);
+        expect(JSON.stringify(logError.mock.calls)).not.toMatch(/example\.com/);
     });
 
     it('reads a failure before the provider is called as rejected', async () => {
