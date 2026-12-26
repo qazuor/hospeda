@@ -123,14 +123,20 @@ describe('sanitizeEvent', () => {
                 code: error.code,
                 nested: { serverMessage: 'Ana Perez', status: 422 }
             },
-            contexts: { response: { body: 'Ana Perez', status_code: 422 } }
+            contexts: {
+                response: { body: 'Ana Perez', status_code: 422 },
+                trace: { trace_id: '0123456789', span_id: 's1', data: { url: PAGE } }
+            }
         });
 
         expect(event.exception?.values).toEqual([
             { type: 'ApiError', value: 'API 422 PATCH /api/v1/admin/users/:x' }
         ]);
         expect(event.extra).toEqual({ code: 'UNKNOWN', nested: { status: 422 } });
-        expect(event.contexts).toEqual({ response: { status_code: 422 } });
+        expect(event.contexts).toEqual({
+            response: { status_code: 422 },
+            trace: { trace_id: '0123456789', span_id: 's1' }
+        });
         expect(event.tags?.requestId).toBe('req-1');
         expectClean(event);
     });

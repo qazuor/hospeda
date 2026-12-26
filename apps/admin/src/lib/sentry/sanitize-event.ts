@@ -219,12 +219,14 @@ export function sanitizeBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
 
 /** The last request that got no answer: a network error does not say which it was. */
 function lastUnansweredRequest(event: ErrorEvent): Omit<RequestFailure, 'status'> {
-    const request = event.breadcrumbs?.findLast(
-        ({ category, data }) =>
-            (category === 'fetch' || category === 'xhr') &&
-            isRecord(data) &&
-            typeof data.status_code !== 'number'
-    );
+    const request = [...(event.breadcrumbs ?? [])]
+        .reverse()
+        .find(
+            ({ category, data }) =>
+                (category === 'fetch' || category === 'xhr') &&
+                isRecord(data) &&
+                typeof data.status_code !== 'number'
+        );
     return { method: asText(request?.data?.method), url: asText(request?.data?.url) };
 }
 
@@ -340,12 +342,13 @@ function sanitizeContexts(
     for (const [name, context] of Object.entries(contexts)) {
         if (!context || TECHNICAL_CONTEXTS.has(name)) {
             clean[name] = context;
-        } else if (name === 'trace') {
-            const { data: _data, ...trace } = context;
-            clean[name] = trace;
-        } else {
+        } else if (name !== 'trace') {
             clean[name] = sanitizeRecord(context, fromApi);
         }
+    }
+    if (contexts.trace) {
+        const { data: _data, ...trace } = contexts.trace;
+        clean.trace = trace;
     }
     return clean;
 }

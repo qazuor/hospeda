@@ -63,7 +63,9 @@ export function sanitizeReplayFrame(frame: RecordingFrame): RecordingFrame | nul
             }
         };
     }
-    return clean && ({ ...frame, data: { ...frame.data, payload: clean } } as RecordingFrame);
+    if (!clean) return null;
+    // Same tag and same shape: only the values of the payload changed.
+    return Object.assign({}, frame, { data: { ...frame.data, payload: clean } });
 }
 
 /**
