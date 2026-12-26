@@ -34,6 +34,7 @@ import {
 } from '../../../src/services/commercial-proposal/proposal-catalog.js';
 import type { Actor } from '../../../src/types/index.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { nextPlanVersionRank } from './support/plan-version-rank.js';
 
 const NOW = new Date('2026-03-17T02:30:00.000Z');
 
@@ -73,7 +74,7 @@ beforeAll(async () => {
             .values({
                 planId: plan.id,
                 vertical: 'accommodation',
-                rank: 700_000_000 + Math.floor(Math.random() * 1_000_000),
+                rank: nextPlanVersionRank(),
                 sellable: true,
                 current: true,
                 trialDays: 0,
