@@ -1,4 +1,6 @@
+import en from '@repo/i18n/locales/en/admin-billing.json';
 import es from '@repo/i18n/locales/es/admin-billing.json';
+import pt from '@repo/i18n/locales/pt/admin-billing.json';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/errors';
@@ -17,6 +19,18 @@ const t = (key: string) => {
 vi.mock('@/hooks/use-translations', () => ({ useTranslations: () => ({ t }) }));
 
 describe('AC:B13a:6 — grant refusal copy (support)', () => {
+    it.each([
+        ['es', es],
+        ['en', en],
+        ['pt', pt]
+    ] as const)('M6 provides specific private-plan copy in %s', (_locale, messages) => {
+        const reason = 'PRIVATE_PLAN_VERSION_NOT_ALLOWED';
+        expect(GRANT_REFUSAL_KEYS[reason]).toBe(`admin-billing.permanentGrants.refusals.${reason}`);
+        const message: unknown = Reflect.get(messages.permanentGrants.refusals, reason);
+        expect(typeof message).toBe('string');
+        expect(message).not.toBe(reason);
+        expect(message).not.toBe(messages.permanentGrants.refusals.INVALID_PERMANENT_GRANT_INPUT);
+    });
     const cases: ReadonlyArray<readonly [number, string]> = [
         [403, 'ADMINISTRATIVE_ACTION_FORBIDDEN'],
         [404, 'PERMANENT_GRANT_NOT_FOUND'],
@@ -25,6 +39,7 @@ describe('AC:B13a:6 — grant refusal copy (support)', () => {
         [409, 'PERMANENT_GRANT_ALREADY_LIVE'],
         [422, 'PERMANENT_GRANT_REFERENCE_NOT_FOUND'],
         [422, 'PERMANENT_GRANT_FLOOR_NOT_CURRENT'],
+        [422, 'PRIVATE_PLAN_VERSION_NOT_ALLOWED'],
         [409, 'PERMANENT_GRANT_LISTING_SOFT_DELETED'],
         [422, 'INVALID_PERMANENT_GRANT_INPUT']
     ];

@@ -17,13 +17,18 @@ export async function validatePlanMigrationVersions(args: {
     readonly reason?: PlanMigrationReason;
 }) {
     const [source, target] = await Promise.all([
-        planCatalogModel.findPlanVersionSummary({ id: args.sourcePlanVersionId }),
-        planCatalogModel.findPlanVersionSummary({ id: args.targetPlanVersionId })
+        planCatalogModel.findPlanVersion({ id: args.sourcePlanVersionId }),
+        planCatalogModel.findPlanVersion({ id: args.targetPlanVersionId })
     ]);
     if (!source || !target)
         throw planMigrationRejection({
             reason: 'PLAN_VERSION_NOT_FOUND',
             message: 'Plan version not found.'
+        });
+    if (source.visibility === 'PRIVATE' || target.visibility === 'PRIVATE')
+        throw planMigrationRejection({
+            reason: 'PRIVATE_PLAN_VERSION_NOT_ALLOWED',
+            message: 'Private plan versions cannot participate in public plan migrations'
         });
     if (source.id === target.id)
         throw planMigrationRejection({

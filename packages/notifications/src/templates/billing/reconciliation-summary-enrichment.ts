@@ -201,6 +201,26 @@ export const RECONCILIATION_REASON_COPY: Readonly<
     IMPORTE_COBRADO_DE_MAS: {
         label: 'Se cobró de más',
         action: 'Devolvé la diferencia al cliente.'
+    },
+    HIJA_DE_ACUERDO_DESALINEADA: {
+        label: 'Suscripción hija desalineada con el acuerdo',
+        action: 'Revisar el estado del pagador y realinear la suscripción hija.'
+    },
+    ACTIVACION_SOBRE_VERSION_CERRADA: {
+        label: 'Activación sobre una versión cerrada',
+        action: 'Revisar los pagos acreditados y confirmar su devolución.'
+    },
+    VERSION_DE_ACUERDO_SIN_APLICAR: {
+        label: 'Versión de acuerdo sin aplicar',
+        action: 'Consultar el importe en el proveedor y resolver la versión pendiente.'
+    },
+    ADDON_SOBRE_HIJA_DE_ACUERDO: {
+        label: 'Complemento sobre una suscripción hija de acuerdo',
+        action: 'Revisar el complemento y la cobertura del acuerdo antes de resolverlo.'
+    },
+    VIP_TURISTA_DUPLICADO_POR_ACUERDO: {
+        label: 'Beneficio VIP turista duplicado por un acuerdo',
+        action: 'Revisar la suscripción que hereda VIP y la cobertura del acuerdo.'
     }
 };
 

@@ -5,20 +5,20 @@ import {
 } from '../src/schemas/vertical/reconciliation-mark-reasons.ts';
 
 describe('TEST:B3:16 — closed reason catalog', () => {
-    it('has exactly 24 ordered reasons with contiguous MOT numbers', () => {
-        expect(reasons).toHaveLength(24);
+    it('has exactly 29 ordered reasons with contiguous MOT numbers', () => {
+        expect(reasons).toHaveLength(29);
         expect(Object.keys(catalog)).toEqual([...reasons]);
         expect(reasons.map((reason) => catalog[reason].number)).toEqual(
-            Array.from({ length: 24 }, (_, index) => index + 1)
+            Array.from({ length: 29 }, (_, index) => index + 1)
         );
     });
 
-    it('marks exactly the nine refund confirmations', () => {
+    it('marks exactly the ten refund confirmations', () => {
         expect(
             reasons
                 .filter((reason) => catalog[reason].refundConfirmation)
                 .map((reason) => catalog[reason].number)
-        ).toEqual([1, 2, 3, 7, 12, 15, 20, 23, 24]);
+        ).toEqual([1, 2, 3, 7, 12, 15, 20, 23, 24, 26]);
     });
 
     it('uses the correct defaults and split complement reasons', () => {
@@ -38,6 +38,18 @@ describe('TEST:B3:16 — closed reason catalog', () => {
                 counts[proposal] = (counts[proposal] ?? 0) + 1;
                 return counts;
             }, {})
-        ).toEqual({ REFUND: 8, NONE: 14, NO_REFUND: 1, REFUND_DIFFERENCE: 1 });
+        ).toEqual({ REFUND: 9, NONE: 18, NO_REFUND: 1, REFUND_DIFFERENCE: 1 });
+    });
+    it.each([
+        ['AC-6.4', 25, 'HIJA_DE_ACUERDO_DESALINEADA'],
+        ['AC-6.17', 28, 'ADDON_SOBRE_HIJA_DE_ACUERDO'],
+        ['AC-6.18', 29, 'VIP_TURISTA_DUPLICADO_POR_ACUERDO']
+    ] as const)('%s: registers MOT:%i with its exact reason', (_ac, number, reason) => {
+        expect(reasons[number - 1]).toBe(reason);
+        expect(catalog[reason]).toEqual({
+            number,
+            refundConfirmation: false,
+            defaultProposal: 'NONE'
+        });
     });
 });

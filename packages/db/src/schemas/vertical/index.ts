@@ -1,5 +1,7 @@
 export * from './addon-catalog.dbschema.ts';
 export * from './addon-product.dbschema.ts';
+export * from './agreement.dbschema.ts';
+export * from './agreement-link.dbschema.ts';
 export * from './billing-deadline-version.dbschema.ts';
 export * from './billing-option.dbschema.ts';
 export * from './catalog-key.dbschema.ts';

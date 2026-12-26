@@ -24,6 +24,7 @@ import {
 import { trials } from '../trial/trial.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
 import { courtesyGrants } from './courtesy-grant.dbschema.ts';
+import { manualPayments } from './manual-payment.dbschema.ts';
 import { payments } from './payment.dbschema.ts';
 import { promoCodes, promoRedemptions } from './promo.dbschema.ts';
 import { quotedList } from './quoted-list.ts';
@@ -113,6 +114,10 @@ export const referrals = pgTable(
         status: varchar('status', { length: 16 }).notNull(),
         /** The referee's first credited charge (HOS-3057). */
         firstChargePaymentId: uuid('first_charge_payment_id').references(() => payments.id),
+        /** First registered installment of a MANUAL agreement payer. */
+        firstChargeManualPaymentId: uuid('first_charge_manual_payment_id').references(
+            () => manualPayments.id
+        ),
         firstChargeAt: timestamp('first_charge_at', { withTimezone: true }),
         qualifiedAt: timestamp('qualified_at', { withTimezone: true }),
         rewardedAt: timestamp('rewarded_at', { withTimezone: true }),
@@ -124,6 +129,13 @@ export const referrals = pgTable(
     },
     (t) => ({
         refereeUnique: unique('uq_referral_referee_user_id').on(t.refereeUserId),
+        firstChargeOneSource: check(
+            'ck_referral_first_charge_one_source',
+            sql`${t.firstChargePaymentId} IS NULL OR ${t.firstChargeManualPaymentId} IS NULL`
+        ),
+        firstChargeManualPaymentUnique: uniqueIndex('idx_referral_first_charge_manual_payment_id')
+            .on(t.firstChargeManualPaymentId)
+            .where(sql`${t.firstChargeManualPaymentId} IS NOT NULL`),
         /** Target of `fk_referral_reward_referral_referrer` (reward referrer = referral referrer). */
         idReferrerUnique: unique('uq_referral_id_referrer_user_id').on(t.id, t.referrerUserId),
         /** A payment is the first charge of at most one referee; the void path reads by it. */

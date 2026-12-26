@@ -7,14 +7,7 @@ const targetId = '22222222-2222-4222-8222-222222222222';
 const currentId = '33333333-3333-4333-8333-333333333333';
 const otherPlanId = '44444444-4444-4444-8444-444444444444';
 
-interface VersionFixture {
-    readonly id: string;
-    readonly planId: string;
-    readonly vertical: string;
-    readonly rank: number;
-    readonly sellable: boolean;
-    readonly current: boolean;
-}
+type VersionFixture = NonNullable<Awaited<ReturnType<typeof planCatalogModel.findPlanVersion>>>;
 
 const version = (overrides: Partial<VersionFixture> & { id: string }): VersionFixture => ({
     planId: otherPlanId,
@@ -22,6 +15,14 @@ const version = (overrides: Partial<VersionFixture> & { id: string }): VersionFi
     rank: 1,
     sellable: true,
     current: true,
+    visibility: 'PUBLIC',
+    trialDays: 0,
+    graceDays: 10,
+    allowsPause: false,
+    inheritsTouristVip: false,
+    paymentMethods: ['CARD'],
+    createdAt: new Date('2026-01-01T00:00:00Z'),
+    updatedAt: new Date('2026-01-01T00:00:00Z'),
     ...overrides
 });
 
@@ -30,7 +31,7 @@ function stubCatalog(input: {
     readonly target: VersionFixture;
     readonly current: VersionFixture | null;
 }) {
-    vi.spyOn(planCatalogModel, 'findPlanVersionSummary').mockImplementation(async ({ id }) => {
+    vi.spyOn(planCatalogModel, 'findPlanVersion').mockImplementation(async ({ id }) => {
         if (id === input.source.id) return input.source;
         if (id === input.target.id) return input.target;
         return null;

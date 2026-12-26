@@ -56,13 +56,14 @@ async function withRecordedSql(
         });
 }
 
-async function insertPlan(tx: DrizzleClient) {
+async function insertPlan(tx: DrizzleClient, privateFrom?: string) {
     const [plan] = await tx
         .insert(plans)
         .values({
             vertical: 'accommodation',
             slug: `proposal-${randomUUID()}`,
-            name: 'Proposal plan'
+            name: 'Proposal plan',
+            ...(privateFrom ? { visibility: 'PRIVATE' as const, originPlanId: privateFrom } : {})
         })
         .returning();
     if (!plan) throw new Error('plan fixture missing');
@@ -77,6 +78,7 @@ async function insertVersion(
         current: boolean;
         sellable: boolean;
         inheritsTouristVip?: boolean;
+        visibility?: 'PRIVATE';
     }
 ) {
     const [version] = await tx
@@ -228,6 +230,28 @@ describe('ProposalCatalogModel - plan versions', () => {
                 limits: [{ key: 'max_accommodations', value: 3 }]
             });
             expect(mine[0]).toMatchObject({ entitlements: [], limits: [] });
+        });
+    });
+
+    it('never offers a private plan, and still reads its version by id (HOS-3258 P5.6)', async () => {
+        await withRecordedSql(async (tx) => {
+            const seeded = await seedPlans(tx);
+            const privatePlan = await insertPlan(tx, seeded.high.id);
+            const privateVersion = await insertVersion(tx, {
+                planId: privatePlan.id,
+                rank: BASE_RANK + 6,
+                visibility: 'PRIVATE',
+                current: true,
+                sellable: true
+            });
+
+            const rows = await model.findQuotablePlanVersions({ tx });
+            const byId = await model.findPlanVersion({ planVersionId: privateVersion.id, tx });
+
+            const offered = rows.map((row) => row.planVersionId);
+            expect(offered).toContain(seeded.highVersion.id);
+            expect(offered).not.toContain(privateVersion.id);
+            expect(byId).toMatchObject({ planId: privatePlan.id, current: true, sellable: true });
         });
     });
 

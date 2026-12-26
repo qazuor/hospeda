@@ -45,7 +45,17 @@ export const RECONCILIATION_REASON_KEYS: Readonly<
     PAUSA_NO_APLICADA: 'admin-billing.reconciliationMarks.reasons.PAUSA_NO_APLICADA',
     ORDEN_PAGADA_SIN_INSTANCIA:
         'admin-billing.reconciliationMarks.reasons.ORDEN_PAGADA_SIN_INSTANCIA',
-    IMPORTE_COBRADO_DE_MAS: 'admin-billing.reconciliationMarks.reasons.IMPORTE_COBRADO_DE_MAS'
+    IMPORTE_COBRADO_DE_MAS: 'admin-billing.reconciliationMarks.reasons.IMPORTE_COBRADO_DE_MAS',
+    HIJA_DE_ACUERDO_DESALINEADA:
+        'admin-billing.reconciliationMarks.reasons.HIJA_DE_ACUERDO_DESALINEADA',
+    ACTIVACION_SOBRE_VERSION_CERRADA:
+        'admin-billing.reconciliationMarks.reasons.ACTIVACION_SOBRE_VERSION_CERRADA',
+    VERSION_DE_ACUERDO_SIN_APLICAR:
+        'admin-billing.reconciliationMarks.reasons.VERSION_DE_ACUERDO_SIN_APLICAR',
+    ADDON_SOBRE_HIJA_DE_ACUERDO:
+        'admin-billing.reconciliationMarks.reasons.ADDON_SOBRE_HIJA_DE_ACUERDO',
+    VIP_TURISTA_DUPLICADO_POR_ACUERDO:
+        'admin-billing.reconciliationMarks.reasons.VIP_TURISTA_DUPLICADO_POR_ACUERDO'
 };
 
 type SubscriptionStatus = (typeof AdminSubscriptionStatusSchema)['options'][number];

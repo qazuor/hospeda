@@ -74,7 +74,7 @@ export function LateManualPaymentSection({
     paymentMethod
 }: {
     readonly subscriptionId: string;
-    readonly paymentMethod: 'CARD' | 'MANUAL' | null;
+    readonly paymentMethod: 'CARD' | 'MANUAL' | 'AGREEMENT' | null;
 }) {
     if (paymentMethod !== 'MANUAL') return null;
     // The installment list needs inspect and MP4 needs its own permission; both are required.

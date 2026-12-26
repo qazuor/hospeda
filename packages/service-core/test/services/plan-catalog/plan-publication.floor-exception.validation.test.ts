@@ -63,6 +63,7 @@ function contextOf(input: {
     const keys = input.keyClasses ? new Map(input.keyClasses) : keyClassesFor(ALL_TEST_KEYS);
     return {
         planId: PLAN_ID,
+        visibility: 'PUBLIC',
         vertical: input.vertical,
         activationEvent: null,
         role: input.role,

@@ -131,7 +131,7 @@ describe('TEST:B3:16 — reconciliation mark migration from empty', () => {
             const count = await client.query<{ n: string }>(
                 'SELECT count(*)::text AS n FROM reconciliation_mark'
             );
-            expect(count.rows[0]?.n).toBe('24');
+            expect(count.rows[0]?.n).toBe('29');
             for (const reason of [
                 'UNDECLARED',
                 'COMPLEMENTO_CON_PERIODO_COBRADO',

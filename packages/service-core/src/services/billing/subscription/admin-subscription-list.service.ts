@@ -101,6 +101,7 @@ export async function listAdminSubscriptions(
         rows.map(async (row) =>
             AdminSubscriptionListItemSchema.parse({
                 id: row.id,
+                agreementId: null,
                 status: row.status,
                 class: row.class,
                 vertical: row.vertical,

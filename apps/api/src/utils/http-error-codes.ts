@@ -135,6 +135,12 @@ export function resolveServiceErrorOverride(error: {
     | undefined {
     if (
         error.code === ServiceErrorCode.VALIDATION_ERROR &&
+        error.reason === 'PRIVATE_PLAN_VERSION_NOT_ALLOWED'
+    ) {
+        return { statusCode: 422, code: ServiceErrorCode.VALIDATION_ERROR };
+    }
+    if (
+        error.code === ServiceErrorCode.VALIDATION_ERROR &&
         error.reason === 'SEND_MODE_NOT_AVAILABLE'
     ) {
         return { statusCode: 422, code: error.reason };

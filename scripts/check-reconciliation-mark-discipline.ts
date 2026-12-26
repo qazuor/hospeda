@@ -159,12 +159,12 @@ function runChecks(root: string, asts: ReadonlyMap<string, ts.SourceFile>): Find
         COURTESY_FILE,
         'COURTESY_CLOSE_REASONS'
     );
-    if (reasons.length !== 24)
+    if (reasons.length !== 29)
         findings.push({
             file: REASONS_FILE,
             line: 1,
             rule: '(a)',
-            detail: `catalog has ${reasons.length} readable string values; expected 24`
+            detail: `catalog has ${reasons.length} readable string values; expected 29`
         });
     if (closeReasons.length !== 4)
         findings.push({

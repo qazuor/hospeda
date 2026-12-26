@@ -220,6 +220,7 @@ export class PlanCatalogModel {
                 .where(
                     and(
                         eq(planVersions.vertical, input.vertical),
+                        eq(planVersions.visibility, 'PUBLIC'),
                         eq(planVersions.sellable, true),
                         eq(planVersions.current, true)
                     )
@@ -230,6 +231,27 @@ export class PlanCatalogModel {
         } catch (error) {
             this.fail('findSellableCurrentVersions', logContext, error);
         }
+    }
+
+    /** Lists reusable private versions without any customer ownership filter. */
+    async findAgreementSelectableVersions(
+        input: { readonly vertical?: string; readonly tx?: DrizzleClient } = {}
+    ) {
+        return this.client(input.tx)
+            .select({ ...PLAN_VERSION_SUMMARY_COLUMNS, name: plans.name })
+            .from(planVersions)
+            .innerJoin(plans, eq(plans.id, planVersions.planId))
+            .where(
+                and(
+                    eq(planVersions.visibility, 'PRIVATE'),
+                    eq(planVersions.current, true),
+                    eq(planVersions.sellable, true),
+                    input.vertical === undefined
+                        ? undefined
+                        : eq(planVersions.vertical, input.vertical)
+                )
+            )
+            .orderBy(asc(plans.name), asc(planVersions.id));
     }
 
     /**

@@ -42,6 +42,7 @@ function contextOf(input: {
 }): PublicationContext {
     return {
         planId: PLAN_ID,
+        visibility: 'PUBLIC',
         vertical: input.vertical,
         activationEvent: null,
         role: input.role,

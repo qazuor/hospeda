@@ -67,6 +67,7 @@ const guestActor = () =>
     });
 
 const expectedItem = (seeded: SeededBrowseSubscription) => ({
+    agreementId: null,
     id: seeded.subscriptionId,
     status: 'ACTIVE',
     class: 'PRINCIPAL',
