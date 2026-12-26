@@ -139,7 +139,7 @@ export function scrubSqlFromEvent(event: ErrorEvent, hint?: EventHint): ErrorEve
             event.message = describeDatabaseError(event.message, facts);
         }
         const errors = [hint?.originalException, hint?.syntheticException]
-            .flatMap(collectErrorChain)
+            .flatMap((thrown): readonly unknown[] => collectErrorChain(thrown))
             .filter((link): link is Error => link instanceof Error);
         const isCodeFrame = createCodeFrameFilter({
             errors,
