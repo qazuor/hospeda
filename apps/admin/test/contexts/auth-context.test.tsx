@@ -2,10 +2,9 @@
  * Tests for the analytics/observability side effects wired into
  * auth-context.tsx:
  *
- * - Sentry user-context wiring: an authenticated user (id + anonymized email)
- *   must be attached to Sentry, and cleared when the user is no longer
- *   authenticated (logout). Anonymization itself happens inside
- *   `setSentryUser` (covered by sentry.config.test.ts), not here.
+ * - Sentry user-context wiring: only the id of the authenticated user is
+ *   attached to Sentry (HOS-3918), and it is cleared when the user is no longer
+ *   authenticated (logout).
  * - Umami identify/reset wiring: identifying the staff user once the
  *   session resolves, and clearing the identity on sign-out.
  *
@@ -116,7 +115,7 @@ describe('AuthProvider — Sentry user context wiring', () => {
         sessionStorage.clear();
     });
 
-    it('attaches the user id and email to setSentryUser when authenticated (anonymization happens inside setSentryUser itself, covered by sentry.config.test.ts)', async () => {
+    it('attaches only the user id to Sentry when authenticated (HOS-3918)', async () => {
         renderWithProvider(<Consumer />, {
             userId: 'user-123',
             isAuthenticated: true,
@@ -134,11 +133,7 @@ describe('AuthProvider — Sentry user context wiring', () => {
         });
 
         await waitFor(() => {
-            expect(setSentryUserMock).toHaveBeenCalledWith({
-                id: 'user-123',
-                email: 'jane.doe@example.com',
-                username: 'Jane Doe'
-            });
+            expect(setSentryUserMock).toHaveBeenCalledWith({ id: 'user-123' });
         });
     });
 

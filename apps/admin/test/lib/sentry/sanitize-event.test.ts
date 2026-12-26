@@ -8,6 +8,7 @@ import { ApiError, type ApiErrorCode } from '../../../src/lib/errors/api-error';
 import {
     sanitizeBreadcrumb,
     sanitizeEvent,
+    sanitizeSpan,
     toKnownErrorCode,
     toRouteTemplate
 } from '../../../src/lib/sentry/sanitize-event';
@@ -236,6 +237,19 @@ describe('sanitizeEvent', () => {
         );
     });
 
+    it('sends only the id of the user', () => {
+        const event = send(new Error('x'), {
+            user: {
+                id: 'user-1',
+                email: 'ana@example.com',
+                username: 'Ana Perez',
+                ip_address: '1.2.3.4'
+            }
+        });
+
+        expect(event.user).toEqual({ id: 'user-1' });
+    });
+
     it('sends a minimal event, never the original, when the cleaning fails', () => {
         const event = eventOf(new Error('Ana Perez'));
         const broken = Object.defineProperty(event, 'extra', {
@@ -250,5 +264,74 @@ describe('sanitizeEvent', () => {
         expect(sent.exception).toEqual({ values: [{ type: 'Error' }] });
         expect(sent.tags).toEqual({ requestId: 'req-1' });
         expectClean(sent);
+    });
+});
+
+describe('sanitizeSpan', () => {
+    const spanOf = (name: string, attributes: Record<string, unknown> = {}) =>
+        ({ name, span_id: 's1', trace_id: 't1', attributes }) as unknown as Parameters<
+            typeof sanitizeSpan
+        >[0];
+
+    it('keeps the route of a page load and drops the account besides its id', () => {
+        const span = sanitizeSpan(
+            spanOf('/access/users/ana-perez', {
+                'sentry.op': 'pageload',
+                'sentry.segment.name': '/access/users/ana-perez',
+                'url.full': PAGE,
+                'url.path': '/access/users/ana-perez',
+                'url.query': '?token=tok3n',
+                'url.fragment': 'ana',
+                'user.id': 'user-1',
+                'user.email': 'ana@example.com',
+                'user.name': 'Ana Perez'
+            })
+        );
+
+        expect(span).toEqual({
+            name: '/access/users/:x',
+            span_id: 's1',
+            trace_id: 't1',
+            attributes: {
+                'sentry.op': 'pageload',
+                'sentry.segment.name': '/access/users/:x',
+                'url.full': '/access/users/:x',
+                'url.path': '/access/users/:x',
+                'user.id': 'user-1'
+            }
+        });
+    });
+
+    it('keeps the method, the route and the status of a request', () => {
+        const span = sanitizeSpan(
+            spanOf(`GET ${API_URL}`, {
+                'http.url': API_URL,
+                'http.query': '?token=tok3n',
+                'http.request.method': 'GET',
+                'http.response.status_code': 404
+            })
+        );
+
+        expect(span.name).toBe('GET /api/v1/admin/users/:x');
+        expect(span.attributes).toEqual({
+            'http.url': '/api/v1/admin/users/:x',
+            'http.request.method': 'GET',
+            'http.response.status_code': 404
+        });
+    });
+
+    it('takes the texts out of the selector of a clicked element', () => {
+        const span = sanitizeSpan(
+            spanOf('div > button.row[title="Ana Perez"]', {
+                'lcp.element': 'img[alt="Ana Perez"]',
+                'user_agent.original': 'Mozilla/5.0 Chrome/120.0.0.0'
+            })
+        );
+
+        expect(span.name).toBe('div > button.row');
+        expect(span.attributes).toEqual({
+            'lcp.element': 'img',
+            'user_agent.original': 'Mozilla/5.0 Chrome/120.0.0.0'
+        });
     });
 });

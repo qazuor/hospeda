@@ -1,8 +1,7 @@
 /**
  * @file sentry.config.test.ts
  * @description Tests for the admin Sentry configuration, covering the
- * `setSentryUser` email-anonymization hardening (Sentry must never receive a
- * user's raw email address, only the domain part) and the Session Replay
+ * `setSentryUser` hardening (Sentry only receives the id of the user) and the Session Replay
  * privacy hardening (replay must mask all text and block all media).
  */
 
@@ -10,12 +9,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sentrySetUserMock = vi.fn();
 const sentryInitMock = vi.fn();
+const addEventProcessorMock = vi.fn();
 const replayIntegrationMock = vi.fn((..._args: unknown[]) => ({ name: 'replay' }));
 
 vi.mock('@sentry/react', () => ({
     init: (...args: unknown[]) => sentryInitMock(...args),
     setUser: (...args: unknown[]) => sentrySetUserMock(...args),
     setTag: vi.fn(),
+    addEventProcessor: (...args: unknown[]) => addEventProcessorMock(...args),
     captureException: vi.fn(),
     captureMessage: vi.fn(),
     browserTracingIntegration: vi.fn(() => ({ name: 'browserTracing' })),
@@ -57,30 +58,14 @@ describe('admin sentry.config', () => {
         vi.stubEnv('DEV', false);
     });
 
-    it('anonymizes the email (keeps domain only) before attaching the user to Sentry', async () => {
+    it('attaches only the id of the user (HOS-3918)', async () => {
         const { initSentry, setSentryUser } = await import('../../../src/lib/sentry/sentry.config');
+        const user = { id: 'user-123', email: 'jane.doe@example.com', username: 'jane' };
 
         initSentry();
-        setSentryUser({ id: 'user-123', email: 'jane.doe@example.com', username: 'jane' });
+        setSentryUser(user);
 
-        expect(sentrySetUserMock).toHaveBeenCalledWith({
-            id: 'user-123',
-            email: '***@example.com',
-            username: 'jane'
-        });
-    });
-
-    it('handles a malformed email (no domain) by falling back to a fixed mask', async () => {
-        const { initSentry, setSentryUser } = await import('../../../src/lib/sentry/sentry.config');
-
-        initSentry();
-        setSentryUser({ id: 'user-123', email: 'not-an-email' });
-
-        expect(sentrySetUserMock).toHaveBeenCalledWith({
-            id: 'user-123',
-            email: '***',
-            username: undefined
-        });
+        expect(sentrySetUserMock).toHaveBeenCalledWith({ id: 'user-123' });
     });
 
     it('clears the Sentry user context when passed null', async () => {
@@ -96,7 +81,7 @@ describe('admin sentry.config', () => {
         const { setSentryUser } = await import('../../../src/lib/sentry/sentry.config');
 
         // initSentry() was never called in this test, so isInitialized stays false.
-        setSentryUser({ id: 'user-123', email: 'jane.doe@example.com' });
+        setSentryUser({ id: 'user-123' });
 
         expect(sentrySetUserMock).not.toHaveBeenCalled();
     });
@@ -129,6 +114,23 @@ describe('admin sentry.config', () => {
         expect(replayIntegrationMock).toHaveBeenCalledWith(
             expect.objectContaining({ maskAllText: true, blockAllMedia: true })
         );
+    });
+
+    it('cleans spans and what the replay sends (HOS-3918)', async () => {
+        const { initSentry } = await import('../../../src/lib/sentry/sentry.config');
+        const { sanitizeSpan } = await import('../../../src/lib/sentry/sanitize-event');
+        const { sanitizeReplayEvent, sanitizeReplayFrame } = await import(
+            '../../../src/lib/sentry/sanitize-replay'
+        );
+
+        initSentry();
+
+        const options = sentryInitMock.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(options.beforeSendSpan).toBe(sanitizeSpan);
+        expect(replayIntegrationMock.mock.calls[0]?.[0]).toMatchObject({
+            beforeAddRecordingEvent: sanitizeReplayFrame
+        });
+        expect(addEventProcessorMock).toHaveBeenCalledExactlyOnceWith(sanitizeReplayEvent);
     });
 
     describe('v11 privacy (HOS-1892)', () => {

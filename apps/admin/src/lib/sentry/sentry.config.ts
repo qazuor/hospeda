@@ -16,12 +16,12 @@
  * ```
  */
 
-import { anonymizeEmail } from '@repo/utils';
 import type { BrowserOptions, ErrorEvent, EventHint } from '@sentry/react';
 import * as Sentry from '@sentry/react';
 import { env } from '@/env';
 import { adminLogger } from '../../utils/logger';
-import { sanitizeBreadcrumb, sanitizeEvent } from './sanitize-event';
+import { sanitizeBreadcrumb, sanitizeEvent, sanitizeSpan } from './sanitize-event';
+import { sanitizeReplayEvent, sanitizeReplayFrame } from './sanitize-replay';
 
 /**
  * Sentry configuration options
@@ -90,8 +90,8 @@ const DENIED_HEADER_FRAGMENTS: string[] = [
  *
  * v11 defaults collect cookies, request/response bodies, user info and URL
  * query params. The admin sends NONE of those: no cookies, no auth headers, no
- * HTTP bodies, no automatic user info (the user is set manually via
- * `setSentryUser` with an anonymized email) and no URL query params.
+ * HTTP bodies, no automatic user info (`setSentryUser`
+ * attaches only the id) and no URL query params.
  *
  * Exported so tests pin it.
  */
@@ -216,7 +216,9 @@ export function initSentry(): void {
                 maskAllText: true,
                 // Block all media (images, videos) — may include user uploads
                 // (accommodation photos, avatars) or other sensitive content
-                blockAllMedia: true
+                blockAllMedia: true,
+                // Take the addresses out of the frames it adds (HOS-3918)
+                beforeAddRecordingEvent: sanitizeReplayFrame
             })
         ],
 
@@ -227,9 +229,15 @@ export function initSentry(): void {
         // Filter out credentials and personal data
         beforeSend: applyBeforeSend,
 
+        // Page loads and requests: v11 streams spans and `beforeSend` never sees them
+        beforeSendSpan: sanitizeSpan,
+
         // Same cleaning for what the SDK records of the session
         beforeBreadcrumb: (breadcrumb) => sanitizeBreadcrumb(breadcrumb)
     });
+
+    // `beforeSend` does not see the event that describes a replay either.
+    Sentry.addEventProcessor(sanitizeReplayEvent);
 
     isInitialized = true;
     adminLogger.info('[Sentry] Initialized successfully');
@@ -245,24 +253,13 @@ export function isSentryInitialized(): boolean {
 /**
  * Set user context in Sentry.
  *
- * The email is anonymized (domain-only) before being attached to the Sentry
- * scope — never the raw address — so Sentry issues never leak PII while
- * still letting support cross-reference the user id.
+ * Only the id is attached (HOS-3918): it is enough to find the account in the
+ * panel, and neither the name nor the email leave.
  */
-export function setSentryUser(
-    user: { id: string; email?: string; username?: string } | null
-): void {
+export function setSentryUser(user: { readonly id: string } | null): void {
     if (!isInitialized) return;
 
-    if (user) {
-        Sentry.setUser({
-            id: user.id,
-            email: user.email ? anonymizeEmail(user.email) : undefined,
-            username: user.username
-        });
-    } else {
-        Sentry.setUser(null);
-    }
+    Sentry.setUser(user ? { id: user.id } : null);
 }
 
 /**

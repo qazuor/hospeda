@@ -10,7 +10,7 @@
  */
 
 import type { ServiceErrorCode } from '@repo/schemas';
-import type { Breadcrumb, ErrorEvent, EventHint } from '@sentry/react';
+import type { Breadcrumb, BrowserOptions, ErrorEvent, EventHint } from '@sentry/react';
 import type { ApiErrorCode } from '../errors/api-error';
 import { KNOWN_SEGMENTS } from './route-segments';
 
@@ -70,7 +70,7 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set(Object.keys(ERROR_CODES))
 
 const WEB_ADDRESS = /\b(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s"'<>)]+/gi;
 const EMAIL = /[^\s"'<>(),;:=/]+@[^\s"'<>(),;:=/]+\.[^\s"'<>(),;:=/]+/g;
-/** Nine or more digits, with the usual separators. Never part of an id or a hash. */
+/** Digits with the usual separators, never part of an id or a hash. */
 const PHONE = /(?<![\w-])\+?\(?\d[\d\s().-]{7,20}\d(?![\w-])/g;
 
 /** Texts browsers use for a request that got no answer. A lazy module is not one. */
@@ -160,7 +160,8 @@ const maskText = (text: string): string =>
     text
         .replace(WEB_ADDRESS, '[dirección]')
         .replace(EMAIL, '[correo]')
-        .replace(PHONE, '[teléfono]');
+        // A version such as `120.0.0.0` has the shape but not the digits.
+        .replace(PHONE, (text) => (text.replace(/\D/g, '').length >= 8 ? '[teléfono]' : text));
 
 /** Cleans a nested value of the extras or the contexts. */
 function sanitizeValue(value: unknown, fromApi: boolean, depth = 0): unknown {
@@ -304,8 +305,13 @@ function sanitizeExceptions(
     };
 }
 
-/** Cleans what the SDK collected of the page request. */
-function sanitizeRequest(request: ErrorEvent['request']): ErrorEvent['request'] {
+/**
+ * Cleans what the SDK collected of the page request.
+ *
+ * @param request - The request of an event.
+ * @returns The request with routes, and without body, cookies or query.
+ */
+export function sanitizeRequest(request: ErrorEvent['request']): ErrorEvent['request'] {
     if (!request) return request;
     const { data: _data, cookies: _cookies, query_string: _query, ...rest } = request;
     return {
@@ -373,6 +379,8 @@ function cleanEvent(event: ErrorEvent, hint?: EventHint): ErrorEvent {
 
     return {
         ...event,
+        // The id is enough to find the account in the panel.
+        ...(event.user ? { user: { id: event.user.id } } : {}),
         ...(event.message ? { message: cleanMessage(event.message) } : {}),
         ...(event.logentry
             ? { logentry: { message: cleanMessage(event.logentry.message ?? '') } }
@@ -415,5 +423,56 @@ export function sanitizeEvent({
         return cleanEvent(event, hint);
     } catch {
         return minimalEvent(event);
+    }
+}
+
+/** A span as `beforeSendSpan` receives it. The SDK does not export its type by name. */
+type SentSpan = Parameters<NonNullable<BrowserOptions['beforeSendSpan']>>[0];
+
+/** Span attributes the SDK builds from the address of the page or of a request. */
+const ADDRESS_ATTRIBUTE = /(?:^|[._])(?:url|uri|href|path|target|referr?er|route|from|to)$|^url\./;
+
+/** Attributes that hold a query, a fragment, or the account besides its id. */
+const DROPPED_ATTRIBUTE =
+    /(?:query|fragment)$|^(?:user|enduser|sentry\.user)\.(?:email|username|name|full_name|ip_address)$/;
+
+/** `[title="Ana"]` in the selector of a clicked or painted element. */
+const SELECTOR_ATTRIBUTE = /\[[\w-]+=(?:"[^"]*"|'[^']*'|[^\]]*)\]/g;
+
+const maskSpanText = (text: string): string => maskText(text.replace(SELECTOR_ATTRIBUTE, ''));
+
+/** `GET https://...` or `/access/users/ana`: the method stays, the address becomes a route. */
+const sanitizeSpanName = (name: string): string => {
+    const [, method = '', target = ''] = /^([A-Z]{3,7}\s+)?(.*)$/s.exec(name.trim()) ?? [];
+    return /^(?:[a-z][a-z0-9+.-]*:)?\/\/|^\//i.test(target)
+        ? `${method}${toRouteTemplate(target)}`
+        : maskSpanText(name);
+};
+
+/**
+ * Cleans a span: its name and the attributes that hold an address (HOS-3918).
+ *
+ * @param span - The finished span. Not modified.
+ * @returns A clean copy. If the cleaning fails, the span without name or attributes.
+ */
+export function sanitizeSpan(span: SentSpan): SentSpan {
+    try {
+        const attributes: Record<string, unknown> = {};
+        for (const [key, value] of Object.entries(span.attributes ?? {})) {
+            if (DROPPED_ATTRIBUTE.test(key)) continue;
+            if (typeof value !== 'string') attributes[key] = value;
+            else if (key === 'url.scheme') attributes[key] = value;
+            else if (/^sentry\.(?:segment\.name|transaction)$/.test(key))
+                attributes[key] = sanitizeSpanName(value);
+            else if (ADDRESS_ATTRIBUTE.test(key)) attributes[key] = toRouteTemplate(value);
+            else attributes[key] = maskSpanText(value);
+        }
+        return {
+            ...span,
+            name: sanitizeSpanName(span.name),
+            attributes: attributes as SentSpan['attributes']
+        };
+    } catch {
+        return { ...span, name: HIDDEN_SEGMENT, attributes: {} };
     }
 }
