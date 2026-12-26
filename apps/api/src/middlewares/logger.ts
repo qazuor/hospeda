@@ -3,6 +3,7 @@
  * Logs all incoming requests and responses with timing information
  * Uses structured apiLogger for consistency
  */
+import { redactSearchParams } from '@repo/utils';
 import type { MiddlewareHandler } from 'hono';
 import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
@@ -26,7 +27,9 @@ export const loggerMiddleware: MiddlewareHandler = async (c, next) => {
     const startTime = Date.now();
     const method = c.req.method;
     // HOS-2754: a webhook secret can travel in the path; never log it raw.
-    const url = redactSecretPaths({ value: c.req.url });
+    // HOS-4222: neither is what a person searched for. This one runs first, on the
+    // still encoded URL, because `redactSecretPaths` may return it decoded.
+    const url = redactSecretPaths({ value: redactSearchParams({ value: c.req.url }) });
 
     if (env.API_LOG_LEVEL === 'debug') {
         apiLogger.debug(`🔍 Incoming request: ${method} ${url}`);

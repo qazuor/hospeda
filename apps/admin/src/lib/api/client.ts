@@ -1,3 +1,4 @@
+import { redactSearchParams } from '@repo/utils';
 import { adminLogger } from '../../utils/logger';
 import { ApiError } from '../errors';
 import { adminFetch } from './admin-fetch';
@@ -50,7 +51,10 @@ export const fetchApi = async <T>({
     const isJson = body !== undefined;
     const debugActorId = getEnvVar('VITE_DEBUG_ACTOR_ID');
 
-    adminLogger.debug(`Making API call to: ${url}`);
+    // HOS-4222: what a person searched for never reaches a log or an error.
+    const loggableUrl = redactSearchParams({ value: url });
+
+    adminLogger.debug(`Making API call to: ${loggableUrl}`);
 
     // HOS-2766: adminFetch adds `credentials: 'include'` and the admin surface
     // header, so `/api/v1/protected/*` resolves the admin session, not the web one.
@@ -102,13 +106,15 @@ export const fetchApi = async <T>({
             status,
             code: errorCode as import('../errors').ApiErrorCode | undefined,
             body: parsed,
-            url,
+            url: loggableUrl,
             method
         });
     }
     // Guard against empty/null response body on successful responses
     if (parsed === undefined || parsed === null) {
-        adminLogger.warn(`[fetchApi] Empty response body from ${method} ${url} (status ${status})`);
+        adminLogger.warn(
+            `[fetchApi] Empty response body from ${method} ${loggableUrl} (status ${status})`
+        );
         return { data: {} as T, status };
     }
 

@@ -7,18 +7,22 @@
  * (see `utils/redact-secret-path.ts`) that would ship the secret to Sentry, so
  * every event, transaction and breadcrumb passes through here before it leaves
  * the process. Matching is anchored on the registered route templates, so any
- * other text is left untouched.
+ * other text is left untouched. The values of the search parameters are hidden
+ * in the same pass (`redactSearchParams`).
  *
  * @module lib/sentry-secret-path-scrub
  */
 
+import { redactSearchParams } from '@repo/utils';
 import type { Breadcrumb, Event, NodeOptions } from '@sentry/node';
 import { redactSecretPaths } from '../utils/redact-secret-path';
 
 /** Header that carries the emailed receipt token (HOS-2765). */
 const RECEIPT_TOKEN_HEADER = 'x-receipt-token';
 
-const scrubString = (value: string): string => redactSecretPaths({ value });
+/** Also hides what a person searched for, wherever a URL keeps its query (HOS-4222). */
+const scrubString = (value: string): string =>
+    redactSecretPaths({ value: redactSearchParams({ value }) });
 
 /**
  * Deepest nesting walked. Sentry events are plain JSON a handful of levels
