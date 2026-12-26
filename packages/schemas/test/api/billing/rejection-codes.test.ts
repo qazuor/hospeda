@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+    DECLARE_MANUAL_UNPAID_REJECTIONS,
+    REGISTER_MANUAL_PAYMENT_REJECTIONS,
+    REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS
+} from '../../../src';
+import {
     LIFT_RECONCILIATION_MARK_REJECTIONS,
     PLAN_MIGRATION_REJECTIONS,
     PROMO_CODE_ADMIN_REJECTIONS,
@@ -21,7 +26,10 @@ const TUPLES: Readonly<Record<string, readonly string[]>> = {
     SETTLE_EXTERNAL_REFUND_REJECTIONS,
     SETTLE_EXTERNAL_CHARGE_REJECTIONS,
     LIFT_RECONCILIATION_MARK_REJECTIONS,
-    PROMO_CODE_ADMIN_REJECTIONS
+    PROMO_CODE_ADMIN_REJECTIONS,
+    DECLARE_MANUAL_UNPAID_REJECTIONS,
+    REGISTER_MANUAL_PAYMENT_REJECTIONS,
+    REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS
 };
 
 describe('HOS-2110 billing rejection code tuples', () => {
@@ -41,6 +49,9 @@ describe('HOS-2110 billing rejection code tuples', () => {
         expect(SETTLE_EXTERNAL_CHARGE_REJECTIONS).toHaveLength(6);
         expect(LIFT_RECONCILIATION_MARK_REJECTIONS).toHaveLength(9);
         expect(PROMO_CODE_ADMIN_REJECTIONS).toHaveLength(5);
+        expect(REGISTER_MANUAL_PAYMENT_REJECTIONS).toHaveLength(9);
+        expect(DECLARE_MANUAL_UNPAID_REJECTIONS).toHaveLength(9);
+        expect(REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS).toHaveLength(7);
     });
 
     it('keeps the spot values the consumers rely on', () => {
@@ -56,5 +67,10 @@ describe('HOS-2110 billing rejection code tuples', () => {
         expect(LIFT_RECONCILIATION_MARK_REJECTIONS).toContain('CHARGEBACK_OUTCOME_REQUIRED');
         expect(LIFT_RECONCILIATION_MARK_REJECTIONS).toContain('CHARGEBACK_OUTCOME_NOT_ALLOWED');
         expect(PROMO_CODE_ADMIN_REJECTIONS).toContain('INVALID_PROMO_CODE_INPUT');
+        expect(REGISTER_MANUAL_PAYMENT_REJECTIONS).toContain('LOST_RACE');
+        expect(DECLARE_MANUAL_UNPAID_REJECTIONS).toContain('LOST_RACE');
+        expect(REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS).toContain(
+            'MANUAL_PAYMENT_NOT_ALLOCATABLE'
+        );
     });
 });

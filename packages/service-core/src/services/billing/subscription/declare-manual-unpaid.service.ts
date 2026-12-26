@@ -38,20 +38,11 @@ const inputSchema = z.strictObject({
 });
 
 /** Stable reasons returned by MP2. */
-export const DECLARE_MANUAL_UNPAID_REJECTIONS = [
-    'SUBSCRIPTION_NOT_FOUND',
-    'MANUAL_PAYMENT_NOT_FOUND',
-    'ADMINISTRATIVE_ACTION_FORBIDDEN',
-    'MANUAL_PAYMENT_NOT_MANUAL',
-    'MANUAL_PAYMENT_NOT_AWAITING',
-    'MANUAL_PAYMENT_NOT_IN_GRACE',
-    'SUCCESSION_IN_PROGRESS',
-    'RETAINED_PAYMENT',
-    'LOST_RACE'
-] as const;
+export { DECLARE_MANUAL_UNPAID_REJECTIONS } from '@repo/schemas';
 
 /** One rejected MP2 condition. */
-export type DeclareManualUnpaidRejection = (typeof DECLARE_MANUAL_UNPAID_REJECTIONS)[number];
+export type DeclareManualUnpaidRejection =
+    typeof import('@repo/schemas').DECLARE_MANUAL_UNPAID_REJECTIONS[number];
 
 /** Dependencies for MP2's post-commit effects. */
 export interface DeclareManualUnpaidPorts {

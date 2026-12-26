@@ -52,6 +52,43 @@ export const REVOKE_SUBSCRIPTION_REJECTIONS = [
 /** A rejection reason of the subscription revocation (S36). */
 export type RevokeSubscriptionRejection = (typeof REVOKE_SUBSCRIPTION_REJECTIONS)[number];
 
+/** Stable rejection reasons for MP1 (registering a manual payment). */
+export const REGISTER_MANUAL_PAYMENT_REJECTIONS = [
+    'SUBSCRIPTION_NOT_FOUND',
+    'MANUAL_PAYMENT_NOT_FOUND',
+    'ADMINISTRATIVE_ACTION_FORBIDDEN',
+    'MANUAL_PAYMENT_NOT_MANUAL',
+    'MANUAL_PAYMENT_NOT_AWAITING',
+    'MANUAL_PAYMENT_STATE_NOT_ALLOWED',
+    'MANUAL_PAYMENT_CONDITION_FAILED',
+    'MANUAL_PAYMENT_COVERAGE_CONFLICT',
+    'LOST_RACE'
+] as const;
+
+/** Stable rejection reasons for MP2 (declaring a manual payment unpaid). */
+export const DECLARE_MANUAL_UNPAID_REJECTIONS = [
+    'SUBSCRIPTION_NOT_FOUND',
+    'MANUAL_PAYMENT_NOT_FOUND',
+    'ADMINISTRATIVE_ACTION_FORBIDDEN',
+    'MANUAL_PAYMENT_NOT_MANUAL',
+    'MANUAL_PAYMENT_NOT_AWAITING',
+    'MANUAL_PAYMENT_NOT_IN_GRACE',
+    'SUCCESSION_IN_PROGRESS',
+    'RETAINED_PAYMENT',
+    'LOST_RACE'
+] as const;
+
+/** Stable rejection reasons for MP6 (registering an unallocated transfer). */
+export const REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS = [
+    'SUBSCRIPTION_NOT_FOUND',
+    'ADMINISTRATIVE_ACTION_FORBIDDEN',
+    'MANUAL_PAYMENT_NOT_MANUAL',
+    'MANUAL_PAYMENT_NO_PERIOD',
+    'MANUAL_PAYMENT_OPEN_INSTALLMENT',
+    'MANUAL_PAYMENT_PERIOD_NOT_COVERED',
+    'MANUAL_PAYMENT_NOT_ALLOCATABLE'
+] as const;
+
 /** Stable `reason`s returned by MP4 (registering a late manual payment). */
 export const REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS = [
     'SUBSCRIPTION_NOT_FOUND',

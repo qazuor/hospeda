@@ -50,20 +50,11 @@ const inputSchema = z.strictObject({
 const COVERAGE_INDEX = 'uq_covered_period_open_subscription_period';
 
 /** Stable reasons returned by MP1. */
-export const REGISTER_MANUAL_PAYMENT_REJECTIONS = [
-    'SUBSCRIPTION_NOT_FOUND',
-    'MANUAL_PAYMENT_NOT_FOUND',
-    'ADMINISTRATIVE_ACTION_FORBIDDEN',
-    'MANUAL_PAYMENT_NOT_MANUAL',
-    'MANUAL_PAYMENT_NOT_AWAITING',
-    'MANUAL_PAYMENT_STATE_NOT_ALLOWED',
-    'MANUAL_PAYMENT_CONDITION_FAILED',
-    'MANUAL_PAYMENT_COVERAGE_CONFLICT',
-    'LOST_RACE'
-] as const;
+export { REGISTER_MANUAL_PAYMENT_REJECTIONS } from '@repo/schemas';
 
 /** One rejected MP1 condition. */
-export type RegisterManualPaymentRejection = (typeof REGISTER_MANUAL_PAYMENT_REJECTIONS)[number];
+export type RegisterManualPaymentRejection =
+    typeof import('@repo/schemas').REGISTER_MANUAL_PAYMENT_REJECTIONS[number];
 /** The transition caused by a successful MP1. */
 export type ManualPaymentRegistrationEffect = 'S29' | 'S5' | 'S19' | 'NONE';
 /** Dependencies of MP1's post-commit work. */
