@@ -132,7 +132,7 @@ export class FeatureFlagModel {
         const [result] = await db
             .select(getTableColumns(featureFlags))
             .from(featureFlags)
-            .where(eq(featureFlags.id, id))
+            .where(and(eq(featureFlags.id, id), isNull(featureFlags.deletedAt)))
             .limit(1);
         return result ?? null;
     }
@@ -142,7 +142,7 @@ export class FeatureFlagModel {
         const [result] = await db
             .select(getTableColumns(featureFlags))
             .from(featureFlags)
-            .where(eq(featureFlags.key, key))
+            .where(and(eq(featureFlags.key, key), isNull(featureFlags.deletedAt)))
             .limit(1);
         return result ?? null;
     }
@@ -178,7 +178,7 @@ export class FeatureFlagModel {
                 ...input,
                 updatedAt: sql`now()`
             })
-            .where(eq(featureFlags.id, id))
+            .where(and(eq(featureFlags.id, id), isNull(featureFlags.deletedAt)))
             .returning(getTableColumns(featureFlags));
         return result ?? null;
     }
@@ -196,7 +196,7 @@ export class FeatureFlagModel {
                 updatedAt: sql`now()`,
                 updatedById: input.performedById
             })
-            .where(eq(featureFlags.id, id))
+            .where(and(eq(featureFlags.id, id), isNull(featureFlags.deletedAt)))
             .returning(getTableColumns(featureFlags));
         return result ?? null;
     }
@@ -208,7 +208,7 @@ export class FeatureFlagModel {
             .set({
                 deletedAt: sql`now()`
             })
-            .where(eq(featureFlags.id, id));
+            .where(and(eq(featureFlags.id, id), isNull(featureFlags.deletedAt)));
     }
 
     async delete(id: string, tx?: DrizzleClient): Promise<void> {
@@ -221,7 +221,13 @@ export class FeatureFlagModel {
         return db
             .select(getTableColumns(featureFlags))
             .from(featureFlags)
-            .where(and(eq(featureFlags.isActive, true), eq(featureFlags.enabled, true)))
+            .where(
+                and(
+                    eq(featureFlags.isActive, true),
+                    eq(featureFlags.enabled, true),
+                    isNull(featureFlags.deletedAt)
+                )
+            )
             .orderBy(desc(featureFlags.createdAt));
     }
 

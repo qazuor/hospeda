@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
 import { createBooleanQueryParam } from '../../common/boolean-params.js';
-import { PostCategoryEnumSchema } from '../../enums/index.js';
+import { ModerationStatusEnumSchema, PostCategoryEnumSchema } from '../../enums/index.js';
 
 /**
  * Admin search schema for posts.
@@ -24,6 +24,7 @@ import { PostCategoryEnumSchema } from '../../enums/index.js';
  * ```
  */
 export const PostAdminSearchSchema = AdminSearchBaseSchema.extend({
+    moderationState: ModerationStatusEnumSchema.optional(),
     /** Filter by post category */
     category: PostCategoryEnumSchema.optional().describe('Filter by post category'),
 

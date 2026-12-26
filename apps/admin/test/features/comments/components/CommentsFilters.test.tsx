@@ -52,7 +52,7 @@ describe('CommentsFilters', () => {
 
         await user.selectOptions(screen.getByLabelText('comments.list.filters.entityType'), 'POST');
 
-        expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, entityType: 'POST' });
+        expect(onChange).toHaveBeenCalledWith({ entityType: 'POST' });
     });
 
     it('calls onChange with updated entityType when EVENT is selected', async () => {
@@ -70,7 +70,7 @@ describe('CommentsFilters', () => {
             'EVENT'
         );
 
-        expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, entityType: 'EVENT' });
+        expect(onChange).toHaveBeenCalledWith({ entityType: 'EVENT' });
     });
 
     it('calls onChange with updated moderationState when REJECTED is selected', async () => {
@@ -88,7 +88,7 @@ describe('CommentsFilters', () => {
             'REJECTED'
         );
 
-        expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, moderationState: 'REJECTED' });
+        expect(onChange).toHaveBeenCalledWith({ moderationState: 'REJECTED' });
     });
 
     it('calls onChange when typing in the search input', async () => {
@@ -104,7 +104,7 @@ describe('CommentsFilters', () => {
         const input = screen.getByPlaceholderText('comments.list.filters.searchPlaceholder');
         await user.type(input, 'a');
 
-        expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, search: 'a' });
+        expect(onChange).toHaveBeenCalledWith({ search: 'a' });
     });
 
     it('calls onChange with includeDeleted=true when checkbox is toggled on', async () => {
@@ -119,7 +119,7 @@ describe('CommentsFilters', () => {
         const checkbox = screen.getByRole('checkbox');
         checkbox.click();
 
-        expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, includeDeleted: true });
+        expect(onChange).toHaveBeenCalledWith({ includeDeleted: true });
     });
 
     it('calls onChange with includeDeleted=false when checkbox is toggled off', async () => {
@@ -135,6 +135,6 @@ describe('CommentsFilters', () => {
         const checkbox = screen.getByRole('checkbox');
         checkbox.click();
 
-        expect(onChange).toHaveBeenCalledWith({ ...valueWithDeleted, includeDeleted: false });
+        expect(onChange).toHaveBeenCalledWith({ includeDeleted: false });
     });
 });

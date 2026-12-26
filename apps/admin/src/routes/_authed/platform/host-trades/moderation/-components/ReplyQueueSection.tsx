@@ -5,8 +5,7 @@
  * A reply is born PENDING, so every row here is a provider who cannot answer a
  * complaint about their own business until a human clears them — on a page
  * other hosts are already reading. That is why this section renders above the
- * review queue and defaults to PENDING while the review queue defaults to
- * everything: the two piles are not the same kind of work.
+ * review queue and always shows PENDING, independently of the reviews filter.
  */
 
 import { useState } from 'react';

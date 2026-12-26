@@ -65,6 +65,8 @@ vi.mock('@/hooks/use-translations', () => ({
 import {
     accommodationTabs,
     destinationTabs,
+    eventLocationTabs,
+    eventOrganizerTabs,
     eventTabs,
     experienceTabs,
     PageTabs,
@@ -299,16 +301,20 @@ describe('PageTabs', () => {
             expect(userTabs.map((t) => t.id)).toEqual(['profile', 'permissions', 'activity']);
         });
 
-        it('should export eventTabs', () => {
-            expect(eventTabs).toBeDefined();
-            expect(eventTabs).toHaveLength(5);
-            expect(eventTabs.map((t) => t.id)).toEqual([
-                'overview',
-                'gallery',
-                'tickets',
-                'attendees',
-                'seo'
-            ]);
+        it.each([
+            [eventTabs, '/events/123', ['', '/gallery', '/seo']],
+            [eventLocationTabs, '/events/locations/123', ['']],
+            [eventOrganizerTabs, '/events/organizers/123', ['', '/contact']]
+        ] as const)('renders only live tabs for %j at %s', (tabs, basePath, suffixes) => {
+            render(
+                <PageTabs
+                    tabs={tabs}
+                    basePath={basePath}
+                />
+            );
+            expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('href'))).toEqual(
+                suffixes.map((suffix) => `${basePath}${suffix}`)
+            );
         });
 
         it('should export postTabs', () => {

@@ -16,6 +16,7 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute } from '@tanstack/react-router';
+import { z } from 'zod';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { useHostTradePendingCounts } from '@/hooks/use-host-trade-moderation';
 import { useTranslations } from '@/hooks/use-translations';
@@ -24,6 +25,12 @@ import { ReplyQueueSection } from './-components/ReplyQueueSection';
 import { ReviewQueueSection } from './-components/ReviewQueueSection';
 
 export const Route = createFileRoute('/_authed/platform/host-trades/moderation/')({
+    validateSearch: (search) =>
+        z
+            .object({
+                estado: z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional().catch(undefined)
+            })
+            .parse(search),
     component: HostTradeModerationPage,
     errorComponent: createErrorComponent('HostTradeModeration'),
     pendingComponent: createPendingComponent()
@@ -32,6 +39,8 @@ export const Route = createFileRoute('/_authed/platform/host-trades/moderation/'
 /** The host-trade moderation page. */
 function HostTradeModerationPage() {
     const { t } = useTranslations();
+    const { estado } = Route.useSearch();
+    const navigate = Route.useNavigate();
     const { data: counts } = useHostTradePendingCounts();
 
     return (
@@ -56,7 +65,13 @@ function HostTradeModerationPage() {
                 </header>
 
                 <ReplyQueueSection />
-                <ReviewQueueSection />
+                <ReviewQueueSection
+                    key={estado ?? 'all'}
+                    stateFilter={estado ?? 'all'}
+                    onStateChange={(next) =>
+                        void navigate({ search: { estado: next === 'all' ? undefined : next } })
+                    }
+                />
             </div>
         </RoutePermissionGuard>
     );

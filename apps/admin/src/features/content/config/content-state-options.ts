@@ -2,6 +2,18 @@ import type { InlineStateOption } from '@/components/entity-list/InlineStateSele
 import type { ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor } from '@/components/table/DataTable';
 
+/** Moderation filter shared by content lists, using the inline state's option keys. */
+export const CONTENT_MODERATION_FILTER = {
+    type: 'select',
+    paramKey: 'moderationState',
+    labelKey: 'admin-entities.columns.moderation',
+    options: [
+        { value: 'PENDING', labelKey: 'admin-entities.states.moderation.pending' },
+        { value: 'APPROVED', labelKey: 'admin-entities.states.moderation.approved' },
+        { value: 'REJECTED', labelKey: 'admin-entities.states.moderation.rejected' }
+    ]
+} as const;
+
 /**
  * The option sets for the three content state fields, shared by every surface
  * that renders them (HOS-374 §7.6.4).

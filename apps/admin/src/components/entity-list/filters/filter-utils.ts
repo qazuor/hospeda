@@ -88,7 +88,17 @@ export const extractActiveFilters = ({
             result[filter.paramKey] = rawValue;
         } else if (rawValue === undefined || rawValue === null || rawValue === '') {
             // No URL param — apply default if available
-            if (filter.defaultValue !== undefined) {
+            const suppressor = filter.suppressDefaultWhen
+                ? searchParams[filter.suppressDefaultWhen]
+                : undefined;
+            if (
+                filter.defaultValue !== undefined &&
+                !(
+                    typeof suppressor === 'string' &&
+                    suppressor !== '' &&
+                    suppressor !== FILTER_CLEARED_SENTINEL
+                )
+            ) {
                 result[filter.paramKey] = filter.defaultValue;
             }
         }

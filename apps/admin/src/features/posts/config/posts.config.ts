@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { BadgeColor, EntityType } from '@/components/table/DataTable';
+import { CONTENT_MODERATION_FILTER } from '@/features/content/config/content-state-options';
 import { type Post, PostListItemWithComputedFieldsSchema } from '../schemas/posts.schemas';
 import { createPostsColumns } from './posts.columns';
 
@@ -19,6 +20,7 @@ export const postsConfig: EntityConfig<Post> = {
     // Filter bar configuration
     filterBarConfig: {
         filters: [
+            { ...CONTENT_MODERATION_FILTER, options: [...CONTENT_MODERATION_FILTER.options] },
             {
                 paramKey: 'status',
                 labelKey: 'admin-filters.status.label',

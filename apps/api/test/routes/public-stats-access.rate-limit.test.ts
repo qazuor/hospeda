@@ -4,7 +4,7 @@
  * unless HOSPEDA_TESTING_RATE_LIMIT is on, so this file turns it on.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 process.env.HOSPEDA_TESTING_RATE_LIMIT = 'true';
 
@@ -48,6 +48,14 @@ vi.mock('../../src/utils/actor.js', async (importOriginal) => {
 });
 
 describe('public stats access rate limit (AC-31)', () => {
+    // The limiter counts per clock minute: a run that crosses one splits the count in two.
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T12:00:00Z') });
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('shares ONE bucket across /session, /query and /query/: request 21 is a 429', async () => {
         const { createRouter } = await import('../../src/utils/create-app');
         const { createErrorHandler } = await import('../../src/middlewares/response');

@@ -1,47 +1,26 @@
 -- 022-feature-flags-tables.table.sql
--- Creates feature_flags and feature_flag_audit_log tables (idempotent).
--- Feature flags are system-level toggles, not business entities — they live
--- in the extras carril because they do not extend BaseModel and omit soft-delete.
+-- Ensures feature flag indexes and the audit table (idempotent).
+-- The feature_flags table is installed by the versioned migrations.
 
 DO $$
 BEGIN
 
 -- ─── feature_flags ──────────────────────────────────────────────────────────
-IF NOT EXISTS (
-    SELECT 1 FROM information_schema.tables
-    WHERE table_schema = 'public' AND table_name = 'feature_flags'
-) THEN
-    CREATE TABLE public.feature_flags (
-        id            uuid        NOT NULL DEFAULT gen_random_uuid(),
-        key           varchar(100) NOT NULL,
-        description   varchar(2000) NOT NULL DEFAULT '',
-        enabled       boolean     NOT NULL DEFAULT false,
-        is_active     boolean     NOT NULL DEFAULT true,
-        force_on_user_ids  uuid[]  NOT NULL DEFAULT '{}',
-        force_off_user_ids uuid[]  NOT NULL DEFAULT '{}',
-        enabled_for_roles  text[]  NOT NULL DEFAULT '{}',
-        created_at    timestamptz NOT NULL DEFAULT now(),
-        updated_at    timestamptz NOT NULL DEFAULT now(),
-        created_by_id uuid,
-        updated_by_id uuid,
-        CONSTRAINT pk_feature_flags PRIMARY KEY (id)
-    );
-
-    COMMENT ON TABLE  feature_flags IS 'System-level feature flags with per-user and per-role overrides';
-    COMMENT ON COLUMN feature_flags.key IS 'Unique feature flag key (e.g. new-checkout, ai-chat)';
-    COMMENT ON COLUMN feature_flags.is_active IS 'Kill-switch: false = force-disabled regardless of enabled, user/role overrides';
-    COMMENT ON COLUMN feature_flags.force_on_user_ids IS 'Users who always see this flag as enabled';
-    COMMENT ON COLUMN feature_flags.force_off_user_ids IS 'Users who always see this flag as disabled';
-    COMMENT ON COLUMN feature_flags.enabled_for_roles IS 'Roles that see this flag as enabled (supersedes enabled when set)';
+IF to_regclass('public.feature_flags') IS NULL THEN
+    RAISE EXCEPTION '022: public.feature_flags is missing; apply versioned migrations first';
 END IF;
 
 -- ─── unique index on key ───────────────────────────────────────────────────
-IF NOT EXISTS (
-    SELECT 1 FROM pg_indexes
-    WHERE tablename = 'feature_flags' AND indexname = 'idx_feature_flags_key_unique'
+IF EXISTS (
+    SELECT 1 FROM pg_index
+    WHERE indexrelid = to_regclass('public.idx_feature_flags_key_unique')
+      AND indrelid = 'public.feature_flags'::regclass
+      AND indpred IS NULL
 ) THEN
-    CREATE UNIQUE INDEX idx_feature_flags_key_unique ON public.feature_flags (key);
+    DROP INDEX public.idx_feature_flags_key_unique;
 END IF;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_feature_flags_key_unique
+    ON public.feature_flags (key) WHERE deleted_at IS NULL;
 
 -- ─── feature_flag_audit_log ─────────────────────────────────────────────────
 IF NOT EXISTS (

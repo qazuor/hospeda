@@ -1,6 +1,9 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { experienceVideoAssets } from '../../schemas/experience/experience_video_asset.dbschema.ts';
+import { experiences } from '../../schemas/experience/experiences.dbschema.ts';
+import { users } from '../../schemas/user/user.dbschema.ts';
+import { venues } from '../../schemas/venue/venue.dbschema.ts';
 import {
     type SelectVenueVideoAsset,
     venueVideoAssets
@@ -33,7 +36,10 @@ type ListingVideoAssetTable = typeof venueVideoAssets;
  * @param videoAssetTable - The vertical's asset table.
  * @returns The model bound to that table.
  */
-function createListingVideoAssetModel(videoAssetTable: ListingVideoAssetTable) {
+function createListingVideoAssetModel(
+    videoAssetTable: ListingVideoAssetTable,
+    listingTable: typeof venues | typeof experiences
+) {
     return {
         /**
          * Atomically reserves the single live slot of a listing, BEFORE any provider call.
@@ -162,20 +168,35 @@ function createListingVideoAssetModel(videoAssetTable: ListingVideoAssetTable) {
         async listPendingReview(input: {
             readonly limit: number;
             readonly offset: number;
-        }): Promise<readonly ListingVideoAssetRow[]> {
-            return getDb()
-                .select()
-                .from(videoAssetTable)
-                .where(
-                    and(
-                        eq(videoAssetTable.moderationState, 'PENDING'),
-                        eq(videoAssetTable.processingState, 'READY'),
-                        isNull(videoAssetTable.deletedAt)
-                    )
-                )
-                .orderBy(asc(videoAssetTable.createdAt))
-                .limit(input.limit)
-                .offset(input.offset);
+            readonly tx?: DrizzleClient;
+        }) {
+            const db = input.tx ?? getDb();
+            const pending = and(
+                eq(videoAssetTable.moderationState, 'PENDING'),
+                eq(videoAssetTable.processingState, 'READY'),
+                isNull(videoAssetTable.deletedAt)
+            );
+            const [rows, totals] = await Promise.all([
+                db
+                    .select({
+                        asset: videoAssetTable,
+                        listing: {
+                            id: listingTable.id,
+                            name: listingTable.name,
+                            slug: listingTable.slug
+                        },
+                        owner: { id: users.id, displayName: users.displayName }
+                    })
+                    .from(videoAssetTable)
+                    .innerJoin(listingTable, eq(listingTable.id, videoAssetTable.listingId))
+                    .innerJoin(users, eq(users.id, listingTable.ownerId))
+                    .where(pending)
+                    .orderBy(asc(videoAssetTable.createdAt), asc(videoAssetTable.id))
+                    .limit(input.limit)
+                    .offset(input.offset),
+                db.select({ total: count() }).from(videoAssetTable).where(pending)
+            ]);
+            return { rows, total: totals[0]?.total ?? 0 };
         },
 
         /**
@@ -331,8 +352,10 @@ function createListingVideoAssetModel(videoAssetTable: ListingVideoAssetTable) {
 export type ListingVideoAssetModel = ReturnType<typeof createListingVideoAssetModel>;
 
 /** Hosted videos of venue listings (`venue_video_asset`). */
-export const venueVideoAssetModel: ListingVideoAssetModel =
-    createListingVideoAssetModel(venueVideoAssets);
+export const venueVideoAssetModel: ListingVideoAssetModel = createListingVideoAssetModel(
+    venueVideoAssets,
+    venues
+);
 
 /**
  * Hosted videos of experience listings (`experience_video_asset`). The cast only renames the
@@ -340,5 +363,6 @@ export const venueVideoAssetModel: ListingVideoAssetModel =
  */
 export const experienceVideoAssetModel: ListingVideoAssetModel = createListingVideoAssetModel(
     // DRIZZLE-LIMITATION: pgTable types carry the table name, so two tables built from the same column builders are distinct types.
-    experienceVideoAssets as unknown as ListingVideoAssetTable
+    experienceVideoAssets as unknown as ListingVideoAssetTable,
+    experiences
 );

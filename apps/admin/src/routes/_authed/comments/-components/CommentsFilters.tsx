@@ -20,7 +20,7 @@ export interface CommentsFiltersValue {
 /** Props for {@link CommentsFilters}. */
 export interface CommentsFiltersProps {
     readonly value: CommentsFiltersValue;
-    readonly onChange: (next: CommentsFiltersValue) => void;
+    readonly onChange: (next: Partial<CommentsFiltersValue>) => void;
 }
 
 /**
@@ -48,7 +48,7 @@ export function CommentsFilters({ value, onChange }: CommentsFiltersProps) {
                     className="rounded-md border bg-background px-3 py-1.5 text-sm"
                     value={value.entityType}
                     onChange={(e) =>
-                        onChange({ ...value, entityType: e.target.value as 'POST' | 'EVENT' | '' })
+                        onChange({ entityType: e.target.value as 'POST' | 'EVENT' | '' })
                     }
                 >
                     <option value="">{t('comments.list.filters.all' as TranslationKey)}</option>
@@ -75,7 +75,6 @@ export function CommentsFilters({ value, onChange }: CommentsFiltersProps) {
                     value={value.moderationState}
                     onChange={(e) =>
                         onChange({
-                            ...value,
                             moderationState: e.target.value as
                                 | 'APPROVED'
                                 | 'REJECTED'
@@ -105,7 +104,7 @@ export function CommentsFilters({ value, onChange }: CommentsFiltersProps) {
                     className="rounded-md border bg-background px-3 py-1.5 text-sm"
                     placeholder={t('comments.list.filters.searchPlaceholder' as TranslationKey)}
                     value={value.search}
-                    onChange={(e) => onChange({ ...value, search: e.target.value })}
+                    onChange={(e) => onChange({ search: e.target.value })}
                 />
             </div>
 
@@ -116,7 +115,7 @@ export function CommentsFilters({ value, onChange }: CommentsFiltersProps) {
                     type="checkbox"
                     className="h-4 w-4 rounded border-gray-300"
                     checked={value.includeDeleted}
-                    onChange={(e) => onChange({ ...value, includeDeleted: e.target.checked })}
+                    onChange={(e) => onChange({ includeDeleted: e.target.checked })}
                 />
                 <label
                     htmlFor="filter-include-deleted"

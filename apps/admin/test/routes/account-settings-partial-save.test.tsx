@@ -65,8 +65,7 @@ describe('account preferences (HOS-3226)', () => {
     it.each([
         ['web theme', 'admin-pages.settings.appearance.dark', 0, { themeWeb: 'dark' }],
         ['admin theme', 'admin-pages.settings.appearance.dark', 1, { themeAdmin: 'dark' }],
-        ['web language', 'admin-pages.settings.language.pt', 0, { languageWeb: 'pt' }],
-        ['admin language', 'admin-pages.settings.language.pt', 1, { languageAdmin: 'pt' }]
+        ['web language', 'admin-pages.settings.language.pt', 0, { languageWeb: 'pt' }]
     ])('saving the %s sends only that field', (_label, name, index, expected) => {
         renderRoute(PreferencesRoute);
 
@@ -75,6 +74,15 @@ describe('account preferences (HOS-3226)', () => {
 
         expect(mockMutate).toHaveBeenCalledTimes(1);
         expect(mockMutate.mock.calls[0]?.[0]).toStrictEqual(expected);
+    });
+
+    it('offers a language picker only for the web', () => {
+        renderRoute(PreferencesRoute);
+        expect(
+            screen.getAllByRole('group', {
+                name: 'admin-pages.settings.language.interfaceLanguage'
+            })
+        ).toHaveLength(1);
     });
 });
 

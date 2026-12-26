@@ -12,17 +12,33 @@
 
 import type { TranslationKey } from '@repo/i18n';
 import { PermissionEnum } from '@repo/schemas';
-import { createFileRoute } from '@tanstack/react-router';
-import { useState } from 'react';
+import { createFileRoute, type SearchSchemaInput } from '@tanstack/react-router';
+import { useCallback } from 'react';
+import { z } from 'zod';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { Button } from '@/components/ui/button';
 import { useCommentsList } from '@/hooks/use-comment-moderation';
 import { useTranslations } from '@/hooks/use-translations';
+import { decodeSearchText, useUrlSearchDraft } from '@/hooks/use-url-search-draft';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { CommentsFilters, type CommentsFiltersValue } from './-components/CommentsFilters';
 import { CommentsTable } from './-components/CommentsTable';
 
+const searchText = z.preprocess(decodeSearchText, z.string().catch(''));
+
 export const Route = createFileRoute('/_authed/comments/')({
+    validateSearch: (
+        search: Partial<CommentsFiltersValue & { page: number }> & SearchSchemaInput
+    ) =>
+        z
+            .object({
+                entityType: z.enum(['POST', 'EVENT', '']).catch(''),
+                moderationState: z.enum(['PENDING', 'APPROVED', 'REJECTED', '']).catch(''),
+                search: searchText,
+                includeDeleted: z.boolean().catch(false),
+                page: z.number().int().positive().catch(1)
+            })
+            .parse(search),
     component: CommentsQueuePage,
     errorComponent: createErrorComponent('CommentsQueue'),
     pendingComponent: createPendingComponent()
@@ -35,11 +51,37 @@ const EMPTY_FILTERS: CommentsFiltersValue = {
     includeDeleted: false
 };
 
+const normalizeSearch = (value: string) => value;
+const readSearch = (value: unknown) => searchText.parse(value);
+
 /** Comment moderation queue page. */
 function CommentsQueuePage() {
     const { t, tPlural } = useTranslations();
-    const [page, setPage] = useState(1);
-    const [filters, setFilters] = useState<CommentsFiltersValue>(EMPTY_FILTERS);
+    const { page, ...filters } = Route.useSearch();
+    const navigate = Route.useNavigate();
+    const commitSearch = useCallback(
+        (search: string) => {
+            void navigate({ search: (prev) => ({ ...prev, search, page: 1 }), replace: true });
+        },
+        [navigate]
+    );
+    const { draft, editDraft, takeDraft } = useUrlSearchDraft({
+        searchKey: 'search',
+        initialValue: filters.search,
+        normalize: normalizeSearch,
+        readText: readSearch,
+        onCommit: commitSearch
+    });
+    const updateFilters = (next: Partial<CommentsFiltersValue>, clearSearch?: string) => {
+        const search = takeDraft(clearSearch);
+        void navigate({ search: (prev) => ({ ...prev, ...next, search, page: 1 }) });
+    };
+    const setPage = (next: number) => {
+        const search = takeDraft();
+        void navigate({
+            search: (prev) => ({ ...prev, search, page: search === prev.search ? next : 1 })
+        });
+    };
 
     const { data, isLoading, error } = useCommentsList({
         page,
@@ -77,10 +119,10 @@ function CommentsQueuePage() {
 
                 {/* Filters */}
                 <CommentsFilters
-                    value={filters}
+                    value={{ ...filters, search: draft }}
                     onChange={(next) => {
-                        setFilters(next);
-                        setPage(1);
+                        if (next.search === undefined) updateFilters(next);
+                        else editDraft(next.search);
                     }}
                 />
 
@@ -113,8 +155,7 @@ function CommentsQueuePage() {
                             <Button
                                 variant="outline"
                                 onClick={() => {
-                                    setFilters(EMPTY_FILTERS);
-                                    setPage(1);
+                                    updateFilters(EMPTY_FILTERS, '');
                                 }}
                             >
                                 {t('comments.list.clearFilters' as TranslationKey)}
@@ -141,7 +182,7 @@ function CommentsQueuePage() {
                                 variant="outline"
                                 size="sm"
                                 disabled={pagination.page <= 1}
-                                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                onClick={() => setPage(Math.max(1, page - 1))}
                             >
                                 {t('comments.list.prevPage' as TranslationKey)}
                             </Button>
@@ -149,7 +190,7 @@ function CommentsQueuePage() {
                                 variant="outline"
                                 size="sm"
                                 disabled={pagination.page >= pagination.totalPages}
-                                onClick={() => setPage((p) => p + 1)}
+                                onClick={() => setPage(page + 1)}
                             >
                                 {t('comments.list.nextPage' as TranslationKey)}
                             </Button>

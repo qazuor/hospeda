@@ -3,6 +3,7 @@
  * These schemas are used exclusively by the API routes
  */
 
+export * from './admin/pending-work.schema.js';
 export * from './api.schema.js'; // Query parameters (pagination, sort, search, date/price/location ranges)
 export * from './auth.schema.js'; // Authentication schemas (actor, auth status, cache stats)
 export * from './billing/index.js'; // Billing schemas (plan change request/response)
