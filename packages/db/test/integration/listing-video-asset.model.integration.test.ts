@@ -146,6 +146,17 @@ describe.each(CASES)('$vertical hosted video model (HOS-3066)', ({
             });
             // READY but still PENDING review: not public.
             expect(await candidate()).toBeNull();
+            const page = await model.listPendingReview({ limit: 1, offset: 0, tx });
+            expect(page).toMatchObject({
+                total: 1,
+                rows: [
+                    { asset: { id: reserved.id }, listing: { id: listing.id, name: listing.name } }
+                ]
+            });
+            expect(await model.listPendingReview({ limit: 1, offset: 1, tx })).toEqual({
+                total: 1,
+                rows: []
+            });
             await tx.execute(
                 sql`UPDATE ${sql.identifier(table)} SET moderation_state = 'APPROVED' WHERE id = ${reserved.id}`
             );

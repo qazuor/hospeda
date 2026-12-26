@@ -26,6 +26,7 @@ const ADMIN_ACCESS = PermissionEnum.ACCESS_PANEL_ADMIN;
 type Row = Record<string, unknown> & {
     id: string;
     listingId: string;
+    createdAt: Date;
     processingState: string;
     moderationState: string;
     deletedAt: Date | null;
@@ -38,13 +39,24 @@ const revalidate = vi.fn();
 
 /** A fake of the listing video model's review and public-read operations. */
 const fakeModel = {
-    listPendingReview: async () =>
-        rows.filter(
-            (r) =>
-                r.moderationState === 'PENDING' &&
-                r.processingState === 'READY' &&
-                r.deletedAt === null
-        ),
+    listPendingReview: async ({ limit, offset }: { limit: number; offset: number }) => {
+        const pending = rows
+            .filter(
+                (r) =>
+                    r.moderationState === 'PENDING' &&
+                    r.processingState === 'READY' &&
+                    r.deletedAt === null
+            )
+            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+        return {
+            total: pending.length,
+            rows: pending.slice(offset, offset + limit).map((asset) => ({
+                asset,
+                listing: { id: asset.listingId, name: 'Listing', slug: 'listing' },
+                owner: { id: OWNER, displayName: 'Owner' }
+            }))
+        };
+    },
     recordModeration: async (input: {
         id: string;
         listingId: string;
@@ -208,5 +220,29 @@ describe.each(CASES)('admin $vertical video moderation (HOS-3066)', ({
         expect(data.items).toHaveLength(1);
         expect(data.items[0]).toMatchObject({ listingId: LISTING, moderationState: 'PENDING' });
         expect(data.items[0].previewUrl).toContain('/video/authenticated/');
+    });
+
+    it('preserves total and oldest-first order across pages', async () => {
+        const oldestId = crypto.randomUUID();
+        rows.push({ ...rows[0]!, id: oldestId, createdAt: new Date(-1000) });
+        for (const [page, id] of [
+            [1, oldestId],
+            [2, ASSET]
+        ] as const) {
+            const response = await app().request(`/videos/review?page=${page}&pageSize=1`);
+            expect(response.status).toBe(200);
+            expect(await response.json()).toMatchObject({
+                data: {
+                    items: [
+                        {
+                            id,
+                            listing: { id: LISTING, name: 'Listing' },
+                            owner: { id: OWNER, displayName: 'Owner' }
+                        }
+                    ],
+                    pagination: { page, pageSize: 1, total: 2, totalPages: 2 }
+                }
+            });
+        }
     });
 });

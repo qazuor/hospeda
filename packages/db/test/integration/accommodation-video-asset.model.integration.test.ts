@@ -114,6 +114,24 @@ describe('AccommodationVideoAssetModel (HOS-2033)', () => {
             });
             // READY but still PENDING review: not public.
             expect(await candidate()).toBeNull();
+            const page = await accommodationVideoAssetModel.listPendingReview({
+                limit: 1,
+                offset: 0,
+                tx
+            });
+            expect(page).toMatchObject({
+                total: 1,
+                rows: [
+                    {
+                        asset: { id: reserved.id },
+                        listing: { id: accommodation.id, name: accommodation.name },
+                        owner: { id: owner.id }
+                    }
+                ]
+            });
+            expect(
+                await accommodationVideoAssetModel.listPendingReview({ limit: 1, offset: 1, tx })
+            ).toEqual({ total: 1, rows: [] });
 
             await accommodationVideoAssetModel.recordModeration({
                 id: reserved.id,

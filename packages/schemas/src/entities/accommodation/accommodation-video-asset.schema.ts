@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PaginationResultSchema } from '../../common/pagination.schema.js';
 
 /**
  * Schemas of the own-MP4 upload of an accommodation (HOS-2033).
@@ -71,8 +72,16 @@ export const AccommodationVideoReviewItemSchema = AccommodationVideoAssetOwnerSc
 });
 
 /** Review queue page (admin). */
+const reviewContext = {
+    listing: z.object({ id: z.uuid(), name: z.string(), slug: z.string() }),
+    owner: z.object({ id: z.uuid(), displayName: z.string().nullable() })
+};
+const reviewPagination = PaginationResultSchema(z.unknown()).shape.pagination;
+
+/** Review queue page of an accommodation, enriched independently of PATCH. */
 export const AccommodationVideoReviewListSchema = z.object({
-    items: z.array(AccommodationVideoReviewItemSchema)
+    items: z.array(AccommodationVideoReviewItemSchema.extend(reviewContext)),
+    pagination: reviewPagination
 });
 
 /** Admin moderation body. */
@@ -134,7 +143,8 @@ export const ListingVideoReviewItemSchema = AccommodationVideoAssetOwnerSchema.e
 
 /** Admin review queue page of a venue or experience vertical. */
 export const ListingVideoReviewListSchema = z.object({
-    items: z.array(ListingVideoReviewItemSchema)
+    items: z.array(ListingVideoReviewItemSchema.extend(reviewContext)),
+    pagination: reviewPagination
 });
 
 /** Admin moderation body of a hosted video of any listing vertical. */
