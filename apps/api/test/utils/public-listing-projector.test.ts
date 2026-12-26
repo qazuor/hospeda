@@ -150,7 +150,7 @@ describe('projectPublicListing', () => {
         });
         expect(restaurant!.rating).toHaveProperty('food');
         expect(boliche!.rating).toHaveProperty('food');
-        expect(boliche!.reviewDimensions).not.toContain('food');
+        expect((boliche as { reviewDimensions?: string[] }).reviewDimensions).not.toContain('food');
         expect(boliche!.rating).toHaveProperty('service');
         expect(returned!.rating).toHaveProperty('food');
     });
