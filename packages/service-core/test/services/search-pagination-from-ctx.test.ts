@@ -17,18 +17,10 @@ import { ContentModerationTermService } from '../../src/services/contentModerati
 import { ExchangeRateService } from '../../src/services/exchange-rate/exchange-rate.service';
 import { ExperienceService } from '../../src/services/experience/experience.service';
 import { PartnerService } from '../../src/services/partner/partner.service';
-import { SocialAudienceService } from '../../src/services/social/social-audience.service';
-import { SocialCampaignService } from '../../src/services/social/social-campaign.service';
-import { SocialContentBatchService } from '../../src/services/social/social-content-batch.service';
-import { SocialHashtagService } from '../../src/services/social/social-hashtag.service';
-import { SocialHashtagSetService } from '../../src/services/social/social-hashtag-set.service';
-import { SocialPlatformFormatService } from '../../src/services/social/social-platform-format.service';
-import { SocialPostFooterService } from '../../src/services/social/social-post-footer.service';
-import { SocialSettingService } from '../../src/services/social/social-setting.service';
 import { VenueService } from '../../src/services/venue/venue.service';
 import type { Actor, ServiceConfig, ServiceContext } from '../../src/types';
 import { createActor } from '../factories/actorFactory';
-import { createLoggerMock, createModelMock } from '../utils/modelMockFactory';
+import { createLoggerMock } from '../utils/modelMockFactory';
 
 const dbCalls = vi.hoisted(() => ({ limit: [] as number[], offset: [] as number[] }));
 
@@ -121,29 +113,5 @@ describe('_executeSearch honours ctx.pagination (HOS-1917)', () => {
 
         expect(dbCalls.limit).toEqual([7]);
         expect(dbCalls.offset).toEqual([14]);
-    });
-
-    it.each([
-        ['SocialCampaignService', SocialCampaignService],
-        ['SocialHashtagSetService', SocialHashtagSetService],
-        ['SocialPostFooterService', SocialPostFooterService],
-        ['SocialSettingService', SocialSettingService],
-        ['SocialContentBatchService', SocialContentBatchService],
-        ['SocialAudienceService', SocialAudienceService],
-        ['SocialHashtagService', SocialHashtagService],
-        ['SocialPlatformFormatService', SocialPlatformFormatService]
-    ] as const)('%s forwards page and pageSize to model.findAll', async (_name, Service) => {
-        const model = createModelMock();
-        model.findAll.mockResolvedValue(empty);
-        const service = new (
-            Service as unknown as new (
-                c: ServiceConfig,
-                m: unknown
-            ) => SearchHook
-        )(config, model);
-
-        await service._executeSearch({}, actor, ctx());
-
-        expect(model.findAll.mock.calls[0]?.[1]).toMatchObject({ page: 3, pageSize: 7 });
     });
 });

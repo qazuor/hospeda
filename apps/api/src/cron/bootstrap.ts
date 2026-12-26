@@ -73,19 +73,7 @@ export const startCronScheduler = async (): Promise<void> => {
 
     for (const job of enabledJobs) {
         try {
-            let scheduleExpression = job.schedule;
-            if (job.resolveSchedule) {
-                try {
-                    scheduleExpression = await job.resolveSchedule();
-                } catch (error) {
-                    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-                    apiLogger.warn({
-                        message: `[cron] resolveSchedule failed for ${job.name} — falling back to default schedule`,
-                        error: errorMessage,
-                        fallbackSchedule: job.schedule
-                    });
-                }
-            }
+            const scheduleExpression = job.schedule;
 
             nodeCron.schedule(
                 scheduleExpression,

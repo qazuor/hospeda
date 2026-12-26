@@ -2,8 +2,7 @@
  * @fileoverview
  * Unit tests for the `0009-hos-113-points-of-interest` data migration,
  * using fully mocked `ctx.models.*` model CLASSES (no real database
- * connection) — the same "mock the ctx, no real DB" style
- * `0007-remove-legacy-make-webhook-url-setting.test.ts` uses, chosen over
+ * connection) — a "mock the ctx, no real DB" style chosen over
  * an `*.integration.test.ts` because this migration's I/O is (a) real
  * filesystem reads of the fixture JSON files via `loadJsonFiles` (safe,
  * deterministic, no DB) and (b) a handful of `findOne`/`create` calls this

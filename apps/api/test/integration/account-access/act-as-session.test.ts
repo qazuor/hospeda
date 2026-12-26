@@ -305,6 +305,8 @@ describe('who may enter', () => {
     it('AC-4: an account that becomes staff during the stay is out of reach', async () => {
         const { boss, op, client } = await inside();
 
+        // Panel access grants are effective only for eligible staff roles.
+        await grantRole({ userId: client.userId, role: RoleEnum.ADMIN });
         await allow(client.userId, PermissionEnum.ACCESS_PANEL_ADMIN);
 
         expect((await me(op.jar)).isAuthenticated).toBe(false);

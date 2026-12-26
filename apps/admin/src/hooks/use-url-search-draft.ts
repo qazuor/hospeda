@@ -26,11 +26,13 @@ export function useUrlSearchDraft({
     const [pending, setPending] = useState<{ text: string } | null>(null);
     const debounced = useDebounce(pending, 300);
     const urlText = useRef(initialValue);
+    const hasLeft = useRef(false);
 
     useEffect(() => {
         const pathname = router.history.location.pathname.replace(/\/$/, '');
         return router.history.subscribe(({ location, action }) => {
-            if (location.pathname.replace(/\/$/, '') !== pathname) {
+            hasLeft.current = location.pathname.replace(/\/$/, '') !== pathname;
+            if (hasLeft.current) {
                 setPending(null);
                 return;
             }
@@ -51,7 +53,8 @@ export function useUrlSearchDraft({
         if (!debounced || debounced !== pending) return;
         const text = normalize(debounced.text);
         setPending(null);
-        if (text === urlText.current) return;
+        // The old page stays mounted, and typable, while the next one loads.
+        if (hasLeft.current || text === urlText.current) return;
         urlText.current = text;
         onCommit(text);
     }, [debounced, pending, normalize, onCommit]);

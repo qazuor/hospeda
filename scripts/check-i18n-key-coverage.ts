@@ -207,7 +207,7 @@ export function readReferenceLocale({ i18nSrcDir }: { i18nSrcDir: string }): Loc
  * CLDR `_one` / `_other` suffix and resolves that instead, so a base key with
  * both variants present is correctly translated even though it is absent from
  * the JSON itself. Treating those as unresolved is how this guard would have
- * reported five false alarms on the admin social routes.
+ * reported false alarms on every pluralised label.
  *
  * @param key - The fully-qualified dotted key written in source.
  * @param known - Every leaf key present in the reference locale.

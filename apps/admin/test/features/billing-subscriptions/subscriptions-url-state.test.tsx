@@ -158,3 +158,28 @@ it.each(['12345', 'true'])('restores hand-written text %s', async (text) => {
     expect(await screen.findByTestId('subscriptions-search')).toHaveValue(text);
     expect(query).toHaveBeenLastCalledWith(expect.objectContaining({ q: text }));
 });
+
+it.each([
+    ['before', 'cancels the pending text'],
+    ['after', 'ignores what is typed while the next page loads']
+])('leaving with text typed %s the click %s', async (moment) => {
+    let release = () => {};
+    let block = false;
+    const gate = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    const history = mount('/billing/subscriptions', async () => {
+        if (block) await gate;
+    });
+    const input = await screen.findByTestId('subscriptions-search');
+    block = true;
+    const type = () => fireEvent.change(input, { target: { value: 'juan' } });
+
+    if (moment === 'before') type();
+    act(() => history.push('/other'));
+    if (moment === 'after') type();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 450)));
+
+    expect(history.location.href).toBe('/other');
+    await act(async () => release());
+});
