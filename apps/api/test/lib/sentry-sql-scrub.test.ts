@@ -360,6 +360,21 @@ describe('scrubSqlFromEvent (HOS-3615)', () => {
             expect(files?.some((file) => file?.endsWith('sentry-sql-scrub.test.ts'))).toBe(true);
         });
 
+        it('trusts only the separated stack when there is one', () => {
+            const error = new Error('Failed query: x');
+            error.stack = `Error: ${error.message}\n    at createUser (/app/src/services/user.ts:12)`;
+            const stranger: StackFrame = { filename: '/app/other.js', function: 'z', lineno: 1 };
+
+            const event = scrubSqlFromEvent(
+                eventWith([
+                    { type: 'Error', value: error.message, frames: [stranger, REAL_FRAME] }
+                ]),
+                { originalException: error }
+            );
+
+            expect(event.exception?.values?.[0]?.stacktrace?.frames).not.toContainEqual(stranger);
+        });
+
         it('fails closed without the original error: only located code frames survive', () => {
             const frames: StackFrame[] = [
                 { filename: 'index.js', function: 'handler', lineno: 8 },
