@@ -25,7 +25,11 @@ export type Toast = {
     readonly title?: string;
     readonly message: string;
     readonly variant?: ToastVariant;
-    /** Time on screen. Errors ignore it: they stay until the user closes them. */
+    /**
+     * Time on screen, for a caller that needs other than the default (5 seconds;
+     * 15 for a warning). An explicit value is honoured on purpose, on success
+     * toasts too. Errors ignore it: they stay until the user closes them.
+     */
     readonly durationMs?: number;
 };
 
@@ -58,14 +62,16 @@ const TOAST_ICONS: ToasterProps['icons'] = {
 
 /**
  * Colors come from the theme tokens instead of sonner's own palette, so the
- * toasts follow the panel's light and dark themes. `pointer-events-auto` keeps
- * them clickable while a modal dialog disables the pointer on the body.
+ * toasts follow the panel's light and dark themes.
  */
 const TOAST_CLASS_NAMES = {
-    toast: '!border-border !bg-popover !text-popover-foreground pointer-events-auto',
+    toast: '!border-border !bg-popover !text-popover-foreground',
     description: '!text-muted-foreground',
     closeButton: '!border-border !bg-popover !text-popover-foreground'
 } as const;
+
+/** Keeps the toasts clickable while a modal dialog disables the pointer on the body. */
+const TOAST_STYLE = { pointerEvents: 'auto' } as const;
 
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
@@ -142,7 +148,8 @@ export const ToastProvider = ({ children }: ToastProviderProps) => {
                 containerAriaLabel={t('admin-common.notifications.title')}
                 toastOptions={{
                     closeButtonAriaLabel: t('common.close'),
-                    classNames: TOAST_CLASS_NAMES
+                    classNames: TOAST_CLASS_NAMES,
+                    style: TOAST_STYLE
                 }}
             />
         </ToastContext.Provider>
