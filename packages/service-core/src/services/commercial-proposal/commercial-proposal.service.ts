@@ -24,6 +24,7 @@ import {
     CommercialProposalDocumentModel,
     CommercialProposalListModel,
     CommercialProposalModel,
+    CommercialProposalSendsModel,
     CommercialProposalVersionModel
 } from '@repo/db';
 import {
@@ -31,6 +32,7 @@ import {
     CommercialProposalAdminSearchSchema,
     type CommercialProposalCreateInput,
     CommercialProposalCreateInputSchema,
+    type CommercialProposalDetail,
     type CommercialProposalDraftUpdateInput,
     CommercialProposalDraftUpdateInputSchema,
     type CommercialProposalOptions,
@@ -47,6 +49,7 @@ import type {
     ProposalPdfRendererPort,
     ProposalSettingsReaderPort
 } from './commercial-proposal.ports.js';
+import { readProposalDetail } from './proposal-detail.js';
 import {
     createProposal,
     type DiscardedProposalDraft,
@@ -70,6 +73,7 @@ export interface CommercialProposalServiceOptions {
     readonly versionModel?: CommercialProposalVersionModel;
     readonly documentModel?: CommercialProposalDocumentModel;
     readonly listModel?: CommercialProposalListModel;
+    readonly sendsModel?: CommercialProposalSendsModel;
 }
 
 /** What every operation of the service works with. */
@@ -100,7 +104,8 @@ export class CommercialProposalService extends BaseService {
             proposalModel: options.proposalModel ?? new CommercialProposalModel(),
             versionModel: options.versionModel ?? new CommercialProposalVersionModel(),
             documentModel: options.documentModel ?? new CommercialProposalDocumentModel(),
-            listModel: options.listModel ?? new CommercialProposalListModel()
+            listModel: options.listModel ?? new CommercialProposalListModel(),
+            sendsModel: options.sendsModel ?? new CommercialProposalSendsModel()
         };
     }
 
@@ -233,5 +238,37 @@ export class CommercialProposalService extends BaseService {
             execute: ({ id }, _actor, context) =>
                 discardProposalDraft({ deps: this.deps, id, tx: context.tx })
         });
+    }
+
+    /**
+     * One proposal with its versions, emails and catalog warnings (HOS-3290).
+     * The only operation that also answers for an erased proposal.
+     *
+     * The detail holds personal data: it leaves through a closure, so the log
+     * only sees the id.
+     *
+     * @param input - The actor and the proposal
+     * @param ctx - Optional service context
+     * @returns The detail, or `PROPOSAL_NOT_FOUND`
+     */
+    async getDetail(
+        input: { readonly actor: Actor; readonly id: string },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<CommercialProposalDetail>> {
+        let found: CommercialProposalDetail | undefined;
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'getDetail',
+            input: { ...input },
+            schema: proposalIdSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: async ({ id }, _actor, context) => {
+                found = await readProposalDetail({ deps: this.deps, id, tx: context.tx });
+                return { id };
+            }
+        });
+        if (result.error) return { error: result.error };
+        return { data: found as CommercialProposalDetail };
     }
 }

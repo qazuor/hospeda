@@ -336,8 +336,14 @@ export type CommercialProposalVersion = z.infer<typeof CommercialProposalVersion
 
 /** A catalog change that affects the open draft (AC-4.8). Nothing changes by itself. */
 export const CommercialProposalWarningSchema = z.object({
-    code: z.enum(['PLAN_CHANGED', 'PLAN_UNAVAILABLE', 'COMPLEMENT_UNAVAILABLE']),
-    /** For example `lines.0.complements.1`. */
+    code: z.enum([
+        'PLAN_REPUBLISHED',
+        'PLAN_RENAMED',
+        'PLAN_RETIRED',
+        'COMPLEMENT_RETIRED',
+        'CONDITIONS_CHANGED'
+    ]),
+    /** For example `lines.0.complements.1`, or `conditions`. */
     path: z.string()
 });
 
