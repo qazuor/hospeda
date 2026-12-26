@@ -23,8 +23,10 @@ export interface AdminMutationRecord {
     readonly method: string;
     /** Pattern of the route, never the real address. */
     readonly routePath: string;
-    /** Status answered. */
-    readonly statusCode: number;
+    /** Status answered; `null` on the intent row, written before the change runs. */
+    readonly statusCode: number | null;
+    /** On the result row, the id of its intent row. */
+    readonly intentId?: string;
 }
 
 let service: Promise<AuditLogEntryService> | null = null;
@@ -61,6 +63,7 @@ export const recordAdminMutation = async (
             method: record.method,
             path: record.routePath,
             statusCode: record.statusCode,
+            intentId: record.intentId ?? null,
             message: `${record.method} ${record.routePath}`,
             loggedAt: new Date()
         }

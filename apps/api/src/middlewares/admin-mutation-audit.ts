@@ -9,14 +9,25 @@
  * The routes that already call `auditLog(` keep doing it: that tells the business detail,
  * this tells who did what.
  *
+ * Two rows per change (HOS-3785), because the table is append-only:
+ *
+ * - the INTENT, before the handler and with no status. If it cannot be written the handler
+ *   does not run and the answer is 503: a change nobody can account for is worse than one
+ *   the operator has to retry;
+ * - the RESULT, after the handler, with the status and `intent_id`. If only this one fails,
+ *   or the process dies in between, the answer does not change and the intent stays alone:
+ *   somebody tried it and we do not know how it ended ("Sin confirmar").
+ *
  * @module middlewares/admin-mutation-audit
  */
 
+import { ServiceErrorCode } from '@repo/schemas';
 import * as Sentry from '@sentry/node';
 import type { Context, MiddlewareHandler } from 'hono';
 import { matchedRoutes } from 'hono/route';
 import { describeErrorSafely } from '../utils/describe-error-safely';
 import { apiLogger } from '../utils/logger';
+import { createErrorResponse } from '../utils/response-helpers';
 import type { z } from '../utils/zod';
 import {
     declaredFieldNames,
@@ -28,6 +39,9 @@ import { type AdminMutationRecord, recordAdminMutation } from './admin-mutation-
 
 /** Registry key: `Symbol.for` so a re-imported module reads the same key. */
 const DESCRIPTOR_KEY = Symbol.for('hospeda.api.adminMutationAudit');
+
+/** `error.reason` of a change refused because it could not be recorded. */
+export const ADMIN_AUDIT_UNAVAILABLE_REASON = 'ADMIN_AUDIT_UNAVAILABLE';
 
 const WRITE_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -48,6 +62,8 @@ export interface AdminMutationAuditDeclaration {
 /** What the middleware declares about itself, for the static guard (HOS-3786). */
 export interface AdminMutationAuditDescriptor {
     readonly audit: AdminMutationAuditDeclaration;
+    /** It writes the intent before the handler, and refuses the change when it cannot. */
+    readonly recordsIntent: true;
 }
 
 /** Names a handler reported as really changed, by request. */
@@ -79,13 +95,16 @@ export const readAdminMutationAuditDescriptor = ({
 
 /** Tells the operators, with the route and the action and none of what was sent. */
 const reportFailure = ({
+    step,
     error,
     record
 }: {
+    readonly step: 'intent' | 'result';
     readonly error: unknown;
     readonly record: AdminMutationRecord;
 }): void => {
     const context = {
+        step,
         route: `${record.method} ${record.routePath}`,
         entity: record.entity,
         action: record.action,
@@ -142,32 +161,53 @@ export const adminMutationAudit = ({
 
         declared ??= declaredFieldNames({ schema: requestBody });
         const identity = deriveAdminAuditIdentity({ method, routePath });
-        const change = {
+        const intent: AdminMutationRecord = {
             actorId: c.get('actor')?.id ?? null,
             entity: audit.entity ?? identity.entity,
             action: audit.action ?? identity.action,
             targetId: resolveTargetId({ c, targetParam: audit.targetParam }),
             changedFields: await readSentFieldNames({ c, declared }),
             method,
-            routePath
+            routePath,
+            statusCode: null
         };
+
+        let intentId: string;
+        try {
+            intentId = (await recordAdminMutation(intent)).id;
+        } catch (error) {
+            reportFailure({ step: 'intent', error, record: intent });
+            return createErrorResponse(
+                {
+                    code: ServiceErrorCode.SERVICE_UNAVAILABLE,
+                    message: 'The action could not be recorded, so it was not done. Try again.',
+                    reason: ADMIN_AUDIT_UNAVAILABLE_REASON
+                },
+                c,
+                503
+            );
+        }
 
         await next();
 
         const reported = reportedFields.get(c);
         const record: AdminMutationRecord = {
-            ...change,
+            ...intent,
             ...(reported && { changedFields: keepDeclaredNames({ names: reported, declared }) }),
-            statusCode: c.res.status
+            statusCode: c.res.status,
+            intentId
         };
         try {
             await recordAdminMutation(record);
         } catch (error) {
-            reportFailure({ error, record });
+            reportFailure({ step: 'result', error, record });
         }
     };
 
-    const descriptor: AdminMutationAuditDescriptor = Object.freeze({ audit });
+    const descriptor: AdminMutationAuditDescriptor = Object.freeze({
+        audit,
+        recordsIntent: true
+    });
     Object.defineProperty(middleware, DESCRIPTOR_KEY, { value: descriptor });
     return middleware;
 };

@@ -45,7 +45,6 @@ export const buildAuditedApp = ({
     readonly permissions?: readonly PermissionEnum[];
     readonly mountAt?: string;
 } = {}) => {
-    // biome-ignore lint/suspicious/noExplicitAny: minimal context for a middleware test
     const app = new Hono<any>();
     app.use(async (c, next) => {
         c.set('actor', {

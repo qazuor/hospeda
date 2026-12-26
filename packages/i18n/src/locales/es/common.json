@@ -82,6 +82,7 @@
         "GENERIC": "Algo salió mal. Intentá de nuevo en un momento.",
         "RATE_LIMIT_EXCEEDED": "Demasiadas solicitudes. Esperá unos segundos y volvé a intentar.",
         "VALIDATION_ERROR": "Los datos enviados no son válidos.",
+        "ADMIN_AUDIT_UNAVAILABLE": "No se pudo registrar la acción, así que no se hizo. Probá de nuevo.",
         "ICAL_FEED_UNREACHABLE": "No pudimos leer ese calendario. Revisá que el link sea correcto y que siga activo, e intentá de nuevo.",
         "ICAL_FEED_NOT_CALENDAR": "Ese link respondió, pero no es un calendario iCal (.ics) válido.",
         "UNAUTHORIZED": "Necesitás iniciar sesión para realizar esta acción.",
