@@ -395,5 +395,13 @@
         "paymentCard": "Medio de pago: tarjeta. Se cobra automáticamente con la que autorizaste en Mercado Pago.",
         "paymentManual": "Medio de pago: transferencia o efectivo.",
         "nextInstallment": "La próxima cuota se abre el {{opensOn}} y se puede pagar hasta el {{lastPayableDay}}."
+    },
+    "agreementFeaturesAdded": {
+        "subject": "Tu acuerdo de {{tradeName}} sumó funciones",
+        "heading": "Tu plan sumó funciones",
+        "intro": "Agregamos esto a tu acuerdo de {{tradeName}}:",
+        "unlimited": "sin límite",
+        "samePrice": "El precio de tu acuerdo no cambia y no tenés que hacer nada.",
+        "cta": "Ir a Mi plan"
     }
 }

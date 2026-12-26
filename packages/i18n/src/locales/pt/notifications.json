@@ -395,5 +395,13 @@
         "paymentCard": "Forma de pagamento: cartão. A cobrança é automática no cartão que você autorizou no Mercado Pago.",
         "paymentManual": "Forma de pagamento: transferência ou dinheiro.",
         "nextInstallment": "A próxima parcela abre em {{opensOn}} e pode ser paga até {{lastPayableDay}}."
+    },
+    "agreementFeaturesAdded": {
+        "subject": "Seu acordo de {{tradeName}} ganhou funções",
+        "heading": "Seu plano ganhou funções",
+        "intro": "Adicionamos isto ao seu acordo de {{tradeName}}:",
+        "unlimited": "sem limite",
+        "samePrice": "O preço do seu acordo não muda e você não precisa fazer nada.",
+        "cta": "Ir para Meu plano"
     }
 }
