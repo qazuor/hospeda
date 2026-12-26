@@ -219,10 +219,6 @@
     "marketing": {
         "title": "Marketing",
         "subtitle": "Access Hospeda's communication and outreach tools",
-        "social": {
-            "title": "Social",
-            "description": "Social media posts, campaigns, and audiences"
-        },
         "newsletter": {
             "title": "Newsletter",
             "description": "Email campaigns and subscriber management",

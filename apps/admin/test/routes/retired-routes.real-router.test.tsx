@@ -12,6 +12,10 @@ vi.mock('@/components/DevtoolsGate', () => ({ DevtoolsGate: () => null }));
 vi.mock('@/lib/api/admin-fetch', () => ({
     adminFetch: async () => Response.json({ success: true, data: { items: [], total: 0 } })
 }));
+vi.mock('@/hooks/newsletter', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/hooks/newsletter')>()),
+    useNewsletterCampaigns: () => ({ data: { items: [] } })
+}));
 vi.mock('@/lib/auth-session', () => ({
     fetchAuthSession: async () =>
         ({
@@ -50,11 +54,24 @@ function renderAt({ path }: { readonly path: string }) {
     return router;
 }
 
-describe('retired sponsor dashboard URLs', () => {
+describe('retired admin routes', () => {
     it.each([
         '/sponsor',
         '/sponsor/sponsorships',
-        '/sponsor/analytics'
+        '/sponsor/analytics',
+        '/social',
+        '/social/posts',
+        '/social/posts/example',
+        '/social/audiences',
+        '/social/batches',
+        '/social/campaigns',
+        '/social/credentials',
+        '/social/footers',
+        '/social/hashtags',
+        '/social/integration-config',
+        '/social/platform-formats',
+        '/social/settings',
+        '/social/unregistered/nested'
     ])('resolves %s as not found without a redirect', async (path) => {
         const router = renderAt({ path });
 
@@ -70,5 +87,25 @@ describe('retired sponsor dashboard URLs', () => {
         );
         expect(router.state.location.pathname).toBe('/sponsors');
         expect(router.state.matches.at(-1)?.status).toBe('success');
+    });
+
+    it('does not register a social or sponsor dashboard route in the generated tree', () => {
+        const router = createRouter({ routeTree, context: {} });
+
+        expect(
+            Object.keys(router.routesByPath).filter((path) =>
+                /^\/(?:social|sponsor)(?:\/|$)/.test(path)
+            )
+        ).toEqual([]);
+    });
+
+    it('still opens newsletter campaigns', async () => {
+        const path = '/newsletter/campaigns';
+        const router = renderAt({ path });
+
+        expect(
+            await screen.findByRole('heading', { name: 'admin-newsletter.campaigns.title' })
+        ).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe(path);
     });
 });
