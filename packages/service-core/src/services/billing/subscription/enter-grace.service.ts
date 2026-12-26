@@ -2,9 +2,9 @@ import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contrac
 import { and, eq, getDb, gte, inArray, payments, providerLinks, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
-import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
+import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
-import { ServiceError } from '../../../types';
+import { resolveGraceDays } from '../agreement/resolve-authorization-terms';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { enqueueGraceStartedNotice } from './grace-started-notice';
@@ -111,21 +111,7 @@ export async function enterGraceOnRejectedCharge(
         .limit(1);
     if (paidCurrentPeriod) return { outcome: 'NOT_APPLICABLE', reason: 'NOT_CURRENT_PERIOD' };
 
-    if (!ports.planPolicy)
-        throw new ServiceError(
-            ServiceErrorCode.INTERNAL_ERROR,
-            'Plan policy is not registered for grace entry',
-            undefined,
-            'PLAN_POLICY_NOT_REGISTERED'
-        );
-    if (!subscription.planVersionId)
-        throw new ServiceError(
-            ServiceErrorCode.INTERNAL_ERROR,
-            'Principal subscription has no plan version for grace policy',
-            undefined,
-            'SUBSCRIPTION_PLAN_VERSION_MISSING'
-        );
-    const { graceDays } = await ports.planPolicy({ planVersionId: subscription.planVersionId });
+    const graceDays = await resolveGraceDays({ subscription, tx: getDb() }, ports.planPolicy);
     const graceStartedAt = readAt;
     const graceEndsAt = new Date(graceStartedAt.getTime() + graceDays * DAY_MS);
 
