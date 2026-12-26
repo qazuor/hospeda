@@ -18,7 +18,7 @@ import { RoleConfigSchema } from '@/config/ia/schema';
 // Shared fixtures
 // ============================================================================
 
-const validLabel = { es: 'Anfitrión', en: 'Host', pt: 'Anfitrião' } as const;
+const validLabel = { es: 'Admin', en: 'Admin', pt: 'Admin' } as const;
 
 const validTopbar = {
     showSearch: false,
@@ -34,8 +34,8 @@ const validMobile = {
 const fullEnabledRole = {
     enabled: true,
     label: validLabel,
-    mainMenu: ['inicio', 'misAlojamientos', 'consultas', 'miCuenta'],
-    dashboard: 'hostDashboard',
+    mainMenu: ['inicio', 'catalogo', 'editorial'],
+    dashboard: 'adminBaseDashboard',
     topbar: validTopbar,
     mobile: validMobile,
     labelOverrides: {}

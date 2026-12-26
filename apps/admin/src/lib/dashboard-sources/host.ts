@@ -35,10 +35,6 @@
  * @see SPEC-155 T-018
  */
 
-import {
-    computeAccommodationHealth,
-    computeHostProfileHealth
-} from '@/components/dashboards/widgets/ChecklistWidget';
 import { fetchApi } from '@/lib/api/client';
 import type { ResolverContext } from '@/lib/dashboard-sources';
 import {
@@ -46,6 +42,10 @@ import {
     DASHBOARD_STALE_TIME_MS,
     registerDataSource
 } from '@/lib/dashboard-sources';
+import {
+    computeAccommodationHealth,
+    computeHostProfileHealth
+} from '@/lib/dashboard-sources/host-health';
 import { buildMarketComparisonMetaLines } from '@/lib/dashboard-sources/host-market-comparison-meta';
 import { ApiError } from '@/lib/errors';
 

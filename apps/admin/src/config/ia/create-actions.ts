@@ -42,7 +42,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newAccommodation: {
         id: 'newAccommodation',
-        label: { es: 'Nuevo alojamiento', en: 'New accommodation', pt: 'Nova hospedagem' },
+        label: 'Nuevo alojamiento',
         route: ADMIN_ROUTES.accommodations.create,
         icon: 'AccommodationIcon',
         permissions: ['ACCOMMODATION_CREATE']
@@ -54,7 +54,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newDestination: {
         id: 'newDestination',
-        label: { es: 'Nuevo destino', en: 'New destination', pt: 'Novo destino' },
+        label: 'Nuevo destino',
         route: ADMIN_ROUTES.destinations.create,
         icon: 'DestinationIcon',
         permissions: ['DESTINATION_CREATE']
@@ -66,7 +66,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newAttraction: {
         id: 'newAttraction',
-        label: { es: 'Nueva atracción', en: 'New attraction', pt: 'Nova atração' },
+        label: 'Nueva atracción',
         route: ADMIN_ROUTES.attractions.create,
         icon: 'MapIcon',
         permissions: ['ATTRACTION_CREATE']
@@ -78,11 +78,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPointOfInterest: {
         id: 'newPointOfInterest',
-        label: {
-            es: 'Nuevo punto de interés',
-            en: 'New point of interest',
-            pt: 'Novo ponto de interesse'
-        },
+        label: 'Nuevo punto de interés',
         route: ADMIN_ROUTES.pointsOfInterest.create,
         icon: 'LocationIcon',
         permissions: ['POINT_OF_INTEREST_CREATE']
@@ -94,7 +90,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newAmenity: {
         id: 'newAmenity',
-        label: { es: 'Nueva amenidad', en: 'New amenity', pt: 'Nova amenidade' },
+        label: 'Nueva amenidad',
         route: ADMIN_ROUTES.amenities.create,
         icon: 'SettingsIcon',
         permissions: ['AMENITY_CREATE']
@@ -106,7 +102,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newFeature: {
         id: 'newFeature',
-        label: { es: 'Nueva característica', en: 'New feature', pt: 'Nova característica' },
+        label: 'Nueva característica',
         route: ADMIN_ROUTES.features.create,
         icon: 'CheckCircleIcon',
         permissions: ['FEATURE_CREATE']
@@ -120,7 +116,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPost: {
         id: 'newPost',
-        label: { es: 'Nuevo post', en: 'New post', pt: 'Novo post' },
+        label: 'Nuevo post',
         route: ADMIN_ROUTES.posts.create,
         icon: 'PostIcon',
         permissions: ['POST_CREATE']
@@ -132,7 +128,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newEvent: {
         id: 'newEvent',
-        label: { es: 'Nuevo evento', en: 'New event', pt: 'Novo evento' },
+        label: 'Nuevo evento',
         route: ADMIN_ROUTES.events.create,
         icon: 'EventIcon',
         permissions: ['EVENT_CREATE']
@@ -144,7 +140,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newEventLocation: {
         id: 'newEventLocation',
-        label: { es: 'Nueva locación', en: 'New location', pt: 'Novo local' },
+        label: 'Nueva locación',
         route: ADMIN_ROUTES.eventLocations.create,
         icon: 'EventLocationIcon',
         permissions: ['EVENT_LOCATION_CREATE']
@@ -156,7 +152,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newEventOrganizer: {
         id: 'newEventOrganizer',
-        label: { es: 'Nuevo organizador', en: 'New organizer', pt: 'Novo organizador' },
+        label: 'Nuevo organizador',
         route: ADMIN_ROUTES.eventOrganizers.create,
         icon: 'EventOrganizerIcon',
         permissions: ['EVENT_ORGANIZER_CREATE']
@@ -168,7 +164,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newCampaign: {
         id: 'newCampaign',
-        label: { es: 'Nueva campaña', en: 'New campaign', pt: 'Nova campanha' },
+        label: 'Nueva campaña',
         route: ADMIN_ROUTES.newsletterCampaigns.create,
         icon: 'NewsletterIcon',
         permissions: ['NEWSLETTER_CAMPAIGN_WRITE']
@@ -177,11 +173,7 @@ export const createActions: Record<string, CreateAction> = {
     /** Create a recurring newsletter template. */
     newNewsletterSchedule: {
         id: 'newNewsletterSchedule',
-        label: {
-            es: 'Nueva plantilla recurrente',
-            en: 'New recurring template',
-            pt: 'Novo modelo recorrente'
-        },
+        label: 'Nueva plantilla recurrente',
         route: ADMIN_ROUTES.newsletterSchedules.create,
         icon: 'NewsletterIcon',
         permissions: ['NEWSLETTER_SCHEDULE_WRITE']
@@ -193,7 +185,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newDirectEmail: {
         id: 'newDirectEmail',
-        label: { es: 'Nuevo correo directo', en: 'New direct email', pt: 'Novo e-mail direto' },
+        label: 'Nuevo correo directo',
         route: ADMIN_ROUTES.directEmails.create,
         icon: 'MailIcon',
         permissions: ['DIRECT_EMAIL_SEND']
@@ -205,7 +197,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPostTag: {
         id: 'newPostTag',
-        label: { es: 'Nuevo post tag', en: 'New post tag', pt: 'Novo post tag' },
+        label: 'Nuevo post tag',
         route: ADMIN_ROUTES.postTags.create,
         icon: 'TagIcon',
         permissions: ['POST_TAG_CREATE']
@@ -219,7 +211,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newUser: {
         id: 'newUser',
-        label: { es: 'Nuevo usuario', en: 'New user', pt: 'Novo usuário' },
+        label: 'Nuevo usuario',
         route: ADMIN_ROUTES.users.create,
         icon: 'UsersManagementIcon',
         permissions: ['USER_CREATE']
@@ -233,7 +225,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newSponsor: {
         id: 'newSponsor',
-        label: { es: 'Nuevo sponsor', en: 'New sponsor', pt: 'Novo patrocinador' },
+        label: 'Nuevo sponsor',
         route: ADMIN_ROUTES.sponsors.create,
         icon: 'PostSponsorIcon',
         permissions: ['POST_SPONSOR_CREATE']
@@ -244,7 +236,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPartner: {
         id: 'newPartner',
-        label: { es: 'Nuevo partner', en: 'New partner', pt: 'Novo partner' },
+        label: 'Nuevo partner',
         route: ADMIN_ROUTES.partners.create,
         icon: 'UsersManagementIcon',
         permissions: ['PARTNER_MANAGE']
@@ -257,7 +249,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newPromoCode: {
         id: 'newPromoCode',
-        label: { es: 'Nuevo código promo', en: 'New promo code', pt: 'Novo código promo' },
+        label: 'Nuevo código promo',
         route: ADMIN_ROUTES.promoCodes.list,
         icon: 'CouponsIcon',
         permissions: ['BILLING_MANAGE_PROMO_CODES']
@@ -271,7 +263,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newSystemTag: {
         id: 'newSystemTag',
-        label: { es: 'Nuevo tag de sistema', en: 'New system tag', pt: 'Novo tag de sistema' },
+        label: 'Nuevo tag de sistema',
         route: ADMIN_ROUTES.systemTags.create,
         icon: 'TagIcon',
         permissions: ['TAG_SYSTEM_CREATE']
@@ -283,7 +275,7 @@ export const createActions: Record<string, CreateAction> = {
      */
     newInternalTag: {
         id: 'newInternalTag',
-        label: { es: 'Nuevo tag interno', en: 'New internal tag', pt: 'Novo tag interno' },
+        label: 'Nuevo tag interno',
         route: ADMIN_ROUTES.internalTags.create,
         icon: 'TagIcon',
         permissions: ['TAG_INTERNAL_CREATE']

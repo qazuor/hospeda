@@ -55,7 +55,6 @@ vi.mock('@/config/ia/validate', () => {
             },
             sidebars: {},
             dashboards: {},
-            tabs: {},
             createActions: {},
             roles: {},
             tours: {

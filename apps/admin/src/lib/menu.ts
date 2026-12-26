@@ -99,14 +99,6 @@ export const menuTree: readonly MenuItem[] = [
                 titleKey: 'admin-menu.accommodations.list',
                 to: '/accommodations',
                 permission: PermissionEnum.ACCOMMODATION_VIEW_ALL
-            },
-            {
-                titleKey: 'admin-menu.accommodations.myAccommodations',
-                to: '/me/accommodations',
-                permission: [
-                    PermissionEnum.ACCOMMODATION_VIEW_PRIVATE,
-                    PermissionEnum.ACCOMMODATION_UPDATE_OWN
-                ]
             }
         ]
     },

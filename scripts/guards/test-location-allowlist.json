@@ -5,8 +5,6 @@
         "apps/admin/src/components/dashboards/__tests__/DashboardRenderer.test.tsx",
         "apps/admin/src/components/dashboards/__tests__/t041-deferred-placeholder-rendering.test.tsx",
         "apps/admin/src/components/dashboards/widgets/__tests__/ChartWidget.test.tsx",
-        "apps/admin/src/components/dashboards/widgets/__tests__/ChecklistWidget.test.tsx",
-        "apps/admin/src/components/dashboards/widgets/__tests__/CommentsFeedCard.test.tsx",
         "apps/admin/src/components/dashboards/widgets/__tests__/DeferredWidget.test.tsx",
         "apps/admin/src/components/dashboards/widgets/__tests__/KpiWidget.test.tsx",
         "apps/admin/src/components/dashboards/widgets/__tests__/ListWidget.test.tsx",
