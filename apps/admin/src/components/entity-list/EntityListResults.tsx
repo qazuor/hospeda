@@ -55,6 +55,8 @@ export interface EntityListResultsProps<TRow extends { id: string }> {
     readonly pageSize: number;
     readonly onPageChange: (page: number) => void;
     readonly onPageSizeChange: (pageSize: number) => void;
+    /** Sizes the rows-per-page selector offers; defaults to `[10, 20, 30, 50]`. */
+    readonly pageSizeOptions?: readonly number[];
     readonly sort: DataTableSort;
     readonly onSortChange: (sort: DataTableSort) => void;
     /** Visible columns of the current view, by column id. */
@@ -87,6 +89,7 @@ export function EntityListResults<TRow extends { id: string }>({
     pageSize,
     onPageChange,
     onPageSizeChange,
+    pageSizeOptions,
     sort,
     onSortChange,
     columnVisibility,
@@ -115,6 +118,7 @@ export function EntityListResults<TRow extends { id: string }>({
                 pageSize={pageSize}
                 onPageChange={onPageChange}
                 onPageSizeChange={onPageSizeChange}
+                pageSizeOptions={pageSizeOptions}
                 sort={sort}
                 onSortChange={onSortChange}
                 columnVisibility={columnVisibility}

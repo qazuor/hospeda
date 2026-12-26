@@ -1,5 +1,8 @@
 import { useTranslations } from '@/hooks/use-translations';
 
+/** Sizes offered when the screen does not declare its own. */
+const DEFAULT_PAGE_SIZE_OPTIONS: readonly number[] = [10, 20, 30, 50];
+
 /** Props for {@link DataTablePagination}. */
 export interface DataTablePaginationProps {
     readonly page: number;
@@ -7,6 +10,8 @@ export interface DataTablePaginationProps {
     readonly pageCount: number;
     readonly onPageChange: (page: number) => void;
     readonly onPageSizeChange: (pageSize: number) => void;
+    /** Sizes the list accepts; defaults to `[10, 20, 30, 50]`. */
+    readonly pageSizeOptions?: readonly number[];
 }
 
 /** Footer of the `DataTable`: current page, rows per page, previous and next. */
@@ -15,9 +20,17 @@ export function DataTablePagination({
     pageSize,
     pageCount,
     onPageChange,
-    onPageSizeChange
+    onPageSizeChange,
+    pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS
 }: DataTablePaginationProps) {
     const { t } = useTranslations();
+
+    // If the current size is not among the offered ones, add it: the selector
+    // would otherwise show a size the list is not using.
+    const options =
+        pageSizeOptions.includes(pageSize) || pageSizeOptions.length === 0
+            ? pageSizeOptions
+            : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
 
     return (
         <div className="flex items-center justify-between">
@@ -33,7 +46,7 @@ export function DataTablePagination({
                         onChange={(e) => onPageSizeChange(Number(e.target.value))}
                         aria-label={t('ui.accessibility.rowsPerPage')}
                     >
-                        {[10, 20, 30, 50].map((n) => (
+                        {options.map((n) => (
                             <option
                                 key={n}
                                 value={n}
