@@ -1168,8 +1168,8 @@
     },
     "pages": {
         "nueva": {
-            "trialCalloutTitle_one": "{{trialDays}} dia grátis, sem cartão — uma só para hospedagens",
-            "trialCalloutTitle_other": "{{trialDays}} dias grátis, sem cartão — uma só para hospedagens",
+            "trialCalloutTitle_one": "{{trialDays}} dia de teste grátis, sem cartão — um só para hospedagens",
+            "trialCalloutTitle_other": "{{trialDays}} dias de teste grátis, sem cartão — um só para hospedagens",
             "trialNote_one": "Você pode montar sua propriedade agora, sem pressa e sem cartão. O teste gratuito de {{trialDays}} dia começa sozinho quando você publica; é um só para hospedagens e, quando terminar, você escolhe um plano para continuar publicado.",
             "trialNote_other": "Você pode montar sua propriedade agora, sem pressa e sem cartão. O teste gratuito de {{trialDays}} dias começa sozinho quando você publica; é um só para hospedagens e, quando terminar, você escolhe um plano para continuar publicado.",
             "subtitle": "Criamos o rascunho com esses dados. As fotos, os preços e o resto você carrega no passo 2, no painel.",

@@ -17,7 +17,7 @@ describe('AccountBusinessesBlock', () => {
     it.each([
         ['es', 'Mis negocios', ['Mis alojamientos', 'Mis locales', 'Mi ficha de proveedor']],
         ['en', 'My businesses', ['My accommodations', 'My venues', 'My provider listing']],
-        ['pt', 'Meus negócios', ['Meus alojamentos', 'Meus locais', 'Minha ficha de fornecedor']]
+        ['pt', 'Meus negócios', ['Minhas hospedagens', 'Meus locais', 'Minha ficha de fornecedor']]
     ] as const)('renders a titled, named list in %s', (locale, title, labels) => {
         render(
             <AccountBusinessesBlock

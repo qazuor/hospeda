@@ -254,7 +254,7 @@ const FIRST_SUBSCRIPTION_HINTS: Record<Locale, readonly string[]> = {
     // WHEN the trial starts, never WHO still has one.
     es: ['primera suscripción', 'una sola para alojamientos'],
     en: ['first subscription', 'only one for accommodation'],
-    pt: ['primeira assinatura', 'uma só para hospedagens']
+    pt: ['primeira assinatura', 'um só para hospedagens']
 };
 
 const PROSE_COPY = collectProseCopy();

@@ -257,7 +257,7 @@ describe('ReferralsPanel (HOS-3058)', () => {
             ['en', 'I invite you to Hospeda. Join with my link:', 'Share on WhatsApp'],
             [
                 'pt',
-                'Convido você para o Hospeda. Cadastre-se com o meu link:',
+                'Convido você para a Hospeda. Cadastre-se com o meu link:',
                 'Compartilhar no WhatsApp'
             ]
         ] as const)('uses the %s copy', async (locale, message, label) => {
