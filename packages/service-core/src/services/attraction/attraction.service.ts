@@ -46,6 +46,7 @@ import {
     ServiceError,
     type ServiceOutput
 } from '../../types';
+import { orderRelatedDestinations } from '../destination/order-related-destinations';
 import { generateAttractionSlug } from './attraction.helpers';
 import {
     normalizeCreateInput,
@@ -600,11 +601,7 @@ export class AttractionService extends BaseCrudRelatedService<
 
                 // Fetch all destinations in one query
                 const destinations = await this.destinationModel.findByIds(destinationIds, ctx?.tx);
-                return {
-                    destinations: destinations.filter(
-                        (destination) => destination.deletedAt == null
-                    )
-                };
+                return orderRelatedDestinations({ destinations });
             }
         });
     }

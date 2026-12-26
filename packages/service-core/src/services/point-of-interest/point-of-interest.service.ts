@@ -57,6 +57,7 @@ import {
     ServiceError,
     type ServiceOutput
 } from '../../types';
+import { orderRelatedDestinations } from '../destination/order-related-destinations';
 import {
     NEARBY_POI_ABSOLUTE_MAX_RADIUS_KM,
     NEARBY_POI_CANDIDATE_LIMIT,
@@ -873,11 +874,7 @@ export class PointOfInterestService extends BaseCrudRelatedService<
 
                 // Fetch all destinations in one query
                 const destinations = await this.destinationModel.findByIds(destinationIds, ctx?.tx);
-                return {
-                    destinations: destinations.filter(
-                        (destination) => destination.deletedAt == null
-                    )
-                };
+                return orderRelatedDestinations({ destinations });
             }
         });
     }

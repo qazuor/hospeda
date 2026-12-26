@@ -13,8 +13,8 @@ const attractionId = getMockId('feature', 'attr-1') as AttractionIdType;
 const actorWithPerms = createActor({ permissions: [PermissionEnum.DESTINATION_VIEW_PRIVATE] });
 
 const attraction = { id: attractionId, name: 'Test Attraction' };
-const destination1 = { id: getMockId('destination', 'dest-1') };
-const destination2 = { id: getMockId('destination', 'dest-2') };
+const destination1 = { id: getMockId('destination', 'dest-1'), name: 'Alfa', isFeatured: false };
+const destination2 = { id: getMockId('destination', 'dest-2'), name: 'Beta', isFeatured: false };
 const relation1 = { destinationId: destination1.id, attractionId };
 const relation2 = { destinationId: destination2.id, attractionId };
 
@@ -60,6 +60,8 @@ describe('AttractionService.getDestinationsByAttraction', () => {
     it('returns more than 20 destinations without exposing deleted destinations', async () => {
         const live = Array.from({ length: 25 }, (_, index) => ({
             id: getMockId('destination', `large-${index}`),
+            name: `Destination ${String(index).padStart(2, '0')}`,
+            isFeatured: false,
             deletedAt: null
         }));
         const deleted = { id: getMockId('destination', 'large-deleted'), deletedAt: new Date() };
