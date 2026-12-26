@@ -16,6 +16,7 @@ import { createFileRoute, type SearchSchemaInput } from '@tanstack/react-router'
 import { useCallback } from 'react';
 import { z } from 'zod';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { useCommentsList } from '@/hooks/use-comment-moderation';
 import { useTranslations } from '@/hooks/use-translations';
@@ -83,7 +84,7 @@ function CommentsQueuePage() {
         });
     };
 
-    const { data, isLoading, error } = useCommentsList({
+    const { data, isLoading, error, refetch } = useCommentsList({
         page,
         pageSize: 25,
         entityType: filters.entityType || undefined,
@@ -135,12 +136,11 @@ function CommentsQueuePage() {
 
                 {/* Error */}
                 {error && (
-                    <p
-                        className="text-destructive text-sm"
-                        role="alert"
-                    >
-                        {t('comments.list.error' as TranslationKey)}
-                    </p>
+                    <QueryErrorState
+                        error={error}
+                        onRetry={() => void refetch()}
+                        title={t('comments.list.error' as TranslationKey)}
+                    />
                 )}
 
                 {/* Empty state */}
