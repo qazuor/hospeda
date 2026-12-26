@@ -195,6 +195,14 @@ describe('redactSecretPaths route-private query params (HOS-3296)', () => {
         expect(result).toBe('GET /API//V1/ADMIN//COMMERCIAL-PROPOSALS?Q=[redacted]&page=2');
     });
 
+    it.each(['/', '//'])('redacts q after a %s suffix accepted by the router', (suffix) => {
+        const result = redactSecretPaths({
+            value: `${PROPOSALS}${suffix}?q=${PRIVATE_QUERY}&page=2`
+        });
+
+        expect(result).toBe(`${PROPOSALS}${suffix}?q=[redacted]&page=2`);
+    });
+
     it.each([
         ['fragment', '#details'],
         ['space', ' 200 5ms'],

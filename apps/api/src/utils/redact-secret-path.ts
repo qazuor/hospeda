@@ -159,7 +159,7 @@ interface CompiledPrivateQueryRoute {
 const COMPILED_PRIVATE_QUERY_ROUTES: readonly CompiledPrivateQueryRoute[] =
     PRIVATE_QUERY_PARAMS_BY_ROUTE.map(({ template, params }) => ({
         routePattern: new RegExp(
-            `(${template.split('/').map(escapeRegExp).join('/+')}\\?[^\\s"'\`<>#]*)`,
+            `(${template.split('/').map(escapeRegExp).join('/+')}/*\\?[^\\s"'\`<>#]*)`,
             'gi'
         ),
         paramPattern: new RegExp(

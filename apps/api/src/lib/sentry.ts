@@ -16,7 +16,8 @@ import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
 import {
     scrubSecretPathsFromBreadcrumb,
-    scrubSecretPathsFromEvent
+    scrubSecretPathsFromEvent,
+    scrubSecretPathsFromSpan
 } from './sentry-secret-path-scrub';
 
 /**
@@ -299,6 +300,10 @@ export function initializeSentry(config: SentryConfig = {}): boolean {
             // HOS-2754: transactions are named after the concrete URL and their
             // spans record it, so a secret path segment must be scrubbed here too.
             beforeSendTransaction: scrubSecretPathsFromEvent,
+
+            // Sentry v11 streams root and child spans independently, so transaction
+            // scrubbing alone cannot protect span names and attributes.
+            beforeSendSpan: scrubSecretPathsFromSpan,
 
             // Before breadcrumb hook - filter sensitive breadcrumbs
             beforeBreadcrumb(breadcrumb) {
