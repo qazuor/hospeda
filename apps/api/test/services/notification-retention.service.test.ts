@@ -68,6 +68,7 @@ vi.mock('@repo/db', () => ({
 
 vi.mock('drizzle-orm', () => ({
     lt: vi.fn((a: unknown, b: unknown) => ({ lt: [a, b] })),
+    ne: vi.fn((a: unknown, b: unknown) => ({ ne: [a, b] })),
     sql: Object.assign(
         (strings: TemplateStringsArray, ...values: unknown[]) => ({
             strings,
