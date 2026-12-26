@@ -2332,6 +2332,13 @@
       "when": 1798215598834,
       "tag": "0333_dear_changeling",
       "breakpoints": true
+    },
+    {
+      "idx": 334,
+      "version": "7",
+      "when": 1798257720332,
+      "tag": "0334_hos3253_whatsapp_assistant_addons",
+      "breakpoints": true
     }
   ]
 }
