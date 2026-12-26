@@ -1784,8 +1784,9 @@
             "DOWN": "Decrease"
         },
         "excluded": {
-            "ACTOR_IS_SUBJECT": "This is your own account",
-            "ALREADY_IN_MIGRATION": "Already in another migration"
+            "ACTOR_IS_SUBJECT": "It is your own account",
+            "ALREADY_IN_MIGRATION": "Already in another migration",
+            "AGREEMENT_TOURIST_VIP_REDUNDANT": "Already includes Tourist VIP via their agreement"
         },
         "list": {
             "show": "View announced migrations",

@@ -153,7 +153,8 @@ export async function pendingIncreaseAmountForCharge(input: {
             cycle: anchor.cycle,
             nextChargeAt: anchor.nextChargeAt,
             status: 'ACTIVE',
-            alreadyInMigration: true
+            alreadyInMigration: true,
+            hasAgreementTouristChild: false
         },
         targetPlanVersionId: anchor.targetPlanVersionId,
         at: parsed.chargeAt,

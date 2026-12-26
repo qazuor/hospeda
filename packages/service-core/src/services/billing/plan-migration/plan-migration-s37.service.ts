@@ -225,7 +225,8 @@ async function runInsideTransaction(input: {
             cycle,
             nextChargeAt: row.nextChargeAt,
             status: row.status as PlanMigrationCohortRow['status'],
-            alreadyInMigration: true
+            alreadyInMigration: true,
+            hasAgreementTouristChild: false
         },
         targetPlanVersionId: migration.targetPlanVersionId,
         at: now
