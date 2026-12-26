@@ -93,14 +93,16 @@ export const CommercialProposalDraftLineInputSchema = z
     })
     .strict();
 
+/** Free text items of a draft. */
+const draftItemsSchema = z
+    .array(proposalTextSchema({ min: 1, max: PROPOSAL_ITEM_MAX_LENGTH }))
+    .max(PROPOSAL_MAX_ITEMS);
+
 /** A draft as the builder saves it. */
 export const CommercialProposalDraftInputSchema = CommercialProposalRecipientWriteSchema.extend({
     locale: localeSchema,
     lines: z.array(CommercialProposalDraftLineInputSchema).min(1).max(PROPOSAL_MAX_LINES),
-    items: z
-        .array(proposalTextSchema({ min: 1, max: PROPOSAL_ITEM_MAX_LENGTH }))
-        .max(PROPOSAL_MAX_ITEMS)
-        .default([]),
+    items: draftItemsSchema.default([]),
     /** The quoted total, in centavos. The only amount of a proposal. */
     amountMinor: z.number().int().positive(),
     cycle: cycleSchema,
@@ -121,8 +123,12 @@ export const CommercialProposalCreateInputSchema = CommercialProposalDraftInputS
 /** TypeScript type inferred from {@link CommercialProposalCreateInputSchema}. */
 export type CommercialProposalCreateInput = z.infer<typeof CommercialProposalCreateInputSchema>;
 
-/** Body of `PUT /{id}/draft`. */
+/**
+ * Body of `PUT /{id}/draft`. It replaces the whole draft, so `items` is required here: a
+ * default would silently erase the saved items when a caller leaves the key out.
+ */
 export const CommercialProposalDraftUpdateInputSchema = CommercialProposalDraftInputSchema.extend({
+    items: draftItemsSchema,
     expectedUpdatedAt: expectedUpdatedAtSchema
 }).strict();
 

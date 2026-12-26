@@ -84,7 +84,7 @@ describe('commercial proposal request bodies (HOS-3268)', () => {
 
     it('takes linkedUserId only on create, and expectedUpdatedAt only on update', () => {
         const linked = { ...draft, linkedUserId: ID };
-        const updated = { ...draft, expectedUpdatedAt: AT };
+        const updated = { ...draft, items: [], expectedUpdatedAt: AT };
 
         expect(ok(CommercialProposalCreateInputSchema, draft)).toBe(true);
         expect(ok(CommercialProposalCreateInputSchema, linked)).toBe(true);
@@ -92,6 +92,24 @@ describe('commercial proposal request bodies (HOS-3268)', () => {
         expect(ok(CommercialProposalDraftUpdateInputSchema, updated)).toBe(true);
         expect(ok(CommercialProposalDraftUpdateInputSchema, draft)).toBe(false);
         expect(ok(CommercialProposalDraftUpdateInputSchema, linked)).toBe(false);
+    });
+
+    it('requires items to replace a draft, so leaving them out never erases them', () => {
+        const { items: _items, ...withoutItems } = { ...draft, items: ['Banner'] };
+
+        const created = CommercialProposalCreateInputSchema.parse(withoutItems);
+
+        expect(created.items).toEqual([]);
+        expect(
+            ok(CommercialProposalDraftUpdateInputSchema, { ...withoutItems, expectedUpdatedAt: AT })
+        ).toBe(false);
+        expect(
+            ok(CommercialProposalDraftUpdateInputSchema, {
+                ...withoutItems,
+                items: [],
+                expectedUpdatedAt: AT
+            })
+        ).toBe(true);
     });
 
     it('takes only expectedUpdatedAt to issue, and a nullable user to link', () => {
