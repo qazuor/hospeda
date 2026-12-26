@@ -17,7 +17,6 @@ import {
     setQuota,
     toggleEntitlement
 } from '@/features/billing-proposals/lib/proposal-form';
-import { setProposalNumericDraft } from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { PROPOSAL_VERTICAL_KEYS } from '@/features/billing-proposals/lib/proposal-vertical-labels';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalLineCard } from './ProposalLineCard';
@@ -99,10 +98,6 @@ export function ProposalLinesSection({
                 if (!option) return null;
                 return (
                     <ProposalLineCard
-                        numericDrafts={form.numericDrafts}
-                        onNumericDraft={(field, text) =>
-                            onChange(setProposalNumericDraft({ form, field, text }))
-                        }
                         key={line.vertical}
                         line={line}
                         option={option}

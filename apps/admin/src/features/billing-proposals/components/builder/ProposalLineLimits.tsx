@@ -3,29 +3,21 @@ import { type CommercialProposalOptions, UNLIMITED_LIMIT_VALUE } from '@repo/sch
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import type { ProposalFormLine } from '@/features/billing-proposals/lib/proposal-form-line';
-import {
-    getProposalNumericText,
-    type ProposalNumericDraft,
-    type ProposalNumericField
-} from '@/features/billing-proposals/lib/proposal-form-numbers';
+import type { ProposalNumber } from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalNumberInput } from './ProposalNumberInput';
 
 /** Props for one line's commercial limit controls. */
 export interface ProposalLineLimitsProps {
-    readonly numericDrafts?: readonly ProposalNumericDraft[];
-    readonly onNumericDraft: (field: ProposalNumericField, text: string) => void;
     readonly line: ProposalFormLine;
     readonly option: CommercialProposalOptions['verticals'][number];
     readonly lineIndex: number;
     readonly errorPath?: string;
-    readonly onChange: (key: string, value: number) => void;
+    readonly onChange: (key: string, value: ProposalNumber) => void;
 }
 
 /** Catalog-keyed numeric and unlimited limit controls. */
 export function ProposalLineLimits({
-    numericDrafts,
-    onNumericDraft,
     line,
     option,
     lineIndex,
@@ -40,7 +32,7 @@ export function ProposalLineLimits({
                 const current = line.limits.find((entry) => entry.key === key)?.value ?? 0;
                 const base = line.baseLimits.find((entry) => entry.key === key)?.value ?? 0;
                 const changed = current !== base;
-                const unlimited = current >= UNLIMITED_LIMIT_VALUE;
+                const unlimited = typeof current === 'number' && current >= UNLIMITED_LIMIT_VALUE;
                 const index = line.limits.findIndex((entry) => entry.key === key);
                 const path = index >= 0 ? `lines.${lineIndex}.limits.${index}` : undefined;
                 const hasError = Boolean(
@@ -73,20 +65,10 @@ export function ProposalLineLimits({
                                 </span>
                             ) : (
                                 <ProposalNumberInput
-                                    draft={getProposalNumericText({
-                                        form: { numericDrafts },
-                                        field: { kind: 'limit', vertical: line.vertical, key }
-                                    })}
-                                    onDraftChange={(text) =>
-                                        onNumericDraft(
-                                            { kind: 'limit', vertical: line.vertical, key },
-                                            text
-                                        )
-                                    }
                                     id={id}
                                     value={current}
                                     invalid={hasError}
-                                    onCommit={(value) => {
+                                    onChange={(value) => {
                                         if (value !== null) onChange(key, value);
                                     }}
                                 />

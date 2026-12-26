@@ -2,10 +2,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import {
-    getProposalNumericText,
-    setProposalNumericDraft
-} from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalNumberInput } from './ProposalNumberInput';
 import type { ProposalFormSectionProps } from './ProposalRecipientSection';
@@ -42,17 +38,7 @@ export function ProposalTermsSection({
                         min={1}
                         max={365}
                         value={form.validityDays}
-                        draft={getProposalNumericText({ form, field: { kind: 'validityDays' } })}
-                        onDraftChange={(text) =>
-                            onChange(
-                                setProposalNumericDraft({
-                                    form,
-                                    field: { kind: 'validityDays' },
-                                    text
-                                })
-                            )
-                        }
-                        onCommit={(value) => {
+                        onChange={(value) => {
                             if (value !== null) onChange({ ...form, validityDays: value });
                         }}
                     />

@@ -77,7 +77,7 @@ function ready(): ProposalForm {
 }
 
 describe('proposal numeric serialization', () => {
-    it('keeps an invalid quota blocked when its switch unmounts the numeric input', async () => {
+    it('omits a disabled invalid quota and requires a valid value when enabled again', async () => {
         const user = userEvent.setup({ delay: null });
         let current = ready();
         function Harness() {
@@ -96,17 +96,27 @@ describe('proposal numeric serialization', () => {
         await user.clear(screen.getByLabelText(/lines.quota/));
         await user.click(screen.getByRole('switch', { name: 'Leads' }));
         expect(screen.queryByLabelText(/lines.quota/)).not.toBeInTheDocument();
-        expect(getProposalFormBlockers({ form: current })).toContain(
-            'lines.0.entitlements.leads.quota'
-        );
-        expect(() => toDraftInput({ form: current })).toThrow('lines.0.entitlements.leads.quota');
-        expect(screen.getByRole('switch', { name: 'Leads' })).toHaveAttribute(
+        expect(getProposalFormBlockers({ form: current })).toEqual([]);
+        const create = toDraftInput({ form: current });
+        const update = toDraftUpdateInput({
+            form: current,
+            expectedUpdatedAt: '2026-12-01T00:00:00.000Z'
+        });
+        expect(create.lines[0]?.entitlements).toEqual([]);
+        expect(update.lines[0]?.entitlements).toEqual([]);
+        expect(CommercialProposalCreateInputSchema.safeParse(create).success).toBe(true);
+        expect(CommercialProposalDraftUpdateInputSchema.safeParse(update).success).toBe(true);
+        expect(screen.getByRole('switch', { name: 'Leads' })).not.toHaveAttribute(
             'aria-invalid',
             'true'
         );
         await user.click(screen.getByRole('switch', { name: 'Leads' }));
         const quota = screen.getByLabelText(/lines.quota/);
         expect(quota).toHaveValue(null);
+        expect(getProposalFormBlockers({ form: current })).toContain(
+            'lines.0.entitlements.0.quota'
+        );
+        expect(() => toDraftInput({ form: current })).toThrow('lines.0.entitlements.0.quota');
         await user.type(quota, '24');
         expect(toDraftInput({ form: current }).lines[0]?.entitlements[0]?.quota).toBe(24);
     });

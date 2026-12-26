@@ -8,7 +8,7 @@ import type {
 } from '@repo/schemas';
 import { getProposalFormBlockers, type ProposalForm, parseAmountMinor } from './proposal-form';
 import { findPlanOption, type ProposalFormLine } from './proposal-form-line';
-import { ProposalFormValidationError, resolveProposalNumbers } from './proposal-form-numbers';
+import { ProposalFormValidationError, requireProposalNumber } from './proposal-form-numbers';
 
 const formLineFromVersion = ({
     line,
@@ -78,14 +78,9 @@ export function proposalFormFromDetail({
 }
 
 /** Serializes fields shared by create and full-replacement update bodies. */
-function toDraftFields({
-    form: draft
-}: {
-    readonly form: ProposalForm;
-}): CommercialProposalDraftInput {
-    const blockers = getProposalFormBlockers({ form: draft });
+function toDraftFields({ form }: { readonly form: ProposalForm }): CommercialProposalDraftInput {
+    const blockers = getProposalFormBlockers({ form });
     if (blockers.length > 0) throw new ProposalFormValidationError(blockers);
-    const form = resolveProposalNumbers({ form: draft });
     const amountMinor = parseAmountMinor({ amount: form.amount });
     if (amountMinor === null || amountMinor <= 0) throw new ProposalFormValidationError(['amount']);
     return {
@@ -93,21 +88,39 @@ function toDraftFields({
         recipientEmail: form.recipientEmail,
         recipientCompany: form.recipientCompany || null,
         locale: form.locale,
-        lines: form.lines.map((line) => ({
+        lines: form.lines.map((line, lineIndex) => ({
             vertical: line.vertical,
             planVersionId: line.planVersionId as string,
-            entitlements: line.entitlements.map(({ key, quota }) => ({ key, quota })),
-            limits: line.limits.map(({ key, value }) => ({ key, value })),
-            complements: line.complements.map(({ addonVersionId, quantity }) => ({
+            entitlements: line.entitlements.map(({ key, quota }, index) => ({
+                key,
+                quota:
+                    quota === null
+                        ? null
+                        : requireProposalNumber({
+                              value: quota,
+                              path: `lines.${lineIndex}.entitlements.${index}.quota`
+                          })
+            })),
+            limits: line.limits.map(({ key, value }, index) => ({
+                key,
+                value: requireProposalNumber({
+                    value,
+                    path: `lines.${lineIndex}.limits.${index}.value`
+                })
+            })),
+            complements: line.complements.map(({ addonVersionId, quantity }, index) => ({
                 addonVersionId,
-                quantity
+                quantity: requireProposalNumber({
+                    value: quantity,
+                    path: `lines.${lineIndex}.complements.${index}.quantity`
+                })
             }))
         })),
         items: [...form.items],
         amountMinor,
         cycle: form.cycle,
         paymentMethod: form.paymentMethod,
-        validityDays: form.validityDays,
+        validityDays: requireProposalNumber({ value: form.validityDays, path: 'validityDays' }),
         conditions: form.conditions
     };
 }

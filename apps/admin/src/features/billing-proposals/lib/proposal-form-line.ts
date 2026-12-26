@@ -1,4 +1,5 @@
 import type { CommercialProposalOptions, VerticalEnum } from '@repo/schemas';
+import type { ProposalNumber } from './proposal-form-numbers';
 
 type VerticalOption = CommercialProposalOptions['verticals'][number];
 type PlanOption = VerticalOption['plans'][number];
@@ -6,19 +7,19 @@ type PlanOption = VerticalOption['plans'][number];
 /** Editable entitlement in a proposal line. */
 export interface ProposalFormEntitlement {
     readonly key: string;
-    readonly quota: number | null;
+    readonly quota: ProposalNumber | null;
 }
 
 /** Editable limit in a proposal line. */
 export interface ProposalFormLimit {
     readonly key: string;
-    readonly value: number;
+    readonly value: ProposalNumber;
 }
 
 /** Editable complement in a proposal line. */
 export interface ProposalFormComplement {
     readonly addonVersionId: string;
-    readonly quantity: number;
+    readonly quantity: ProposalNumber;
 }
 
 /** One editable vertical in the proposal builder. */

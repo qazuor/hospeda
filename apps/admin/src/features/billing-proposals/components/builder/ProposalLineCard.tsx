@@ -16,10 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { isProposalLineAdjusted } from '@/features/billing-proposals/lib/proposal-form';
 import type { ProposalFormLine } from '@/features/billing-proposals/lib/proposal-form-line';
-import type {
-    ProposalNumericDraft,
-    ProposalNumericField
-} from '@/features/billing-proposals/lib/proposal-form-numbers';
+import type { ProposalNumber } from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { PROPOSAL_VERTICAL_KEYS } from '@/features/billing-proposals/lib/proposal-vertical-labels';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalLineComplements } from './ProposalLineComplements';
@@ -31,8 +28,6 @@ type VerticalOption = CommercialProposalOptions['verticals'][number];
 
 /** Controlled callbacks for one proposal line card. */
 export interface ProposalLineCardProps {
-    readonly numericDrafts?: readonly ProposalNumericDraft[];
-    readonly onNumericDraft: (field: ProposalNumericField, text: string) => void;
     readonly line: ProposalFormLine;
     readonly option: VerticalOption;
     readonly lineIndex: number;
@@ -41,11 +36,11 @@ export interface ProposalLineCardProps {
     readonly onRemove: () => void;
     readonly onRestore: () => void;
     readonly onToggleEntitlement: (key: string, enabled: boolean) => void;
-    readonly onQuotaChange: (key: string, quota: number | null) => void;
-    readonly onLimitChange: (key: string, value: number) => void;
+    readonly onQuotaChange: (key: string, quota: ProposalNumber | null) => void;
+    readonly onLimitChange: (key: string, value: ProposalNumber) => void;
     readonly onAddComplement: (addonVersionId: string) => void;
     readonly onRemoveComplement: (addonVersionId: string) => void;
-    readonly onComplementQuantityChange: (addonVersionId: string, quantity: number) => void;
+    readonly onComplementQuantityChange: (addonVersionId: string, quantity: ProposalNumber) => void;
 }
 
 /** One vertical card with plan values, adjustments and complements. */
@@ -143,8 +138,6 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                             </Button>
                         ) : null}
                         <ProposalLineEntitlements
-                            numericDrafts={props.numericDrafts}
-                            onNumericDraft={props.onNumericDraft}
                             line={props.line}
                             option={props.option}
                             lineIndex={props.lineIndex}
@@ -153,8 +146,6 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                             onQuotaChange={props.onQuotaChange}
                         />
                         <ProposalLineLimits
-                            numericDrafts={props.numericDrafts}
-                            onNumericDraft={props.onNumericDraft}
                             line={props.line}
                             option={props.option}
                             lineIndex={props.lineIndex}
@@ -162,8 +153,6 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                             onChange={props.onLimitChange}
                         />
                         <ProposalLineComplements
-                            numericDrafts={props.numericDrafts}
-                            onNumericDraft={props.onNumericDraft}
                             line={props.line}
                             option={props.option}
                             lineIndex={props.lineIndex}

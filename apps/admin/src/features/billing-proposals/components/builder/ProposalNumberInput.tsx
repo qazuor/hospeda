@@ -1,14 +1,17 @@
 import { Input } from '@/components/ui/input';
-import { parseProposalInteger } from '@/features/billing-proposals/lib/proposal-form-numbers';
+import {
+    isProposalNumberValid,
+    type ProposalNumber,
+    proposalNumberFromText,
+    proposalNumberText
+} from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { useTranslations } from '@/hooks/use-translations';
 
 /** Controlled numeric editor: pending text lives in the form, including invalid edits. */
 export function ProposalNumberInput({
     id,
     value,
-    onCommit,
-    draft,
-    onDraftChange,
+    onChange,
     min = 0,
     max,
     nullable = false,
@@ -18,10 +21,8 @@ export function ProposalNumberInput({
     onFocus
 }: {
     readonly id: string;
-    readonly value: number | null;
-    readonly onCommit: (value: number | null) => void;
-    readonly draft?: string;
-    readonly onDraftChange: (text: string) => void;
+    readonly value: ProposalNumber | null;
+    readonly onChange: (value: ProposalNumber | null) => void;
     readonly min?: number;
     readonly max?: number;
     readonly nullable?: boolean;
@@ -31,9 +32,8 @@ export function ProposalNumberInput({
     readonly onFocus?: () => void;
 }) {
     const { t } = useTranslations();
-    const text = draft ?? (value === null ? '' : String(value));
-    const parsed = parseProposalInteger({ text, min, max });
-    const valid = parsed !== undefined || (draft === undefined && value === null && nullable);
+    const text = proposalNumberText(value);
+    const valid = isProposalNumberValid({ value, min, max, nullable });
     const error = valid
         ? undefined
         : max === undefined
@@ -57,10 +57,9 @@ export function ProposalNumberInput({
                 aria-label={label}
                 aria-invalid={invalid || !valid}
                 aria-describedby={error ? `${id}-error` : undefined}
-                onChange={(event) => onDraftChange(event.target.value)}
-                onBlur={() => {
-                    if (valid) onCommit(parsed ?? null);
-                }}
+                onChange={(event) =>
+                    onChange(proposalNumberFromText({ text: event.target.value, min, max }))
+                }
             />
             {error ? (
                 <p

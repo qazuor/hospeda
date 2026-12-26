@@ -14,9 +14,8 @@ import {
     type ProposalFormLine
 } from './proposal-form-line';
 import {
-    discardProposalNumericDrafts,
     getProposalNumericBlockers,
-    type ProposalNumericDraft,
+    type ProposalNumber,
     parseAmountMinor
 } from './proposal-form-numbers';
 
@@ -32,11 +31,10 @@ export interface ProposalForm {
     readonly itemIds?: readonly string[];
     readonly nextItemId?: number;
     readonly amount: string;
-    readonly numericDrafts?: readonly ProposalNumericDraft[];
     readonly amountTouched?: boolean;
     readonly cycle: CommercialProposalCycle;
     readonly paymentMethod: CommercialProposalPaymentMethod;
-    readonly validityDays: number;
+    readonly validityDays: ProposalNumber;
     readonly conditionsText: string;
     readonly conditions: 'keep' | 'current';
 }
@@ -116,9 +114,8 @@ export function removeLine({
     readonly form: ProposalForm;
     readonly index: number;
 }) {
-    const line = form.lines[index];
     return {
-        ...(line ? discardProposalNumericDrafts({ form, vertical: line.vertical }) : form),
+        ...form,
         lines: form.lines.filter((_, lineIndex) => lineIndex !== index)
     };
 }
@@ -155,7 +152,7 @@ export function changeBasePlan({
     const plan = findPlanOption({ options, vertical: line.vertical, planVersionId });
     return plan
         ? replaceLine({
-              form: discardProposalNumericDrafts({ form, vertical: line.vertical }),
+              form,
               index,
               line: lineWithPlan({ line, plan })
           })
@@ -213,7 +210,7 @@ export function setQuota({
     readonly form: ProposalForm;
     readonly index: number;
     readonly key: string;
-    readonly quota: number | null;
+    readonly quota: ProposalNumber | null;
     readonly options: CommercialProposalOptions;
 }): ProposalForm {
     const line = form.lines[index];
@@ -222,7 +219,11 @@ export function setQuota({
         findVerticalOption({ options, vertical: line.vertical })?.entitlements.find(
             (entry) => entry.key === key
         );
-    if (!line || !option?.metered || (quota !== null && (!Number.isInteger(quota) || quota < 0)))
+    if (
+        !line ||
+        !option?.metered ||
+        (typeof quota === 'number' && (!Number.isSafeInteger(quota) || quota < 0))
+    )
         return form;
     return replaceLine({
         form,
@@ -247,7 +248,7 @@ export function setLimit({
     readonly form: ProposalForm;
     readonly index: number;
     readonly key: string;
-    readonly value: number;
+    readonly value: ProposalNumber;
     readonly options: CommercialProposalOptions;
 }): ProposalForm {
     const line = form.lines[index];
@@ -256,7 +257,12 @@ export function setLimit({
         findVerticalOption({ options, vertical: line.vertical })?.limits.some(
             (entry) => entry.key === key
         );
-    if (!line || !allowed || !Number.isInteger(value) || value < 0) return form;
+    if (
+        !line ||
+        !allowed ||
+        (typeof value === 'number' && (!Number.isSafeInteger(value) || value < 0))
+    )
+        return form;
     const hasLimit = line.limits.some((entry) => entry.key === key);
     const absentBase = !line.baseLimits.some((entry) => entry.key === key);
     const limits =
@@ -279,11 +285,7 @@ export function restoreLine({
     const line = form.lines[index];
     return line && !line.baseUnavailable
         ? replaceLine({
-              form: discardProposalNumericDrafts({
-                  form,
-                  vertical: line.vertical,
-                  kinds: ['quota', 'limit']
-              }),
+              form,
               index,
               line: {
                   ...line,
@@ -339,12 +341,7 @@ export function removeComplement({
     const line = form.lines[index];
     return line
         ? replaceLine({
-              form: discardProposalNumericDrafts({
-                  form,
-                  vertical: line.vertical,
-                  kinds: ['quantity'],
-                  key: addonVersionId
-              }),
+              form,
               index,
               line: {
                   ...line,
@@ -367,7 +364,7 @@ export function setComplementQuantity({
     readonly form: ProposalForm;
     readonly index: number;
     readonly addonVersionId: string;
-    readonly quantity: number;
+    readonly quantity: ProposalNumber;
     readonly options: CommercialProposalOptions;
 }): ProposalForm {
     const line = form.lines[index];
@@ -379,8 +376,7 @@ export function setComplementQuantity({
     if (
         !line ||
         !complement ||
-        !Number.isInteger(quantity) ||
-        quantity < 1 ||
+        (typeof quantity === 'number' && (!Number.isSafeInteger(quantity) || quantity < 1)) ||
         (!complement.allowsQuantity && quantity !== 1)
     )
         return form;

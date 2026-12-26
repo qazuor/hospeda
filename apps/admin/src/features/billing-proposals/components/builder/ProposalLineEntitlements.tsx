@@ -5,11 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import type { ProposalFormLine } from '@/features/billing-proposals/lib/proposal-form-line';
-import {
-    getProposalNumericText,
-    type ProposalNumericDraft,
-    type ProposalNumericField
-} from '@/features/billing-proposals/lib/proposal-form-numbers';
+import type { ProposalNumber } from '@/features/billing-proposals/lib/proposal-form-numbers';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalNumberInput } from './ProposalNumberInput';
 
@@ -17,20 +13,16 @@ type VerticalOption = CommercialProposalOptions['verticals'][number];
 
 /** Props for one line's commercial entitlement controls. */
 export interface ProposalLineEntitlementsProps {
-    readonly numericDrafts?: readonly ProposalNumericDraft[];
-    readonly onNumericDraft: (field: ProposalNumericField, text: string) => void;
     readonly line: ProposalFormLine;
     readonly option: VerticalOption;
     readonly lineIndex: number;
     readonly errorPath?: string;
     readonly onToggle: (key: string, enabled: boolean) => void;
-    readonly onQuotaChange: (key: string, quota: number | null) => void;
+    readonly onQuotaChange: (key: string, quota: ProposalNumber | null) => void;
 }
 
 /** One stable catalog list: collapsing and adjustment changes never reparent a row. */
 export function ProposalLineEntitlements({
-    numericDrafts,
-    onNumericDraft,
     line,
     option,
     lineIndex,
@@ -107,24 +99,6 @@ export function ProposalLineEntitlements({
                                 data-error-path={`${path}.quota`}
                             >
                                 <ProposalNumberInput
-                                    draft={getProposalNumericText({
-                                        form: { numericDrafts },
-                                        field: {
-                                            kind: 'quota',
-                                            vertical: line.vertical,
-                                            key: entry.key
-                                        }
-                                    })}
-                                    onDraftChange={(text) =>
-                                        onNumericDraft(
-                                            {
-                                                kind: 'quota',
-                                                vertical: line.vertical,
-                                                key: entry.key
-                                            },
-                                            text
-                                        )
-                                    }
                                     id={`${id}-quota`}
                                     onFocus={() => setActiveKey(entry.key)}
                                     value={current.quota}
@@ -133,7 +107,7 @@ export function ProposalLineEntitlements({
                                         label: entry.label
                                     })}
                                     invalid={hasError}
-                                    onCommit={(quota) => onQuotaChange(entry.key, quota)}
+                                    onChange={(quota) => onQuotaChange(entry.key, quota)}
                                 />
                             </div>
                         ) : null}
