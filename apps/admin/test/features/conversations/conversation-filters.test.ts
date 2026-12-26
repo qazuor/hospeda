@@ -11,9 +11,14 @@
  *     the last keystroke.
  *
  * Also covered here:
- *   - Legacy saved URLs carrying `?status=` are translated on read.
+ *   - Legacy saved URLs carrying `?status=` are translated on read, and old
+ *     `?guestEmail=` addresses translate to `search`.
  *   - `accommodationId` links are accepted and ignored (the API does not filter
  *     by accommodation yet — F7).
+ *   - The 300 ms pause is proven with fake clocks: nothing goes out at 299 ms.
+ *   - The field follows the address: back navigation and the clear button keep
+ *     field, URL and list in sync (EntityListPage's debounce shape).
+ *   - The search term is capped at 200 characters instead of answering 400.
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,7 +30,7 @@ import {
     type RouteComponent,
     RouterProvider
 } from '@tanstack/react-router';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useConversations } from '@/features/conversations/hooks/useConversations';
@@ -151,29 +156,119 @@ describe('conversations route filters (HOS-3951)', () => {
         expect(paths()[0]).not.toContain('accommodationId=');
     });
 
-    it('a half-typed email is not sent; after the pause the full text goes as search', async () => {
-        mountAt('/conversations');
+    it('keeps the 300 ms pause before the search text goes out (fake clocks)', async () => {
+        vi.useFakeTimers();
+        try {
+            mountAt('/conversations');
+            // Flush the initial list request without moving the fake clock past
+            // the debounce window.
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(0);
+            });
+            const callsBeforeTyping = fetchApi.mock.calls.length;
 
+            const input = screen.getByPlaceholderText(
+                'conversations.filters.guestEmailPlaceholder'
+            );
+            fireEvent.change(input, { target: { value: 'juana@exa' } });
+
+            // Still within the 300 ms wait: the partial text must not have gone out.
+            expect(
+                paths()
+                    .slice(callsBeforeTyping)
+                    .some((p) => p.includes('search=juana@exa'))
+            ).toBe(false);
+
+            // One millisecond short of the pause: still nothing.
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(299);
+            });
+            expect(
+                paths()
+                    .slice(callsBeforeTyping)
+                    .some((p) => p.includes('search=juana@exa'))
+            ).toBe(false);
+
+            // The pause completes: the full text goes out as search.
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(1);
+            });
+            expect(paths().some((p) => p.includes('search=juana@exa'))).toBe(true);
+            expect(paths().every((p) => !p.includes('guestEmail='))).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('follows the address: the field empties when the URL drops the filter and restores on back', async () => {
+        const history = mountAt('/conversations');
         await waitFor(() => expect(paths().length).toBeGreaterThan(0));
-        const callsBeforeTyping = fetchApi.mock.calls.length;
 
-        const input = screen.getByPlaceholderText('conversations.filters.guestEmailPlaceholder');
-        fireEvent.change(input, { target: { value: 'juana@exa' } });
+        const input = screen.getByPlaceholderText(
+            'conversations.filters.guestEmailPlaceholder'
+        ) as HTMLInputElement;
+        fireEvent.change(input, { target: { value: 'juana' } });
+        await waitFor(() => expect(paths().some((p) => p.includes('search=juana'))).toBe(true));
+        const callsWithFilter = fetchApi.mock.calls.length;
 
-        // Still within the 300 ms wait: the partial text must not have gone out.
+        // Leave through the menu: a bare /conversations entry. The field must
+        // follow the address, the address must drop the filter, and nothing
+        // may re-send the stale text (the list keeps the cached unfiltered
+        // page, so TanStack does not even need a new request).
+        history.push('/conversations');
+        await waitFor(() => expect(input.value).toBe(''));
+        expect(history.location.pathname).toBe('/conversations');
+        expect(history.location.href).not.toContain('search=');
         expect(
             paths()
-                .slice(callsBeforeTyping)
-                .some((p) => p.includes('search=juana@exa'))
+                .slice(callsWithFilter)
+                .some((p) => p.includes('search='))
         ).toBe(false);
+        expect(screen.queryByRole('button', { name: 'conversations.filters.clear' })).toBeNull();
 
-        await waitFor(
-            () => expect(paths().some((p) => p.includes('search=juana@exa'))).toBe(true),
-            {
-                timeout: 1500
-            }
-        );
+        // Going back: the saved filter returns to the field and to the address.
+        history.back();
+        await waitFor(() => expect(input.value).toBe('juana'));
+        expect(history.location.pathname).toBe('/conversations');
+        expect(history.location.href).toContain('search=juana');
+    });
 
+    it('the clear button empties the field, the URL and the list', async () => {
+        mountAt('/conversations?search=juana&conversationStatus=OPEN');
+        await waitFor(() => expect(paths().length).toBeGreaterThan(0));
+
+        const input = screen.getByPlaceholderText(
+            'conversations.filters.guestEmailPlaceholder'
+        ) as HTMLInputElement;
+        expect(input.value).toBe('juana');
+
+        fireEvent.click(screen.getByRole('button', { name: 'conversations.filters.clear' }));
+
+        await waitFor(() => expect(input.value).toBe(''));
+        await waitFor(() => expect(paths().at(-1)).not.toContain('search='));
+        await waitFor(() => expect(paths().at(-1)).not.toContain('conversationStatus='));
+    });
+
+    it('translates legacy saved URLs with ?guestEmail= into search', async () => {
+        mountAt('/conversations?guestEmail=juana%40example.test');
+
+        await waitFor(() => expect(paths().length).toBeGreaterThan(0));
+
+        expect(paths().at(-1)).toContain('search=juana@example.test');
         expect(paths().every((p) => !p.includes('guestEmail='))).toBe(true);
+    });
+
+    it('caps the search term at 200 characters instead of answering 400', async () => {
+        mountAt(`/conversations?search=${'x'.repeat(300)}`);
+
+        await waitFor(() => expect(paths().length).toBeGreaterThan(0));
+
+        const term = new URL(paths().at(-1)!, 'http://localhost').searchParams.get('search') ?? '';
+        expect(term).toHaveLength(200);
+
+        const input = screen.getByPlaceholderText(
+            'conversations.filters.guestEmailPlaceholder'
+        ) as HTMLInputElement;
+        expect(input.maxLength).toBe(200);
     });
 });

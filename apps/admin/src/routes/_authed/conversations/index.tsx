@@ -10,7 +10,7 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, redirect, type SearchSchemaInput } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +24,6 @@ import {
 import { InboxList } from '@/features/conversations/components/InboxList';
 import { useConversations } from '@/features/conversations/hooks/useConversations';
 import type { ConversationListFilters, ConversationStatus } from '@/features/conversations/types';
-import { useDebounce } from '@/hooks/use-debounce';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
 
@@ -39,6 +38,9 @@ const CONVERSATION_STATUS_VALUES = [
 
 const conversationStatusSchema = z.enum(CONVERSATION_STATUS_VALUES);
 
+/** The API search schema answers 400 beyond 200 characters; cap earlier. */
+const SEARCH_MAX_LENGTH = 200;
+
 const searchSchema = z.object({
     page: z.coerce.number().int().positive().default(1).catch(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20).catch(20),
@@ -52,8 +54,11 @@ const searchSchema = z.object({
 /**
  * Reads the route search, translating legacy saved URLs. Old addresses carry
  * the conversation status under `?status=`, a key the admin search schema
- * reserves for the lifecycle filter (HOS-3951); they map to
- * `conversationStatus` on read so the saved links keep working.
+ * reserves for the lifecycle filter, and the guest email under `?guestEmail=`,
+ * a full-address field that answered 400 until the address was complete; they
+ * map to `conversationStatus` and `search` on read so the saved links keep
+ * working. The search text is capped to the API's 200-character limit so an
+ * overlong saved link filters instead of answering 400 (HOS-3951).
  */
 const validateSearch = (
     search: Record<string, unknown> & SearchSchemaInput
@@ -64,6 +69,15 @@ const validateSearch = (
         if (legacy.success) {
             parsed.conversationStatus = legacy.data;
         }
+    }
+    if (!parsed.search && typeof search.guestEmail === 'string') {
+        const legacy = search.guestEmail.trim();
+        if (legacy !== '') {
+            parsed.search = legacy.slice(0, SEARCH_MAX_LENGTH);
+        }
+    }
+    if (parsed.search) {
+        parsed.search = parsed.search.slice(0, SEARCH_MAX_LENGTH);
     }
     return parsed;
 };
@@ -100,22 +114,32 @@ function ConversationsIndexPage() {
     // after a 300 ms pause: the API schema would answer 400 to a half-typed
     // email, and a request per keystroke is an answer nobody reads (HOS-3951).
     const [searchDraft, setSearchDraft] = useState(search.search ?? '');
-    const debouncedSearch = useDebounce(searchDraft, SEARCH_DEBOUNCE_MS);
-    const committedSearch = useRef(search.search ?? '');
 
+    // Field → URL: commit the draft after the pause, but only while the URL is
+    // behind it. The effect re-runs on every URL change, so an external
+    // navigation (menu, back) cancels the pending commit instead of re-writing
+    // its stale draft — EntityListPage's debounce shape (HOS-3951).
     useEffect(() => {
-        if (debouncedSearch === committedSearch.current) {
-            return;
-        }
-        committedSearch.current = debouncedSearch;
-        navigate({
-            search: (prev: z.infer<typeof searchSchema>) => ({
-                ...prev,
-                search: debouncedSearch === '' ? undefined : debouncedSearch,
-                page: 1
-            })
-        });
-    }, [debouncedSearch, navigate]);
+        const timer = setTimeout(() => {
+            if (searchDraft === (search.search ?? '')) {
+                return;
+            }
+            navigate({
+                search: (prev: z.infer<typeof searchSchema>) => ({
+                    ...prev,
+                    search: searchDraft === '' ? undefined : searchDraft,
+                    page: 1
+                })
+            });
+        }, SEARCH_DEBOUNCE_MS);
+        return () => clearTimeout(timer);
+    }, [searchDraft, search.search, navigate]);
+
+    // URL → field: follow the address whenever it changes, so back navigation
+    // and the clear button leave no ghost text in the input (HOS-3951).
+    useEffect(() => {
+        setSearchDraft(search.search ?? '');
+    }, [search.search]);
 
     const filters: ConversationListFilters = {
         page: search.page,
@@ -149,7 +173,6 @@ function ConversationsIndexPage() {
 
     const handleClearFilters = () => {
         setSearchDraft('');
-        committedSearch.current = '';
         navigate({
             search: (prev: z.infer<typeof searchSchema>) => ({
                 ...prev,
@@ -229,6 +252,7 @@ function ConversationsIndexPage() {
                         placeholder={t('conversations.filters.guestEmailPlaceholder')}
                         value={searchDraft}
                         onChange={handleSearchDraftChange}
+                        maxLength={SEARCH_MAX_LENGTH}
                         className="w-[220px]"
                     />
                 </div>

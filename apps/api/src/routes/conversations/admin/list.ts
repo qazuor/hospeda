@@ -103,7 +103,11 @@ router.get('/', async (c) => {
             page: query.page,
             pageSize: query.pageSize,
             status: query.conversationStatus,
-            search: query.guestEmail ?? query.search
+            search: query.guestEmail ?? query.search,
+            // The admin panel displays guest emails, so it may search them;
+            // the host inbox route below deliberately omits this flag
+            // (HOS-3951).
+            searchGuestEmails: true
         });
 
         if (result.error) {

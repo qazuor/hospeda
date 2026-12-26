@@ -212,28 +212,46 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
     /**
      * List conversations for an owner's inbox by providing one or more
      * accommodation IDs. Supports filtering by conversation status and
-     * full-text search on the anonymous guest name / email. Sorted by most
-     * recent activity first, rows with no activity date last.
+     * full-text search on the guest name (anonymous name or the registered
+     * user's display / first / last name). Sorted by most recent activity
+     * first, rows with no activity date last.
      *
      * Conversations still in `PENDING_VERIFICATION` (anonymous visitor has not
      * confirmed their email yet, HOS-2615) are excluded from both `items` and
      * `total`: the owner sees an inquiry only once it is verified.
      *
+     * Guest emails are NOT searched by default. Hosts must not be able to look
+     * up who contacted them by typing an email address (privacy of the guest
+     * identity); only surfaces that already display guest emails (the admin
+     * panel) may opt in with `searchGuestEmails`.
+     *
      * @param accommodationIds - List of accommodation UUIDs owned by the actor
      * @param options.page - 1-based page number
      * @param options.pageSize - Items per page
      * @param options.status - Optional conversation status filter
-     * @param options.search - Optional search term matched against `anonymous_name` and `anonymous_email`
+     * @param options.search - Optional search term matched against the guest
+     *   name columns (`anonymous_name`, or `users.display_name` / `first_name`
+     *   / `last_name`); when `searchGuestEmails` is on it also matches
+     *   `anonymous_email` and `users.email`
+     * @param options.searchGuestEmails - Admin-only opt-in: also match the
+     *   search term against `anonymous_email` and `users.email`. Off by
+     *   default so the host inbox never searches by email (HOS-3951)
      * @param tx - Optional transaction client
      * @returns Paginated list and total count
      */
     async listByAccommodationIds(
         accommodationIds: string[] | SQL | undefined,
-        options: { page: number; pageSize: number; status?: string; search?: string },
+        options: {
+            page: number;
+            pageSize: number;
+            status?: string;
+            search?: string;
+            searchGuestEmails?: boolean;
+        },
         tx?: DrizzleClient
     ): Promise<{ items: SelectConversation[]; total: number }> {
         const db = this.getClient(tx);
-        const { page, pageSize, status, search } = options;
+        const { page, pageSize, status, search, searchGuestEmails } = options;
         const ctx = { accommodationIds, ...options };
 
         try {
@@ -255,14 +273,22 @@ export class ConversationModel extends BaseModelImpl<SelectConversation> {
             if (search?.trim()) {
                 // Match anonymous guests by name OR registered guests by their
                 // user display name / first name / last name (via left join).
-                conditions.push(
-                    or(
-                        safeIlike(conversations.anonymousName, search),
-                        safeIlike(users.displayName, search),
-                        safeIlike(users.firstName, search),
-                        safeIlike(users.lastName, search)
-                    ) as SQL<unknown>
-                );
+                // Emails are added only when the caller opted in: the admin
+                // panel searches guest emails, the host inbox must not
+                // (HOS-3951).
+                const nameConditions: SQL<unknown>[] = [
+                    safeIlike(conversations.anonymousName, search),
+                    safeIlike(users.displayName, search),
+                    safeIlike(users.firstName, search),
+                    safeIlike(users.lastName, search)
+                ];
+                if (searchGuestEmails) {
+                    nameConditions.push(
+                        safeIlike(conversations.anonymousEmail, search),
+                        safeIlike(users.email, search)
+                    );
+                }
+                conditions.push(or(...nameConditions) as SQL<unknown>);
             }
 
             const where = and(...conditions);
