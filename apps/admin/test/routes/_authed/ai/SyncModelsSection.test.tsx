@@ -1,8 +1,7 @@
 /**
  * Component tests for SyncModelsSection (HOS-94 T-011/T-012).
  *
- * Mocks `useSyncModelsMutation` (mirrors the mocking strategy used by the
- * sibling `social/credentials` dialog tests) and asserts on translation
+ * Mocks `useSyncModelsMutation` and asserts on translation
  * KEYS (not localized copy) via an identity `t` mock, so the tests stay
  * stable across copy changes.
  *

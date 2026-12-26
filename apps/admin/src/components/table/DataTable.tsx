@@ -2,7 +2,6 @@ import {
     type ColumnDef,
     flexRender,
     getCoreRowModel,
-    getSortedRowModel,
     type SortingState,
     useReactTable
 } from '@tanstack/react-table';
@@ -383,7 +382,7 @@ export const DataTable = <TData,>({
         data: memoizedData,
         columns: internalColumns,
         getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
+        manualSorting: true,
         onSortingChange: handleSortingChange,
         state: {
             sorting: sortingState,

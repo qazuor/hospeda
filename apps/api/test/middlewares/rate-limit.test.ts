@@ -976,56 +976,12 @@ describe('Rate Limit Middleware', () => {
     });
 
     describe('getEndpointType', () => {
-        describe('ai-inbound classification', () => {
-            it('should return ai-inbound for a GET request to /api/v1/ai/ paths', () => {
-                // Arrange
-                const path = '/api/v1/ai/social/catalog';
-                const method = 'GET';
-
-                // Act
-                const result = getEndpointType(path, method);
-
-                // Assert
-                expect(result).toBe('ai-inbound');
-            });
-
-            it('should return ai-inbound for a POST request to /api/v1/ai/ paths', () => {
-                // Arrange
-                const path = '/api/v1/ai/social/drafts';
-                const method = 'POST';
-
-                // Act
-                const result = getEndpointType(path, method);
-
-                // Assert
-                expect(result).toBe('ai-inbound');
-            });
+        it('gives the retired AI social prefix no tier of its own', () => {
+            expect(getEndpointType('/api/v1/ai/social/catalog', 'GET')).toBe('general');
         });
 
-        describe('make-callback classification', () => {
-            it('should return make-callback for a POST to /api/v1/integrations/make/claim', () => {
-                // Arrange
-                const path = '/api/v1/integrations/make/claim';
-                const method = 'POST';
-
-                // Act
-                const result = getEndpointType(path, method);
-
-                // Assert
-                expect(result).toBe('make-callback');
-            });
-
-            it('should return make-callback for a POST to /api/v1/integrations/make/result', () => {
-                // Arrange
-                const path = '/api/v1/integrations/make/result';
-                const method = 'POST';
-
-                // Act
-                const result = getEndpointType(path, method);
-
-                // Assert
-                expect(result).toBe('make-callback');
-            });
+        it('gives the retired Make.com callback prefix no tier of its own', () => {
+            expect(getEndpointType('/api/v1/integrations/make/claim', 'POST')).toBe('general');
         });
 
         describe('protected classification (HOS-186)', () => {
@@ -1069,8 +1025,8 @@ describe('Rate Limit Middleware', () => {
         });
 
         describe('regression guard — existing classifications unchanged', () => {
-            it('should return webhook for a path containing /webhooks/ (webhook check wins before ai-inbound)', () => {
-                // Arrange: hypothetical path that contains /webhooks/ and /ai/ — webhook wins
+            it('should return webhook for a path containing /webhooks/ (webhook check wins)', () => {
+                // Arrange: a /public/ path that contains /webhooks/ — webhook wins
                 const path = '/api/v1/public/webhooks/mercadopago';
                 const method = 'POST';
 

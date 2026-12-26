@@ -10,10 +10,10 @@
 > **Code splitting:** Heavy pages use `.lazy.tsx` pattern
 > **i18n:** No (Spanish-only UI)
 > **Navigation:** Header (5 sections) + contextual Sidebar + Tabs on detail pages
-> **Total route files:** 97 (excluding layouts and .lazy.tsx). Was 98 at the
-> original 2026-02-16 audit date; `/dev/icon-comparison` was deleted (HOS-609,
-> unguarded dev tool from the finished Phosphor migration, owner decision) and
-> is not renumbered below — see the removal note where it used to be row 6.
+> **Route files listed in this audit:** 95 (excluding layouts and .lazy.tsx).
+> The original audit contained 98. The icon comparison tool (HOS-609) and
+> the event ticket and attendee tabs (HOS-3664) have been removed from this
+> inventory. Original row numbers are preserved.
 > **Layout files:** `__root.tsx`, `auth.tsx`, `_authed.tsx`
 
 ---
@@ -53,8 +53,6 @@
 | 31 | `/events/new` | `routes/_authed/events/new.tsx` | **Yes** | **TanStack Query** .. `useCreateEventMutation()`, smart entity form with `LimitGate` | Sidebar "Crear Evento", list page action button |
 | 32 | `/events/:id` | `routes/_authed/events/$id.tsx` | **Yes** | **TanStack Query** .. loader passes `eventId`, `useEventPage(id)` fetches entity data | Row click in events list |
 | 33 | `/events/:id/edit` | `routes/_authed/events/$id_.edit.tsx` | **Yes** | **TanStack Query** .. edit form with update mutation | Edit button on detail page |
-| 34 | `/events/:id/tickets` | `routes/_authed/events/$id.tickets.tsx` | **Yes** | **TanStack Query** .. event ticket types management | Tab on event detail page |
-| 35 | `/events/:id/attendees` | `routes/_authed/events/$id.attendees.tsx` | **Yes** | **TanStack Query** .. event attendees list | Tab on event detail page |
 | 36 | `/events/locations` | `routes/_authed/events/locations.tsx` | **Yes** | **Feature config** .. imports `EventLocationsRoute` from feature config (TanStack Query + TanStack Table) | Sidebar "Ubicaciones" under Eventos |
 | 37 | `/events/locations/new` | `routes/_authed/events/locations.new.tsx` | **Yes** | **TanStack Query** .. `useCreateEventLocationMutation()` | Action button on locations list |
 | 38 | `/events/locations/:id` | `routes/_authed/events/locations.$id.tsx` | **Yes** | **TanStack Query** .. loader passes `eventLocationId`, fetches location data | Row click in locations list |
@@ -124,11 +122,11 @@
 
 | Metric | Count | % |
 |--------|-------|---|
-| **Total URL patterns** | 97 | 100% |
+| **Total URL patterns in this audit** | 95 | 100% |
 | Public | 6 | 6% |
-| **Auth required** | 91 | 94% |
-| **TanStack Query (API real)** | 83 | 86% |
-| **Feature config (delegates to TanStack Query)** | 10 | 10% |
+| **Auth required** | 89 | 94% |
+| **TanStack Query (API real)** | 81 | 85% |
+| **Feature config (delegates to TanStack Query)** | 10 | 11% |
 | **Better Auth** | 3 | 3% |
 | **Hardcoded / placeholder** | 3 | 3% |
 | **localStorage** | 1 | 1% |
@@ -168,8 +166,6 @@ These routes exist but have incomplete or placeholder functionality:
 |---|-------|--------|------------|-------------------|
 | 1 | `/dashboard` | **Partial** | KPI cards use `useDashboardStats()` with real API data (accommodation/destination/event/post counts). KPI card config is hardcoded in component. | Traffic chart section shows "Connect analytics provider" placeholder. Recent activity feed shows "available once audit log system is implemented". |
 | 2 | `/notifications` | **Placeholder** | Renders notification list UI with mark-read/delete actions. | Uses `localStorage` key `hospeda-admin-notifications` only. No API integration. Content is always empty ("No new notifications") unless manually seeded in localStorage. |
-| 3 | `/events/:id/attendees` | **Stub** | Shows event capacity from `useEventQuery(id)`. | Full "Coming Soon" page with feature wishlist (attendee registration, check-in, export). No attendee data or CRUD. |
-| 4 | `/events/:id/tickets` | **Partial** | Shows event pricing info (free/paid, price, currency) and capacity from real event data via `useEventQuery(id)`. | Ticket type management CRUD is "Coming Soon". Cannot create/edit/delete ticket types. |
 | 5 | `/access/users/:id/activity` | **Partial** | Shows `createdAt` and `updatedAt` from real user data via `useUserQuery(id)`. | Activity history section is "Coming Soon" placeholder. Depends on audit log system that doesn't exist yet. |
 | 6 | `/analytics/debug` | **Dev tool** | Real API calls to `/api/v1/health` and `/api/v1/health/db` via TanStack Query. Reset metrics mutation works. | Functional but is a **dev/debug tool** that should be restricted in production. |
 | 7 | `/billing/cron` | **Dev tool** | Uses `CronJobsPanel` feature component with `useTranslations()` for i18n. Shows cron job configuration. | Informational panel about scheduled tasks. Developer-oriented tool .. should be restricted in production. |
@@ -232,8 +228,6 @@ The admin app is documented as "Spanish-only UI" but uses `useTranslations()` fr
 | 1 | `/notifications` | localStorage | Migrate to API-backed notifications (WebSocket or polling). localStorage notifications are not persistent across devices and cannot be triggered by server events (new booking, review, etc.). | **High** |
 | 2 | `/dashboard` traffic chart | Placeholder | Integrate with analytics provider (Umami, which replaced PostHog in HOS-2119, or custom). This is the main landing page .. empty charts reduce confidence in the tool. | **High** |
 | 3 | `/dashboard` activity feed | Placeholder | Depends on audit log system. Implement audit log service first, then feed recent events here. | **Medium** |
-| 4 | `/events/:id/attendees` | Stub | Implement attendees API (registration, check-in, export). Currently useless as a tab. Consider hiding the tab until implemented. | **Medium** |
-| 5 | `/events/:id/tickets` ticket CRUD | Stub | Implement ticket types API. The page already shows event pricing data .. adding ticket management would complete the events workflow. | **Medium** |
 | 6 | `/access/users/:id/activity` history | Stub | Depends on audit log system. Same dependency as dashboard activity feed. | **Low** |
 | 7 | `/billing/plans` static fallback | `ALL_PLANS` from `@repo/billing` | The fallback to static plan data is fine for bootstrapping but should log a warning when API fails. Ensure the static data stays in sync with database plans. | **Low** |
 

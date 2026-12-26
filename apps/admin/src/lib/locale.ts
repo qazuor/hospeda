@@ -4,9 +4,7 @@
  * `Accept-Language` parsing (the pure matching logic) is canonically
  * implemented once, in `@repo/i18n`'s `matchAcceptLanguage`, so the admin,
  * the API, and any future consumer never re-derive it independently
- * (HOS-617). This module keeps thin, admin-specific wrappers: reading the
- * request header (a TanStack Start server function), and reading the
- * admin's configured supported-locale list from its own env.
+ * (HOS-617). This module keeps the pure admin wrapper for matching a header.
  *
  * HOS-2766 removed the `fetchPreferredLocale` server function: its only caller,
  * the admin guard (`_authed.tsx`), used it to pick the locale of the web-app
@@ -16,7 +14,6 @@
  */
 
 import { matchAcceptLanguage } from '@repo/i18n';
-import { env } from '@/env';
 
 /**
  * Arguments for {@link pickLocaleFromAcceptLanguage}.
@@ -55,15 +52,4 @@ export const pickLocaleFromAcceptLanguage = (
 ): PickLocaleResult => {
     const { locale } = matchAcceptLanguage(args);
     return { locale };
-};
-
-/**
- * Parses the comma-separated `VITE_SUPPORTED_LOCALES` env value into a tidy
- * array. Includes `pt` by default (HOS-617) — see `VITE_SUPPORTED_LOCALES`'s
- * default in `env-schema.ts` / `env.ts`.
- */
-export const getSupportedLocales = (): readonly string[] => {
-    return env.VITE_SUPPORTED_LOCALES.split(',')
-        .map((locale) => locale.trim())
-        .filter((locale) => locale.length > 0);
 };

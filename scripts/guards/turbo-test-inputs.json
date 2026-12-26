@@ -3,6 +3,7 @@
         "apps/admin/src/features/alliance-leads/__tests__/no-stale-provisioning-claims.test.ts",
         "apps/admin/test/features/partner-applications/PartnerApplicationActionDialog.test.tsx",
         "apps/admin/test/features/users/role-label-catalog-coverage.test.ts",
+        "apps/admin/test/guards/no-flashy-toast.guard.test.ts",
         "apps/admin/test/lib/breadcrumb-labels.test.ts",
         "apps/admin/test/lib/permission-category-groups.test.ts",
         "apps/api/test/cron/conversation-email-urls.test.ts",
@@ -366,11 +367,13 @@
         },
         "admin": {
             "test": [
+                "$TURBO_ROOT$/pnpm-lock.yaml",
                 "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
                 "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
                 "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**"
             ],
             "test:coverage": [
+                "$TURBO_ROOT$/pnpm-lock.yaml",
                 "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
                 "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
                 "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**"
