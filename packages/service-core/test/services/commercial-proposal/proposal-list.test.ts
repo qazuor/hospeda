@@ -15,7 +15,7 @@ import { serviceLogger } from '../../../src/utils/service-logger.js';
 
 const actor = (permissions: PermissionEnum[]): Actor => ({
     id: '00000000-0000-4000-8000-000000000009',
-    role: RoleEnum.ADMIN,
+    roles: [RoleEnum.ADMIN],
     permissions
 });
 
