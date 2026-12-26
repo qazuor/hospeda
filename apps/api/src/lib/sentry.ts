@@ -18,6 +18,7 @@ import {
     scrubSecretPathsFromBreadcrumb,
     scrubSecretPathsFromEvent
 } from './sentry-secret-path-scrub';
+import { scrubSqlFromEvent } from './sentry-sql-scrub';
 
 /**
  * Known noise patterns in Sentry event messages that should be dropped
@@ -124,8 +125,9 @@ export function applyBeforeSend(event: ErrorEvent, _hint?: EventHint): ErrorEven
         });
     }
 
+    // HOS-3615: a database error carries the statement and its values.
     // HOS-2754: a webhook secret can travel in the request path.
-    return scrubSecretPathsFromEvent(event);
+    return scrubSecretPathsFromEvent(scrubSqlFromEvent(event));
 }
 
 /**

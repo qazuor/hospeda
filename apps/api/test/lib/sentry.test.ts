@@ -529,6 +529,37 @@ describe('applyBeforeSend', () => {
         expect(JSON.stringify(result)).not.toContain('never-log-me');
     });
 
+    it('should remove database values and keep the error type, stack and tags (HOS-3615)', () => {
+        // Arrange
+        const frames = [{ filename: '/app/src/routes/user.ts', function: 'createUser', lineno: 7 }];
+        const event = makeEvent({
+            message: 'Failed query: insert into "users"\nparams: ana@example.com',
+            tags: { http_status: '500' },
+            exception: {
+                values: [
+                    {
+                        type: 'PostgresError',
+                        value: 'Key (email)=(ana@example.com) already exists.',
+                        stacktrace: { frames }
+                    }
+                ]
+            }
+        });
+
+        // Act
+        const result = applyBeforeSend(event);
+
+        // Assert
+        expect(JSON.stringify(result)).not.toContain('ana@example.com');
+        expect(result?.message).toBe('Failed query: [redacted]');
+        expect(result?.exception?.values?.[0]).toEqual({
+            type: 'PostgresError',
+            value: 'Key (email)=([redacted]) already exists.',
+            stacktrace: { frames }
+        });
+        expect(result?.tags).toEqual({ http_status: '500' });
+    });
+
     describe('expected_error:true tag — drop', () => {
         it('should drop events tagged expected_error=true', () => {
             // Arrange
