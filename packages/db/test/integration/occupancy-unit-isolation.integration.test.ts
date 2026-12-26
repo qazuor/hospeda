@@ -333,6 +333,26 @@ describe('simultaneous occupancy writes, with the old unique index in place (HOS
         await expect(second).resolves.toEqual([]);
     });
 
+    it('AC-6.13: a common listing skips a day that only the old index refuses', async () => {
+        await withTestTransaction(async (tx) => {
+            // Two simultaneous inserts can meet on the old index alone, in a window too short
+            // to force from here. A row that differs only in its unit reaches the same state;
+            // the scope trigger forbids it, so it is off inside this rolled-back transaction.
+            const ids = await seedComplex(tx);
+            await tx.execute(sql`ALTER TABLE accommodation_occupancy DISABLE TRIGGER USER`);
+            await syncAirbnb({ db: tx, ids, unitId: ids.coral, dates: ['2027-01-10'] });
+
+            const common = await syncAirbnb({
+                db: tx,
+                ids,
+                unitId: null,
+                dates: ['2027-01-10', '2027-01-11']
+            });
+
+            expect(common).toEqual({ removed: 0, inserted: 1 });
+        });
+    });
+
     it('a sync waits for the unit before it locks the connection', async () => {
         const db = getTestDb();
         const accommodationId = await seedListing({ db, owner });
