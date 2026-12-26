@@ -226,7 +226,8 @@
             "expires": "El link funciona hasta el {{date}}.",
             "cta": "Activar mi cuenta",
             "ctaListings": "Ver y publicar",
-            "reject": "Yo no pedí esto: borrar la cuenta"
+            "reject": "Yo no pedí esto: borrar la cuenta",
+            "agreementIntro": "Tu acuerdo está activo. Creá tu contraseña para verlo. No la necesitás para seguir pagando."
         },
         "publishFailed": {
             "subject": "No se pudo publicar una ficha de {{account}}",
@@ -240,6 +241,12 @@
             "intro_one": "{{account}} todavía no activó la cuenta que le creaste. A {{count}} día de creada se borra, con las fichas que cargaste.",
             "intro_other": "{{account}} todavía no activó la cuenta que le creaste. A los {{count}} días de creada se borra, con las fichas que cargaste.",
             "next": "Si el email está mal, corregilo y volvé a avisarle."
+        },
+        "rejectedWithAgreement": {
+            "subject": "No se pudo borrar la cuenta de {{account}}",
+            "heading": "Una cuenta con acuerdo no se borra",
+            "intro": "{{account}} pidió borrar la cuenta, pero tiene un acuerdo con Hospeda. La cuenta y sus fichas quedan como están.",
+            "next": "Cuando el acuerdo termine, vas a poder borrarla."
         },
         "operatorCta": "Ver mis cuentas de clientes"
     }

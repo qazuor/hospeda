@@ -125,6 +125,53 @@ export const OUTBOX_ACCOUNT_ENTRIES: readonly EmailCatalogEntry[] = [
                         reminder: false
                     }
                 }
+            },
+            {
+                id: 'es-agreement',
+                label: 'Con un acuerdo activo',
+                input: {
+                    payload: {
+                        locale: 'es',
+                        inviteId: 'aaaaaaaa-0354-4000-8000-000000000004',
+                        name: 'Marta Gómez',
+                        expiresAt: '2027-01-14T12:00:00.000Z',
+                        listingNames: [],
+                        reminder: false,
+                        agreementActive: true
+                    }
+                }
+            },
+            {
+                id: 'en-agreement',
+                locale: 'en',
+                label: 'Con un acuerdo activo (inglés)',
+                input: {
+                    payload: {
+                        locale: 'en',
+                        inviteId: 'aaaaaaaa-0354-4000-8000-000000000005',
+                        name: 'John Smith',
+                        expiresAt: '2027-01-14T12:00:00.000Z',
+                        listingNames: [],
+                        reminder: false,
+                        agreementActive: true
+                    }
+                }
+            },
+            {
+                id: 'pt-agreement',
+                locale: 'pt',
+                label: 'Con un acuerdo activo (portugués)',
+                input: {
+                    payload: {
+                        locale: 'pt',
+                        inviteId: 'aaaaaaaa-0354-4000-8000-000000000006',
+                        name: 'João Silva',
+                        expiresAt: '2027-01-14T12:00:00.000Z',
+                        listingNames: [],
+                        reminder: false,
+                        agreementActive: true
+                    }
+                }
             }
         ]
     }),
@@ -169,6 +216,44 @@ export const OUTBOX_ACCOUNT_ENTRIES: readonly EmailCatalogEntry[] = [
                         kind: 'PUBLISH_FAILED',
                         accountEmail: 'cliente@example.com',
                         listingNames: ['Pousada do Rio']
+                    }
+                }
+            },
+            {
+                id: 'es-rejected',
+                label: 'No se borró por tener un acuerdo',
+                input: {
+                    payload: {
+                        locale: 'es',
+                        kind: 'REJECTED_WITH_AGREEMENT',
+                        accountEmail: 'cliente@example.com',
+                        listingNames: []
+                    }
+                }
+            },
+            {
+                id: 'en-rejected',
+                locale: 'en',
+                label: 'No se borró por tener un acuerdo (inglés)',
+                input: {
+                    payload: {
+                        locale: 'en',
+                        kind: 'REJECTED_WITH_AGREEMENT',
+                        accountEmail: 'cliente@example.com',
+                        listingNames: []
+                    }
+                }
+            },
+            {
+                id: 'pt-rejected',
+                locale: 'pt',
+                label: 'No se borró por tener un acuerdo (portugués)',
+                input: {
+                    payload: {
+                        locale: 'pt',
+                        kind: 'REJECTED_WITH_AGREEMENT',
+                        accountEmail: 'cliente@example.com',
+                        listingNames: []
                     }
                 }
             }

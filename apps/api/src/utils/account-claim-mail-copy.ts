@@ -17,16 +17,24 @@ export const resolveAccountClaimMailCopy: AccountClaimMailCopyResolver = (
         return value.replace(/\{\{(\w+)\}\}/g, (raw, name: string) => values[name] ?? raw);
     };
     if (input.mail === 'OPERATOR') {
-        const expiring = input.kind === 'EXPIRING';
-        const section = expiring ? 'expiring' : 'publishFailed';
+        const sectionByKind = {
+            PUBLISH_FAILED: 'publishFailed',
+            EXPIRING: 'expiring',
+            REJECTED_WITH_AGREEMENT: 'rejectedWithAgreement'
+        } as const satisfies Record<
+            'PUBLISH_FAILED' | 'EXPIRING' | 'REJECTED_WITH_AGREEMENT',
+            string
+        >;
+        const section = sectionByKind[input.kind];
         const values = { account: input.accountEmail, count: String(ACCOUNT_CLAIM_REMOVAL_DAYS) };
-        const intro = expiring
-            ? pluralize({
-                  t: (key) => line(key, values),
-                  key: 'expiring.intro',
-                  count: ACCOUNT_CLAIM_REMOVAL_DAYS
-              })
-            : line('publishFailed.intro', values);
+        const intro =
+            input.kind === 'EXPIRING'
+                ? pluralize({
+                      t: (key) => line(key, values),
+                      key: 'expiring.intro',
+                      count: ACCOUNT_CLAIM_REMOVAL_DAYS
+                  })
+                : line(`${section}.intro`, values);
         const heading = line(`${section}.heading`);
         return {
             subject: line(`${section}.subject`, values),
@@ -38,6 +46,7 @@ export const resolveAccountClaimMailCopy: AccountClaimMailCopyResolver = (
         };
     }
     const hasListings = input.listingNames.length > 0;
+    const agreementActive = input.agreementActive === true;
     const heading = input.name
         ? line('invite.headingNamed', { name: input.name })
         : line('invite.heading');
@@ -46,8 +55,16 @@ export const resolveAccountClaimMailCopy: AccountClaimMailCopyResolver = (
         preview: heading,
         heading,
         paragraphs: [
-            line(hasListings ? 'invite.introListings' : 'invite.intro'),
-            line(hasListings ? 'invite.stepsListings' : 'invite.steps'),
+            line(
+                agreementActive
+                    ? 'invite.agreementIntro'
+                    : hasListings
+                      ? 'invite.introListings'
+                      : 'invite.intro'
+            ),
+            ...(agreementActive
+                ? []
+                : [line(hasListings ? 'invite.stepsListings' : 'invite.steps')]),
             line('invite.expires', {
                 date: formatDate({ date: input.expiresAt, locale: input.locale })
             })

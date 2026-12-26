@@ -226,7 +226,8 @@
             "expires": "The link works until {{date}}.",
             "cta": "Activate my account",
             "ctaListings": "Review and publish",
-            "reject": "I did not ask for this: delete the account"
+            "reject": "I did not ask for this: delete the account",
+            "agreementIntro": "Your agreement is active. Create your password to see it. You do not need it to keep paying."
         },
         "publishFailed": {
             "subject": "A listing of {{account}} could not be published",
@@ -240,6 +241,12 @@
             "intro_one": "{{account}} has not activated the account you created for them. It is deleted {{count}} day after it was created, along with the listings you prepared.",
             "intro_other": "{{account}} has not activated the account you created for them. It is deleted {{count}} days after it was created, along with the listings you prepared.",
             "next": "If the email is wrong, fix it and send the link again."
+        },
+        "rejectedWithAgreement": {
+            "subject": "The account of {{account}} could not be deleted",
+            "heading": "An account with an agreement is not deleted",
+            "intro": "{{account}} asked to delete the account, but it has an agreement with Hospeda. The account and its listings stay as they are.",
+            "next": "Once the agreement ends, you will be able to delete it."
         },
         "operatorCta": "See my customer accounts"
     }

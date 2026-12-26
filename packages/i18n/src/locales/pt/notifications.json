@@ -226,7 +226,8 @@
             "expires": "O link funciona até {{date}}.",
             "cta": "Ativar minha conta",
             "ctaListings": "Ver e publicar",
-            "reject": "Eu não pedi isto: excluir a conta"
+            "reject": "Eu não pedi isto: excluir a conta",
+            "agreementIntro": "Seu acordo está ativo. Crie sua senha para vê-lo. Você não precisa dela para continuar pagando."
         },
         "publishFailed": {
             "subject": "Não foi possível publicar um anúncio de {{account}}",
@@ -240,6 +241,12 @@
             "intro_one": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{count}} dia depois de criada, junto com os anúncios que você preparou.",
             "intro_other": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{count}} dias depois de criada, junto com os anúncios que você preparou.",
             "next": "Se o email estiver errado, corrija-o e envie o link de novo."
+        },
+        "rejectedWithAgreement": {
+            "subject": "Não foi possível excluir a conta de {{account}}",
+            "heading": "Uma conta com acordo não é excluída",
+            "intro": "{{account}} pediu para excluir a conta, mas ela tem um acordo com a Hospeda. A conta e seus anúncios ficam como estão.",
+            "next": "Quando o acordo terminar, você poderá excluí-la."
         },
         "operatorCta": "Ver minhas contas de clientes"
     }
