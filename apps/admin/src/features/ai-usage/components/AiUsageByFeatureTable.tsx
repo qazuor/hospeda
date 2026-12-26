@@ -21,7 +21,11 @@ function groupByFeature({ rows }: { rows: readonly AiUsageByFeatureModelRow[] })
 /** Aggregates feature/model rows into a cost-ordered feature breakdown. */
 export function AiUsageByFeatureTable({ search }: Readonly<{ search: AiUsageDailySearch }>) {
     const { data, isLoading, isError } = useAiUsageByFeatureModelQuery({
-        ...search,
+        year: search.year,
+        month: search.month,
+        since: search.since,
+        until: search.until,
+        userId: search.userId,
         page: 1,
         pageSize: 100
     });

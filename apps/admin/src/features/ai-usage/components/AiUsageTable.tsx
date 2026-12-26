@@ -132,7 +132,7 @@ export function AiUsageTable<Row extends Metrics>({
                                         {allColumns.map(({ label, className, numeric, value }) => (
                                             <td
                                                 key={label}
-                                                className={`px-4 py-3 ${numeric ? 'text-right' : ''}${className}`}
+                                                className={`px-4 py-3 ${numeric ? 'text-right' : ''} ${className}`}
                                             >
                                                 {value(row)}
                                             </td>

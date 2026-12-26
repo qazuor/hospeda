@@ -5,7 +5,11 @@ import { AiUsageTable } from './AiUsageTable';
 /** Displays the feature/model pairs in server order. */
 export function AiUsageByFeatureModelTable({ search }: Readonly<{ search: AiUsageDailySearch }>) {
     const { data, isLoading, isError } = useAiUsageByFeatureModelQuery({
-        ...search,
+        year: search.year,
+        month: search.month,
+        since: search.since,
+        until: search.until,
+        userId: search.userId,
         page: 1,
         pageSize: 100
     });
