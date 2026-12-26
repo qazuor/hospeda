@@ -13,7 +13,9 @@
  * EventService defines default relations (organizer + location), so the base class
  * calls model.findAllWithRelations(relations, where, options, extraConditions).
  */
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { EventAdminSearchSchema, PermissionEnum, RoleEnum } from '@repo/schemas';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventService } from '../../../src/services/event/event.service';
 import type { AdminSearchExecuteParams, ServiceConfig } from '../../../src/types';
@@ -24,11 +26,14 @@ vi.mock('../../../src/revalidation/revalidation-init.js', () => ({
     getRevalidationService: vi.fn().mockReturnValue(null)
 }));
 
+const { findLocations } = vi.hoisted(() => ({ findLocations: vi.fn() }));
+
 vi.mock('@repo/db', async (importOriginal) => {
     const original = await importOriginal<typeof import('@repo/db')>();
     return {
         ...original,
-        buildSearchCondition: vi.fn()
+        buildSearchCondition: vi.fn(),
+        getDb: () => ({ select: () => ({ from: () => ({ where: findLocations }) }) })
     };
 });
 
@@ -100,6 +105,49 @@ describe('EventService: _executeAdminSearch override', () => {
             eventMediaModel: makeEventMediaModelStub()
         } as unknown as ServiceConfig & {
             model?: never;
+        });
+    });
+
+    describe('destinationId filter', () => {
+        const destinationId = '123e4567-e89b-42d3-a456-426614174000';
+        const otherDestinationId = '123e4567-e89b-42d3-a456-426614174001';
+        const locationId = '123e4567-e89b-42d3-a456-426614174002';
+
+        it('matches only events at locations resolved for the requested destination', async () => {
+            const dialect = new PgDialect();
+            const filters = EventAdminSearchSchema.parse({ destinationId });
+            findLocations.mockResolvedValueOnce([{ id: locationId }]);
+
+            await callExecuteAdminSearch(service, buildDefaultParams({ entityFilters: filters }));
+
+            const locationQuery = dialect.sqlToQuery(findLocations.mock.calls[0]?.[0] as SQL);
+            expect(locationQuery.sql).toContain('"event_locations"."destination_id"');
+            expect(locationQuery.params).toEqual([destinationId]);
+            const [, where, , conditions] = mockModel.findAllWithRelations.mock.calls[0] ?? [];
+            expect(where).not.toHaveProperty('destinationId');
+            expect(conditions).toHaveLength(1);
+            const eventQuery = dialect.sqlToQuery(conditions[0] as SQL);
+            expect(eventQuery.sql).toContain('"events"."location_id" in');
+            expect(eventQuery.params).toEqual([locationId]);
+        });
+
+        it('returns an empty page without querying events when the destination has no locations', async () => {
+            findLocations.mockResolvedValueOnce([]);
+
+            const result = await callExecuteAdminSearch(
+                service,
+                buildDefaultParams({ entityFilters: { destinationId: otherDestinationId } })
+            );
+
+            expect(result).toEqual({ items: [], total: 0 });
+            expect(findLocations).toHaveBeenCalledOnce();
+            expect(mockModel.findAllWithRelations).not.toHaveBeenCalled();
+        });
+
+        it('rejects a malformed destination UUID', () => {
+            expect(EventAdminSearchSchema.safeParse({ destinationId: 'not-a-uuid' }).success).toBe(
+                false
+            );
         });
     });
 
