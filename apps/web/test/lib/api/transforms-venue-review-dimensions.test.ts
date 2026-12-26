@@ -18,14 +18,14 @@ function makeItem(extra: Record<string, unknown> = {}): Record<string, unknown> 
 }
 
 describe('toVenueDetailPageProps — review dimensions (TEST:6.6:4)', () => {
-    it('maps valid rating and reviewSectionStates', () => {
+    it('maps valid rating and reviewDimensions', () => {
         const result = toVenueDetailPageProps({
             item: makeItem({
                 rating: {
                     food: { average: 5, count: 1 },
                     service: { average: 4.2, count: 2 }
                 },
-                reviewSectionStates: { menu: { state: 'absent' } }
+                reviewDimensions: ['drinks', 'value']
             })
         });
 
@@ -33,14 +33,14 @@ describe('toVenueDetailPageProps — review dimensions (TEST:6.6:4)', () => {
             food: { average: 5, count: 1 },
             service: { average: 4.2, count: 2 }
         });
-        expect(result.reviewSectionStates).toEqual({ menu: { state: 'absent' } });
+        expect(result.reviewDimensions).toEqual(['drinks', 'value']);
     });
 
     it('leaves both undefined when the payload omits them', () => {
         const result = toVenueDetailPageProps({ item: makeItem() });
 
         expect(result.rating).toBeUndefined();
-        expect(result.reviewSectionStates).toBeUndefined();
+        expect(result.reviewDimensions).toBeUndefined();
     });
 
     it('drops malformed entries instead of surfacing the raw payload', () => {
@@ -50,23 +50,20 @@ describe('toVenueDetailPageProps — review dimensions (TEST:6.6:4)', () => {
                     food: { average: 'high', count: 'many' },
                     service: { average: 4, count: 2 }
                 },
-                reviewSectionStates: {
-                    menu: { state: 'locked' },
-                    broken: 'nope'
-                }
+                reviewDimensions: [1, null]
             })
         });
 
         expect(result.rating).toEqual({ service: { average: 4, count: 2 } });
-        expect(result.reviewSectionStates).toBeUndefined();
+        expect(result.reviewDimensions).toBeUndefined();
     });
 
     it('leaves both undefined when the raw values are garbage', () => {
         const result = toVenueDetailPageProps({
-            item: makeItem({ rating: 'garbage', reviewSectionStates: 42 })
+            item: makeItem({ rating: 'garbage', reviewDimensions: 42 })
         });
 
         expect(result.rating).toBeUndefined();
-        expect(result.reviewSectionStates).toBeUndefined();
+        expect(result.reviewDimensions).toBeUndefined();
     });
 });

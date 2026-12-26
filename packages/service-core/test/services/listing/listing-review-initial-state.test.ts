@@ -38,13 +38,17 @@ const CASES = [
         entityType: 'venue',
         Service: VenueReviewService,
         listingKey: 'venueId',
-        listingProp: '_venueModel'
+        listingProp: '_venueModel',
+        businessLines: ['food'],
+        rating: { food: 4, service: 4, ambiance: 4, value: 4 }
     },
     {
         entityType: 'experience',
         Service: ExperienceReviewService,
         listingKey: 'experienceId',
-        listingProp: '_experienceModel'
+        listingProp: '_experienceModel',
+        businessLines: ['standard'],
+        rating: { guide: 4, organization: 4, safety: 4, value: 4 }
     }
 ] as const;
 
@@ -52,7 +56,9 @@ describe.each(CASES)('$entityType review _beforeCreate (HOS-3116)', ({
     entityType,
     Service,
     listingKey,
-    listingProp
+    listingProp,
+    businessLines,
+    rating
 }) => {
     const build = (): ReviewServiceUnderTest => {
         const service = new Service({}) as unknown as ReviewServiceUnderTest;
@@ -61,7 +67,8 @@ describe.each(CASES)('$entityType review _beforeCreate (HOS-3116)', ({
             findById: vi.fn().mockResolvedValue({
                 id: LISTING_ID,
                 ownerId: '00000000-0000-4000-a000-000000000005',
-                publicationStatus: PublicationStatusEnum.PUBLISHED
+                publicationStatus: PublicationStatusEnum.PUBLISHED,
+                businessLines
             })
         };
         return service;
@@ -81,7 +88,7 @@ describe.each(CASES)('$entityType review _beforeCreate (HOS-3116)', ({
         const patch = await service._beforeCreate(
             {
                 [listingKey]: LISTING_ID,
-                overallRating: 4,
+                rating,
                 title: 'Great',
                 content: 'Loved it',
                 moderationState: ModerationStatusEnum.REJECTED

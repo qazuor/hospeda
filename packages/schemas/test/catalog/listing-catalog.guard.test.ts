@@ -81,8 +81,11 @@ function violations(
     const reviewRules = reviewRulesInput as Record<
         string,
         | {
-              dimensions: readonly { id: string; labelKey: string; boundSection?: string }[];
-              dimensionAveraging: string;
+              dimensions: readonly {
+                  id: string;
+                  labelKey: string;
+                  businessLines?: readonly string[];
+              }[];
           }
         | undefined
     >;
@@ -215,13 +218,12 @@ function violations(
         const ids = declared.dimensions.map((dimension) => dimension.id);
         if (new Set(ids).size !== ids.length) reviewErrors.push(`r12:ids:${vertical}`);
         for (const dimension of declared.dimensions) {
-            if (dimension.boundSection) {
-                const section = (catalog[vertical] ?? []).find(
-                    (item) => item.id === dimension.boundSection
-                );
-                if (!section) reviewErrors.push(`r12:bound-missing:${vertical}`);
-                else if (section.common) reviewErrors.push(`r12:bound-common:${vertical}`);
-            }
+            if (
+                dimension.businessLines?.some(
+                    (line) => !(lines[vertical] ?? []).some((known) => known.value === line)
+                )
+            )
+                reviewErrors.push(`r12:unknown-line:${vertical}`);
             const segments = dimension.labelKey.split('.');
             const hasLocaleLabel = (locale: string) => {
                 const label = segments.reduce<unknown>(
@@ -233,14 +235,10 @@ function violations(
             if (['es', 'en', 'pt'].some((locale) => !hasLocaleLabel(locale)))
                 reviewErrors.push(`r12:label:${vertical}:${dimension.id}`);
         }
-        if (declared.dimensionAveraging === 'votedOnly') {
-            const schema = reviewRatingSchemaFor({ vertical: vertical as 'venue' | 'experience' });
-            const schemaKeys = Object.keys(
-                (schema as { shape?: Record<string, unknown> }).shape ?? {}
-            );
-            if (schemaKeys.length !== ids.length || ids.some((id) => !schemaKeys.includes(id)))
-                reviewErrors.push(`r12:schema:${vertical}`);
-        }
+        const schema = reviewRatingSchemaFor({ vertical: vertical as 'venue' | 'experience' });
+        const schemaKeys = Object.keys((schema as { shape?: Record<string, unknown> }).shape ?? {});
+        if (schemaKeys.length !== ids.length || ids.some((id) => !schemaKeys.includes(id)))
+            reviewErrors.push(`r12:schema:${vertical}`);
     }
     errors.push(...reviewErrors);
     return errors;
@@ -321,25 +319,18 @@ describe('G-FAC-02 rule 12 review dimensions', () => {
     it('satisfies review dimension integrity', () =>
         expect(violations(LISTING_SECTIONS)).toEqual([]));
 
+    type MutableDimensions = Array<{ id: string; labelKey: string; businessLines?: string[] }>;
     type MutableReviewRules = {
-        venue: { dimensions: Array<{ id: string; labelKey: string; boundSection?: string }> };
-        experience?: { dimensions: Array<{ id: string; labelKey: string; boundSection?: string }> };
-        accommodation?: {
-            vertical: string;
-            dimensions: Array<{ id: string; labelKey: string; boundSection?: string }>;
-            dimensionAveraging: string;
-        };
+        venue: { dimensions: MutableDimensions };
+        experience?: { dimensions: MutableDimensions };
+        accommodation?: { vertical: string; dimensions: MutableDimensions };
     };
 
     it.each([
         [
             'rules declared for accommodation',
             (rules: MutableReviewRules) => {
-                rules.accommodation = {
-                    vertical: 'accommodation',
-                    dimensions: [],
-                    dimensionAveraging: 'votedOnly'
-                };
+                rules.accommodation = { vertical: 'accommodation', dimensions: [] };
             }
         ],
         [
@@ -361,15 +352,9 @@ describe('G-FAC-02 rule 12 review dimensions', () => {
             }
         ],
         [
-            'common section binding',
+            'unknown business line',
             (rules: MutableReviewRules) => {
-                rules.venue.dimensions[0]!.boundSection = 'price';
-            }
-        ],
-        [
-            'unknown section binding',
-            (rules: MutableReviewRules) => {
-                rules.venue.dimensions[0]!.boundSection = 'missing';
+                rules.venue.dimensions[0]!.businessLines = ['missing'];
             }
         ],
         [

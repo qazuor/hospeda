@@ -11,19 +11,18 @@
 
 import {
     PermissionEnum,
-    ServiceErrorCode,
     VenueReviewCreateInputSchema,
     VenueReviewSchema,
     VerticalEnum
 } from '@repo/schemas';
-import { assertListingWritable, ServiceError, VenueReviewService } from '@repo/service-core';
+import { assertListingWritable, VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { notifyListingReviewPublished } from '../../../lib/listing-review-notifications';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit';
 import { getActorFromContext } from '../../../utils/actor';
 import { enforceUserGate } from '../../../utils/listing-access/user-gate';
+import { respondToReviewWriteError } from '../../../utils/listing-review-errors';
 import { apiLogger } from '../../../utils/logger';
-import { createErrorResponse } from '../../../utils/response-helpers';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import type { z } from '../../../utils/zod';
 
@@ -99,32 +98,7 @@ export const protectedCreateVenueReviewRoute = createProtectedRoute({
         const result = await service.create(actor, input);
 
         if (result.error) {
-            // A business-rule validation rejection (e.g. DIMENSION_NOT_APPLICABLE)
-            // carries client-facing `details` such as `rating.<id>`. Emit them
-            // through the standard error envelope; every other code keeps the
-            // regular status mapping and detail-hiding path.
-            if (
-                result.error.code === ServiceErrorCode.VALIDATION_ERROR &&
-                result.error.reason === 'DIMENSION_NOT_APPLICABLE' &&
-                result.error.details !== undefined
-            ) {
-                return createErrorResponse(
-                    {
-                        code: result.error.code,
-                        message: result.error.message,
-                        details: result.error.details,
-                        reason: result.error.reason
-                    },
-                    ctx,
-                    400
-                );
-            }
-            throw new ServiceError(
-                result.error.code,
-                result.error.message,
-                result.error.details,
-                result.error.reason
-            );
+            return respondToReviewWriteError({ ctx, error: result.error });
         }
 
         // Born APPROVED (the content filter did not hold it): the owner hears now (HOS-3116).

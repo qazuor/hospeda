@@ -114,7 +114,6 @@ describe('SPEC-239 — Venue review moderation (integration)', () => {
                 touristActor,
                 {
                     venueId,
-                    overallRating: 4.5,
                     rating: { food: 5, service: 4, ambiance: 4, value: 4 },
                     title: 'Excellent place!',
                     content: 'Great food, fast service, lovely ambiance.'
@@ -160,56 +159,6 @@ describe('SPEC-239 — Venue review moderation (integration)', () => {
     });
 
     // -----------------------------------------------------------------------
-    // T-8b: Review WITHOUT the granular `rating` breakdown must succeed.
-    //
-    // Regression (SPEC-259 Chrome smoke): the `venue_reviews.rating` jsonb
-    // column was NOT NULL with no default, but venueReviewCreateInputSchema
-    // marks `rating` optional (a reviewer may submit only the scalar
-    // `overallRating`). Submitting a rating-less review therefore violated the
-    // NOT NULL constraint and surfaced as a 500. Migration 0023 drops NOT NULL
-    // on the column; this test reproduces the failing path against the real DB.
-    // T-8 above always sends a full breakdown, which is why it never caught it.
-    // -----------------------------------------------------------------------
-
-    it('T-8b: review without granular rating breakdown is created (published), no NOT NULL violation', async () => {
-        await withServiceTestTransaction(async (tx) => {
-            // Arrange: PUBLISHED listing + tourist reviewer
-            const { venueId } = await seedVenue(tx, {
-                publicationStatus: PublicationStatusEnum.PUBLISHED
-            });
-            const touristUserId = await seedTouristUser(tx);
-            const touristActor = createTouristActor(touristUserId);
-            const ctx: ServiceContext = { tx };
-
-            // Act: submit a review with ONLY the required scalar rating —
-            // no per-dimension `rating` object.
-            const createResult = await reviewService.create(
-                touristActor,
-                {
-                    venueId,
-                    overallRating: 4,
-                    title: 'Solid spot',
-                    content: 'Tasty and reasonably priced, would return.'
-                },
-                ctx
-            );
-
-            // Assert: created successfully (no NOT NULL / 500), published at once (HOS-3116)
-            expect(createResult.error).toBeUndefined();
-            expect(createResult.data).toBeDefined();
-            if (!createResult.data) throw new Error('expected review data');
-            const data = createResult.data as Record<string, unknown>;
-            expect(data.id).toBeTruthy();
-            expect(data.moderationState).toBe(ModerationStatusEnum.APPROVED);
-            // The breakdown is absent (null/undefined) — never an empty-object sentinel.
-            expect(data.rating ?? null).toBeNull();
-            // Effective per-review rating falls back to the scalar overallRating
-            // (not 0) so the review never renders as ★0.0.
-            expect(Number(data.averageRating)).toBe(4);
-        });
-    });
-
-    // -----------------------------------------------------------------------
     // T-8c: listForModeration filters reviews by moderation state.
     //
     // Regression (SPEC-259 Chrome smoke): the admin "Reseñas" moderation tab
@@ -232,7 +181,7 @@ describe('SPEC-239 — Venue review moderation (integration)', () => {
             // enters the PENDING queue, which holds only reviews the filter held.
             const createResult = await reviewService.create(
                 touristActor,
-                { venueId, overallRating: 5, title: 'Great' },
+                { venueId, rating: { food: 5, service: 5, ambiance: 5, value: 5 }, title: 'Great' },
                 ctx
             );
             expect(createResult.error).toBeUndefined();
@@ -276,7 +225,11 @@ describe('SPEC-239 — Venue review moderation (integration)', () => {
             const heldUserId = await seedTouristUser(tx);
             const heldResult = await reviewService.create(
                 createTouristActor(heldUserId),
-                { venueId, overallRating: 2, title: 'Held for moderation' },
+                {
+                    venueId,
+                    rating: { food: 2, service: 2, ambiance: 2, value: 2 },
+                    title: 'Held for moderation'
+                },
                 ctx
             );
             expect(heldResult.error).toBeUndefined();

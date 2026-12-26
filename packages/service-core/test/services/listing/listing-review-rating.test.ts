@@ -30,7 +30,7 @@ const CASES = [
 describe.each(CASES)('recomputeListingReviewRating ($entityType)', ({ entityType, listingKey }) => {
     const build = (recomputed: unknown) => {
         const findAll = vi.fn().mockResolvedValue({
-            items: [{ rating: { service: 3 }, overallRating: 4 }]
+            items: [{ rating: { service: 3 }, averageRating: 4 }]
         });
         const recomputeRating = vi.fn().mockResolvedValue({ data: recomputed });
         const run = () =>
@@ -40,7 +40,6 @@ describe.each(CASES)('recomputeListingReviewRating ($entityType)', ({ entityType
                 listingKey,
                 model: { findAll },
                 service: { recomputeRating },
-                toRatingRow: (raw) => ({ ...(raw.rating as object), overallRating: 4 }),
                 ctx: {}
             });
         return { findAll, recomputeRating, run };
@@ -67,7 +66,7 @@ describe.each(CASES)('recomputeListingReviewRating ($entityType)', ({ entityType
         );
         expect(recomputeRating).toHaveBeenCalledWith(
             LISTING_ID,
-            [{ service: 3, overallRating: 4 }],
+            [{ service: 3, averageRating: 4 }],
             undefined
         );
     });

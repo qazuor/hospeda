@@ -1,5 +1,5 @@
 /**
- * @file VenueReviewForm.history-back.test.tsx
+ * @file ListingReviewForm.history-back.test.tsx
  * @description Regression tests for HOS-334: with the review dialog open on
  * the venue detail page, the system back button must close the dialog
  * instead of navigating away from the page — and the text the visitor
@@ -23,7 +23,7 @@ import { buildAuthSnapshot } from '../../helpers/auth-session';
 import { __setNavigateImpl } from '../../stubs/astro-transitions-client';
 
 // ---------------------------------------------------------------------------
-// Module mocks — same shape as VenueReviewForm.test.tsx
+// Module mocks — same shape as ListingReviewForm.test.tsx
 // ---------------------------------------------------------------------------
 
 vi.mock('@/lib/i18n', () => ({
@@ -43,7 +43,7 @@ vi.mock('@/lib/cn', () => ({
     cn: (...classes: (string | undefined | false)[]) => classes.filter(Boolean).join(' ')
 }));
 
-vi.mock('@/components/venue/VenueReviewForm.module.css', () => ({
+vi.mock('@/components/listing/ListingReviewForm.module.css', () => ({
     default: new Proxy({}, { get: (_t, prop) => String(prop) })
 }));
 
@@ -57,7 +57,7 @@ vi.mock('@/lib/auth-cache', () => ({
 }));
 
 // Imported after the mocks so the module graph picks them up.
-import { VenueReviewForm } from '@/components/venue/VenueReviewForm.client';
+import { ListingReviewForm } from '@/components/listing/ListingReviewForm.client';
 
 const PAGE_URL = 'http://localhost:3000/es/comer-y-salir/la-parrilla-de-juan/';
 
@@ -105,14 +105,17 @@ function setupDialogMocks() {
 }
 
 const DEFAULT_PROPS = {
-    venueId: 'venue-123',
-    venueName: 'La Parrilla de Juan',
+    vertical: 'venue' as const,
+    collection: 'venues' as const,
+    listingId: 'venue-123',
+    listingName: 'La Parrilla de Juan',
+    dimensionIds: ['food', 'service', 'ambiance', 'value'],
     locale: 'es' as const,
     apiUrl: 'http://localhost:3001',
     signInHref: '/es/auth/signin'
 };
 
-describe('VenueReviewForm — back button closes the dialog (HOS-334)', () => {
+describe('ListingReviewForm — back button closes the dialog (HOS-334)', () => {
     beforeAll(async () => {
         __setNavigateImpl(fakeNavigate);
         enableClientRouter();
@@ -146,7 +149,7 @@ describe('VenueReviewForm — back button closes the dialog (HOS-334)', () => {
 
     it('closes the dialog on back instead of navigating off the page, keeping typed content', async () => {
         const user = userEvent.setup({ delay: null });
-        render(<VenueReviewForm {...DEFAULT_PROPS} />);
+        render(<ListingReviewForm {...DEFAULT_PROPS} />);
 
         await user.click(screen.getByRole('button', { name: /dejar reseña/i }));
         const dialog = await screen.findByRole('dialog');

@@ -16,10 +16,7 @@ import type { MediaAttribution } from '../lib/media';
 import type { I18nTextLike } from '../lib/resolve-i18n-text';
 import type { SeoOverride } from '../lib/seo';
 import type { VenueNightInfoData } from '../lib/venue/night-info';
-import type {
-    PublicDimensionRatings,
-    PublicReviewSectionStates
-} from '../lib/venue/review-dimensions-view';
+import type { PublicDimensionRatings } from '../lib/venue/review-dimensions-view';
 import type { VenueBirthdayBenefitView } from '../lib/venue-reservations/birthday-benefit';
 
 // Re-export UI types from split file for backward compatibility
@@ -1399,17 +1396,14 @@ export interface VenueDetailData extends VenueCardData {
     readonly policies?: ListingPolicyValues;
     /**
      * Public per-dimension review aggregates (HOS-1866 / 6.6). A missing key
-     * means zero votes; the API already removed every dimension bound to an
-     * `absent` section (DEC-FAC-072), so the page renders what arrives.
+     * means zero votes.
      */
     readonly rating?: PublicDimensionRatings;
     /**
-     * Public state of the sections a review dimension is bound to (HOS-1866 /
-     * 6.6). Only `absent` and `available` — `locked` is published as
-     * `available`. Absent when the API did not derive it (an older cached
-     * payload), which the form reads as "offer every dimension".
+     * Ids of the review dimensions that apply to this venue (HOS-3255). Absent on
+     * an older cached payload, in which case the page offers no review form.
      */
-    readonly reviewSectionStates?: PublicReviewSectionStates;
+    readonly reviewDimensions?: readonly string[];
     /**
      * HOS-2275: whether the page shows the "Reservar" button. The API publishes only this
      * boolean (never the plan or the capacity). `false` when absent: a payload cached
@@ -1634,6 +1628,10 @@ export interface ExperienceCardData {
  * Extends `ExperienceCardData` with fields only needed for the full detail view.
  */
 export interface ExperienceDetailData extends ExperienceCardData {
+    /** Public per-dimension review aggregates (HOS-3255). */
+    readonly rating?: PublicDimensionRatings;
+    /** Ids of the applicable review dimensions (HOS-3255). */
+    readonly reviewDimensions?: readonly string[];
     /** Full plain-text description of the experience. */
     readonly description: string;
     /** Optional rich-text (markdown) description (entitlement-gated). */
