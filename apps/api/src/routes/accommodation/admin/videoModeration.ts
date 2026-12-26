@@ -5,7 +5,8 @@
  * - `PATCH /{id}/videos/{assetId}/moderation`      approve, reject or withdraw approval
  *
  * Requires `LISTING_MODERATE`. A decision on an asset an owner just deleted is a no-op that
- * answers 404: the delete wins the race. Approval and rejection revalidate the listing.
+ * answers 404: the delete wins the race. With `expectedState`, a video somebody else already
+ * resolved answers 409 (HOS-4143). Approval and rejection revalidate the listing.
  */
 import { accommodationVideoAssetModel } from '@repo/db';
 import { supportsVideoDelivery } from '@repo/media/server';
@@ -27,8 +28,8 @@ import { getMediaProvider } from '../../../services/media';
 import { revalidateAccommodationListing } from '../../../utils/accommodation-video/revalidate-listing';
 import { getActorFromContext } from '../../../utils/actor';
 import { getPaginationResponse } from '../../../utils/pagination';
-import { createErrorResponse } from '../../../utils/response-helpers';
 import { createAdminRoute } from '../../../utils/route-factory';
+import { videoModerationRefusalResponse } from '../../../utils/video-moderation-refusal';
 
 const resolveProvider = (): VideoProvider | null => {
     const provider = getMediaProvider();
@@ -90,19 +91,20 @@ export const adminModerateAccommodationVideoRoute = createAdminRoute({
         ctx.header('Cache-Control', 'no-store');
         const parsed = AccommodationVideoModerationBodySchema.parse(body);
         const accommodationId = params.id as string;
-        const row = await accommodationVideoAssetModel.recordModeration({
+        const outcome = await accommodationVideoAssetModel.recordModeration({
             id: params.assetId as string,
             accommodationId,
             decision: parsed.decision,
             reviewerId: getActorFromContext(ctx).id,
-            rejectionReason: parsed.rejectionReason ?? null
+            rejectionReason: parsed.rejectionReason ?? null,
+            expectedState: parsed.expectedState
         });
-        if (row === null) {
-            return createErrorResponse({ code: 'NOT_FOUND', message: 'Video not found' }, ctx, 404);
+        if (outcome.kind !== 'updated') {
+            return videoModerationRefusalResponse({ ctx, refusal: outcome });
         }
         await revalidateAccommodationListing({ accommodationId });
         return AccommodationVideoReviewItemSchema.parse({
-            ...toOwnerView({ row, provider: resolveProvider() }),
+            ...toOwnerView({ row: outcome.row, provider: resolveProvider() }),
             accommodationId
         });
     }

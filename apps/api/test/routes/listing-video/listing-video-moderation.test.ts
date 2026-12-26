@@ -63,6 +63,7 @@ const fakeModel = {
         decision: string;
         reviewerId: string;
         rejectionReason: string | null;
+        expectedState?: string;
     }) => {
         const row = rows.find(
             (r) =>
@@ -71,11 +72,14 @@ const fakeModel = {
                 r.processingState === 'READY' &&
                 r.deletedAt === null
         );
-        if (!row) return null;
+        if (!row) return { kind: 'missing' };
+        if (input.expectedState !== undefined && row.moderationState !== input.expectedState) {
+            return { kind: 'conflict', currentState: row.moderationState };
+        }
         row.moderationState = input.decision;
         row.reviewedById = input.reviewerId;
         row.rejectionReason = input.decision === 'REJECTED' ? input.rejectionReason : null;
-        return row;
+        return { kind: 'updated', row };
     },
     findPublicCandidate: async (input: { listingId: string }) =>
         rows.find(
@@ -210,6 +214,29 @@ describe.each(CASES)('admin $vertical video moderation (HOS-3066)', ({
 
         rows = [];
         expect((await patch({ decision: 'APPROVED' })).status).toBe(404);
+        expect(revalidate).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 with the current state when somebody else resolved it, and revalidates nothing', async () => {
+        await patch({ decision: 'REJECTED', rejectionReason: 'Blurry' });
+        revalidate.mockClear();
+
+        const res = await patch({ decision: 'APPROVED', expectedState: 'PENDING' });
+
+        expect(res.status).toBe(409);
+        expect(res.headers.get('cache-control')).toBe('no-store');
+        expect((await res.json()).error).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'MODERATION_ALREADY_RESOLVED',
+            details: { currentState: 'REJECTED' }
+        });
+        expect(rows[0]).toMatchObject({ moderationState: 'REJECTED', rejectionReason: 'Blurry' });
+        expect(revalidate).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 to an unknown expected state', async () => {
+        expect((await patch({ decision: 'APPROVED', expectedState: 'NOPE' })).status).toBe(400);
+        expect(rows[0]?.moderationState).toBe('PENDING');
     });
 
     it('lists the pending queue with the listing id and a private preview', async () => {

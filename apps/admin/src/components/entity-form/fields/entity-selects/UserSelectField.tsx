@@ -5,6 +5,7 @@
  * This component wraps EntitySelectField with user-specific configuration and API calls.
  */
 
+import { useTranslations } from '@repo/i18n';
 import * as React from 'react';
 
 import { EntityTypeEnum, FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
@@ -13,6 +14,7 @@ import type {
     FieldConfig,
     UserSelectFieldConfig
 } from '@/components/entity-form/types/field-config.types';
+import { Switch } from '@/components/ui/switch';
 import { EntitySelectField } from '../EntitySelectField';
 import { loadInitialUsers, loadUsersByIds, searchUsers } from './utils';
 
@@ -43,20 +45,29 @@ export const UserSelectField = React.forwardRef<HTMLButtonElement, UserSelectFie
             searchDebounce = 300,
             itemClassName,
             roleFilter,
-            statusFilter
+            statusFilter,
+            allowShowAll = false
         } = config.typeConfig || {};
+        const { t } = useTranslations();
+        const showAllId = React.useId();
+        const [showAll, setShowAll] = React.useState(false);
+
+        // The key, not the array, drives the callbacks: configs are often rebuilt per render.
+        const roleKey = showAll ? '' : (roleFilter ?? []).join(',');
+        const activeRoles = React.useMemo(() => (roleKey ? roleKey.split(',') : []), [roleKey]);
+        const canShowAll = allowShowAll && (roleFilter?.length ?? 0) > 0;
 
         // Use imported utility function with filters
         const searchUsersCallback = React.useCallback(
-            (query: string) => searchUsers(query, { roleFilter, statusFilter }),
-            [roleFilter, statusFilter]
+            (query: string) => searchUsers(query, { roleFilter: activeRoles, statusFilter }),
+            [activeRoles, statusFilter]
         );
 
         // Use imported utility functions
         const loadUsersByIdsCallback = React.useCallback(loadUsersByIds, []);
         const loadInitialUsersCallback = React.useCallback(
-            () => loadInitialUsers({ roleFilter, statusFilter }),
-            [roleFilter, statusFilter]
+            () => loadInitialUsers({ roleFilter: activeRoles, statusFilter }),
+            [activeRoles, statusFilter]
         );
 
         // Create EntitySelectField configuration
@@ -87,6 +98,29 @@ export const UserSelectField = React.forwardRef<HTMLButtonElement, UserSelectFie
                 hasError={!!error}
                 errorMessage={error}
                 modalPopover={modalPopover}
+                sourceKey={roleKey}
+                noResultsMessage={
+                    canShowAll && !showAll
+                        ? t('admin-entities.selects.owner.noResultsFiltered')
+                        : undefined
+                }
+                listFooter={
+                    canShowAll ? (
+                        <div className="flex items-center gap-2 border-t p-2">
+                            <Switch
+                                id={showAllId}
+                                checked={showAll}
+                                onCheckedChange={setShowAll}
+                            />
+                            <label
+                                htmlFor={showAllId}
+                                className="cursor-pointer text-sm"
+                            >
+                                {t('admin-entities.selects.owner.showAll')}
+                            </label>
+                        </div>
+                    ) : undefined
+                }
                 className={itemClassName ? `${className} ${itemClassName}` : className}
             />
         );

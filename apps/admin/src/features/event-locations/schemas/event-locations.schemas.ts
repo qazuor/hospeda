@@ -2,7 +2,7 @@ import {
     EventLocationListItemSchema as BaseEventLocationListItemSchema,
     LifecycleStatusEnumSchema
 } from '@repo/schemas';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 /**
  * Admin Event Location Schemas
@@ -15,7 +15,9 @@ import type { z } from 'zod';
  * Extends base schema with admin-only status fields (BUG-005)
  */
 export const EventLocationListItemSchema = BaseEventLocationListItemSchema.extend({
-    lifecycleState: LifecycleStatusEnumSchema.optional()
+    lifecycleState: LifecycleStatusEnumSchema.optional(),
+    /** Set on a deleted row, which the list only brings with `includeDeleted` (HOS-3818). */
+    deletedAt: z.coerce.date().nullish()
 });
 
 export const EventLocationListItemClientSchema = EventLocationListItemSchema;

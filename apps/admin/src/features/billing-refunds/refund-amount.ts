@@ -1,27 +1,20 @@
 /**
  * @file refund-amount.ts
- * Display helpers shared by the proposed and the stuck refund lists.
+ * What a refund amount field starts with.
  */
 
-import { formatCurrency } from '@repo/i18n';
+import { formatMinorUnits } from '@/lib/format-helpers';
 
 /**
- * Formats a refund amount. A manual payment stores no currency, so its amount is shown as a plain
- * number rather than guessing one.
+ * Text an amount field starts with: the same writing `parseMajorToMinor` accepts back.
  *
- * @param input - The amount in minor units, its currency if known, and the locale.
- * @returns The amount for display.
+ * @param input - The known amount in minor units, or `null` when there is none.
+ * @returns The amount with a comma for the cents, or an empty text.
  */
-export function formatProposedRefundAmount({
-    amountMinor,
-    currency,
-    locale
+export function refundAmountFieldText({
+    amountMinor
 }: {
-    readonly amountMinor: number;
-    readonly currency: string | null;
-    readonly locale: string;
+    readonly amountMinor: number | null;
 }): string {
-    return currency === null
-        ? new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(amountMinor / 100)
-        : formatCurrency({ value: amountMinor / 100, currency, locale });
+    return amountMinor === null ? '' : formatMinorUnits({ amountMinor, currency: null });
 }

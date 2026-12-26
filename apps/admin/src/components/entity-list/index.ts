@@ -21,10 +21,12 @@ export {
     getModerationStateBadgeOptions,
     getVisibilityBadgeOptions
 } from './columns.factory';
+export { DeletedRowBadge, isDeletedRow } from './DeletedRowBadge';
 export { createEntityListPage } from './EntityListPage';
 // Filter components and utilities
 export * from './filters';
 export { useBulkOperations } from './hooks/useBulkOperations';
 export { useEntityListMutations } from './hooks/useEntityListMutations';
 export { useEntityQuery } from './hooks/useEntityQuery';
+export { RestoreRowButton, type RestoreRowButtonProps } from './RestoreRowButton';
 export type * from './types';

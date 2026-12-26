@@ -1,5 +1,6 @@
 import { flexRender, type Row } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
+import { isDeletedRow } from '@/components/entity-list/DeletedRowBadge';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui-wrapped';
@@ -82,7 +83,11 @@ export function DataTableBody<TData>({
                     return (
                         <tr
                             key={id}
-                            className={cn('border-t', isHighlighted && 'bg-primary/5')}
+                            className={cn(
+                                'border-t',
+                                isHighlighted && 'bg-primary/5',
+                                isDeletedRow(row.original) && 'bg-muted/50 text-muted-foreground'
+                            )}
                         >
                             {row.getVisibleCells().map((cell) => (
                                 <td

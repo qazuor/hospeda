@@ -3,8 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasAllPermissions, useHasPermission } from '@/hooks/use-user-permissions';
+import { formatMinorUnits } from '@/lib/format-helpers';
 import { ProposedRefundActions } from '../../billing-refunds/components/ProposedRefundActions';
-import { formatProposedRefundAmount } from '../../billing-refunds/refund-amount';
 import {
     subscriptionOpenRefundsQueryKey,
     useSubscriptionOpenRefunds
@@ -40,7 +40,7 @@ function RevocationRefundConfirm({
     readonly amountMinor: number;
     readonly paymentSource: SubscriptionOpenRefund['payment']['source'];
 }) {
-    const { locale, t } = useTranslations();
+    const { t } = useTranslations();
     const allowed = useHasPermission(PermissionEnum.BILLING_REFUND);
     const [settleOnly, setSettleOnly] = useState(paymentSource === 'MANUAL_PAYMENT');
     if (settleOnly) return <ManualPaymentSettleOnlyNotice />;
@@ -58,7 +58,7 @@ function RevocationRefundConfirm({
             <p>{t('admin-billing.subscriptionRevocation.openRefunds.confirm.hint')}</p>
             <ProposedRefundActions
                 refund={{ refundId, status: 'REQUESTED', closesHeldCharge: false }}
-                amountLabel={formatProposedRefundAmount({ amountMinor, currency: null, locale })}
+                amountLabel={formatMinorUnits({ amountMinor, currency: null })}
                 allowDecline={false}
                 onNotProviderRefundable={() => setSettleOnly(true)}
             />

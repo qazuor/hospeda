@@ -181,13 +181,24 @@ describe('AccommodationVideoAssetModel (HOS-2033)', () => {
             });
             expect(await candidate()).toBeNull();
 
-            await accommodationVideoAssetModel.recordModeration({
-                id: reserved.id,
-                accommodationId: accommodation.id,
-                decision: 'APPROVED',
-                reviewerId: owner.id,
-                rejectionReason: null,
-                tx
+            const approve = (expectedState: 'PENDING' | 'REJECTED') =>
+                accommodationVideoAssetModel.recordModeration({
+                    id: reserved.id,
+                    accommodationId: accommodation.id,
+                    decision: 'APPROVED',
+                    reviewerId: owner.id,
+                    rejectionReason: null,
+                    expectedState,
+                    tx
+                });
+            expect(await approve('PENDING')).toEqual({
+                kind: 'conflict',
+                currentState: 'REJECTED'
+            });
+            expect(await candidate()).toBeNull();
+            expect(await approve('REJECTED')).toMatchObject({
+                kind: 'updated',
+                row: { moderationState: 'APPROVED', rejectionReason: null }
             });
             expect((await candidate())?.id).toBe(reserved.id);
 
@@ -205,9 +216,10 @@ describe('AccommodationVideoAssetModel (HOS-2033)', () => {
                     decision: 'APPROVED',
                     reviewerId: owner.id,
                     rejectionReason: null,
+                    expectedState: 'APPROVED',
                     tx
                 })
-            ).toBeNull();
+            ).toEqual({ kind: 'missing' });
             const next = await accommodationVideoAssetModel.reserveSlot({
                 accommodationId: accommodation.id,
                 providerPublicId: `hospeda/test/${accommodation.id}/video/two`,

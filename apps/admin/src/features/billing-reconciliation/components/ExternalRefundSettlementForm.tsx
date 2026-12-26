@@ -8,6 +8,12 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useTranslations } from '@/hooks/use-translations';
+import { parseMajorToMinor } from '@/lib/format-helpers';
+import {
+    formatTypedRefundAmount,
+    RefundAmountField
+} from '../../billing-refunds/components/RefundAmountField';
+import { refundAmountFieldText } from '../../billing-refunds/refund-amount';
 import { useSettleExternalRefund } from '../hooks/useSettleExternal';
 import { Action14Field, readAction14Rejection } from './action14-shared';
 
@@ -75,7 +81,7 @@ export function ExternalRefundSettlementForm({
     const mutation = useSettleExternalRefund();
     const [selectedId, setSelectedId] = useState(payments[0]?.paymentId ?? '');
     const [amount, setAmount] = useState(() =>
-        payments[0]?.amountMinor == null ? '' : (payments[0].amountMinor / 100).toFixed(2)
+        refundAmountFieldText({ amountMinor: payments[0]?.amountMinor ?? null })
     );
     const [channel, setChannel] = useState(defaultChannel);
     const [reference, setReference] = useState('');
@@ -89,7 +95,8 @@ export function ExternalRefundSettlementForm({
     const [result, setResult] = useState<string | null>(null);
     const payment = payments.find(({ paymentId }) => paymentId === selectedId);
     const source = payment?.source ?? 'PAYMENT';
-    const amountMinor = Math.round(Number(amount) * 100);
+    const typedMinor = parseMajorToMinor({ text: amount });
+    const amountMinor = typedMinor ?? 0;
     const differs = requestedRefund !== undefined && amountMinor !== requestedRefund.amountMinor;
     const body: ExternalRefundSettlementRequest = {
         ...(source === 'PAYMENT'
@@ -104,9 +111,10 @@ export function ExternalRefundSettlementForm({
         ...(failedRefund ? { refundId: failedRefund.refundId } : {}),
         ...(differs && choice ? { onAmountMismatch: choice } : {})
     };
-    const valid = ExternalRefundSettlementRequestSchema.safeParse(body).success;
+    const valid =
+        typedMinor !== null && ExternalRefundSettlementRequestSchema.safeParse(body).success;
     const confirmText = t('admin-billing.reconciliationMarks.action14.confirmRefund', {
-        amount,
+        amount: formatTypedRefundAmount({ amountMinor }),
         channel: t(
             `admin-billing.reconciliationMarks.action14.channels.${channel}` as TranslationKey
         ),
@@ -148,8 +156,10 @@ export function ExternalRefundSettlementForm({
                                 {t(
                                     'admin-billing.subscriptionRevocation.settlement.mismatch.notice',
                                     {
-                                        amount: Number(amount).toFixed(2),
-                                        requested: (requestedRefund.amountMinor / 100).toFixed(2)
+                                        amount: formatTypedRefundAmount({ amountMinor }),
+                                        requested: formatTypedRefundAmount({
+                                            amountMinor: requestedRefund.amountMinor
+                                        })
                                     }
                                 )}
                             </legend>
@@ -207,9 +217,9 @@ export function ExternalRefundSettlementForm({
                                         ({ paymentId }) => paymentId === event.target.value
                                     );
                                     setAmount(
-                                        next?.amountMinor == null
-                                            ? ''
-                                            : (next.amountMinor / 100).toFixed(2)
+                                        refundAmountFieldText({
+                                            amountMinor: next?.amountMinor ?? null
+                                        })
                                     );
                                 }}
                             >
@@ -228,11 +238,10 @@ export function ExternalRefundSettlementForm({
                             {t('admin-billing.reconciliationMarks.action14.payment')}: {selectedId}
                         </p>
                     )}
-                    <Action14Field
+                    <RefundAmountField
                         label={t('admin-billing.reconciliationMarks.action14.amount')}
                         value={amount}
                         onChange={setAmount}
-                        type="number"
                     />
                     {source === 'MANUAL_PAYMENT' ? (
                         <div className="space-y-1">

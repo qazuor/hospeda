@@ -12,14 +12,13 @@ import { LocaleSettledGate } from '@/components/layout/LocaleSettledGate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
-import { formatDateWithTime } from '@/lib/format-helpers';
+import { formatDateWithTime, formatMinorUnits } from '@/lib/format-helpers';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     RECONCILIATION_REASON_KEYS,
     reconciliationLabel
 } from '../../billing-reconciliation/reconciliation-labels';
 import { useProposedRefunds } from '../hooks/useProposedRefunds';
-import { formatProposedRefundAmount } from '../refund-amount';
 import { ProposedRefundActions } from './ProposedRefundActions';
 import { StuckRefundsWorkspace } from './StuckRefundsWorkspace';
 
@@ -129,10 +128,9 @@ function ProposedRefundArticle({
     readonly locale: string;
     readonly t: (key: TranslationKey, params?: Record<string, unknown>) => string;
 }) {
-    const amountLabel = formatProposedRefundAmount({
+    const amountLabel = formatMinorUnits({
         amountMinor: refund.amountMinor,
-        currency: refund.currency,
-        locale
+        currency: refund.currency
     });
     return (
         <article
