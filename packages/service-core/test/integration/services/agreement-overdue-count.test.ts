@@ -182,6 +182,23 @@ describe('HOS-3409 declined first charges', () => {
         });
     });
 
+    it('a MANUAL payer never counts, not even declined with its agreement offered', async () => {
+        await withAgreementReads(async (tx) => {
+            // Arrange
+            const { userId } = await seedCoverageUser(tx);
+            await seedAgreementRows(tx, {
+                userId,
+                paymentMethod: 'MANUAL',
+                payerStatus: 'CHARGE_DECLINED',
+                agreementStatus: 'OFFERED',
+                lines: [{ vertical: VerticalEnum.ACCOMMODATION }]
+            });
+
+            // Act & Assert
+            expect(await overdue(userId)).toBe(0);
+        });
+    });
+
     it('an offered agreement that was only abandoned counts nothing', async () => {
         await withAgreementReads(async (tx) => {
             // Arrange
