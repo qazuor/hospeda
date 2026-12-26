@@ -4,7 +4,7 @@
  * The 7 top-level sections of the admin Information Architecture (Level 1),
  * plus `miCuenta` and `marketing`.
  *
- * Each section maps to a route, an icon, tri-locale labels, and the ID of the
+ * Each section maps to a route, an icon, a label, and the ID of the
  * sidebar that renders when that section is active.
  *
  * Design source of truth: `.claude/audit/admin-redesign/proposals/01-information-architecture.md` §2.
@@ -39,7 +39,7 @@ export const sections: Record<string, Section> = {
      */
     inicio: {
         id: 'inicio',
-        label: { es: 'Inicio', en: 'Home', pt: 'Início' },
+        label: 'Inicio',
         icon: 'HomeIcon',
         route: ADMIN_ROUTES.dashboard.list,
         defaultRoute: ADMIN_ROUTES.dashboard.list,
@@ -52,7 +52,7 @@ export const sections: Record<string, Section> = {
      */
     catalogo: {
         id: 'catalogo',
-        label: { es: 'Catálogo', en: 'Catalog', pt: 'Catálogo' },
+        label: 'Catálogo',
         icon: 'AccommodationIcon',
         route: ADMIN_ROUTES.accommodations.list,
         defaultRoute: ADMIN_ROUTES.accommodations.list,
@@ -64,7 +64,7 @@ export const sections: Record<string, Section> = {
      */
     editorial: {
         id: 'editorial',
-        label: { es: 'Editorial', en: 'Editorial', pt: 'Editorial' },
+        label: 'Editorial',
         icon: 'PostIcon',
         route: ADMIN_ROUTES.posts.list,
         defaultRoute: ADMIN_ROUTES.posts.list,
@@ -77,7 +77,7 @@ export const sections: Record<string, Section> = {
      */
     comunidad: {
         id: 'comunidad',
-        label: { es: 'Comunidad', en: 'Community', pt: 'Comunidade' },
+        label: 'Comunidad',
         icon: 'UsersManagementIcon',
         route: ADMIN_ROUTES.users.list,
         defaultRoute: ADMIN_ROUTES.users.list,
@@ -91,7 +91,7 @@ export const sections: Record<string, Section> = {
      */
     comercial: {
         id: 'comercial',
-        label: { es: 'Comercial', en: 'Commercial', pt: 'Comercial' },
+        label: 'Comercial',
         icon: 'CreditCardIcon',
         route: ADMIN_ROUTES.ownerPromotions.list,
         defaultRoute: ADMIN_ROUTES.ownerPromotions.list,
@@ -105,7 +105,7 @@ export const sections: Record<string, Section> = {
      */
     plataforma: {
         id: 'plataforma',
-        label: { es: 'Plataforma', en: 'Platform', pt: 'Plataforma' },
+        label: 'Plataforma',
         icon: 'SettingsIcon',
         route: ADMIN_ROUTES.seoConfiguration.list,
         defaultRoute: ADMIN_ROUTES.seoConfiguration.list,
@@ -118,7 +118,7 @@ export const sections: Record<string, Section> = {
      */
     analisis: {
         id: 'analisis',
-        label: { es: 'Análisis', en: 'Analytics', pt: 'Análise' },
+        label: 'Análisis',
         icon: 'AnalyticsIcon',
         route: ADMIN_ROUTES.usageAnalytics.list,
         defaultRoute: ADMIN_ROUTES.usageAnalytics.list,
@@ -132,7 +132,7 @@ export const sections: Record<string, Section> = {
      */
     miCuenta: {
         id: 'miCuenta',
-        label: { es: 'Mi cuenta', en: 'My account', pt: 'Minha conta' },
+        label: 'Mi cuenta',
         icon: 'UserIcon',
         route: ADMIN_ROUTES.accountProfile.list,
         defaultRoute: ADMIN_ROUTES.accountProfile.list,
@@ -144,7 +144,7 @@ export const sections: Record<string, Section> = {
      */
     marketing: {
         id: 'marketing',
-        label: { es: 'Marketing', en: 'Marketing', pt: 'Marketing' },
+        label: 'Marketing',
         icon: 'PromotionsIcon',
         route: ADMIN_ROUTES.newsletterCampaigns.list,
         defaultRoute: ADMIN_ROUTES.newsletterCampaigns.list,

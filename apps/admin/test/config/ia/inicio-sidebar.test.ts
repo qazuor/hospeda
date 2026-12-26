@@ -8,7 +8,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { resolveLabel } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
 
 // ---------------------------------------------------------------------------
@@ -52,9 +51,7 @@ describe('AC-23/24 — inicioSidebar structure', () => {
         expect(secondItem?.type).toBe('link');
         expect(secondItem?.id).toBe('inbox');
         // Verify the label (AC-23)
-        expect(
-            secondItem?.type === 'link' ? resolveLabel({ label: secondItem.label }) : undefined
-        ).toBe('Mi inbox (beta)');
+        expect(secondItem?.type === 'link' ? secondItem.label : undefined).toBe('Mi inbox (beta)');
     });
 
     it('AC-24 — inbox item route is "/notifications"', () => {

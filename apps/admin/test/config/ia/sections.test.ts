@@ -6,8 +6,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { resolveLabel, SectionSchema } from '@/config/ia/schema';
+import { SectionSchema } from '@/config/ia/schema';
 import { sections } from '@/config/ia/sections';
+
+/** A label written once: a plain string with some text in it. */
+const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 
 // All sidebar IDs referenced in the sections registry
 const ALL_SIDEBAR_IDS = [
@@ -144,10 +147,9 @@ describe('sections', () => {
         it('should have a non-empty label for every section', () => {
             // Assert
             for (const [key, section] of Object.entries(sections)) {
-                expect(
-                    resolveLabel({ label: section.label }),
-                    `section '${key}' has no label`
-                ).toBeTruthy();
+                expect(section.label, `section '${key}' needs a plain non-empty label`).toEqual(
+                    NON_EMPTY_TEXT
+                );
             }
         });
     });

@@ -10,8 +10,11 @@
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { resolveLabel, type SidebarItemSchema, SidebarSchema } from '@/config/ia/schema';
+import { type SidebarItemSchema, SidebarSchema } from '@/config/ia/schema';
 import { sidebars } from '@/config/ia/sidebars';
+
+/** A label written once: a plain string with some text in it. */
+const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 
 /** Input type for sidebar items (fields with .default() are optional). */
 type SidebarItemInput = z.input<typeof SidebarItemSchema>;
@@ -179,7 +182,7 @@ describe('sidebars', () => {
 
             // Assert
             if (second?.type === 'link') {
-                expect(resolveLabel({ label: second.label })).toContain('beta');
+                expect(second.label).toContain('beta');
             }
         });
     });
@@ -241,12 +244,15 @@ describe('sidebars', () => {
     describe('i18n labels', () => {
         it('should have a non-empty label on all link and group items', () => {
             for (const [sidebarKey, sidebar] of Object.entries(sidebars)) {
-                for (const item of sidebar.items) {
+                const items = sidebar.items.flatMap((item) =>
+                    item.type === 'group' ? [item, ...item.items] : [item]
+                );
+                for (const item of items) {
                     if (item.type === 'link' || item.type === 'group') {
                         expect(
-                            resolveLabel({ label: item.label }),
-                            `${sidebarKey}.${item.id} has no label`
-                        ).toBeTruthy();
+                            item.label,
+                            `${sidebarKey}.${item.id} needs a plain non-empty label`
+                        ).toEqual(NON_EMPTY_TEXT);
                     }
                 }
             }
