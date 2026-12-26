@@ -3,12 +3,12 @@
  * in-memory models. A failing renderer and an oversized PDF leave the draft
  * untouched, and the instant printed is the instant stored.
  */
-import { PermissionEnum, PROPOSAL_PDF_MAX_BYTES, RoleEnum } from '@repo/schemas';
+import { PermissionEnum, PROPOSAL_PDF_MAX_BYTES, RoleEnum, VerticalEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProposalRenderInput } from '../../../src/services/commercial-proposal/commercial-proposal.ports.js';
 import { CommercialProposalService } from '../../../src/services/commercial-proposal/commercial-proposal.service.js';
 import type { Actor } from '../../../src/types/index.js';
-import { catalog, catalogPlan, stored } from './proposal-draft.fixtures.js';
+import { catalog, catalogPlan, stored, storedLine } from './proposal-draft.fixtures.js';
 
 const STAFF = '00000000-0000-4000-8000-0000000000a1';
 const PROPOSAL = '00000000-0000-4000-8000-0000000000b1';
@@ -26,6 +26,35 @@ const actor: Actor = {
 const TX = { marker: 'outer transaction' } as never;
 
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+
+/** Content with a real vertical, so a frozen `lines: []` render is caught. */
+const CONTENT = stored(
+    storedLine({
+        vertical: VerticalEnum.ACCOMMODATION,
+        planName: 'Plan Guardado',
+        entitlements: [
+            { key: 'publish_accommodations', label: 'Publicar alojamientos', quota: null }
+        ]
+    })
+);
+
+/** Every field of the draft carries a value no default would produce. */
+const DRAFT_VALUES = {
+    locale: 'en',
+    recipientName: 'Ana',
+    recipientEmail: 'ana@example.com',
+    recipientCompany: 'Empresa X',
+    content: CONTENT,
+    amountMinor: 1000,
+    currency: 'ARS',
+    cycle: 'annual',
+    paymentMethod: 'CARD',
+    validityDays: 15,
+    conditionsText: 'Condiciones puntuales'
+} as const;
+
+/** `validUntil` of a draft with `validityDays: 15` issued at `NOW`. */
+const VALID_UNTIL = '2026-03-31';
 
 interface World {
     readonly proposal?: { erasedAt: Date | null } | null;
@@ -47,17 +76,7 @@ function world({
               proposalId: PROPOSAL,
               versionNumber: 1,
               status: 'DRAFT',
-              locale: 'es',
-              recipientName: 'Ana',
-              recipientEmail: 'ana@example.com',
-              recipientCompany: null,
-              content: stored(),
-              amountMinor: 1000,
-              currency: 'ARS',
-              cycle: 'monthly',
-              paymentMethod: 'MANUAL',
-              validityDays: 15,
-              conditionsText: 'kept conditions',
+              ...DRAFT_VALUES,
               validUntil: null,
               issuedAt: null,
               issuedBy: null,
@@ -90,6 +109,10 @@ function world({
         }))
     };
     const render = vi.fn(async (_input: ProposalRenderInput) => renderBytes);
+    // The clock advances on every read: a second read returns a later instant,
+    // so "printed" and "stored" can only stay equal if the service reads once.
+    let ticks = 0;
+    const clock = vi.fn(() => new Date(NOW.getTime() + ticks++ * 1000));
     const service = new CommercialProposalService(
         {},
         {
@@ -115,7 +138,7 @@ function world({
                     conditions: { es: 'x', en: '', pt: '' }
                 })
             },
-            clock: () => NOW,
+            clock,
             renderer: { render } as never,
             proposalModel: proposalModel as never,
             versionModel: versionModel as never,
@@ -138,20 +161,28 @@ describe('CommercialProposalService.issue', () => {
         const result = await service.issue(input(), { tx: TX });
 
         expect(result.data).toEqual({ id: PROPOSAL, number: 7, versionNumber: 1 });
+        // What was printed is exactly what was stored, field by field: a
+        // hardcoded locale, company, conditions, cycle, method, validity or an
+        // emptied `content` would fail here.
         const printed = render.mock.calls[0]?.[0];
-        expect(printed).toMatchObject({
+        expect(printed).toEqual({
+            locale: 'en',
             number: 7,
             versionNumber: 1,
             issuedAt: NOW,
-            isDraft: false,
+            validUntil: VALID_UNTIL,
             recipientName: 'Ana',
-            amountMinor: 1000
+            recipientCompany: 'Empresa X',
+            content: CONTENT,
+            amountMinor: 1000,
+            cycle: 'annual',
+            paymentMethod: 'CARD',
+            conditionsText: 'Condiciones puntuales',
+            isDraft: false
         });
-        const validUntil = printed?.validUntil as string;
-        expect(validUntil).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(versionModel.markIssued).toHaveBeenCalledExactlyOnceWith({
             id: DRAFT,
-            validUntil,
+            validUntil: VALID_UNTIL,
             issuedAt: NOW,
             issuedBy: STAFF,
             tx: TX
