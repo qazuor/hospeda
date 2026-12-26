@@ -36,6 +36,7 @@ import {
     toPromotionUpdateInput
 } from '@/features/owner-promotions/promotion-form-values';
 import type { CreateOwnerPromotionInput, OwnerPromotion } from '@/features/owner-promotions/types';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 
 interface PromotionFormDialogProps {
@@ -70,17 +71,17 @@ export function PromotionFormDialog({
             ? VENUE_PROMOTION_DISCOUNT_TYPES
             : ACCOMMODATION_PROMOTION_DISCOUNT_TYPES;
 
-    // Both dialogs stay mounted: the edit one reloads the picked row each time it
-    // opens, the create one forgets its owner when it closes.
+    // Both dialogs stay mounted. Reset only on actual close or a different row.
     useEffect(() => {
-        if (mode === 'edit') {
-            if (open) setFormData(toPromotionFormValues({ promotion }));
-            return;
-        }
-        if (open) return;
-        setOwnerError(undefined);
-        setFormData((prev) => ({ ...prev, ownerId: '' }));
-    }, [open, mode, promotion]);
+        if (!open) setOwnerError(undefined);
+        setFormData(toPromotionFormValues({ promotion }));
+    }, [open, promotion]);
+
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        isDirty: () =>
+            JSON.stringify(formData) !== JSON.stringify(toPromotionFormValues({ promotion })),
+        onOpenChange
+    });
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -100,7 +101,7 @@ export function PromotionFormDialog({
         } else if (promotion) {
             const update = toPromotionUpdateInput({ promotion, values: formData });
             if (!update) {
-                onOpenChange(false);
+                handleOpenChange(false);
                 return;
             }
 
@@ -115,7 +116,7 @@ export function PromotionFormDialog({
     return (
         <Dialog
             open={open}
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
                 <DialogHeader>
@@ -323,7 +324,7 @@ export function PromotionFormDialog({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => handleOpenChange(false)}
                         >
                             {t('admin-billing.ownerPromotions.form.cancelButton')}
                         </Button>
@@ -335,6 +336,7 @@ export function PromotionFormDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

@@ -12,6 +12,7 @@ import {
     DialogTitle
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
 import { adminLogger } from '@/utils/logger';
@@ -106,6 +107,7 @@ export function PromoCodeCreateDialog({
 
     const close = (next: boolean) => {
         if (!next) {
+            form.reset();
             setCandidate(null);
             setSummary(null);
             setValidationError(null);
@@ -114,10 +116,15 @@ export function PromoCodeCreateDialog({
         onOpenChange(next);
     };
 
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        isDirty: () => form.state.isDirty,
+        onOpenChange: close
+    });
+
     return (
         <Dialog
             open={open}
-            onOpenChange={close}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent
                 className="flex max-h-[90dvh] flex-col gap-0 p-0"
@@ -241,7 +248,7 @@ export function PromoCodeCreateDialog({
                             <Button
                                 variant="outline"
                                 type="button"
-                                onClick={() => close(false)}
+                                onClick={() => handleOpenChange(false)}
                             >
                                 {key('admin-billing.promoCodes.editor.cancel')}
                             </Button>
@@ -252,6 +259,7 @@ export function PromoCodeCreateDialog({
                     </form>
                 )}
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

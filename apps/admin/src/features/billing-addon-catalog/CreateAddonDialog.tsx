@@ -15,6 +15,7 @@ import {
     DialogHeader,
     DialogTitle
 } from '@/components/ui/dialog';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { AddonVersionFields } from './AddonVersionFields';
 import { useCreateAddon, useCreateAddonProduct } from './hooks/useAddonCatalog';
@@ -121,10 +122,21 @@ export function CreateAddonDialog({
             }
         }
     });
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (next) => {
+            if (!next) {
+                form.reset();
+                setCreated(null);
+                setError(null);
+            }
+            onOpenChange(next);
+        }
+    });
     return (
         <Dialog
             open={open}
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
@@ -316,6 +328,7 @@ export function CreateAddonDialog({
                     </Button>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }

@@ -13,6 +13,7 @@ import {
     DialogTitle
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useDirtyDialog } from '@/hooks/use-dirty-dialog';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors/api-error';
 import { useCreatePlan } from '../hooks/usePlanCatalog';
@@ -76,13 +77,20 @@ export function CreatePlanDialog({
             }
         }
     });
+    const { handleOpenChange, confirmDialog } = useDirtyDialog({
+        isDirty: () => form.state.isDirty,
+        onOpenChange: (next) => {
+            if (!next) {
+                form.reset();
+                setError(null);
+            }
+            onOpenChange(next);
+        }
+    });
     return (
         <Dialog
             open={open}
-            onOpenChange={(next) => {
-                if (!next) setError(null);
-                onOpenChange(next);
-            }}
+            onOpenChange={handleOpenChange}
         >
             <DialogContent className="max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
@@ -151,6 +159,7 @@ export function CreatePlanDialog({
                     </DialogFooter>
                 </form>
             </DialogContent>
+            {confirmDialog}
         </Dialog>
     );
 }
