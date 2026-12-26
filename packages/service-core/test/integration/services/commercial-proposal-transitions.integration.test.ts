@@ -14,6 +14,7 @@ import {
     planVersionEntitlements,
     planVersionLimits,
     planVersions,
+    sql,
     users
 } from '@repo/db';
 import {
@@ -99,6 +100,11 @@ afterAll(async () => {
         .update(planVersions)
         .set({ current: false })
         .where(eq(planVersions.id, planVersionId));
+    // An issued version cannot be deleted (trigger 074), and the list suites
+    // count every proposal, so wipe the committed rows this file created.
+    await getServiceTestDb().execute(
+        sql`TRUNCATE commercial_proposal_document, commercial_proposal_version, commercial_proposal CASCADE`
+    );
     await closeServiceTestPool();
 });
 
