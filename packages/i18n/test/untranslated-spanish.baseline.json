@@ -2594,7 +2594,6 @@
         "admin-pages.json:accommodations.occupancy.sourceLabels.BOOKING",
         "admin-pages.json:accommodations.pricing.badges.optional",
         "admin-pages.json:accommodations.pricing.fees.lateCheckout",
-        "admin-pages.json:accommodations.reviews.detailedNoteLabel",
         "admin-pages.json:ai.conversations.filter.vertical",
         "admin-pages.json:ai.conversations.table.colVertical",
         "admin-pages.json:ai.conversations.table.pageOf",

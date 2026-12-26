@@ -1261,13 +1261,10 @@
             "editCta": "Agregar amenidad"
         },
         "reviews": {
-            "noReviews": "Aún no hay reseñas para este alojamiento.",
+            "noReviews": "Aún no hay reseñas aprobadas para este alojamiento.",
             "summary": "Resumen de Reseñas",
             "averageRating": "Calificación Promedio",
             "totalReviews": "Total de Reseñas",
-            "ratingDistribution": "Distribución de Calificaciones",
-            "detailedNote": "Los listados detallados de reseñas estarán disponibles en una actualización futura. Actualmente se muestran solo estadísticas agregadas.",
-            "detailedNoteLabel": "Nota:",
             "replies": {
                 "title": "Respuestas del propietario",
                 "help": "Revisa y modera las respuestas que el propietario publicó en las reseñas de este alojamiento.",

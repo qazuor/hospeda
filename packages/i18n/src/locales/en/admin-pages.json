@@ -1265,9 +1265,6 @@
             "summary": "Reviews Summary",
             "averageRating": "Average Rating",
             "totalReviews": "Total Reviews",
-            "ratingDistribution": "Rating Distribution",
-            "detailedNote": "Detailed review listings will be available in a future update. Currently showing aggregated review statistics only.",
-            "detailedNoteLabel": "Note:",
             "replies": {
                 "title": "Owner replies",
                 "help": "Review and moderate the replies owners posted on this accommodation's reviews.",
