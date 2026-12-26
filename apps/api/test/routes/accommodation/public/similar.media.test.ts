@@ -225,7 +225,7 @@ describe('publicGetSimilarRoute — HOS-963 composed media must be present', () 
         // The batch finder must be called with the similar accommodation's id
         // (not the source id), proving the composition is wired per-row.
         expect(mockFindByAccommodations).toHaveBeenCalledWith(
-            expect.objectContaining({ accommodationIds: [SIMILAR_ID] })
+            expect.objectContaining({ accommodationIds: [SIMILAR_ID], owner: 'listing' })
         );
     });
 

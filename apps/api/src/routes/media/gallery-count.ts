@@ -93,6 +93,7 @@ export async function resolveVisibleGalleryCount(
         case 'accommodation': {
             const { total } = await accommodationMediaModel.findByAccommodation({
                 accommodationId: entityId,
+                owner: 'listing',
                 state: 'visible',
                 isFeatured: false
             });

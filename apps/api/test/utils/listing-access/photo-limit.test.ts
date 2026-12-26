@@ -51,6 +51,7 @@ describe('accommodationGalleryPhotoLimit (HOS-2031)', () => {
         expect(nextGalleryPhoto).toEqual({ key: 'max_photos_per_accommodation', requested: 16 });
         expect(findByAccommodation).toHaveBeenNthCalledWith(1, {
             accommodationId: 'listing-id',
+            owner: 'listing',
             state: 'visible',
             isFeatured: false
         });

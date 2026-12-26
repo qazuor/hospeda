@@ -88,7 +88,8 @@ describe('evaluateListingsPublishCompleteness', () => {
         // Assert
         expect(accommodationMediaModel.findByAccommodations).toHaveBeenCalledTimes(1);
         expect(accommodationMediaModel.findByAccommodations).toHaveBeenCalledWith({
-            accommodationIds: listings.map((listing) => listing.id)
+            accommodationIds: listings.map((listing) => listing.id),
+            owner: 'listing'
         });
         expect(result.size).toBe(15);
         expect(result.get(idOf(1))).toEqual(['mainImage']);

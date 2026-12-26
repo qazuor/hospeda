@@ -522,7 +522,7 @@
         "specTable": "accommodation_unit_group",
         "hangsBy": "fk",
         "owner": "listing owner",
-        "inPurged": "deleted with the content, after its photos (the photo FK is NO ACTION); its units and own amenities go by cascade",
+        "inPurged": "deleted with the content, once its photos are detached (the photo FK is NO ACTION); its own amenities go by cascade",
         "spec": ".specs/HOS-55-multi-unit-accommodation-capacity/docs/01-modelo-de-datos.md:48",
         "addedBy": "HOS-55"
     },
@@ -531,7 +531,7 @@
         "specTable": "accommodation_unit",
         "hangsBy": "none",
         "owner": "listing owner",
-        "inPurged": "deleted with the content, by the cascade of its unit group; its occupancy and calendar exports go with it",
+        "inPurged": "deleted with the content, before its unit group; its calendar exports go by cascade",
         "spec": ".specs/HOS-55-multi-unit-accommodation-capacity/docs/01-modelo-de-datos.md:73",
         "addedBy": "HOS-55"
     },
@@ -540,7 +540,7 @@
         "specTable": "accommodation_common_area",
         "hangsBy": "fk",
         "owner": "listing owner",
-        "inPurged": "deleted with the content, after its photos (the photo FK is NO ACTION)",
+        "inPurged": "deleted with the content, once its photos are detached (the photo FK is NO ACTION)",
         "spec": ".specs/HOS-55-multi-unit-accommodation-capacity/docs/01-modelo-de-datos.md:98",
         "addedBy": "HOS-55"
     },
@@ -549,7 +549,7 @@
         "specTable": "accommodation_conversion",
         "hangsBy": "fk",
         "owner": "listing owner",
-        "inPurged": "kept as the record of the procedure; plan, snapshot and note are blanked (U2.7 implements it)",
+        "inPurged": "kept as the record of the procedure; plan, snapshot and note are blanked, whether the listing is the target or a source",
         "spec": ".specs/HOS-55-multi-unit-accommodation-capacity/docs/06-conversion.md:44",
         "addedBy": "HOS-55"
     },
