@@ -10,6 +10,7 @@ import {
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WeightBarCell } from '@/components/entity-list/WeightBarCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { resolveI18nText } from '@/utils/i18n-text';
 import {
     useDeletePointOfInterestMutation,
@@ -81,7 +82,7 @@ export const createPointOfInterestColumns = (
         linkHandler: (row) =>
             row.id
                 ? {
-                      to: '/content/points-of-interest/$id',
+                      to: ADMIN_ROUTES.pointsOfInterest.detail,
                       params: { id: row.id }
                   }
                 : undefined,
@@ -90,7 +91,7 @@ export const createPointOfInterestColumns = (
             return createElement(
                 Link,
                 {
-                    to: '/content/points-of-interest/$id' as never,
+                    to: ADMIN_ROUTES.pointsOfInterest.detail as never,
                     params: { id: row.id } as never,
                     className:
                         'inline-flex max-w-xs items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium text-sm ring-1 ring-inset bg-teal-50 text-teal-700 ring-teal-700/20 hover:bg-teal-100 dark:bg-teal-900/20 dark:text-teal-400 dark:ring-teal-400/30 dark:hover:bg-teal-900/30 truncate'
@@ -178,7 +179,7 @@ export const createPointOfInterestColumns = (
                 createElement(
                     Link,
                     {
-                        to: '/content/points-of-interest/$id/edit' as never,
+                        to: ADMIN_ROUTES.pointsOfInterest.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',
