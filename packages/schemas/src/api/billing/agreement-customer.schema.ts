@@ -133,6 +133,7 @@ const AgreementLinkSummarySchema = z.strictObject({
     linkExpiresAt: z.string().datetime()
 });
 
+/** What the public link page renders for a token, closed by `state` (AC-4.12). */
 export const AgreementLinkResolveResponseSchema = z.discriminatedUnion('state', [
     z.strictObject({ state: z.literal('AUTHORIZABLE'), ...AgreementLinkSummarySchema.shape }),
     z.strictObject({ state: z.literal('CHECKOUT_PENDING'), ...AgreementLinkSummarySchema.shape }),
@@ -149,11 +150,13 @@ export const AgreementLinkResolveResponseSchema = z.discriminatedUnion('state', 
     })
 ]);
 
+/** Public answer of `POST /authorize`: where to continue the checkout, and whether it was reused. */
 export const AgreementLinkAuthorizeResponseSchema = z.strictObject({
     checkoutUrl: z.string().url(),
     reused: z.boolean()
 });
 
+/** Protected answer of the session authorize: the payer subscription and the masked email. */
 export const AgreementAuthorizeResponseSchema = z.strictObject({
     payerSubscriptionId: z.string().uuid(),
     checkoutUrl: z.string().url(),
@@ -161,15 +164,18 @@ export const AgreementAuthorizeResponseSchema = z.strictObject({
     declaredPayerEmailMasked: z.string().nullable()
 });
 
+/** The token that identifies the link, sent by the public tier. */
 export const AgreementLinkTokenInputSchema = z.strictObject({
     token: z.string().min(1)
 });
 
+/** Public authorize body: the token and an optional payer email. */
 export const AgreementLinkAuthorizeInputSchema = z.strictObject({
     token: z.string().min(1),
     payerEmail: StartSubscriptionRequestSchema.shape.payerEmail.optional()
 });
 
+/** Protected authorize body: the version to authorize and an optional payer email. */
 export const AgreementAuthorizeInputSchema = z.strictObject({
     versionId: z.string().uuid(),
     payerEmail: StartSubscriptionRequestSchema.shape.payerEmail.optional()

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    AgreementAuthorizeBlockReasonSchema,
     AgreementAuthorizeInputSchema,
     AgreementAuthorizeResponseSchema,
     AgreementLinkAuthorizeInputSchema,
@@ -48,6 +49,50 @@ function validResolveSummary() {
         cycle: 'monthly',
         linkExpiresAt: '2026-01-15T00:00:00.000Z'
     };
+}
+
+function populatedPendingVersion() {
+    return { amountMinor: 90000, status: 'APPLYING' };
+}
+
+function populatedPayer() {
+    return {
+        subscriptionId: uuid(),
+        status: 'ACTIVE',
+        nextChargeAt: '2026-02-01T00:00:00.000Z',
+        graceEndsAt: null,
+        serviceEndsAt: null,
+        declaredPayerEmailMasked: 'j***@g***.com',
+        checkoutPending: false,
+        rejectionCause: null
+    };
+}
+
+function populatedOpenInstallment() {
+    return {
+        amountMinor: 50000,
+        periodStart: '2026-01-01T00:00:00.000Z',
+        dueAt: '2026-01-11T00:00:00.000Z',
+        lastPayableDay: '2026-01-10',
+        first: true
+    };
+}
+
+/** An agreement with every optional nested object present, so a stray key in each is caught. */
+function fullAgreement() {
+    return validAgreement({
+        pendingVersion: populatedPendingVersion(),
+        payer: populatedPayer(),
+        openInstallment: populatedOpenInstallment(),
+        howToPay: 'Transferencia',
+        authorize: {
+            allowed: false,
+            reason: 'AGREEMENT_PREVIOUS_NOT_ENDED',
+            previousAgreementId: uuid(),
+            availableAfter: '2026-02-01T00:00:00.000Z',
+            blockingVerticals: ['accommodation']
+        }
+    });
 }
 
 describe('agreement customer schemas', () => {
@@ -260,5 +305,89 @@ describe('agreement customer schemas', () => {
         ).toBe(true);
         expect(AgreementAuthorizeInputSchema.safeParse({ versionId: uuid() }).success).toBe(true);
         expect(AgreementAuthorizeInputSchema.safeParse({ versionId: 'nope' }).success).toBe(false);
+    });
+
+    it('rejects an extra key in each nested object of a fully populated agreement', () => {
+        const base = () => fullAgreement();
+        const rejectsWith = (build: () => Record<string, unknown>) =>
+            AgreementsMineResponseSchema.safeParse({ agreements: [build()] }).success;
+
+        // pendingVersion
+        expect(
+            rejectsWith(() => ({
+                ...base(),
+                pendingVersion: { ...populatedPendingVersion(), extra: 1 }
+            }))
+        ).toBe(false);
+        // payer
+        expect(rejectsWith(() => ({ ...base(), payer: { ...populatedPayer(), extra: 1 } }))).toBe(
+            false
+        );
+        // openInstallment
+        expect(
+            rejectsWith(() => ({
+                ...base(),
+                openInstallment: { ...populatedOpenInstallment(), extra: 1 }
+            }))
+        ).toBe(false);
+        // authorize, allowed: false branch
+        expect(
+            rejectsWith(() => ({
+                ...base(),
+                authorize: {
+                    allowed: false,
+                    reason: 'AGREEMENT_PREVIOUS_NOT_ENDED',
+                    extra: 1
+                }
+            }))
+        ).toBe(false);
+        // authorize, allowed: true branch
+        expect(
+            rejectsWith(() => ({
+                ...base(),
+                authorize: { allowed: true, extra: 1 }
+            }))
+        ).toBe(false);
+    });
+
+    it('closes the block reasons to the six spec values, without PREVIOUS_ATTEMPT_CLOSING', () => {
+        expect(AgreementAuthorizeBlockReasonSchema.options).toEqual([
+            'AGREEMENT_PREVIOUS_NOT_ENDED',
+            'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+            'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+            'AGREEMENT_AMOUNT_OUT_OF_RANGE',
+            'AGREEMENT_TOURIST_VIP_REDUNDANT',
+            'NEW_PAID_SIGNUPS_FROZEN'
+        ]);
+        expect(
+            AgreementAuthorizeBlockReasonSchema.safeParse('PREVIOUS_ATTEMPT_CLOSING').success
+        ).toBe(false);
+    });
+
+    it('BLOCKED carries no reason', () => {
+        const summary = validResolveSummary();
+        expect(
+            AgreementLinkResolveResponseSchema.safeParse({
+                state: 'BLOCKED',
+                ...summary,
+                reason: 'AGREEMENT_PREVIOUS_NOT_ENDED'
+            }).success
+        ).toBe(false);
+        expect(
+            AgreementLinkResolveResponseSchema.safeParse({ state: 'BLOCKED', ...summary }).success
+        ).toBe(true);
+    });
+
+    it('rejects an extra key in AgreementAuthorizeResponseSchema', () => {
+        const valid = {
+            payerSubscriptionId: uuid(),
+            checkoutUrl: 'https://mp.com/checkout',
+            reused: false,
+            declaredPayerEmailMasked: 'j***@g***.com'
+        };
+        expect(AgreementAuthorizeResponseSchema.safeParse(valid).success).toBe(true);
+        expect(AgreementAuthorizeResponseSchema.safeParse({ ...valid, extra: 1 }).success).toBe(
+            false
+        );
     });
 });
