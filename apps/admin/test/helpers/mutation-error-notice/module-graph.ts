@@ -20,8 +20,16 @@ export interface NamedFunction {
     readonly node: FunctionNode;
 }
 
+/** The library whose `useMutation` the panel calls. The only package the graph follows. */
+const QUERY_PACKAGE = '@tanstack/react-query';
+
+/** The name of a link to a whole module: `import * as x` or `export * as x`. */
+const WHOLE_MODULE = '*';
+
 /** What a top-level name of a module is. */
 type Declaration =
+    | { readonly kind: 'library' }
+    | { readonly kind: 'namespace' }
     | { readonly kind: 'function'; readonly node: FunctionNode }
     | { readonly kind: 'value'; readonly init: ts.Expression }
     | { readonly kind: 'member'; readonly init: ts.Expression; readonly member: string };
@@ -113,7 +121,20 @@ export interface ModuleGraph {
         readonly file: string;
         readonly expression: ts.Expression;
     }) => NamedFunction | undefined;
+    /**
+     * Whether an expression of a file is the `useMutation` of the library, also when the import
+     * renames it, reads it from a namespace or gets it through another module of the panel.
+     */
+    readonly isUseMutation: (args: {
+        readonly file: string;
+        readonly expression: ts.Expression;
+    }) => boolean;
 }
+
+/** What an expression points to: a function of the panel or a name of the library. */
+type Target =
+    | ({ readonly kind: 'function' } & NamedFunction)
+    | { readonly kind: 'library'; readonly name: string };
 
 /**
  * Parses the files and returns the resolver.
@@ -122,6 +143,7 @@ export interface ModuleGraph {
  */
 export function createModuleGraph({ files }: { readonly files: SourceFiles }): ModuleGraph {
     const resolveModule = (from: string, specifier: string): string | undefined => {
+        if (specifier === QUERY_PACKAGE) return QUERY_PACKAGE;
         let base: string;
         if (specifier.startsWith('@/')) base = specifier.slice(2);
         else if (specifier.startsWith('.')) {
@@ -152,6 +174,8 @@ export function createModuleGraph({ files }: { readonly files: SourceFiles }): M
             if (!from) continue;
             const named = isImport ? statement.importClause?.namedBindings : statement.exportClause;
             if (!isImport && !named) stars.push(from);
+            if (named && (ts.isNamespaceImport(named) || ts.isNamespaceExport(named)))
+                links.set(named.name.text, { from, name: WHOLE_MODULE });
             if (!named || !(ts.isNamedImports(named) || ts.isNamedExports(named))) continue;
             for (const element of named.elements)
                 links.set(element.name.text, {
@@ -172,6 +196,8 @@ export function createModuleGraph({ files }: { readonly files: SourceFiles }): M
     ):
         | { readonly file: string; readonly name: string; readonly found: Declaration }
         | undefined => {
+        if (name === WHOLE_MODULE) return { file, name, found: { kind: 'namespace' } };
+        if (file === QUERY_PACKAGE) return { file, name, found: { kind: 'library' } };
         const key = `${file}#${name}`;
         const module = modules.get(file);
         if (!module || seen.has(key)) return undefined;
@@ -193,23 +219,26 @@ export function createModuleGraph({ files }: { readonly files: SourceFiles }): M
         object: ts.Expression,
         member: string,
         local: ReadonlyMap<string, Declaration> = new Map()
-    ): NamedFunction | undefined => {
+    ): Target | undefined => {
         const target = unwrap(object);
         if (ts.isIdentifier(target)) {
             const inner = local.get(target.text);
             if (inner?.kind === 'value') return resolveMember(file, inner.init, member, local);
             const outer = lookup(file, target.text);
+            if (outer?.found.kind === 'namespace') return targetOf(outer.file, member);
             return outer?.found.kind === 'value'
                 ? resolveMember(outer.file, outer.found.init, member)
                 : undefined;
         }
         if (!ts.isCallExpression(target)) return undefined;
-        const factory = resolve({ file, expression: target.expression });
-        const body = factory?.node.body;
-        if (!factory || !body || !ts.isBlock(body)) return undefined;
+        const factory = follow({ file, expression: target.expression });
+        if (factory?.kind !== 'function') return undefined;
+        const { body } = factory.node;
+        if (!body || !ts.isBlock(body)) return undefined;
         const inside = declarationsOf(body.statements);
         const own = inside.get(member);
-        if (own?.kind === 'function') return { file: factory.file, name: member, node: own.node };
+        if (own?.kind === 'function')
+            return { kind: 'function', file: factory.file, name: member, node: own.node };
         for (const statement of body.statements) {
             const returned =
                 ts.isReturnStatement(statement) && statement.expression
@@ -225,20 +254,32 @@ export function createModuleGraph({ files }: { readonly files: SourceFiles }): M
         return undefined;
     };
 
-    const resolve: ModuleGraph['resolve'] = ({ file, expression }) => {
+    /** What a name of a module points to. */
+    const targetOf = (file: string, name: string): Target | undefined => {
+        const result = lookup(file, name);
+        if (!result) return undefined;
+        const { found } = result;
+        if (found.kind === 'library') return { kind: 'library', name: result.name };
+        if (found.kind === 'namespace') return undefined;
+        if (found.kind === 'function')
+            return { kind: 'function', file: result.file, name: result.name, node: found.node };
+        if (found.kind === 'member') return resolveMember(result.file, found.init, found.member);
+        return ts.isIdentifier(found.init) || ts.isPropertyAccessExpression(found.init)
+            ? follow({ file: result.file, expression: found.init })
+            : undefined;
+    };
+
+    const follow = ({
+        file,
+        expression
+    }: {
+        readonly file: string;
+        readonly expression: ts.Expression;
+    }): Target | undefined => {
         const target = unwrap(expression);
         if (ts.isPropertyAccessExpression(target))
             return resolveMember(file, target.expression, target.name.text);
-        if (!ts.isIdentifier(target)) return undefined;
-        const result = lookup(file, target.text);
-        if (!result) return undefined;
-        const { found } = result;
-        if (found.kind === 'function')
-            return { file: result.file, name: result.name, node: found.node };
-        if (found.kind === 'member') return resolveMember(result.file, found.init, found.member);
-        return ts.isIdentifier(found.init) || ts.isPropertyAccessExpression(found.init)
-            ? resolve({ file: result.file, expression: found.init })
-            : undefined;
+        return ts.isIdentifier(target) ? targetOf(file, target.text) : undefined;
     };
 
     return {
@@ -248,6 +289,13 @@ export function createModuleGraph({ files }: { readonly files: SourceFiles }): M
             if (!module) throw new Error(`${file} is not in the graph`);
             return module.source;
         },
-        resolve
+        resolve: (args) => {
+            const target = follow(args);
+            return target?.kind === 'function' ? target : undefined;
+        },
+        isUseMutation: (args) => {
+            const target = follow(args);
+            return target?.kind === 'library' && target.name === 'useMutation';
+        }
     };
 }

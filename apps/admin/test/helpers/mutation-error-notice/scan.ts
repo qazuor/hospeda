@@ -90,7 +90,7 @@ export function scanMutationUses({ files }: { readonly files: SourceFiles }): Mu
         const actions: Action[] = [];
         walk(hook.node, (node) => {
             if (!ts.isCallExpression(node) || ownerOf(node)?.node !== hook.node) return;
-            if (node.expression.getText() === 'useMutation')
+            if (graph.isUseMutation({ file: hook.file, expression: node.expression }))
                 actions.push({ id: `${hook.file}#${hook.name}`, declared: declaredBy(node) });
             else if (!evidence.byResult(hook.file, hook.node, node))
                 actions.push(...actionsAt(hook.file, node));
@@ -127,7 +127,7 @@ export function scanMutationUses({ files }: { readonly files: SourceFiles }): Mu
         const visitCall = (node: ts.CallExpression): void => {
             const owner = ownerOf(node);
             if (!owner) return;
-            const isOwn = node.expression.getText() === 'useMutation';
+            const isOwn = graph.isUseMutation({ file, expression: node.expression });
             const actions = isOwn
                 ? [{ id: `${file}#${owner.name}`, declared: declaredBy(node) }]
                 : actionsAt(file, node);

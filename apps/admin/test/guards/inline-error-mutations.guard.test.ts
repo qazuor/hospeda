@@ -125,21 +125,28 @@ describe('mutations that show their own error (HOS-3906)', () => {
     });
 });
 
+const IMPORT = "import { useMutation } from '@tanstack/react-query';";
+
 /** Scans one hook file and one screen. */
 function scanCase({
     meta = '',
+    imports = IMPORT,
+    call = 'useMutation',
     screen,
     more = {}
 }: {
     readonly meta?: string;
+    readonly imports?: string;
+    readonly call?: string;
     readonly screen: string;
     readonly more?: Readonly<Record<string, string>>;
 }): { readonly undeclared: string[]; readonly muted: string[] } {
     const uses = scanMutationUses({
         files: new Map(
             Object.entries({
-                'hooks/use-thing.ts': `export function useSaveThing(options) {
-                    return useMutation({ ${meta} mutationFn: save });
+                'hooks/use-thing.ts': `${imports}
+                export function useSaveThing(options) {
+                    return ${call}({ ${meta} mutationFn: save });
                 }`,
                 'routes/thing.tsx': `import { useSaveThing } from '@/hooks/use-thing';\n${screen}`,
                 ...more
@@ -209,6 +216,61 @@ describe('scan of invented screens', () => {
         ]);
     });
 
+    it.each([
+        [
+            'renamed in the import',
+            "import { useMutation as useWrite } from '@tanstack/react-query';",
+            'useWrite'
+        ],
+        [
+            'renamed to a name that is not one of a hook',
+            "import { useMutation as write } from '@tanstack/react-query';",
+            'write'
+        ],
+        [
+            'read from a namespace',
+            "import * as query from '@tanstack/react-query';",
+            'query.useMutation'
+        ],
+        ['kept in a constant', `${IMPORT} const useWrite = useMutation;`, 'useWrite'],
+        [
+            'kept in a constant from a namespace',
+            "import * as query from '@tanstack/react-query'; const { useMutation: write } = query;",
+            'write'
+        ],
+        ['exported again by the panel', "import { useWrite } from '@/lib/query';", 'useWrite'],
+        ['exported again with a star', "import { useMutation } from '@/lib/star';", 'useMutation'],
+        [
+            'read from a namespace of the panel',
+            "import * as query from '@/lib/query';",
+            'query.useWrite'
+        ],
+        ['called with its types', IMPORT, 'useMutation<Thing, Error>'],
+        ['called between parentheses', IMPORT, '(useMutation)']
+    ])('should see useMutation %s', (_name, imports, call) => {
+        const more = {
+            'lib/query.ts': "export { useMutation as useWrite } from '@tanstack/react-query';",
+            'lib/star.ts': "export * from '@tanstack/react-query';"
+        };
+        const shown = 'function Page() { const save = useSaveThing(); return save.isError; }';
+        const hidden = 'function Page() { const save = useSaveThing(); return save.isPending; }';
+        const base = { imports, call, more };
+        expect(scanCase({ ...base, screen: shown }).undeclared).toEqual([ACTION]);
+        expect(scanCase({ ...base, screen: shown, meta: SILENT }).undeclared).toEqual([]);
+        expect(scanCase({ ...base, screen: hidden, meta: SILENT }).muted).toHaveLength(1);
+    });
+
+    it('should not take a useMutation of another library for the one of the panel', () => {
+        const imports = "import { useMutation } from 'other-library';";
+        const files = new Map([
+            [
+                'a.tsx',
+                `${imports} function Page() { const save = useMutation({}); return save.isError; }`
+            ]
+        ]);
+        expect(scanMutationUses({ files })).toEqual([]);
+    });
+
     it('should judge a hook with an option by what each screen passes', () => {
         const meta = 'meta: { errorNotice: options.errorNotice },';
         const screen = (argument: string, body: string): string =>
@@ -239,7 +301,8 @@ describe('scan of invented screens', () => {
 
     it('should follow a hook built by a factory, spread and renamed', () => {
         const more = {
-            'lib/base.ts': `export const createBase = () => {
+            'lib/base.ts': `${IMPORT}
+            export const createBase = () => {
                 const useUpdate = () => useMutation({ mutationFn: save });
                 return { useUpdate };
             };`,
