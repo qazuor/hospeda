@@ -24,7 +24,7 @@ afterAll(closeServiceTestPool);
 
 async function lossesOf(tx: DrizzleClient, userId: string) {
     const { rows } = await tx.execute(
-        sql`SELECT vertical, lost_at FROM coverage_loss WHERE user_id = ${userId}`
+        sql`SELECT vertical, lost_at FROM coverage_loss WHERE user_id = ${userId} ORDER BY vertical`
     );
     return rows.map((row) => ({
         vertical: row.vertical,
