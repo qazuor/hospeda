@@ -111,6 +111,23 @@ describe('private plan schema (HOS-3520)', () => {
         });
     });
 
+    it('AC-2.3: extras 070 independently rejects version visibility changes', async () => {
+        await rollback(async (client) => {
+            const f = await fixture(client);
+            // Isolate the second guard; rollback restores the trigger before leaving this test.
+            await client.query(
+                'ALTER TABLE plan_version DISABLE TRIGGER trg_plan_version_immutable'
+            );
+            const error = await rejection(
+                client,
+                "UPDATE plan_version SET visibility = 'PUBLIC' WHERE id = $1",
+                [f.privateVersion]
+            );
+            expect(error?.code).toBe('P0001');
+            expect(error?.message).toContain('visibility is immutable');
+        });
+    });
+
     it('AC-2.5: rejects private billing options and permits public ones', async () => {
         await rollback(async (client) => {
             const f = await fixture(client);
@@ -169,6 +186,18 @@ describe('private plan schema (HOS-3520)', () => {
                 [f.publicId]
             );
             expect(rows.rows).toEqual([{ visibility: 'PUBLIC', origin_plan_id: null }]);
+        });
+    });
+
+    it('AC-2.11: rejects a private plan naming itself as its public origin', async () => {
+        await rollback(async (client) => {
+            const error = await rejection(
+                client,
+                "INSERT INTO plan(id, vertical, slug, name, visibility, origin_plan_id) VALUES ($1::uuid, 'venue', $1::text, 'Self origin', 'PRIVATE', $1::uuid)",
+                [crypto.randomUUID()]
+            );
+            expect(error?.code).toBe('P0001');
+            expect(error?.message).toContain('origin must be PUBLIC');
         });
     });
 

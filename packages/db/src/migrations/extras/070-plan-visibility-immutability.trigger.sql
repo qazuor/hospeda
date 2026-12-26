@@ -13,7 +13,9 @@ BEGIN
     END IF;
   END IF;
   IF TG_TABLE_NAME = 'plan' AND NEW.origin_plan_id IS NOT NULL THEN
-    IF EXISTS (SELECT 1 FROM plan WHERE id = NEW.origin_plan_id AND visibility <> 'PUBLIC') THEN
+    -- A self-reference is not visible to this BEFORE INSERT query yet.
+    IF NEW.origin_plan_id = NEW.id
+       OR EXISTS (SELECT 1 FROM plan WHERE id = NEW.origin_plan_id AND visibility <> 'PUBLIC') THEN
       RAISE EXCEPTION 'plan origin must be PUBLIC' USING ERRCODE = 'P0001';
     END IF;
   END IF;
