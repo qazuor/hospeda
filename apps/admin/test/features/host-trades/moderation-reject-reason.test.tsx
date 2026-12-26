@@ -2,7 +2,7 @@
  * AC-F2-1.3 (HOS-4148): rejecting a host-trade review asks for the reason.
  */
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReviewQueueSection } from '@/routes/_authed/platform/host-trades/moderation/-components/ReviewQueueSection';
 import { renderWithProviders } from '../../helpers/render-with-providers';
@@ -20,6 +20,9 @@ const review = {
     respectedBenefit: true,
     moderationState: 'PENDING'
 };
+
+/** A mutation calls the API on a later tick: without this wait, "not called" proves nothing. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
 /** The decisions that reached the API. */
 const sentDecisions = () =>
@@ -57,6 +60,7 @@ describe('reason to reject a host-trade review (AC-F2-1.3)', () => {
         expect(screen.getByRole('alert')).toHaveTextContent(REQUIRED);
         expect(field).toHaveAccessibleDescription(REQUIRED);
         expect(field).toHaveFocus();
+        await settle();
         expect(sentDecisions()).toEqual([]);
     });
 

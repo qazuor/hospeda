@@ -5,7 +5,7 @@
  * asserted on the client and not on a mocked mutation.
  */
 
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccommodationReviewRepliesSection } from '@/features/accommodations/components/AccommodationReviewRepliesSection';
 import { renderWithProviders } from '../../helpers/render-with-providers';
@@ -26,6 +26,9 @@ const reply = {
     reviewAverageRating: 4.5,
     reviewerName: 'Ana'
 };
+
+/** A mutation calls the API on a later tick: without this wait, "not called" proves nothing. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
 /** The decisions that reached the API. */
 const sentDecisions = () =>
@@ -65,6 +68,7 @@ describe('reason to reject an owner reply (AC-F2-1.3)', () => {
         expect(field).toHaveAccessibleDescription(REQUIRED);
         expect(field).toBeInvalid();
         expect(field).toHaveFocus();
+        await settle();
         expect(sentDecisions()).toEqual([]);
     });
 

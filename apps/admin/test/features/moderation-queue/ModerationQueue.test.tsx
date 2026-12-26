@@ -44,6 +44,9 @@ function deferred() {
     return { promise, release };
 }
 
+/** A mutation calls the API on a later tick: without this wait, "not called" proves nothing. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
 const refuse = (error: Record<string, unknown>, status: number) =>
     new ApiError('Refused', { status, body: { success: false, error } });
 
@@ -263,6 +266,7 @@ describe('ModerationQueue', () => {
             expect(dialog).toHaveAccessibleName('Rechazar foto de a');
             expect(field).toHaveAccessibleDescription('Escribí por qué la rechazás');
             expect(field).toHaveFocus();
+            await settle();
             expect(api.decide).not.toHaveBeenCalled();
         });
 
@@ -302,6 +306,7 @@ describe('ModerationQueue', () => {
             fireEvent.click(button('Cancelar'));
 
             await waitFor(() => expect(button('Rechazar: a')).toHaveFocus());
+            await settle();
             expect(api.decide).not.toHaveBeenCalled();
         });
     });

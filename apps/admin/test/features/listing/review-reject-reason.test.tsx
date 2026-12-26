@@ -3,7 +3,7 @@
  * experience asks for the reason.
  */
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListingReviewRepliesSection } from '@/features/listing/components/ListingReviewRepliesSection';
 import {
@@ -40,6 +40,9 @@ const reply = {
     reviewAverageRating: 4,
     reviewerName: 'Ana'
 };
+
+/** A mutation calls the API on a later tick: without this wait, "not called" proves nothing. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
 function Reviews() {
     const filters = useListingReviewFilters();
@@ -122,6 +125,7 @@ describe.each(screens)('reason to reject in $name (AC-F2-1.3)', (target) => {
         expect(screen.getByRole('alert')).toHaveTextContent(REQUIRED);
         expect(field).toHaveAccessibleDescription(REQUIRED);
         expect(field).toHaveFocus();
+        await settle();
         expect(target.sent()).toEqual([]);
     });
 
