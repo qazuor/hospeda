@@ -98,7 +98,11 @@ const summaryWindowSource: ScannerRule = {
     }
 };
 
-/** TEST:1741:4 every S2 activation has the shared post-commit step. */
+/**
+ * TEST:1741:4 every S2 activation has the shared post-commit step. An agreement payer
+ * (HOS-3553) activates only through `activateAgreementPayer`, whose returned `afterCommit` is
+ * `afterAgreementActivated`: the function must wire it and every caller must run it.
+ */
 const activationAfterCommit: ScannerRule = {
     id: 'activation-after-commit',
     origin: `${SCT}/services/billing/subscription/activation-after-commit.guard.test.ts`,
@@ -130,6 +134,18 @@ const activationAfterCommit: ScannerRule = {
         ]) {
             if (!callers.some(({ path }) => path === expected)) {
                 out.push(`${BILLING}/${expected}: no longer an activation site`);
+            }
+        }
+        const agreementFile = 'agreement/activate-agreement-payer.ts';
+        const agreementCode = stripCommentsSpace(tree.read(`${BILLING}/${agreementFile}`));
+        if (!/\bafterCommit:\s*\(\)\s*=>\s*afterAgreementActivated\s*\(/.test(agreementCode)) {
+            out.push(`${BILLING}/${agreementFile}: afterCommit is not afterAgreementActivated`);
+        }
+        for (const path of tree.walk({ dir: BILLING })) {
+            if (!path.endsWith('.ts') || path === `${BILLING}/${agreementFile}`) continue;
+            const code = stripCommentsSpace(tree.read(path));
+            if (/\bactivateAgreementPayer\s*\(/.test(code) && !/\bafterCommit\s*\(/.test(code)) {
+                out.push(`${path}: activates an agreement without running afterCommit`);
             }
         }
         return out;
