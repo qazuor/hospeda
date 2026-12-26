@@ -137,7 +137,9 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
     [`${SERVICES}plan-catalog/private-plan.reader.ts#readPrivatePlanOptions`]:
         'Action 28 editor options, permission checked first; private plans can be a base.',
     [`${SERVICES}plan-catalog/private-plan.service.ts#publishPrivatePlanVersion`]:
-        'Action 28 writer reads its base version, public or private; returns only ids.'
+        'Action 28 writer reads its base version, public or private; returns only ids.',
+    [`${SERVICES}plan-catalog/propagate-additions-to-private-plans.ts#lockPlans`]:
+        'Locks the PRIVATE plans based on the public plans of a launch (HOS-3494); internal write path, returns only ids.'
 };
 
 function nameOf(node: ts.Node): string | undefined {
