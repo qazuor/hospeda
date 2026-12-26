@@ -24,6 +24,7 @@ vi.mock('@sentry/react', () => ({
 
 vi.mock('@/env', () => ({
     env: {
+        VITE_API_URL: 'https://api.example.test:8443/',
         VITE_SENTRY_DSN: 'https://key@o123.ingest.sentry.io/123',
         VITE_SENTRY_ENVIRONMENT: 'test',
         VITE_SENTRY_RELEASE: 'test-release',
@@ -98,6 +99,26 @@ describe('admin sentry.config', () => {
         setSentryUser({ id: 'user-123', email: 'jane.doe@example.com' });
 
         expect(sentrySetUserMock).not.toHaveBeenCalled();
+    });
+
+    it('propagates traces only to the configured API origin and keeps 10% sampling', async () => {
+        const { initSentry } = await import('../../../src/lib/sentry/sentry.config');
+
+        initSentry();
+
+        const options = sentryInitMock.mock.calls[0]?.[0] as {
+            readonly tracePropagationTargets?: readonly RegExp[];
+            readonly tracesSampleRate?: number;
+        };
+        expect(options.tracesSampleRate).toBe(0.1);
+        expect(options.tracePropagationTargets).toHaveLength(1);
+        const target = options.tracePropagationTargets?.[0];
+        expect(target?.test('https://api.example.test:8443/api/v1/admin/events')).toBe(true);
+        expect(target?.test('https://api.example.test:84430/api')).toBe(false);
+        expect(target?.test('https://api.example.test/api/v1/admin/events')).toBe(false);
+        expect(target?.test('https://api.example.test.attacker.test:8443/api')).toBe(false);
+        expect(target?.test('https://apiXexample.test:8443/api')).toBe(false);
+        expect(target?.test('https://other.test/?next=https://api.example.test:8443')).toBe(false);
     });
 
     it('enables Session Replay with text masking and media blocking', async () => {

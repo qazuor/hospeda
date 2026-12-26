@@ -1,3 +1,4 @@
+import { type TranslationKey, trans } from '@repo/i18n';
 import { EventCategoryEnum, PermissionEnum } from '@repo/schemas';
 import {
     FieldTypeEnum,
@@ -5,6 +6,19 @@ import {
     RichTextFeatureEnum
 } from '@/components/entity-form/enums/form-config.enums';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
+
+/**
+ * Label key of an event category. The key is spelled from the enum, so
+ * a category without its translation key does not compile.
+ */
+const getCategoryLabelKey = ({
+    category
+}: {
+    readonly category: EventCategoryEnum;
+}): TranslationKey => {
+    const slug = category.toLowerCase() as Lowercase<`${EventCategoryEnum}`>;
+    return `admin-entities.types.event.${slug}`;
+};
 
 /**
  * Consolidated configuration for the Basic Info section of event
@@ -117,7 +131,7 @@ export const createBasicInfoConsolidatedSection = (): ConsolidatedSectionConfig 
             typeConfig: {
                 options: Object.values(EventCategoryEnum).map((value) => ({
                     value,
-                    label: value.charAt(0) + value.slice(1).toLowerCase()
+                    label: trans.es[getCategoryLabelKey({ category: value })] ?? value
                 }))
             }
         },
