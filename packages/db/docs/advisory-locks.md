@@ -14,7 +14,7 @@ Re-derived from code (`pg_(try_)?advisory(_xact)?_lock` outside tests). Fixed in
 | 43010 | `apps/api/src/cron/jobs/archive-expired-promotions.job.ts` | Prevent overlapping promotion archive cron executions | `pg_try_advisory_xact_lock` (non-blocking) | SPEC-063 |
 | 43022 | `apps/api/src/cron/jobs/conversation-token-cleanup.job.ts` | Prevent overlapping expired conversation access token cleanup (daily cron) | `pg_try_advisory_xact_lock` (non-blocking) | SPEC-085 |
 | 43031 | `apps/api/src/cron/jobs/destination-weather-fetch.job.ts` | Prevent overlapping destination weather fetch cron executions (12h cron) | `pg_try_advisory_xact_lock` (non-blocking) | SPEC-215 |
-| 43032 | `apps/api/src/cron/jobs/social-publish-dispatch.job.ts` | Prevent overlapping social publish dispatch cron executions | `pg_try_advisory_xact_lock` (non-blocking) | |
+| 43032 | Retired (formerly `social-publish-dispatch`) | Reserved; do not reuse | — | |
 
 ### Cron jobs (hash-derived session lock, non-blocking)
 
