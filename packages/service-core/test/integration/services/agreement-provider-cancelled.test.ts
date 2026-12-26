@@ -2,6 +2,7 @@
 import { eq, subscriptions } from '@repo/db';
 import type { NoticeDelivery } from '@repo/payments';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { mirrorProviderCancellationOnActive } from '../../../src/services/billing/notice/mirror-cancelled-on-active.js';
 import { processProviderNotice } from '../../../src/services/billing/notice/process-provider-notice.service.js';
 import { createProviderNoticeMirrorDelegates } from '../../../src/services/billing/notice/provider-notice-delegates.js';
 import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger.js';
@@ -155,6 +156,25 @@ describe('the provider cancels the authorization of an agreement', () => {
         expect(end.agreement).toMatchObject({ endReason: 'STAFF_CANCELLED', endedAt });
         expect(end.losses).toHaveLength(3);
         expect(coverage).toEqual([]);
+    });
+
+    it('says whether it wrote, and writes nothing once the payer left ACTIVE', async () => {
+        const { f, ports } = await cancelledAtProvider();
+        const mirror = () =>
+            mirrorProviderCancellationOnActive(
+                { subscriptionId: f.payerId, readAt: f.clock.now() },
+                { ...ports, successionCloser: { closeSuccession: vi.fn() } }
+            );
+        const db = getServiceTestDb();
+        const setStatus = (status: 'SUSPENDED' | 'ACTIVE') =>
+            db.update(subscriptions).set({ status }).where(eq(subscriptions.id, f.payerId));
+        await setStatus('SUSPENDED');
+        const before = await agreementState(f);
+        expect(await mirror()).toBe(false);
+        expect(await agreementState(f)).toEqual(before);
+        await setStatus('ACTIVE');
+        expect(await mirror()).toBe(true);
+        expect(await statusesOf(f)).toEqual(ENDED);
     });
 
     it('a staff cancel racing the notice in grace ends it once, by whoever came first', async () => {
