@@ -13,6 +13,7 @@ import {
     accessEndingSubject
 } from '../../templates/billing/access-ending.js';
 import {
+    AgreementScheduledCancellation,
     SCHEDULED_CANCELLATION_SUBJECT,
     ScheduledCancellation
 } from '../../templates/billing/scheduled-cancellation.js';
@@ -20,6 +21,7 @@ import { formatDate } from '../../templates/utils/index.js';
 import { isListingNoticeVertical } from './account-listing-paths.js';
 import {
     agreementNoticeAccountCopy,
+    agreementNoticeDate,
     agreementNoticeLines,
     agreementNoticeLocaleOf,
     agreementNoticeSubjectOf,
@@ -51,6 +53,52 @@ function localDayOf(value: unknown): string | null {
 function scheduledCancellation(row: EmailOutboxRow, subscriptionUrl: string) {
     const missing = 'Faltan datos requeridos del aviso de cancelación del cobro automático';
     const data = objectPayload(row, missing);
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        const instant =
+            typeof data.serviceEndsAt === 'string' && ISO_INSTANT.test(data.serviceEndsAt)
+                ? new Date(data.serviceEndsAt)
+                : null;
+        if (typeof data.subscriptionId !== 'string' || !instant || Number.isNaN(instant.getTime()))
+            throw new TypeError(missing);
+        const values = {
+            tradeName: subjectData.agreement.tradeName,
+            date: agreementNoticeDate({
+                locale,
+                value: getLocalDateString({ instant })
+            })
+        };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'scheduledCancellation.agreement.subject',
+            values
+        });
+        return {
+            subject,
+            react: (
+                <AgreementScheduledCancellation
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'scheduledCancellation.agreement.heading'
+                    })}
+                    paragraphs={[
+                        agreementNoticeText({
+                            locale,
+                            key: 'scheduledCancellation.agreement.body',
+                            values
+                        })
+                    ]}
+                    lines={agreementNoticeLines({ locale, subject: subjectData })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
+                    {...agreementNoticeAccountCopy(locale)}
+                />
+            )
+        };
+    }
     if (
         typeof data.subscriptionId !== 'string' ||
         (data.planName !== undefined && typeof data.planName !== 'string') ||

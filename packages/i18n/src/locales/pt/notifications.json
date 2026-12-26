@@ -277,6 +277,63 @@
             "body": "Você tem acesso por {{tradeName}} até {{date}}, mas o acordo já estava cancelado e não será renovado."
         }
     },
+    "signupIncomplete": {
+        "agreement": {
+            "subject": "A ativação de {{tradeName}} não foi concluída",
+            "heading": "O acordo não foi concluído",
+            "body": "{{tradeName}} não foi ativado. Nenhuma cobrança foi feita."
+        }
+    },
+    "signupDeclined": {
+        "agreement": {
+            "subject": "Não conseguimos receber o primeiro pagamento de {{tradeName}}",
+            "heading": "O primeiro pagamento foi recusado",
+            "body": "A primeira cobrança de {{tradeName}} foi recusada, então o acordo não foi ativado. Nada foi cobrado."
+        }
+    },
+    "signupBeforeCancel": {
+        "agreement": {
+            "authorizationExpired": {
+                "subject": "A autorização de {{tradeName}} expirou",
+                "heading": "A autorização pendente expirou",
+                "body": "O prazo para ativar {{tradeName}} expirou. Cancelamos a autorização pendente e nenhuma cobrança será feita."
+            },
+            "attemptCancelled": {
+                "subject": "Cancelamos a tentativa de {{tradeName}}",
+                "heading": "A tentativa pendente foi cancelada",
+                "body": "Cancelamos a tentativa pendente de {{tradeName}}. Nenhuma cobrança será feita."
+            },
+            "attemptReplaced": {
+                "subject": "Substituímos a tentativa de {{tradeName}}",
+                "heading": "A tentativa anterior foi substituída",
+                "body": "Substituímos a tentativa anterior de {{tradeName}} pela nova. A anterior não será cobrada."
+            },
+            "firstChargeDeclined": {
+                "subject": "A primeira cobrança de {{tradeName}} foi recusada",
+                "heading": "O acordo não foi ativado",
+                "body": "A primeira cobrança foi recusada, então {{tradeName}} não foi ativado. Nada foi cobrado."
+            },
+            "revocation": {
+                "subject": "A autorização de {{tradeName}} foi revogada",
+                "heading": "A autorização foi revogada",
+                "body": "A autorização de cobrança de {{tradeName}} foi revogada e o acordo não foi ativado."
+            }
+        }
+    },
+    "directCancellation": {
+        "agreement": {
+            "subject": "O acordo {{tradeName}} foi cancelado",
+            "heading": "Seu acordo foi cancelado",
+            "body": "Cancelamos {{tradeName}} e o acesso terminou hoje. Você não será cobrado novamente."
+        }
+    },
+    "scheduledCancellation": {
+        "agreement": {
+            "subject": "Cancelamos as cobranças automáticas de {{tradeName}}",
+            "heading": "Seu acordo tem encerramento programado",
+            "body": "Cancelamos as cobranças automáticas de {{tradeName}}. O acesso continua até {{date}}."
+        }
+    },
     "renewalUpcoming": {
         "agreement": {
             "subject": "Seu acordo {{tradeName}} será renovado em breve",

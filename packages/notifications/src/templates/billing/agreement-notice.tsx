@@ -21,6 +21,7 @@ export interface AgreementNoticeProps {
     readonly accountUrl?: string;
     readonly accountCta: string;
     readonly activateAccount: string;
+    readonly showAccountAction?: boolean;
     readonly children?: ReactNode;
 }
 
@@ -35,6 +36,7 @@ export function AgreementNotice({
     accountUrl,
     accountCta,
     activateAccount,
+    showAccountAction = true,
     children
 }: AgreementNoticeProps) {
     return (
@@ -53,8 +55,8 @@ export function AgreementNotice({
                 </Text>
             ))}
             {children}
-            {accountUnclaimed ? <Text>{activateAccount}</Text> : null}
-            {!accountUnclaimed && accountUrl ? (
+            {showAccountAction && accountUnclaimed ? <Text>{activateAccount}</Text> : null}
+            {showAccountAction && !accountUnclaimed && accountUrl ? (
                 <Button href={accountUrl}>{accountCta}</Button>
             ) : null}
         </EmailLayout>

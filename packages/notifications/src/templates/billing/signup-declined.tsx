@@ -7,6 +7,8 @@ import type {
 import { formatTrialVerticals } from '../../utils/product-domain-copy.js';
 import { Heading } from '../components/heading.js';
 
+export { AgreementNotice as AgreementSignupDeclined } from './agreement-notice.js';
+
 /** Subject of S16's generic first-charge decline notice (HOS-1675, catalog row 19). */
 export const SIGNUP_DECLINED_SUBJECT = 'No pudimos cobrar el primer pago de tu suscripción';
 

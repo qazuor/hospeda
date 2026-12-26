@@ -277,6 +277,63 @@
             "body": "Tenés acceso por {{tradeName}} hasta el {{date}}, pero el acuerdo ya estaba cancelado y no se renueva."
         }
     },
+    "signupIncomplete": {
+        "agreement": {
+            "subject": "El alta de {{tradeName}} quedó sin completarse",
+            "heading": "El acuerdo quedó sin completarse",
+            "body": "No se activó {{tradeName}}. No se hizo ningún cobro."
+        }
+    },
+    "signupDeclined": {
+        "agreement": {
+            "subject": "No pudimos cobrar el primer pago de {{tradeName}}",
+            "heading": "El primer pago fue rechazado",
+            "body": "El primer cobro de {{tradeName}} fue rechazado, así que el acuerdo no se activó. No se te cobró nada."
+        }
+    },
+    "signupBeforeCancel": {
+        "agreement": {
+            "authorizationExpired": {
+                "subject": "La autorización de {{tradeName}} venció",
+                "heading": "La autorización pendiente venció",
+                "body": "Venció el plazo para activar {{tradeName}}. Cancelamos la autorización pendiente y no se hará ningún cobro."
+            },
+            "attemptCancelled": {
+                "subject": "Cancelamos el intento de {{tradeName}}",
+                "heading": "El intento pendiente fue cancelado",
+                "body": "Cancelamos el intento pendiente de {{tradeName}}. No se hará ningún cobro."
+            },
+            "attemptReplaced": {
+                "subject": "Reemplazamos el intento de {{tradeName}}",
+                "heading": "El intento anterior fue reemplazado",
+                "body": "Reemplazamos el intento anterior de {{tradeName}} por el nuevo. El anterior no se cobrará."
+            },
+            "firstChargeDeclined": {
+                "subject": "El primer cobro de {{tradeName}} fue rechazado",
+                "heading": "El acuerdo no se activó",
+                "body": "El primer cobro fue rechazado, así que {{tradeName}} no se activó. No se te cobró nada."
+            },
+            "revocation": {
+                "subject": "Se revocó la autorización de {{tradeName}}",
+                "heading": "La autorización fue revocada",
+                "body": "La autorización de cobro de {{tradeName}} fue revocada y el acuerdo no se activó."
+            }
+        }
+    },
+    "directCancellation": {
+        "agreement": {
+            "subject": "El acuerdo {{tradeName}} quedó cancelado",
+            "heading": "Tu acuerdo quedó cancelado",
+            "body": "Dimos de baja {{tradeName}} y el acceso terminó hoy. No se te va a volver a cobrar."
+        }
+    },
+    "scheduledCancellation": {
+        "agreement": {
+            "subject": "Cancelamos el cobro automático de {{tradeName}}",
+            "heading": "Tu acuerdo tiene la baja programada",
+            "body": "Cancelamos el cobro automático de {{tradeName}}. El acceso sigue hasta el {{date}}."
+        }
+    },
     "renewalUpcoming": {
         "agreement": {
             "subject": "Tu acuerdo {{tradeName}} se renueva pronto",

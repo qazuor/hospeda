@@ -5,20 +5,11 @@ import {
     ADDON_CANCELLED_SUBJECT,
     AddonAuthorizationExpired,
     AddonCancelled,
-    AgreementArrearsSuspension,
-    AgreementGraceStarted,
-    AgreementPaidAfterCancellation,
     ARREARS_SUSPENSION_SUBJECT,
     ArrearsSuspension,
     type ArrearsSuspensionOneTimeAddon,
-    AttemptCancelledCancel,
-    AttemptReplacedCancel,
     CLOSED_SUBSCRIPTION_AUTHORIZATION_CANCEL_SUBJECT,
     ClosedSubscriptionAuthorizationCancel,
-    DIRECT_CANCELLATION_SUBJECT,
-    DirectCancellation,
-    FIRST_CHARGE_DECLINED_CANCEL_SUBJECT,
-    FirstChargeDeclinedCancel,
     GRACE_STARTED_SUBJECT,
     GraceStarted,
     PAID_AFTER_CANCELLATION_SUBJECT,
@@ -30,11 +21,7 @@ import {
     PERMANENT_GRANT_CANCEL_SUBJECT,
     PermanentGrantAddonCancel,
     PermanentGrantCancel,
-    REVOCATION_CANCEL_SUBJECT,
-    RevocationCancel,
-    SignupBeforeCancel,
     SignupConfirmed,
-    SignupIncomplete,
     SUCCESSION_PREDECESSOR_CANCEL_SUBJECT,
     SUCCESSOR_CUT_CANCEL_SUBJECT,
     SuccessionPredecessorCancel,
@@ -44,16 +31,15 @@ import {
 } from '../../templates/billing/index.js';
 import { formatCurrency, formatDate } from '../../templates/utils/index.js';
 import { buildReceiptUrl, SUBSCRIPTION_PATH } from './account-listing-paths.js';
-import {
-    agreementNoticeAccountCopy,
-    agreementNoticeDate,
-    agreementNoticeLines,
-    agreementNoticeLocaleOf,
-    agreementNoticeSubjectOf,
-    agreementNoticeText,
-    agreementSuspensionLines
-} from './agreement-notice-copy.js';
 import { createBillingAddonRenderers } from './billing-addon-renderers.js';
+import {
+    renderAgreementArrearsSuspension,
+    renderAgreementGraceStarted,
+    renderAgreementPaidAfterCancellation,
+    renderBeforeCancel,
+    renderDirectCancellation,
+    renderSignupIncomplete
+} from './billing-agreement-signup-renderers.js';
 import { createBillingCancellationNoticeRenderers } from './billing-cancellation-notice-renderers.js';
 import { createBillingChargebackRenderers } from './billing-chargeback-renderers.js';
 import { signupDeclined } from './billing-signup-declined-renderer.js';
@@ -111,33 +97,6 @@ function confirmed(row: EmailOutboxRow) {
     };
 }
 
-function beforeCancel(row: EmailOutboxRow) {
-    const data = objectPayload(row);
-    if (typeof data.subscriptionId !== 'string')
-        throw new TypeError('Faltan datos requeridos del aviso de cancelación');
-    return { subject: 'Tu autorización pendiente venció', react: <SignupBeforeCancel /> };
-}
-
-function attemptReplacedCancel(row: EmailOutboxRow) {
-    const data = objectPayload(row);
-    if (typeof data.subscriptionId !== 'string')
-        throw new TypeError('Faltan datos requeridos del aviso de cancelación');
-    return {
-        subject: 'Reemplazamos tu intento anterior',
-        react: <AttemptReplacedCancel />
-    };
-}
-
-function attemptCancelledCancel(row: EmailOutboxRow) {
-    const data = objectPayload(row);
-    if (typeof data.subscriptionId !== 'string')
-        throw new TypeError('Faltan datos requeridos del aviso de cancelación');
-    return {
-        subject: 'Cancelamos tu intento pendiente',
-        react: <AttemptCancelledCancel />
-    };
-}
-
 function touristVipInheritedCancel(row: EmailOutboxRow) {
     const data = objectPayload(row);
     if (typeof data.subscriptionId !== 'string')
@@ -162,22 +121,6 @@ function addonAuthorizationExpired(row: EmailOutboxRow) {
     };
 }
 
-function firstChargeDeclinedCancel(row: EmailOutboxRow) {
-    const data = objectPayload(row);
-    if (typeof data.subscriptionId !== 'string')
-        throw new TypeError(
-            'Faltan datos requeridos del aviso de cancelación por primer cobro rechazado'
-        );
-    return { subject: FIRST_CHARGE_DECLINED_CANCEL_SUBJECT, react: <FirstChargeDeclinedCancel /> };
-}
-
-function revocationCancel(row: EmailOutboxRow) {
-    const data = objectPayload(row);
-    if (typeof data.subscriptionId !== 'string')
-        throw new TypeError('Faltan datos requeridos del aviso de cancelación por revocación');
-    return { subject: REVOCATION_CANCEL_SUBJECT, react: <RevocationCancel /> };
-}
-
 function permanentGrantCancel(row: EmailOutboxRow) {
     const data = objectPayload(row);
     if (typeof data.subscriptionId !== 'string')
@@ -192,13 +135,6 @@ function permanentGrantAddonCancel(row: EmailOutboxRow) {
     if (typeof data.subscriptionId !== 'string')
         throw new TypeError('Faltan datos requeridos del aviso de cancelación del addon por grant');
     return { subject: PERMANENT_GRANT_ADDON_CANCEL_SUBJECT, react: <PermanentGrantAddonCancel /> };
-}
-
-function directCancellation(row: EmailOutboxRow) {
-    const data = objectPayload(row);
-    if (typeof data.subscriptionId !== 'string')
-        throw new TypeError('Faltan datos requeridos del aviso de baja directa');
-    return { subject: DIRECT_CANCELLATION_SUBJECT, react: <DirectCancellation /> };
 }
 
 function successionPredecessorCancel(row: EmailOutboxRow) {
@@ -230,28 +166,6 @@ function closedSubscriptionAuthorizationCancel(row: EmailOutboxRow) {
     };
 }
 
-function incomplete(row: EmailOutboxRow, subscriptionUrl: string) {
-    const data = objectPayload(row);
-    if (
-        typeof data.subscriptionId !== 'string' ||
-        typeof data.vertical !== 'string' ||
-        typeof data.paymentMethod !== 'string' ||
-        (data.windowEndsAt !== null && typeof data.windowEndsAt !== 'string') ||
-        (data.closedCourtesyMonths !== null && typeof data.closedCourtesyMonths !== 'number')
-    )
-        throw new TypeError('Faltan datos requeridos del aviso de alta incompleta');
-    return {
-        subject: 'Tu alta quedó sin completarse',
-        react: (
-            <SignupIncomplete
-                vertical={data.vertical}
-                closedCourtesyMonths={data.closedCourtesyMonths}
-                actionUrl={subscriptionUrl}
-            />
-        )
-    };
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -276,45 +190,7 @@ function oneTimeAddonsOf(value: unknown): readonly ArrearsSuspensionOneTimeAddon
 
 function arrearsSuspension(row: EmailOutboxRow, subscriptionUrl: string) {
     const data = objectPayload(row);
-    if ('agreement' in data) {
-        const subjectData = agreementNoticeSubjectOf(data);
-        const locale = agreementNoticeLocaleOf(data.locale);
-        if (
-            typeof data.subscriptionId !== 'string' ||
-            (data.paymentMethod !== 'CARD' && data.paymentMethod !== 'MANUAL')
-        )
-            throw new TypeError('Faltan datos requeridos del aviso de suspensión');
-        const values = { tradeName: subjectData.agreement.tradeName };
-        const subject = agreementNoticeText({
-            locale,
-            key: 'arrearsSuspension.agreement.subject',
-            values
-        });
-        return {
-            subject,
-            react: (
-                <AgreementArrearsSuspension
-                    locale={locale}
-                    subject={subject}
-                    heading={agreementNoticeText({
-                        locale,
-                        key: 'arrearsSuspension.agreement.heading'
-                    })}
-                    paragraphs={[
-                        agreementNoticeText({
-                            locale,
-                            key: `arrearsSuspension.agreement.${data.paymentMethod === 'CARD' ? 'card' : 'manual'}`,
-                            values
-                        })
-                    ]}
-                    lines={agreementSuspensionLines({ locale, value: data.agreement })}
-                    accountUnclaimed={subjectData.accountUnclaimed}
-                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
-                    {...agreementNoticeAccountCopy(locale)}
-                />
-            )
-        };
-    }
+    if ('agreement' in data) return renderAgreementArrearsSuspension(data, subscriptionUrl);
     const oneTimeAddons = oneTimeAddonsOf(data.oneTimeAddons);
     if (
         typeof data.subscriptionId !== 'string' ||
@@ -346,52 +222,8 @@ function graceStarted(row: EmailOutboxRow, subscriptionUrl: string) {
         typeof data.graceEndsAt === 'string' && ISO_INSTANT.test(data.graceEndsAt)
             ? new Date(data.graceEndsAt)
             : null;
-    if ('agreement' in data) {
-        const subjectData = agreementNoticeSubjectOf(data);
-        const locale = agreementNoticeLocaleOf(data.locale);
-        if (
-            typeof data.subscriptionId !== 'string' ||
-            !graceEndsAt ||
-            Number.isNaN(graceEndsAt.getTime())
-        )
-            throw new TypeError('Faltan datos requeridos del aviso de inicio del grace');
-        const values = {
-            tradeName: subjectData.agreement.tradeName,
-            date: agreementNoticeDate({
-                locale,
-                value: getLocalDateString({ instant: graceEndsAt })
-            })
-        };
-        const subject = agreementNoticeText({
-            locale,
-            key: 'graceStarted.agreement.subject',
-            values
-        });
-        return {
-            subject,
-            react: (
-                <AgreementGraceStarted
-                    locale={locale}
-                    subject={subject}
-                    heading={agreementNoticeText({
-                        locale,
-                        key: 'graceStarted.agreement.heading'
-                    })}
-                    paragraphs={[
-                        agreementNoticeText({
-                            locale,
-                            key: 'graceStarted.agreement.body',
-                            values
-                        })
-                    ]}
-                    lines={agreementNoticeLines({ locale, subject: subjectData })}
-                    accountUnclaimed={subjectData.accountUnclaimed}
-                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
-                    {...agreementNoticeAccountCopy(locale)}
-                />
-            )
-        };
-    }
+    if ('agreement' in data && graceEndsAt)
+        return renderAgreementGraceStarted(data, graceEndsAt, subscriptionUrl);
     if (
         typeof data.subscriptionId !== 'string' ||
         data.subscriptionId.trim() === '' ||
@@ -427,53 +259,8 @@ function paidAfterCancellation(row: EmailOutboxRow, subscriptionUrl: string) {
         typeof data.serviceEndsAt === 'string' && ISO_INSTANT.test(data.serviceEndsAt)
             ? new Date(data.serviceEndsAt)
             : null;
-    if ('agreement' in data) {
-        const subjectData = agreementNoticeSubjectOf(data);
-        const locale = agreementNoticeLocaleOf(data.locale);
-        if (
-            typeof data.subscriptionId !== 'string' ||
-            !instant ||
-            Number.isNaN(instant.getTime()) ||
-            typeof data.recurringAddonsCut !== 'boolean'
-        )
-            throw new TypeError('Faltan datos requeridos del aviso de pago tras la cancelación');
-        const values = {
-            tradeName: subjectData.agreement.tradeName,
-            date: agreementNoticeDate({
-                locale,
-                value: getLocalDateString({ instant })
-            })
-        };
-        const subject = agreementNoticeText({
-            locale,
-            key: 'paidAfterCancellation.agreement.subject',
-            values
-        });
-        return {
-            subject,
-            react: (
-                <AgreementPaidAfterCancellation
-                    locale={locale}
-                    subject={subject}
-                    heading={agreementNoticeText({
-                        locale,
-                        key: 'paidAfterCancellation.agreement.heading'
-                    })}
-                    paragraphs={[
-                        agreementNoticeText({
-                            locale,
-                            key: 'paidAfterCancellation.agreement.body',
-                            values
-                        })
-                    ]}
-                    lines={agreementNoticeLines({ locale, subject: subjectData })}
-                    accountUnclaimed={subjectData.accountUnclaimed}
-                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
-                    {...agreementNoticeAccountCopy(locale)}
-                />
-            )
-        };
-    }
+    if ('agreement' in data && instant)
+        return renderAgreementPaidAfterCancellation(data, instant, subscriptionUrl);
     if (
         typeof data.subscriptionId !== 'string' ||
         data.subscriptionId.trim() === '' ||
@@ -641,21 +428,27 @@ export function createBillingSignupRenderers(input: {
                 input.readReferralProgram
             ),
         'billing.signup-confirmed': ({ row }) => confirmed(row),
-        'billing.before-cancel': ({ row }) => beforeCancel(row),
-        'billing.attempt-replaced-cancel': ({ row }) => attemptReplacedCancel(row),
-        'billing.attempt-cancelled-cancel': ({ row }) => attemptCancelledCancel(row),
-        'billing.signup-incomplete': ({ row }) => incomplete(row, subscriptionUrl),
+        'billing.before-cancel': ({ row }) =>
+            renderBeforeCancel(objectPayload(row), 'authorizationExpired'),
+        'billing.attempt-replaced-cancel': ({ row }) =>
+            renderBeforeCancel(objectPayload(row), 'attemptReplaced'),
+        'billing.attempt-cancelled-cancel': ({ row }) =>
+            renderBeforeCancel(objectPayload(row), 'attemptCancelled'),
+        'billing.signup-incomplete': ({ row }) =>
+            renderSignupIncomplete(objectPayload(row), subscriptionUrl),
         'billing.arrears-suspension': ({ row }) => arrearsSuspension(row, subscriptionUrl),
         'billing.tourist-vip-inherited-cancel': ({ row }) => touristVipInheritedCancel(row),
         'billing.addon-cancelled': ({ row }) => addonCancelled(row),
         'billing.addon-authorization-expired-cancel': ({ row }) => addonAuthorizationExpired(row),
-        'billing.first-charge-declined-cancel': ({ row }) => firstChargeDeclinedCancel(row),
-        'billing.revocation-cancel': ({ row }) => revocationCancel(row),
+        'billing.first-charge-declined-cancel': ({ row }) =>
+            renderBeforeCancel(objectPayload(row), 'firstChargeDeclined'),
+        'billing.revocation-cancel': ({ row }) =>
+            renderBeforeCancel(objectPayload(row), 'revocation'),
         'billing.permanent-grant-cancel': ({ row }) => permanentGrantCancel(row),
         'billing.permanent-grant-addon-cancel': ({ row }) => permanentGrantAddonCancel(row),
         'billing.closed-subscription-authorization-cancel': ({ row }) =>
             closedSubscriptionAuthorizationCancel(row),
-        'billing.direct-cancellation': ({ row }) => directCancellation(row),
+        'billing.direct-cancellation': ({ row }) => renderDirectCancellation(objectPayload(row)),
         'billing.succession-predecessor-cancel': ({ row }) => successionPredecessorCancel(row),
         'billing.successor-cut-cancel': ({ row }) => successorCutCancel(row)
     };

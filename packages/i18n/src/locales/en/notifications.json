@@ -277,6 +277,63 @@
             "body": "You have access under {{tradeName}} through {{date}}, but the agreement had already been cancelled and will not renew."
         }
     },
+    "signupIncomplete": {
+        "agreement": {
+            "subject": "The signup for {{tradeName}} was not completed",
+            "heading": "The agreement was not completed",
+            "body": "{{tradeName}} was not activated. No charge was made."
+        }
+    },
+    "signupDeclined": {
+        "agreement": {
+            "subject": "We could not collect the first payment for {{tradeName}}",
+            "heading": "The first payment was declined",
+            "body": "The first charge for {{tradeName}} was declined, so the agreement was not activated. You were not charged."
+        }
+    },
+    "signupBeforeCancel": {
+        "agreement": {
+            "authorizationExpired": {
+                "subject": "The authorization for {{tradeName}} expired",
+                "heading": "The pending authorization expired",
+                "body": "The deadline to activate {{tradeName}} expired. We cancelled the pending authorization and no charge will be made."
+            },
+            "attemptCancelled": {
+                "subject": "We cancelled the {{tradeName}} attempt",
+                "heading": "The pending attempt was cancelled",
+                "body": "We cancelled the pending attempt for {{tradeName}}. No charge will be made."
+            },
+            "attemptReplaced": {
+                "subject": "We replaced the {{tradeName}} attempt",
+                "heading": "The previous attempt was replaced",
+                "body": "We replaced the previous {{tradeName}} attempt with the new one. The previous attempt will not be charged."
+            },
+            "firstChargeDeclined": {
+                "subject": "The first charge for {{tradeName}} was declined",
+                "heading": "The agreement was not activated",
+                "body": "The first charge was declined, so {{tradeName}} was not activated. You were not charged."
+            },
+            "revocation": {
+                "subject": "The authorization for {{tradeName}} was revoked",
+                "heading": "The authorization was revoked",
+                "body": "The payment authorization for {{tradeName}} was revoked and the agreement was not activated."
+            }
+        }
+    },
+    "directCancellation": {
+        "agreement": {
+            "subject": "The {{tradeName}} agreement was cancelled",
+            "heading": "Your agreement was cancelled",
+            "body": "We cancelled {{tradeName}} and access ended today. You will not be charged again."
+        }
+    },
+    "scheduledCancellation": {
+        "agreement": {
+            "subject": "We cancelled automatic charges for {{tradeName}}",
+            "heading": "Your agreement is scheduled to end",
+            "body": "We cancelled automatic charges for {{tradeName}}. Access continues through {{date}}."
+        }
+    },
     "renewalUpcoming": {
         "agreement": {
             "subject": "Your {{tradeName}} agreement renews soon",
