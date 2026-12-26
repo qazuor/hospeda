@@ -12,6 +12,7 @@ import { adminCreatePartnerSchema, createPartnerSchema, LifecycleStatusEnum } fr
 import { useForm } from '@tanstack/react-form';
 import * as React from 'react';
 import type { z } from 'zod';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui-wrapped/Button';
 import { usePartnerTypeOptions } from '@/hooks/use-partner-types';
 import { isApiError } from '@/lib/errors';
@@ -273,6 +274,10 @@ export function PartnerForm({
             aria-label="Formulario de partner"
             noValidate
         >
+            <UnsavedChangesGuard
+                isDirty={() => form.state.isDirty}
+                isSaving={() => form.state.isSubmitting || isSubmitting}
+            />
             <div className="space-y-6">
                 {/* ---- Identity ---- */}
                 <section aria-labelledby="partner-identity-heading">

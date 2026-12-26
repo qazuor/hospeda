@@ -14,6 +14,7 @@
 
 import { type AnnouncementItem, type AnnouncementsValue, PermissionEnum } from '@repo/schemas';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { useRef } from 'react';
 import { AnnouncementForm } from '@/features/announcements/AnnouncementForm';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
 import { useToast } from '@/hooks/use-toast';
@@ -42,6 +43,7 @@ function EditAnnouncementPage() {
 
     const query = usePlatformSetting({ key: 'announcements.global' });
     const mutation = useUpdatePlatformSetting({ key: 'announcements.global' });
+    const saving = useRef(false);
 
     const existing: AnnouncementsValue = query.data?.row?.value ?? [];
     const target = existing.find((item) => item.id === id) ?? null;
@@ -71,6 +73,7 @@ function EditAnnouncementPage() {
     }
 
     const handleSubmit = (item: AnnouncementItem): void => {
+        saving.current = true;
         const next: AnnouncementsValue = existing.map((entry) => (entry.id === id ? item : entry));
         mutation.mutate(next, {
             onSuccess: () => {
@@ -81,6 +84,7 @@ function EditAnnouncementPage() {
                 navigate({ to: '/platform/critical/announcements' });
             },
             onError: () => {
+                saving.current = false;
                 addToast({
                     message: t('admin-pages.announcements.form.errorGeneric'),
                     variant: 'error'
@@ -106,6 +110,7 @@ function EditAnnouncementPage() {
             <AnnouncementForm
                 itemId={target.id}
                 submitting={mutation.isPending}
+                isSaving={() => saving.current}
                 submitLabel={t('admin-pages.announcements.form.submitEdit')}
                 cancelHref="/platform/critical/announcements"
                 onSubmit={handleSubmit}

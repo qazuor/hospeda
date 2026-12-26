@@ -264,3 +264,4 @@ describe('PartnerForm — catalog type select (HOS-2336 AC-4.1)', () => {
         expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ typeId: LEGACY_TYPE_ID });
     });
 });
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));

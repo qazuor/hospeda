@@ -36,7 +36,10 @@ vi.mock('@/hooks/use-auth-context', () => ({
     useAuthContext: () => ({ user: { email: 'admin@hospeda.com.ar' } })
 }));
 vi.mock('@/hooks/use-user-permissions', () => ({ useHasPermission: () => mocks.canSend.value }));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => mocks.navigate }));
+vi.mock('@tanstack/react-router', () => ({
+    useNavigate: () => mocks.navigate,
+    useBlocker: () => ({ status: 'idle' })
+}));
 vi.mock('@/hooks/direct-email', () => ({
     getDirectEmailErrorKey: () => 'admin-direct-email.errors.generic',
     getDirectEmailSendErrorKey: () => 'admin-direct-email.errors.sendFailedCheckHistory',
