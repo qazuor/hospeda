@@ -8,6 +8,7 @@ import { GlobeIcon, MailIcon, PhoneIcon } from '@repo/icons';
 import { createFileRoute } from '@tanstack/react-router';
 import { eventOrganizerTabs, PageTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useEventOrganizerQuery } from '@/features/event-organizers/hooks/useEventOrganizerQuery';
 import { useTranslations } from '@/hooks/use-translations';
@@ -19,9 +20,9 @@ export const Route = createFileRoute('/_authed/events/organizers/$id_/contact')(
 function EventOrganizerContactPage() {
     const { t } = useTranslations();
     const { id } = Route.useParams();
-    const { data: organizer, isLoading } = useEventOrganizerQuery(id);
+    const { data: organizer, isLoading, error, refetch } = useEventOrganizerQuery(id);
 
-    if (isLoading) {
+    if (isLoading || !organizer) {
         return (
             <SidebarPageLayout titleKey="admin-pages.titles.eventOrganizers">
                 <div className="space-y-4">
@@ -30,18 +31,25 @@ function EventOrganizerContactPage() {
                         basePath={`/events/organizers/${id}`}
                     />
                     <div className="rounded-lg border bg-card p-6">
-                        <div className="space-y-4">
-                            <div className="h-6 w-32 animate-pulse rounded bg-muted" />
-                            <div className="h-32 animate-pulse rounded bg-muted" />
-                        </div>
+                        {isLoading ? (
+                            <div className="space-y-4">
+                                <div className="h-6 w-32 animate-pulse rounded bg-muted" />
+                                <div className="h-32 animate-pulse rounded bg-muted" />
+                            </div>
+                        ) : (
+                            <DetailErrorState
+                                error={error}
+                                onRetry={() => void refetch()}
+                            />
+                        )}
                     </div>
                 </div>
             </SidebarPageLayout>
         );
     }
 
-    const contactInfo = organizer?.contactInfo;
-    const socialNetworks = organizer?.socialNetworks;
+    const contactInfo = organizer.contactInfo;
+    const socialNetworks = organizer.socialNetworks;
 
     const email = contactInfo?.personalEmail || contactInfo?.workEmail;
     const phone = contactInfo?.mobilePhone || contactInfo?.homePhone || contactInfo?.workPhone;
