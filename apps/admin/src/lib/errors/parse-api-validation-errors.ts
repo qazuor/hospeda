@@ -144,6 +144,13 @@ function resolveDetailMessage(
     detail: ApiValidationDetail,
     t: (key: string, params?: Record<string, unknown>) => string
 ): string {
+    const keys = detail.params?.keys;
+    if (detail.code === 'UNRECOGNIZED_KEYS' && Array.isArray(keys)) {
+        const names = keys.filter((key): key is string => typeof key === 'string');
+        if (names.length > 0) {
+            return t('admin-entities.formErrors.unrecognizedKeys', { keys: names.join(', ') });
+        }
+    }
     const resolved = resolveValidationMessage({
         key: detail.messageKey,
         t,
@@ -188,15 +195,19 @@ export function parseApiValidationErrors({
     // reason), the array path does not apply and the specific parser takes over.
     if (parsed.success && parsed.data.error.details.length > 0) {
         const { details } = parsed.data.error;
-        const fieldErrors: Record<string, string> = {};
+        const fieldErrors = new Map<string, string>();
 
         for (const detail of details) {
-            // Last detail for a field wins (consistent with Zod behaviour where
-            // only one error per field is surfaced in most cases).
-            fieldErrors[detail.field] = resolveDetailMessage(detail, t);
+            const field = detail.field || '_form';
+            const message = resolveDetailMessage(detail, t);
+            const previous = fieldErrors.get(field);
+            fieldErrors.set(
+                field,
+                previous ? `${previous}${/[.!?]$/.test(previous) ? ' ' : '. '}${message}` : message
+            );
         }
 
-        return fieldErrors;
+        return Object.fromEntries(fieldErrors);
     }
 
     return { ...parseBusinessLinesError({ error, t }), ...parseEventSuccessionError({ error, t }) };
