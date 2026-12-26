@@ -34,17 +34,7 @@ import { validateApiEnv } from '../../src/utils/env';
 import { getRouteManifest, type RouteManifestRow } from '../helpers/route-manifest';
 
 /** Routes nobody records yet. It can only shrink: never add one to make a new route pass. */
-const UNRECORDED: readonly string[] = [
-    'POST /api/v1/admin/ai/post-generate',
-    'POST /api/v1/admin/ai/translate',
-    'POST /api/v1/admin/ai/translate/batch',
-    'PUT /api/v1/admin/ai/translate/override',
-    'DELETE /api/v1/admin/conversations/:id',
-    'PATCH /api/v1/admin/conversations/:id/archive',
-    'PATCH /api/v1/admin/conversations/:id/status',
-    'POST /api/v1/admin/conversations/:id/messages',
-    'POST /api/v1/admin/metrics/reset'
-];
+const UNRECORDED: readonly string[] = [];
 
 /** The declared reads, as `METHOD pattern`. A new one is added here on purpose. */
 const EXEMPT: readonly string[] = [];
