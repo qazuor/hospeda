@@ -246,6 +246,55 @@ describe('sendEmail', () => {
             expect(body.subject).toBe('Hello');
         });
 
+        it('should encode attachments for Brevo without forwarding their content type', async () => {
+            // Arrange
+            fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
+
+            // Act
+            await sendEmail({
+                client: TEST_CLIENT,
+                to: 'test@example.com',
+                subject: 'Proposal',
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION,
+                attachments: [
+                    {
+                        filename: 'proposal.pdf',
+                        content: new Uint8Array([0, 1, 2, 253, 254, 255]),
+                        contentType: 'application/pdf'
+                    }
+                ]
+            });
+
+            // Assert
+            const [, init] = fetchMock.mock.calls[0] ?? [];
+            const body = JSON.parse((init as RequestInit).body as string);
+            expect(body.attachment).toEqual([{ name: 'proposal.pdf', content: 'AAEC/f7/' }]);
+            expect(body.attachment[0].contentType).toBeUndefined();
+        });
+
+        it('should keep the provider body identical when attachments are omitted or empty', async () => {
+            // Arrange
+            fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
+            const input = {
+                client: TEST_CLIENT,
+                to: 'test@example.com',
+                subject: 'Test',
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
+            } satisfies SendEmailInput;
+
+            // Act
+            await sendEmail(input);
+            await sendEmail({ ...input, attachments: [] });
+
+            // Assert
+            const bodyWithoutAttachments = (fetchMock.mock.calls[0]?.[1] as RequestInit).body;
+            const bodyWithEmptyAttachments = (fetchMock.mock.calls[1]?.[1] as RequestInit).body;
+            expect(bodyWithEmptyAttachments).toBe(bodyWithoutAttachments);
+            expect(JSON.parse(bodyWithoutAttachments as string).attachment).toBeUndefined();
+        });
+
         it('should send a non-empty plain-text part rendered from the same component (HOS-2107)', async () => {
             // Arrange
             fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
@@ -373,6 +422,39 @@ describe('sendEmail', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.error).toBe('Email send timed out after 10000ms');
+            expect(result.timedOut).toBe(true);
+        });
+
+        it('should use a 30 second timeout and report it for sends with attachments', async () => {
+            // Arrange
+            const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+            fetchMock.mockRejectedValue(
+                new DOMException('The operation was aborted', 'AbortError')
+            );
+
+            // Act
+            const result = await sendEmail({
+                client: TEST_CLIENT,
+                to: 'test@example.com',
+                subject: 'Test',
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION,
+                attachments: [
+                    {
+                        filename: 'proposal.pdf',
+                        content: new Uint8Array([1]),
+                        contentType: 'application/pdf'
+                    }
+                ]
+            });
+
+            // Assert
+            expect(timeoutSpy).toHaveBeenCalledWith(30_000);
+            expect(result).toEqual({
+                success: false,
+                error: 'Email send timed out after 30000ms',
+                timedOut: true
+            });
         });
 
         it('should pass an AbortSignal to fetch so the call is bounded by a timeout', async () => {
@@ -391,6 +473,24 @@ describe('sendEmail', () => {
             // Assert
             const [, init] = fetchMock.mock.calls[0] ?? [];
             expect((init as RequestInit).signal).toBeInstanceOf(AbortSignal);
+        });
+
+        it('should keep the normal send timeout at 10 seconds', async () => {
+            // Arrange
+            const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+            fetchMock.mockResolvedValue(jsonResponse({ messageId: '<msg@brevo>' }));
+
+            // Act
+            await sendEmail({
+                client: TEST_CLIENT,
+                to: 'test@example.com',
+                subject: 'Test',
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
+            });
+
+            // Assert
+            expect(timeoutSpy).toHaveBeenCalledWith(10_000);
         });
     });
 });
