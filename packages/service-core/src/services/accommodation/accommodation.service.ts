@@ -211,18 +211,18 @@ import type { AccommodationHookState, HostOnboardingResult } from './accommodati
 type AccommodationEntityFilters = EntityFilters<typeof AccommodationAdminSearchSchema>;
 
 /**
- * Input schema for {@link AccommodationService.getNearbyPois} (HOS-145 T-004).
- * Not published as a shared `@repo/schemas` schema: it is purely a
- * service-level RO-RO input, mirroring the local `GetNearbyPoisInputSchema`
- * pattern already used by `PointOfInterestService.getNearby`.
- */
-/**
  * Upper bound for the owner-scoped full reads (HOS-3969). Owner sets grow
  * slowly; 2000 leaves room for pathological cases while `findAllRows` still
  * fails loud beyond it instead of cutting the list silently.
  */
 const OWNER_ACCOMMODATIONS_MAX_ROWS = 2000;
 
+/**
+ * Input schema for {@link AccommodationService.getNearbyPois} (HOS-145 T-004).
+ * Not published as a shared `@repo/schemas` schema: it is purely a
+ * service-level RO-RO input, mirroring the local `GetNearbyPoisInputSchema`
+ * pattern already used by `PointOfInterestService.getNearby`.
+ */
 const AccommodationGetNearbyPoisParamsSchema = z.object({
     slug: z.string().min(1),
     radiusKm: z.number().positive().max(20).optional(),
