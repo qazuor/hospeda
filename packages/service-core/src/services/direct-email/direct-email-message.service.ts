@@ -38,13 +38,8 @@ import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../
 import { ServiceError } from '../../types/index.js';
 import { checkCanSendDirectEmail, checkCanViewDirectEmail } from './direct-email.permissions.js';
 import type { DirectEmailMailerPort } from './direct-email.ports.js';
-import {
-    buildDirectEmailFromName,
-    findReplay,
-    recordRecipient,
-    reserveRecipient,
-    sendRecipientsInOrder
-} from './direct-email-send.helpers.js';
+import { deliverDirectEmail } from './direct-email-deliver.js';
+import { buildDirectEmailFromName } from './direct-email-send.helpers.js';
 import {
     buildDirectEmailOptOutUrl,
     DIRECT_EMAIL_NON_FUNCTIONAL_OPT_OUT_TOKEN
@@ -303,93 +298,20 @@ export class DirectEmailMessageService extends BaseService {
                 checkCanSendDirectEmail(actor);
                 const mailer = this.requireMailer();
                 const replyTo = this.requireSenderEmail(actor);
-
-                const replayed = await this.replayFor(actor, validated.idempotencyKey, resolved.tx);
-                if (replayed) return replayed;
-
-                const fromEmail = this.resolveFromEmail();
-                const fromName = buildDirectEmailFromName(actor.name);
-                const suppressed = new Set(
-                    await this.suppressionModel.findSuppressedEmails(
-                        validated.recipients,
-                        resolved.tx
-                    )
+                return deliverDirectEmail(
+                    {
+                        messageModel: this.messageModel,
+                        recipientModel: this.recipientModel,
+                        suppressionModel: this.suppressionModel,
+                        mailer,
+                        logger: this.logger,
+                        now: this.now,
+                        resolveFromEmail: this.resolveFromEmail,
+                        buildOptOutUrl: (token) => this.optOutUrlFor(token)
+                    },
+                    { actor, message: validated, replyTo, tx: resolved.tx }
                 );
-                const startedAt = this.now();
-                let message: { readonly id: string };
-                try {
-                    message = await this.messageModel.create(
-                        {
-                            subject: validated.subject,
-                            bodyJson: validated.bodyJson,
-                            templateId: validated.templateId ?? null,
-                            sentBy: actor.id,
-                            fromEmail,
-                            replyToEmail: replyTo,
-                            idempotencyKey: validated.idempotencyKey
-                        },
-                        resolved.tx
-                    );
-                } catch (error) {
-                    // Two requests with the same key raced: the loser replays the winner.
-                    const raced = await this.replayFor(
-                        actor,
-                        validated.idempotencyKey,
-                        resolved.tx
-                    );
-                    if (raced) return raced;
-                    throw error;
-                }
-
-                const results = await sendRecipientsInOrder({
-                    recipients: validated.recipients,
-                    suppressed,
-                    mailer,
-                    subject: validated.subject,
-                    bodyJson: validated.bodyJson,
-                    fromEmail,
-                    fromName,
-                    replyTo,
-                    optOutUrlFor: (token) => this.optOutUrlFor(token),
-                    now: this.now,
-                    startedAt,
-                    reserve: ({ email, optOutToken }) =>
-                        reserveRecipient({
-                            recipientModel: this.recipientModel,
-                            logger: this.logger,
-                            messageId: message.id,
-                            email,
-                            optOutToken,
-                            tx: resolved.tx
-                        }),
-                    record: ({ result, optOutToken, reserved }) =>
-                        recordRecipient({
-                            recipientModel: this.recipientModel,
-                            logger: this.logger,
-                            messageId: message.id,
-                            result,
-                            optOutToken,
-                            reserved,
-                            tx: resolved.tx
-                        })
-                });
-                return { messageId: message.id, results };
             }
-        });
-    }
-
-    /** The stored result of a send already made with this key, or `null` for a new key. */
-    private replayFor(
-        actor: Actor,
-        idempotencyKey: string,
-        tx: ServiceContext['tx']
-    ): Promise<SendDirectEmailResponse | null> {
-        return findReplay({
-            messageModel: this.messageModel,
-            recipientModel: this.recipientModel,
-            idempotencyKey,
-            actorId: actor.id,
-            tx
         });
     }
 
