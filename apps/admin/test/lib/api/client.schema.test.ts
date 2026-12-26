@@ -65,6 +65,7 @@ describe('fetchApi with a schema', () => {
         ['EMPTY', ' \n'],
         ['MALFORMED', '{"success":true,'],
         ['UNSUCCESSFUL', '{"success":false,"data":{"id":"a","size":2}}'],
+        ['UNSUCCESSFUL', '{"success":false,"error":{"code":"NOT_FOUND"}}'],
         ['INVALID', ok({ id: 'a', size: 'big' })],
         ['INVALID', 'null'],
         ['INVALID', '{"id":"a","size":2}'],
@@ -151,8 +152,22 @@ describe('fetchApi with a schema', () => {
         ])('should leave out the ids and the query of %s', async (path) => {
             answer('');
             const error = await refusalOf(fetchApi({ path, schema: ThingSchema }));
-            expect(error.path).toBe(`${PATH}/*/overview`);
+            expect(error.path).toBe(`${PATH}/*/*`);
             expect(everythingIn(error)).not.toContain(SECRET);
+        });
+
+        it('should leave out a slug that looks like a fixed segment', async () => {
+            const slug = 'persona-de-prueba';
+            const refusedPath = async (path: string, route?: string): Promise<string> => {
+                answer('');
+                const error = await refusalOf(fetchApi({ path, route, schema: ThingSchema }));
+                expect(everythingIn(error)).not.toContain(slug);
+                return error.path;
+            };
+            expect(await refusedPath(`${PATH}/${slug}/overview`)).toBe(`${PATH}/*/*`);
+            expect(await refusedPath(`/api/v1/public/${slug}`)).toBe('/*/*/*/*');
+            const route = `${PATH}/:slug/overview`;
+            expect(await refusedPath(`${PATH}/${slug}/overview?q=${slug}`, route)).toBe(route);
         });
     });
 });

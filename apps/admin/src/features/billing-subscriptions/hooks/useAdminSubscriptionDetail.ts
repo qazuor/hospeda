@@ -48,6 +48,7 @@ export function useAdminSubscriptionDetail({
         queryFn: async (): Promise<AdminSubscriptionDetailHttp> => {
             const { data } = await fetchApi({
                 path: buildAdminSubscriptionDetailPath({ subscriptionId }),
+                route: '/api/v1/admin/billing-subscription/:id/overview',
                 schema: AdminSubscriptionDetailHttpSchema
             });
             return data;

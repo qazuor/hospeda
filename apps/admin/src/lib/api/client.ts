@@ -28,6 +28,11 @@ export type FetchApiSchemaInput<T> = FetchApiInput & {
      * the route declares in `responseSchema`: a `z.date()` never matches JSON.
      */
     readonly schema: z.ZodType<T>;
+    /**
+     * Pattern of the route, such as `/api/v1/admin/things/:id`, to name it in the error. Write it
+     * by hand and never put a value in it. Without it, the error hides what follows the resource.
+     */
+    readonly route?: string;
 };
 
 /** The `schema` of a route that answers without a body (204). */
@@ -50,15 +55,18 @@ export function paginatedSchema<T extends z.ZodType>(item: T) {
     });
 }
 
-/** What every answer of the API is wrapped in. */
-const EnvelopeSchema = z.object({ success: z.boolean(), data: z.unknown() });
+/** An answer that says it failed. It carries `error`, and `data` may be missing. */
+const FailureSchema = z.object({ success: z.literal(false) });
+
+/** What every successful answer of the API is wrapped in. */
+const EnvelopeSchema = z.object({ success: z.literal(true), data: z.unknown() });
 
 /** Takes the data out of a successful answer, or throws an {@link ApiContractError}. */
 function readContract<T>({
     text,
     schema,
     ...request
-}: Pick<ApiContractErrorInput, 'path' | 'method' | 'status'> & {
+}: Pick<ApiContractErrorInput, 'path' | 'route' | 'method' | 'status'> & {
     readonly text: string;
     readonly schema: z.ZodType<T>;
 }): T {
@@ -73,12 +81,13 @@ function readContract<T>({
         // The parser quotes the body in its message, so its error is not kept as the cause.
         throw new ApiContractError({ ...request, reason: 'MALFORMED' });
     }
+    if (FailureSchema.safeParse(body).success)
+        throw new ApiContractError({ ...request, reason: 'UNSUCCESSFUL' });
     const envelope = EnvelopeSchema.safeParse(body);
     if (!envelope.success) {
         const issues = toContractIssues({ schema: EnvelopeSchema, issues: envelope.error.issues });
         throw new ApiContractError({ ...request, reason: 'INVALID', issues });
     }
-    if (!envelope.data.success) throw new ApiContractError({ ...request, reason: 'UNSUCCESSFUL' });
     const result = schema.safeParse(envelope.data.data);
     if (result.success) return result.data;
     const issues = toContractIssues({ schema, issues: result.error.issues });
@@ -117,7 +126,7 @@ const getBaseUrl = (): string => {
  */
 export function fetchApi<T>(input: FetchApiSchemaInput<T>): Promise<FetchApiOutput<T>>;
 export function fetchApi<T>(
-    input: FetchApiInput & { readonly schema?: undefined }
+    input: FetchApiInput & { readonly schema?: undefined; readonly route?: undefined }
 ): Promise<FetchApiOutput<T>>;
 export async function fetchApi<T>({
     path,
@@ -125,8 +134,11 @@ export async function fetchApi<T>({
     headers,
     body,
     signal,
-    schema
-}: FetchApiInput & { readonly schema?: z.ZodType<T> }): Promise<FetchApiOutput<T>> {
+    schema,
+    route
+}: FetchApiInput & Partial<Pick<FetchApiSchemaInput<T>, 'schema' | 'route'>>): Promise<
+    FetchApiOutput<T>
+> {
     const base = getBaseUrl();
     const url =
         path.startsWith('http://') || path.startsWith('https://')
@@ -191,7 +203,8 @@ export async function fetchApi<T>({
             method
         });
     }
-    if (schema) return { data: readContract({ text, schema, path, method, status }), status };
+    if (schema)
+        return { data: readContract({ text, schema, path, route, method, status }), status };
 
     // Guard against empty/null response body on successful responses
     if (parsed === undefined || parsed === null) {

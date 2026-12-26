@@ -83,6 +83,7 @@ export function useAdminSubscriptions(filters: AdminSubscriptionsFilters) {
         queryFn: async (): Promise<AdminSubscriptionsResponse> => {
             const { data } = await fetchApi({
                 path: buildAdminSubscriptionsPath(filters),
+                route: '/api/v1/admin/billing-subscription',
                 schema: AdminSubscriptionsPageSchema
             });
             return data;

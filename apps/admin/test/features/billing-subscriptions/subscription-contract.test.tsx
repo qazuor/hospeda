@@ -116,8 +116,39 @@ describe('subscription reads', () => {
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.data).toBeUndefined();
         expect(result.current.error).toMatchObject({
-            path: '/api/v1/admin/billing-subscription/*/overview',
+            path: '/api/v1/admin/billing-subscription/:id/overview',
             issues: [{ path: 'price.amountMinor', code: 'invalid_type' }]
         });
+    });
+
+    it.each(
+        Object.keys(detail)
+    )('should leave the detail in error when the answer has no %s', async (field) => {
+        const { [field as keyof typeof detail]: _missing, ...rest } = detail;
+        answer(rest);
+        const { result } = renderHook(readDetail, { wrapper });
+        await waitFor(() => expect(result.current.isError).toBe(true));
+        expect(result.current.error).toMatchObject({
+            reason: 'INVALID',
+            issues: [expect.objectContaining({ path: field })]
+        });
+    });
+
+    it('should accept null in every field of the detail that allows it', async () => {
+        const { nextChargeAt, vertical, owner, plan, cycle, paymentMethod } = emptyRow;
+        const empty: AdminSubscriptionDetailHttp = {
+            ...detail,
+            ...{ nextChargeAt, vertical, owner, plan, cycle, paymentMethod },
+            serviceEndsAt: null,
+            planVersion: null,
+            price: null,
+            succeedsId: null,
+            succeededById: null,
+            pause: null,
+            courtesy: null
+        };
+        answer(empty);
+        const { result } = renderHook(readDetail, { wrapper });
+        await waitFor(() => expect(result.current.data).toEqual(empty));
     });
 });

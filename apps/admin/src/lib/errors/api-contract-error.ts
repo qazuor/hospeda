@@ -27,24 +27,27 @@ export interface ApiContractIssue {
 
 /** Arguments of {@link ApiContractError}. */
 export interface ApiContractErrorInput {
-    /** The requested path. Its query string and ids are dropped. */
+    /** The requested path. Without a `route`, only its fixed start is kept. */
     readonly path: string;
+    /** The pattern of the route, such as `/api/v1/admin/things/:id`. Never put a value in it. */
+    readonly route?: string;
     readonly method: string;
     readonly status: number;
     readonly reason: ApiContractErrorReason;
     readonly issues?: readonly ApiContractIssue[];
 }
 
+/** The part of an address that is certain to be fixed: the tier and the resource. */
+const FIXED_START = /^\/api\/v1\/admin\/[a-z]+(-[a-z]+)*(?=\/|$)/;
+
 /**
- * Keeps the lowercase words of an address: an id, an email or anything else becomes `*`. A slug
- * made only of words cannot be told from a fixed segment, so it stays.
+ * Hides every segment that may be a value. A slug made of a name looks like a fixed segment, so
+ * nothing after the resource is kept.
  */
-function describePath(path: string): string {
+function maskPath(path: string): string {
     const pathname = path.replace(/^https?:\/\/[^/?#]*/, '').split(/[?#]/)[0] ?? '';
-    return pathname
-        .split('/')
-        .map((part) => (/^([a-z]+(-[a-z]+)*|v\d+)?$/.test(part) ? part : '*'))
-        .join('/');
+    const fixed = FIXED_START.exec(pathname)?.[0] ?? '';
+    return fixed + pathname.slice(fixed.length).replace(/[^/]+/g, '*');
 }
 
 /** Never throws: a missing catalog, as in a partly mocked test, falls back to English. */
@@ -59,16 +62,17 @@ function operatorMessage(): string {
 
 /** An answer of the API that does not have the declared shape. */
 export class ApiContractError extends Error {
+    /** The declared route pattern, or the path with its values hidden. */
     readonly path: string;
     readonly method: string;
     readonly status: number;
     readonly reason: ApiContractErrorReason;
     readonly issues: readonly ApiContractIssue[];
 
-    constructor({ path, method, status, reason, issues = [] }: ApiContractErrorInput) {
+    constructor({ path, route, method, status, reason, issues = [] }: ApiContractErrorInput) {
         super(operatorMessage());
         this.name = 'ApiContractError';
-        this.path = describePath(path);
+        this.path = route ?? maskPath(path);
         this.method = method;
         this.status = status;
         this.reason = reason;
