@@ -27,7 +27,7 @@
  * Neither case is pruned at publish.
  */
 import type { BillingForVerticals, CoverageResponse } from '@repo/billing-verticals-contract';
-import { LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL, VerticalEnum } from '@repo/schemas';
+import { LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL, LimitKeyEnum, VerticalEnum } from '@repo/schemas';
 import type { BootstrapCoverageReader } from '../coverage/trial-and-base-sources';
 import { resolveEffectiveSet } from '../effective-set/resolve-effective-set';
 import { resolveTrialValues } from '../effective-set/trial-ratchet';
@@ -40,12 +40,16 @@ import type { PlanCatalogReader } from '../plan-catalog/catalog-reader';
 import type { TrialStartReader } from '../trial/trial-start-types';
 
 /**
- * Gallery photo keys a pre-trial owner may use on a DRAFT at the trial's cap.
+ * Photo keys a pre-trial owner may use on a DRAFT at the trial's cap: the listing gallery and,
+ * in accommodation, the photos of each unit (HOS-55).
  */
 export const PRE_TRIAL_DRAFT_LIMIT_KEYS_BY_VERTICAL: Readonly<
     Partial<Record<VerticalEnum, readonly string[]>>
 > = {
-    [VerticalEnum.ACCOMMODATION]: [LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL.accommodation],
+    [VerticalEnum.ACCOMMODATION]: [
+        LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL.accommodation,
+        LimitKeyEnum.MAX_PHOTOS_PER_UNIT
+    ],
     [VerticalEnum.VENUE]: [LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL.venue],
     [VerticalEnum.EXPERIENCE]: [LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL.experience]
 };

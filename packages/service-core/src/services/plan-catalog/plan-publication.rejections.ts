@@ -11,9 +11,9 @@ export const PLAN_PUBLICATION_REJECTIONS = {
     // Own message, NOT G-R3(a): a trial plan's effects are derived, never
     // stored (V2.md:412-416,457-462). G-R3(a) covers only pre_trial and floor.
     trialStoresEffects: 'los limits y entitlements del plan de trial no se guardan: se derivan',
-    // Trial accepts limits only from the closed override list (Coord-22, HOS-2783, HOS-2280, HOS-2283).
+    // Trial accepts limits only from the closed override list (Coord-22, HOS-2783, HOS-2280, HOS-2283, HOS-55).
     trialLimitOutsideOverrides:
-        'el plan de trial sólo guarda como override la cantidad de fichas y el límite de WhatsApp de la prueba de su vertical',
+        'el plan de trial sólo guarda como override la cantidad de fichas, el límite de WhatsApp de la prueba y los demás límites permitidos de su vertical (en alojamiento, los de unidades, habitaciones y fotos por unidad)',
     // HOS-2783: a key counted over the trial window only makes sense on the trial plan.
     trialWindowOutsideTrialPlan: 'una clave con ventana de prueba sólo va en el plan de prueba',
     extraKey: 'clave de más',
@@ -40,11 +40,19 @@ export const PLAN_PUBLICATION_REJECTIONS = {
  * HOS-2283 (owner, 16/11/2026) adds the 10-place guest list through `max_venue_guest_list_size`,
  * also an override only. The owner decision of 20/12/2026 (HOS-2281) adds the 2-notice monthly
  * cap through `max_venue_event_notifications_per_month`, again an override only.
+ * HOS-55 adds the three unit limits to the accommodation trial (`max_complex_units`,
+ * `max_hotel_rooms`, `max_photos_per_unit`), so complex and hotel plans never change them.
  * Adding a key is a recorded decision, not a config change.
  * `tourist` and `partner` have no listings, so they do not appear.
  */
 export const TRIAL_OVERRIDE_LIMIT_KEYS_BY_VERTICAL = {
-    accommodation: ['max_accommodations', 'max_whatsapp_interactions_per_trial'],
+    accommodation: [
+        'max_accommodations',
+        'max_whatsapp_interactions_per_trial',
+        'max_complex_units',
+        'max_hotel_rooms',
+        'max_photos_per_unit'
+    ],
     venue: [
         'max_venues',
         'max_whatsapp_interactions_per_trial',

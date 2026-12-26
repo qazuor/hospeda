@@ -26,6 +26,14 @@ const OWNER = 'owner-1';
 const VERTICAL = VerticalEnum.ACCOMMODATION;
 const PHOTOS = 'max_photos_per_accommodation';
 const AI_QUOTA = 'max_ai_text_improve_per_month';
+const UNIT_PHOTOS = 'max_photos_per_unit';
+
+/** One limit row of an in-memory plan version. */
+type LimitRow = {
+    readonly key: string;
+    readonly value: number;
+    readonly aggregationStrategy: 'SUM';
+};
 
 const preTrialSource: CoverageSource = CoverageSourceSchema.parse({
     type: 'TRIAL',
@@ -321,6 +329,8 @@ describe('resolvePreTrialDraftLimits', () => {
             readonly trialDays?: number;
             readonly vertical?: VerticalEnum;
             readonly key?: string;
+            readonly extraSellableLimits?: readonly LimitRow[];
+            readonly extraTrialLimits?: readonly LimitRow[];
         } = {}
     ) {
         const catalog = createInMemoryCatalog();
@@ -330,7 +340,8 @@ describe('resolvePreTrialDraftLimits', () => {
                 vertical: args.vertical ?? VERTICAL,
                 limits: [
                     { key: args.key ?? PHOTOS, value: 15, aggregationStrategy: 'SUM' },
-                    { key: AI_QUOTA, value: 5, aggregationStrategy: 'SUM' }
+                    { key: AI_QUOTA, value: 5, aggregationStrategy: 'SUM' },
+                    ...(args.extraSellableLimits ?? [])
                 ]
             })
         );
@@ -346,7 +357,10 @@ describe('resolvePreTrialDraftLimits', () => {
                 planId: 'trial-plan',
                 vertical: args.vertical ?? VERTICAL,
                 sellable: false,
-                limits: [{ key: 'max_accommodations', value: 3, aggregationStrategy: 'SUM' }]
+                limits: [
+                    { key: 'max_accommodations', value: 3, aggregationStrategy: 'SUM' },
+                    ...(args.extraTrialLimits ?? [])
+                ]
             })
         );
         const trialPlans = {
@@ -360,10 +374,10 @@ describe('resolvePreTrialDraftLimits', () => {
     }
 
     it.each([
-        [VERTICAL, PHOTOS],
-        [VerticalEnum.VENUE, 'max_photos_per_venue'],
-        [VerticalEnum.EXPERIENCE, 'max_photos_per_experience']
-    ])('resolves the %s photo cap from the lowest-rank sellable version', async (vertical, key) => {
+        [VERTICAL, PHOTOS, [PHOTOS, UNIT_PHOTOS]],
+        [VerticalEnum.VENUE, 'max_photos_per_venue', ['max_photos_per_venue']],
+        [VerticalEnum.EXPERIENCE, 'max_photos_per_experience', ['max_photos_per_experience']]
+    ])('resolves the %s photo cap from the lowest-rank sellable version', async (vertical, key, draftKeys) => {
         // Arrange
         const { reader, trialPlans } = catalogWithTrial({ vertical, key });
         // Act
@@ -376,7 +390,34 @@ describe('resolvePreTrialDraftLimits', () => {
         });
         // Assert: only photo keys, never the AI quota nor the trial overrides.
         expect([...limits.entries()]).toEqual([[key, 15]]);
-        expect(PRE_TRIAL_DRAFT_LIMIT_KEYS_BY_VERTICAL[vertical]).toEqual([key]);
+        expect(PRE_TRIAL_DRAFT_LIMIT_KEYS_BY_VERTICAL[vertical]).toEqual(draftKeys);
+    });
+
+    it('AC-15.7: resolves 5 photos per unit from the trial plan, over a sellable plan value', async () => {
+        // Arrange
+        const { reader, trialPlans } = catalogWithTrial({
+            extraSellableLimits: [
+                { key: UNIT_PHOTOS, value: 12, aggregationStrategy: 'SUM' },
+                { key: 'max_complex_units', value: 4, aggregationStrategy: 'SUM' }
+            ],
+            extraTrialLimits: [
+                { key: UNIT_PHOTOS, value: 5, aggregationStrategy: 'SUM' },
+                { key: 'max_complex_units', value: 9, aggregationStrategy: 'SUM' }
+            ]
+        });
+        // Act
+        const limits = await resolvePreTrialDraftLimits({
+            billing: { coverage: async () => PRE_TRIAL },
+            reader,
+            trialPlans,
+            userId: OWNER,
+            vertical: VERTICAL
+        });
+        // Assert: the unit photo cap joins the gallery cap; the unit count does not.
+        expect([...limits.entries()].sort()).toEqual([
+            [PHOTOS, 15],
+            [UNIT_PHOTOS, 5]
+        ]);
     });
 
     it('resolves nothing for an actor who is not pre-trial', async () => {

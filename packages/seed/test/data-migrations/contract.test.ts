@@ -146,7 +146,8 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0245-hos-2281-venue-event-notifications-grants',
     '0246-hos-2281-venue-notification-trial-cap',
     '0247-hos-3170-seo-i18n',
-    '0250-hos-3088-serp-curated'
+    '0250-hos-3088-serp-curated',
+    '0257-hos55-unit-trial-limits'
 ];
 
 /**
