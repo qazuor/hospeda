@@ -27,6 +27,7 @@ export const destinationsConfig: EntityConfig<Destination> = {
                 labelKey: 'admin-filters.destinationType.label',
                 type: 'select',
                 defaultValue: 'CITY',
+                suppressDefaultWhen: 'moderationState',
                 order: 1,
                 options: [
                     { value: 'COUNTRY', labelKey: 'admin-filters.destinationType.country' },
