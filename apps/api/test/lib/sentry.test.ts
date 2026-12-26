@@ -181,6 +181,22 @@ describe('Sentry Configuration', () => {
                 expect(JSON.stringify(breadcrumb)).not.toContain('never-log-me');
             });
 
+            it('should scrub streamed spans before they leave the process', () => {
+                envRecord().NODE_ENV = 'production';
+                const options = initOptions();
+                const privateQuery = 'ana%40hotel.com';
+                const beforeSendSpan = options.beforeSendSpan as (
+                    span: Record<string, unknown>
+                ) => Record<string, unknown>;
+
+                const span = beforeSendSpan({
+                    name: `GET /api/v1/admin/commercial-proposals/?q=${privateQuery}`,
+                    attributes: { 'url.query': `q=${privateQuery}` }
+                });
+
+                expect(JSON.stringify(span)).not.toContain(privateQuery);
+            });
+
             it('should never use the removed profilesSampleRate option', () => {
                 envRecord().NODE_ENV = 'production';
 

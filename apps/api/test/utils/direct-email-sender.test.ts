@@ -103,4 +103,29 @@ describe('sendDirectAppEmail', () => {
             })
         );
     });
+
+    it('forwards attachments to the email provider unchanged', async () => {
+        const attachments = [
+            {
+                filename: 'proposal.pdf',
+                content: new Uint8Array([37, 80, 68, 70]),
+                contentType: 'application/pdf'
+            }
+        ];
+
+        await sendDirectAppEmail({ ...base, attachments });
+
+        expect(mockSendEmail).toHaveBeenCalledWith(expect.objectContaining({ attachments }));
+    });
+
+    it.each([
+        { success: true, skipped: true },
+        { success: false, error: 'Email provider request timed out', timedOut: true }
+    ])('returns the provider outcome unchanged (success: $success)', async (providerResult) => {
+        mockSendEmail.mockResolvedValueOnce(providerResult);
+
+        const result = await sendDirectAppEmail(base);
+
+        expect(result).toBe(providerResult);
+    });
 });

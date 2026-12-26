@@ -39,6 +39,7 @@ describe('Logger Middleware', () => {
         app.get('/test', (c) => c.json({ message: 'success' }));
         app.get('/error', (c) => c.json({ error: 'test error' }, 400));
         app.get('/server-error', (c) => c.json({ error: 'server error' }, 500));
+        app.get('/api/v1/admin/commercial-proposals', (c) => c.json({ data: [] }));
         app.get('/api/v1/protected/billing/subscriptions', (c) =>
             c.json({ error: 'busy' }, 503, { 'Retry-After': '60' })
         );
@@ -290,6 +291,25 @@ describe('Logger Middleware', () => {
             ).toHaveBeenCalledWith(
                 expect.stringContaining('GET http://localhost/test?param=value&other=123 200'),
                 'SUCCESS'
+            );
+        });
+
+        it('redacts q on the commercial proposals route and preserves other params', async () => {
+            const { apiLogger } = await import('../../src/utils/logger');
+
+            await app.request(
+                '/api/v1/admin/commercial-proposals?status=ISSUED&q=ana%40hotel.com&page=2'
+            );
+
+            expect(vi.mocked(apiLogger.info)).toHaveBeenCalledWith(
+                expect.stringContaining(
+                    'GET http://localhost/api/v1/admin/commercial-proposals?status=ISSUED&q=[redacted]&page=2 200'
+                ),
+                'SUCCESS'
+            );
+            expect(vi.mocked(apiLogger.info)).not.toHaveBeenCalledWith(
+                expect.stringContaining('ana%40hotel.com'),
+                expect.anything()
             );
         });
 
