@@ -725,6 +725,8 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 details:
                     env.HOSPEDA_API_DEBUG_ERRORS ||
                     PUBLIC_DETAILS_ERROR_CODES.has(error.code) ||
+                    (error.code === ServiceErrorCode.ALREADY_EXISTS &&
+                        error.reason === 'AGREEMENT_CHILD_ACT_ON_PAYER') ||
                     error.reason === 'SECTION_ABSENT' ||
                     error.reason === DUPLICATE_LOCATION_REASON ||
                     error.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT ||

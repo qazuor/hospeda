@@ -1,5 +1,13 @@
 [
     {
+        "file": "packages/service-core/src/services/billing/agreement/propagate-payer-transition.ts",
+        "symbol": "propagatePayerTransition",
+        "table": "subscriptions",
+        "effect": "turns-off",
+        "via": "recordCoverageLossIfUncovered",
+        "reason": "S46/S49/S43 record losses for each child vertical in the payer transaction; callers emit returned changedVerticals after commit."
+    },
+    {
         "file": "apps/api/src/utils/listing-publication/ports.ts",
         "symbol": "insertTrial",
         "table": "trials",
