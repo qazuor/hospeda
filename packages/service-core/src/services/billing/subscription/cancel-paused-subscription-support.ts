@@ -86,6 +86,7 @@ export interface CancelPausedReading {
     readonly subscriptionId: string;
     readonly userId: string | null;
     readonly vertical: string | null;
+    readonly paymentMethod: string | null;
     readonly cardPayer: boolean;
     readonly authorizationId: string | null;
     readonly kind: 'DIRECT_CANCELLATION' | 'SCHEDULED_CANCELLATION';
