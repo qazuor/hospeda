@@ -77,6 +77,10 @@ const CANCEL_EXEMPT: Readonly<Record<string, string>> = {
         'A6 records its decision in addon-instance-a6.ts, inside the A6 transaction; this file only performs the call after the commit (AC:B10:6)',
     'subscription/successor-cut-after-commit.ts':
         'S31 records its decision in successor-cutter, inside the S6/S12 transaction; this file only performs the call after the commit (AC:B8b:13)',
+    'subscription/cancel-direct-provider.ts':
+        'S23/S24 record their decision in cancel-direct-subscription.service.ts, inside their transaction; this file only performs the call after the commit (HOS-3573 split)',
+    'subscription/service-end-s12-chargeback.ts':
+        'S12 by chargeback only leaves CANCEL_SCHEDULED: S11 already recorded the decision on an agreement payer, and this call only repeats it when its first attempt did not land (HOS-3567)',
     'reconciliation/cancel-our-authorization.ts': 'the helper itself; its callers register',
     'reconciliation/sweep/our-cancellation-retry.ts': 'retries a decision already registered',
     'reconciliation/creations/creations-sweep.service.ts':
