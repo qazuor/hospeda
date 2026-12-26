@@ -3,7 +3,7 @@
  *
  * Read-only occupancy calendar view for a specific accommodation. Content is
  * gated client-side by `ACCOMMODATION_OCCUPANCY_VIEW` via `PermissionGate`
- * (mirroring the `SOCIAL_POST_APPROVE` precedent) — the admin API endpoint
+ * — the admin API endpoint
  * enforces the same permission server-side (`adminAuthMiddleware`), so this
  * is defense-in-depth against a needless 403 fetch, not the sole guard.
  */

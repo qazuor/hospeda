@@ -154,15 +154,6 @@ export const CATEGORY_GROUP: Record<PermissionCategoryEnum, PermissionCategoryGr
     [PermissionCategoryEnum.NEWSLETTER_SCHEDULE]: 'Marketing & Advertising',
     [PermissionCategoryEnum.NEWSLETTER_SUBSCRIBER]: 'Marketing & Advertising',
     [PermissionCategoryEnum.DIRECT_EMAIL]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_POST]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_HASHTAG]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_CAMPAIGN]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_BATCH]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_AUDIENCE]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_PLATFORM]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_FOOTER]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_SETTINGS]: 'Marketing & Advertising',
-    [PermissionCategoryEnum.SOCIAL_AUDIT]: 'Marketing & Advertising',
 
     // ---- Services & Listings -----------------------------------------------
     [PermissionCategoryEnum.ACCOMMODATION_LISTING]: 'Services & Listings',
