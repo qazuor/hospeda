@@ -19,8 +19,9 @@ export type AgreementNoticeComplement = z.infer<typeof AgreementNoticeComplement
  * per template, extra fields (`subscriptionId`, dates, `paymentMethod`, ...). A producer that
  * only fills this schema must add those fields too, or the row fails at render time. The
  * `tradeName` collapses runs of whitespace (a line break in a name must never reach a mail
- * subject); `agreement.items` (the free items, D40) and each line's `complements` are optional
- * because only the confirmation and manual installment mails print them.
+ * subject); `agreement.items` (the free items, D40) and each line's `complements` are optional:
+ * only the confirmation prints the free items, while the confirmation and the manual installment
+ * mails print the complements.
  */
 export const AgreementNoticeSubjectSchema = z.strictObject({
     agreement: z.strictObject({
