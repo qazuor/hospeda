@@ -1,5 +1,6 @@
 import { AlertTriangleIcon } from '@repo/icons';
-import type { CommercialProposalOptions, VerticalEnum } from '@repo/schemas';
+import type { CommercialProposalOptions } from '@repo/schemas';
+import { useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     addComplement,
@@ -8,6 +9,7 @@ import {
     getAvailableVerticals,
     getProposalFormWarnings,
     type ProposalForm,
+    removeComplement,
     removeLine,
     restoreLine,
     setComplementQuantity,
@@ -15,8 +17,10 @@ import {
     setQuota,
     toggleEntitlement
 } from '@/features/billing-proposals/lib/proposal-form';
+import { PROPOSAL_VERTICAL_KEYS } from '@/features/billing-proposals/lib/proposal-vertical-labels';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalLineCard } from './ProposalLineCard';
+import { ProposalSelect } from './ProposalSelect';
 
 /** Props for the full controlled vertical-lines section. */
 export interface ProposalLinesSectionProps {
@@ -34,44 +38,50 @@ export function ProposalLinesSection({
     onChange
 }: ProposalLinesSectionProps) {
     const { t } = useTranslations();
+    const root = useRef<HTMLElement>(null);
+    useEffect(() => {
+        if (!errorPath) return;
+        const targets = root.current?.querySelectorAll<HTMLElement>('[data-error-path]');
+        const target = Array.from(targets ?? []).find(
+            (node) => node.dataset.errorPath === errorPath
+        );
+        const container = target?.closest<HTMLElement>('[data-focus-container]');
+        (
+            container ??
+            target?.querySelector<HTMLElement>(
+                'input:not(:disabled), button:not(:disabled), [role="switch"]'
+            ) ??
+            target
+        )?.focus();
+    }, [errorPath]);
     const available = getAvailableVerticals({ form, options });
     const touristWarning = getProposalFormWarnings({ form, options }).includes(
         'TOURIST_VIP_OVERLAP'
     );
     return (
-        <section className="space-y-4">
+        <section
+            ref={root}
+            className="space-y-4"
+        >
             <Card>
                 <CardHeader>
                     <CardTitle>{t('admin-commercial-proposals.builder.lines.title')}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <select
-                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                        aria-label={t('admin-commercial-proposals.builder.lines.addVertical')}
+                    <ProposalSelect
+                        label={t('admin-commercial-proposals.builder.lines.addVertical')}
+                        placeholder={t('admin-commercial-proposals.builder.lines.chooseVertical')}
                         value=""
-                        onChange={(event) =>
-                            event.target.value &&
-                            onChange(
-                                addLine({
-                                    form,
-                                    vertical: event.target.value as VerticalEnum,
-                                    options
-                                })
-                            )
-                        }
-                    >
-                        <option value="">
-                            {t('admin-commercial-proposals.builder.lines.chooseVertical')}
-                        </option>
-                        {available.map(({ vertical }) => (
-                            <option
-                                key={vertical}
-                                value={vertical}
-                            >
-                                {vertical}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(value) => {
+                            const selected = available.find((entry) => entry.vertical === value);
+                            if (selected)
+                                onChange(addLine({ form, vertical: selected.vertical, options }));
+                        }}
+                        options={available.map(({ vertical }) => ({
+                            value: vertical,
+                            label: t(PROPOSAL_VERTICAL_KEYS[vertical])
+                        }))}
+                    />
                 </CardContent>
             </Card>
             {touristWarning ? (
@@ -115,6 +125,9 @@ export function ProposalLinesSection({
                             onChange(
                                 addComplement({ form, index: lineIndex, addonVersionId, options })
                             )
+                        }
+                        onRemoveComplement={(addonVersionId) =>
+                            onChange(removeComplement({ form, index: lineIndex, addonVersionId }))
                         }
                         onComplementQuantityChange={(addonVersionId, quantity) =>
                             onChange(

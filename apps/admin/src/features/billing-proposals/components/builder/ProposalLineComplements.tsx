@@ -1,109 +1,119 @@
+import { DeleteIcon } from '@repo/icons';
 import type { CommercialProposalOptions } from '@repo/schemas';
-import { useEffect, useRef } from 'react';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import type { ProposalFormLine } from '@/features/billing-proposals/lib/proposal-form-line';
+import { PROPOSAL_VERTICAL_KEYS } from '@/features/billing-proposals/lib/proposal-vertical-labels';
 import { useTranslations } from '@/hooks/use-translations';
-
-type VerticalOption = CommercialProposalOptions['verticals'][number];
+import { ProposalNumberInput } from './ProposalNumberInput';
+import { ProposalSelect } from './ProposalSelect';
 
 /** Props for one line's complement controls. */
 export interface ProposalLineComplementsProps {
     readonly line: ProposalFormLine;
-    readonly option: VerticalOption;
+    readonly option: CommercialProposalOptions['verticals'][number];
     readonly lineIndex: number;
     readonly errorPath?: string;
     readonly onAdd: (addonVersionId: string) => void;
+    readonly onRemove: (addonVersionId: string) => void;
     readonly onQuantityChange: (addonVersionId: string, quantity: number) => void;
 }
 
-/** Complement selector and quantity controls. */
+/** Complement selection, removal and text-preserving quantity editors. */
 export function ProposalLineComplements({
     line,
     option,
     lineIndex,
     errorPath,
     onAdd,
+    onRemove,
     onQuantityChange
 }: ProposalLineComplementsProps) {
     const { t } = useTranslations();
-    const errorRef = useRef<HTMLInputElement>(null);
     const available = option.complements.filter(
         (entry) =>
             !line.complements.some((current) => current.addonVersionId === entry.addonVersionId)
     );
-    useEffect(() => {
-        errorRef.current?.focus();
-    });
     return (
         <section className="space-y-2">
             <h4 className="font-medium">
                 {t('admin-commercial-proposals.builder.lines.complements')}
             </h4>
             {available.length > 0 ? (
-                <select
-                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                    aria-label={t('admin-commercial-proposals.builder.lines.addComplement')}
+                <ProposalSelect
                     value=""
-                    onChange={(event) => event.target.value && onAdd(event.target.value)}
-                >
-                    <option value="">
-                        {t('admin-commercial-proposals.builder.lines.addComplement')}
-                    </option>
-                    {available.map((entry) => (
-                        <option
-                            key={entry.addonVersionId}
-                            value={entry.addonVersionId}
-                        >
-                            {entry.name}
-                        </option>
-                    ))}
-                </select>
+                    label={t('admin-commercial-proposals.builder.lines.addComplement')}
+                    placeholder={t('admin-commercial-proposals.builder.lines.addComplement')}
+                    options={available.map((entry) => ({
+                        value: entry.addonVersionId,
+                        label: entry.name
+                    }))}
+                    onChange={onAdd}
+                />
             ) : null}
-            {line.complements.map((current, complementIndex) => {
+            {line.complements.map((current, index) => {
                 const catalog = option.complements.find(
                     (entry) => entry.addonVersionId === current.addonVersionId
                 );
-                if (!catalog) return null;
-                const path = `lines.${lineIndex}.complements.${complementIndex}`;
+                const path = `lines.${lineIndex}.complements.${index}`;
+                const hasError = errorPath === path || errorPath?.startsWith(`${path}.`);
+                const id = `proposal-${line.vertical}-complement-${current.addonVersionId}`;
+                const name =
+                    catalog?.name ??
+                    t('admin-commercial-proposals.builder.lines.unavailableComplement');
                 return (
-                    <div
+                    <fieldset
                         key={current.addonVersionId}
                         className="rounded-md border p-3"
-                        data-error={errorPath === path || undefined}
+                        data-error={hasError || undefined}
+                        data-error-path={path}
+                        tabIndex={-1}
+                        aria-label={name}
+                        data-focus-container={!catalog?.allowsQuantity || undefined}
                     >
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <Label htmlFor={`${path}.quantity`}>{catalog.name}</Label>
-                                {catalog.scope === 'LISTING' ? (
+                                <Label htmlFor={`${id}-quantity`}>{name}</Label>
+                                {catalog?.scope === 'LISTING' ? (
                                     <p className="text-muted-foreground text-sm">
                                         {t('admin-commercial-proposals.builder.lines.allListings', {
-                                            vertical: line.vertical
+                                            vertical: t(PROPOSAL_VERTICAL_KEYS[line.vertical])
                                         })}
                                     </p>
                                 ) : null}
                             </div>
-                            <Input
-                                ref={errorPath === path ? errorRef : undefined}
-                                id={`${path}.quantity`}
+                            <div
                                 className="w-24"
-                                type="number"
-                                min={1}
-                                value={current.quantity}
-                                disabled={!catalog.allowsQuantity}
-                                aria-label={t('admin-commercial-proposals.builder.lines.quantity', {
-                                    label: catalog.name
-                                })}
-                                aria-invalid={errorPath === path}
-                                onChange={(event) =>
-                                    onQuantityChange(
-                                        current.addonVersionId,
-                                        Number(event.target.value)
-                                    )
-                                }
-                            />
+                                data-error-path={`${path}.quantity`}
+                            >
+                                <ProposalNumberInput
+                                    id={`${id}-quantity`}
+                                    min={1}
+                                    value={current.quantity}
+                                    disabled={!catalog?.allowsQuantity}
+                                    invalid={hasError}
+                                    label={t('admin-commercial-proposals.builder.lines.quantity', {
+                                        label: name
+                                    })}
+                                    onCommit={(quantity) => {
+                                        if (quantity !== null)
+                                            onQuantityChange(current.addonVersionId, quantity);
+                                    }}
+                                />
+                            </div>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                aria-label={t(
+                                    'admin-commercial-proposals.builder.lines.removeComplement',
+                                    { label: name }
+                                )}
+                                onClick={() => onRemove(current.addonVersionId)}
+                            >
+                                <DeleteIcon aria-hidden="true" />
+                            </Button>
                         </div>
-                    </div>
+                    </fieldset>
                 );
             })}
         </section>

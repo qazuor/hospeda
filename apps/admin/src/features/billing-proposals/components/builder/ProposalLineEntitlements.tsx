@@ -1,10 +1,12 @@
+import { EditIcon } from '@repo/icons';
 import type { CommercialProposalOptions } from '@repo/schemas';
-import { useEffect, useRef } from 'react';
-import { Input } from '@/components/ui/input';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import type { ProposalFormLine } from '@/features/billing-proposals/lib/proposal-form-line';
 import { useTranslations } from '@/hooks/use-translations';
+import { ProposalNumberInput } from './ProposalNumberInput';
 
 type VerticalOption = CommercialProposalOptions['verticals'][number];
 
@@ -18,7 +20,7 @@ export interface ProposalLineEntitlementsProps {
     readonly onQuotaChange: (key: string, quota: number | null) => void;
 }
 
-/** Accessible feature switches and metered quota inputs. */
+/** One stable catalog list: collapsing and adjustment changes never reparent a row. */
 export function ProposalLineEntitlements({
     line,
     option,
@@ -28,81 +30,82 @@ export function ProposalLineEntitlements({
     onQuotaChange
 }: ProposalLineEntitlementsProps) {
     const { t } = useTranslations();
-    const errorRef = useRef<HTMLInputElement>(null);
-    useEffect(() => {
-        errorRef.current?.focus();
-    });
-    const changed = option.entitlements.filter((entry) => {
-        const current = line.entitlements.find(({ key }) => key === entry.key);
-        const base = line.baseEntitlements.find(({ key }) => key === entry.key);
-        return current?.quota !== base?.quota || Boolean(current) !== Boolean(base);
-    });
-    const unchanged = option.entitlements.filter((entry) => !changed.includes(entry));
-    const renderFeature = (entry: VerticalOption['entitlements'][number]) => {
-        const current = line.entitlements.find(({ key }) => key === entry.key);
-        const entitlementIndex = line.entitlements.findIndex(({ key }) => key === entry.key);
-        const path = `lines.${lineIndex}.entitlements.${entitlementIndex}`;
-        const isChanged = changed.includes(entry);
-        return (
-            <div
-                key={entry.key}
-                className="rounded-md border p-3"
-                data-changed={isChanged || undefined}
-            >
-                <div className="flex items-center justify-between gap-3">
-                    <Label htmlFor={`${path}-enabled`}>{entry.label}</Label>
-                    <div className="flex items-center gap-2">
-                        {isChanged ? (
-                            <span className="font-medium text-primary text-xs">
-                                {t('admin-commercial-proposals.builder.lines.changed')}
-                            </span>
-                        ) : null}
-                        <Switch
-                            id={`${path}-enabled`}
-                            checked={Boolean(current)}
-                            aria-invalid={errorPath === path}
-                            onCheckedChange={(enabled) => onToggle(entry.key, enabled)}
-                        />
-                    </div>
-                </div>
-                {entry.metered && current ? (
-                    <Input
-                        ref={errorPath === `${path}.quota` ? errorRef : undefined}
-                        className="mt-2"
-                        type="number"
-                        min={0}
-                        value={current.quota ?? ''}
-                        aria-label={t('admin-commercial-proposals.builder.lines.quota', {
-                            label: entry.label
-                        })}
-                        aria-invalid={errorPath === `${path}.quota`}
-                        onChange={(event) =>
-                            onQuotaChange(
-                                entry.key,
-                                event.target.value === '' ? null : Number(event.target.value)
-                            )
-                        }
-                    />
-                ) : null}
-            </div>
-        );
-    };
+    const [expanded, setExpanded] = useState(false);
     return (
         <section className="space-y-2">
             <h4 className="font-medium">
                 {t('admin-commercial-proposals.builder.lines.features')}
             </h4>
-            {changed.map(renderFeature)}
-            {unchanged.length > 4 ? (
-                <details>
-                    <summary className="cursor-pointer text-muted-foreground text-sm">
-                        {t('admin-commercial-proposals.builder.lines.moreFeatures')}
-                    </summary>
-                    <div className="mt-2 space-y-2">{unchanged.map(renderFeature)}</div>
-                </details>
-            ) : (
-                unchanged.map(renderFeature)
-            )}
+            {option.entitlements.length > 4 ? (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    aria-expanded={expanded}
+                    onClick={() => setExpanded(!expanded)}
+                >
+                    {t('admin-commercial-proposals.builder.lines.moreFeatures')}
+                </Button>
+            ) : null}
+            {option.entitlements.map((entry, catalogIndex) => {
+                const current = line.entitlements.find(({ key }) => key === entry.key);
+                const base = line.baseEntitlements.find(({ key }) => key === entry.key);
+                const changed =
+                    current?.quota !== base?.quota || Boolean(current) !== Boolean(base);
+                const index = line.entitlements.findIndex(({ key }) => key === entry.key);
+                const path = index >= 0 ? `lines.${lineIndex}.entitlements.${index}` : undefined;
+                const hasError = Boolean(
+                    path && (errorPath === path || errorPath?.startsWith(`${path}.`))
+                );
+                const id = `proposal-${line.vertical}-entitlement-${entry.key}`;
+                return (
+                    <div
+                        key={entry.key}
+                        hidden={catalogIndex >= 4 && !expanded && !changed && !hasError}
+                        className="rounded-md border p-3"
+                        data-changed={changed || undefined}
+                    >
+                        <div
+                            className="flex items-center justify-between gap-3"
+                            data-error-path={path}
+                        >
+                            <Label htmlFor={`${id}-enabled`}>{entry.label}</Label>
+                            <div className="flex items-center gap-2">
+                                {changed ? (
+                                    <span className="flex items-center gap-1 font-medium text-primary text-xs">
+                                        <EditIcon aria-hidden="true" />
+                                        {t('admin-commercial-proposals.builder.lines.changed')}
+                                    </span>
+                                ) : null}
+                                <Switch
+                                    onFocus={() => setExpanded(true)}
+                                    id={`${id}-enabled`}
+                                    checked={Boolean(current)}
+                                    aria-invalid={hasError}
+                                    onCheckedChange={(enabled) => onToggle(entry.key, enabled)}
+                                />
+                            </div>
+                        </div>
+                        {entry.metered && current ? (
+                            <div
+                                className="mt-2"
+                                data-error-path={`${path}.quota`}
+                            >
+                                <ProposalNumberInput
+                                    id={`${id}-quota`}
+                                    onFocus={() => setExpanded(true)}
+                                    value={current.quota}
+                                    nullable
+                                    label={t('admin-commercial-proposals.builder.lines.quota', {
+                                        label: entry.label
+                                    })}
+                                    invalid={hasError}
+                                    onCommit={(quota) => onQuotaChange(entry.key, quota)}
+                                />
+                            </div>
+                        ) : null}
+                    </div>
+                );
+            })}
         </section>
     );
 }

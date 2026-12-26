@@ -1,6 +1,6 @@
-import { RotateCcwIcon } from '@repo/icons';
+import { EditIcon, RotateCcwIcon } from '@repo/icons';
 import type { CommercialProposalOptions } from '@repo/schemas';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -16,10 +16,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { isProposalLineAdjusted } from '@/features/billing-proposals/lib/proposal-form';
 import type { ProposalFormLine } from '@/features/billing-proposals/lib/proposal-form-line';
+import { PROPOSAL_VERTICAL_KEYS } from '@/features/billing-proposals/lib/proposal-vertical-labels';
 import { useTranslations } from '@/hooks/use-translations';
 import { ProposalLineComplements } from './ProposalLineComplements';
 import { ProposalLineEntitlements } from './ProposalLineEntitlements';
 import { ProposalLineLimits } from './ProposalLineLimits';
+import { ProposalSelect } from './ProposalSelect';
 
 type VerticalOption = CommercialProposalOptions['verticals'][number];
 
@@ -36,6 +38,7 @@ export interface ProposalLineCardProps {
     readonly onQuotaChange: (key: string, quota: number | null) => void;
     readonly onLimitChange: (key: string, value: number) => void;
     readonly onAddComplement: (addonVersionId: string) => void;
+    readonly onRemoveComplement: (addonVersionId: string) => void;
     readonly onComplementQuantityChange: (addonVersionId: string, quantity: number) => void;
 }
 
@@ -43,15 +46,11 @@ export interface ProposalLineCardProps {
 export function ProposalLineCard(props: ProposalLineCardProps) {
     const { t } = useTranslations();
     const [pendingPlan, setPendingPlan] = useState<string | null>(null);
-    const planRef = useRef<HTMLSelectElement>(null);
     const adjusted = isProposalLineAdjusted({ line: props.line });
-    useEffect(() => {
-        if (props.errorPath === `lines.${props.lineIndex}.planVersionId`) {
-            planRef.current?.focus();
-        }
-    }, [props.errorPath, props.lineIndex]);
     const choosePlan = (planVersionId: string) => {
-        if (props.line.planVersionId && adjusted) setPendingPlan(planVersionId);
+        if (planVersionId === props.line.planVersionId) return;
+        if (props.line.planVersionId && (adjusted || props.line.complements.length > 0))
+            setPendingPlan(planVersionId);
         else props.onPlanChange(planVersionId);
     };
     return (
@@ -60,7 +59,7 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                 <div className="flex items-start justify-between gap-3">
                     <div>
                         <CardTitle className="flex items-center gap-2 text-lg">
-                            {props.line.vertical}
+                            {t(PROPOSAL_VERTICAL_KEYS[props.line.vertical])}
                             {props.line.suggested ? (
                                 <span className="rounded-full bg-primary/10 px-2 py-1 text-primary text-xs">
                                     {t('admin-commercial-proposals.builder.lines.suggested')}
@@ -68,6 +67,7 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                             ) : null}
                             {adjusted ? (
                                 <span className="font-medium text-primary text-xs">
+                                    <EditIcon aria-hidden="true" />
                                     {t('admin-commercial-proposals.builder.lines.changed')}
                                 </span>
                             ) : null}
@@ -88,34 +88,29 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                 </div>
             </CardHeader>
             <CardContent className="space-y-5">
-                <div className="space-y-2">
-                    <Label htmlFor={`proposal-line-${props.lineIndex}-plan`}>
+                <div
+                    className="space-y-2"
+                    data-error-path={`lines.${props.lineIndex}.planVersionId`}
+                >
+                    <Label htmlFor={`proposal-${props.line.vertical}-plan`}>
                         {t('admin-commercial-proposals.builder.lines.plan')}
                     </Label>
-                    <select
-                        ref={planRef}
-                        id={`proposal-line-${props.lineIndex}-plan`}
-                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    <ProposalSelect
+                        id={`proposal-${props.line.vertical}-plan`}
+                        label={t('admin-commercial-proposals.builder.lines.plan')}
+                        placeholder={t('admin-commercial-proposals.builder.lines.choosePlan')}
                         value={props.line.planVersionId ?? ''}
-                        aria-invalid={props.errorPath === `lines.${props.lineIndex}.planVersionId`}
-                        onChange={(event) => event.target.value && choosePlan(event.target.value)}
-                    >
-                        <option value="">
-                            {t('admin-commercial-proposals.builder.lines.choosePlan')}
-                        </option>
-                        {props.option.plans.map((plan) => (
-                            <option
-                                key={plan.planVersionId}
-                                value={plan.planVersionId}
-                            >
-                                {plan.name}
-                            </option>
-                        ))}
-                    </select>
+                        invalid={props.errorPath === `lines.${props.lineIndex}.planVersionId`}
+                        onChange={choosePlan}
+                        options={props.option.plans.map((plan) => ({
+                            value: plan.planVersionId,
+                            label: plan.name
+                        }))}
+                    />
                 </div>
                 {props.line.planVersionId ? (
                     <>
-                        {adjusted ? (
+                        {adjusted && !props.line.baseUnavailable ? (
                             <Button
                                 type="button"
                                 variant="outline"
@@ -146,6 +141,7 @@ export function ProposalLineCard(props: ProposalLineCardProps) {
                             lineIndex={props.lineIndex}
                             errorPath={props.errorPath}
                             onAdd={props.onAddComplement}
+                            onRemove={props.onRemoveComplement}
                             onQuantityChange={props.onComplementQuantityChange}
                         />
                     </>
