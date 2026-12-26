@@ -342,6 +342,20 @@
             "row": null,
             "subject": "subscription",
             "why": "HOS-2589 §7.7: the weekly VIP digest pre-selects users holding a live subscription title; each candidate is then confirmed VIP through the effective set (vip_promotions_access), so the live set only narrows the scan."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findLiveSubscriptions",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3397: findAgreementBlockers reads the customer live PRINCIPAL rows (ordinary commitments and agreement children) in the requested verticals."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findLiveComplementAddons",
+            "row": null,
+            "subject": "addon_instance",
+            "why": "HOS-3397: findAgreementBlockers reads the customer live complement addon instances to block by their addon scope, never by subscription.vertical."
         }
     ],
     "grant_vivo_ancla_viva": [
