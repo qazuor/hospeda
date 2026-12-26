@@ -88,6 +88,21 @@ export interface SendEmailInput {
 }
 
 /**
+ * Why a send failed, as a closed code that is safe to store (HOS-3773). `error` is the
+ * provider's own text and can carry links or addresses.
+ *
+ * - `provider_rejected`: the provider answered and refused the mail.
+ * - `provider_timeout`: the provider did not answer in time.
+ * - `not_configured`: the provider refused our API key (HTTP 401).
+ * - `unknown`: anything else (network, rendering).
+ */
+export type SendEmailFailure =
+    | 'provider_rejected'
+    | 'provider_timeout'
+    | 'not_configured'
+    | 'unknown';
+
+/**
  * Result of sending an email operation.
  */
 export interface SendEmailResult {
@@ -107,6 +122,9 @@ export interface SendEmailResult {
      * Error message (on failure).
      */
     readonly error?: string;
+
+    /** Closed code of the failure (on failure). Store this one, never {@link error}. */
+    readonly failure?: SendEmailFailure;
 
     /**
      * `true` when the recipient allowlist dropped every recipient, so nothing
@@ -222,7 +240,11 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
                 detail = `${response.status} ${response.statusText || 'error'}`;
             }
             logger.error('Failed to send:', detail);
-            return { success: false, error: detail };
+            return {
+                success: false,
+                error: detail,
+                failure: response.status === 401 ? 'not_configured' : 'provider_rejected'
+            };
         }
 
         const data = (await response.json()) as BrevoSendResponse;
@@ -236,6 +258,10 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
               ? err.message
               : 'Unknown error';
         logger.error('Failed to send:', message);
-        return { success: false, error: message };
+        return {
+            success: false,
+            error: message,
+            failure: isTimeout ? 'provider_timeout' : 'unknown'
+        };
     }
 }
