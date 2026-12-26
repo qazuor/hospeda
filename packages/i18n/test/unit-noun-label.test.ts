@@ -43,31 +43,39 @@ describe('unitNounLabel', () => {
         expect(unitNounLabel({ noun: 'BUNGALOW', count: 0, locale: 'pt' })).toBe('0 bangalôs');
     });
 
-    it('renders the whole-listing phrase with the article that agrees with the gender', () => {
-        expect(unitNounLabel({ noun: 'CABIN', count: 'all', locale: 'es' })).toBe(
-            'todas las cabañas'
-        );
-        expect(unitNounLabel({ noun: 'APARTMENT', count: 'all', locale: 'es' })).toBe(
-            'todos los departamentos'
-        );
-        expect(unitNounLabel({ noun: 'HOUSE', count: 'all', locale: 'es' })).toBe(
-            'todas las casas'
-        );
-        expect(unitNounLabel({ noun: 'ROOM', count: 'all', locale: 'es' })).toBe(
-            'todas las habitaciones'
-        );
+    it('renders the whole-listing phrase for every noun in every locale with the agreeing article', () => {
+        const wholeListing: Record<'es' | 'en' | 'pt', Record<string, string>> = {
+            es: {
+                CABIN: 'todas las cabañas',
+                APARTMENT: 'todos los departamentos',
+                BUNGALOW: 'todos los bungalows',
+                HOUSE: 'todas las casas',
+                ROOM: 'todas las habitaciones'
+            },
+            en: {
+                CABIN: 'all the cabins',
+                APARTMENT: 'all the apartments',
+                BUNGALOW: 'all the bungalows',
+                HOUSE: 'all the houses',
+                ROOM: 'all the rooms'
+            },
+            pt: {
+                CABIN: 'todas as cabanas',
+                APARTMENT: 'todos os apartamentos',
+                BUNGALOW: 'todos os bangalôs',
+                HOUSE: 'todas as casas',
+                ROOM: 'todos os quartos'
+            }
+        };
 
-        expect(unitNounLabel({ noun: 'CABIN', count: 'all', locale: 'en' })).toBe('all the cabins');
-        expect(unitNounLabel({ noun: 'APARTMENT', count: 'all', locale: 'en' })).toBe(
-            'all the apartments'
-        );
-
-        expect(unitNounLabel({ noun: 'CABIN', count: 'all', locale: 'pt' })).toBe(
-            'todas as cabanas'
-        );
-        expect(unitNounLabel({ noun: 'ROOM', count: 'all', locale: 'pt' })).toBe(
-            'todos os quartos'
-        );
+        for (const locale of ['es', 'en', 'pt'] as const) {
+            for (const [noun, expected] of Object.entries(wholeListing[locale])) {
+                expect(
+                    unitNounLabel({ noun: noun as 'CABIN', count: 'all', locale }),
+                    `${locale} ${noun}`
+                ).toBe(expected);
+            }
+        }
     });
 
     it('falls back to Spanish for an unknown locale', () => {
