@@ -74,6 +74,38 @@ export function agreementNoticeLines(input: {
     }));
 }
 
+/**
+ * Resolves the public lines together with their complements, by customer-facing name (the
+ * `billing.addon.<slug>.name` entry, else the add-on's name) with the quantity only when it
+ * is above 1 (AC-14.9). Only the confirmation and installment mails list complements.
+ */
+export function agreementNoticeLinesWithComplements(input: {
+    readonly locale: AgreementNoticeLocale;
+    readonly subject: AgreementNoticeSubject;
+    readonly complementsIntroKey: string;
+}): readonly AgreementSuspensionLine[] {
+    const lines = agreementNoticeLines(input);
+    return lines.map((line, index) => {
+        const complements = input.subject.agreement.lines[index]?.complements ?? [];
+        if (complements.length === 0) return line;
+        return {
+            ...line,
+            addonIntro: read(input.locale, `notifications.${input.complementsIntroKey}`),
+            addons: complements.map(({ slug, name, quantity }) => {
+                const translated = trans[input.locale][`billing.addon.${slug}.name`];
+                const label = typeof translated === 'string' && translated ? translated : name;
+                return quantity > 1
+                    ? agreementNoticeText({
+                          locale: input.locale,
+                          key: 'agreementConfirmed.complementWithQuantity',
+                          values: { name: label, quantity }
+                      })
+                    : label;
+            })
+        };
+    });
+}
+
 /** One resolved agreement suspension line, with its one-time add-ons already localized. */
 export interface AgreementSuspensionLine {
     readonly vertical: string;

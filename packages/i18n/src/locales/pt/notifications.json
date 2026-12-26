@@ -371,5 +371,18 @@
             "heading": "Seu acordo está prestes a terminar",
             "body": "Seu acordo de {{tradeName}} segue ativo até {{date}} e não será cobrado novamente."
         }
+    },
+    "agreementConfirmed": {
+        "subject": "Seu acordo de {{tradeName}} está ativo",
+        "heading": "Seu acordo está ativo",
+        "intro": "Confirmamos seu acordo de {{tradeName}}. Isto é o que ele inclui:",
+        "complementsIntro": "Com estes complementos:",
+        "complementWithQuantity": "{{name}} x {{quantity}}",
+        "itemsIntro": "Seu acordo também inclui:",
+        "priceMonthly": "Preço: {{amount}} por mês.",
+        "priceAnnual": "Preço: {{amount}} por ano.",
+        "paymentCard": "Forma de pagamento: cartão. A cobrança é automática no cartão que você autorizou no Mercado Pago.",
+        "paymentManual": "Forma de pagamento: transferência ou dinheiro.",
+        "nextInstallment": "A próxima parcela abre em {{opensOn}} e pode ser paga até {{lastPayableDay}}."
     }
 }

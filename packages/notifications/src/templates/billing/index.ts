@@ -6,6 +6,7 @@ export * from './access-ending.js';
 export * from './addon-authorization-expired.js';
 export * from './addon-cancelled.js';
 export * from './addon-listing-purged.js';
+export * from './agreement-confirmed.js';
 export * from './arrears-suspension.js';
 export * from './attempt-cancelled-cancel.js';
 export * from './attempt-replaced-cancel.js';
