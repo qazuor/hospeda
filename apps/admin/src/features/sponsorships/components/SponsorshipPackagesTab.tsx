@@ -4,14 +4,12 @@
  * Displays and manages sponsorship packages in a data table.
  */
 
-import type { ApiErrorShape } from '@repo/i18n';
 import { formatCurrency } from '@repo/i18n';
 import { AddIcon } from '@repo/icons';
 import { useState } from 'react';
 import { ColumnType, DataTable, type DataTableColumn } from '@/components/table/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { CreateSponsorshipPackageDialog } from '@/features/sponsorships/components/CreateSponsorshipPackageDialog';
 import {
     useSponsorshipPackagesQuery,
@@ -19,7 +17,6 @@ import {
 } from '@/features/sponsorships/hooks/useSponsorshipQueries';
 import type { SponsorshipPackage } from '@/features/sponsorships/types';
 import { useTranslations } from '@/hooks/use-translations';
-import { translateAdminApiError } from '@/lib/errors';
 
 /**
  * Sponsorship Packages Tab
@@ -30,7 +27,7 @@ export function SponsorshipPackagesTab() {
     const [pageSize, setPageSize] = useState(20);
     const [createOpen, setCreateOpen] = useState(false);
 
-    const { data, isLoading, error } = useSponsorshipPackagesQuery({
+    const { data, isLoading, error, refetch } = useSponsorshipPackagesQuery({
         page,
         pageSize
     });
@@ -119,23 +116,6 @@ export function SponsorshipPackagesTab() {
         }
     ];
 
-    if (error) {
-        return (
-            <Card>
-                <CardContent className="py-8">
-                    <div className="text-center">
-                        <p className="text-muted-foreground">
-                            {t('admin-billing.sponsorships.errors.loadPackages')}
-                        </p>
-                        <p className="mt-2 text-destructive text-sm">
-                            {translateAdminApiError({ error: error as ApiErrorShape, t })}
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
-
     const packages = (data?.items as SponsorshipPackage[] | undefined) ?? [];
     const total = (data?.pagination?.total as number | undefined) ?? 0;
 
@@ -159,6 +139,8 @@ export function SponsorshipPackagesTab() {
                 total={total}
                 rowId={(row) => row.id}
                 loading={isLoading}
+                error={error ?? undefined}
+                onRetry={() => void refetch()}
                 page={page}
                 pageSize={pageSize}
                 onPageChange={setPage}

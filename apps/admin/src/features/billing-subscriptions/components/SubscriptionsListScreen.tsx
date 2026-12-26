@@ -6,9 +6,7 @@ import { useMemo, useState } from 'react';
 import { PermissionGate } from '@/components/auth/PermissionGate';
 import type { DataTableColumn, DataTableSort } from '@/components/table/DataTable';
 import { DataTable } from '@/components/table/DataTable';
-import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
-import { isApiContractError } from '@/lib/errors';
 import { formatDateWithTime } from '@/lib/format-helpers';
 import type { AdminSubscriptionStatus } from '../hooks/useAdminSubscriptions';
 import { useAdminSubscriptions } from '../hooks/useAdminSubscriptions';
@@ -235,28 +233,16 @@ function SubscriptionsBody({
             </div>
             {query.isLoading ? (
                 <p>{t('admin-billing.subscriptionAdmin.loading')}</p>
-            ) : query.isError ? (
-                <div
-                    role="alert"
-                    className="space-y-2"
-                >
-                    <p>
-                        {isApiContractError(query.error)
-                            ? query.error.message
-                            : t('admin-billing.subscriptionAdmin.error')}
-                    </p>
-                    <Button onClick={() => void query.refetch()}>
-                        {t('admin-billing.subscriptionAdmin.retry')}
-                    </Button>
-                </div>
-            ) : !data || data.items.length === 0 ? (
+            ) : !query.isError && (!data || data.items.length === 0) ? (
                 <p>{t('admin-billing.subscriptionAdmin.empty')}</p>
             ) : (
                 <DataTable<Item>
                     columns={columns}
-                    data={data.items}
-                    total={data.pagination.total}
+                    data={data?.items ?? []}
+                    total={data?.pagination.total ?? 0}
                     rowId={(row) => row.id}
+                    error={query.isError ? query.error : undefined}
+                    onRetry={() => void query.refetch()}
                     page={page}
                     pageSize={pageSize}
                     onPageChange={(next) => onFiltersChange({ page: next })}
