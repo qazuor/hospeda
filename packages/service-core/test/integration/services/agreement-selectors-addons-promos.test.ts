@@ -30,6 +30,7 @@ async function seedAddonVersion() {
 
 describe('agreement addon and promo selectors exclude children (AC-6.6)', () => {
     it('scheduled downgrade notice refuses a child and serves a principal', async () => {
+        const addonVersionId = await seedAddonVersion();
         const agreement = await getServiceTestDb().transaction(async (tx) =>
             seedAgreement({ tx, state: 'ACTIVE', lines: [{ vertical: 'venue' }] })
         );
@@ -38,7 +39,7 @@ describe('agreement addon and promo selectors exclude children (AC-6.6)', () => 
         await expect(
             previewAddonPurchaseUnderScheduledDowngrade({
                 subscriptionId: childId,
-                addonVersionId: crypto.randomUUID()
+                addonVersionId
             })
         ).rejects.toMatchObject({ code: ServiceErrorCode.NOT_FOUND });
 
@@ -54,7 +55,6 @@ describe('agreement addon and promo selectors exclude children (AC-6.6)', () => 
             });
             return { userId, subscriptionId };
         });
-        const addonVersionId = await seedAddonVersion();
         const notice = await previewAddonPurchaseUnderScheduledDowngrade({
             subscriptionId: principal.subscriptionId,
             addonVersionId
