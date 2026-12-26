@@ -5,6 +5,7 @@ import { ExchangeRateSourceEnum } from '@repo/schemas';
 import type { DolarApiClient } from './clients/dolar-api.client.js';
 import type { ExchangeRateApiClient } from './clients/exchange-rate-api.client.js';
 import { isRateStale } from './exchange-rate.helpers.js';
+import { createManualOverrideMap, createRateKey } from './exchange-rate-override-map.js';
 
 const logger = createLogger('ExchangeRateFetcher');
 
@@ -174,11 +175,11 @@ export class ExchangeRateFetcher {
 
         // Get existing manual overrides from DB
         const manualOverrides = await this.getActiveManualOverrides();
-        const manualOverrideMap = this.createManualOverrideMap(manualOverrides);
+        const manualOverrideMap = createManualOverrideMap({ rates: manualOverrides });
 
         // Store rates, preferring manual overrides
         for (const fetchedRate of allFetchedRates) {
-            const key = this.createRateKey({
+            const key = createRateKey({
                 fromCurrency: fetchedRate.fromCurrency,
                 toCurrency: fetchedRate.toCurrency,
                 rateType: fetchedRate.rateType
@@ -446,44 +447,10 @@ export class ExchangeRateFetcher {
             return items[0] ?? null;
         } catch (error) {
             const errorMsg = error instanceof Error ? error.message : 'Unknown error';
-            const key = this.createRateKey(params);
+            const key = createRateKey(params);
             logger.error(`${key}: ${errorMsg}`, 'Failed to fetch cached rate');
             return null;
         }
-    }
-
-    /**
-     * Creates a map of manual overrides keyed by currency pair + rate type.
-     *
-     * @param manualOverrides - Array of manual override rates
-     * @returns Map with key format: "USD-ARS-BLUE"
-     */
-    private createManualOverrideMap(manualOverrides: ExchangeRate[]): Map<string, ExchangeRate> {
-        const map = new Map<string, ExchangeRate>();
-
-        for (const override of manualOverrides) {
-            const key = this.createRateKey({
-                fromCurrency: override.fromCurrency,
-                toCurrency: override.toCurrency,
-                rateType: override.rateType
-            });
-            if (!map.has(key)) {
-                map.set(key, override);
-            }
-        }
-
-        return map;
-    }
-
-    /**
-     * Creates a unique key for a rate based on currency pair and rate type.
-     *
-     * @param params - Currency pair and rate type
-     * @returns Key string in format "USD-ARS-BLUE"
-     */
-    private createRateKey(params: GetRateParams): string {
-        const { fromCurrency, toCurrency, rateType } = params;
-        return `${fromCurrency}-${toCurrency}-${rateType ?? 'ANY'}`;
     }
 
     /**
