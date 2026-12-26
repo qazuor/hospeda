@@ -150,7 +150,8 @@ describe('TEST:B5:16 — B5 schema migration from empty', () => {
             'refund',
             'refund_call',
             'reconciliation_mark_payment',
-            'receipt'
+            'receipt',
+            'private_plan_complement'
         ];
         const tables = await getTestPool().query<{ tablename: string }>(
             "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename = ANY($1)",

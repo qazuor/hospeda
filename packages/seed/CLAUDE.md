@@ -32,6 +32,10 @@ pnpm format            # Format code
 
 ## Seed Data Migrations (HOS-25)
 
+When republishing or cloning a `plan_version`, explicitly preserve `visibility`
+from its plan and `payment_methods` from the source version. Defaults are only
+appropriate for newly authored public plans, not for cloning (HOS-3520).
+
 Versioned seed **data** migrations — the DATA counterpart to `packages/db/src/migrations/`'s
 schema migrations. Full author guide with worked examples:
 [docs/guides/seed-data-migrations.md](../../docs/guides/seed-data-migrations.md). This section
