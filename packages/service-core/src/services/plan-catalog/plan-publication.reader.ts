@@ -101,7 +101,12 @@ export async function buildPublicationContext(input: {
 }): Promise<PublicationContext> {
     const { client, planId, content } = input;
     const [planRow] = await client
-        .select({ id: plans.id, vertical: plans.vertical, role: plans.role })
+        .select({
+            id: plans.id,
+            vertical: plans.vertical,
+            role: plans.role,
+            visibility: plans.visibility
+        })
         .from(plans)
         .where(eq(plans.id, planId))
         .limit(1);
@@ -126,6 +131,7 @@ export async function buildPublicationContext(input: {
         : undefined;
     return {
         planId: planRow.id,
+        visibility: planRow.visibility,
         vertical: planRow.vertical,
         activationEvent: verticalRow?.activationEvent ?? null,
         role: planRow.role as PlanRole | null,

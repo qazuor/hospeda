@@ -129,6 +129,7 @@ export async function publishPlanVersion(input: {
             .insert(planVersions)
             .values({
                 planId: context.planId,
+                visibility: context.visibility,
                 vertical: context.vertical,
                 rank: context.content.rank,
                 sellable: context.content.sellable,

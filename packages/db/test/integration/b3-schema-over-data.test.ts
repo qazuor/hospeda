@@ -56,9 +56,9 @@ async function fingerprints(): Promise<Record<string, Fingerprint>> {
             table === 'users'
                 ? "(row_to_json(t)::jsonb - 'role' - 'last_successful_payer_email' - 'is_sandbox_account' - 'newsletter_signup_consent' - 'newsletter_profile_refused' - 'is_internal_account' - 'internal_account_marked_at' - 'internal_account_marked_by_id' - 'provisioned_at' - 'provisioned_by_id' - 'claimed_at')::text"
                 : table === 'plan'
-                  ? "(row_to_json(t)::jsonb - 'role')::text"
+                  ? "(row_to_json(t)::jsonb - 'role' - 'visibility' - 'origin_plan_id')::text"
                   : table === 'plan_version'
-                    ? "(row_to_json(t)::jsonb - 'payment_methods')::text"
+                    ? "(row_to_json(t)::jsonb - 'payment_methods' - 'visibility')::text"
                     : 'row_to_json(t)::text';
         const fixtureOnly =
             table === 'plan'
@@ -146,6 +146,10 @@ describe('TEST:B3:32 — B3 migration over existing rows', () => {
             "SELECT role FROM plan WHERE slug = 'b3-over-data'"
         );
         expect(roles.rows).toEqual([{ role: null }]);
+        const visibility = await db.query(
+            "SELECT visibility, origin_plan_id FROM plan WHERE slug = 'b3-over-data'"
+        );
+        expect(visibility.rows).toEqual([{ visibility: 'PUBLIC', origin_plan_id: null }]);
         // HOS-2196: the fingerprint compares the original row shape, so the column added by 0255 is
         // checked here instead of being dropped: an existing non-Partner version keeps the
         // card-only default, and nothing but Partner versions is rewritten.

@@ -106,7 +106,7 @@ BEGIN
     INTO parent_exists USING parent_id;
   -- A missing parent is left to the foreign key, which names it.
   IF parent_exists AND NOT (parent_id::text = ANY (string_to_array(created, ','))) THEN
-    IF additive_grant = '' THEN
+    IF additive_grant = '' OR TG_TABLE_NAME = 'private_plan_complement' THEN
       RAISE EXCEPTION '% is immutable: % % was published by another transaction; publish a new version instead',
         TG_TABLE_NAME, TG_ARGV[0], parent_id
         USING ERRCODE = 'P0001';
@@ -133,6 +133,7 @@ BEGIN
   IF NEW.id IS DISTINCT FROM OLD.id
      OR NEW.plan_id IS DISTINCT FROM OLD.plan_id
      OR NEW.vertical IS DISTINCT FROM OLD.vertical
+     OR NEW.visibility IS DISTINCT FROM OLD.visibility
      OR NEW.rank IS DISTINCT FROM OLD.rank
      OR NEW.sellable IS DISTINCT FROM OLD.sellable
      OR NEW.grace_days IS DISTINCT FROM OLD.grace_days
