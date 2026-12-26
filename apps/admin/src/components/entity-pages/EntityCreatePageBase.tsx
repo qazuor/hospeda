@@ -16,10 +16,10 @@ import type { ConsolidatedSectionConfig } from '@/features/accommodations/types/
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { parseApiValidationErrors } from '@/lib/errors';
 import { reportError } from '@/lib/errors/error-reporter';
-import { validateFormWithZod } from '@/lib/validation/validate-form';
 import { adminLogger } from '@/utils/logger';
 import type { EntityCreateConfig } from './EntityCreateContent';
 import { FormErrorSummary } from './FormErrorSummary';
+import { validateCreatePayload } from './utils/validate-create-payload';
 
 /**
  * Props for EntityCreatePageBase.
@@ -41,7 +41,14 @@ export interface EntityCreatePageBaseProps {
     readonly configDeps?: readonly unknown[];
     /** Optional wrapper around the form content (e.g., PlanLimitGate). */
     readonly formWrapper?: (children: React.ReactNode) => React.ReactNode;
+    /** Schema of the API body. Checked against what is sent, after `toPayload`. */
     readonly zodSchema?: ZodSchema;
+    /**
+     * Shapes the nested form values into the request body. Any change the page
+     * makes to the values goes here and not inside `createMutation`, so that
+     * validation sees the body the API will get. May throw to refuse the save.
+     */
+    readonly toPayload?: (values: Record<string, unknown>) => Record<string, unknown>;
 }
 
 /**
@@ -72,7 +79,8 @@ export function EntityCreatePageBase({
     onNavigate,
     configDeps = [],
     formWrapper,
-    zodSchema
+    zodSchema,
+    toPayload
 }: EntityCreatePageBaseProps) {
     const { addToast } = useToast();
     const { t } = useTranslations();
@@ -167,32 +175,17 @@ export function EntityCreatePageBase({
     const handleSave = async () => {
         setIsSaving(true);
         try {
-            const payload = unflattenValues(values);
-            let validationErrors: Record<string, string> = {};
+            const nested = unflattenValues(values);
+            const payload = toPayload ? toPayload(nested) : nested;
+            let validationErrors: Record<string, string>;
             try {
-                if (zodSchema) {
-                    validationErrors = validateFormWithZod({
-                        schema: zodSchema,
-                        data: payload,
-                        t: tAny
-                    });
-                }
-                // Also cover untouched dotted fields when Zod reports a missing parent object.
-                for (const section of sections) {
-                    for (const field of section.fields) {
-                        const value = values[field.id];
-                        if (
-                            field.required &&
-                            (value == null ||
-                                (typeof value === 'string' && !value.trim()) ||
-                                (Array.isArray(value) && value.length === 0))
-                        ) {
-                            validationErrors[field.id] ??= t('error.field.required', {
-                                field: field.label
-                            });
-                        }
-                    }
-                }
+                validationErrors = validateCreatePayload({
+                    payload,
+                    values,
+                    sections,
+                    schema: zodSchema,
+                    t: tAny
+                });
             } catch (error) {
                 reportError({ error, context: { action: 'entity-create-validation' } });
                 validationErrors = { _form: t('admin-common.validationError.internal') };
