@@ -188,13 +188,14 @@ const eventTabs: TabsConfigInput = {
 /**
  * Tabs for the destination detail page.
  *
- * Maps to routes: $id.tsx, $id_.attractions.tsx, $id_.accommodations.tsx,
- * $id_.events.tsx, $id_.edit.tsx.
+ * Maps to routes: $id.tsx and $id_.edit.tsx. The related lists (attractions,
+ * accommodations, events) are no longer tabs: their links live on the record
+ * (HOS-4181).
  *
  * @example
  * ```ts
  * import { tabs } from '@/config/ia/tabs';
- * const attractionsTab = tabs.destination.tabs.find(t => t.id === 'attractions');
+ * const seoTab = tabs.destination.tabs.find(t => t.id === 'seo');
  * ```
  */
 const destinationTabs: TabsConfigInput = {
@@ -244,7 +245,8 @@ const destinationTabs: TabsConfigInput = {
 /**
  * Tabs for the user detail page (within the Comunidad section).
  *
- * Maps to routes: $id.tsx, $id_.activity.tsx, $id_.permissions.tsx, $id_.edit.tsx.
+ * Maps to routes: $id.tsx, $id_.permissions.tsx, $id_.edit.tsx. The activity tab
+ * is reserved for the chronology (V2, HOS-4178).
  *
  * @example
  * ```ts
