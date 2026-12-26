@@ -138,6 +138,7 @@ export async function readOwnSubscriptions(input: {
             and(
                 eq(subscriptions.userId, userId),
                 eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 inArray(subscriptions.status, statuses),
                 or(
                     isNull(subscriptions.succeedsId),
@@ -206,6 +207,7 @@ export async function readOwnSubscriptions(input: {
                       and(
                           inArray(subscriptions.succeedsId, ids),
                           eq(subscriptions.class, 'PRINCIPAL'),
+                          ne(subscriptions.paymentMethod, 'AGREEMENT'),
                           // The only live successor state with an open checkout (S1).
                           eq(subscriptions.status, 'PENDING_AUTHORIZATION')
                       )
