@@ -128,3 +128,87 @@ export const PrivatePlanWriteResponseSchema = z.object({
 });
 /** Answer of both writes. */
 export type PrivatePlanWriteResponse = z.infer<typeof PrivatePlanWriteResponseSchema>;
+
+const storedEntitlement = z.strictObject({
+    key: z.string(),
+    planQuota: z.number().int().nullable()
+});
+const storedLimit = z.strictObject({ key: z.string(), value: z.number().int() });
+
+/** Query of `GET /private-plans`. */
+export const PrivatePlanListQuerySchema = z.strictObject({
+    vertical: VerticalEnumSchema.optional()
+});
+
+/** Query of `GET /private-plans/options`. */
+export const PrivatePlanOptionsQuerySchema = z.strictObject({ vertical: VerticalEnumSchema });
+
+/** Answer of `GET /private-plans`. */
+export const PrivatePlanListResponseSchema = z.strictObject({
+    plans: z.array(
+        z.strictObject({
+            planId: z.string().uuid(),
+            vertical: VerticalEnumSchema,
+            slug: z.string(),
+            name: z.string(),
+            originPlan: z.strictObject({ planId: z.string().uuid(), name: z.string() }),
+            currentVersion: z.strictObject({
+                planVersionId: z.string().uuid(),
+                createdAt: z.string().datetime(),
+                inheritsTouristVip: z.boolean(),
+                /** Stored values, complements included. */
+                entitlements: z.array(storedEntitlement),
+                limits: z.array(storedLimit),
+                /** Values without complements: what a form starts from. */
+                ownEntitlements: z.array(
+                    storedEntitlement.extend({ alsoFromComplement: z.boolean() })
+                ),
+                ownLimits: z.array(storedLimit.extend({ alsoFromComplement: z.boolean() })),
+                complements: z.array(
+                    z.strictObject({
+                        addonVersionId: z.string().uuid(),
+                        addonId: z.string().uuid(),
+                        slug: z.string(),
+                        name: z.string(),
+                        quantity: z.number().int()
+                    })
+                )
+            }),
+            /** Agreements `OFFERED` or `ACTIVE` with a line on any version of the plan. */
+            liveAgreementCount: z.number().int().nonnegative()
+        })
+    )
+});
+/** Answer of `GET /private-plans`. */
+export type PrivatePlanListResponse = z.infer<typeof PrivatePlanListResponseSchema>;
+
+/** Answer of `GET /private-plans/options`. */
+export const PrivatePlanOptionsResponseSchema = z.strictObject({
+    basePlans: z.array(
+        z.strictObject({
+            planId: z.string().uuid(),
+            planVersionId: z.string().uuid(),
+            slug: z.string(),
+            name: z.string(),
+            visibility: z.enum(['PUBLIC', 'PRIVATE']),
+            entitlements: z.array(storedEntitlement),
+            limits: z.array(storedLimit),
+            inheritsTouristVip: z.boolean()
+        })
+    ),
+    complements: z.array(
+        z.strictObject({
+            addonVersionId: z.string().uuid(),
+            slug: z.string(),
+            name: z.string(),
+            /** 1 when units do not add up, `null` when any quantity is allowed. */
+            maxQuantity: z.literal(1).nullable(),
+            grants: z.strictObject({
+                entitlements: z.array(z.string()),
+                limits: z.array(storedLimit)
+            })
+        })
+    )
+});
+/** Answer of `GET /private-plans/options`. */
+export type PrivatePlanOptionsResponse = z.infer<typeof PrivatePlanOptionsResponseSchema>;
