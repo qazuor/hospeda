@@ -173,6 +173,7 @@ export function useCreatePostTag() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: CreatePostTagInput) => createPostTagRequest(data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: postTagQueryKeys.lists() });
@@ -190,6 +191,7 @@ export function useUpdatePostTag(id: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: UpdatePostTagInput) => updatePostTagRequest(id, data),
         onSuccess: (updated) => {
             queryClient.setQueryData(postTagQueryKeys.detail(id), updated);
@@ -206,6 +208,7 @@ export function useDeletePostTag() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (id: string) => deletePostTagRequest(id),
         onSuccess: (_data, id) => {
             queryClient.removeQueries({ queryKey: postTagQueryKeys.detail(id) });

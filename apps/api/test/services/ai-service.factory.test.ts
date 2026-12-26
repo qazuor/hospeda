@@ -609,6 +609,8 @@ describe('incomplete ai_settings feature configuration (HOS-1220)', () => {
         const serialised = JSON.stringify(errorCalls);
         expect(serialised).toContain('chat_venue');
         expect(serialised).toContain('chat_experience');
+        // HOS-4176: the address of the panel screen, whole and at the end.
+        expect(errorCalls[0]?.[1]).toMatch(/ configures them at \/ai\/settings$/);
     });
 
     it('should NOT throw — an unconfigured feature must not break service construction', async () => {

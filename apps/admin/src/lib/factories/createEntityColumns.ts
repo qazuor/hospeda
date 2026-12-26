@@ -13,7 +13,7 @@
  *
  * const columns = createEntityColumns<Accommodation>({
  *   entityType: EntityType.ACCOMMODATION,
- *   basePath: '/accommodations',
+ *   basePath: ADMIN_ROUTES.accommodations.list,
  *   columns: [
  *     { id: 'name', header: 'Name', accessorKey: 'name', enableSorting: true },
  *     { id: 'type', header: 'Type', accessorKey: 'type', ... }
@@ -67,7 +67,7 @@ export interface ExtendedColumnConfig<TData> extends ColumnConfig<TData> {
 export interface NameColumnConfig<TData> {
     /** Entity type for badge */
     readonly entityType: EntityType;
-    /** Path for links (e.g., '/accommodations') */
+    /** Path for links (e.g., `ADMIN_ROUTES.accommodations.list`) */
     readonly linkPath: string;
     /** Badge color */
     readonly color?: BadgeColor;
@@ -87,7 +87,7 @@ export interface NameColumnConfig<TData> {
 export interface CreateEntityColumnsConfig<TData> {
     /** Entity type for default styling */
     readonly entityType: EntityType;
-    /** Base path for entity routes (e.g., '/accommodations') */
+    /** Base path for entity routes (e.g., `ADMIN_ROUTES.accommodations.list`) */
     readonly basePath: string;
     /** Name column configuration (optional - adds at start) */
     readonly nameColumn?: NameColumnConfig<TData> | boolean;
@@ -239,7 +239,7 @@ export function createBooleanColumn<TData>(config: {
  * ```tsx
  * const columns = createEntityColumns<Accommodation>({
  *   entityType: EntityType.ACCOMMODATION,
- *   basePath: '/accommodations',
+ *   basePath: ADMIN_ROUTES.accommodations.list,
  *   nameColumn: true, // Use defaults
  *   columns: [
  *     createBadgeColumn({

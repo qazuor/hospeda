@@ -500,6 +500,7 @@ export function run(repoRoot: string): number {
             console.log(`    ${r.key}`);
         }
         console.log(`\n  Add the key to packages/i18n/src/locales/{es,en,pt}/<namespace>.json.`);
+        console.log('  An admin-* namespace needs it only in es.');
         failed = true;
     } else {
         console.log(

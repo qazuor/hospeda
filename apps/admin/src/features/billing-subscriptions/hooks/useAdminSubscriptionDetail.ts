@@ -1,4 +1,4 @@
-import type { AdminSubscriptionDetailHttp } from '@repo/schemas';
+import { type AdminSubscriptionDetailHttp, AdminSubscriptionDetailHttpSchema } from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from '@/lib/api/client';
 
@@ -46,10 +46,12 @@ export function useAdminSubscriptionDetail({
     return useQuery({
         queryKey: adminSubscriptionDetailQueryKey({ subscriptionId }),
         queryFn: async (): Promise<AdminSubscriptionDetailHttp> => {
-            const response = await fetchApi<{ data: AdminSubscriptionDetailHttp }>({
-                path: buildAdminSubscriptionDetailPath({ subscriptionId })
+            const { data } = await fetchApi({
+                path: buildAdminSubscriptionDetailPath({ subscriptionId }),
+                route: '/api/v1/admin/billing-subscription/:id/overview',
+                schema: AdminSubscriptionDetailHttpSchema
             });
-            return response.data.data;
+            return data;
         },
         enabled: enabled && subscriptionId.length > 0,
         retry: false

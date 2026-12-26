@@ -71,8 +71,11 @@ describe('ActAsBar', () => {
         expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
             'Salir'
         ]);
-        expect(root.hasAttribute('data-act-as-bar')).toBe(true);
-        expect(root.hasAttribute('data-acting-as')).toBe(true);
+        // An effect marks the page, and it can run after the text is painted.
+        await waitFor(() => {
+            expect(root.hasAttribute('data-act-as-bar')).toBe(true);
+            expect(root.hasAttribute('data-acting-as')).toBe(true);
+        });
     });
 
     it('leaves the account, and says so when it could not', async () => {
@@ -108,6 +111,8 @@ describe('ActAsBar', () => {
             );
         render(<ActAsBar locale="es" />);
         await screen.findByText('Queda 1 minuto');
+        // The countdown starts in an effect of the same render that marks the page.
+        await waitFor(() => expect(root.hasAttribute('data-act-as-bar')).toBe(true));
 
         await act(async () => {
             await vi.advanceTimersByTimeAsync(75_000);
