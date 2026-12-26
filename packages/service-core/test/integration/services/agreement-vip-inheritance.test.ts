@@ -5,6 +5,7 @@ import { cancelInheritedTouristVips } from '../../../src/services/billing/subscr
 import { agreementFixtureNow, seedAgreement } from './agreement-fixtures.ts';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.ts';
 import { nextPlanVersionRank } from './support/plan-version-rank.js';
+import { touristVipInheritanceFromDb } from './support/tourist-vip.js';
 
 afterAll(closeServiceTestPool);
 const now = agreementFixtureNow;
@@ -58,7 +59,28 @@ function ports() {
 }
 
 describe('agreement VIP inheritance (AC-7.10 symmetric case)', () => {
-    it('cancels a loose tourist VIP when a title inherits VIP', async () => {
+    it('cancels a loose tourist VIP when an agreement line inherits VIP', async () => {
+        const agreement = await getServiceTestDb().transaction(async (tx) =>
+            seedAgreement({
+                tx,
+                state: 'ACTIVE',
+                lines: [{ vertical: 'venue', inheritsTouristVip: true }]
+            })
+        );
+        const vipId = await seedStandaloneTouristVip(agreement.userId);
+        const result = await cancelInheritedTouristVips(
+            { userId: agreement.userId },
+            { ...ports(), touristVipInheritance: touristVipInheritanceFromDb }
+        );
+        expect(result).toEqual({ cancelled: 1, deferred: 0, skipped: 0 });
+        const [after] = await getServiceTestDb()
+            .select({ status: subscriptions.status })
+            .from(subscriptions)
+            .where(eq(subscriptions.id, vipId));
+        expect(after?.status).toBe('CANCELLED');
+    });
+
+    it('keeps a loose tourist VIP when no title inherits VIP', async () => {
         const [user] = await getServiceTestDb()
             .insert(users)
             .values({
@@ -69,13 +91,16 @@ describe('agreement VIP inheritance (AC-7.10 symmetric case)', () => {
             })
             .returning({ id: users.id });
         const vipId = await seedStandaloneTouristVip(user!.id);
-        const result = await cancelInheritedTouristVips({ userId: user!.id }, ports());
-        expect(result).toEqual({ cancelled: 1, deferred: 0, skipped: 0 });
+        const result = await cancelInheritedTouristVips(
+            { userId: user!.id },
+            { ...ports(), touristVipInheritance: touristVipInheritanceFromDb }
+        );
+        expect(result).toEqual({ cancelled: 0, deferred: 0, skipped: 1 });
         const [after] = await getServiceTestDb()
             .select({ status: subscriptions.status })
             .from(subscriptions)
             .where(eq(subscriptions.id, vipId));
-        expect(after?.status).toBe('CANCELLED');
+        expect(after?.status).toBe('ACTIVE');
     });
 
     it('never cancels an agreement child', async () => {

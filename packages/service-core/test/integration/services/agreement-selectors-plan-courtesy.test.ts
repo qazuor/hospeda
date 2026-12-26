@@ -1,4 +1,4 @@
-import { courtesyGrants, subscriptionPauses } from '@repo/db';
+import { courtesyGrants, eq, subscriptionPauses, subscriptions } from '@repo/db';
 import { VerticalEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { resolveCourtesySources } from '../../../src/services/billing/coverage/courtesy-sources.js';
@@ -123,6 +123,31 @@ describe('agreement selectors exclude children (AC-6.6)', () => {
         const agreement = await getServiceTestDb().transaction(async (tx) =>
             seedAgreement({ tx, state: 'ACTIVE', lines: [{ vertical: 'venue' }] })
         );
+        const childId = agreement.childIds[0];
+        if (!childId) throw new Error('Fixture has no child');
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ status: 'PAUSED' })
+            .where(eq(subscriptions.id, childId));
+        await getServiceTestDb()
+            .insert(subscriptionPauses)
+            .values({
+                subscriptionId: childId,
+                reason: 'COURTESY',
+                startsAt: now,
+                expectedEndAt: new Date(now.getTime() + 30 * 86_400_000)
+            });
+        await getServiceTestDb()
+            .insert(courtesyGrants)
+            .values({
+                beneficiaryUserId: agreement.userId,
+                grantedBy: agreement.userId,
+                subscriptionId: childId,
+                months: 2,
+                startsAt: now,
+                endsAt: new Date(now.getTime() + 30 * 86_400_000),
+                reason: 'courtesy-test'
+            });
         expect(
             (
                 await resolveCourtesySources({

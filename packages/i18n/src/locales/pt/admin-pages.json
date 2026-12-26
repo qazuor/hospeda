@@ -1784,7 +1784,7 @@
             "DOWN": "Desce"
         },
         "excluded": {
-            "ACTOR_IS_SUBJECT": "É a sua própria conta",
+            "ACTOR_IS_SUBJECT": "É sua própria conta",
             "ALREADY_IN_MIGRATION": "Já está em outra migração",
             "AGREEMENT_TOURIST_VIP_REDUNDANT": "Já inclui VIP turista pelo seu acordo"
         },

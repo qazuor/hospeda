@@ -77,8 +77,8 @@ export async function applyPromoEndingNotice(input: {
         .where(eq(db.promoRedemptions.id, input.redemptionId))
         .limit(1)
         .for('update', { of: db.subscriptions });
+    if (!row) return { outcome: 'SKIPPED' };
     if (
-        !row ||
         row.effectKind !== 'DISCOUNT' ||
         row.durationKind !== 'N_CHARGES' ||
         row.remainingCharges !== 1 ||
