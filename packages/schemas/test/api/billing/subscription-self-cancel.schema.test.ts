@@ -392,6 +392,34 @@ describe('self cancellation schemas', () => {
                 true
             );
     });
+    it('accepts an agreement payer without a vertical in every origin (HOS-3568)', () => {
+        const at = new Date().toISOString();
+        const payer = {
+            subscriptionId: '00000000-0000-4000-8000-000000000001',
+            vertical: null,
+            agreementId: '00000000-0000-4000-8000-000000000002',
+            paymentMethod: 'MANUAL' as const,
+            addons: []
+        };
+        for (const value of [
+            { ...payer, origin: 'ACTIVE', serviceEndsAt: at },
+            { ...payer, origin: 'GRACE_PERIOD', graceEndsAt: at },
+            { ...payer, origin: 'SUSPENDED' },
+            { ...payer, origin: 'CANCEL_SCHEDULED', serviceEndsAt: at }
+        ]) {
+            expect(SubscriptionCancellationPreviewResponseSchema.parse(value)).toEqual(value);
+            const { vertical: _vertical, ...absent } = value;
+            expect(SubscriptionCancellationPreviewResponseSchema.safeParse(absent).success).toBe(
+                false
+            );
+            expect(
+                SubscriptionCancellationPreviewResponseSchema.safeParse({
+                    ...value,
+                    agreementId: 'not-a-uuid'
+                }).success
+            ).toBe(false);
+        }
+    });
     it('rejects incomplete paused previews, unknown addon effects and malformed ids (AC:B8b:25)', () => {
         expect(
             SubscriptionCancellationPreviewResponseSchema.safeParse({ origin: 'PAUSED' }).success

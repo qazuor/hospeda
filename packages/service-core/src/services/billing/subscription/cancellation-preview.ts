@@ -3,6 +3,7 @@ import {
     addonInstances,
     addonProducts,
     addons,
+    agreementModel,
     and,
     asc,
     eq,
@@ -16,6 +17,7 @@ import { ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types/index.js';
 import { findOrphanhoodCandidates } from '../addon/addon-orphanhood.js';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.ts';
 import { cancelActiveRejection } from './cancel-active-subscription.service.js';
 import { resolvePausedCancellationEnd } from './cancel-paused-subscription-support.js';
 import { resolveCancellationAuthority } from './cancellation-authorization.js';
@@ -79,7 +81,9 @@ export async function previewSubscriptionCancellation(
                 throw cancelActiveRejection('CANCELLATION_FORBIDDEN', 'Cancellation is forbidden');
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         }
-        if (row.class !== 'PRINCIPAL')
+        assertNotAgreementChild(row);
+        const isAgreementPayer = row.class === 'ACUERDO';
+        if (row.class !== 'PRINCIPAL' && !isAgreementPayer)
             throw cancelActiveRejection(
                 'CANCELLATION_NOT_PRINCIPAL',
                 'Only principal subscriptions can be cancelled'
@@ -161,7 +165,8 @@ export async function previewSubscriptionCancellation(
             cycle: (typeof cycles)[number];
             whenOff: ReturnType<typeof classifyAddonWhenOff>;
         }> = [];
-        if (origin !== 'CANCEL_SCHEDULED') {
+        // The candidates are found by owner: a payer would list another subscription's add-ons.
+        if (origin !== 'CANCEL_SCHEDULED' && !isAgreementPayer) {
             const { candidates } = await findOrphanhoodCandidates(
                 {
                     tx,
@@ -270,9 +275,16 @@ export async function previewSubscriptionCancellation(
                 };
             });
         }
+        const agreementId = row.agreementVersionId
+            ? await agreementModel.findAgreementIdForVersion({
+                  tx,
+                  versionId: row.agreementVersionId
+              })
+            : null;
         const common = {
             subscriptionId: row.id,
-            vertical: row.vertical ?? '',
+            vertical: isAgreementPayer ? null : (row.vertical ?? ''),
+            ...(agreementId ? { agreementId } : {}),
             paymentMethod: row.paymentMethod as 'CARD' | 'MANUAL',
             addons: addonRows
         };
