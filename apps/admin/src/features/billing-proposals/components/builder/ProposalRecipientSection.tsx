@@ -1,3 +1,4 @@
+import type { TranslationKey } from '@repo/i18n';
 import { type CommercialProposalLocale, isWinAnsiPrintable } from '@repo/schemas';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import { UserSelectField } from '@/components/entity-form/fields/entity-selects/UserSelectField';
@@ -31,7 +32,7 @@ export function ProposalRecipientSection({ form, onChange }: ProposalFormSection
             : undefined;
     const field = (
         id: 'recipientName' | 'recipientEmail' | 'recipientCompany',
-        labelKey: string
+        labelKey: TranslationKey
     ) => {
         const error = printableError(form[id]);
         return (
