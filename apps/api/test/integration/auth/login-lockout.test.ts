@@ -355,6 +355,29 @@ describe('Auth Login Lockout Integration', () => {
         expect(body.error.retryAfter).toBeLessThanOrEqual(15 * 60);
     }, 120_000);
 
+    it('AC-F5-10.2: failures from an address that changes every time still reach the cap', async () => {
+        // Arrange: whatever the address header says, even if it is not an address.
+        const malformed = ['not-an-ip', '999.1.1.1', '::::', 'a:b:c', '%3A', '-', '*'];
+        const cap = MAX_ATTEMPTS * SIGN_IN_ACCOUNT_LOCKOUT_FACTOR;
+        const statuses: number[] = [];
+
+        // Act: one failure per address, so no single one reaches its own limit.
+        for (let i = 0; i < cap; i++) {
+            const ip = malformed[i] ?? `198.51.100.${i}`;
+            statuses.push(...(await fail({ times: 1, ip })));
+        }
+        const next = await signIn({
+            app,
+            email: TEST_EMAIL,
+            password: TEST_PASSWORD,
+            ip: 'yet-another-address'
+        });
+
+        // Assert
+        expect(statuses).toEqual(Array(cap).fill(401));
+        expect(next.status).toBe(429);
+    }, 120_000);
+
     it('a successful sign-in clears the account-wide counter too', async () => {
         // Arrange: one failure short of the account-wide cap.
         for (let i = 0; i < SIGN_IN_ACCOUNT_LOCKOUT_FACTOR - 1; i++) {
