@@ -60,7 +60,8 @@ export interface EntityListResultsProps<TRow extends { id: string }> {
     /** Visible columns of the current view, by column id. */
     readonly columnVisibility: Record<string, boolean>;
     readonly onColumnVisibilityChange: (visibility: Record<string, boolean>) => void;
-    readonly gridConfig: ViewConfig['gridConfig'];
+    /** Layout of the grid. */
+    readonly gridConfig?: Omit<NonNullable<ViewConfig['gridConfig']>, 'renderCard'>;
     /** Card of the entity, when it does not use the generic one. */
     readonly renderCard?: (props: GridCardRenderProps<TRow>) => React.ReactNode;
     readonly onPeek: (row: TRow) => void;
