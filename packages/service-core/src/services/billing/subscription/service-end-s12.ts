@@ -124,7 +124,6 @@ function parseInput(input: S12Input): void {
 type DueRow =
     | {
           readonly due: true;
-          readonly class: S12Class;
           readonly userId: string | null;
           readonly vertical: string | null;
           readonly serviceEndsAt: Date;
@@ -163,7 +162,6 @@ async function lockDueRow(input: S12Input & { readonly expectedClass: S12Class }
         return { due: false, outcome: 'NOT_DUE' };
     return {
         due: true,
-        class: input.expectedClass,
         userId: row.userId,
         vertical: row.vertical,
         serviceEndsAt: row.serviceEndsAt
@@ -227,7 +225,7 @@ export async function applyS12ToPrincipal(
     // The row stopped emitting at its end date, not at the run (notas H-5).
     await recordCoverageLossForRow({
         tx,
-        row: { class: row.class, userId: row.userId, vertical: row.vertical },
+        row: { class: 'PRINCIPAL', userId: row.userId, vertical: row.vertical },
         now,
         lostAt: row.serviceEndsAt
     });
