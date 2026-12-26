@@ -51,8 +51,7 @@
         },
         "dimensions": {
             "title": "Calificá por aspecto",
-            "optional": "Opcional",
-            "removeHint": "Tocá de nuevo la estrella elegida para quitar tu voto"
+            "allRequired": "Puntuá todos los aspectos"
         }
     },
     "locked": {
@@ -112,7 +111,12 @@
         "food": "Comida",
         "service": "Servicio",
         "ambiance": "Ambiente",
-        "value": "Relación precio-calidad"
+        "value": "Relación precio-calidad",
+        "drinks": "Tragos y bebidas",
+        "music": "Música y propuesta",
+        "guide": "Guía/atención",
+        "organization": "Organización",
+        "safety": "Seguridad"
     },
     "ownerReply": {
         "label": "Respuesta del propietario",

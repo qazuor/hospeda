@@ -8,10 +8,11 @@ import {
     ExperienceReviewUpdateInputSchema,
     PermissionEnum
 } from '@repo/schemas';
-import { ExperienceReviewService, ServiceError } from '@repo/service-core';
+import { ExperienceReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../../utils/actor';
+import { respondToReviewWriteError } from '../../../../utils/listing-review-errors';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
 
@@ -50,7 +51,7 @@ export const adminUpdateExperienceReviewRoute = createAdminRoute({
         const result = await experienceReviewService.update(actor, params.id as string, input);
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            return respondToReviewWriteError({ ctx, error: result.error });
         }
 
         return result.data;

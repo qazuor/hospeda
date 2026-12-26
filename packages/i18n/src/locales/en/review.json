@@ -51,8 +51,7 @@
         },
         "dimensions": {
             "title": "Rate by aspect",
-            "optional": "Optional",
-            "removeHint": "Tap the selected star again to remove your vote"
+            "allRequired": "Rate every aspect"
         }
     },
     "locked": {
@@ -112,7 +111,12 @@
         "food": "Food",
         "service": "Service",
         "ambiance": "Ambiance",
-        "value": "Value for money"
+        "value": "Value for money",
+        "drinks": "Drinks",
+        "music": "Music and programme",
+        "guide": "Guide and attention",
+        "organization": "Organization",
+        "safety": "Safety"
     },
     "ownerReply": {
         "label": "Owner's reply",

@@ -214,18 +214,12 @@ export const VenuePublicSchema = VenueSchema.pick({
      */
     multiLine: z.boolean().optional(),
     /**
-     * Server-resolved state of the sections a review dimension is bound to
-     * (DEC-FAC-072, HOS-1866 / 6.6). Only the bound sections are published, and
-     * only `absent` or `available`: a `locked` section is published as
-     * `available` so the public, cacheable page never reveals the owner's plan.
-     * The web offers a bound dimension unless its section is `absent` and never
-     * compares business lines (G-FAC-03). Optional because a payload cached
-     * before this field shipped, or a list read of another vertical, never
-     * derives it; absent means "unknown", not "all sections available".
+     * Ids of the review dimensions that apply to this listing, in display order
+     * (HOS-3255). Resolved server-side from the business lines so the web never
+     * reads them to build the form. Absent on a payload cached before the field
+     * existed, or on a read that did not derive it: the web then offers no form.
      */
-    reviewSectionStates: z
-        .record(z.string(), z.object({ state: z.enum(['absent', 'available']) }))
-        .optional(),
+    reviewDimensions: z.array(z.string()).optional(),
     /**
      * Rich-text (markdown) variant of the description for entitled owners.
      * Must survive serialization so the web client can switch between rich
