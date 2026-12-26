@@ -30,4 +30,14 @@ describe('zodError.common.social messages (HOS-2542)', () => {
             expect(enBlock[field]).not.toBe(ptBlock[field]);
         }
     });
+
+    it.each(
+        NETWORKS.flatMap((network) =>
+            (['invalid', 'pattern'] as const).map((field) => ({ network, field }))
+        )
+    )('$network.$field exists and is not empty in the three languages', ({ network, field }) => {
+        for (const catalog of [es, en, pt]) {
+            expect(social(catalog)[network]?.[field]).toEqual(expect.stringMatching(/\S/));
+        }
+    });
 });

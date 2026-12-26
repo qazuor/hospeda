@@ -1,0 +1,88 @@
+import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { expect, it, vi } from 'vitest';
+import { auditInsightsRead } from '../../../src/routes/billing-insights/admin/insights-read-audit';
+import { createGuestActor, getActorFromContext } from '../../../src/utils/actor';
+import { AuditEventType, auditLog } from '../../../src/utils/audit-logger';
+import { createRouter } from '../../../src/utils/create-app';
+import { createAdminRoute } from '../../../src/utils/route-factory';
+import { z } from '../../../src/utils/zod';
+
+vi.mock('../../../src/utils/audit-logger', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../src/utils/audit-logger')>()),
+    auditLog: vi.fn()
+}));
+
+// The shared contract starts with a fixture. Each production read adds a case.
+it.each([
+    { path: '/fixture', resourceType: 'billingInsightsFixture' }
+])('$path authenticates, validates, and audits only successful reads', async ({
+    path,
+    resourceType
+}) => {
+    const app = createRouter();
+    const actorId = 'a3f1d2c4-5e6a-4b7c-8d9e-0f1a2b3c4d5e';
+    app.use('*', async (ctx, next) => {
+        const mode = ctx.req.header('x-fixture-actor');
+        ctx.set(
+            'actor',
+            mode
+                ? {
+                      id: actorId,
+                      roles: [RoleEnum.ADMIN],
+                      permissions:
+                          mode === 'allowed'
+                              ? [
+                                    PermissionEnum.ACCESS_API_ADMIN,
+                                    PermissionEnum.BILLING_SUBSCRIPTION_INSPECT
+                                ]
+                              : [PermissionEnum.ACCESS_API_ADMIN]
+                  }
+                : createGuestActor()
+        );
+        await next();
+    });
+    app.route(
+        '/',
+        createAdminRoute({
+            method: 'get',
+            path,
+            summary: 'Contract fixture',
+            description: 'Exercises the shared insights read contract.',
+            tags: ['Billing'],
+            requiredPermissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT],
+            rejectUnknownQuery: true,
+            requestQuery: { month: z.literal('2026-12') },
+            responseSchema: z.object({ ok: z.boolean() }),
+            handler: async (ctx) => {
+                auditInsightsRead({ actor: getActorFromContext(ctx), resourceType });
+                return { ok: true };
+            }
+        })
+    );
+    const reads = vi.mocked(auditLog);
+    reads.mockClear();
+    for (const [mode, query, status] of [
+        ['', 'typo=x', 401],
+        ['denied', 'typo=x', 403],
+        ['allowed', 'month=bad', 400],
+        ['allowed', 'month=2026-12&typo=x', 400],
+        ['allowed', 'month=2026-12', 200]
+    ] as const) {
+        const response = await app.request(`${path}?${query}`, {
+            headers: { 'x-fixture-actor': mode }
+        });
+        expect(response.status).toBe(status);
+    }
+    const billingReads = reads.mock.calls
+        .map(([entry]) => entry)
+        .filter((entry) => entry.auditEvent === AuditEventType.BILLING_READ);
+    expect(billingReads).toEqual([
+        {
+            auditEvent: AuditEventType.BILLING_READ,
+            actorId,
+            resourceType,
+            resourceId: 'list',
+            metadata: { subjectId: null }
+        }
+    ]);
+});

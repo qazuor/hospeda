@@ -10,21 +10,12 @@ import {
     subscriptions
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { createCutExpectedAmountPolicy } from '@repo/service-core';
+import { createCutExpectedAmountPolicy, resolveManualInstallmentDueAt } from '@repo/service-core';
 import { getClock } from '../../utils/clock';
 
 const logger = createLogger('read-own-manual-installments');
 
-/** Resolve the due date for a manual installment's supported open state. */
-export function resolveManualInstallmentDueAt(input: {
-    readonly status: string;
-    readonly authorizationWindowEndsAt: Date | null;
-    readonly graceEndsAt: Date | null;
-}): Date | null {
-    if (input.status === 'PENDING_AUTHORIZATION') return input.authorizationWindowEndsAt;
-    if (input.status === 'GRACE_PERIOD') return input.graceEndsAt;
-    return null;
-}
+export { resolveManualInstallmentDueAt } from '@repo/service-core';
 
 /** Whether an open installment remains within its payment window. */
 export function isManualInstallmentShown(input: {
