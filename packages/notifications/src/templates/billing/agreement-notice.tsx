@@ -7,6 +7,7 @@ import { Heading } from '../components/heading.js';
 export interface AgreementNoticeLine {
     readonly vertical: string;
     readonly planName: string;
+    readonly detail?: string;
 }
 
 /** Props shared by the agreement variants of existing billing templates. */
@@ -48,6 +49,7 @@ export function AgreementNotice({
             {lines.map((line) => (
                 <Text key={`${line.vertical}:${line.planName}`}>
                     <strong>{line.vertical}</strong>: {line.planName}
+                    {line.detail ? ` — ${line.detail}` : null}
                 </Text>
             ))}
             {children}

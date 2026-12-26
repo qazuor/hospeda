@@ -6,7 +6,7 @@ export const AgreementNoticeSubjectSchema = z.strictObject({
         tradeName: z.string().trim().min(1),
         lines: z
             .array(
-                z.strictObject({
+                z.object({
                     vertical: z.string().trim().min(1),
                     planName: z.string().trim().min(1)
                 })

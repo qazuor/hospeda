@@ -1,0 +1,79 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createBillingSignupRenderers } from '../../../src/services/outbox/billing-signup-renderers.js';
+import { row } from './outbox-batch.harness.js';
+
+const siteUrl = 'https://hospeda.test';
+const renderers = createBillingSignupRenderers({ siteUrl });
+const agreement = {
+    tradeName: 'Acuerdo Costa',
+    lines: [
+        {
+            vertical: 'accommodation',
+            planName: 'Costa Pro',
+            touristVipLost: true
+        },
+        { vertical: 'venue', planName: 'Noche Plus', touristVipLost: false }
+    ]
+};
+
+function payload(template: string, locale: 'es' | 'en' | 'pt', accountUnclaimed = false) {
+    const common = { subscriptionId: 'payer-id', locale, agreement, accountUnclaimed };
+    if (template === 'billing.arrears-suspension') return { ...common, paymentMethod: 'CARD' };
+    if (template === 'billing.chargeback-suspension')
+        return {
+            ...common,
+            paymentMethod: 'CARD',
+            chargedBackPayment: {
+                amountMinor: 10_000,
+                currency: 'ARS',
+                chargedOn: '2027-01-10'
+            }
+        };
+    return {
+        ...common,
+        serviceEndsAt: '2027-01-10T02:00:00.000Z',
+        recurringAddonsCut: true
+    };
+}
+
+describe('HOS-3552 agreement suspension notices', () => {
+    for (const template of [
+        'billing.arrears-suspension',
+        'billing.chargeback-suspension',
+        'billing.paid-after-cancellation'
+    ]) {
+        it.each([
+            ['es', 'Alojamiento', 'pierde los beneficios de Turista VIP'],
+            ['en', 'Accommodation', 'loses Tourist VIP benefits'],
+            ['pt', 'Hospedagem', 'perde os benefícios do Turista VIP']
+        ] as const)(`${template} renders agreement lines in %s`, (locale, vertical, vipCopy) => {
+            const result = renderers[template]!({
+                row: row({ template, payload: payload(template, locale) })
+            });
+            const html = renderToStaticMarkup(result.react);
+            expect(html).toContain('Acuerdo Costa');
+            expect(html).toContain(vertical);
+            expect(html).toContain('Costa Pro');
+            expect(html).toContain('Noche Plus');
+            if (template === 'billing.paid-after-cancellation') {
+                expect(html).not.toContain(vipCopy);
+            } else {
+                expect(html).toContain(vipCopy);
+                expect(html.match(new RegExp(vipCopy, 'g'))).toHaveLength(1);
+            }
+        });
+
+        it(`${template} replaces the account button for an unclaimed customer`, () => {
+            const html = renderToStaticMarkup(
+                renderers[template]!({
+                    row: row({ template, payload: payload(template, 'es', true) })
+                }).react
+            );
+            expect(html).toContain(
+                'Para administrarlo online, activá tu cuenta con el link que te enviamos.'
+            );
+            expect(html).not.toContain('https://hospeda.test/es/mi-cuenta/suscripcion/');
+        });
+    }
+});

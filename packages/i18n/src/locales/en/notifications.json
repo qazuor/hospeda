@@ -246,12 +246,35 @@
     "agreementNotices": {
         "accountCta": "Go to My account",
         "activateAccount": "To manage it online, activate your account with the link we sent you.",
+        "touristVipLost": "loses Tourist VIP benefits",
         "verticals": {
             "accommodation": "Accommodation",
             "venue": "Food & nightlife",
             "experience": "Experiences",
             "tourist": "Tourism",
             "partner": "Partner"
+        }
+    },
+    "arrearsSuspension": {
+        "agreement": {
+            "subject": "We suspended your {{tradeName}} agreement",
+            "heading": "Your agreement was suspended",
+            "card": "We could not charge {{tradeName}}. Contact our team to restore it.",
+            "manual": "We did not receive the installment for {{tradeName}}. Contact our team to restore it."
+        }
+    },
+    "chargebackSuspension": {
+        "agreement": {
+            "subject": "We suspended {{tradeName}} due to a disputed charge",
+            "heading": "Your agreement was suspended",
+            "body": "The charge from {{date}} was disputed. We suspended {{tradeName}} while it is resolved."
+        }
+    },
+    "paidAfterCancellation": {
+        "agreement": {
+            "subject": "Your payment cleared, but {{tradeName}} will not renew",
+            "heading": "We received your payment",
+            "body": "You have access under {{tradeName}} through {{date}}, but the agreement had already been cancelled and will not renew."
         }
     },
     "renewalUpcoming": {

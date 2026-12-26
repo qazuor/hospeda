@@ -5,7 +5,9 @@ import {
     ADDON_CANCELLED_SUBJECT,
     AddonAuthorizationExpired,
     AddonCancelled,
+    AgreementArrearsSuspension,
     AgreementGraceStarted,
+    AgreementPaidAfterCancellation,
     ARREARS_SUSPENSION_SUBJECT,
     ArrearsSuspension,
     type ArrearsSuspensionOneTimeAddon,
@@ -48,7 +50,8 @@ import {
     agreementNoticeLines,
     agreementNoticeLocaleOf,
     agreementNoticeSubjectOf,
-    agreementNoticeText
+    agreementNoticeText,
+    agreementSuspensionLines
 } from './agreement-notice-copy.js';
 import { createBillingAddonRenderers } from './billing-addon-renderers.js';
 import { createBillingCancellationNoticeRenderers } from './billing-cancellation-notice-renderers.js';
@@ -273,6 +276,45 @@ function oneTimeAddonsOf(value: unknown): readonly ArrearsSuspensionOneTimeAddon
 
 function arrearsSuspension(row: EmailOutboxRow, subscriptionUrl: string) {
     const data = objectPayload(row);
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        if (
+            typeof data.subscriptionId !== 'string' ||
+            (data.paymentMethod !== 'CARD' && data.paymentMethod !== 'MANUAL')
+        )
+            throw new TypeError('Faltan datos requeridos del aviso de suspensión');
+        const values = { tradeName: subjectData.agreement.tradeName };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'arrearsSuspension.agreement.subject',
+            values
+        });
+        return {
+            subject,
+            react: (
+                <AgreementArrearsSuspension
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'arrearsSuspension.agreement.heading'
+                    })}
+                    paragraphs={[
+                        agreementNoticeText({
+                            locale,
+                            key: `arrearsSuspension.agreement.${data.paymentMethod === 'CARD' ? 'card' : 'manual'}`,
+                            values
+                        })
+                    ]}
+                    lines={agreementSuspensionLines({ locale, value: data.agreement })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
+                    {...agreementNoticeAccountCopy(locale)}
+                />
+            )
+        };
+    }
     const oneTimeAddons = oneTimeAddonsOf(data.oneTimeAddons);
     if (
         typeof data.subscriptionId !== 'string' ||
@@ -385,6 +427,53 @@ function paidAfterCancellation(row: EmailOutboxRow, subscriptionUrl: string) {
         typeof data.serviceEndsAt === 'string' && ISO_INSTANT.test(data.serviceEndsAt)
             ? new Date(data.serviceEndsAt)
             : null;
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        if (
+            typeof data.subscriptionId !== 'string' ||
+            !instant ||
+            Number.isNaN(instant.getTime()) ||
+            typeof data.recurringAddonsCut !== 'boolean'
+        )
+            throw new TypeError('Faltan datos requeridos del aviso de pago tras la cancelación');
+        const values = {
+            tradeName: subjectData.agreement.tradeName,
+            date: agreementNoticeDate({
+                locale,
+                value: getLocalDateString({ instant })
+            })
+        };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'paidAfterCancellation.agreement.subject',
+            values
+        });
+        return {
+            subject,
+            react: (
+                <AgreementPaidAfterCancellation
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'paidAfterCancellation.agreement.heading'
+                    })}
+                    paragraphs={[
+                        agreementNoticeText({
+                            locale,
+                            key: 'paidAfterCancellation.agreement.body',
+                            values
+                        })
+                    ]}
+                    lines={agreementNoticeLines({ locale, subject: subjectData })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
+                    {...agreementNoticeAccountCopy(locale)}
+                />
+            )
+        };
+    }
     if (
         typeof data.subscriptionId !== 'string' ||
         data.subscriptionId.trim() === '' ||

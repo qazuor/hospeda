@@ -246,12 +246,35 @@
     "agreementNotices": {
         "accountCta": "Ir para Minha conta",
         "activateAccount": "Para gerenciar online, ative sua conta com o link que enviamos.",
+        "touristVipLost": "perde os benefícios do Turista VIP",
         "verticals": {
             "accommodation": "Hospedagem",
             "venue": "Comer e sair",
             "experience": "Experiências",
             "tourist": "Turismo",
             "partner": "Partner"
+        }
+    },
+    "arrearsSuspension": {
+        "agreement": {
+            "subject": "Suspendemos seu acordo {{tradeName}}",
+            "heading": "Seu acordo foi suspenso",
+            "card": "Não conseguimos cobrar {{tradeName}}. Fale com nossa equipe para restaurá-lo.",
+            "manual": "Não recebemos a parcela de {{tradeName}}. Fale com nossa equipe para restaurá-lo."
+        }
+    },
+    "chargebackSuspension": {
+        "agreement": {
+            "subject": "Suspendemos {{tradeName}} por uma contestação da cobrança",
+            "heading": "Seu acordo foi suspenso",
+            "body": "A cobrança de {{date}} foi contestada. Suspendemos {{tradeName}} enquanto o caso é resolvido."
+        }
+    },
+    "paidAfterCancellation": {
+        "agreement": {
+            "subject": "Seu pagamento entrou, mas {{tradeName}} não será renovado",
+            "heading": "Recebemos seu pagamento",
+            "body": "Você tem acesso por {{tradeName}} até {{date}}, mas o acordo já estava cancelado e não será renovado."
         }
     },
     "renewalUpcoming": {

@@ -64,6 +64,41 @@ export function agreementNoticeLines(input: {
     }));
 }
 
+/** Resolves suspension lines and their per-line Tourist VIP consequence. */
+export function agreementSuspensionLines(input: {
+    readonly locale: AgreementNoticeLocale;
+    readonly value: unknown;
+}): readonly { readonly vertical: string; readonly planName: string; readonly detail?: string }[] {
+    if (!input.value || typeof input.value !== 'object' || Array.isArray(input.value))
+        throw new TypeError('Invalid agreement suspension lines');
+    const lines = (input.value as { readonly lines?: unknown }).lines;
+    if (!Array.isArray(lines) || lines.length === 0)
+        throw new TypeError('Invalid agreement suspension lines');
+    return lines.map((line) => {
+        if (!line || typeof line !== 'object' || Array.isArray(line))
+            throw new TypeError('Invalid agreement suspension line');
+        const record = line as Record<string, unknown>;
+        if (
+            typeof record.vertical !== 'string' ||
+            typeof record.planName !== 'string' ||
+            typeof record.touristVipLost !== 'boolean'
+        )
+            throw new TypeError('Invalid agreement suspension line');
+        return {
+            vertical: read(
+                input.locale,
+                `notifications.agreementNotices.verticals.${record.vertical}`
+            ),
+            planName: record.planName,
+            ...(record.touristVipLost
+                ? {
+                      detail: read(input.locale, 'notifications.agreementNotices.touristVipLost')
+                  }
+                : {})
+        };
+    });
+}
+
 /** Shared account action copy for agreement notices. */
 export function agreementNoticeAccountCopy(locale: AgreementNoticeLocale) {
     return {
