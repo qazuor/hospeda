@@ -215,7 +215,7 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-4.10** G una unidad sin foto o sin precio, W la publica, T responde 422 `UNIT_INCOMPLETE` con lo que falta.
 - **AC-4.11** G un grupo publicado, W se intenta borrar su última foto o vaciar su precio, T responde 409 `PUBLISHED_UNIT_REQUIREMENT`.
 - **AC-4.12** G una ficha en borrador por decisión del dueño, W la vuelve a publicar, T la pantalla propone las unidades que estaban publicadas y vuelve a controlar el tope.
-- **AC-4.13** G una ficha moderada o archivada, W publica una unidad, T responde 409 `LISTING_NOT_PUBLISHED`.
+- **AC-4.13** G una ficha moderada, W publica una unidad, T responde 409 `LISTING_NOT_PUBLISHED`. Con una ficha archivada responde 404, como el resto de la edición.
 
 ### US-5 Ocultar, poner en arreglo, guardar y borrar
 
