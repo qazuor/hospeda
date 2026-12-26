@@ -14,7 +14,6 @@ const profile = vi.hoisted(() => ({ isPending: true }));
 vi.mock('@/hooks/use-user-profile', () => ({
     useUserProfile: () => ({ data: undefined, isPending: profile.isPending })
 }));
-vi.mock('@/lib/locale', () => ({ getSupportedLocales: () => ['es', 'en', 'pt'] }));
 vi.mock('@/env', () => ({ env: { VITE_DEFAULT_LOCALE: 'es' } }));
 vi.mock('@/hooks/use-user-permissions', () => ({
     useUserPermissions: () => [PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]

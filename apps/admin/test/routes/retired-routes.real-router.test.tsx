@@ -1,6 +1,6 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthState } from '@/lib/auth-session';
 import { routeTree } from '@/routeTree.gen';
@@ -8,6 +8,17 @@ import { routeTree } from '@/routeTree.gen';
 vi.unmock('@tanstack/react-router');
 vi.unmock('@repo/icons');
 vi.unmock('@repo/icons/resolver');
+vi.mock('@/hooks/use-auth-context', () => ({
+    useAuthContext: () => ({
+        user: {
+            id: 'super-admin',
+            roles: [RoleEnum.SUPER_ADMIN],
+            permissions: Object.values(PermissionEnum)
+        },
+        isAuthenticated: true,
+        isLoading: false
+    })
+}));
 vi.mock('@/components/DevtoolsGate', () => ({ DevtoolsGate: () => null }));
 vi.mock('@/lib/api/admin-fetch', () => ({
     adminFetch: async () => Response.json({ success: true, data: { items: [], total: 0 } })
@@ -28,8 +39,7 @@ vi.mock('@/lib/auth-session', () => ({
             email: null,
             avatar: null,
             emailVerified: true,
-            languageWeb: null,
-            languageAdmin: 'es'
+            languageWeb: null
         }) satisfies AuthState
 }));
 
@@ -53,6 +63,37 @@ function renderAt({ path }: { readonly path: string }) {
     render(<RouterProvider router={router} />);
     return router;
 }
+
+describe('admin document and navigation', () => {
+    it('sets Spanish on the actual admin document when opening a page', async () => {
+        vi.spyOn(navigator, 'language', 'get').mockReturnValueOnce('en-US');
+        renderAt({ path: '/newsletter/campaigns' });
+
+        await screen.findByRole('heading', { name: 'admin-newsletter.campaigns.title' });
+        expect(document.documentElement).toHaveAttribute('lang', 'es');
+    });
+
+    it.each([
+        '/events/locations?search=example',
+        '/events/locations/example/edit'
+    ])('opens the Events group and marks only Locations at %s', async (path) => {
+        renderAt({ path });
+
+        const navigation = await screen.findByRole('navigation', { name: 'Secondary navigation' });
+        expect(within(navigation).getByRole('button', { name: 'Eventos' })).toHaveAttribute(
+            'aria-expanded',
+            'true'
+        );
+        expect(within(navigation).getByRole('link', { name: 'Listado' })).not.toHaveAttribute(
+            'aria-current'
+        );
+        expect(within(navigation).getByRole('link', { name: 'Locaciones' })).toHaveAttribute(
+            'aria-current',
+            'page'
+        );
+        expect(navigation.querySelectorAll('a[aria-current="page"]')).toHaveLength(1);
+    });
+});
 
 describe('retired admin routes', () => {
     it.each([
