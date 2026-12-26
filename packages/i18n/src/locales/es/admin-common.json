@@ -366,6 +366,10 @@
         "stay": "Seguir editando",
         "leave": "Descartar y salir"
     },
+    "detailStates": {
+        "loadErrorTitle": "No pudimos cargar esta ficha.",
+        "notFound": "No encontramos esta ficha"
+    },
     "sessionRead": {
         "title": "No pudimos conectar con el servidor",
         "description": "Probá de nuevo en un momento."

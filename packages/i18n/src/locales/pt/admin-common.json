@@ -366,6 +366,10 @@
         "stay": "Continuar editando",
         "leave": "Descartar e sair"
     },
+    "detailStates": {
+        "loadErrorTitle": "Não foi possível carregar este registro.",
+        "notFound": "Não encontramos este registro"
+    },
     "sessionRead": {
         "title": "Não foi possível conectar ao servidor",
         "description": "Tente novamente em instantes."
