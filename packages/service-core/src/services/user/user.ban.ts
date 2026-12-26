@@ -22,7 +22,8 @@
  * actor holding `USER_BLOCK_PRIVILEGED`. The decision reads PERMISSIONS on both
  * sides, never roles. The target's effective set comes from the caller through
  * {@link ReadTargetPermissions}, so this package never re-implements the
- * effective-permission algebra that lives with the actor resolver.
+ * effective-permission algebra that lives with the actor resolver. The rule itself
+ * lives in `user.privileged-target.ts`, shared with the account deletion (HOS-4437).
  *
  * `UserService.banUser` / `unbanUser` wrap these functions with
  * `runWithLoggingAndValidation`; the logic lives here so `user.service.ts`
@@ -35,33 +36,18 @@ import { PermissionEnum, ServiceErrorCode, UserBanInputSchema } from '@repo/sche
 import { z } from 'zod';
 import type { Actor, ServiceContext } from '../../types';
 import { ServiceError } from '../../types';
-import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction';
-import { USER_ENTITY_NAME } from '../entity-names';
+import { assertNotLastSuperAdmin, CANNOT_BAN_LAST_SUPER_ADMIN } from './user.last-super-admin';
+import {
+    assertCanActOnPrivilegedTarget,
+    assertLiveUser,
+    type ReadTargetPermissions
+} from './user.privileged-target';
 import { revokeUserSessions } from './user.session-revocation';
 
 /** Business-rule reason for an actor trying to ban their own account. */
 export const CANNOT_BAN_SELF = 'CANNOT_BAN_SELF';
-
-/** Business-rule reason for a privileged target banned without `USER_BLOCK_PRIVILEGED` (D-10). */
-export const TARGET_REQUIRES_USER_BLOCK_PRIVILEGED = 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED';
-
-/** Permissions that make a target privileged: banning it needs `USER_BLOCK_PRIVILEGED` (D-10). */
-const PRIVILEGED_TARGET_PERMISSIONS: readonly PermissionEnum[] = [
-    PermissionEnum.USER_BLOCK,
-    PermissionEnum.USER_BLOCK_PRIVILEGED
-];
-
-/**
- * Port that reads another account's EFFECTIVE permission set (roles, overrides
- * and the SUPER_ADMIN short-circuit already applied). Supplied by the caller.
- * A failed read must throw: the ban then fails closed with an internal error.
- */
-export type ReadTargetPermissions = (input: {
-    readonly userId: string;
-    readonly ctx?: ServiceContext;
-}) => Promise<{ readonly permissions: ReadonlySet<string> }>;
 
 /** Validation schema of `UserService.banUser` (route params + body). */
 export const UserBanServiceInputSchema = UserBanInputSchema.extend({
@@ -93,57 +79,6 @@ export const assertCanBlockUsers = ({ actor }: { readonly actor: Actor }): void 
     }
 };
 
-/**
- * Loads the target user, refusing a missing or soft-deleted one with NOT_FOUND.
- */
-const findLiveUser = async ({
-    model,
-    userId,
-    ctx
-}: {
-    readonly model: UserModel;
-    readonly userId: string;
-    readonly ctx?: ServiceContext;
-}): Promise<void> => {
-    const user = await model.findById(userId, ctx?.tx);
-    if (!user || user.deletedAt) {
-        throw entityNotFoundError({ entityName: USER_ENTITY_NAME });
-    }
-};
-
-/**
- * Refuses (D-10) banning or unbanning a target who holds `USER_BLOCK` or
- * `USER_BLOCK_PRIVILEGED` unless the actor holds `USER_BLOCK_PRIVILEGED`. The
- * target is read only when the actor lacks the permission.
- *
- * @param params - `{ actor, userId, readTargetPermissions, ctx? }`
- * @throws ServiceError FORBIDDEN, reason {@link TARGET_REQUIRES_USER_BLOCK_PRIVILEGED}.
- */
-const assertCanBlockTarget = async ({
-    actor,
-    userId,
-    readTargetPermissions,
-    ctx
-}: {
-    readonly actor: Actor;
-    readonly userId: string;
-    readonly readTargetPermissions: ReadTargetPermissions;
-    readonly ctx?: ServiceContext;
-}): Promise<void> => {
-    if (hasPermission(actor, PermissionEnum.USER_BLOCK_PRIVILEGED)) {
-        return;
-    }
-    const { permissions } = await readTargetPermissions({ userId, ctx });
-    if (PRIVILEGED_TARGET_PERMISSIONS.some((permission) => permissions.has(permission))) {
-        throw new ServiceError(
-            ServiceErrorCode.FORBIDDEN,
-            'FORBIDDEN: Requires USER_BLOCK_PRIVILEGED to ban or unban a user who can block users',
-            { reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED },
-            TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
-        );
-    }
-};
-
 /** Input of {@link executeBanUser}. RO-RO. */
 export interface ExecuteBanUserInput {
     readonly model: UserModel;
@@ -161,11 +96,12 @@ export interface ExecuteBanUserInput {
  * Idempotent: banning an already banned user updates reason and expiry and
  * revokes again. Order of refusals after validation: NOT_FOUND (missing or
  * deleted user), then VALIDATION_ERROR reason {@link CANNOT_BAN_SELF}, then
- * FORBIDDEN reason {@link TARGET_REQUIRES_USER_BLOCK_PRIVILEGED}.
+ * FORBIDDEN reason `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`, then VALIDATION_ERROR
+ * reason `CANNOT_BAN_LAST_SUPER_ADMIN`, decided inside the transaction (HOS-4437).
  *
  * @param params - {@link ExecuteBanUserInput}
  * @returns The ban state and how many session rows were deleted.
- * @throws ServiceError NOT_FOUND, VALIDATION_ERROR (`CANNOT_BAN_SELF`) or
+ * @throws ServiceError NOT_FOUND, VALIDATION_ERROR (`CANNOT_BAN_SELF`, `CANNOT_BAN_LAST_SUPER_ADMIN`) or
  *   FORBIDDEN (`TARGET_REQUIRES_USER_BLOCK_PRIVILEGED`). Any
  *   revocation failure propagates, rolling the transaction back.
  */
@@ -177,7 +113,7 @@ export const executeBanUser = async ({
     ctx
 }: ExecuteBanUserInput): Promise<UserBanResponse> => {
     const { userId, reason, expiresAt } = input;
-    await findLiveUser({ model, userId, ctx });
+    await assertLiveUser({ model, userId, ctx });
     if (actor.id === userId) {
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,
@@ -186,10 +122,16 @@ export const executeBanUser = async ({
             CANNOT_BAN_SELF
         );
     }
-    await assertCanBlockTarget({ actor, userId, readTargetPermissions, ctx });
+    await assertCanActOnPrivilegedTarget({ actor, userId, readTargetPermissions, ctx });
     const banExpires = expiresAt ? new Date(expiresAt) : null;
 
     const run = async (txCtx: ServiceContext): Promise<UserBanResponse> => {
+        await assertNotLastSuperAdmin({
+            // biome-ignore lint/style/noNonNullAssertion: both branches below pass a context with tx
+            tx: txCtx.tx!,
+            userId,
+            reason: CANNOT_BAN_LAST_SUPER_ADMIN
+        });
         await model.update(
             { id: userId },
             { banned: true, banReason: reason, banExpires },
@@ -229,8 +171,8 @@ export const executeUnbanUser = async ({
     ctx
 }: ExecuteUnbanUserInput): Promise<UserBanResponse> => {
     const { userId } = input;
-    await findLiveUser({ model, userId, ctx });
-    await assertCanBlockTarget({ actor, userId, readTargetPermissions, ctx });
+    await assertLiveUser({ model, userId, ctx });
+    await assertCanActOnPrivilegedTarget({ actor, userId, readTargetPermissions, ctx });
     await model.update(
         { id: userId },
         { banned: false, banReason: null, banExpires: null },

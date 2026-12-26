@@ -1062,6 +1062,7 @@
                 "confirmRevokeDesc": "El usuario pierde todos los permisos que solo aportaba este rol. Sus otros roles no se tocan.",
                 "cancel": "Cancelar",
                 "cannotRevokeLast": "Una cuenta debe conservar al menos un rol, así que el último no se puede revocar.",
+                "cannotRevokeLastSuperAdmin": "Es el último SUPER_ADMIN activo. Asigná el rol a otra cuenta antes de quitárselo a esta.",
                 "selectRolePlaceholder": "Elegí un rol para otorgar",
                 "reasonPlaceholder": "Motivo del otorgamiento (opcional, queda en la auditoría)",
                 "revokeReasonPlaceholder": "Motivo de la revocación (opcional, queda en la auditoría)",

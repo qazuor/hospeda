@@ -1,0 +1,177 @@
+/**
+ * @file user.privileged-target.ts
+ *
+ * Who may act on a privileged account, and the account deletion that applies it
+ * (HOS-4437, AC-F5-10.6). Owner decision D-10 of HOS-2766 set the rule for banning;
+ * deleting now follows the same one: an account that can block users itself (it
+ * holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED`) is acted on only by an actor
+ * holding `USER_BLOCK_PRIVILEGED`. It reads PERMISSIONS on both sides, never roles.
+ */
+
+import type { UserModel } from '@repo/db';
+import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import { z } from 'zod';
+import type { Actor, ServiceContext, ServiceOutput } from '../../types';
+import { ServiceError } from '../../types';
+import { entityNotFoundError } from '../../utils/not-found';
+import { hasPermission } from '../../utils/permission';
+import { withServiceTransaction } from '../../utils/transaction';
+import { USER_ENTITY_NAME } from '../entity-names';
+import { assertNotLastSuperAdmin, CANNOT_DELETE_LAST_SUPER_ADMIN } from './user.last-super-admin';
+
+/** Business-rule reason for a privileged target acted on without `USER_BLOCK_PRIVILEGED` (D-10). */
+export const TARGET_REQUIRES_USER_BLOCK_PRIVILEGED = 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED';
+
+/** Business-rule reason for an actor trying to delete their own account. */
+export const CANNOT_DELETE_SELF = 'CANNOT_DELETE_SELF';
+
+/** Permissions that make a target privileged: acting on it needs `USER_BLOCK_PRIVILEGED` (D-10). */
+const PRIVILEGED_TARGET_PERMISSIONS: readonly PermissionEnum[] = [
+    PermissionEnum.USER_BLOCK,
+    PermissionEnum.USER_BLOCK_PRIVILEGED
+];
+
+/**
+ * Port that reads another account's EFFECTIVE permission set (roles, overrides
+ * and the SUPER_ADMIN short-circuit already applied). Supplied by the caller, so
+ * this package never re-implements the algebra that lives with the actor resolver.
+ * A failed read must throw: the operation then fails closed with an internal error.
+ */
+export type ReadTargetPermissions = (input: {
+    readonly userId: string;
+    readonly ctx?: ServiceContext;
+}) => Promise<{ readonly permissions: ReadonlySet<string> }>;
+
+/**
+ * Loads the target user, refusing a missing or soft-deleted one with NOT_FOUND.
+ *
+ * @param params - `{ model, userId, ctx? }`
+ * @throws ServiceError NOT_FOUND.
+ */
+export const assertLiveUser = async ({
+    model,
+    userId,
+    ctx
+}: {
+    readonly model: UserModel;
+    readonly userId: string;
+    readonly ctx?: ServiceContext;
+}): Promise<void> => {
+    const user = await model.findById(userId, ctx?.tx);
+    if (!user || user.deletedAt) {
+        throw entityNotFoundError({ entityName: USER_ENTITY_NAME });
+    }
+};
+
+/**
+ * Refuses (D-10) acting on a target who holds `USER_BLOCK` or
+ * `USER_BLOCK_PRIVILEGED` unless the actor holds `USER_BLOCK_PRIVILEGED`. The
+ * target is read only when the actor lacks the permission.
+ *
+ * @param params - `{ actor, userId, readTargetPermissions, ctx? }`
+ * @throws ServiceError FORBIDDEN, reason {@link TARGET_REQUIRES_USER_BLOCK_PRIVILEGED}.
+ */
+export const assertCanActOnPrivilegedTarget = async ({
+    actor,
+    userId,
+    readTargetPermissions,
+    ctx
+}: {
+    readonly actor: Actor;
+    readonly userId: string;
+    readonly readTargetPermissions: ReadTargetPermissions;
+    readonly ctx?: ServiceContext;
+}): Promise<void> => {
+    if (hasPermission(actor, PermissionEnum.USER_BLOCK_PRIVILEGED)) {
+        return;
+    }
+    const { permissions } = await readTargetPermissions({ userId, ctx });
+    if (PRIVILEGED_TARGET_PERMISSIONS.some((permission) => permissions.has(permission))) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'FORBIDDEN: Requires USER_BLOCK_PRIVILEGED to act on a user who can block users',
+            { reason: TARGET_REQUIRES_USER_BLOCK_PRIVILEGED },
+            TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
+        );
+    }
+};
+
+/** Validation schema of `UserService.softDeleteAccount`. */
+export const UserSoftDeleteAccountInputSchema = z.object({ userId: z.string().uuid() }).strict();
+
+/**
+ * Refuses an actor without `USER_DELETE`. Runs before input validation so the
+ * route answers 403 before 400 (error-contract order).
+ *
+ * @param input - `{ actor }`
+ * @throws ServiceError FORBIDDEN without `USER_DELETE`.
+ */
+export const assertCanDeleteUsers = ({ actor }: { readonly actor: Actor }): void => {
+    if (!hasPermission(actor, PermissionEnum.USER_DELETE)) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'FORBIDDEN: Requires USER_DELETE permission to delete users'
+        );
+    }
+};
+
+/** Input of {@link executeSoftDeleteAccount}. RO-RO. */
+export interface ExecuteSoftDeleteAccountInput {
+    readonly model: UserModel;
+    readonly actor: Actor;
+    readonly userId: string;
+    /** Reads the target's effective permissions (D-10). */
+    readonly readTargetPermissions: ReadTargetPermissions;
+    /** The CRUD soft delete, run inside the transaction once every rule passed. */
+    readonly softDelete: (ctx: ServiceContext) => Promise<ServiceOutput<{ count: number }>>;
+    /** Caller context; a supplied `tx` is joined instead of opening one. */
+    readonly ctx?: ServiceContext;
+}
+
+/**
+ * Soft-deletes an account under the same rules as banning it. Refusal order, the
+ * same as the ban: NOT_FOUND (missing or already deleted), VALIDATION_ERROR reason
+ * {@link CANNOT_DELETE_SELF}, FORBIDDEN reason
+ * {@link TARGET_REQUIRES_USER_BLOCK_PRIVILEGED}, VALIDATION_ERROR reason
+ * `CANNOT_DELETE_LAST_SUPER_ADMIN`. The last one is decided inside the transaction
+ * that deletes, holding the lock described in `user.last-super-admin.ts`.
+ *
+ * @param params - {@link ExecuteSoftDeleteAccountInput}
+ * @returns How many rows were deleted.
+ * @throws ServiceError for every refusal; any failure rolls the transaction back.
+ */
+export const executeSoftDeleteAccount = async ({
+    model,
+    actor,
+    userId,
+    readTargetPermissions,
+    softDelete,
+    ctx
+}: ExecuteSoftDeleteAccountInput): Promise<{ count: number }> => {
+    await assertLiveUser({ model, userId, ctx });
+    if (actor.id === userId) {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'An actor cannot delete their own account',
+            { reason: CANNOT_DELETE_SELF },
+            CANNOT_DELETE_SELF
+        );
+    }
+    await assertCanActOnPrivilegedTarget({ actor, userId, readTargetPermissions, ctx });
+
+    const run = async (txCtx: ServiceContext): Promise<{ count: number }> => {
+        await assertNotLastSuperAdmin({
+            // biome-ignore lint/style/noNonNullAssertion: both branches below pass a context with tx
+            tx: txCtx.tx!,
+            userId,
+            reason: CANNOT_DELETE_LAST_SUPER_ADMIN
+        });
+        const { data, error } = await softDelete(txCtx);
+        if (error) {
+            throw new ServiceError(error.code, error.message, error.details, error.reason);
+        }
+        return data;
+    };
+
+    return ctx?.tx ? run(ctx) : withServiceTransaction(run, ctx);
+};

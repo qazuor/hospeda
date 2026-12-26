@@ -15,6 +15,8 @@ import { type AccountClosurePreview, ServiceErrorCode, VerticalEnum } from '@rep
 import {
     type Actor,
     acquireIntegrationRelayLock,
+    CANNOT_DELETE_LAST_SUPER_ADMIN,
+    lockActiveSuperAdminIds,
     pseudonymiseIntegrationDataOfUser,
     ServiceError
 } from '@repo/service-core';
@@ -106,6 +108,7 @@ export class AccountClosureService {
     private readonly billing: Pick<BillingForVerticals, 'canCharge'> | undefined;
     private readonly acquireIntegrationRelayLock: typeof acquireIntegrationRelayLock;
     private readonly pseudonymiseIntegrationData: typeof pseudonymiseIntegrationDataOfUser;
+    private readonly lockActiveSuperAdminIds: typeof lockActiveSuperAdminIds;
 
     /**
      * @param input.billing - The `canCharge` port; defaults, on each call, to the
@@ -116,12 +119,15 @@ export class AccountClosureService {
      * @param input.pseudonymiseIntegrationData - Rewrites the account's past
      *   integration events and failed facts inside the closure transaction;
      *   defaults to `pseudonymiseIntegrationDataOfUser` (HOS-2780 AC-22).
+     * @param input.lockActiveSuperAdminIds - Locks and lists the active SUPER_ADMINs;
+     *   defaults to `lockActiveSuperAdminIds` (HOS-4437).
      */
     constructor(
         input: {
             readonly billing?: Pick<BillingForVerticals, 'canCharge'>;
             readonly acquireIntegrationRelayLock?: typeof acquireIntegrationRelayLock;
             readonly pseudonymiseIntegrationData?: typeof pseudonymiseIntegrationDataOfUser;
+            readonly lockActiveSuperAdminIds?: typeof lockActiveSuperAdminIds;
         } = {}
     ) {
         this.billing = input.billing;
@@ -129,6 +135,7 @@ export class AccountClosureService {
             input.acquireIntegrationRelayLock ?? acquireIntegrationRelayLock;
         this.pseudonymiseIntegrationData =
             input.pseudonymiseIntegrationData ?? pseudonymiseIntegrationDataOfUser;
+        this.lockActiveSuperAdminIds = input.lockActiveSuperAdminIds ?? lockActiveSuperAdminIds;
     }
 
     /**
@@ -270,8 +277,9 @@ export class AccountClosureService {
     }
 
     /**
-     * The decision reads, in the order that closes the TOCTOU (H8): the account
-     * row, the subject's effective permissions (refused with 403
+     * The decision reads, in the order that closes the TOCTOU (H8): the active
+     * SUPER_ADMINs (the last one is refused with `CANNOT_DELETE_LAST_SUPER_ADMIN`,
+     * HOS-4437), the account row, the subject's effective permissions (refused with 403
      * `SUBJECT_OUTRANKS_ACTOR` when it holds any the actor lacks, Coord-235), the
      * three trial-machine locks, the listings, the presence, and only then
      * `canCharge`, all inside the caller's transaction.
@@ -282,6 +290,10 @@ export class AccountClosureService {
         readonly userId: string;
     }): Promise<LockedPreconditions> {
         const { tx, userId } = input;
+        // HOS-4437: before the account row, because every operation that can take a
+        // SUPER_ADMIN away locks them all in one order. Two of them closing each other
+        // would otherwise both be let through, or deadlock.
+        const activeSuperAdminIds = await this.lockActiveSuperAdminIds({ tx });
         const account = await accountClosureModel.lockAccount({ tx, userId });
         if (!account || account.deletedAt !== null) {
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'User not found');
@@ -300,6 +312,14 @@ export class AccountClosureService {
                 'Forbidden',
                 undefined,
                 SUBJECT_OUTRANKS_ACTOR
+            );
+        }
+        if (activeSuperAdminIds.length === 1 && activeSuperAdminIds[0] === userId) {
+            throw new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'The last active SUPER_ADMIN cannot be closed',
+                undefined,
+                CANNOT_DELETE_LAST_SUPER_ADMIN
             );
         }
         for (const vertical of LISTING_LOCK_VERTICALS) {

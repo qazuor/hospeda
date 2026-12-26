@@ -78,7 +78,6 @@ import {
     assertCanBlockUsers,
     executeBanUser,
     executeUnbanUser,
-    type ReadTargetPermissions,
     UserBanServiceInputSchema,
     UserUnbanServiceInputSchema
 } from './user.ban';
@@ -95,6 +94,12 @@ import {
     normalizeViewInput
 } from './user.normalizers';
 import { canAssignRole, canUpdateUser, checkCanAdminList } from './user.permissions';
+import {
+    assertCanDeleteUsers,
+    executeSoftDeleteAccount,
+    type ReadTargetPermissions,
+    UserSoftDeleteAccountInputSchema
+} from './user.privileged-target';
 import { revokeUserSessions } from './user.session-revocation';
 import type { PublicAuthorListOutput, UserHookState, UserPublicProfile } from './user.types';
 
@@ -975,7 +980,10 @@ export class UserService extends BaseCrudService<
      * That is safe because it is not the only thing standing between a deleted
      * account and the application — `authMiddleware` re-checks `deleted_at` on
      * every request, so a leftover row grants nothing. Failing the whole delete
-     * over stale rows would be the worse trade.
+     * over stale rows would be the worse trade. Inside a transaction it runs in a
+     * savepoint (HOS-4437): Postgres aborts the whole transaction on a failed
+     * statement, so swallowing the error alone would report a delete that the
+     * commit then discards.
      *
      * @param result - An object containing the count of affected rows.
      * @param _actor - The actor performing the action.
@@ -990,7 +998,11 @@ export class UserService extends BaseCrudService<
 
         if (result.count > 0 && userId) {
             try {
-                const { revokedCount } = await revokeUserSessions({ userId, tx: ctx.tx });
+                const { revokedCount } = ctx.tx
+                    ? await ctx.tx.transaction((savepoint) =>
+                          revokeUserSessions({ userId, tx: savepoint })
+                      )
+                    : await revokeUserSessions({ userId });
                 this.logger.info(
                     { userId, revokedCount },
                     '[auth] Revoked sessions for soft-deleted user'
@@ -1833,6 +1845,40 @@ export class UserService extends BaseCrudService<
                     actor: validatedActor,
                     input: validated,
                     readTargetPermissions,
+                    ctx: execCtx
+                })
+        });
+    }
+
+    /**
+     * Soft-deletes an account under the same rules as banning it (HOS-4437). This is
+     * what a route must call: the inherited `softDelete` only checks `USER_DELETE`.
+     * See `user.privileged-target.ts` for the refusal order and the reasons.
+     *
+     * @param params - `{ actor, userId, readTargetPermissions, ctx? }`.
+     * @returns How many rows were deleted.
+     */
+    public async softDeleteAccount(params: {
+        readonly actor: Actor;
+        readonly userId: string;
+        /** Reads the target's effective permissions (D-10 privileged-target rule). */
+        readonly readTargetPermissions: ReadTargetPermissions;
+        readonly ctx?: ServiceContext;
+    }): Promise<ServiceOutput<{ count: number }>> {
+        const { actor, ctx, readTargetPermissions, userId } = params;
+        return this.runWithLoggingAndValidation({
+            methodName: 'softDeleteAccount',
+            input: { userId, actor },
+            schema: UserSoftDeleteAccountInputSchema,
+            ctx,
+            authorize: assertCanDeleteUsers,
+            execute: async (validated, validatedActor, execCtx) =>
+                executeSoftDeleteAccount({
+                    model: this.model,
+                    actor: validatedActor,
+                    userId: validated.userId,
+                    readTargetPermissions,
+                    softDelete: (txCtx) => this.softDelete(validatedActor, validated.userId, txCtx),
                     ctx: execCtx
                 })
         });
