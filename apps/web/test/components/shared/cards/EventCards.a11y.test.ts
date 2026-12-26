@@ -40,3 +40,10 @@ describe('EventCardHorizontal.astro — featured image alt (SPEC-157 REQ-14)', (
         expect(horizontalSrc).not.toContain('alt=""');
     });
 });
+
+describe('EventCardHorizontal.astro — featured badge copy (HOS-3245)', () => {
+    it('should resolve the badge through i18n instead of hardcoding Spanish', () => {
+        expect(horizontalSrc).toContain("t('events.card.featured')");
+        expect(horizontalSrc).not.toMatch(/<span>Destacado<\/span>|"Evento destacado"/);
+    });
+});
