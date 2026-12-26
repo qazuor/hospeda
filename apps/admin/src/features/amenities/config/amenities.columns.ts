@@ -14,6 +14,7 @@ import {
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WeightBarCell } from '@/components/entity-list/WeightBarCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { AmenityTypeBadge } from '../components/AmenityTypeBadge';
 import { useDeleteAmenityMutation, useUpdateAmenityMutation } from '../hooks/useAmenityQuery';
 import type { Amenity } from '../schemas/amenities.schemas';
@@ -88,13 +89,13 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
             entityType: EntityType.AMENITY,
             color: BadgeColor.CYAN
         },
-        linkHandler: (row) => ({ to: `/content/accommodation-amenities/${row.id}` }),
+        linkHandler: (row) => ({ to: `${ADMIN_ROUTES.amenities.list}/${row.id}` }),
         widgetRenderer: (row) => {
             const displayName = resolveAmenityLabel(row.slug, row.id);
             return createElement(
                 Link,
                 {
-                    to: '/content/accommodation-amenities/$id' as never,
+                    to: ADMIN_ROUTES.amenities.detail as never,
                     params: { id: row.id } as never,
                     className:
                         'inline-flex max-w-xs items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium text-sm ring-1 ring-inset bg-cyan-50 text-cyan-700 ring-cyan-700/20 hover:bg-cyan-100 dark:bg-cyan-900/20 dark:text-cyan-400 dark:ring-cyan-400/30 dark:hover:bg-cyan-900/30 truncate'
@@ -241,7 +242,7 @@ export const createAmenitiesColumns = (t: ColumnTFunction): readonly ColumnConfi
                 createElement(
                     Link,
                     {
-                        to: '/content/accommodation-amenities/$id/edit' as never,
+                        to: ADMIN_ROUTES.amenities.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',
