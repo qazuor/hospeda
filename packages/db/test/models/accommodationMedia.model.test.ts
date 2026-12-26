@@ -1,6 +1,10 @@
+import { getTableColumns } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import type { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dbUtils from '../../src/client';
 import { AccommodationMediaModel } from '../../src/models/accommodation/accommodationMedia.model';
+import { accommodationMedia } from '../../src/schemas/accommodation/accommodation_media.dbschema';
 import { DbError } from '../../src/utils/error';
 import * as logger from '../../src/utils/logger';
 
@@ -62,6 +66,80 @@ describe('AccommodationMediaModel', () => {
         it('should return the correct table name via getTableName()', () => {
             const tableName = (model as unknown as { getTableName(): string }).getTableName();
             expect(tableName).toBe('accommodationMedia');
+        });
+    });
+
+    // =========================================================================
+    // review columns (HOS-4145)
+    // =========================================================================
+
+    describe('review columns', () => {
+        const UPLOADER_ID = '0b8f3c1e-1d2a-4c55-9b1f-3f6f4a1f0a01';
+        const REVIEWER_ID = '0b8f3c1e-1d2a-4c55-9b1f-3f6f4a1f0a02';
+
+        /** A Drizzle client whose driver echoes the statement it is asked to run. */
+        const buildRecordingDb = (driverRow: readonly unknown[]) => {
+            const statements: { sql: string; params: unknown[] }[] = [];
+            const client = {
+                query: vi.fn(async (query: { text: string }, params: unknown[]) => {
+                    statements.push({ sql: query.text, params });
+                    return { rows: [driverRow] };
+                })
+            };
+            return { statements, db: drizzle({ client: client as unknown as Pool }) };
+        };
+
+        const columnCount = Object.keys(getTableColumns(accommodationMedia)).length;
+        const at = (name: string) => Object.keys(getTableColumns(accommodationMedia)).indexOf(name);
+
+        it('should write them and return them', async () => {
+            // Arrange
+            const driverRow: unknown[] = new Array(columnCount).fill(null);
+            driverRow[at('uploadedById')] = UPLOADER_ID;
+            driverRow[at('reviewedById')] = REVIEWER_ID;
+            driverRow[at('reviewedAt')] = NOW.toISOString();
+            driverRow[at('rejectionReason')] = 'Blurry';
+            const { db, statements } = buildRecordingDb(driverRow);
+            getDb.mockReturnValue(db);
+
+            // Act
+            const created = await model.create({
+                accommodationId: ACCOMMODATION_ID,
+                url: 'https://example.com/photo.jpg',
+                sortOrder: 0,
+                uploadedById: UPLOADER_ID,
+                reviewedById: REVIEWER_ID,
+                reviewedAt: NOW,
+                rejectionReason: 'Blurry'
+            } as Parameters<typeof model.create>[0]);
+
+            // Assert
+            expect(statements[0]?.params).toEqual(
+                expect.arrayContaining([UPLOADER_ID, REVIEWER_ID, NOW.toISOString(), 'Blurry'])
+            );
+            expect(created).toMatchObject({
+                uploadedById: UPLOADER_ID,
+                reviewedById: REVIEWER_ID,
+                reviewedAt: NOW,
+                rejectionReason: 'Blurry'
+            });
+        });
+
+        it('should read an old row with the four columns in null', async () => {
+            const driverRow: unknown[] = new Array(columnCount).fill(null);
+            driverRow[at('id')] = MEDIA_ID;
+            const { db } = buildRecordingDb(driverRow);
+            getDb.mockReturnValue(db);
+
+            const row = await model.findById(MEDIA_ID);
+
+            expect(row).toMatchObject({
+                id: MEDIA_ID,
+                uploadedById: null,
+                reviewedById: null,
+                reviewedAt: null,
+                rejectionReason: null
+            });
         });
     });
 

@@ -71,6 +71,25 @@ describe('HOS-1718 featuredFirst pins featured listings first on venue and exper
         ]);
     });
 
+    it('thenSortBy goes last, ascending, and does nothing without sortBy (HOS-4156)', async () => {
+        const sorted = { sortBy: 'createdAt', sortOrder: 'desc', thenSortBy: 'id' } as const;
+
+        expect(renderOrderBy(await captureOrderBy(new VenueModel(), sorted))).toEqual([
+            '"venues"."created_at" desc',
+            '"venues"."id" asc'
+        ]);
+        expect(
+            renderOrderBy(
+                await captureOrderBy(new VenueModel(), { ...sorted, featuredFirst: true })
+            )
+        ).toEqual([
+            '"venues"."featured_by_entitlement" desc',
+            '"venues"."created_at" desc',
+            '"venues"."id" asc'
+        ]);
+        expect(await captureOrderBy(new VenueModel(), { thenSortBy: 'id' })).toBeUndefined();
+    });
+
     it('ExperienceModel prepends it too', async () => {
         const orderBy = await captureOrderBy(new ExperienceModel(), {
             featuredFirst: true,

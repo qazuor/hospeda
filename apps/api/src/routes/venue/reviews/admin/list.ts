@@ -31,18 +31,22 @@ const venueReviewService = new VenueReviewService({ logger: apiLogger });
  * venue A sees only A's reviews. It is a filter, not a requirement — without
  * it the list keeps returning every listing, as the global moderation view
  * expects. Non-UUID values are rejected with 400 VALIDATION_ERROR.
+ *
+ * `sort` (HOS-4156) orders by age before paginating (`createdAt:asc` is the
+ * moderation queue, oldest first); without it the order is unspecified, as before.
  */
 export const adminListVenueReviewsRoute = createAdminListRoute({
     method: 'get',
     path: '/',
     summary: 'List all venue reviews (admin)',
     description:
-        'Returns a paginated list of all venue reviews with full admin details, including pending and rejected reviews. Accepts an optional `venueId` filter to narrow the list to one venue listing.',
+        'Returns a paginated list of all venue reviews with full admin details, including pending and rejected reviews. Accepts an optional `venueId` filter to narrow the list to one venue listing and an optional `sort` by `createdAt`.',
     tags: ['Venue Reviews', 'Admin'],
     anyOfPermissions: [[PermissionEnum.VENUE_MODERATE_REVIEW]],
     requestQuery: {
         status: z.nativeEnum(ModerationStatusEnum).optional(),
-        venueId: z.string().uuid().optional()
+        venueId: z.string().uuid().optional(),
+        sort: z.enum(['createdAt:asc', 'createdAt:desc']).optional()
     },
     responseSchema: VenueReviewSchema,
     handler: async (ctx, _params, _body, query) => {
@@ -50,10 +54,12 @@ export const adminListVenueReviewsRoute = createAdminListRoute({
         const { page, pageSize } = extractPaginationParams(query || {});
         const moderationState = (query as { status?: ModerationStatusEnum } | undefined)?.status;
         const venueId = (query as { venueId?: string } | undefined)?.venueId;
+        const sort = (query as { sort?: 'createdAt:asc' | 'createdAt:desc' } | undefined)?.sort;
 
         const result = await venueReviewService.listForModeration(actor, {
             moderationState,
             venueId,
+            sort,
             page,
             pageSize
         });

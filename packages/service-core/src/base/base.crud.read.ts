@@ -657,6 +657,7 @@ export abstract class BaseCrudRead<
                     pageSize: pagination.pageSize,
                     sortBy: sort.sortBy,
                     sortOrder: sort.sortOrder,
+                    ...(sort.thenSortBy ? { thenSortBy: sort.thenSortBy } : {}),
                     includeDeleted
                 },
                 conditionsToPass,
@@ -671,6 +672,7 @@ export abstract class BaseCrudRead<
                 pageSize: pagination.pageSize,
                 sortBy: sort.sortBy,
                 sortOrder: sort.sortOrder,
+                ...(sort.thenSortBy ? { thenSortBy: sort.thenSortBy } : {}),
                 includeDeleted
             },
             conditionsToPass,

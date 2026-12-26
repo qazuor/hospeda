@@ -1095,6 +1095,10 @@ export abstract class BaseModelImpl<T extends Record<string, unknown>> implement
         options: Omit<PaginatedListOptions, 'relations'> & {
             includeDeleted?: boolean;
             featuredFirst?: boolean;
+            /**
+             * Tie-break column, ascending, applied after `sortBy`: same contract as in
+             * {@link findAll}. Ignored when `sortBy` is absent.
+             */
             thenSortBy?: string;
         } = {},
         additionalConditions?: SQL[],
