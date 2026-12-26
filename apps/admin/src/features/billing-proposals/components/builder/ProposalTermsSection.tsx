@@ -1,9 +1,9 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { ProposalNumberInput } from './ProposalNumberInput';
 import type { ProposalFormSectionProps } from './ProposalRecipientSection';
 
 /** Props for version validity and immutable conditions. */
@@ -33,15 +33,14 @@ export function ProposalTermsSection({
                     <Label htmlFor="proposal-validity">
                         {t('admin-commercial-proposals.builder.terms.validityDays')}
                     </Label>
-                    <Input
+                    <ProposalNumberInput
                         id="proposal-validity"
-                        type="number"
                         min={1}
                         max={365}
                         value={form.validityDays}
-                        onChange={(event) =>
-                            onChange({ ...form, validityDays: Number(event.target.value) })
-                        }
+                        onCommit={(value) => {
+                            if (value !== null) onChange({ ...form, validityDays: value });
+                        }}
                     />
                 </div>
                 <div className="space-y-2">

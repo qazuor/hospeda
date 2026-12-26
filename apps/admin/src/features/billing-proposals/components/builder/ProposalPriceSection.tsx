@@ -14,7 +14,10 @@ import {
     SelectTrigger,
     SelectValue
 } from '@/components/ui/select';
-import { getProposalFormWarnings } from '@/features/billing-proposals/lib/proposal-form';
+import {
+    getProposalFormWarnings,
+    parseAmountMinor
+} from '@/features/billing-proposals/lib/proposal-form';
 import { useTranslations } from '@/hooks/use-translations';
 import type { ProposalFormSectionProps } from './ProposalRecipientSection';
 
@@ -26,6 +29,8 @@ export interface ProposalPriceSectionProps extends ProposalFormSectionProps {
 /** Total amount, cycle and payment method, without price suggestions. */
 export function ProposalPriceSection({ form, options, onChange }: ProposalPriceSectionProps) {
     const { t } = useTranslations();
+    const parsedAmount = parseAmountMinor({ amount: form.amount });
+    const amountError = parsedAmount === null || parsedAmount <= 0;
     const hasCardWarning = getProposalFormWarnings({ form, options }).includes(
         'CARD_AMOUNT_OUT_OF_BOUNDS'
     );
@@ -43,8 +48,18 @@ export function ProposalPriceSection({ form, options, onChange }: ProposalPriceS
                         id="proposal-amount"
                         inputMode="decimal"
                         value={form.amount}
+                        aria-invalid={amountError}
+                        aria-describedby={amountError ? 'proposal-amount-error' : undefined}
                         onChange={(event) => onChange({ ...form, amount: event.target.value })}
                     />
+                    {amountError ? (
+                        <p
+                            id="proposal-amount-error"
+                            className="text-destructive text-sm"
+                        >
+                            {t('admin-commercial-proposals.builder.validation.amount')}
+                        </p>
+                    ) : null}
                 </div>
                 <div className="space-y-2">
                     <Label>{t('admin-commercial-proposals.builder.price.cycle')}</Label>

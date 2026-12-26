@@ -1,5 +1,9 @@
 import type { TranslationKey } from '@repo/i18n';
-import { type CommercialProposalLocale, isWinAnsiPrintable } from '@repo/schemas';
+import {
+    COMMERCIAL_PROPOSAL_LOCALES,
+    type CommercialProposalLocale,
+    isWinAnsiPrintable
+} from '@repo/schemas';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import { UserSelectField } from '@/components/entity-form/fields/entity-selects/UserSelectField';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,8 +24,6 @@ export interface ProposalFormSectionProps {
     readonly form: ProposalForm;
     readonly onChange: (form: ProposalForm) => void;
 }
-
-const LOCALES: readonly CommercialProposalLocale[] = ['es', 'en', 'pt'];
 
 /** Recipient identity, locale and optional linked Hospeda account. */
 export function ProposalRecipientSection({ form, onChange }: ProposalFormSectionProps) {
@@ -84,7 +86,7 @@ export function ProposalRecipientSection({ form, onChange }: ProposalFormSection
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            {LOCALES.map((locale) => (
+                            {COMMERCIAL_PROPOSAL_LOCALES.map((locale) => (
                                 <SelectItem
                                     key={locale}
                                     value={locale}

@@ -96,10 +96,14 @@
             "useCurrent": "Usar las condiciones actuales"
         },
         "validation": {
+            "number": "Introduce un número entero entre {{min}} y {{max}}.",
+            "amount": "Introduce un importe positivo sin separadores de miles, por ejemplo 1234,56.",
             "printable": "Usá sólo caracteres compatibles con el PDF.",
             "itemTooLong": "Cada ítem puede tener hasta 300 caracteres."
         },
         "lines": {
+            "removeComplement": "Quitar {{label}}",
+            "unavailableComplement": "Complemento no disponible",
             "title": "Verticales",
             "addVertical": "Agregar vertical",
             "chooseVertical": "Elegí una vertical",
@@ -124,8 +128,15 @@
             "allListings": "todas las publicaciones de {{vertical}}",
             "touristVipWarning": "Turista no se puede combinar con un plan que hereda Turista VIP. Cambiá uno de los dos antes de emitir.",
             "changePlanTitle": "¿Cambiar el plan base?",
-            "changePlanDescription": "Se perderán los ajustes de funciones y límites de esta vertical.",
+            "changePlanDescription": "Se eliminarán los ajustes de funciones y límites y todos los complementos de esta vertical.",
             "changePlanConfirm": "Cambiar plan"
+        },
+        "verticals": {
+            "partner": "Socios comerciales",
+            "tourist": "Turistas",
+            "accommodation": "Alojamientos",
+            "venue": "Comer y salir",
+            "experience": "Experiencias"
         }
     },
     "detail": {},

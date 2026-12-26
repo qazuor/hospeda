@@ -74,6 +74,60 @@ function SectionsHarness({ initial = initialForm() }: { readonly initial?: Propo
 }
 
 describe('proposal form sections (HOS-3303)', () => {
+    it('stores the selected linked account id', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<SectionsHarness />);
+        await user.click(screen.getByRole('button', { name: 'linked-user' }));
+        expect(screen.getByTestId('form-state')).toHaveTextContent(
+            '"linkedUserId":"11111111-1111-4111-8111-111111111111"'
+        );
+    });
+
+    it('preserves the item node and keyboard focus when moving between positions', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<SectionsHarness initial={{ ...initialForm(), items: ['A', 'B', 'C'] }} />);
+        const input = screen.getByDisplayValue('B');
+        const button = screen.getAllByRole('button', { name: /items.moveUp/ })[1]!;
+        button.focus();
+        await user.keyboard('{Enter}');
+        expect(screen.getByDisplayValue('B')).toBe(input);
+        expect(button.closest('.space-y-1')).toContainElement(input);
+        expect(button).toHaveFocus();
+    });
+
+    it('keeps numeric validity text while editing and displays empty and range errors', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<SectionsHarness />);
+        const validity = screen.getByLabelText(
+            'admin-commercial-proposals.builder.terms.validityDays'
+        );
+        await user.clear(validity);
+        await user.tab();
+        expect(validity).toHaveValue(null);
+        expect(validity).toHaveAttribute('aria-invalid', 'true');
+        await user.type(validity, '0');
+        await user.tab();
+        expect(validity).toHaveAttribute('aria-invalid', 'true');
+        await user.clear(validity);
+        await user.type(validity, '45');
+        await user.keyboard('{Enter}');
+        expect(screen.getByTestId('form-state')).toHaveTextContent('"validityDays":45');
+    });
+
+    it('explains unsupported grouped amounts next to the amount field', async () => {
+        const user = userEvent.setup({ delay: null });
+        render(<SectionsHarness />);
+        const amount = screen.getByLabelText('admin-commercial-proposals.builder.price.amount');
+        for (const text of ['15.000', '1.234,56']) {
+            await user.clear(amount);
+            await user.type(amount, text);
+            expect(amount).toHaveAttribute('aria-invalid', 'true');
+            expect(
+                screen.getByText('admin-commercial-proposals.builder.validation.amount')
+            ).toBeVisible();
+        }
+    });
+
     it('rejects non-WinAnsi text next to the field', async () => {
         const user = userEvent.setup({ delay: null });
         render(<SectionsHarness />);

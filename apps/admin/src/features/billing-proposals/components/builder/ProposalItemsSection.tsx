@@ -4,20 +4,30 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { addItem, moveItem } from '@/features/billing-proposals/lib/proposal-form';
+import {
+    addItem,
+    getProposalItemIds,
+    moveItem
+} from '@/features/billing-proposals/lib/proposal-form';
 import { useTranslations } from '@/hooks/use-translations';
 import type { ProposalFormSectionProps } from './ProposalRecipientSection';
 
 /** Additional customer-visible proposal items. */
 export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProps) {
     const { t } = useTranslations();
+    const ids = getProposalItemIds({ form });
     const updateItem = (index: number, value: string) =>
         onChange({
             ...form,
             items: form.items.map((item, itemIndex) => (itemIndex === index ? value : item))
         });
     const removeItem = (index: number) =>
-        onChange({ ...form, items: form.items.filter((_, itemIndex) => itemIndex !== index) });
+        onChange({
+            ...form,
+            items: form.items.filter((_, itemIndex) => itemIndex !== index),
+            itemIds: ids.filter((_, itemIndex) => itemIndex !== index),
+            nextItemId: form.nextItemId ?? form.items.length
+        });
 
     return (
         <Card>
@@ -38,22 +48,21 @@ export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProp
                         : t('admin-commercial-proposals.builder.validation.printable');
                     return (
                         <div
-                            // biome-ignore lint/suspicious/noArrayIndexKey: items are scalar controlled values with no child state.
-                            key={`${index}-${form.items.length}`}
+                            key={ids[index]}
                             className="space-y-1"
                         >
-                            <Label htmlFor={`proposal-item-${index}`}>
+                            <Label htmlFor={`proposal-${ids[index]}`}>
                                 {t('admin-commercial-proposals.builder.items.itemLabel', {
                                     number: index + 1
                                 })}
                             </Label>
                             <div className="flex gap-2">
                                 <Input
-                                    id={`proposal-item-${index}`}
+                                    id={`proposal-${ids[index]}`}
                                     value={item}
                                     aria-invalid={Boolean(error)}
                                     aria-describedby={
-                                        error ? `proposal-item-${index}-error` : undefined
+                                        error ? `proposal-${ids[index]}-error` : undefined
                                     }
                                     onChange={(event) => updateItem(index, event.target.value)}
                                 />
@@ -61,7 +70,7 @@ export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProp
                                     type="button"
                                     variant="outline"
                                     size="icon"
-                                    disabled={index === 0}
+                                    aria-disabled={index === 0}
                                     aria-label={t(
                                         'admin-commercial-proposals.builder.items.moveUp',
                                         { number: index + 1 }
@@ -76,7 +85,7 @@ export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProp
                                     type="button"
                                     variant="outline"
                                     size="icon"
-                                    disabled={index === form.items.length - 1}
+                                    aria-disabled={index === form.items.length - 1}
                                     aria-label={t(
                                         'admin-commercial-proposals.builder.items.moveDown',
                                         { number: index + 1 }
@@ -102,7 +111,7 @@ export function ProposalItemsSection({ form, onChange }: ProposalFormSectionProp
                             </div>
                             {error ? (
                                 <p
-                                    id={`proposal-item-${index}-error`}
+                                    id={`proposal-${ids[index]}-error`}
                                     className="text-destructive text-sm"
                                 >
                                     {error}
