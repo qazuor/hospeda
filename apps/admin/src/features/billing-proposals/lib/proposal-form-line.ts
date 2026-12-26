@@ -31,6 +31,10 @@ export interface ProposalFormLine {
     readonly baseEntitlements: readonly ProposalFormEntitlement[];
     readonly baseLimits: readonly ProposalFormLimit[];
     readonly suggested: boolean;
+    readonly disabledEntitlements?: readonly ProposalFormEntitlement[];
+    /** A missing historical plan cannot be reconstructed from its adjusted snapshot. */
+    readonly baseUnavailable?: boolean;
+    readonly savedAdjusted?: boolean;
 }
 
 const copyEntitlements = ({ plan }: { readonly plan: PlanOption }) =>
@@ -77,6 +81,9 @@ export function lineWithPlan({
         complements: [],
         baseEntitlements: entitlements,
         baseLimits: limits,
+        disabledEntitlements: [],
+        baseUnavailable: false,
+        savedAdjusted: false,
         suggested: false
     };
 }
@@ -99,6 +106,7 @@ const sameLimits = (left: readonly ProposalFormLimit[], right: readonly Proposal
 /** Whether the effective line differs from the selected plan. */
 export function isProposalLineAdjusted({ line }: { readonly line: ProposalFormLine }): boolean {
     return (
+        Boolean(line.baseUnavailable && line.savedAdjusted) ||
         !sameEntitlements(line.entitlements, line.baseEntitlements) ||
         !sameLimits(line.limits, line.baseLimits)
     );

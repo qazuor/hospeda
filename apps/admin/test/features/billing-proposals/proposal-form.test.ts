@@ -1,6 +1,9 @@
 import {
     CommercialProposalCreateInputSchema,
+    type CommercialProposalDetail,
+    CommercialProposalDraftUpdateInputSchema,
     type CommercialProposalOptions,
+    type CommercialProposalVersion,
     VerticalEnum
 } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +25,11 @@ import {
     setQuota,
     toggleEntitlement
 } from '@/features/billing-proposals/lib/proposal-form';
-import { toDraftInput } from '@/features/billing-proposals/lib/proposal-form-mapping';
+import {
+    proposalFormFromDetail,
+    toDraftInput,
+    toDraftUpdateInput
+} from '@/features/billing-proposals/lib/proposal-form-mapping';
 
 const PARTNER_PLAN_ID = '11111111-1111-4111-8111-111111111111';
 const PARTNER_GOLD_ID = '22222222-2222-4222-8222-222222222222';
@@ -96,6 +103,166 @@ const createForm = () =>
     });
 
 describe('proposal form (HOS-3301)', () => {
+    const selected = () =>
+        changeBasePlan({ form: createForm(), index: 0, planVersionId: PARTNER_GOLD_ID, options });
+    const version = (versionNumber: number): CommercialProposalVersion => ({
+        id: PARTNER_GOLD_ID,
+        versionNumber,
+        status: 'DRAFT',
+        recipientName: `Client ${versionNumber}`,
+        recipientEmail: 'ada@example.com',
+        recipientCompany: null,
+        locale: 'es',
+        content: {
+            schemaVersion: 1,
+            items: ['Saved item'],
+            lines: [
+                {
+                    vertical: VerticalEnum.PARTNER,
+                    planId: PARTNER_PLAN_ID,
+                    planVersionId: PARTNER_GOLD_ID,
+                    planName: 'Gold',
+                    adjusted: true,
+                    entitlements: [{ key: 'partner_leads', label: 'Leads', quota: 99 }],
+                    limits: [{ key: 'partner_locations', label: 'Locations', value: 2 }],
+                    complements: []
+                }
+            ]
+        },
+        amountMinor: 123456,
+        currency: 'ARS',
+        cycle: 'monthly',
+        paymentMethod: 'CARD',
+        validityDays: 15,
+        conditionsText: 'Saved conditions',
+        validUntil: null,
+        issuedAt: null,
+        issuedByName: null,
+        createdByName: null,
+        updatedAt: new Date('2026-12-01T00:00:00Z'),
+        document: null,
+        sends: []
+    });
+    const detail = (versions: CommercialProposalVersion[]): CommercialProposalDetail => ({
+        id: PARTNER_PLAN_ID,
+        number: 1,
+        status: 'DRAFT',
+        showsOutcome: null,
+        linkedUserId: TOURIST_PLAN_ID,
+        outcome: null,
+        outcomeVersionNumber: null,
+        outcomeNote: null,
+        outcomeAt: null,
+        outcomeByName: null,
+        erasedAt: null,
+        createdAt: new Date('2026-12-01'),
+        updatedAt: new Date('2026-12-01'),
+        versions,
+        warnings: [],
+        defaultEmail: null
+    });
+
+    it('hydrates saved drafts without suggestions and preserves conditions and linked account', () => {
+        const form = proposalFormFromDetail({ detail: detail([version(1)]), options });
+        expect(form.lines).toHaveLength(1);
+        expect(form.lines[0]?.suggested).toBe(false);
+        expect(form.conditions).toBe('keep');
+        expect(form.conditionsText).toBe('Saved conditions');
+        expect(form.validityDays).toBe(15);
+        expect(form.linkedUserId).toBe(TOURIST_PLAN_ID);
+        expect(form.amount).toBe('1234.56');
+    });
+
+    it('selects the highest version number regardless of response ordering', () => {
+        for (const versions of [
+            [version(2), version(1)],
+            [version(1), version(2)]
+        ]) {
+            expect(
+                proposalFormFromDetail({ detail: detail(versions), options }).recipientName
+            ).toBe('Client 2');
+        }
+        expect(
+            proposalFormFromDetail({
+                detail: detail([version(2), version(1)]),
+                options,
+                version: version(1)
+            }).recipientName
+        ).toBe('Client 1');
+    });
+
+    it('preserves stored adjustments when the original plan is unavailable', () => {
+        const form = proposalFormFromDetail({
+            detail: detail([version(1)]),
+            options: { ...options, verticals: [] }
+        });
+        expect(isProposalLineAdjusted({ line: form.lines[0]! })).toBe(true);
+        expect(restoreLine({ form, index: 0 })).toEqual(form);
+    });
+
+    it('creates and updates strict bodies with explicit items and separate account linkage', () => {
+        const form = {
+            ...selected(),
+            recipientName: 'Ada',
+            recipientEmail: 'ada@example.com',
+            amount: '12.34',
+            linkedUserId: TOURIST_PLAN_ID
+        };
+        const create = toDraftInput({ form });
+        expect(CommercialProposalCreateInputSchema.safeParse(create).success).toBe(true);
+        expect(create.linkedUserId).toBe(TOURIST_PLAN_ID);
+        const update = toDraftUpdateInput({ form, expectedUpdatedAt: '2026-12-01T00:00:00.000Z' });
+        expect(CommercialProposalDraftUpdateInputSchema.safeParse(update).success).toBe(true);
+        expect(update).not.toHaveProperty('linkedUserId');
+        expect(update.items).toEqual([]);
+        expect(update.expectedUpdatedAt).toBe('2026-12-01T00:00:00.000Z');
+    });
+
+    it('restores the previous quota on toggle and forgets it when restoring the plan', () => {
+        let form = selected();
+        for (const quota of [10, 27, null]) {
+            form = setQuota({ form, index: 0, key: 'partner_leads', quota, options });
+            form = toggleEntitlement({
+                form,
+                index: 0,
+                key: 'partner_leads',
+                enabled: false,
+                options
+            });
+            form = toggleEntitlement({
+                form,
+                index: 0,
+                key: 'partner_leads',
+                enabled: true,
+                options
+            });
+            expect(form.lines[0]?.entitlements).toEqual([{ key: 'partner_leads', quota }]);
+        }
+        form = restoreLine({ form, index: 0 });
+        form = toggleEntitlement({ form, index: 0, key: 'partner_leads', enabled: false, options });
+        form = toggleEntitlement({ form, index: 0, key: 'partner_leads', enabled: true, options });
+        expect(form.lines[0]?.entitlements[0]?.quota).toBe(10);
+    });
+
+    it('removes an absent base limit again when its value returns to zero', () => {
+        const extended = {
+            ...options,
+            verticals: options.verticals.map((entry) => ({
+                ...entry,
+                limits: [...entry.limits, { key: 'extra', label: 'Extra' }]
+            }))
+        };
+        let form = setLimit({
+            form: selected(),
+            index: 0,
+            key: 'extra',
+            value: 3,
+            options: extended
+        });
+        form = setLimit({ form, index: 0, key: 'extra', value: 0, options: extended });
+        expect(isProposalLineAdjusted({ line: form.lines[0]! })).toBe(false);
+        expect(form.lines[0]?.limits.some((entry) => entry.key === 'extra')).toBe(false);
+    });
     it('suggests Partner without choosing a plan only for a new proposal', () => {
         const form = createForm();
 

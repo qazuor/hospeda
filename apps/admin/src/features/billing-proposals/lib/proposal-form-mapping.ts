@@ -1,6 +1,8 @@
 import type {
     CommercialProposalCreateInput,
     CommercialProposalDetail,
+    CommercialProposalDraftInput,
+    CommercialProposalDraftUpdateInput,
     CommercialProposalOptions,
     CommercialProposalVersion
 } from '@repo/schemas';
@@ -36,6 +38,8 @@ const formLineFromVersion = ({
         })),
         baseEntitlements,
         baseLimits,
+        baseUnavailable: !plan,
+        savedAdjusted: line.adjusted,
         suggested: false
     };
 };
@@ -44,7 +48,11 @@ const formLineFromVersion = ({
 export function proposalFormFromDetail({
     detail,
     options,
-    version = detail.versions[detail.versions.length - 1]
+    version = detail.versions.reduce<CommercialProposalVersion | undefined>(
+        (latest, candidate) =>
+            !latest || candidate.versionNumber > latest.versionNumber ? candidate : latest,
+        undefined
+    )
 }: {
     readonly detail: CommercialProposalDetail;
     readonly options: CommercialProposalOptions;
@@ -59,7 +67,7 @@ export function proposalFormFromDetail({
         locale: version.locale,
         lines: version.content.lines.map((line) => formLineFromVersion({ line, options })),
         items: version.content.items,
-        amount: (version.amountMinor / 100).toFixed(2),
+        amount: `${Math.floor(version.amountMinor / 100)}.${String(version.amountMinor % 100).padStart(2, '0')}`,
         cycle: version.cycle,
         paymentMethod: version.paymentMethod,
         validityDays: version.validityDays,
@@ -68,12 +76,8 @@ export function proposalFormFromDetail({
     };
 }
 
-/** Serializes builder state to the strict create-draft API body. */
-export function toDraftInput({
-    form
-}: {
-    readonly form: ProposalForm;
-}): CommercialProposalCreateInput {
+/** Serializes fields shared by create and full-replacement update bodies. */
+function toDraftFields({ form }: { readonly form: ProposalForm }): CommercialProposalDraftInput {
     const blockers = getProposalFormBlockers({ form });
     if (blockers.length > 0) throw new Error(`Proposal form has blockers: ${blockers.join(', ')}`);
     const amountMinor = parseAmountMinor({ amount: form.amount });
@@ -82,7 +86,6 @@ export function toDraftInput({
         recipientName: form.recipientName,
         recipientEmail: form.recipientEmail,
         recipientCompany: form.recipientCompany || null,
-        ...(form.linkedUserId ? { linkedUserId: form.linkedUserId } : {}),
         locale: form.locale,
         lines: form.lines.map((line) => ({
             vertical: line.vertical,
@@ -101,4 +104,27 @@ export function toDraftInput({
         validityDays: form.validityDays,
         conditions: form.conditions
     };
+}
+
+/** Serializes a new proposal, including optional account linkage. */
+export function toDraftInput({
+    form
+}: {
+    readonly form: ProposalForm;
+}): CommercialProposalCreateInput {
+    return {
+        ...toDraftFields({ form }),
+        ...(form.linkedUserId ? { linkedUserId: form.linkedUserId } : {})
+    };
+}
+
+/** Replaces a draft; linked accounts use their own endpoint, never this body. */
+export function toDraftUpdateInput({
+    form,
+    expectedUpdatedAt
+}: {
+    readonly form: ProposalForm;
+    readonly expectedUpdatedAt: string;
+}): CommercialProposalDraftUpdateInput {
+    return { ...toDraftFields({ form }), expectedUpdatedAt };
 }

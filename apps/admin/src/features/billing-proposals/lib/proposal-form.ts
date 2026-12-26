@@ -23,6 +23,8 @@ export interface ProposalForm {
     readonly locale: CommercialProposalLocale;
     readonly lines: readonly ProposalFormLine[];
     readonly items: readonly string[];
+    readonly itemIds?: readonly string[];
+    readonly nextItemId?: number;
     readonly amount: string;
     readonly cycle: CommercialProposalCycle;
     readonly paymentMethod: CommercialProposalPaymentMethod;
@@ -164,12 +166,22 @@ export function toggleEntitlement({
         );
     if (!line || !option || !line.planVersionId) return form;
     const existing = line.entitlements.find((entry) => entry.key === key);
+    const previous =
+        line.disabledEntitlements?.find((entry) => entry.key === key) ??
+        line.baseEntitlements.find((entry) => entry.key === key);
     const entitlements = enabled
         ? existing
             ? line.entitlements
-            : [...line.entitlements, { key, quota: option.metered ? 0 : null }]
+            : [
+                  ...line.entitlements,
+                  { key, quota: previous ? previous.quota : option.metered ? 0 : null }
+              ]
         : line.entitlements.filter((entry) => entry.key !== key);
-    return replaceLine({ form, index, line: { ...line, entitlements } });
+    const disabledEntitlements = (line.disabledEntitlements ?? []).filter(
+        (entry) => entry.key !== key
+    );
+    if (!enabled && existing) disabledEntitlements.push(existing);
+    return replaceLine({ form, index, line: { ...line, entitlements, disabledEntitlements } });
 }
 
 /** Sets the quota of an enabled, metered entitlement. */
@@ -228,9 +240,13 @@ export function setLimit({
         );
     if (!line || !allowed || !Number.isInteger(value) || value < 0) return form;
     const hasLimit = line.limits.some((entry) => entry.key === key);
-    const limits = hasLimit
-        ? line.limits.map((entry) => (entry.key === key ? { ...entry, value } : entry))
-        : [...line.limits, { key, value }];
+    const absentBase = !line.baseLimits.some((entry) => entry.key === key);
+    const limits =
+        absentBase && value === 0
+            ? line.limits.filter((entry) => entry.key !== key)
+            : hasLimit
+              ? line.limits.map((entry) => (entry.key === key ? { ...entry, value } : entry))
+              : [...line.limits, { key, value }];
     return replaceLine({ form, index, line: { ...line, limits } });
 }
 
@@ -243,11 +259,16 @@ export function restoreLine({
     readonly index: number;
 }): ProposalForm {
     const line = form.lines[index];
-    return line
+    return line && !line.baseUnavailable
         ? replaceLine({
               form,
               index,
-              line: { ...line, entitlements: line.baseEntitlements, limits: line.baseLimits }
+              line: {
+                  ...line,
+                  entitlements: line.baseEntitlements,
+                  limits: line.baseLimits,
+                  disabledEntitlements: []
+              }
           })
         : form;
 }
@@ -281,6 +302,31 @@ export function addComplement({
         index,
         line: { ...line, complements: [...line.complements, { addonVersionId, quantity: 1 }] }
     });
+}
+
+/** Removes a complement without changing any other line values. */
+export function removeComplement({
+    form,
+    index,
+    addonVersionId
+}: {
+    readonly form: ProposalForm;
+    readonly index: number;
+    readonly addonVersionId: string;
+}): ProposalForm {
+    const line = form.lines[index];
+    return line
+        ? replaceLine({
+              form,
+              index,
+              line: {
+                  ...line,
+                  complements: line.complements.filter(
+                      (entry) => entry.addonVersionId !== addonVersionId
+                  )
+              }
+          })
+        : form;
 }
 
 /** Updates complement quantity while respecting whether the catalog permits it. */
@@ -331,7 +377,20 @@ export function addItem({
     readonly form: ProposalForm;
     readonly item?: string;
 }): ProposalForm {
-    return form.items.length >= 20 ? form : { ...form, items: [...form.items, item] };
+    const nextId = form.nextItemId ?? form.items.length;
+    return form.items.length >= 20
+        ? form
+        : {
+              ...form,
+              items: [...form.items, item],
+              itemIds: [...getProposalItemIds({ form }), `item-${nextId}`],
+              nextItemId: nextId + 1
+          };
+}
+
+/** Stable identities for free-text rows, independent of text and position after edits. */
+export function getProposalItemIds({ form }: { readonly form: ProposalForm }): readonly string[] {
+    return form.itemIds ?? form.items.map((_, index) => `item-${index}`);
 }
 
 /** Moves an item to another valid position. */
@@ -344,12 +403,17 @@ export function moveItem({
     readonly from: number;
     readonly to: number;
 }): ProposalForm {
-    if (from === to || !form.items[from] || to < 0 || to >= form.items.length) return form;
+    if (from === to || form.items[from] === undefined || to < 0 || to >= form.items.length)
+        return form;
     const items = [...form.items];
     const [item] = items.splice(from, 1);
     if (item === undefined) return form;
     items.splice(to, 0, item);
-    return { ...form, items };
+    const itemIds = [...getProposalItemIds({ form })];
+    const [id] = itemIds.splice(from, 1);
+    if (id === undefined) return form;
+    itemIds.splice(to, 0, id);
+    return { ...form, items, itemIds };
 }
 
 /** Returns blockers that must be resolved before serializing a draft. */
