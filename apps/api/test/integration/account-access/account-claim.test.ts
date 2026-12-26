@@ -287,6 +287,36 @@ describe('creating the account', () => {
         ).toEqual([]);
     });
 
+    it('a second claim of the same email in the caller transaction returns the existing account', async () => {
+        const { op } = await operator();
+        const email = newEmail();
+
+        await withTransaction(async (tx) => {
+            const first = await createClientAccountInTx({
+                tx,
+                operatorId: op.userId,
+                data: { email, name: 'Marta Gómez', customerAsked: true },
+                now: new Date()
+            });
+            if ('conflict' in first) throw new Error('unexpected conflict on the first claim');
+            const second = await createClientAccountInTx({
+                tx,
+                operatorId: op.userId,
+                data: { email, name: 'Otra persona', customerAsked: true },
+                now: new Date()
+            });
+            // The unique index resolves the race inside the transaction without aborting it,
+            // and the conflict carries the id the offer publishes as `details.userId`.
+            expect(second).toEqual({ conflict: 'ACCOUNT_EXISTS', userId: first.userId });
+        });
+
+        const rows = await getDb().select().from(users).where(eq(users.email, email));
+        expect(rows).toHaveLength(1);
+        expect(
+            await getDb().select().from(userRole).where(eq(userRole.userId, rows[0].id))
+        ).toHaveLength(1);
+    });
+
     it('is listed as unclaimed, with when the link was sent', async () => {
         const account = await prepared();
         const mine = async () =>
