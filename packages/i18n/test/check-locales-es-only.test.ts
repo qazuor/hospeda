@@ -4,6 +4,8 @@
  * keeps the es/en/pt parity (HOS-3674, AC-F3-5.2).
  */
 
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkLocales, isEsOnlyNamespace, type LocaleTree, report } from '../scripts/check-locales';
 
@@ -24,6 +26,11 @@ const REQUIRED = [
     'partners'
 ];
 const required: Files = Object.fromEntries(REQUIRED.map((ns) => [ns, { title: 'x' }]));
+
+/** Every namespace of the catalog that is not of the panel, `common` included. */
+const SHARED = readdirSync(resolve(import.meta.dirname, '../src/locales/es'))
+    .map((file) => file.replace(/\.json$/, ''))
+    .filter((namespace) => !namespace.startsWith('admin-'));
 
 /** Three locales with the required namespaces in parity, plus the files of the case. */
 const tree = ({ es = {}, en = {}, pt = {} }: { es?: Files; en?: Files; pt?: Files }): LocaleTree =>
@@ -101,6 +108,18 @@ describe('check-locales with a Spanish-only panel', () => {
 
         expect(result.missingNamespaces).toEqual([{ locale, namespace: 'home' }]);
         expect(report(result)).toBe(true);
+    });
+
+    it('asks for the three locales in every namespace that is not of the panel', () => {
+        expect(SHARED).toContain('common');
+        const full = Object.fromEntries(SHARED.map((ns) => [ns, { title: 'x', b: 'B' }]));
+        const short = Object.fromEntries(SHARED.map((ns) => [ns, { title: 'x' }]));
+
+        const { missingKeys } = checkLocales({ locales: tree({ es: full, en: short, pt: short }) });
+
+        expect(missingKeys.map(({ locale, namespace }) => `${locale}/${namespace}`).sort()).toEqual(
+            SHARED.flatMap((ns) => [`en/${ns}`, `pt/${ns}`]).sort()
+        );
     });
 
     it('decides by the prefix and nothing else', () => {
