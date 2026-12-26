@@ -1,5 +1,5 @@
 import { PageSizes, type PDFDocument, type PDFPage, type RGB } from 'pdf-lib';
-import { wrapText } from '../listing-brochure/brochure-render.js';
+import { toDrawableText, wrapText } from '../listing-brochure/brochure-render.js';
 import { COLOR, CONTENT_WIDTH, drawText, type Fonts, LEADING, MARGIN } from './pdf-kit.js';
 
 /** Current top-down drawing position exposed by a page flow. */
@@ -173,20 +173,22 @@ export function createPageFlow(input: CreatePageFlowInput): PageFlow {
     };
 
     const drawLine = (line: string, style: ResolvedTextStyle): void => {
-        ensureFits(style.lineHeight, 'line');
-        if (line) {
-            drawText(
-                { page, fonts: input.fonts },
-                {
-                    value: line,
-                    x: style.x,
-                    y: y + style.size,
-                    size: style.size,
-                    bold: style.bold,
-                    color: style.color
-                }
-            );
+        if (!line) {
+            y = Math.min(y + style.lineHeight, pageHeight - input.bottomReserve);
+            return;
         }
+        ensureFits(style.lineHeight, 'line');
+        drawText(
+            { page, fonts: input.fonts },
+            {
+                value: line,
+                x: style.x,
+                y: y + style.size,
+                size: style.size,
+                bold: style.bold,
+                color: style.color
+            }
+        );
         y += style.lineHeight;
     };
 
@@ -230,7 +232,7 @@ export function createPageFlow(input: CreatePageFlowInput): PageFlow {
         assertOpen();
         const style = resolveTextStyle({ ...listInput, text: '' });
         const font = style.bold ? input.fonts.bold : input.fonts.regular;
-        const marker = listInput.marker ?? '•';
+        const marker = toDrawableText({ text: listInput.marker ?? '•', font });
         const markerGap = listInput.markerGap ?? 6;
         assertNonNegative({ name: 'list marker gap', value: markerGap });
         const markerWidth = font.widthOfTextAtSize(marker, style.size) + markerGap;
@@ -268,8 +270,8 @@ export function createPageFlow(input: CreatePageFlowInput): PageFlow {
 
     const spacer = (spacerInput: PageFlowSpacerInput): void => {
         assertOpen();
-        ensureFits(spacerInput.height, 'spacer');
-        y += spacerInput.height;
+        assertNonNegative({ name: 'spacer height', value: spacerInput.height });
+        y = Math.min(y + spacerInput.height, pageHeight - input.bottomReserve);
     };
 
     const finish = (finishInput: PageFlowFinishInput): void => {

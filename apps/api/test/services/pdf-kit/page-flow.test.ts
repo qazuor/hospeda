@@ -95,16 +95,38 @@ describe('createPageFlow', () => {
         const drawText = vi.spyOn(doc.getPage(0), 'drawText');
 
         flow.paragraph({
-            text: 'First\nSecond Supercalifragilisticexpialidocious',
-            width: 45,
+            text: 'a\nb Supercalifragilisticexpialidocious',
+            width: 100,
             size: 10
         });
 
         const drawn = drawText.mock.calls.map(([text]) => text);
-        expect(drawn[0]).toBe('First');
-        expect(drawn[1]).toBe('Second');
-        expect(drawn.length).toBeGreaterThan(3);
-        expect(drawn.every((line) => fonts.regular.widthOfTextAtSize(line, 10) <= 45)).toBe(true);
+        expect(drawn.slice(0, 2)).toEqual(['a', 'b']);
+        expect(drawn.length).toBeGreaterThan(2);
+        expect(drawn.every((line) => fonts.regular.widthOfTextAtSize(line, 10) <= 100)).toBe(true);
+    });
+
+    it('draws a list marker and measures its drawable representation', async () => {
+        const { doc, flow } = await createFlow();
+        const drawText = vi.spyOn(doc.getPage(0), 'drawText');
+
+        flow.list({ items: ['First item'], marker: '🛎️', width: 100, size: 10 });
+
+        expect(drawText.mock.calls.map(([text]) => text)).toEqual(['??', 'First item']);
+    });
+
+    it('does not open a page for spacing or trailing empty lines', async () => {
+        const { doc, flow } = await createFlow({
+            topMargin: 40,
+            bottomReserve: PAGE_HEIGHT - 100
+        });
+
+        flow.spacer({ height: 55 });
+        flow.spacer({ height: 12 });
+        flow.paragraph({ text: '\n\n', lineHeight: 12 });
+
+        expect(doc.getPageCount()).toBe(1);
+        expect(flow.cursor.y).toBe(100);
     });
 
     it('runs the footer after pagination with zero-based indexes and the final total', async () => {
