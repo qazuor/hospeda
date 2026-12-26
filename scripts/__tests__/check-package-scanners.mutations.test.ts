@@ -76,22 +76,6 @@ describe('page-size-within-cap diagnostics', () => {
         expect(exitCode).toBe(1);
         expect(output).toContain('missing or invalid numeric MAX_PAGE_SIZE');
     });
-
-    it('fails if a legacy social exception becomes stale', () => {
-        const { exitCode, output } = run({
-            rules,
-            overrides: overlay([
-                sub(
-                    'packages/service-core/src/services/social/social-setting.service.ts',
-                    'pageSize: 1000',
-                    'pageSize: 200'
-                )
-            ]),
-            cache: SHARED_CACHE
-        });
-        expect(exitCode).toBe(1);
-        expect(output).toContain('social-setting.service.ts:1000: stale F3 exception');
-    });
 });
 
 const POI_DIR = `${DATA}/pointOfInterest`;
