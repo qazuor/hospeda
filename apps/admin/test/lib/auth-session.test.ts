@@ -8,7 +8,8 @@
  * BETA-71 parallelized the two upstream calls (`get-session` + `/auth/me`).
  * These tests pin the security-critical invariant that survives that change:
  * permissions from the eagerly-started `/auth/me` are consumed ONLY when the
- * session validates, and a failing `/auth/me` is non-fatal.
+ * session validates. HOS-4465 adds the other one: a read that got no answer is
+ * "could not read", which is closed and is not "no session".
  *
  * `@tanstack/react-start` is mocked so `createServerFn(...).handler(fn)`
  * resolves to the raw handler function `fn` — this lets `fetchAuthSession`
@@ -16,7 +17,7 @@
  * TanStack Start server-function RPC machinery.
  */
 import { ADMIN_AUTH_BASE_PATH, AUTH_SURFACE_HEADER } from '@repo/config';
-import { HttpResponse, http } from 'msw';
+import { delay, HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupMsw } from '../helpers/setup-msw';
 
@@ -34,9 +35,8 @@ vi.mock('@tanstack/react-start/server', () => ({
     getRequest: getRequestMock
 }));
 
-const { fetchAuthSession, resolveAuthSession, resolveInternalRequestTarget } = await import(
-    '@/lib/auth-session'
-);
+const { fetchAuthSession, resolveAuthSession, resolveInternalRequestTarget, UNREADABLE_STATE } =
+    await import('@/lib/auth-session');
 
 const API = 'http://api.test';
 // HOS-2766: the admin reads its OWN Better Auth instance, never the web one.
@@ -113,31 +113,74 @@ describe('resolveAuthSession (BETA-71 parallel fetch)', () => {
         expect(result.permissions).toEqual([]);
     });
 
-    it('is non-fatal when /auth/me responds with an error status', async () => {
-        server.use(
-            http.get(SESSION_URL, () => HttpResponse.json({ user: { id: 'u2' } })),
-            http.get(ME_URL, () => new HttpResponse(null, { status: 500 }))
-        );
+    // ─── HOS-4465: "could not read" is not "no session" ───
+    const GOOD_SESSION = () => HttpResponse.json({ user: { id: 'u2' } });
+    const GOOD_ME = () =>
+        HttpResponse.json({
+            success: true,
+            data: { actor: { roles: ['ADMIN'], permissions: ['ACCESS_PANEL_ADMIN'] } }
+        });
+    const NEVER = async () => {
+        await delay('infinite');
+        return new HttpResponse(null);
+    };
 
-        const result = await resolveAuthSession({ apiUrl: API, cookieHeader: 'session=valid' });
+    it.each([
+        ['get-session network-errors', () => HttpResponse.error(), GOOD_ME],
+        ['get-session answers 500', () => new HttpResponse(null, { status: 500 }), GOOD_ME],
+        ['get-session answers 503', () => new HttpResponse(null, { status: 503 }), GOOD_ME],
+        ['get-session never answers', NEVER, GOOD_ME],
+        ['/auth/me network-errors', GOOD_SESSION, () => HttpResponse.error()],
+        ['/auth/me answers 500', GOOD_SESSION, () => new HttpResponse(null, { status: 500 })],
+        ['/auth/me never answers', GOOD_SESSION, NEVER],
+        ['both network-error', () => HttpResponse.error(), () => HttpResponse.error()]
+    ])('is unreadable, and closed, when %s', async (_label, session, me) => {
+        server.use(http.get(SESSION_URL, session), http.get(ME_URL, me));
 
-        expect(result.isAuthenticated).toBe(true);
-        expect(result.userId).toBe('u2');
-        expect(result.permissions).toEqual([]);
-        expect(result.passwordChangeRequired).toBe(false);
+        const result = await resolveAuthSession({
+            apiUrl: API,
+            cookieHeader: 'session=valid',
+            timeoutMs: 100
+        });
+
+        expect(result).toEqual(UNREADABLE_STATE);
+        expect(result).toMatchObject({
+            isUnreadable: true,
+            isAuthenticated: false,
+            userId: null,
+            roles: [],
+            permissions: []
+        });
     });
 
-    it('is non-fatal when /auth/me network-errors (rejected fetch)', async () => {
+    it.each([
+        ['a 401', () => new HttpResponse(null, { status: 401 })],
+        ['a 403', () => new HttpResponse(null, { status: 403 })],
+        ['an empty session', () => HttpResponse.json(null)],
+        ['a body that is not JSON', () => new HttpResponse('<html></html>')]
+    ])('is no session, not unreadable, on %s even if /auth/me fails', async (_label, session) => {
         server.use(
-            http.get(SESSION_URL, () => HttpResponse.json({ user: { id: 'u3' } })),
+            http.get(SESSION_URL, session),
             http.get(ME_URL, () => HttpResponse.error())
         );
 
+        const result = await resolveAuthSession({ apiUrl: API, cookieHeader: 'session=old' });
+
+        expect(result.isAuthenticated).toBe(false);
+        expect(result.isUnreadable).toBeUndefined();
+    });
+
+    it('keeps the session without permissions when /auth/me answers a 4xx', async () => {
+        server.use(
+            http.get(SESSION_URL, GOOD_SESSION),
+            http.get(ME_URL, () => new HttpResponse(null, { status: 429 }))
+        );
+
         const result = await resolveAuthSession({ apiUrl: API, cookieHeader: 'session=valid' });
 
         expect(result.isAuthenticated).toBe(true);
-        expect(result.userId).toBe('u3');
         expect(result.permissions).toEqual([]);
+        expect(result.isUnreadable).toBeUndefined();
     });
 
     it('propagates the password-change flag from /auth/me', async () => {

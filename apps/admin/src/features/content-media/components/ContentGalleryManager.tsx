@@ -38,6 +38,7 @@
 import { AddIcon, LoaderIcon, XCircleIcon } from '@repo/icons';
 import { ENTITY_GALLERY_CAPS, ModerationStatusEnum } from '@repo/schemas';
 import * as React from 'react';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { ContentGalleryPortadaSection } from '@/features/content-media/components/ContentGalleryPortadaSection';
 import {
@@ -140,7 +141,9 @@ export function ContentGalleryManager({
     const {
         data: allMedia = [],
         isLoading: isMediaLoading,
-        isError
+        isError,
+        error,
+        refetch
     } = useContentMediaList(entity, entityId);
     // Gate on BOTH queries — see `isEntityLoading` JSDoc above for why.
     const isLoading = isMediaLoading || isEntityLoading;
@@ -326,14 +329,11 @@ export function ContentGalleryManager({
 
             {/* Load error */}
             {isError && !isLoading && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-destructive/50 bg-destructive/10 p-4"
-                >
-                    <p className="text-destructive text-sm">
-                        {t('admin-pages.gallery.errors.loadFailed')}
-                    </p>
-                </div>
+                <QueryErrorState
+                    error={error}
+                    title={t('admin-pages.gallery.errors.loadFailed')}
+                    onRetry={() => void refetch()}
+                />
             )}
 
             {/* Global operation errors */}

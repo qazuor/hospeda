@@ -57,6 +57,16 @@ function isDeepEqual(a: unknown, b: unknown): boolean {
     return false;
 }
 
+const isMissing = (value: unknown): boolean => value === undefined || value === null;
+
+/**
+ * An empty text and a missing value are the same «nothing written» (HOS-4464).
+ * One side must be the empty string, so only text values are affected: `null`
+ * against `undefined`, `false`, `0` or `[]` still compare as different.
+ */
+const isSameEmptyText = (a: unknown, b: unknown): boolean =>
+    (a === '' && isMissing(b)) || (b === '' && isMissing(a));
+
 /** Input of {@link pickChangedFields}. */
 export interface PickChangedFieldsInput {
     /** Editable field ids, dot-notation allowed (`location.city`). */
@@ -74,7 +84,9 @@ export interface PickChangedFieldsInput {
  * `location.state` both belong to `location`): when any field of a group
  * changed, the whole group travels, so the server receives a complete nested
  * object instead of a fragment its schema may refuse. A field whose current
- * value is `undefined` never travels (same as before this change).
+ * value is `undefined` never travels (same as before this change). A text left
+ * empty that had no value to begin with did not change; emptying one that had
+ * content did.
  *
  * @param input - See {@link PickChangedFieldsInput}.
  * @returns `{ changed }`, a flat map keyed by field id (empty when nothing changed).
@@ -89,7 +101,8 @@ export function pickChangedFields(input: PickChangedFieldsInput): {
     for (const id of uniqueIds) {
         const current = readCurrent(id);
         if (current === undefined) continue;
-        if (!isDeepEqual(current, readInitial(id))) {
+        const initial = readInitial(id);
+        if (!isDeepEqual(current, initial) && !isSameEmptyText(current, initial)) {
             changedRoots.add(id.split('.')[0] ?? id);
         }
     }
