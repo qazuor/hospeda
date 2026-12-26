@@ -71,7 +71,7 @@ export const AccommodationVideoReviewItemSchema = AccommodationVideoAssetOwnerSc
     accommodationId: z.string().uuid()
 });
 
-/** Review queue page (admin). */
+/** Listing and owner details shared by admin review queues. */
 const reviewContext = {
     listing: z.object({ id: z.uuid(), name: z.string(), slug: z.string() }),
     owner: z.object({ id: z.uuid(), displayName: z.string().nullable() })

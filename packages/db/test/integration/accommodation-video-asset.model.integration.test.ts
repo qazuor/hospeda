@@ -53,6 +53,44 @@ async function seedAccommodation(tx: DrizzleClient) {
 }
 
 describe('AccommodationVideoAssetModel (HOS-2033)', () => {
+    it('paginates oldest first and breaks timestamp ties by asset ID', async () => {
+        await withTestTransaction(async (tx) => {
+            const model = accommodationVideoAssetModel;
+            const assetId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+            for (const n of [5, 1, 4, 3, 2, 7, 6]) {
+                const { accommodation } = await seedAccommodation(tx);
+                const asset = await model.reserveSlot({
+                    accommodationId: accommodation.id,
+                    providerPublicId: `test/${accommodation.id}`,
+                    tx
+                });
+                if (!asset) throw new Error('Failed to reserve video');
+                await model.markReady({
+                    id: asset.id,
+                    bytes: 10,
+                    durationMs: 100,
+                    width: 1280,
+                    height: 720,
+                    tx
+                });
+                await tx
+                    .update(accommodationVideoAssets)
+                    .set({
+                        id: assetId(n),
+                        createdAt: new Date(n === 7 ? '2024-01-01' : '2024-01-02')
+                    })
+                    .where(eq(accommodationVideoAssets.id, asset.id));
+            }
+            const ids: string[] = [];
+            for (const offset of [0, 2, 4, 6]) {
+                const { rows, total } = await model.listPendingReview({ limit: 2, offset, tx });
+                expect(total).toBe(7);
+                ids.push(...rows.map(({ asset }) => asset.id));
+            }
+            expect(ids).toEqual([7, 1, 2, 3, 4, 5, 6].map(assetId));
+        });
+    });
+
     it('lets exactly one of two CONCURRENT reservations take the live slot', async () => {
         // Committed fixtures: the two reservations need two real connections, which a
         // single rolled-back transaction cannot give.
