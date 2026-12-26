@@ -13,14 +13,18 @@
 import type { TranslationKey } from '@repo/i18n';
 import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, type SearchSchemaInput } from '@tanstack/react-router';
+import { useCallback } from 'react';
 import { z } from 'zod';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import { Button } from '@/components/ui/button';
 import { useCommentsList } from '@/hooks/use-comment-moderation';
 import { useTranslations } from '@/hooks/use-translations';
+import { decodeSearchText, useUrlSearchDraft } from '@/hooks/use-url-search-draft';
 import { createErrorComponent, createPendingComponent } from '@/lib/factories';
 import { CommentsFilters, type CommentsFiltersValue } from './-components/CommentsFilters';
 import { CommentsTable } from './-components/CommentsTable';
+
+const searchText = z.preprocess(decodeSearchText, z.string().catch(''));
 
 export const Route = createFileRoute('/_authed/comments/')({
     validateSearch: (
@@ -30,7 +34,7 @@ export const Route = createFileRoute('/_authed/comments/')({
             .object({
                 entityType: z.enum(['POST', 'EVENT', '']).catch(''),
                 moderationState: z.enum(['PENDING', 'APPROVED', 'REJECTED', '']).catch(''),
-                search: z.string().catch(''),
+                search: searchText,
                 includeDeleted: z.boolean().catch(false),
                 page: z.number().int().positive().catch(1)
             })
@@ -47,16 +51,36 @@ const EMPTY_FILTERS: CommentsFiltersValue = {
     includeDeleted: false
 };
 
+const normalizeSearch = (value: string) => value;
+const readSearch = (value: unknown) => searchText.parse(value);
+
 /** Comment moderation queue page. */
 function CommentsQueuePage() {
     const { t, tPlural } = useTranslations();
     const { page, ...filters } = Route.useSearch();
     const navigate = Route.useNavigate();
-    const updateFilters = (next: CommentsFiltersValue) => {
-        void navigate({ search: { ...next, page: 1 } });
+    const commitSearch = useCallback(
+        (search: string) => {
+            void navigate({ search: (prev) => ({ ...prev, search, page: 1 }), replace: true });
+        },
+        [navigate]
+    );
+    const { draft, editDraft, takeDraft } = useUrlSearchDraft({
+        searchKey: 'search',
+        initialValue: filters.search,
+        normalize: normalizeSearch,
+        readText: readSearch,
+        onCommit: commitSearch
+    });
+    const updateFilters = (next: Partial<CommentsFiltersValue>, clearSearch?: string) => {
+        const search = takeDraft(clearSearch);
+        void navigate({ search: (prev) => ({ ...prev, ...next, search, page: 1 }) });
     };
     const setPage = (next: number) => {
-        void navigate({ search: (prev) => ({ ...prev, page: next }) });
+        const search = takeDraft();
+        void navigate({
+            search: (prev) => ({ ...prev, search, page: search === prev.search ? next : 1 })
+        });
     };
 
     const { data, isLoading, error } = useCommentsList({
@@ -95,9 +119,10 @@ function CommentsQueuePage() {
 
                 {/* Filters */}
                 <CommentsFilters
-                    value={filters}
+                    value={{ ...filters, search: draft }}
                     onChange={(next) => {
-                        updateFilters(next);
+                        if (next.search === undefined) updateFilters(next);
+                        else editDraft(next.search);
                     }}
                 />
 
@@ -130,7 +155,7 @@ function CommentsQueuePage() {
                             <Button
                                 variant="outline"
                                 onClick={() => {
-                                    updateFilters(EMPTY_FILTERS);
+                                    updateFilters(EMPTY_FILTERS, '');
                                 }}
                             >
                                 {t('comments.list.clearFilters' as TranslationKey)}

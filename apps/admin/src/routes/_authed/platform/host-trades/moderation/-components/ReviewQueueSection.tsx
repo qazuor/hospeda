@@ -6,9 +6,8 @@
  * the moderator's job is the opposite of the reply queue's: not to release what
  * is held, but to find the occasional published item that should come down.
  *
- * It therefore shows every moderation state by default. A queue scoped to
- * PENDING would be empty most of the time and would hide exactly the rows worth
- * acting on; one scoped to APPROVED would have nothing left to moderate.
+ * It shows every moderation state unless the route selects a state. The route
+ * owns this filter and persists it in the address for the reviews queue only.
  */
 
 import { useState } from 'react';

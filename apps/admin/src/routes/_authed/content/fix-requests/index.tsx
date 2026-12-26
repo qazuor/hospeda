@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_authed/content/fix-requests/')({
                 ownerReported: ownerReported.catch(undefined),
                 overdue: overdue.catch(undefined)
             })
-            .parse(search);
+            .parse({ ...search, overdue: search.overdue === true ? 'true' : search.overdue });
     },
     component: FixRequestsPage
 });

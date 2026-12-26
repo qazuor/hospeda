@@ -64,10 +64,7 @@ function HostTradeModerationPage() {
                     ) : null}
                 </header>
 
-                <ReplyQueueSection
-                    key={estado ?? 'all'}
-                    stateFilter={estado}
-                />
+                <ReplyQueueSection />
                 <ReviewQueueSection
                     key={estado ?? 'all'}
                     stateFilter={estado ?? 'all'}
