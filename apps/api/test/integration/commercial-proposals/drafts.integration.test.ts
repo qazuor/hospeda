@@ -267,6 +267,8 @@ describe('commercial proposal draft routes', () => {
             const real = await forbidden(method, `/${created.id}${suffix}`, payload);
             expect(real.status).toBe(403);
             expect(await forbidden(method, `/${randomUUID()}${suffix}`, payload)).toEqual(real);
+            // Only the route's own gate refuses before reading the id.
+            expect(await forbidden(method, `/not-an-id${suffix}`, payload)).toEqual(real);
         }
         expect((await forbidden('POST', '', { nonsense: true })).status).toBe(403);
         expect(await countProposals()).toBe(total);
