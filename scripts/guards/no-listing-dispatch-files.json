@@ -98,11 +98,11 @@
             "spec": ".specs/HOS-1787-rubros-y-comer-y-salir/docs/06-guards.md#g-fac-05"
         },
         {
-            "file": "apps/web/src/components/venue/VenueReviewForm.client.tsx",
+            "file": "apps/web/src/components/listing/ListingReviewForm.client.tsx",
             "spec": ".specs/HOS-1787-rubros-y-comer-y-salir/docs/06-guards.md#g-fac-05"
         },
         {
-            "file": "apps/web/src/components/venue/VenueReviewDimensionFields.client.tsx",
+            "file": "apps/web/src/components/listing/ReviewDimensionFields.client.tsx",
             "spec": ".specs/HOS-1787-rubros-y-comer-y-salir/docs/06-guards.md#g-fac-05"
         },
         {
@@ -118,11 +118,11 @@
             "spec": ".specs/HOS-1787-rubros-y-comer-y-salir/docs/06-guards.md#g-fac-05"
         },
         {
-            "file": "apps/admin/src/features/venue/config/venue-review-dimensions.ts",
+            "file": "apps/admin/src/features/listing/config/listing-review-dimensions.ts",
             "spec": ".specs/HOS-1787-rubros-y-comer-y-salir/docs/06-guards.md#g-fac-05"
         },
         {
-            "file": "apps/admin/src/features/venue/components/VenueReviewDimensions.tsx",
+            "file": "apps/admin/src/features/listing/components/ListingReviewDimensions.tsx",
             "spec": ".specs/HOS-1787-rubros-y-comer-y-salir/docs/06-guards.md#g-fac-05"
         },
         {
