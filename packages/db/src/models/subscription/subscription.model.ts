@@ -189,12 +189,27 @@ export interface AbandonPendingAuthorizationResult {
 
 /** Minimal S1 persistence model; no BaseModelImpl CRUD surface. */
 export class SubscriptionModel {
-    /** Counts the user's subscriptions currently in a grace period. */
+    /**
+     * Counts the plans the user currently owes, in a grace period. An agreement counts once: its
+     * children never do (the payer owes, HOS-3409), and neither does a MANUAL agreement payer,
+     * whose open installment has its own pending item (D42). `payment_method` may be NULL on other
+     * rows, hence `IS DISTINCT FROM`.
+     */
     async countGracePeriodForUser({ userId }: { readonly userId: string }): Promise<number> {
         const [row] = await getDb()
             .select({ count: count() })
             .from(subscriptions)
-            .where(and(eq(subscriptions.userId, userId), eq(subscriptions.status, 'GRACE_PERIOD')));
+            .where(
+                and(
+                    eq(subscriptions.userId, userId),
+                    eq(subscriptions.status, 'GRACE_PERIOD'),
+                    sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'AGREEMENT'`,
+                    or(
+                        ne(subscriptions.class, 'ACUERDO'),
+                        sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'MANUAL'`
+                    )
+                )
+            );
         return Number(row?.count ?? 0);
     }
     /**
