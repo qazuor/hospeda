@@ -275,11 +275,97 @@ describe('scrubSqlFromEvent (HOS-3615)', () => {
             expect(rawFrames).toHaveLength((frames?.length ?? 0) + texts.length);
         });
 
-        it('keeps every code frame, in order, even when the message names its file', () => {
+        it.each([
+            ['a native call', `at ${EMAIL} (native)`],
+            ['a file without a location', `at ${EMAIL} (${EMAIL})`],
+            ['a name the SDK strips', `at ${EMAIL} captureException (${EMAIL}:1:2)`],
+            ['a stripped name last', `at ${EMAIL}\nat sentryWrapped`],
+            ['a stripped name first', `at captureException\nat ${EMAIL}`],
+            ['two stripped names', `at captureException\nat captureMessage\nat ${EMAIL}:3:4`],
+            ['a method', `at Object.${EMAIL} [as casa] (/casa/ana.perez.ts:1:2)`],
+            ['an async call', `at async ${EMAIL} (/casa/ana.perez.ts:1:2)`],
+            ['a data URI', `at data:text/ana.perez,x:1:2`],
+            ['an indented line', `    at ${EMAIL} (/casa/ana.perez.ts:1:2)`],
+            ['more lines than the parser reads', `at ${EMAIL}\n`.repeat(60)]
+        ])('lets nothing through when the message contains %s', async (_label, text) => {
+            const { event } = await captureWithSdk(
+                new Error(`Failed query: select 1\nparams: x\n${text}`)
+            );
+
+            expect(event?.exception?.values).toHaveLength(1);
+            expect(JSON.stringify(event)).not.toContain('ana.perez');
+        });
+
+        it('drops a native frame that inherited its file from the message', async () => {
+            // Arrange: the SDK gives a frame without a file the file of the newest one.
+            const error = new Error(`Failed query: select 1\nat ${EMAIL}`);
+            error.stack = `Error: ${error.message}\n    at Array.map (native)\n    at handler (/app/index.js:1:2)`;
+
+            // Act
+            const { raw, event } = await captureWithSdk(error);
+
+            // Assert
+            expect(raw).toContain(`"filename":"${EMAIL}"`);
+            expect(JSON.stringify(event)).not.toContain('ana.perez');
+            expect(event?.exception?.values?.[0]?.stacktrace?.frames).toEqual([
+                expect.objectContaining({ filename: '/app/index.js', lineno: 1 })
+            ]);
+        });
+
+        it('keeps every code frame, in order, even when the message names its file', async () => {
+            // Arrange
+            const error = new Error(
+                'Failed query: select 1\nparams: at /app/src/services/user.ts\nat index.js'
+            );
+            error.stack = [
+                `Error: ${error.message}`,
+                '    at createUser (/app/src/services/user.ts:12:3)',
+                '    at new Promise (<anonymous>)',
+                '    at handler (index.js:8:2)',
+                '    at process.x (node:internal/process/task_queues:105:5)'
+            ].join('\n');
+
+            // Act
+            const { event } = await captureWithSdk(error);
+
+            // Assert
+            const frames = event?.exception?.values?.[0]?.stacktrace?.frames;
+            expect(frames?.map(({ filename, lineno }) => [filename, lineno])).toEqual([
+                ['node:internal/process/task_queues', 105],
+                ['index.js', 8],
+                ['<anonymous>', undefined],
+                ['/app/src/services/user.ts', 12]
+            ]);
+        });
+
+        it('fails closed when the stack does not start with the current message', async () => {
+            // Arrange: the message was rewritten, the stack still holds the first one.
+            const error = new Error(
+                `Failed query: x\nat ${EMAIL}:1:2\nat casa (/casa/ana.perez.ts:3:4)`
+            );
+            error.stack += '\n    at relative (services/user.ts:7:1)\n    at odd (no code:7:1)';
+            error.message = 'Failed query: rewritten';
+
+            // Act
+            const { raw, event } = await captureWithSdk(error);
+
+            // Assert
+            expect(raw).toContain('ana.perez');
+            expect(JSON.stringify(event)).not.toContain('ana.perez');
+            const files = event?.exception?.values?.[0]?.stacktrace?.frames?.map(
+                ({ filename }) => filename
+            );
+            expect(files).toContain('services/user.ts');
+            expect(files).not.toContain('no code');
+            expect(files?.some((file) => file?.endsWith('sentry-sql-scrub.test.ts'))).toBe(true);
+        });
+
+        it('fails closed without the original error: only located code frames survive', () => {
             const frames: StackFrame[] = [
-                { filename: 'node:internal/process/task_queues', function: 'x', lineno: 105 },
-                { filename: 'index.js', function: 'handler', lineno: 8, colno: 2 },
-                { filename: '<anonymous>', function: 'Array.map' },
+                { filename: 'index.js', function: 'handler', lineno: 8 },
+                { filename: '/app/named.js', function: 'other', lineno: 8 },
+                { filename: '/app/ok.js', function: 'casa ana', lineno: 8 },
+                { filename: '/app/ok.js', function: 'noLine' },
                 REAL_FRAME
             ];
 
@@ -287,13 +373,16 @@ describe('scrubSqlFromEvent (HOS-3615)', () => {
                 eventWith([
                     {
                         type: 'DbError',
-                        value: `Failed query: select 1\nparams: at ${REAL_FRAME.filename}\nat index.js`,
+                        value: 'Failed query: x\nparams: at casa%20ana (/app/named.js:8:1)',
                         frames
                     }
                 ])
             );
 
-            expect(event.exception?.values?.[0]?.stacktrace?.frames).toEqual(frames);
+            expect(event.exception?.values?.[0]?.stacktrace?.frames).toEqual([
+                frames[0],
+                REAL_FRAME
+            ]);
         });
 
         it('leaves the frames of an ordinary error alone', () => {

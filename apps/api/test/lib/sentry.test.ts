@@ -530,11 +530,14 @@ describe('applyBeforeSend', () => {
 
     it('should remove database values and keep the error type, stack and tags (HOS-3615)', () => {
         // Arrange: the wording matches no known shape, so only the hint identifies it.
-        const frames = [{ filename: '/app/src/routes/user.ts', function: 'createUser', lineno: 7 }];
+        const frames = [
+            { filename: '/app/src/routes/user.ts', function: 'createUser', lineno: 7, colno: 3 }
+        ];
         const driverError = Object.assign(new Error('odd wording ana@example.com'), {
             code: '23505',
             severity: 'ERROR',
-            table: 'users'
+            table: 'users',
+            stack: 'Error: odd wording ana@example.com\n    at createUser (/app/src/routes/user.ts:7:3)'
         });
         const event = makeEvent({
             tags: { http_status: '500' },

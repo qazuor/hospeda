@@ -136,9 +136,35 @@ const readFactsFromError = (error: UnknownRecord): DbErrorFacts => {
 };
 
 /**
- * Inspects a thrown value with everything it wraps (`cause`, the `details` where
- * `ServiceError` keeps the original error, and `AggregateError.errors`) plus the
- * texts already copied into the event.
+ * Lists a thrown value with everything it wraps: `cause`, the `details` where
+ * `ServiceError` keeps the original error, and `AggregateError.errors`.
+ *
+ * @param error - The thrown value.
+ * @returns Every object of the chain, outermost first, each one once.
+ */
+export const collectErrorChain = (error: unknown): readonly UnknownRecord[] => {
+    const seen = new Set<UnknownRecord>();
+    const pending: unknown[] = [error];
+    while (pending.length > 0 && seen.size < MAX_CHAIN_LENGTH) {
+        const current = pending.shift();
+        if (!isRecord(current) || seen.has(current)) {
+            continue;
+        }
+        seen.add(current);
+        pending.push(current.cause);
+        if (current.details instanceof Error) {
+            pending.push(current.details);
+        }
+        if (Array.isArray(current.errors)) {
+            pending.push(...current.errors);
+        }
+    }
+    return [...seen];
+};
+
+/**
+ * Inspects a thrown value with everything it wraps ({@link collectErrorChain})
+ * plus the texts already copied into the event.
  *
  * @param params.error - The thrown value, when available.
  * @param params.texts - Messages of the event.
@@ -153,25 +179,11 @@ export const inspectDatabaseError = ({
 }): DbErrorInspection => {
     let isDatabaseError = false;
     let facts: DbErrorFacts = {};
-    const seen = new Set<unknown>();
-    const pending: unknown[] = [error];
 
-    while (pending.length > 0 && seen.size < MAX_CHAIN_LENGTH) {
-        const current = pending.shift();
-        if (!isRecord(current) || seen.has(current)) {
-            continue;
-        }
-        seen.add(current);
-        if (looksLikeDatabaseError(current)) {
+    for (const link of collectErrorChain(error)) {
+        if (looksLikeDatabaseError(link)) {
             isDatabaseError = true;
-            facts = mergeFacts(facts, readFactsFromError(current));
-        }
-        pending.push(current.cause);
-        if (current.details instanceof Error) {
-            pending.push(current.details);
-        }
-        if (Array.isArray(current.errors)) {
-            pending.push(...current.errors);
+            facts = mergeFacts(facts, readFactsFromError(link));
         }
     }
 

@@ -17,14 +17,16 @@
  * @module lib/sentry-sql-scrub
  */
 
-import { defaultStackParser, type ErrorEvent, type EventHint, type StackFrame } from '@sentry/node';
+import type { ErrorEvent, EventHint } from '@sentry/node';
 import {
+    collectErrorChain,
     type DbErrorFacts,
     FAILED_QUERY_MARKER,
     inspectDatabaseError,
     isDatabaseText,
     looksLikeDatabaseError
 } from './sentry-db-error-facts';
+import { createCodeFrameFilter } from './sentry-db-error-frames';
 
 /** The text that replaces a removed value. */
 const REDACTED = '[redacted]';
@@ -94,31 +96,6 @@ const scrubDeep = (value: unknown, insideDbError: boolean, depth = 0): unknown =
     );
 };
 
-/** Identity of a frame, to compare one parsed from a message with one in the event. */
-const frameKey = ({ filename, function: name, lineno, colno }: StackFrame): string =>
-    JSON.stringify([filename, name, lineno, colno]);
-
-/**
- * The frames the SDK builds out of message text.
- *
- * `error.stack` starts with the message, and the SDK's parser accepts any line
- * containing `at <something>`, so a parameter such as `call me at a@b.com`
- * becomes a frame named after the email. Running the SAME parser over the
- * message alone yields exactly those frames, transformations included, without
- * guessing what a real file name looks like. Line by line, because the parser
- * stops after a fixed number of frames.
- *
- * @param messages - The original messages of the event.
- * @returns The keys of every frame that comes from text.
- */
-const framesFromText = (messages: readonly string[]): ReadonlySet<string> =>
-    new Set(
-        messages
-            .flatMap((message) => message.split('\n'))
-            .flatMap((line) => defaultStackParser(line))
-            .map(frameKey)
-    );
-
 /** Adds the safe facts where Sentry can search and group by them. */
 const addFactsToEvent = (event: ErrorEvent, facts: DbErrorFacts): void => {
     const tags = Object.fromEntries(
@@ -161,15 +138,19 @@ export function scrubSqlFromEvent(event: ErrorEvent, hint?: EventHint): ErrorEve
         if (event.message) {
             event.message = describeDatabaseError(event.message, facts);
         }
-        const textFrames = framesFromText(messages);
+        const errors = [hint?.originalException, hint?.syntheticException]
+            .flatMap(collectErrorChain)
+            .filter((link): link is Error => link instanceof Error);
+        const isCodeFrame = createCodeFrameFilter({
+            errors,
+            messages: [...messages, ...errors.map(({ message }) => message)]
+        });
         for (const exception of exceptions) {
             if (exception.value) {
                 exception.value = describeDatabaseError(exception.value, facts);
             }
             if (exception.stacktrace?.frames) {
-                exception.stacktrace.frames = exception.stacktrace.frames.filter(
-                    (frame) => !textFrames.has(frameKey(frame))
-                );
+                exception.stacktrace.frames = exception.stacktrace.frames.filter(isCodeFrame);
             }
         }
     }
