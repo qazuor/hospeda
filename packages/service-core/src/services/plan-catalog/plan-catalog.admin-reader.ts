@@ -27,13 +27,16 @@ export async function readAdminPlanCatalog(input: {
             role: db.plans.role
         })
         .from(db.plans)
-        .where(db.eq(db.plans.vertical, input.vertical));
+        .where(
+            db.and(db.eq(db.plans.vertical, input.vertical), db.eq(db.plans.visibility, 'PUBLIC'))
+        );
     const currentRows = await client
         .select()
         .from(db.planVersions)
         .where(
             db.and(
                 db.eq(db.planVersions.vertical, input.vertical),
+                db.eq(db.planVersions.visibility, 'PUBLIC'),
                 db.eq(db.planVersions.current, true)
             )
         );

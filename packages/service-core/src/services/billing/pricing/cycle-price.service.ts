@@ -76,6 +76,11 @@ export async function previewCyclePrice(args: {
             reason: 'PLAN_VERSION_NOT_FOUND',
             message: 'Versión de plan no encontrada.'
         });
+    if (version.visibility === 'PRIVATE')
+        throw cyclePriceRejection({
+            reason: 'PRIVATE_PLAN_VERSION_NOT_ALLOWED',
+            message: 'Private plan versions cannot have cycle prices'
+        });
     if (!version.sellable)
         throw cyclePriceRejection({
             reason: 'PLAN_VERSION_NOT_SELLABLE',
@@ -146,6 +151,11 @@ export async function setCyclePrice(args: {
                 throw cyclePriceRejection({
                     reason: 'PLAN_VERSION_NOT_FOUND',
                     message: 'Versión de plan no encontrada.'
+                });
+            if (version.visibility === 'PRIVATE')
+                throw cyclePriceRejection({
+                    reason: 'PRIVATE_PLAN_VERSION_NOT_ALLOWED',
+                    message: 'Private plan versions cannot have cycle prices'
                 });
             if (!version.sellable)
                 throw cyclePriceRejection({

@@ -13,6 +13,7 @@ import {
     uuid,
     varchar
 } from 'drizzle-orm/pg-core';
+import { addonVersions } from './addon-catalog.dbschema.ts';
 import { catalogKeys } from './catalog-key.dbschema.ts';
 import { quotedList } from './quoted-list.ts';
 import { verticals } from './vertical.dbschema.ts';
@@ -55,12 +56,31 @@ export const plans = pgTable(
         pricingOrder: integer('pricing_order').notNull().default(0),
         /** `trial`, `pre_trial` or `floor`; `NULL` for a sellable plan. Immutable. */
         role: varchar('role', { length: 16 }),
+        /** Public catalog membership; immutable with its origin. */
+        visibility: varchar('visibility', { length: 16 }).notNull().default('PUBLIC'),
+        /** Public plan from which a private plan originates. */
+        originPlanId: uuid('origin_plan_id'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
     },
     (t) => ({
         verticalSlugUnique: unique('uq_plan_vertical_slug').on(t.vertical, t.slug),
         idVerticalUnique: unique('uq_plan_id_vertical').on(t.id, t.vertical),
+        idVisibilityUnique: unique('uq_plan_id_visibility').on(t.id, t.visibility),
+        originFk: foreignKey({
+            name: 'fk_plan_origin',
+            columns: [t.originPlanId],
+            foreignColumns: [t.id]
+        }),
+        visibilityCheck: check('ck_plan_visibility', sql`${t.visibility} IN ('PUBLIC', 'PRIVATE')`),
+        privateRoleCheck: check(
+            'ck_plan_private_has_no_role',
+            sql`${t.visibility} = 'PUBLIC' OR ${t.role} IS NULL`
+        ),
+        privateOriginCheck: check(
+            'ck_plan_private_origin',
+            sql`(${t.visibility} = 'PRIVATE') = (${t.originPlanId} IS NOT NULL)`
+        ),
         roleCheck: check(
             'ck_plan_role',
             sql`${t.role} IS NULL OR ${t.role} IN (${quotedList(PLAN_ROLES)})`
@@ -98,6 +118,8 @@ export const planVersions = pgTable(
     {
         id: uuid('id').primaryKey().defaultRandom(),
         planId: uuid('plan_id').notNull(),
+        /** Copied from the plan; immutable. */
+        visibility: varchar('visibility', { length: 16 }).notNull().default('PUBLIC'),
         /** Copied from the plan at creation; immutable. */
         vertical: varchar('vertical', { length: 32 }).notNull(),
         /** Explicit order among the vertical's sellable plans (DEC-ARCH-002). */
@@ -134,13 +156,19 @@ export const planVersions = pgTable(
             foreignColumns: [plans.id, plans.vertical]
         }),
         idPlanUnique: unique('uq_plan_version_id_plan').on(t.id, t.planId),
+        planVisibilityFk: foreignKey({
+            name: 'fk_plan_version_plan_visibility',
+            columns: [t.planId, t.visibility],
+            foreignColumns: [plans.id, plans.visibility]
+        }),
+        idVisibilityUnique: unique('uq_plan_version_id_visibility').on(t.id, t.visibility),
         idVerticalUnique: unique('uq_plan_version_id_vertical').on(t.id, t.vertical),
         oneCurrentPerPlan: uniqueIndex('uq_plan_version_one_current_per_plan')
             .on(t.planId)
             .where(sql`${t.current}`),
         sellableCurrentRankUnique: uniqueIndex('uq_plan_version_sellable_current_rank')
             .on(t.vertical, t.rank)
-            .where(sql`${t.sellable} AND ${t.current}`),
+            .where(sql`${t.sellable} AND ${t.current} AND ${t.visibility} = 'PUBLIC'`),
         graceDaysCheck: check('ck_plan_version_grace_days', sql`${t.graceDays} >= 0`),
         trialDaysCheck: check('ck_plan_version_trial_days', sql`${t.trialDays} >= 0`),
         paymentMethodsCheck: check(
@@ -213,6 +241,36 @@ export const planVersionLimits = pgTable(
     (t) => ({
         versionKeyUnique: unique('uq_plan_version_limit_version_key').on(t.planVersionId, t.key),
         valueCheck: check('ck_plan_version_limit_value', sql`${t.value} >= 0`)
+    })
+);
+
+/** Complements already folded into a private version's stored effects. */
+export const privatePlanComplements = pgTable(
+    'private_plan_complement',
+    {
+        id: uuid('id').primaryKey().defaultRandom(),
+        planVersionId: uuid('plan_version_id').notNull(),
+        planVisibility: varchar('plan_visibility', { length: 16 }).notNull().default('PRIVATE'),
+        addonVersionId: uuid('addon_version_id')
+            .notNull()
+            .references(() => addonVersions.id),
+        quantity: integer('quantity').notNull()
+    },
+    (t) => ({
+        versionAddonUnique: unique('uq_private_plan_complement_version_addon').on(
+            t.planVersionId,
+            t.addonVersionId
+        ),
+        visibilityFk: foreignKey({
+            name: 'fk_private_plan_complement_visibility',
+            columns: [t.planVersionId, t.planVisibility],
+            foreignColumns: [planVersions.id, planVersions.visibility]
+        }),
+        privateCheck: check(
+            'ck_private_plan_complement_private',
+            sql`${t.planVisibility} = 'PRIVATE'`
+        ),
+        quantityCheck: check('ck_private_plan_complement_quantity', sql`${t.quantity} >= 1`)
     })
 );
 

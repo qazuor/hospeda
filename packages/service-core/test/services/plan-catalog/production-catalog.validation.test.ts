@@ -71,6 +71,7 @@ function contextFor(plan: CatalogEntry): PublicationContext {
     }));
     return {
         planId: catalogId(`plan:${plan.vertical}:${plan.slug}`),
+        visibility: 'PUBLIC',
         vertical: plan.vertical,
         activationEvent: VERTICAL_ACTIVATION_EVENT_BY_VERTICAL[plan.vertical],
         role: plan.role,

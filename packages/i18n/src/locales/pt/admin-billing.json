@@ -2176,7 +2176,12 @@
             "COBRO_DEL_PERIODO_SIN_RESOLVER": "Cobrança do período não resolvida",
             "PAUSA_NO_APLICADA": "Pausa não aplicada",
             "ORDEN_PAGADA_SIN_INSTANCIA": "Pagamento único cobrado sem complemento ativo",
-            "IMPORTE_COBRADO_DE_MAS": "Valor cobrado a mais"
+            "IMPORTE_COBRADO_DE_MAS": "Valor cobrado a mais",
+            "HIJA_DE_ACUERDO_DESALINEADA": "Assinatura filha desalinhada com o acordo",
+            "ACTIVACION_SOBRE_VERSION_CERRADA": "Ativação sobre uma versão encerrada",
+            "VERSION_DE_ACUERDO_SIN_APLICAR": "Versão de acordo não aplicada",
+            "ADDON_SOBRE_HIJA_DE_ACUERDO": "Complemento sobre uma assinatura filha de acordo",
+            "VIP_TURISTA_DUPLICADO_POR_ACUERDO": "Benefício VIP turista duplicado por um acordo"
         },
         "proposal": "Proposta do sistema",
         "proposals": {
@@ -2830,7 +2835,11 @@
         "classes": {
             "PRINCIPAL": "Principal",
             "COMPLEMENTO": "Complemento",
-            "LAPIDA": "Lápide"
+            "LAPIDA": "Lápide",
+            "ACUERDO": "Acordo"
+        },
+        "paymentMethods": {
+            "AGREEMENT": "Via acordo"
         },
         "verticals": {
             "accommodation": "Hospedagem",

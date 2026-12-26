@@ -1,4 +1,5 @@
 import type { VerticalsForBilling } from '@repo/billing-verticals-contract';
+import { planCatalogModel } from '@repo/db';
 import { CatalogVersionNotFoundError } from '@repo/verticals';
 import { permanentGrantRejection } from './permanent-grant-authorization.js';
 
@@ -32,6 +33,17 @@ export async function assertAnchorFloorsAcceptable(input: {
                 });
             throw error;
         }
+        const version = await planCatalogModel.findPlanVersion({ id: floorPlanVersionId });
+        if (!version)
+            throw permanentGrantRejection({
+                reason: 'PERMANENT_GRANT_REFERENCE_NOT_FOUND',
+                message: 'Permanent grant reference not found'
+            });
+        if (version.visibility === 'PRIVATE')
+            throw permanentGrantRejection({
+                reason: 'PRIVATE_PLAN_VERSION_NOT_ALLOWED',
+                message: 'Private plan versions cannot be permanent grant floors'
+            });
         if (!policy.current)
             throw permanentGrantRejection({
                 reason: 'PERMANENT_GRANT_FLOOR_NOT_CURRENT',

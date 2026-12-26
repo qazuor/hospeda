@@ -56,6 +56,7 @@ describe('HOS-2081 CA-1 un admin con permiso encuentra una suscripción por el e
             items: [
                 {
                     id: owner.subscriptionId,
+                    agreementId: null,
                     status: 'ACTIVE',
                     class: 'PRINCIPAL',
                     vertical: VerticalEnum.ACCOMMODATION,

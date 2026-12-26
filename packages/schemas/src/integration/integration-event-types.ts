@@ -31,7 +31,8 @@ export const INTEGRATION_EVENT_TYPES = [
     'payment.refunded',
     'payment.chargeback_reversed',
     'account.closed',
-    'catalog.changed'
+    'catalog.changed',
+    'agreement.version_changed'
 ] as const;
 
 /** One type of the outbound integration event catalog. */
@@ -61,11 +62,12 @@ export const INTEGRATION_EVENT_TYPES_WITH_VERTICAL: readonly IntegrationEventTyp
 export const INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_WITHOUT_SUBSCRIPTION: readonly IntegrationEventType[] =
     ['payment.refunded', 'payment.chargeback_reversed'];
 
-/** Event types whose envelope `subject.vertical` is always null (user events). */
+/** Event types whose envelope vertical is null (user and multi-vertical agreement events). */
 export const INTEGRATION_EVENT_TYPES_WITHOUT_VERTICAL: readonly IntegrationEventType[] = [
     'user.created',
     'user.updated',
-    'account.closed'
+    'account.closed',
+    'agreement.version_changed'
 ];
 
 /** Event types whose envelope `subject.userId` is always null (no person is the subject). */
