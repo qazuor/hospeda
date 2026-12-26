@@ -1,0 +1,148 @@
+{
+    "common": {
+        "title": "Commercial proposals",
+        "cancel": "Cancel",
+        "confirm": "Confirm",
+        "remove": "Remove",
+        "unlimited": "Unlimited",
+        "changed": "Changed"
+    },
+    "status": {
+        "CONVERTED": "Converted",
+        "ERASED": "Data erased",
+        "DRAFT": "Draft",
+        "ACCEPTED": "Accepted",
+        "REJECTED": "Rejected",
+        "EXPIRED": "Expired",
+        "ISSUED": "Issued"
+    },
+    "cycle": {
+        "monthly": "Monthly",
+        "annual": "Annual"
+    },
+    "paymentMethod": {
+        "CARD": "Card",
+        "MANUAL": "Manual"
+    },
+    "sendStatus": {
+        "sent": "Sent",
+        "failed": "Failed",
+        "suppressed": "Suppressed",
+        "skipped": "Skipped",
+        "unknown": "Unconfirmed",
+        "delivered": "Delivered",
+        "opened": "Opened",
+        "bounced": "Bounced"
+    },
+    "errors": {
+        "proposalNotFound": "This proposal does not exist or is no longer available. Return to the list and refresh it.",
+        "proposalUserNotFound": "The linked account no longer exists. Unlink it or choose another account.",
+        "proposalDuplicateVertical": "A vertical is repeated. Remove the duplicate line to continue.",
+        "proposalTextNotPrintable": "The text contains characters the PDF cannot display. Replace them to continue.",
+        "proposalPlanNotAvailable": "That plan is no longer available. Choose another plan.",
+        "proposalKeyNotAllowed": "A feature or limit is no longer available. Restore the plan values.",
+        "proposalComplementNotAllowed": "A complement is no longer available. Remove it or choose another one.",
+        "proposalPdfTooLarge": "The PDF exceeds the size limit. Reduce the proposal content.",
+        "proposalNoDraft": "This proposal has no editable draft. Create a new version.",
+        "proposalDraftChanged": "Someone else changed the draft. Refresh the page before continuing.",
+        "proposalDraftExists": "A draft already exists. Open it and continue there.",
+        "proposalNotIssued": "The proposal has not been issued yet. Issue it before this action.",
+        "proposalExpired": "This proposal expired. Renew it before accepting it.",
+        "proposalNotLatestVersion": "That is not the current version. Use the latest version.",
+        "proposalSendKeyConflict": "This send attempt was already used with different content. Close the dialog and try again.",
+        "proposalOutcomeAlreadySet": "The response is already recorded. Undo it before changing it.",
+        "proposalNoOutcome": "The proposal has no response to undo.",
+        "proposalNotAccepted": "The proposal has not been accepted yet. Record its acceptance first.",
+        "proposalAlreadyConverted": "This proposal was already converted into an agreement. Open the existing agreement.",
+        "proposalErased": "This proposal's personal data was erased. It can no longer be changed.",
+        "senderEmailMissing": "Your user has no email address. Add one before sending.",
+        "emailNotConfigured": "Email delivery is not configured in this environment. Download the PDF or contact support.",
+        "generic": "We could not complete the action. Refresh the page and try again."
+    },
+    "list": {},
+    "builder": {
+        "recipient": {
+            "title": "Recipient",
+            "name": "Name",
+            "email": "Email",
+            "company": "Company (optional)",
+            "locale": "Language",
+            "linkedUser": "Linked account (optional)",
+            "accountOptionalHelp": "The customer does not need to have an account.",
+            "localeChangeHelp": "Changing the language updates names and conditions."
+        },
+        "items": {
+            "title": "Additional items",
+            "help": "Do not write plan names or price comparisons.",
+            "add": "Add item",
+            "itemLabel": "Item {{number}}",
+            "moveUp": "Move item {{number}} up",
+            "moveDown": "Move item {{number}} down",
+            "remove": "Remove item {{number}}",
+            "maxReached": "You can add up to 20 items."
+        },
+        "price": {
+            "title": "Price",
+            "amount": "Total in pesos",
+            "cycle": "Cycle",
+            "paymentMethod": "Payment method",
+            "cardBoundsWarning": "The amount is outside the current card limits. You can save the draft, but review it before issuing."
+        },
+        "terms": {
+            "title": "Validity and conditions",
+            "validityDays": "Validity in days",
+            "conditions": "Conditions",
+            "readOnlyHelp": "The conditions for this version are read-only.",
+            "useCurrent": "Use current conditions"
+        },
+        "validation": {
+            "number": "Enter a whole number between {{min}} and {{max}}.",
+            "numberMinimum": "Enter a whole number greater than or equal to {{min}}.",
+            "amount": "Enter a positive amount without thousands separators, for example 1234.56.",
+            "printable": "Use only characters supported by the PDF.",
+            "itemTooLong": "Each item can contain up to 300 characters."
+        },
+        "lines": {
+            "unavailablePlan": "Retired or unavailable plan",
+            "removeComplement": "Remove {{label}}",
+            "unavailableComplement": "Unavailable complement",
+            "title": "Verticals",
+            "addVertical": "Add vertical",
+            "chooseVertical": "Choose a vertical",
+            "plan": "Base plan",
+            "choosePlan": "Choose a plan",
+            "suggested": "Suggested",
+            "suggestedHelp": "Choose a plan or remove it.",
+            "planHiddenHelp": "The customer never sees the plan name.",
+            "changed": "Changed",
+            "restore": "Restore plan values",
+            "remove": "Remove vertical",
+            "features": "Features",
+            "moreFeatures": "More features",
+            "quota": "{{label}} quota",
+            "limits": "Limits",
+            "unlimited": "Unlimited",
+            "setUnlimited": "Set {{label}} as unlimited",
+            "setFinite": "Use a value for {{label}}",
+            "complements": "Complements",
+            "addComplement": "Add complement",
+            "quantity": "{{label}} quantity",
+            "allListings": "every listing in {{vertical}}",
+            "touristVipWarning": "Tourist cannot be combined with a plan that inherits Tourist VIP. Change one before issuing.",
+            "changePlanTitle": "Change the base plan?",
+            "changePlanDescription": "Feature and limit adjustments and all complements for this vertical will be removed.",
+            "changePlanConfirm": "Change plan"
+        },
+        "verticals": {
+            "partner": "Partners",
+            "tourist": "Tourists",
+            "accommodation": "Accommodations",
+            "venue": "Food & nightlife",
+            "experience": "Experiences"
+        }
+    },
+    "detail": {},
+    "send": {},
+    "settings": {},
+    "convert": {}
+}

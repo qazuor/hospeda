@@ -124,7 +124,8 @@ const UNPROCESSABLE_VALIDATION_REASONS: ReadonlySet<string> = new Set([
     'PRIVATE_PLAN_BASE_VERTICAL_MISMATCH',
     'PRIVATE_PLAN_BASE_HAS_ROLE',
     'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE',
-    'PRIVATE_PLAN_INVALID_VALUES'
+    'PRIVATE_PLAN_INVALID_VALUES',
+    'AGREEMENT_TOURIST_VIP_REDUNDANT'
 ]);
 
 /** Resolve transport overrides for specific typed service refusals in either error handler. */
