@@ -17,6 +17,8 @@ import { createAdminListRoute } from '../../../utils/route-factory';
  *
  * It asks for `ACCOMMODATION_UPDATE_ANY`, which only the panel roles hold.
  * `ACCOMMODATION_OCCUPANCY_VIEW` would not do: HOST holds it too, and this list crosses owners.
+ * Connections awaiting the deletion of their remote calendar (`remoteDeletionPendingAt`) are
+ * left out, of the total too: they are cleanup work, not a connection to show.
  * The response carries no token, vector, tag or iCal address (see `listForAdmin`).
  */
 export const adminListAccommodationCalendarsRoute = createAdminListRoute({
@@ -24,7 +26,7 @@ export const adminListAccommodationCalendarsRoute = createAdminListRoute({
     path: '/',
     summary: 'List calendar connections (admin)',
     description:
-        'Returns the calendar connections of every accommodation: failed ones first, then pending, then healthy, each group by its latest run.',
+        'Returns the calendar connections of every accommodation: failed ones first, then pending, then healthy, each group by its latest run. Connections awaiting remote deletion are left out.',
     tags: ['Accommodations'],
     requiredPermissions: [PermissionEnum.ACCOMMODATION_UPDATE_ANY],
     requestQuery: CalendarConnectionAdminFilterSchema.shape,
