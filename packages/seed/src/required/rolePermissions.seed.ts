@@ -184,7 +184,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         // assignable to others. Live envs get it from data-migration 0257.
         PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE,
         // HOS-2211: commercial agreements. SUPER_ADMIN-only by role grant and
-        // assignable to others. Live envs get it from data-migration 0258.
+        // assignable to others. Live envs get it from data-migration 0259.
         PermissionEnum.BILLING_MANAGE_AGREEMENTS,
         PermissionEnum.USER_RESTORE,
         PermissionEnum.USER_HARD_DELETE,
