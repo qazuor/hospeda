@@ -15,7 +15,10 @@ import type { BillingFactSink } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import type { CancelOurAuthorizationOutcome } from '../reconciliation/cancel-our-authorization.js';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service.js';
-import type { CancelActiveCall } from './cancel-active-subscription.service.js';
+import {
+    type CancelActiveCall,
+    cancelActiveRejection
+} from './cancel-active-subscription.service.js';
 import type { ComplementPolicyPorts } from './complement-ports.js';
 import type { DecidedComplementCancellationCall } from './complement-s11-rule.js';
 import {
@@ -86,6 +89,7 @@ export interface CancelPausedReading {
     readonly subscriptionId: string;
     readonly userId: string | null;
     readonly vertical: string | null;
+    readonly paymentMethod: string | null;
     readonly cardPayer: boolean;
     readonly authorizationId: string | null;
     readonly kind: 'DIRECT_CANCELLATION' | 'SCHEDULED_CANCELLATION';
@@ -236,6 +240,12 @@ export async function resolvePausedCancellationEnd(input: {
     readonly subscription: S11ServiceEndSubscription;
     readonly now: Date;
 }) {
+    // No agreement is ever paused in V1 (D15, D19): a paused payer is refused, never computed.
+    if (input.subscription.class === 'ACUERDO')
+        throw cancelActiveRejection(
+            'CANCELLATION_STATE_NOT_ALLOWED',
+            'A paused agreement cannot be cancelled'
+        );
     const facts = await readS11ServiceEndFacts({ tx: input.tx, subscription: input.subscription });
     const credited = facts.creditEndsAt !== null && facts.creditEndsAt > input.now;
     const end = credited ? computeS11ServiceEnd({ now: input.now, ...facts }) : null;

@@ -11,6 +11,7 @@ import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/
 import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import { cancelOurAuthorization } from '../reconciliation/cancel-our-authorization.js';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision.js';
@@ -126,7 +127,7 @@ export async function cancelPendingAttempt(
         candidate.subscription.vertical
     ) {
         const vertical = VerticalEnumSchema.safeParse(candidate.subscription.vertical);
-        if (vertical.success)
+        if (vertical.success && !isAgreementChild(candidate.subscription))
             emitBillingFact({
                 sink: ports.billingFacts,
                 fact: {

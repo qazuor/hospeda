@@ -10,6 +10,7 @@ import {
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { readUnresolvedCreations } from '../reconciliation/creations/creation-lookup.js';
@@ -381,7 +382,7 @@ export async function expireAuthorizationWindows(
                 subscription.vertical
             ) {
                 const vertical = VerticalEnumSchema.safeParse(subscription.vertical);
-                if (vertical.success)
+                if (vertical.success && !isAgreementChild(subscription))
                     emitBillingFact({
                         sink: ports.billingFacts,
                         fact: {

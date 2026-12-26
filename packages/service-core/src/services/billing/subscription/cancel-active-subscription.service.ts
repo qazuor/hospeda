@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types/index.js';
 import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
@@ -139,6 +140,7 @@ interface S11Reading {
     readonly vertical: string | null;
     readonly serviceEndsAt: Date;
     readonly basis: 'PAID_PERIOD' | 'CREDIT' | 'NOW';
+    readonly paymentMethod: string | null;
     readonly cardPayer: boolean;
     readonly authorizationId: string | null;
     readonly cancellationReason: z.infer<typeof CancellationReasonSchema> | null;
@@ -286,6 +288,7 @@ export async function cancelActiveSubscription(
                 vertical: subscription.vertical,
                 serviceEndsAt: end.serviceEndsAt,
                 basis: end.basis,
+                paymentMethod: subscription.paymentMethod,
                 cardPayer,
                 authorizationId: link?.providerId ?? null,
                 cancellationReason: parsed.reason ?? null,
@@ -303,7 +306,11 @@ export async function cancelActiveSubscription(
             complements: { decided: 0, calls: [] }
         };
     const reading = committed.reading;
-    if (reading.userId && VerticalEnumSchema.safeParse(reading.vertical).success) {
+    if (
+        reading.userId &&
+        VerticalEnumSchema.safeParse(reading.vertical).success &&
+        !isAgreementChild(reading)
+    ) {
         const validVertical = VerticalEnumSchema.parse(reading.vertical);
         emitBillingFact({
             sink: ports.billingFacts,

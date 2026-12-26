@@ -748,7 +748,8 @@ describe('reconciliation inventory and re-link persistence', () => {
                 ).toEqual({
                     eventId: newest.id,
                     transition: 'S11',
-                    decidedAt: new Date('2026-10-03T00:00:00.000Z')
+                    decidedAt: new Date('2026-10-03T00:00:00.000Z'),
+                    actorType: 'job'
                 });
             });
         });

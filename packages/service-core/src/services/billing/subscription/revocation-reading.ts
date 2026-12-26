@@ -57,6 +57,7 @@ export interface RevocationReading {
     readonly vertical: string | null;
     readonly origin: RevocationOrigin;
     readonly authorizationId: string | null;
+    readonly paymentMethod: string | null;
     readonly cardPayer: boolean;
     readonly payment: RevocablePayment;
     readonly windowEndsAt: Date;
@@ -131,6 +132,7 @@ export async function readRevocation(input: {
         vertical: subscription.vertical,
         origin: subscription.status,
         authorizationId: link?.providerId ?? null,
+        paymentMethod: subscription.paymentMethod,
         cardPayer: subscription.paymentMethod === 'CARD',
         payment,
         windowEndsAt

@@ -3,6 +3,7 @@ import {
     addonInstances,
     addonProducts,
     addons,
+    agreementModel,
     and,
     asc,
     eq,
@@ -81,7 +82,8 @@ export async function previewSubscriptionCancellation(
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         }
         assertNotAgreementChild(row);
-        if (row.class !== 'PRINCIPAL')
+        const isAgreementPayer = row.class === 'ACUERDO';
+        if (row.class !== 'PRINCIPAL' && !isAgreementPayer)
             throw cancelActiveRejection(
                 'CANCELLATION_NOT_PRINCIPAL',
                 'Only principal subscriptions can be cancelled'
@@ -163,7 +165,8 @@ export async function previewSubscriptionCancellation(
             cycle: (typeof cycles)[number];
             whenOff: ReturnType<typeof classifyAddonWhenOff>;
         }> = [];
-        if (origin !== 'CANCEL_SCHEDULED') {
+        // The candidates are found by owner: a payer would list another subscription's add-ons.
+        if (origin !== 'CANCEL_SCHEDULED' && !isAgreementPayer) {
             const { candidates } = await findOrphanhoodCandidates(
                 {
                     tx,
@@ -272,9 +275,16 @@ export async function previewSubscriptionCancellation(
                 };
             });
         }
+        const agreementId = row.agreementVersionId
+            ? await agreementModel.findAgreementIdForVersion({
+                  tx,
+                  versionId: row.agreementVersionId
+              })
+            : null;
         const common = {
             subscriptionId: row.id,
-            vertical: row.vertical ?? '',
+            vertical: isAgreementPayer ? null : (row.vertical ?? ''),
+            ...(agreementId ? { agreementId } : {}),
             paymentMethod: row.paymentMethod as 'CARD' | 'MANUAL',
             addons: addonRows
         };

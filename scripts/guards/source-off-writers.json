@@ -8,6 +8,14 @@
         "reason": "S46/S49/S43 record losses for each child vertical in the payer transaction; callers emit returned changedVerticals after commit."
     },
     {
+        "file": "packages/service-core/src/services/billing/agreement/agreement-consistency-check.ts",
+        "symbol": "closeOrphanedChild",
+        "table": "subscriptions",
+        "effect": "turns-off",
+        "via": "recordCoverageLossIfUncovered",
+        "reason": "Check (d) closes a live child whose payer already ended (HOS-3596, AC-6.14), records its loss in that transaction and emits the coverage notice after commit."
+    },
+    {
         "file": "apps/api/src/utils/listing-publication/ports.ts",
         "symbol": "insertTrial",
         "table": "trials",
@@ -476,6 +484,14 @@
         "effect": "turns-off",
         "via": "notice",
         "reason": "S12 moves a PRINCIPAL CANCEL_SCHEDULED whose service_ends_at passed to CANCELLED (AC:B8a:5); the coverage notice is emitted after commit by emitServiceEndRemoved."
+    },
+    {
+        "file": "packages/service-core/src/services/billing/subscription/service-end-s12-agreement.ts",
+        "symbol": "serviceEndS12ForPayer",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "S12 closes an ACUERDO payer, which emits no coverage source (HOS-3569); propagatePayerTransition turns its children off and endScheduledServices emits their notices after commit."
     },
     {
         "file": "packages/service-core/src/services/billing/subscription/service-end-s12-chargeback.ts",
