@@ -180,4 +180,69 @@ describe('UnitGroupUpdateSchema', () => {
         });
         expect(result.success).toBe(false);
     });
+
+    it('rejects a shared bathroom with a null bathrooms field', () => {
+        const result = UnitGroupUpdateSchema.safeParse({
+            version: 2,
+            bathroomKind: 'SHARED',
+            bathrooms: null
+        });
+        expect(result.success).toBe(false);
+    });
+
+    describe('null clears nullable columns', () => {
+        it('carries null as priceMinor when price is null', () => {
+            const result = UnitGroupUpdateSchema.safeParse({ version: 2, price: null });
+            expect(result.success).toBe(true);
+            if (result.success) {
+                expect(result.data.priceMinor).toBeNull();
+            }
+        });
+
+        it('keeps a null through for each nullable field', () => {
+            const result = UnitGroupUpdateSchema.safeParse({
+                version: 2,
+                description: null,
+                capacity: null,
+                bedrooms: null,
+                bathrooms: null,
+                areaM2: null
+            });
+            expect(result.success).toBe(true);
+            if (result.success) {
+                expect(result.data.description).toBeNull();
+                expect(result.data.capacity).toBeNull();
+                expect(result.data.bedrooms).toBeNull();
+                expect(result.data.bathrooms).toBeNull();
+                expect(result.data.areaM2).toBeNull();
+            }
+        });
+
+        it('leaves an absent field as undefined, not null', () => {
+            const result = UnitGroupUpdateSchema.safeParse({ version: 2, name: 'Cabaña' });
+            expect(result.success).toBe(true);
+            if (result.success) {
+                expect(result.data.description).toBeUndefined();
+                expect(result.data.capacity).toBeUndefined();
+                expect(result.data.priceMinor).toBeUndefined();
+            }
+        });
+    });
+
+    describe('rejects null on NOT NULL columns', () => {
+        it('rejects null for name, saleMode, currency, bathroomKind and beds', () => {
+            for (const field of [
+                { name: null },
+                { saleMode: null },
+                { currency: null },
+                { bathroomKind: null },
+                { beds: null }
+            ]) {
+                const result = UnitGroupUpdateSchema.safeParse({ version: 2, ...field });
+                expect(result.success, `field ${JSON.stringify(field)} should reject null`).toBe(
+                    false
+                );
+            }
+        });
+    });
 });

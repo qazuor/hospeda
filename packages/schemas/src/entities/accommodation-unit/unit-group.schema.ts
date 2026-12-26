@@ -162,25 +162,33 @@ export type UnitGroupOutput = z.output<typeof UnitGroupInputSchema>;
  * filled-in fields and cannot overwrite saved values with defaults. `unitCount`
  * is create-only and is absent here. When `price` is present it becomes integer
  * `priceMinor`; when absent `priceMinor` is `undefined`.
+ *
+ * Fields whose column accepts NULL are `.nullish()`: `null` clears the saved
+ * value, `undefined` leaves it untouched. Fields whose column is `NOT NULL`
+ * (`name`, `saleMode`, `currency`, `bathroomKind`, `beds`) reject `null`.
  */
 export const UnitGroupUpdateSchema = z
     .object({
         name: z.string().trim().min(1).max(80).optional(),
-        description: z.string().trim().max(1000).optional(),
+        description: z.string().trim().max(1000).nullish(),
         saleMode: z.enum(UNIT_SALE_MODES).optional(),
         bathroomKind: z.enum(UNIT_BATHROOM_KINDS).optional(),
-        price: unitGroupPriceSchema.optional(),
+        price: unitGroupPriceSchema.nullish(),
         currency: PriceCurrencyEnumSchema.optional(),
-        capacity: z.number().int().min(1).max(100).optional(),
-        bedrooms: z.number().int().min(0).max(50).optional(),
-        bathrooms: z.number().int().min(0).max(50).optional(),
+        capacity: z.number().int().min(1).max(100).nullish(),
+        bedrooms: z.number().int().min(0).max(50).nullish(),
+        bathrooms: z.number().int().min(0).max(50).nullish(),
         beds: z.array(UnitGroupBedSchema).optional(),
-        areaM2: z.number().int().positive().max(UNIT_GROUP_MAX_AREA_M2).optional(),
+        areaM2: z.number().int().positive().max(UNIT_GROUP_MAX_AREA_M2).nullish(),
         version: z.number().int().positive()
     })
     .strict()
-    .superRefine((value: { bathroomKind?: UnitBathroomKind; bathrooms?: number }, ctx) => {
-        if (value.bathroomKind === 'SHARED' && (value.bathrooms ?? 0) !== 0) {
+    .superRefine((value: { bathroomKind?: UnitBathroomKind; bathrooms?: number | null }, ctx) => {
+        if (
+            value.bathroomKind === 'SHARED' &&
+            value.bathrooms !== undefined &&
+            value.bathrooms !== 0
+        ) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: ['bathrooms'],
@@ -190,7 +198,7 @@ export const UnitGroupUpdateSchema = z
     })
     .transform(({ price, ...rest }) => ({
         ...rest,
-        priceMinor: price === undefined ? undefined : pesosToMinor(price)
+        priceMinor: price === undefined || price === null ? price : pesosToMinor(price)
     }));
 
 export type UnitGroupUpdateInput = z.input<typeof UnitGroupUpdateSchema>;
