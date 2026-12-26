@@ -718,66 +718,6 @@ describe('BaseListingService — junction ID capture (_beforeCreate)', () => {
 // ---------------------------------------------------------------------------
 
 describe('BaseListingService — recomputeRating', () => {
-    it('goldens the legacy experience rating outputs before the averaging refactor', async () => {
-        const cases = [
-            {
-                name: 'complete breakdown',
-                rows: [{ food: 4, service: 3, ambiance: 5, value: 2 }],
-                expected: {
-                    reviewsCount: 1,
-                    averageRating: 3.5,
-                    rating: { food: 4, service: 3, ambiance: 5, value: 2 }
-                }
-            },
-            {
-                name: 'partial breakdown with null',
-                rows: [{ food: 4, service: null, ambiance: 2, value: null }],
-                expected: {
-                    reviewsCount: 1,
-                    averageRating: 1.5,
-                    rating: { food: 4, service: 0, ambiance: 2, value: 0 }
-                }
-            },
-            {
-                name: 'no breakdown',
-                rows: [{ food: null, service: null, ambiance: null, value: null }],
-                expected: {
-                    reviewsCount: 1,
-                    averageRating: 0,
-                    rating: { food: 0, service: 0, ambiance: 0, value: 0 }
-                }
-            },
-            {
-                name: 'mixed reviews',
-                rows: [
-                    { food: 5, service: 2, ambiance: null, value: 4 },
-                    { food: null, service: 4, ambiance: 3, value: null },
-                    { food: 2, service: null, ambiance: 4, value: 2 }
-                ],
-                expected: {
-                    reviewsCount: 3,
-                    averageRating: 2.17,
-                    rating: { food: 2.33, service: 2, ambiance: 2.33, value: 2 }
-                }
-            },
-            {
-                name: 'zero reviews',
-                rows: [],
-                expected: { reviewsCount: 0, averageRating: 0, rating: null }
-            }
-        ];
-
-        for (const testCase of cases) {
-            const { svc, model } = makeService();
-            Object.defineProperty(svc, '_revalidationEntityType', { value: 'experience' });
-            model.update.mockImplementation(async (_where, data) => ({ id: ENTITY_ID, ...data }));
-            const result = await svc.recomputeRating(ENTITY_ID, testCase.rows);
-            expect(result.error, testCase.name).toBeUndefined();
-            const [, patch] = (model.update as Mock).mock.calls[0] ?? [];
-            expect(patch, testCase.name).toMatchObject(testCase.expected);
-        }
-    });
-
     it('should set reviewsCount=0 and averageRating=0 when ratingRows is empty', async () => {
         const { svc, model } = makeService();
 
@@ -798,42 +738,26 @@ describe('BaseListingService — recomputeRating', () => {
         );
     });
 
-    it('should compute averageRating from four sub-dimensions', async () => {
+    it('averages the per-review averages and counts voters per dimension', async () => {
         const { svc, model } = makeService();
         Object.defineProperty(svc, '_revalidationEntityType', { value: 'experience' });
-
-        model.update.mockImplementation(async (_where, data) => ({ id: ENTITY_ID, ...data }));
-
-        const ratingRows = [
-            { food: 4, service: 3, ambiance: 5, value: 2 },
-            { food: 3, service: 5, ambiance: 3, value: 4 }
-        ];
-
-        const result = await svc.recomputeRating(ENTITY_ID, ratingRows);
-
-        expect(result.error).toBeUndefined();
-        expect(model.update).toHaveBeenCalled();
-
-        const [, patch] = (model.update as Mock).mock.calls[0] ?? [];
-        // averageRating = mean of (food_avg, service_avg, ambiance_avg, value_avg)
-        // food: (4+3)/2=3.5, service: (3+5)/2=4, ambiance: (5+3)/2=4, value: (2+4)/2=3
-        // avg = (3.5 + 4 + 4 + 3) / 4 = 3.625
-        expect(patch.averageRating).toBeCloseTo(3.625, 2);
-        expect(patch.reviewsCount).toBe(2);
-    });
-
-    it('should handle null sub-dimensions by treating them as 0', async () => {
-        const { svc, model } = makeService();
         model.update.mockImplementation(async (_where, data) => ({ id: ENTITY_ID, ...data }));
 
         const result = await svc.recomputeRating(ENTITY_ID, [
-            { food: null, service: null, ambiance: null, value: null }
+            { guide: 4, organization: 3, safety: 5, value: 2, averageRating: 3.5 },
+            { guide: 3, organization: 5, safety: null, value: 4, averageRating: 4 }
         ]);
 
         expect(result.error).toBeUndefined();
         const [, patch] = (model.update as Mock).mock.calls[0] ?? [];
-        expect(patch.averageRating).toBe(0);
-        expect(patch.reviewsCount).toBe(1);
+        expect(patch).toMatchObject({
+            reviewsCount: 2,
+            averageRating: 3.75,
+            rating: {
+                guide: { average: 3.5, count: 2 },
+                safety: { average: 5, count: 1 }
+            }
+        });
     });
 
     it('should return INTERNAL_ERROR when model.update rejects', async () => {

@@ -213,7 +213,9 @@
         "ACCOUNT_IS_OWN": "That person does not need access to their own account.",
         "ACCOUNT_IS_STAFF": "Team accounts cannot be assigned.",
         "OPERATOR_NOT_FOUND": "The email of the person who will enter does not belong to an active account.",
-        "OPERATOR_WITHOUT_PERMISSION": "That person is not allowed to enter customer accounts."
+        "OPERATOR_WITHOUT_PERMISSION": "That person is not allowed to enter customer accounts.",
+        "DIMENSION_REQUIRED": "An aspect is missing a rating. Reload the page and try again.",
+        "DIMENSION_NOT_APPLICABLE": "The aspects of this place changed. Reload the page and try again."
     },
     "filters": "Filters",
     "filterChips": {

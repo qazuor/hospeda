@@ -1,17 +1,11 @@
 /**
- * @file VenueReviewDimensionFields.client.tsx
- * @description Optional per-dimension star rows of the venue review form
- * (HOS-1866 / 6.6, AC:6:10).
- *
- * The dimensions arrive already resolved from
- * `resolveOfferedReviewDimensions({ vertical, sectionStates })`, and each row
- * renders the catalog's own `labelKey`. Nothing here compares a vertical,
- * listing type, section id or dimension id (G-FAC-05). Every row is optional:
- * tapping the star already chosen clears that dimension's vote through
- * `onVote`, so the value can never get stuck.
+ * @file ReviewDimensionFields.client.tsx
+ * @description The required star rows of the venue and experience review form
+ * (HOS-3255), one per applicable dimension, labelled by the catalog's own
+ * `labelKey`.
  *
  * The star glyph is declared here on purpose: importing it from
- * `VenueReviewForm.client.tsx` would create an import cycle.
+ * `ListingReviewForm.client.tsx` would create an import cycle.
  */
 
 import { cn } from '@/lib/cn';
@@ -21,16 +15,16 @@ import type {
     OfferedReviewDimension,
     ReviewDimensionVotes
 } from '@/lib/venue/review-dimensions-view';
-import styles from './VenueReviewForm.module.css';
+import styles from './ListingReviewForm.module.css';
 
 const STAR_POSITIONS = [1, 2, 3, 4, 5] as const;
 
-interface VenueReviewDimensionFieldsProps {
-    /** Dimensions the form may offer, already filtered by section state. */
+interface ReviewDimensionFieldsProps {
+    /** Dimensions that apply to the listing, in display order. */
     readonly dimensions: readonly OfferedReviewDimension[];
-    /** Votes keyed by dimension id; an absent key means "not voted". */
+    /** Votes keyed by dimension id; an absent key means not rated yet. */
     readonly votes: ReviewDimensionVotes;
-    /** Toggles one dimension's vote (sets it, or clears the current one). */
+    /** Sets one dimension's vote. */
     readonly onVote: (dimensionId: string, value: number) => void;
     /** Disables every star while a submission is in flight. */
     readonly disabled: boolean;
@@ -50,17 +44,17 @@ function labelFallback(labelKey: string): string {
 }
 
 /**
- * VenueReviewDimensionFields — one optional star row per offered dimension.
+ * ReviewDimensionFields — one required star row per applicable dimension.
  *
- * @param props - Component props (see {@link VenueReviewDimensionFieldsProps}).
+ * @param props - Component props (see {@link ReviewDimensionFieldsProps}).
  */
-export function VenueReviewDimensionFields({
+export function ReviewDimensionFields({
     dimensions,
     votes,
     onVote,
     disabled,
     locale
-}: VenueReviewDimensionFieldsProps) {
+}: ReviewDimensionFieldsProps) {
     const { t } = createTranslations(locale);
 
     if (dimensions.length === 0) return null;
@@ -78,16 +72,12 @@ export function VenueReviewDimensionFields({
                         key={dimension.id}
                         className={styles.ratingRow}
                     >
-                        <span className={styles.ratingLabel}>
-                            {label}
-                            <span className={styles.fieldOptional}>
-                                {t('review.form.dimensions.optional', 'Opcional')}
-                            </span>
-                        </span>
+                        <span className={styles.ratingLabel}>{label}</span>
                         <div
                             className={styles.starGroup}
                             role="radiogroup"
                             aria-label={label}
+                            aria-required="true"
                         >
                             {STAR_POSITIONS.map((star) => (
                                 // biome-ignore lint/a11y/useSemanticElements: button+role=radio is the ARIA APG pattern for star ratings; <input type=radio> can't host the star glyph.
@@ -121,12 +111,6 @@ export function VenueReviewDimensionFields({
                     </div>
                 );
             })}
-            <p className={styles.helpText}>
-                {t(
-                    'review.form.dimensions.removeHint',
-                    'Tocá de nuevo la estrella elegida para quitar tu voto'
-                )}
-            </p>
         </>
     );
 }

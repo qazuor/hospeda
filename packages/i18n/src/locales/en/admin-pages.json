@@ -2694,7 +2694,8 @@
         "loadError": "Could not load the reviews.",
         "moderateError": "Could not save the review decision.",
         "approve": "Approve review",
-        "reject": "Reject review"
+        "reject": "Reject review",
+        "dimensionsLabel": "Rated aspects"
     },
     "listingReviewReplies": {
         "title": "Owner replies",

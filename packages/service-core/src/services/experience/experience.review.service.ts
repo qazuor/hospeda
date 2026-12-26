@@ -30,20 +30,16 @@ import {
     ExperienceReviewAdminSearchSchema,
     type ExperienceReviewCreateInput,
     ExperienceReviewCreateInputSchema,
+    type ExperienceReviewUpdateInput,
     ExperienceReviewUpdateInputSchema,
     type ExperienceSearch,
     ExperienceSearchSchema,
     LifecycleStatusEnum,
-    type ListingSectionId,
-    type ListingSectionState,
     ModerationStatusEnum,
     PermissionEnum,
     type PublicationStatusEnum,
-    REVIEW_RULES,
-    ServiceErrorCode,
-    validateReviewDimensions
+    ServiceErrorCode
 } from '@repo/schemas';
-import { readListingAccessFacts, resolveListingSectionPresence } from '@repo/verticals';
 import { BaseCrudService } from '../../base/base.crud.service';
 import type {
     Actor,
@@ -57,6 +53,7 @@ import { hasPermission } from '../../utils/permission';
 import { recomputeListingReviewRating } from '../listing/listing-review-rating.js';
 import { loadWritableListing } from '../listing/listing-review-writable.js';
 import { listingShowsReviews } from '../listing/listing-reviews-shown.js';
+import { assertReviewDimensions } from '../listing/review-dimension-check.js';
 import { computeEffectiveReviewRating } from '../listing/review-effective-rating.js';
 import { resolveListingReviewInitialState } from '../listing/review-initial-moderation.js';
 import {
@@ -110,7 +107,7 @@ interface ExperienceReviewHookState extends Record<string, unknown> {
  *
  * // Tourist creates a review (goes to PENDING)
  * const result = await service.create(
- *   { experienceId: 'uuid', overallRating: 4 },
+ *   { experienceId: 'uuid', rating: { guide: 5, organization: 4, safety: 4, value: 4 } },
  *   actor,
  *   ctx
  * );
@@ -300,40 +297,12 @@ export class ExperienceReviewService extends BaseCrudService<
             entityName: ExperienceService.ENTITY_NAME,
             tx: ctx.tx
         });
-        if (data.rating) {
-            const facts = readListingAccessFacts({ entity: experience });
-            const requested = REVIEW_RULES.experience.dimensions.flatMap((dimension) => {
-                const bound = (dimension as { readonly boundSection?: string }).boundSection;
-                return bound ? [bound] : [];
-            });
-            const presence = resolveListingSectionPresence({
-                vertical: 'experience',
-                businessLines: facts?.businessLines ?? [],
-                requested
-            });
-            const sectionStates = new Map<
-                ListingSectionId<'experience'>,
-                { state: ListingSectionState }
-            >(
-                [...presence].map(([id, absent]) => [
-                    id as ListingSectionId<'experience'>,
-                    { state: absent ? 'absent' : 'available' }
-                ])
-            );
-            const validation = validateReviewDimensions({
-                vertical: 'experience',
-                sectionStates,
-                rating: data.rating
-            });
-            if (!validation.ok && validation.reason === 'DIMENSION_NOT_APPLICABLE') {
-                throw new ServiceError(
-                    ServiceErrorCode.VALIDATION_ERROR,
-                    'Review dimension is not applicable to this listing.',
-                    { field: validation.field, reason: validation.reason },
-                    validation.reason
-                );
-            }
-        }
+        assertReviewDimensions({
+            vertical: 'experience',
+            listing: experience,
+            rating: data.rating
+        });
+
         const existing = await this.model.findOne({
             userId: actor.id,
             experienceId: data.experienceId,
@@ -346,12 +315,9 @@ export class ExperienceReviewService extends BaseCrudService<
             );
         }
 
-        // Persist the per-review scalar rating (mean of the voted dimensions, else
-        // `overallRating`); the DB `average_rating` default of 0 is otherwise never
-        // overwritten on create (HOS-2083). Same computation as venue.
         const averageRating = computeEffectiveReviewRating({
             vertical: 'experience',
-            input: data
+            rating: data.rating as Record<string, number>
         });
 
         // Any caller-supplied state is ignored: the content filter decides (HOS-3116).
@@ -363,7 +329,8 @@ export class ExperienceReviewService extends BaseCrudService<
         return {
             userId: actor.id,
             moderationState,
-            averageRating
+            averageRating,
+            overallRating: averageRating
         } as Partial<ExperienceReview>;
     }
 
@@ -374,6 +341,64 @@ export class ExperienceReviewService extends BaseCrudService<
      * approved; this is still called to maintain consistency.
      */
     protected override async _afterCreate(
+        entity: ExperienceReview,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<ExperienceReview> {
+        await this._recomputeListingRating(entity.experienceId, ctx);
+        return entity;
+    }
+
+    // -----------------------------------------------------------------------
+    // Update: a new breakdown is re-validated and re-averaged (HOS-3255)
+    // -----------------------------------------------------------------------
+
+    /** Carries the review id to `_beforeUpdate`, which the base hook does not receive. */
+    public override async update(
+        actor: Actor,
+        id: string,
+        data: ExperienceReviewUpdateInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<ExperienceReview>> {
+        return super.update(actor, id, data, {
+            ...ctx,
+            hookState: { ...ctx?.hookState, updatingReviewId: id }
+        });
+    }
+
+    /**
+     * When the update carries a `rating`, applies the create rules to it and
+     * recomputes the review average. Without one, the average is untouched.
+     */
+    protected override async _beforeUpdate(
+        data: ExperienceReviewUpdateInput,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<Partial<ExperienceReview>> {
+        if (!data.rating) return data as Partial<ExperienceReview>;
+        const id = (ctx.hookState as { updatingReviewId?: string } | undefined)?.updatingReviewId;
+        const review = id ? await this.model.findById(id, ctx.tx) : null;
+        const experienceId = review?.experienceId;
+        const experience = experienceId
+            ? await this._experienceModel.findById(experienceId, ctx.tx)
+            : null;
+        assertReviewDimensions({
+            vertical: 'experience',
+            listing: experience,
+            rating: data.rating
+        });
+        const averageRating = computeEffectiveReviewRating({
+            vertical: 'experience',
+            rating: data.rating as Record<string, number>
+        });
+        return {
+            ...data,
+            averageRating,
+            overallRating: averageRating
+        } as Partial<ExperienceReview>;
+    }
+
+    protected override async _afterUpdate(
         entity: ExperienceReview,
         _actor: Actor,
         ctx: ServiceContext
@@ -696,10 +721,6 @@ export class ExperienceReviewService extends BaseCrudService<
      *
      * Called after create, moderation decision, soft delete, hard delete and restore.
      *
-     * Experience reviews use the ExperienceRatingSchema breakdown (food / service /
-     * ambiance / value) — identical to venue. The identity mapping below
-     * passes each dimension through unchanged.
-     *
      * @param experienceId - UUID of the listing to refresh.
      * @param ctx - Service context (carries the active transaction).
      */
@@ -713,16 +734,6 @@ export class ExperienceReviewService extends BaseCrudService<
             listingKey: 'experienceId',
             model: this.model,
             service: this._experienceService,
-            toRatingRow: (raw) => {
-                const rating = raw.rating as Record<string, number | null> | null | undefined;
-                return {
-                    food: rating?.food ?? null,
-                    service: rating?.service ?? null,
-                    ambiance: rating?.ambiance ?? null,
-                    value: rating?.value ?? null,
-                    overallRating: raw.overallRating as number | null | undefined
-                };
-            },
             ctx
         });
     }

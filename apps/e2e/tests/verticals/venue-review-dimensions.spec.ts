@@ -1,24 +1,14 @@
 /**
- * AC:6:10 — the venue review form offers each review dimension only while its
- * bound section is not `absent`, and the venue page hides a voted dimension
- * whose section became `absent` (HOS-1866 / 6.6, DEC-FAC-065 / DEC-FAC-072).
- *
- * Flow:
- *  1. A BOLICHE's dialog offers Servicio / Ambiente / Relación precio-calidad
- *     and NOT Comida; a RESTAURANT's dialog also offers Comida.
- *  2. Voting only Servicio in the RESTAURANT sends `rating: { service: 4 }`
- *     and nothing else (the body shape is the contract).
- *  3. With a persisted aggregate containing `food` in BOTH venues, the
- *     RESTAURANT page shows Comida + Servicio (not Ambiente, which has no
- *     votes) while the BOLICHE page shows Servicio and NOT Comida, because the
- *     API withholds a dimension bound to an `absent` section.
+ * HOS-3255 — the venue review form asks for the dimensions of the venue's
+ * business lines, all required, and the page shows every stored average,
+ * including one the current lines no longer offer.
  *
  * The fixtures are created through the real owner self-service route and
  * published with SQL, like `venue-detail-jsonld-by-type.spec.ts`.
  *
  * Tags: @p0 @verticals
  *
- * @see apps/web/src/components/venue/VenueReviewDimensionFields.client.tsx
+ * @see apps/web/src/components/listing/ReviewDimensionFields.client.tsx
  * @see apps/web/src/lib/venue/review-dimensions-view.ts
  * @see apps/api/src/utils/public-listing-projector.ts
  */
@@ -43,6 +33,8 @@ const API_URL = process.env.HOSPEDA_E2E_API_URL ?? 'http://localhost:18001';
 
 const DIMENSION_LABELS = {
     food: 'Comida',
+    drinks: 'Tragos y bebidas',
+    music: 'Música y propuesta',
     service: 'Servicio',
     ambiance: 'Ambiente',
     value: 'Relación precio-calidad'
@@ -157,7 +149,7 @@ async function voteDimension(
         .click();
 }
 
-test.describe('AC:6:10 review form dimensions follow the listing sections @p0 @verticals', () => {
+test.describe('HOS-3255 review form dimensions follow the business lines @p0 @verticals', () => {
     const userIds: string[] = [];
     const venueIds: string[] = [];
 
@@ -176,7 +168,7 @@ test.describe('AC:6:10 review form dimensions follow the listing sections @p0 @v
         }
     });
 
-    test('the BOLICHE form omits Comida and the RESTAURANT form offers it', async ({
+    test('a BOLICHE asks about drinks and music, a RESTAURANT about food', async ({
         page,
         context
     }) => {
@@ -217,68 +209,48 @@ test.describe('AC:6:10 review form dimensions follow the listing sections @p0 @v
 
         await authenticateContext(context, reviewerCookie);
 
-        // ── 1. Offered dimensions follow the section map ────────────────────
+        // ── 1. Offered dimensions follow the business lines ─────────────────
         const bolicheDialog = await openReviewDialog(page, boliche);
-        await expect(
-            bolicheDialog.getByRole('radiogroup', { name: DIMENSION_LABELS.service })
-        ).toBeVisible();
-        await expect(
-            bolicheDialog.getByRole('radiogroup', { name: DIMENSION_LABELS.ambiance })
-        ).toBeVisible();
-        await expect(
-            bolicheDialog.getByRole('radiogroup', { name: DIMENSION_LABELS.value })
-        ).toBeVisible();
+        for (const dimension of ['drinks', 'music', 'service', 'ambiance', 'value'] as const) {
+            await expect(
+                bolicheDialog.getByRole('radiogroup', { name: DIMENSION_LABELS[dimension] })
+            ).toBeVisible();
+        }
         await expect(
             bolicheDialog.getByRole('radiogroup', { name: DIMENSION_LABELS.food })
         ).toHaveCount(0);
 
+        // ── 2. Every dimension is required and travels in `rating` ──────────
         const restaurantDialog = await openReviewDialog(page, restaurant);
-        for (const dimension of ['food', 'service', 'ambiance', 'value'] as const) {
-            await expect(
-                restaurantDialog.getByRole('radiogroup', { name: DIMENSION_LABELS[dimension] })
-            ).toBeVisible();
+        const submit = restaurantDialog.getByRole('button', { name: 'Enviar reseña' });
+        for (const dimension of ['food', 'service', 'ambiance'] as const) {
+            await voteDimension(restaurantDialog, dimension, 4);
         }
-
-        // ── 2. Only the voted dimension travels in `rating` ─────────────────
-        await restaurantDialog
-            .getByRole('radiogroup', { name: /calificación general/i })
-            .getByRole('radio', { name: '5' })
-            .click();
-        await voteDimension(restaurantDialog, 'service', 4);
+        await expect(submit).toBeDisabled();
+        await voteDimension(restaurantDialog, 'value', 4);
 
         const postRequest = page.waitForRequest(
             (request) =>
                 request.method() === 'POST' &&
                 request.url().includes(`/venues/${restaurant.id}/reviews`)
         );
-        await restaurantDialog.getByRole('button', { name: 'Enviar reseña' }).click();
+        await submit.click();
         const request = await postRequest;
 
         expect(request.postDataJSON()).toEqual({
-            overallRating: 5,
-            rating: { service: 4 }
+            rating: { food: 4, service: 4, ambiance: 4, value: 4 }
         });
         expect((await request.response())?.status()).toBe(201);
 
-        // ── 3. The page hides a voted dimension whose section is absent ─────
-        await seedRatingAggregate(restaurant.id);
+        // ── 3. The page keeps every stored average ──────────────────────────
         await seedRatingAggregate(boliche.id);
-
-        await page.goto(`${WEB_URL}/es/comer-y-salir/${restaurant.slug}/?e2e=${Date.now()}`, {
-            waitUntil: 'domcontentloaded'
-        });
-        const restaurantAverages = page.locator('.venue-detail__dimension-averages');
-        await expect(restaurantAverages).toBeVisible();
-        await expect(restaurantAverages).toContainText(DIMENSION_LABELS.food);
-        await expect(restaurantAverages).toContainText(DIMENSION_LABELS.service);
-        await expect(restaurantAverages).not.toContainText(DIMENSION_LABELS.ambiance);
 
         await page.goto(`${WEB_URL}/es/comer-y-salir/${boliche.slug}/?e2e=${Date.now()}`, {
             waitUntil: 'domcontentloaded'
         });
-        const bolicheAverages = page.locator('.venue-detail__dimension-averages');
+        const bolicheAverages = page.locator('.review-dimension-averages');
         await expect(bolicheAverages).toBeVisible();
         await expect(bolicheAverages).toContainText(DIMENSION_LABELS.service);
-        await expect(bolicheAverages).not.toContainText(DIMENSION_LABELS.food);
+        await expect(bolicheAverages).toContainText(DIMENSION_LABELS.food);
     });
 });

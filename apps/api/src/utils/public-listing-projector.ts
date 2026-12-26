@@ -3,7 +3,7 @@ import {
     LISTING_PHOTO_LIMIT_KEY_BY_VERTICAL,
     LISTING_SECTIONS,
     partitionGalleryByCap,
-    REVIEW_RULES,
+    resolveApplicableReviewDimensions,
     VENUE_RESERVATION_KIND_BY_BUSINESS_LINE,
     VerticalEnum
 } from '@repo/schemas';
@@ -393,10 +393,17 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
             effective,
             listingGrants: listingGrants.get(listing.id)
         });
+        // HOS-3255: the dimensions the review form offers, resolved here so the web
+        // never reads business lines (G-FAC-03).
+        const reviewDimensions = resolveApplicableReviewDimensions({
+            vertical: args.vertical,
+            businessLines
+        }).map(({ id }) => id as string);
         if (args.vertical === 'experience') {
             const meetingPoint = resolved.sections.get('meetingPoint');
             return {
                 ...projected,
+                reviewDimensions,
                 meetingPointDirectionsEnabled:
                     meetingPoint?.traits.get('directions') === 'available'
             } as T;
@@ -404,9 +411,6 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
         // HOS-1849 / 4.5: `multiLine` is the same resolved fact the owner's
         // `sectionStates` route already exposes. It travels with the public
         // listing so the web never re-derives it from business lines.
-        // HOS-1866 / 6.6: `reviewSectionStates` publishes only the sections a
-        // review dimension is bound to, so the web can decide which dimensions
-        // to offer without comparing business lines (G-FAC-03).
         const reservationsPlan = resolved.sections.get('reservations')?.state === 'available';
         // HOS-2277 / HOS-2278: the `birthday` section is `available` exactly when the
         // owner's plan has `venue_group_reservations` (and the lines offer it).
@@ -420,40 +424,38 @@ export async function projectPublicListings<T extends ListingRecord>(args: {
                 userId: listing.ownerId,
                 vertical: VERTICALS[args.vertical]
             }) ?? 0) > 0;
-        const result = projectVenueDimensionRatings(
-            {
-                ...projected,
-                multiLine: resolved.multiLine,
-                reviewSectionStates: projectVenueReviewSectionStates(resolved.sections),
-                // HOS-2275: the plan half of "can the public book here". It is a bare
-                // boolean (never the plan, never the key) and is narrowed again by
-                // `withReservationsSwitch`, which adds the owner's own on/off switch.
-                reservationsEnabled: reservationsPlan,
-                // The kinds the booking form may offer, from the same lines the section reads.
-                reservationKinds: reservationsPlan
-                    ? businessLines.flatMap((line) =>
-                          line in VENUE_RESERVATION_KIND_BY_BUSINESS_LINE
-                              ? [
-                                    VENUE_RESERVATION_KIND_BY_BUSINESS_LINE[
-                                        line as keyof typeof VENUE_RESERVATION_KIND_BY_BUSINESS_LINE
-                                    ]
+        const result = {
+            ...projected,
+            multiLine: resolved.multiLine,
+            reviewDimensions,
+            // HOS-2275: the plan half of "can the public book here". It is a bare
+            // boolean (never the plan, never the key) and is narrowed again by
+            // `withReservationsSwitch`, which adds the owner's own on/off switch.
+            reservationsEnabled: reservationsPlan,
+            // The kinds the booking form may offer, from the same lines the section reads.
+            reservationKinds: reservationsPlan
+                ? businessLines.flatMap((line) =>
+                      line in VENUE_RESERVATION_KIND_BY_BUSINESS_LINE
+                          ? [
+                                VENUE_RESERVATION_KIND_BY_BUSINESS_LINE[
+                                    line as keyof typeof VENUE_RESERVATION_KIND_BY_BUSINESS_LINE
                                 ]
-                              : []
-                      )
-                    : [],
-                // HOS-2277: the plan half of "can the booking form offer a group"; the
-                // venue's own `allows_groups` is added by `withReservationsSwitch`.
-                groupReservationsEnabled: reservationsPlan && groupPlan,
-                // HOS-2266: the "Seguir" / "Avisame" buttons. A bare boolean (never the plan,
-                // never the key), the same mechanism as `reservationsEnabled`. The endpoints
-                // re-check the gate on every follow, so a stale cached true is harmless.
-                notificationsEnabled: notificationsPlan,
-                // HOS-2278: always `null` here. `withReservationsSwitch` fills it, and
-                // only for the listings registered below.
-                birthdayBenefit: null
-            },
-            resolved.sections
-        ) as T;
+                            ]
+                          : []
+                  )
+                : [],
+            // HOS-2277: the plan half of "can the booking form offer a group"; the
+            // venue's own `allows_groups` is added by `withReservationsSwitch`.
+            groupReservationsEnabled: reservationsPlan && groupPlan,
+            // HOS-2266: the "Seguir" / "Avisame" buttons. A bare boolean (never the plan,
+            // never the key), the same mechanism as `reservationsEnabled`. The endpoints
+            // re-check the gate on every follow, so a stale cached true is harmless.
+            notificationsEnabled: notificationsPlan,
+            // HOS-2278: always `null` here. `withReservationsSwitch` fills it, and
+            // only for the listings registered below.
+            birthdayBenefit: null
+            // TYPE-WORKAROUND: the payload adds public-only keys (e.g. reviewDimensions) to T.
+        } as unknown as T;
         if (groupPlan) BIRTHDAY_PLAN_HALF.add(result);
         return result;
     });
@@ -478,52 +480,4 @@ const BIRTHDAY_PLAN_HALF = new WeakSet<object>();
  */
 export function hasBirthdayPlanHalf({ item }: { readonly item: object }): boolean {
     return BIRTHDAY_PLAN_HALF.has(item);
-}
-
-/**
- * Publishes the state of only the sections a review dimension is bound to
- * (HOS-1866 / 6.6).
- *
- * `locked` is published as `available`: a tourist who reached the listing may
- * have eaten there even when the owner's current plan does not grant the menu,
- * and the public, cacheable page must not reveal the owner's plan (DEC-FAC-072).
- * `absent` is the only state that changes with the business lines, which is the
- * only reason the detail-page cache is purged — so publishing anything else
- * would leave a stale value behind a plan change.
- *
- * @param states - The resolver's section states for this listing.
- * @returns One `{ state }` entry per bound section, `absent` or `available`.
- */
-export function projectVenueReviewSectionStates(
-    states: ReadonlyMap<string, { readonly state: string }>
-): Partial<Record<string, { readonly state: 'absent' | 'available' }>> {
-    const projected: Record<string, { readonly state: 'absent' | 'available' }> = {};
-    for (const dimension of REVIEW_RULES.venue.dimensions) {
-        if (!('boundSection' in dimension)) continue;
-        const state = states.get(dimension.boundSection)?.state;
-        if (!state) continue;
-        projected[dimension.boundSection] = {
-            state: state === 'absent' ? 'absent' : 'available'
-        };
-    }
-    return projected;
-}
-
-/** Hide persisted dimension aggregates when the dimension's section is absent. */
-export function projectVenueDimensionRatings<T extends Record<string, unknown>>(
-    listing: T,
-    states: ReadonlyMap<
-        string,
-        { readonly state: string; readonly traits: ReadonlyMap<string, string> }
-    >
-): T {
-    const rating = listing.rating;
-    if (!rating || typeof rating !== 'object' || Array.isArray(rating)) return listing;
-    const next = { ...(rating as Record<string, unknown>) };
-    for (const dimension of REVIEW_RULES.venue.dimensions) {
-        if ('boundSection' in dimension && states.get(dimension.boundSection)?.state === 'absent') {
-            delete next[dimension.id];
-        }
-    }
-    return { ...listing, rating: next } as T;
 }
