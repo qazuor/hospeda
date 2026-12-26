@@ -130,7 +130,7 @@ async function seedCatalog() {
             .insert(plans)
             .values({
                 vertical: VerticalEnum.VENUE,
-                family: VerticalEnum.VENUE === 'accommodation' ? 'SINGLE' : null,
+                family: null,
                 slug: `hos2495-${randomUUID()}`,
                 name: 'Photo plan'
             })
