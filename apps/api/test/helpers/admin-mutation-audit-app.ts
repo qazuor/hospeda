@@ -38,7 +38,7 @@ export const asText = (...values: readonly unknown[]): string =>
  */
 export const buildAuditedApp = ({
     route = {},
-    permissions = [PermissionEnum.USER_UPDATE],
+    permissions = [PermissionEnum.USER_UPDATE_ANY],
     mountAt = '/api/v1/admin/clients'
 }: {
     readonly route?: Partial<AdminRouteOptions>;
@@ -66,7 +66,7 @@ export const buildAuditedApp = ({
             summary: 'Update',
             description: 'Update',
             tags: ['Clients'],
-            requiredPermissions: [PermissionEnum.USER_UPDATE],
+            requiredPermissions: [PermissionEnum.USER_UPDATE_ANY],
             requestParams: { id: z.string() },
             requestBody: z.object({
                 email: z.string().optional(),

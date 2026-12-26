@@ -48,7 +48,7 @@ export const deriveAdminAuditIdentity = ({
     readonly routePath: string;
 }): AdminAuditIdentity => {
     const segments = routePath.replace(ADMIN_PREFIX, '').split('/').filter(Boolean);
-    const last = segments.findLastIndex(isFixed);
+    const last = segments.map(isFixed).lastIndexOf(true);
     const followsParam = segments.slice(0, Math.max(last, 0)).some((segment) => !isFixed(segment));
     const verb = method.toUpperCase();
     const action = (followsParam && segments[last]) || ACTION_BY_METHOD[verb] || verb.toLowerCase();

@@ -119,16 +119,21 @@ const sendTo = async (
 
 /** Runs `work` in a transaction that stays open, its writes done, until `release`. */
 const holdOpen = async (work: (tx: DrizzleClient) => Promise<unknown>) => {
-    const worked = Promise.withResolvers<void>();
-    const released = Promise.withResolvers<void>();
-    const finished = getDb().transaction(async (tx) => {
-        await work(tx);
-        worked.resolve();
-        await released.promise;
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+        release = resolve;
     });
-    await Promise.race([worked.promise, finished]);
+    let finished: Promise<void> = Promise.resolve();
+    await new Promise<void>((resolve, reject) => {
+        finished = getDb().transaction(async (tx) => {
+            await work(tx);
+            resolve();
+            await released;
+        });
+        finished.catch(reject);
+    });
     return async () => {
-        released.resolve();
+        release();
         await finished;
     };
 };
