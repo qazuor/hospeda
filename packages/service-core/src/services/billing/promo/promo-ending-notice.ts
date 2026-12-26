@@ -84,6 +84,7 @@ export async function applyPromoEndingNotice(input: {
         row.remainingCharges !== 1 ||
         row.status !== 'ACTIVE' ||
         row.class !== 'PRINCIPAL' ||
+        row.paymentMethod === 'AGREEMENT' ||
         row.paymentMethod !== 'CARD' ||
         !row.nextChargeAt ||
         row.nextChargeAt <= input.now ||
