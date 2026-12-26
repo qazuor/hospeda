@@ -14,7 +14,9 @@ import {
     getDb,
     rolePermission,
     userPermission,
-    users
+    userRole,
+    users,
+    withTransaction
 } from '@repo/db';
 import { PermissionEnum, PublicationStatusEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,7 +28,10 @@ import {
     claimTokenOf,
     digestClaimToken
 } from '../../../src/services/account-claim/account-claim-token';
-import { resendClaimLink } from '../../../src/services/account-claim/client-account.service';
+import {
+    createClientAccountInTx,
+    resendClaimLink
+} from '../../../src/services/account-claim/client-account.service';
 import { sweepUnclaimedAccounts } from '../../../src/services/account-claim/unclaimed-account-sweep';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
@@ -246,6 +251,40 @@ describe('creating the account', () => {
 
         expect(denied.status).toBe(403);
         expect(undeclared.status).toBe(400);
+    });
+
+    it('a caller transaction that aborts leaves no user, role or access', async () => {
+        const { op } = await operator();
+        const email = newEmail();
+        let createdUserId: string | null = null;
+
+        await expect(
+            withTransaction(async (tx) => {
+                const result = await createClientAccountInTx({
+                    tx,
+                    operatorId: op.userId,
+                    data: { email, name: 'Marta Gómez', customerAsked: true },
+                    now: new Date()
+                });
+                if ('conflict' in result) throw new Error('unexpected conflict');
+                createdUserId = result.userId;
+                throw new Error('abort the caller transaction');
+            })
+        ).rejects.toThrow('abort the caller transaction');
+
+        expect(createdUserId).not.toBeNull();
+        const userId = createdUserId;
+        if (userId === null) throw new Error('expected a created user id');
+        expect(await getDb().select().from(users).where(eq(users.email, email))).toEqual([]);
+        expect(await getDb().select().from(userRole).where(eq(userRole.userId, userId))).toEqual(
+            []
+        );
+        expect(
+            await getDb()
+                .select()
+                .from(accountAccessGrants)
+                .where(eq(accountAccessGrants.subjectUserId, userId))
+        ).toEqual([]);
     });
 
     it('is listed as unclaimed, with when the link was sent', async () => {
