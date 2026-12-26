@@ -20,7 +20,7 @@ import { experiences } from './experiences.dbschema.ts';
  * Mirrors venue_reviews exactly:
  * - FK experienceId CASCADE (if the listing is deleted, reviews go with it)
  * - FK userId SET NULL (review stays when reviewer is deleted)
- * - Granular rating breakdown via jsonb (service/value/guide/overall)
+ * - Granular rating breakdown via jsonb (guide/organization/safety/value)
  * - averageRating / overallRating / lifecycleState / moderationState
  * - Full moderation audit (moderatedById / moderatedAt / moderationReason)
  * - UNIQUE(userId, experienceId) — one review per user per listing
@@ -37,7 +37,7 @@ export const experienceReviews = pgTable(
             .references(() => users.id, { onDelete: 'set null' }),
         title: text('title'),
         content: text('content'),
-        /** Granular rating breakdown (service/value/guide/overall). */
+        /** Granular rating breakdown (guide/organization/safety/value). */
         rating: jsonb('rating').$type<Record<string, unknown>>().notNull(),
         /** Computed average of all rating categories (0.00–5.00). mode:'number' for JS coercion. */
         averageRating: numeric('average_rating', { precision: 3, scale: 2, mode: 'number' })

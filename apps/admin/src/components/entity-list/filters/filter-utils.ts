@@ -364,3 +364,31 @@ export const buildFilterParamUpdate = ({
 
     return { [paramKey]: undefined };
 };
+
+/**
+ * Search params that clear every filter of a bar. A filter with a default needs
+ * the sentinel: without it, a missing param would bring the default back.
+ *
+ * @param params.filterBarConfig - The filters of the list
+ * @returns The params to merge into the URL search
+ */
+export const buildClearedFilterParams = ({
+    filterBarConfig
+}: {
+    readonly filterBarConfig: FilterBarConfig;
+}): Record<string, string | undefined> => {
+    const cleared: Record<string, string | undefined> = {};
+    for (const filter of filterBarConfig.filters) {
+        if (filter.type === 'number-range') {
+            cleared[filter.paramKeyMin] = undefined;
+            cleared[filter.paramKeyMax] = undefined;
+        } else if (filter.type === 'date-range') {
+            cleared[filter.paramKeyFrom] = undefined;
+            cleared[filter.paramKeyTo] = undefined;
+        } else {
+            cleared[filter.paramKey] =
+                filter.defaultValue === undefined ? undefined : FILTER_CLEARED_SENTINEL;
+        }
+    }
+    return cleared;
+};

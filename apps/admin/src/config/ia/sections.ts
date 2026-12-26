@@ -184,16 +184,14 @@ export const sections: Record<string, Section> = {
     },
 
     /**
-     * Marketing — Social media publishing, social post batches, campaigns,
-     * audiences, hashtags, platform formats, footers, settings, and newsletter.
-     * All social marketing operations under one section.
+     * Marketing — Newsletter campaigns and direct email tools.
      */
     marketing: {
         id: 'marketing',
         label: { es: 'Marketing', en: 'Marketing', pt: 'Marketing' },
         icon: 'PromotionsIcon',
-        route: '/social',
-        defaultRoute: '/social',
+        route: '/newsletter/campaigns',
+        defaultRoute: '/newsletter/campaigns',
         sidebar: 'marketingSidebar'
     }
 } as const;

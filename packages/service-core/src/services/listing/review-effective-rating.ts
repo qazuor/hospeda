@@ -1,7 +1,7 @@
 /**
  * review-effective-rating.ts
  *
- * Shared per-review scalar rating computation for the listing verticals whose
+ * Shared per-review average computation for the listing verticals whose
  * reviews carry a granular dimension breakdown (venue and experience, see
  * `REVIEW_RULES`). One implementation so both services persist the same
  * `averageRating` for the same submission (HOS-2083).
@@ -18,38 +18,27 @@ export type ReviewRatedVertical = keyof typeof REVIEW_RULES;
 export interface ComputeEffectiveReviewRatingInput {
     /** Vertical whose declared dimensions are averaged. */
     readonly vertical: ReviewRatedVertical;
-    /** The validated create input of a review. */
-    readonly input: {
-        readonly overallRating: number;
-        readonly rating?: Readonly<Record<string, number | undefined>> | undefined;
-    };
+    /** The review's validated breakdown. */
+    readonly rating: Readonly<Record<string, number | undefined>>;
 }
 
 /**
- * Computes the effective scalar rating (0-5, 2-decimal) for a review submission.
+ * Computes a review's average (0-5, 2 decimals): the mean of the catalog
+ * dimensions present in its breakdown (HOS-3255).
  *
- * - With a granular `rating` breakdown: mean of the dimensions the reviewer
- *   actually voted (a missing key means "did not vote").
- * - Without a breakdown, or when no dimension was voted: the required scalar
- *   `overallRating`.
- *
- * @param params - The vertical and the validated create input.
- * @returns The effective scalar rating to persist as `averageRating`.
+ * @param params - The vertical and the breakdown.
+ * @returns The value to persist as `averageRating` and `overallRating`; 0 when
+ *   the breakdown holds no catalog dimension.
  */
 export function computeEffectiveReviewRating({
     vertical,
-    input
+    rating
 }: ComputeEffectiveReviewRatingInput): number {
-    const breakdown = input.rating;
-    if (breakdown) {
-        const dimensions = REVIEW_RULES[vertical].dimensions;
-        const voted = dimensions.flatMap(({ id }) => {
-            const value = breakdown[id];
-            return value === undefined ? [] : [value];
-        });
-        if (voted.length === 0) return input.overallRating;
-        const mean = voted.reduce((sum, value) => sum + value, 0) / voted.length;
-        return Math.round(mean * 100) / 100;
-    }
-    return input.overallRating;
+    const values = REVIEW_RULES[vertical].dimensions.flatMap(({ id }) => {
+        const value = (rating as Readonly<Record<string, number | undefined>>)[id];
+        return value === undefined ? [] : [value];
+    });
+    if (values.length === 0) return 0;
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    return Math.round(mean * 100) / 100;
 }

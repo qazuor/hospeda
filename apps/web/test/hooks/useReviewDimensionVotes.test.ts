@@ -1,7 +1,7 @@
 /**
  * @file useReviewDimensionVotes.test.ts
- * @description Unit tests for the optional dimension vote state (HOS-1866 /
- * 6.6, AC:6:10). A vote is a toggle, and `reset` clears the whole map so a
+ * @description Unit tests for the dimension vote state (HOS-3255).
+ * A vote can be changed but not removed, and `reset` clears the whole map so a
  * reopened dialog never carries a stale value.
  */
 
@@ -24,13 +24,13 @@ describe('useReviewDimensionVotes', () => {
         expect(result.current.votes).toEqual({ service: 4 });
     });
 
-    it('toggles the current vote off instead of getting stuck', () => {
+    it('keeps the vote when the same star is chosen again', () => {
         const { result } = renderHook(() => useReviewDimensionVotes());
 
         act(() => result.current.setVote('service', 4));
         act(() => result.current.setVote('service', 4));
 
-        expect(result.current.votes).toEqual({});
+        expect(result.current.votes).toEqual({ service: 4 });
     });
 
     it('replaces one dimension without touching the others', () => {

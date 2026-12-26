@@ -16,9 +16,6 @@ import { apiLogger } from './logger';
 /** How long cached role permissions remain valid (10 minutes). */
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
-/** Maximum page size to fetch all permissions for a role in one query. */
-const MAX_PERMISSIONS_PAGE_SIZE = 1000;
-
 interface CachedRolePermissions {
     readonly permissions: PermissionEnum[];
     readonly timestamp: number;
@@ -221,13 +218,12 @@ export async function readPermissionsForRolesUncached(params: {
  * Query role permissions from the database.
  */
 async function queryRolePermissions(role: RoleEnum): Promise<PermissionEnum[]> {
-    const result = await rolePermissionModel.findAll(
-        { role },
-        { page: 1, pageSize: MAX_PERMISSIONS_PAGE_SIZE }
-    );
-
-    // TYPE-WORKAROUND: rolePermissionModel.findAll returns the base row shape but joined `permission` column is added by the model query; cast extracts the projected enum value.
-    return result.items.map((rp) => (rp as unknown as { permission: PermissionEnum }).permission);
+    const rows = await rolePermissionModel.findAllRows({
+        where: { role },
+        maxRows: 2000,
+        sortBy: 'permission'
+    });
+    return rows.map((row) => row.permission);
 }
 
 /**

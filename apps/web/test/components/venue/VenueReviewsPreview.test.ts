@@ -18,18 +18,24 @@ const src = readFileSync(
 );
 
 describe('VenueReviewsPreview.astro — dimension averages (TEST:6.6:3, AC:6:10)', () => {
-    it('consumes the dimensionRatings prop', () => {
+    const block = readFileSync(
+        resolve(__dirname, '../../../src/components/listing/ReviewDimensionAverages.astro'),
+        'utf8'
+    );
+
+    it('hands the dimensionRatings prop to the shared block', () => {
         expect(src).toContain('dimensionRatings: readonly ResolvedDimensionAverage[]');
-        expect(src).toContain('dimensionRatings.map((dimension) =>');
+        expect(src).toMatch(/<ReviewDimensionAverages\b[^>]*dimensionRatings=\{dimensionRatings\}/);
     });
 
     it('renders nothing for the block when the list is empty', () => {
-        expect(src).toContain('dimensionRatings.length > 0 &&');
+        expect(block).toContain('dimensionRatings.length > 0 &&');
     });
 
     it('uses the label key and vote count the helper resolved', () => {
-        expect(src).toContain('t(dimension.labelKey)');
-        expect(src).toContain("tPlural('review.dimensionAverages.votes', dimension.count)");
+        expect(block).toContain('dimensionRatings.map((dimension) =>');
+        expect(block).toContain('t(dimension.labelKey)');
+        expect(block).toContain("tPlural('review.dimensionAverages.votes', dimension.count)");
     });
 
     it('never hardcodes a dimension id, label key, type or business line', () => {
@@ -56,7 +62,7 @@ describe('VenueReviewsPreview.astro — dimension averages (TEST:6.6:3, AC:6:10)
             'utf8'
         );
         expect(page).toMatch(
-            /<ListingDetailSlot name="reviews">\s*<VenueReviewsPreview\b[^>]*>[\s\S]*?<VenueReviewForm\b[^>]*empty=\{totalReviews === 0\}[^>]*\/>\s*<\/PreviewInert>\s*<\/section>\s*<\/ListingDetailSlot>/
+            /<ListingDetailSlot name="reviews">\s*<VenueReviewsPreview\b[^>]*>[\s\S]*?<ListingReviewForm\b[^>]*empty=\{totalReviews === 0\}[^>]*\/>\s*<\/PreviewInert>\s*<\/section>\s*<\/ListingDetailSlot>/
         );
     });
 

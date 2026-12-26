@@ -173,8 +173,7 @@ Las llamadas externas (Google, almacenamiento de fotos) no ocurren dentro de la 
 
 - Hasta aplicar, la ficha y el plan siguen iguales.
 - Aceptar no cambia el plan. Si no cubre unidades, después de aceptar se le muestra qué planes alcanzan y sigue el cambio de plan normal.
-- Común Básico a Complejo es inmediato: el equipo aplica enseguida.
-- Común Pro a Complejo Básico espera al fin del período (H1). La conversión queda en `ACCEPTED` hasta entonces.
+- De cualquier plan común a Complejos u Hoteles es inmediato (D-45). La conversión queda en `ACCEPTED` hasta que el dueño autoriza el checkout; después el equipo aplica enseguida. Si lo abandona, sigue en `ACCEPTED` y nada cambia.
 - Una prueba en curso cubre unidades: se puede aplicar.
 - Una ficha en borrador se convierte sin plan.
 

@@ -44,6 +44,37 @@ describe('BaseService: list', () => {
         asMock(modelMock.findAll).mockResolvedValue([mockEntity]);
     });
 
+    it.each([
+        'findAll',
+        'findAllWithRelations'
+    ] as const)('forwards the pagination tie-break to %s', async (method) => {
+        class ServiceWithRelations extends TestService {
+            protected override getDefaultListRelations() {
+                return { owner: true } as const;
+            }
+        }
+
+        asMock(modelMock.getTable).mockReturnValue({ id: {}, createdAt: {} });
+        asMock(modelMock[method]).mockResolvedValue({ items: [mockEntity], total: 1 });
+        const svc = createServiceTestInstance(
+            method === 'findAll' ? TestService : ServiceWithRelations,
+            modelMock
+        );
+        const pagination = {
+            page: 2,
+            pageSize: 200,
+            sortBy: 'createdAt',
+            sortOrder: 'desc',
+            thenSortBy: 'id'
+        } as const;
+
+        const result = await svc.list(mockActor, pagination);
+
+        expect(result.error).toBeUndefined();
+        const optionsIndex = method === 'findAll' ? 1 : 2;
+        expect(asMock(modelMock[method]).mock.calls[0]?.[optionsIndex]).toMatchObject(pagination);
+    });
+
     it('should return a paginated list of entities on success', async () => {
         // Arrange
         const mockPaginatedResult = { items: [mockEntity], total: 1 };

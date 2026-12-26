@@ -27,22 +27,18 @@ import { type VenueReviewModel, venueModel, venueReviewModel } from '@repo/db';
 import {
     type CountResponse,
     LifecycleStatusEnum,
-    type ListingSectionId,
-    type ListingSectionState,
     ModerationStatusEnum,
     PermissionEnum,
     type PublicationStatusEnum,
-    REVIEW_RULES,
     ServiceErrorCode,
     type VenueReview,
     type VenueReviewCreateInput,
     VenueReviewCreateInputSchema,
+    type VenueReviewUpdateInput,
     VenueReviewUpdateInputSchema,
     type VenueSearch,
-    VenueSearchSchema,
-    validateReviewDimensions
+    VenueSearchSchema
 } from '@repo/schemas';
-import { readListingAccessFacts, resolveListingSectionPresence } from '@repo/verticals';
 import { BaseCrudService } from '../../base/base.crud.service';
 import type {
     Actor,
@@ -56,6 +52,7 @@ import { hasPermission } from '../../utils/permission';
 import { recomputeListingReviewRating } from '../listing/listing-review-rating.js';
 import { loadWritableListing } from '../listing/listing-review-writable.js';
 import { listingShowsReviews } from '../listing/listing-reviews-shown.js';
+import { assertReviewDimensions } from '../listing/review-dimension-check.js';
 import { computeEffectiveReviewRating } from '../listing/review-effective-rating.js';
 import { resolveListingReviewInitialState } from '../listing/review-initial-moderation.js';
 import {
@@ -78,21 +75,6 @@ export interface VenueReviewModerateInput {
     decision: ModerationStatusEnum.APPROVED | ModerationStatusEnum.REJECTED;
     /** Optional free-text reason for the decision. */
     reason?: string;
-}
-
-/**
- * Computes the effective scalar rating (0–5, 2-decimal) for a review submission.
- *
- * - With a granular `rating` breakdown → mean of the four rating dimensions
- *   (food / service / ambiance / value), all required when the breakdown is
- *   present.
- * - Without a breakdown → the required scalar `overallRating`.
- *
- * @param input - The validated create input.
- * @returns The effective scalar rating to persist as `averageRating`.
- */
-export function computeEffectiveRating(input: VenueReviewCreateInput): number {
-    return computeEffectiveReviewRating({ vertical: 'venue', input });
 }
 
 /**
@@ -312,39 +294,8 @@ export class VenueReviewService extends BaseCrudService<
             entityName: VenueService.ENTITY_NAME,
             tx: ctx.tx
         });
-        if (data.rating) {
-            const facts = readListingAccessFacts({ entity: venue });
-            const requested = REVIEW_RULES.venue.dimensions.flatMap((dimension) =>
-                'boundSection' in dimension ? [dimension.boundSection] : []
-            );
-            const presence = resolveListingSectionPresence({
-                vertical: 'venue',
-                businessLines: facts?.businessLines ?? [],
-                requested
-            });
-            const sectionStates = new Map<
-                ListingSectionId<'venue'>,
-                { state: ListingSectionState }
-            >(
-                [...presence].map(([id, absent]) => [
-                    id as ListingSectionId<'venue'>,
-                    { state: absent ? 'absent' : 'available' }
-                ])
-            );
-            const validation = validateReviewDimensions({
-                vertical: 'venue',
-                sectionStates,
-                rating: data.rating
-            });
-            if (!validation.ok && validation.reason === 'DIMENSION_NOT_APPLICABLE') {
-                throw new ServiceError(
-                    ServiceErrorCode.VALIDATION_ERROR,
-                    'Review dimension is not applicable to this listing.',
-                    { field: validation.field, reason: validation.reason },
-                    validation.reason
-                );
-            }
-        }
+        assertReviewDimensions({ vertical: 'venue', listing: venue, rating: data.rating });
+
         const existing = await this.model.findOne({
             userId: actor.id,
             venueId: data.venueId,
@@ -357,13 +308,10 @@ export class VenueReviewService extends BaseCrudService<
             );
         }
 
-        // Compute the per-review effective scalar rating so the review (and the
-        // listing aggregate) never reads back 0 for a breakdown-less submission.
-        // With a granular breakdown → mean of the four dimensions; otherwise →
-        // the required scalar `overallRating`. (The DB `average_rating` column
-        // defaults to 0 and is never otherwise populated on create, so without
-        // this every service-created review would render as ★0.0.)
-        const averageRating = computeEffectiveRating(data);
+        const averageRating = computeEffectiveReviewRating({
+            vertical: 'venue',
+            rating: data.rating as Record<string, number>
+        });
 
         // Any caller-supplied state is ignored: the content filter decides (HOS-3116).
         const moderationState = await resolveListingReviewInitialState({
@@ -374,7 +322,8 @@ export class VenueReviewService extends BaseCrudService<
         return {
             userId: actor.id,
             moderationState,
-            averageRating
+            averageRating,
+            overallRating: averageRating
         } as Partial<VenueReview>;
     }
 
@@ -385,6 +334,54 @@ export class VenueReviewService extends BaseCrudService<
      * approved; this is still called to maintain consistency.
      */
     protected override async _afterCreate(
+        entity: VenueReview,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<VenueReview> {
+        await this._recomputeListingRating(entity.venueId, ctx);
+        return entity;
+    }
+
+    // -----------------------------------------------------------------------
+    // Update: a new breakdown is re-validated and re-averaged (HOS-3255)
+    // -----------------------------------------------------------------------
+
+    /** Carries the review id to `_beforeUpdate`, which the base hook does not receive. */
+    public override async update(
+        actor: Actor,
+        id: string,
+        data: VenueReviewUpdateInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<VenueReview>> {
+        return super.update(actor, id, data, {
+            ...ctx,
+            hookState: { ...ctx?.hookState, updatingReviewId: id }
+        });
+    }
+
+    /**
+     * When the update carries a `rating`, applies the create rules to it and
+     * recomputes the review average. Without one, the average is untouched.
+     */
+    protected override async _beforeUpdate(
+        data: VenueReviewUpdateInput,
+        _actor: Actor,
+        ctx: ServiceContext
+    ): Promise<Partial<VenueReview>> {
+        if (!data.rating) return data as Partial<VenueReview>;
+        const id = (ctx.hookState as { updatingReviewId?: string } | undefined)?.updatingReviewId;
+        const review = id ? await this.model.findById(id, ctx.tx) : null;
+        const venueId = review?.venueId;
+        const venue = venueId ? await this._venueModel.findById(venueId, ctx.tx) : null;
+        assertReviewDimensions({ vertical: 'venue', listing: venue, rating: data.rating });
+        const averageRating = computeEffectiveReviewRating({
+            vertical: 'venue',
+            rating: data.rating as Record<string, number>
+        });
+        return { ...data, averageRating, overallRating: averageRating } as Partial<VenueReview>;
+    }
+
+    protected override async _afterUpdate(
         entity: VenueReview,
         _actor: Actor,
         ctx: ServiceContext
@@ -661,8 +658,9 @@ export class VenueReviewService extends BaseCrudService<
      * Permission: `VENUE_MODERATE_REVIEW`.
      *
      * @param actor - The admin actor performing the listing.
-     * @param params - Optional moderation-state filter, venue listing filter
-     *   and pagination.
+     * @param params - Optional moderation-state filter, venue listing filter,
+     *   pagination and order by age (`sort`, ties broken by `id`; no order
+     *   is promised without it).
      * @param ctx - Optional service context for transaction propagation.
      * @returns `ServiceOutput` with the paginated review list.
      */
@@ -673,6 +671,7 @@ export class VenueReviewService extends BaseCrudService<
             venueId?: string;
             page?: number;
             pageSize?: number;
+            sort?: 'createdAt:asc' | 'createdAt:desc';
         } = {},
         ctx?: ServiceContext
     ): Promise<ServiceOutput<PaginatedListOutput<VenueReview>>> {
@@ -698,7 +697,19 @@ export class VenueReviewService extends BaseCrudService<
                 where.venueId = params.venueId;
             }
 
-            const result = await this.model.findAll(where, { page, pageSize }, undefined, ctx?.tx);
+            const order = params.sort
+                ? ({
+                      sortBy: 'createdAt',
+                      sortOrder: params.sort === 'createdAt:asc' ? 'asc' : 'desc',
+                      thenSortBy: 'id'
+                  } as const)
+                : {};
+            const result = await this.model.findAll(
+                where,
+                { page, pageSize, ...order },
+                undefined,
+                ctx?.tx
+            );
             return { data: result as unknown as PaginatedListOutput<VenueReview> }; // TYPE-WORKAROUND: base list result narrowed to the venue review entity type (Drizzle row vs Zod entity, same bridge as accommodation services)
         } catch (err) {
             if (err instanceof ServiceError) {
@@ -794,10 +805,6 @@ export class VenueReviewService extends BaseCrudService<
             listingKey: 'venueId',
             model: this.model,
             service: this._venueService,
-            toRatingRow: (raw) => ({
-                ...((raw.rating as Record<string, number | null> | null | undefined) ?? {}),
-                overallRating: raw.overallRating as number | null | undefined
-            }),
             ctx
         });
     }

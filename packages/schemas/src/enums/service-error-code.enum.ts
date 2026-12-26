@@ -196,5 +196,79 @@ export enum ServiceErrorCode {
      * (step 2 of the error contract), not a permission one: the response is the
      * same whatever permissions the account holds.
      */
-    SANDBOX_ACCOUNT_READ_ONLY = 'SANDBOX_ACCOUNT_READ_ONLY'
+    SANDBOX_ACCOUNT_READ_ONLY = 'SANDBOX_ACCOUNT_READ_ONLY',
+
+    // -----------------------------------------------------------------------
+    // Multi-unit accommodations — complexes & hotels (HOS-55)
+    //
+    // Registered in one pass so later work-units only throw, never re-edit the
+    // error table. None of these are thrown yet: the feature flag stays off and
+    // common listings keep their current behaviour.
+    // -----------------------------------------------------------------------
+
+    /** The listing `version` is stale; the caller must re-read. HTTP 409. `details: { currentVersion }`. */
+    STALE_VERSION = 'STALE_VERSION',
+    /** A unit of the same listing already uses this name. HTTP 409. `details: { name }`. */
+    UNIT_NAME_TAKEN = 'UNIT_NAME_TAKEN',
+    /** Moving to SINGLE would discard units without an explicit confirmation. HTTP 409. `details: { unitCount }`. */
+    UNITS_WOULD_BE_DISCARDED = 'UNITS_WOULD_BE_DISCARDED',
+    /** The listing category forbids the groups it already has. HTTP 409. `details: { groupNames }`. */
+    FAMILY_INCOMPATIBLE_GROUPS = 'FAMILY_INCOMPATIBLE_GROUPS',
+    /** Removing a required field from a published group. HTTP 409. `details: { missing }`. */
+    PUBLISHED_UNIT_REQUIREMENT = 'PUBLISHED_UNIT_REQUIREMENT',
+    /** Publishing a unit of a listing that is not published. HTTP 409. `details: { status }`. */
+    LISTING_NOT_PUBLISHED = 'LISTING_NOT_PUBLISHED',
+    /** The unit/group still has future occupancy. HTTP 409. `details: { ranges, total, occupancyToken }`. */
+    UNIT_HAS_FUTURE_OCCUPANCY = 'UNIT_HAS_FUTURE_OCCUPANCY',
+    /** Manually blocking dates that are already taken. HTTP 409. `details: { units: [{ unitId, dates }] }`. */
+    UNIT_DATES_TAKEN = 'UNIT_DATES_TAKEN',
+    /** The same calendar is already connected to another unit. HTTP 409. `details: { unitName, listingName }`. */
+    CALENDAR_ALREADY_CONNECTED = 'CALENDAR_ALREADY_CONNECTED',
+
+    /** Changing the category of a listing that is already published. HTTP 409. */
+    FAMILY_LOCKED = 'FAMILY_LOCKED',
+    /** Removing the last operative unit would leave a published listing with none visible. HTTP 409. */
+    LAST_OPERATIVE_UNIT = 'LAST_OPERATIVE_UNIT',
+    /** The conversion is not ACCEPTED yet. HTTP 409. */
+    CONVERSION_NOT_ACCEPTED = 'CONVERSION_NOT_ACCEPTED',
+    /** The conversion changed since it was read and went back to PREPARED. HTTP 409. */
+    CONVERSION_STALE = 'CONVERSION_STALE',
+    /** The conversion was already applied. HTTP 409. */
+    CONVERSION_ALREADY_APPLIED = 'CONVERSION_ALREADY_APPLIED',
+    /** Applying the conversion requires a plan that covers units. HTTP 409. */
+    CONVERSION_PLAN_REQUIRED = 'CONVERSION_PLAN_REQUIRED',
+
+    /** Publishing a unit that is missing required data. HTTP 422. `details: { units: [{ missing }] }`. */
+    UNIT_INCOMPLETE = 'UNIT_INCOMPLETE',
+    /** Writing a derived field to a value different from its units. HTTP 422. `details: { fields, editPath }`. */
+    DERIVED_FROM_UNITS = 'DERIVED_FROM_UNITS',
+    /** The listing exceeded the unit/group cap. HTTP 422. `details: { max }`. */
+    UNIT_COUNT_EXCEEDED = 'UNIT_COUNT_EXCEEDED',
+    /** A unit class that does not fit the listing category. HTTP 422. `details: { allowed }`. */
+    TYPE_NOT_ALLOWED_FOR_FAMILY = 'TYPE_NOT_ALLOWED_FOR_FAMILY',
+    /** A group whose currency differs from the listing's. HTTP 422. `details: { currency }`. */
+    UNIT_CURRENCY_MISMATCH = 'UNIT_CURRENCY_MISMATCH',
+    /** The keep_selection map is invalid. HTTP 422. `details: { limitKey, reason }`. */
+    KEEP_SELECTION_INVALID = 'KEEP_SELECTION_INVALID',
+    /** One or more source listings cannot be converted. HTTP 422. `details: { reason }`. */
+    CONVERSION_SOURCES_INVALID = 'CONVERSION_SOURCES_INVALID',
+
+    /** A multiple-unit listing calendar needs a unit. HTTP 422. */
+    UNIT_REQUIRED = 'UNIT_REQUIRED',
+    /** Creating groups on a listing that has no units. HTTP 422. */
+    FAMILY_HAS_NO_UNITS = 'FAMILY_HAS_NO_UNITS',
+    /** The multi-unit feature is off for this account. HTTP 422. */
+    FAMILY_NOT_AVAILABLE = 'FAMILY_NOT_AVAILABLE',
+    /** Selling beds outside a hotel. HTTP 422. */
+    BED_SALE_REQUIRES_HOTEL = 'BED_SALE_REQUIRES_HOTEL',
+    /** A group photo cannot be the listing cover. HTTP 422. */
+    UNIT_PHOTO_CANNOT_BE_COVER = 'UNIT_PHOTO_CANNOT_BE_COVER',
+    /** Importing our own calendar export. HTTP 422. */
+    CALENDAR_SELF_IMPORT = 'CALENDAR_SELF_IMPORT',
+    /** Querying with a group that does not belong to the listing. HTTP 422. */
+    UNIT_GROUP_NOT_IN_LISTING = 'UNIT_GROUP_NOT_IN_LISTING',
+    /** The conversion sources do not share the destination address. HTTP 422. */
+    CONVERSION_ADDRESS_MISMATCH = 'CONVERSION_ADDRESS_MISMATCH',
+    /** The conversion sources do not share one currency. HTTP 422. */
+    CONVERSION_CURRENCY_MISMATCH = 'CONVERSION_CURRENCY_MISMATCH'
 }

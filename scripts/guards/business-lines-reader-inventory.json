@@ -1,6 +1,27 @@
 {
     "readers": [
         {
+            "file": "packages/schemas/src/catalog/review-dimensions.ts",
+            "symbol": "lines",
+            "count": 1,
+            "category": "review-validation",
+            "spec": ".specs/HOS-3255-review-parity-venues-experiences/spec.md:47"
+        },
+        {
+            "file": "packages/schemas/src/catalog/review-dimensions.ts",
+            "symbol": "resolveApplicableReviewDimensions",
+            "count": 2,
+            "category": "review-validation",
+            "spec": ".specs/HOS-3255-review-parity-venues-experiences/spec.md:47"
+        },
+        {
+            "file": "packages/service-core/src/services/listing/review-dimension-check.ts",
+            "symbol": "businessLines",
+            "count": 1,
+            "category": "review-validation",
+            "spec": ".specs/HOS-3255-review-parity-venues-experiences/spec.md:47"
+        },
+        {
             "file": "apps/api/src/middlewares/listing-access.ts",
             "symbol": "bodyLines",
             "count": 2,
@@ -174,20 +195,6 @@
             "count": 3,
             "category": "facts",
             "spec": ".hoja/contexto.md:28-39"
-        },
-        {
-            "file": "packages/service-core/src/services/experience/experience.review.service.ts",
-            "symbol": "presence",
-            "count": 1,
-            "category": "review-validation",
-            "spec": ".hoja/notas.md:2"
-        },
-        {
-            "file": "packages/service-core/src/services/venue/venue.review.service.ts",
-            "symbol": "presence",
-            "count": 1,
-            "category": "review-validation",
-            "spec": ".hoja/notas.md:2"
         },
         {
             "file": "packages/service-core/src/services/venue/venue.create-sections.ts",

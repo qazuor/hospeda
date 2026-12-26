@@ -138,11 +138,14 @@ export const getCorsConfig = () => {
             );
             // - X-Act-As-Confirm: the web sends it when an operator inside a customer's
             //   account confirmed the dialog of a sensitive action (HOS-354).
+            // - sentry-trace and baggage: the admin propagates its trace to the API.
             const REQUIRED_HEADERS = [
                 'X-Client-Locale',
                 'X-Correlation-ID',
                 'X-Hospeda-Surface',
-                'X-Act-As-Confirm'
+                'X-Act-As-Confirm',
+                'sentry-trace',
+                'baggage'
             ];
             const lowerParsed = new Set(parsed.map((h) => h.toLowerCase()));
             const missing = REQUIRED_HEADERS.filter((h) => !lowerParsed.has(h.toLowerCase()));

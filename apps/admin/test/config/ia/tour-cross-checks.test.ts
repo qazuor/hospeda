@@ -341,13 +341,13 @@ describe('Welcome tour catalog (SPEC-174 T-007)', () => {
     });
 
     it('each enabled role has exactly one welcome tour in the catalog', () => {
-        const enabledRoles = [RoleEnum.HOST, RoleEnum.EDITOR, RoleEnum.ADMIN, RoleEnum.SUPER_ADMIN];
+        const enabledRoles = [RoleEnum.ADMIN, RoleEnum.SUPER_ADMIN];
 
         for (const role of enabledRoles) {
             const welcomeToursForRole = Object.values(tours).filter((t) => {
                 if (t.kind !== 'welcome') return false;
                 // t.roles is TourRole[] (inferred from the catalog — no 'all' is used).
-                // RoleEnum values overlap with TourRole string values for the 4 enabled roles,
+                // RoleEnum values overlap with TourRole string values for the enabled roles,
                 // so casting to readonly string[] for the includes() call is safe here.
                 return (t.roles as readonly string[]).includes(role as string);
             });
@@ -358,21 +358,10 @@ describe('Welcome tour catalog (SPEC-174 T-007)', () => {
         }
     });
 
-    it('no disabled role (SPONSOR, CLIENT_MANAGER) has a welcome tour', () => {
-        const disabledRoles = [RoleEnum.SPONSOR, RoleEnum.CLIENT_MANAGER];
-
-        for (const role of disabledRoles) {
-            const welcomeToursForRole = Object.values(tours).filter(
-                (t) =>
-                    t.kind === 'welcome' &&
-                    Array.isArray(t.roles) &&
-                    (t.roles as readonly string[]).includes(role as string)
-            );
-            expect(
-                welcomeToursForRole,
-                `Expected no welcome tour for disabled role '${role}'`
-            ).toHaveLength(0);
-        }
+    it('limits every welcome and contextual tour to admin roles', () => {
+        expect(new Set(Object.values(tours).flatMap((tour) => tour.roles))).toEqual(
+            new Set(['ADMIN', 'SUPER_ADMIN'])
+        );
     });
 
     it('all welcome tour step targets are center or in KNOWN_DATA_TOUR_IDS', () => {

@@ -1,68 +1,70 @@
 import { describe, expect, it } from 'vitest';
-import type { ListingSectionId } from '../../src/catalog/listing-catalog.ids.js';
-import { validateReviewDimensions } from '../../src/catalog/review-dimensions.js';
+import {
+    resolveApplicableReviewDimensions,
+    validateReviewDimensions
+} from '../../src/catalog/review-dimensions.js';
 
-describe('review dimensions', () => {
-    const absentMenu = new Map<
-        ListingSectionId<'venue'>,
-        { state: 'absent' | 'locked' | 'available' }
-    >([['menu', { state: 'absent' }]]);
-    const lockedMenu = new Map<
-        ListingSectionId<'venue'>,
-        { state: 'absent' | 'locked' | 'available' }
-    >([['menu', { state: 'locked' }]]);
+const ids = (vertical: 'venue' | 'experience', businessLines: readonly string[]) =>
+    resolveApplicableReviewDimensions({ vertical, businessLines }).map(({ id }) => String(id));
 
-    it('rejects food when the bound section is absent', () => {
-        expect(
-            validateReviewDimensions({
-                vertical: 'venue',
-                sectionStates: absentMenu,
-                rating: { food: 4 }
-            })
-        ).toEqual({ ok: false, reason: 'DIMENSION_NOT_APPLICABLE', field: 'rating.food' });
-    });
+const FOOD = { food: 4, service: 4, ambiance: 4, value: 4 };
 
-    it('allows food when the bound section is locked', () => {
-        expect(
-            validateReviewDimensions({
-                vertical: 'venue',
-                sectionStates: lockedMenu,
-                rating: { food: 4 }
-            })
-        ).toEqual({ ok: true });
-    });
-
-    it('rejects dimensions outside the vertical by shape, through the validator', () => {
-        expect(
-            validateReviewDimensions({
-                vertical: 'venue',
-                sectionStates: lockedMenu,
-                rating: { workQuality: 4 }
-            })
-        ).toEqual({ ok: false, reason: 'INVALID_RATING', field: 'rating' });
-    });
-
+describe('resolveApplicableReviewDimensions (HOS-3255)', () => {
     it.each([
-        0,
-        null,
-        4.5
-    ])('rejects a malformed venue vote (%s) by shape, through the validator', (food) => {
-        expect(
-            validateReviewDimensions({
-                vertical: 'venue',
-                sectionStates: lockedMenu,
-                rating: { food }
-            })
-        ).toEqual({ ok: false, reason: 'INVALID_RATING', field: 'rating' });
+        [['food'], ['food', 'service', 'ambiance', 'value']],
+        [['nightlife'], ['drinks', 'music', 'service', 'ambiance', 'value']],
+        [
+            ['food', 'nightlife'],
+            ['food', 'drinks', 'music', 'service', 'ambiance', 'value']
+        ]
+    ])('resolves the venue set of %s without duplicates', (lines, expected) => {
+        expect(ids('venue', lines)).toEqual(expected);
     });
 
-    it('accepts the unchanged experience rating shape including zero', () => {
-        expect(
-            validateReviewDimensions({
-                vertical: 'experience',
-                sectionStates: {},
-                rating: { food: 0, service: 0, ambiance: 0, value: 0 }
-            })
-        ).toEqual({ ok: true });
+    it('gives an experience its four dimensions whatever its lines', () => {
+        expect(ids('experience', [])).toEqual(['guide', 'organization', 'safety', 'value']);
+    });
+});
+
+describe('validateReviewDimensions (HOS-3255)', () => {
+    const validate = (rating: unknown, businessLines: readonly string[] = ['food']) =>
+        validateReviewDimensions({ vertical: 'venue', businessLines, rating });
+
+    it('accepts the full applicable set', () => {
+        expect(validate(FOOD)).toEqual({ ok: true });
+    });
+
+    it('rejects a dimension of another business line', () => {
+        expect(validate({ ...FOOD, music: 4 })).toEqual({
+            ok: false,
+            reason: 'DIMENSION_NOT_APPLICABLE',
+            field: 'rating.music'
+        });
+    });
+
+    it('requires every applicable dimension', () => {
+        const { value: _value, ...partial } = FOOD;
+
+        expect(validate(partial)).toEqual({
+            ok: false,
+            reason: 'DIMENSION_REQUIRED',
+            field: 'rating.value'
+        });
+    });
+
+    it('rejects a key outside the vertical by shape', () => {
+        expect(validate({ ...FOOD, guide: 4 })).toEqual({
+            ok: false,
+            reason: 'INVALID_RATING',
+            field: 'rating'
+        });
+    });
+
+    it.each([0, 6, null, 4.5])('rejects a malformed vote (%s) by shape', (food) => {
+        expect(validate({ ...FOOD, food })).toEqual({
+            ok: false,
+            reason: 'INVALID_RATING',
+            field: 'rating'
+        });
     });
 });

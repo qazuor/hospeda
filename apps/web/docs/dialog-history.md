@@ -179,7 +179,7 @@ Wiring is opt-in per surface. These deliberately have no back-button handling:
 - (`MobileDrawer.tsx` is covered since HOS-1927, see "Surfaces over a rewriting page".)
 - `components/maps/MapCardsSidebar.client.tsx` — mobile results bottom sheet.
 - The native `<dialog showModal>` review forms (`ReviewSidebarCard`,
-  `DestinationReviewSidebarCard`, `VenueReviewForm`) — these are the highest
+  `DestinationReviewSidebarCard`, `ListingReviewForm`) — these are the highest
   value remaining targets, since they hold typed content.
 - Anchored popovers (`AuthRequiredPopover`, `CompareUpsellPopover`,
   `CollectionPickerPopover`, `DateRangeFilter`, `SearchBar`) — hijacking the back

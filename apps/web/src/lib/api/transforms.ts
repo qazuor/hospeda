@@ -67,7 +67,7 @@ import { resolveSeoOverride, SEO_SOURCE_LOCALE } from '../seo';
 import { toVenueNightInfo } from '../venue/night-info';
 import {
     parsePublicDimensionRatings,
-    parsePublicReviewSectionStates
+    parseReviewDimensionIds
 } from '../venue/review-dimensions-view';
 import { parseBirthdayBenefit } from '../venue-reservations/birthday-benefit';
 import { readHostedVideo } from './hosted-video';
@@ -3134,7 +3134,7 @@ export function toVenueDetailPageProps({
         nightInfo: toVenueNightInfo({ item, locale }),
         policies: parseListingPolicyValues({ raw: item.policies }),
         rating: parsePublicDimensionRatings(item.rating),
-        reviewSectionStates: parsePublicReviewSectionStates(item.reviewSectionStates),
+        reviewDimensions: parseReviewDimensionIds(item.reviewDimensions),
         reservationsEnabled: item.reservationsEnabled === true,
         // HOS-2266: fail-closed. Only the API's `true` mounts the «Seguir»/«Avisame» islands.
         notificationsEnabled: item.notificationsEnabled === true,
@@ -3409,6 +3409,8 @@ export function toExperienceDetailPageProps({
             locale
         ),
         richDescription: item.richDescription == null ? null : String(item.richDescription),
+        rating: parsePublicDimensionRatings(item.rating),
+        reviewDimensions: parseReviewDimensionIds(item.reviewDimensions),
         contactInfo: normalizeExperienceContactInfo(item.contactInfo),
         whatsapp: parseVenueWhatsapp(item.whatsapp),
         socialNetworks: normalizeExperienceSocialNetworks(item.socialNetworks),

@@ -195,7 +195,6 @@ interface ModerationPendingCountApiResponse {
     readonly data?: {
         readonly total?: number;
         readonly byEntity?: {
-            readonly accommodations?: number;
             readonly destinations?: number;
             readonly posts?: number;
             readonly events?: number;
@@ -539,8 +538,8 @@ registerDataSource('admin.system.health', (ctx) => ({
  *
  * Calls the new aggregator endpoint built in Phase 1
  * (GET /api/v1/admin/moderation/pending-count). This endpoint aggregates
- * accommodations + destinations + posts + events + reviews pending moderation
- * into a single response to avoid 4+ parallel requests.
+ * destinations + posts + events pending moderation into a single response to
+ * avoid several parallel requests. Accommodations are not moderated (HOS-4157).
  *
  * Source ID: `'admin.moderation.pending'`
  * Scope: `'all'`
@@ -561,14 +560,6 @@ registerDataSource('admin.moderation.pending', (ctx) => ({
         const byEntity = data.byEntity ?? {};
         const total = data.total ?? 0;
         const kpis = [
-            {
-                key: 'accommodations',
-                label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' },
-                value: byEntity.accommodations ?? 0,
-                href: '/accommodations',
-                accent: 'river',
-                icon: 'buildings'
-            },
             {
                 key: 'destinations',
                 label: { es: 'Destinos', en: 'Destinations', pt: 'Destinos' },

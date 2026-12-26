@@ -60,7 +60,7 @@ import { VenueReservationButton } from '@/components/venue/reservations/VenueRes
 import VenueReviewsPreview from '@/components/venue/VenueReviewsPreview.astro';
 import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
 import { getListingExternalReputation } from '@/lib/api/endpoints';
-import { VenueReviewForm } from '@/components/venue/VenueReviewForm.client';
+import { ListingReviewForm } from '@/components/listing/ListingReviewForm.client';
 import FaqAccordion from '@/components/accommodation/FaqAccordion.astro';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
 import { ListingInteractionTracker } from '@/components/analytics/ListingInteractionTracker.client';
@@ -802,11 +802,13 @@ const headerProps = {
             <!-- Leave a review (authenticated visitors submit; anonymous see a sign-in CTA) -->
             <section class="venue-detail__review-form">
                 <PreviewInert>
-                <VenueReviewForm
+                <ListingReviewForm
                     client:visible
-                    venueId={venue.id}
-                    venueName={venue.name}
-                    sectionStates={venue.reviewSectionStates}
+                    vertical="venue"
+                    collection="venues"
+                    listingId={venue.id}
+                    listingName={venue.name}
+                    dimensionIds={venue.reviewDimensions}
                     locale={locale}
                     apiUrl={getApiUrl()}
                     signInHref={reviewSignInHref}

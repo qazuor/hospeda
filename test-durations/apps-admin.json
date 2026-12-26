@@ -366,7 +366,6 @@
     "test/components/entity-pages/EntityPageBase.save-diff.test.tsx": 19359,
     "test/components/entity-pages/EntityViewContent.test.tsx": 3002,
     "test/components/faqs/FaqManager.test.tsx": 30027,
-    "test/components/feedback/ComingSoon.test.tsx": 2985,
     "test/components/feedback/EmptyState.test.tsx": 3821,
     "test/components/grid/grid-card.test.tsx": 13950,
     "test/components/layout/Breadcrumbs.real-router.test.tsx": 15699,

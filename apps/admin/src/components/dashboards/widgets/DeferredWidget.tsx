@@ -4,7 +4,7 @@
  * Reusable "coming soon" placeholder for dashboard card slots whose backend
  * data is deferred to a phase-2 spec (marked 🔴 in SPEC-155). Renders a
  * visually consistent card-sized surface using the established
- * `EMPTY_SURFACE_CLASS` vocabulary so it matches `ComingSoon` and `EmptyState`
+ * `EMPTY_SURFACE_CLASS` vocabulary so it matches `EmptyState`
  * styling (river dashed border, bg-card surface, Geologica title, centered
  * layout).
  *

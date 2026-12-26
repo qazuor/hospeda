@@ -135,6 +135,20 @@ describe('useCurrentSection', () => {
         expect(result.current?.id).toBe('editorial');
     });
 
+    it.each([
+        '/newsletter/campaigns',
+        '/newsletter/campaigns/123',
+        '/newsletter/schedules',
+        '/newsletter/subscribers',
+        '/direct-emails'
+    ])('resolves %s to the marketing section', (pathname) => {
+        setPathname(pathname);
+        const { result } = renderHook(() => useCurrentSection());
+        expect(result.current?.id).toBe('marketing');
+        expect(result.current?.route).toBe('/newsletter/campaigns');
+        expect(result.current?.defaultRoute).toBe('/newsletter/campaigns');
+    });
+
     it('memoizes result — does not change on re-render with same pathname', () => {
         setPathname('/accommodations');
         const { result, rerender } = renderHook(() => useCurrentSection());

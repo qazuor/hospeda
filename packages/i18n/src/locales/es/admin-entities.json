@@ -198,8 +198,7 @@
             "noPending": "No hay reseñas pendientes de moderación",
             "anonymous": "Anónimo",
             "approve": "Aprobar",
-            "reject": "Rechazar",
-            "dimensionsLabel": "Dimensiones votadas"
+            "reject": "Rechazar"
         },
         "assignOwner": {
             "title": "Asignar propietario",

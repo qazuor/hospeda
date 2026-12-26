@@ -12,8 +12,8 @@ interface WrapperProps {
  * Renders a component wrapped in QueryClientProvider and ToastProvider.
  * Returns the render result plus the queryClient instance for test assertions.
  *
- * The ToastProvider uses Flashy.js under the hood. If it causes issues in jsdom,
- * mock `@pablotheblink/flashyjs` in the test setup file.
+ * The ToastProvider mounts sonner's `<Toaster />`, whose toast list is global: an
+ * error toast stays until dismissed, so a later test in the file still sees it.
  */
 export function renderWithProviders(
     ui: React.ReactElement,

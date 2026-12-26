@@ -16,8 +16,10 @@ import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
 import {
     scrubSecretPathsFromBreadcrumb,
-    scrubSecretPathsFromEvent
+    scrubSecretPathsFromEvent,
+    scrubSecretPathsFromSpan
 } from './sentry-secret-path-scrub';
+import { scrubSqlFromEvent } from './sentry-sql-scrub';
 
 /**
  * Known noise patterns in Sentry event messages that should be dropped
@@ -45,9 +47,10 @@ export const BEFORE_SEND_NOISE_PATTERNS: readonly RegExp[] = [
  * Exported for testing (SPEC-180 T-007).
  *
  * @param event - The Sentry error event being evaluated.
+ * @param hint - Sentry's hint; its original error identifies a database failure.
  * @returns The event to send, or `null` to drop it.
  */
-export function applyBeforeSend(event: ErrorEvent, _hint?: EventHint): ErrorEvent | null {
+export function applyBeforeSend(event: ErrorEvent, hint?: EventHint): ErrorEvent | null {
     // Drop events explicitly tagged as expected — these are domain-normal
     // errors that the operator does NOT need in the alert pipeline.
     if (event.tags && event.tags.expected_error === 'true') {
@@ -102,6 +105,12 @@ export function applyBeforeSend(event: ErrorEvent, _hint?: EventHint): ErrorEven
         }
     }
 
+    // Same rule for the request context, which our own code sets (HOS-3617).
+    if (event.contexts?.request && 'query' in event.contexts.request) {
+        const { query: _query, ...safeRequestContext } = event.contexts.request;
+        event.contexts = { ...event.contexts, request: safeRequestContext };
+    }
+
     // Remove sensitive data from breadcrumbs.
     if (event.breadcrumbs) {
         event.breadcrumbs = event.breadcrumbs.map((breadcrumb) => {
@@ -124,8 +133,9 @@ export function applyBeforeSend(event: ErrorEvent, _hint?: EventHint): ErrorEven
         });
     }
 
+    // HOS-3615: a database error carries the statement and its values.
     // HOS-2754: a webhook secret can travel in the request path.
-    return scrubSecretPathsFromEvent(event);
+    return scrubSecretPathsFromEvent(scrubSqlFromEvent(event, hint));
 }
 
 /**
@@ -296,9 +306,10 @@ export function initializeSentry(config: SentryConfig = {}): boolean {
             // drop/scrub rationale and SPEC-143 T-143-47 expected_error convention.
             beforeSend: applyBeforeSend,
 
-            // HOS-2754: transactions are named after the concrete URL and their
-            // spans record it, so a secret path segment must be scrubbed here too.
-            beforeSendTransaction: scrubSecretPathsFromEvent,
+            // HOS-2754: spans record the concrete URL, so a secret path segment must
+            // be scrubbed here too. Not `beforeSendTransaction`: v11 streams spans and
+            // never calls it (HOS-3870).
+            beforeSendSpan: scrubSecretPathsFromSpan,
 
             // Before breadcrumb hook - filter sensitive breadcrumbs
             beforeBreadcrumb(breadcrumb) {

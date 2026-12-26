@@ -40,7 +40,7 @@ import { verticals } from './vertical.dbschema.ts';
  * `family` (HOS-55) groups the ordinary accommodation plans: `SINGLE`, `COMPLEX`
  * or `HOTEL`. It is `NULL` for every plan of another vertical and for the
  * `trial`, `pre_trial` and `floor` plans. It groups and displays, it NEVER
- * authorizes. `createPlan` enforces that rule; the row trigger of extras `070`
+ * authorizes. `createPlan` enforces that rule; the row trigger of extras `080`
  * makes the column IMMUTABLE.
  */
 export const plans = pgTable(

@@ -34,9 +34,9 @@ interface ExperienceReviewFixture {
     readonly title: string;
     readonly content: string;
     readonly rating: {
-        readonly food: number;
-        readonly service: number;
-        readonly ambiance: number;
+        readonly guide: number;
+        readonly organization: number;
+        readonly safety: number;
         readonly value: number;
     };
     readonly averageRating: number;
@@ -66,9 +66,9 @@ export const EXPERIENCE_REVIEW_FIXTURES: readonly ExperienceReviewFixture[] = [
         title: 'Una salida por el río inolvidable',
         content:
             'El guía conocía cada rincón de la costa y nos contó la historia de la zona. Salimos puntuales, el grupo era chico y pudimos sacar muchas fotos. Se la recomiendo a toda la familia.',
-        rating: { food: 4, service: 5, ambiance: 5, value: 5 },
+        rating: { guide: 5, organization: 5, safety: 4, value: 5 },
         averageRating: 4.75,
-        overallRating: 5,
+        overallRating: 4.75,
         moderationState: 'APPROVED'
     },
     {
@@ -77,9 +77,9 @@ export const EXPERIENCE_REVIEW_FIXTURES: readonly ExperienceReviewFixture[] = [
         title: 'Muy buena, pero llevá abrigo',
         content:
             'La excursión es excelente y el precio es justo. A la mañana temprano hace frío arriba del bote, así que conviene llevar campera. El equipo fue muy amable con los chicos.',
-        rating: { food: 3, service: 5, ambiance: 4, value: 4 },
-        averageRating: 4,
-        overallRating: 4,
+        rating: { guide: 5, organization: 4, safety: 4, value: 4 },
+        averageRating: 4.25,
+        overallRating: 4.25,
         moderationState: 'APPROVED'
     },
     {
@@ -88,9 +88,9 @@ export const EXPERIENCE_REVIEW_FIXTURES: readonly ExperienceReviewFixture[] = [
         title: 'Remar al atardecer, un plan perfecto',
         content:
             'Nos explicaron todo antes de salir y el equipo estaba en muy buen estado. El atardecer desde el agua es una maravilla. Volveríamos sin dudarlo.',
-        rating: { food: 3, service: 5, ambiance: 5, value: 4 },
-        averageRating: 4.25,
-        overallRating: 5,
+        rating: { guide: 5, organization: 5, safety: 4, value: 4 },
+        averageRating: 4.5,
+        overallRating: 4.5,
         moderationState: 'APPROVED'
     },
     {
@@ -99,7 +99,7 @@ export const EXPERIENCE_REVIEW_FIXTURES: readonly ExperienceReviewFixture[] = [
         title: 'Reseña pendiente de moderación',
         content:
             'Reseña de ejemplo que todavía espera la revisión de un moderador, para probar el flujo de moderación desde el panel de administración.',
-        rating: { food: 4, service: 4, ambiance: 4, value: 4 },
+        rating: { guide: 4, organization: 4, safety: 4, value: 4 },
         averageRating: 4,
         overallRating: 4,
         moderationState: 'PENDING'
@@ -110,9 +110,9 @@ export const EXPERIENCE_REVIEW_FIXTURES: readonly ExperienceReviewFixture[] = [
         title: 'El carnaval contado por quien lo vive',
         content:
             'Recorrimos los talleres y escuchamos anécdotas que no están en ninguna guía. Una experiencia muy completa para entender la cultura del carnaval.',
-        rating: { food: 4, service: 5, ambiance: 5, value: 4 },
+        rating: { guide: 5, organization: 5, safety: 4, value: 4 },
         averageRating: 4.5,
-        overallRating: 5,
+        overallRating: 4.5,
         moderationState: 'APPROVED'
     }
 ];

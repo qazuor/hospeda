@@ -3110,11 +3110,6 @@
                 "max": "El contenido de la reseña no puede superar los {{max}} caracteres",
                 "min": "El contenido de la reseña debe tener al menos {{min}} caracteres"
             },
-            "overallRating": {
-                "max": "La calificación general no puede superar {{max}}",
-                "min": "La calificación general debe ser al menos {{min}}",
-                "required": "La calificación general es obligatoria"
-            },
             "title": {
                 "max": "El título de la reseña no puede superar los {{max}} caracteres",
                 "min": "El título de la reseña debe tener al menos {{min}} caracteres"
@@ -3535,11 +3530,6 @@
             "content": {
                 "max": "El contenido de la reseña no puede superar los {{max}} caracteres",
                 "min": "El contenido de la reseña debe tener al menos {{min}} caracteres"
-            },
-            "overallRating": {
-                "max": "La calificación general no puede superar {{max}}",
-                "min": "La calificación general debe ser al menos {{min}}",
-                "required": "La calificación general es obligatoria"
             },
             "title": {
                 "max": "El título de la reseña no puede superar los {{max}} caracteres",
@@ -4492,7 +4482,8 @@
             "integer": "El puntaje debe ser un entero",
             "min": "El puntaje debe ser al menos 1",
             "max": "El puntaje no puede superar 5",
-            "unknown": "La reseña contiene dimensiones desconocidas"
+            "unknown": "La reseña contiene dimensiones desconocidas",
+            "required": "Puntuá todos los aspectos"
         }
     },
     "search": {

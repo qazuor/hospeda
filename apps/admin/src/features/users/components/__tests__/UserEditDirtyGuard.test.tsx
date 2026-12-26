@@ -1,12 +1,18 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type ShouldBlockFn = () => boolean;
+type Location = { readonly pathname: string };
+type ShouldBlockFn = (args: { readonly current: Location; readonly next: Location }) => boolean;
 const blocker = vi.hoisted(() => ({ shouldBlockFn: null as null | (() => boolean) }));
 
 vi.mock('@tanstack/react-router', () => ({
     useBlocker: (opts: { shouldBlockFn: ShouldBlockFn }) => {
-        blocker.shouldBlockFn = opts.shouldBlockFn;
+        // The router always passes both locations; this is a move to another screen.
+        blocker.shouldBlockFn = () =>
+            opts.shouldBlockFn({
+                current: { pathname: '/u/1/edit' },
+                next: { pathname: '/u/1' }
+            });
         return { proceed: vi.fn(), reset: vi.fn(), status: 'idle' };
     }
 }));

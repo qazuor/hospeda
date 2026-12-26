@@ -92,33 +92,60 @@ Elegir el plan después: `fitForPlan({ usage, planLimits })`, función pura, com
 
 La tabla es una prueba: 81 casos contra el catálogo real (AC-14.5). Vale solo si las matrices de cada nivel son iguales entre categorías.
 
-### H1, en espera
+### H1: de común a Complejos u Hoteles es inmediato
 
-Común Pro a Complejo Básico es `DOWN`: se aplica al terminar el período y hasta entonces no se publican unidades. Pasa lo mismo desde Premium.
+Común Pro a Complejo Básico es `DOWN` en la tabla, y aun así se aplica en el acto (D-45). El caso cubre seis pares: C-P a X-B y H-B, y C-Pr a X-B, X-P, H-B y H-P. La dirección no cambia; cambia **cuándo** se aplica.
 
-Por defecto se acepta y se explica. La pantalla de confirmación ofrece el complejo **del mismo nivel**, que es inmediato: Complejo Pro desde Común Pro, Complejo Premium desde Común Premium. (Desde Premium, Complejo Pro también sería una baja: pasa de 10 a 3 fichas.)
+`resolvePlanChangeTiming({ direction, crossesCycle, fromFamily, toFamily })`, nueva y pura, es el único lugar que lo decide:
 
-La respuesta queda en un solo lugar: `resolvePlanChangeTiming({ direction, fromFamily, toFamily })` (nueva), que hoy devuelve "inmediato" para `UP` y "fin del período" para `DOWN`. Si el dueño decide otra cosa, cambian esa función, su prueba y un texto.
+| Caso | Resultado |
+|---|---|
+| No es `DOWN` | `IMMEDIATE` |
+| `DOWN` que cruza mensual y anual | `IMMEDIATE`, como hoy |
+| `DOWN` de `SINGLE` a `COMPLEX` o `HOTEL` | `IMMEDIATE` |
+| Cualquier otro `DOWN` | `PERIOD_END` |
 
-Una baja hacia un plan más caro sube el monto de la autorización de Mercado Pago desde el pedido, y el próximo cobro cae en la fecha en que se aplica. Es coherente, pero **no está medido con Mercado Pago real** para una suba: se agrega al paso P14 de `docs/billing/smoke-checklist.md`.
+`family` es NULL en las otras verticales: nunca entran en la excepción. `readPlanChangeOrigin` y `readPlanChangeTarget` no leen la categoría hoy y la suman.
+
+**Mecanismo**: el camino de sucesión que ya existe en `request-plan-change.service.ts`, el mismo de una suba o un cambio de ciclo. Checkout nuevo, crédito con `readSuccessorCredit`, y la suscripción anterior se cancela cuando la nueva queda autorizada. El monto de la autorización vieja **no** se toca.
+
+El admin anticipa el camino por su cuenta (`resolvePlanChangePreview`: `DOWN` del mismo ciclo es fin de período) y mentiría en estos seis pares: la ruta de opciones devuelve el momento ya resuelto y la pantalla lo usa. Pedido desde el admin no lleva elección: quedan las más antiguas.
+
+| Situación | Qué pasa |
+|---|---|
+| Baja ya programada | Pedir el cambio no la toca. Al completarse, `writeSuccessionPredecessorCancellation` ya la descarta. Si se abandona, sigue en su fecha |
+| Checkout abandonado o vencido | Plan, fichas, monto y fecha siguen iguales. **Única excepción, ya existente en toda sucesión**: si el equipo tenía a la cuenta en una migración de planes, sale de ella al crear el checkout |
+| Checkout abierto y quiere cambiar algo | Responde `SUCCESSION_IN_PROGRESS`. Cancela el pendiente desde la cuenta y vuelve a pedir |
+| `GRACE_PERIOD` | 409, igual que cualquier cambio |
+| `NOT_ACTIVE` | Es propio de la baja programada y acá no aplica. Decide `admitSuccessionPredecessor`: acepta `ACTIVE`, `CANCEL_SCHEDULED` y `SUSPENDED` con la autorización ya cancelada; el resto, `PREDECESSOR_STATUS_NOT_ADMITTED`. La web solo lo ofrece con `ACTIVE` |
+| Cerca del próximo cobro | 409 `CHANGE_WINDOW_TOO_SHORT` con `availableFrom`. No se programa como alternativa |
+| Fichas comunes por encima del tope nuevo | Se eligen antes del checkout (sección 6) |
+| Anual a mensual | El saldo se convierte en días con el precio mensual nuevo, sin tope de días. El primer cobro puede quedar a muchos meses |
+| Promo | No pasa: queda en la suscripción anterior |
+| Meses de regalo | Destino mensual: pasan. Destino anual: se cierran. Los dos avisos ya existen en `PlanChangeOffer` |
+
+**Sin medir con Mercado Pago real**: un primer cobro a muchos meses. Lo medido son pocos días, y Mercado Pago presenta esa espera como una prueba gratis suya. Se mide en S-11 antes de lanzar.
+
+**Límite conocido**: el crédito sale solo de un período **pago** que cubre hoy. Mientras corren los días a favor, la suscripción nueva todavía no tiene ningún cobro: si el dueño vuelve a cambiar de plan por sucesión, el crédito da 0 y pierde los días que quedaban. Ya pasa hoy; con anual a mensual pueden ser muchos meses. **Hace falta una decisión del dueño** antes de lanzar: arrastrar el saldo o no permitir otro cambio inmediato hasta el primer cobro.
 
 ## 6. Bajar de plan con elección
 
-`keep_selection` ya es un mapa de clave a ids, en jsonb. No hay migración.
+En una baja programada, `subscription_scheduled_change.keep_selection` ya es un mapa de clave a ids, en jsonb: no hay migración. Una sucesión no usa esa cola, así que la elección viaja en la suscripción nueva: `subscription.keep_selection`, jsonb y NULL, con migración estructural (U10.6b).
 
 | Pieza | Cambio |
 |---|---|
 | `previewDowngradeSurplus` | Devuelve una lista: un sobrante por clave (`max_accommodations`, `max_complex_units`, `max_hotel_rooms`) |
 | Validación en `request-plan-change.service.ts` | Acepta las tres claves. Cada id debe ser del dueño, de esa categoría, estar publicado y no repetirse; no más ids que el tope |
 | `apply-due-scheduled-changes.service.ts` y `scheduled-change-surplus-step.ts` | Pasan todas las claves al recálculo |
-| Cambio que además cruza mensual y anual | Hoy pierde la elección al volverse una sucesión. Hay que llevarla (AC-16.8) |
+| Cambio que además cruza mensual y anual | Hoy pierde la elección al volverse una sucesión. Viaja en `subscription.keep_selection` (AC-16.8) |
+| De común a Complejos u Hoteles (H1) | Mismo camino. Sobran solo fichas comunes (`max_accommodations`). Se valida **antes** de `startSuccession`, que hoy ignora la elección sin avisar, y se aplica al activarse (AC-14.9) |
 | Migración de planes por el equipo | Sin elección: quedan las más antiguas |
 
 Error: 422 `KEEP_SELECTION_INVALID`, `details: { limitKey, reason }`.
 
 Al aplicar, un id que ya no sirve se ignora y el lugar lo toma el siguiente en el orden de `docs/02`, sección 8 (AC-16.5). Elegir menos unidades que el tope es válido: el resto se completa con las más antiguas, para no guardar de más.
 
-**Aviso**: al pedir la baja, resumen y fecha. Tres días antes, si no eligió, recordatorio con el enlace. Al aplicarse, email con las que quedaron y las guardadas. Plantilla nueva en `packages/notifications`, con el patrón de las de suscripción.
+**Aviso** (baja programada): al pedir la baja, resumen y fecha. Tres días antes, si no eligió, recordatorio con el enlace. Al aplicarse, email con las que quedaron y las guardadas. Plantilla nueva en `packages/notifications`, con el patrón de las de suscripción.
 
 **Fotos**: sobre `max_photos_per_unit`, por grupo, quedan visibles las primeras por orden y el resto pasa a `state = 'archived'`. Se pueden restaurar cuando hay lugar. Mientras tanto la proyección pública ya aplica el tope, así que nunca se ven de más.
 

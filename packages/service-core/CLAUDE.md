@@ -1080,7 +1080,7 @@ import {
 |--------|---------|
 | `resolveInitialModerationState(input)` | Computes initial `moderationState` from entity type, verification level, and content-mod score. |
 | `MODERATION_PENDING_THRESHOLD` | `0.5` — score at or above this forces `PENDING`. |
-| `ModerationAggregationService` | Cross-entity pending-count aggregation (accommodations, destinations, posts, events). |
+| `ModerationAggregationService` | Cross-entity pending-count aggregation (destinations, posts, events; accommodations have no moderation state). |
 
 ### Review service methods added in SPEC-166
 

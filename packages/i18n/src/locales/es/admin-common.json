@@ -358,5 +358,20 @@
         "field": {
             "invalidType": "Tipo de dato inválido para este campo"
         }
+    },
+    "unsavedChanges": {
+        "title": "Cambios sin guardar",
+        "message": "Tenés cambios que todavía no guardaste. Si salís ahora los vas a perder.",
+        "messageFor": "Tenés cambios en {entity} que todavía no guardaste. Si salís ahora los vas a perder.",
+        "stay": "Seguir editando",
+        "leave": "Descartar y salir"
+    },
+    "listStates": {
+        "loadErrorTitle": "No pudimos cargar la lista.",
+        "staleError": "No pudimos actualizar la lista.",
+        "retry": "Reintentar",
+        "empty": "Todavía no hay nada para mostrar.",
+        "noFilterResults": "No hay resultados con estos filtros.",
+        "clearFilters": "Limpiar filtros"
     }
 }

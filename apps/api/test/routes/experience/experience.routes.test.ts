@@ -178,7 +178,7 @@ const adminNoPanelHeaders: Record<string, string> = {
 // minimalExperience: satisfies ExperiencePublicSchema.
 //   - type: 'TOUR_GUIDE' (UPPERCASE enum value)
 //   - priceUnit: 'per_person' (lowercase enum value from ExperiencePriceUnitEnum)
-//   - rating omitted (ExperienceRatingSchema.optional() — no null allowed)
+//   - rating omitted (optional aggregate — no null allowed)
 //   - tags/openingHours omitted (TagsFields/OpeningHoursFields.optional() — no null)
 //
 // adminExperienceFixture: extends minimalExperience to satisfy ExperienceAdminSchema.
@@ -463,7 +463,9 @@ describe('Experience Routes (SPEC-240 T-022)', () => {
                                 PermissionEnum.EXPERIENCE_REVIEW_CREATE
                             ])
                         },
-                        body: JSON.stringify({ overallRating: 4 })
+                        body: JSON.stringify({
+                            rating: { guide: 4, organization: 4, safety: 4, value: 4 }
+                        })
                     }
                 );
 

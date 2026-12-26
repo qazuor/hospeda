@@ -52,8 +52,6 @@ export const accommodationQueryKeys = {
      * Validation queries - for async field validation
      */
     validations: () => [...accommodationQueryKeys.all, 'validation'] as const,
-    uniqueCheck: (field: string, value: string, excludeId?: string) =>
-        [...accommodationQueryKeys.validations(), 'unique', field, value, excludeId] as const,
     existsCheck: (entityType: string, id: string) =>
         [...accommodationQueryKeys.validations(), 'exists', entityType, id] as const,
 

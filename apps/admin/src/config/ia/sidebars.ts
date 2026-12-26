@@ -1392,11 +1392,7 @@ const consultasSidebar: SidebarInput = {
 // ---------------------------------------------------------------------------
 
 /**
- * Marketing sidebar — Social media publishing, campaigns, audiences,
- * hashtags, platform formats, footers, settings, and newsletter.
- *
- * Social items are gated by their respective SOCIAL_* permissions.
- * Newsletter items are migrated from `editorialSidebar` (SPEC-254).
+ * Marketing sidebar — newsletter and direct email tools.
  *
  * @example
  * ```ts
@@ -1406,131 +1402,6 @@ const consultasSidebar: SidebarInput = {
  */
 const marketingSidebar: SidebarInput = {
     items: [
-        {
-            type: 'link',
-            id: 'social-dashboard',
-            label: { es: 'Panel social', en: 'Social dashboard', pt: 'Painel social' },
-            icon: 'DashboardIcon',
-            route: '/social',
-            exact: true,
-            permissions: ['SOCIAL_POST_VIEW']
-        },
-        { type: 'separator', id: 'sep-social' },
-        // ── Social ────────────────────────────────────────────────────────
-        {
-            type: 'group',
-            id: 'social',
-            label: { es: 'Social', en: 'Social', pt: 'Social' },
-            icon: 'PostIcon',
-            defaultOpen: true,
-            permissions: [
-                'SOCIAL_POST_VIEW',
-                'SOCIAL_BATCH_MANAGE',
-                'SOCIAL_CAMPAIGN_MANAGE',
-                'SOCIAL_AUDIENCE_MANAGE',
-                'SOCIAL_HASHTAG_VIEW',
-                'SOCIAL_PLATFORM_FORMAT_VIEW',
-                'SOCIAL_FOOTER_MANAGE',
-                'SOCIAL_SETTINGS_MANAGE'
-            ],
-            items: [
-                {
-                    type: 'link',
-                    id: 'social-posts',
-                    label: { es: 'Posts', en: 'Posts', pt: 'Posts' },
-                    icon: 'ListIcon',
-                    route: '/social/posts',
-                    permissions: ['SOCIAL_POST_VIEW']
-                },
-                {
-                    type: 'link',
-                    id: 'social-batches',
-                    label: { es: 'Lotes', en: 'Batches', pt: 'Lotes' },
-                    icon: 'FileTextIcon',
-                    route: '/social/batches',
-                    permissions: ['SOCIAL_BATCH_MANAGE']
-                },
-                {
-                    type: 'link',
-                    id: 'social-campaigns',
-                    label: { es: 'Campañas', en: 'Campaigns', pt: 'Campanhas' },
-                    icon: 'PromotionsIcon',
-                    route: '/social/campaigns',
-                    permissions: ['SOCIAL_CAMPAIGN_MANAGE']
-                },
-                {
-                    type: 'link',
-                    id: 'social-audiences',
-                    label: { es: 'Audiencias', en: 'Audiences', pt: 'Audiências' },
-                    icon: 'UsersIcon',
-                    route: '/social/audiences',
-                    permissions: ['SOCIAL_AUDIENCE_MANAGE']
-                },
-                {
-                    type: 'link',
-                    id: 'social-hashtags',
-                    label: { es: 'Hashtags', en: 'Hashtags', pt: 'Hashtags' },
-                    icon: 'TagIcon',
-                    route: '/social/hashtags',
-                    permissions: ['SOCIAL_HASHTAG_VIEW']
-                },
-                {
-                    type: 'link',
-                    id: 'social-platform-formats',
-                    label: {
-                        es: 'Formatos de plataforma',
-                        en: 'Platform formats',
-                        pt: 'Formatos de plataforma'
-                    },
-                    icon: 'EyeIcon',
-                    route: '/social/platform-formats',
-                    permissions: ['SOCIAL_PLATFORM_FORMAT_VIEW']
-                },
-                {
-                    type: 'link',
-                    id: 'social-footers',
-                    label: { es: 'Pies de página', en: 'Footers', pt: 'Rodapés' },
-                    icon: 'FileTextIcon',
-                    route: '/social/footers',
-                    permissions: ['SOCIAL_FOOTER_MANAGE']
-                },
-                {
-                    type: 'link',
-                    id: 'social-settings',
-                    label: { es: 'Configuración', en: 'Settings', pt: 'Configurações' },
-                    icon: 'SettingsIcon',
-                    route: '/social/settings',
-                    permissions: ['SOCIAL_SETTINGS_MANAGE']
-                },
-                {
-                    type: 'link',
-                    id: 'social-credentials',
-                    label: {
-                        es: 'Credenciales',
-                        en: 'Credentials',
-                        pt: 'Credenciais'
-                    },
-                    icon: 'ShieldIcon',
-                    route: '/social/credentials',
-                    permissions: ['SOCIAL_SETTINGS_MANAGE'],
-                    onMissing: 'hide'
-                },
-                {
-                    type: 'link',
-                    id: 'social-integration-config',
-                    label: {
-                        es: 'Exportar configuración',
-                        en: 'Integration config export',
-                        pt: 'Exportar configuração'
-                    },
-                    icon: 'WebhookIcon',
-                    route: '/social/integration-config',
-                    permissions: ['SOCIAL_SETTINGS_MANAGE'],
-                    onMissing: 'hide'
-                }
-            ]
-        },
-        { type: 'separator', id: 'sep-newsletter-mk' },
         // ── Newsletter ────────────────────────────────────────────────────
         {
             type: 'group',

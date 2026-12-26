@@ -19,14 +19,11 @@
  */
 
 import { RUserPermissionModel } from '@repo/db';
-import { type PermissionEffect, PermissionEffectEnum, type PermissionEnum } from '@repo/schemas';
+import { PermissionEffectEnum, type PermissionEnum } from '@repo/schemas';
 import { apiLogger } from './logger';
 
 /** How long cached user permissions remain valid (5 minutes). */
 const CACHE_TTL_MS = 5 * 60 * 1000;
-
-/** Maximum page size to fetch all permissions for a user in one query. */
-const MAX_PERMISSIONS_PAGE_SIZE = 500;
 
 /**
  * A user's direct permission overrides split by effect, ready for the
@@ -153,19 +150,16 @@ async function queryUserPermissionsWithEffect({
 }: {
     readonly userId: string;
 }): Promise<UserPermissionsWithEffect> {
-    const result = await userPermissionModel.findAll(
-        { userId },
-        { page: 1, pageSize: MAX_PERMISSIONS_PAGE_SIZE }
-    );
+    const rows = await userPermissionModel.findAllRows({
+        where: { userId },
+        maxRows: 2000,
+        sortBy: 'permission'
+    });
 
     const grants: PermissionEnum[] = [];
     const denies: PermissionEnum[] = [];
 
-    for (const item of result.items) {
-        // TYPE-WORKAROUND: userPermissionModel.findAll returns the base row shape; the
-        // `permission` and `effect` columns are projected by the model query. Cast to
-        // extract the typed enum values.
-        const row = item as unknown as { permission: PermissionEnum; effect: PermissionEffect };
+    for (const row of rows) {
         if (row.effect === PermissionEffectEnum.DENY) {
             denies.push(row.permission);
         } else {

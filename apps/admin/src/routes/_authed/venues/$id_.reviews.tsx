@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PageTabs, venueTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { ListingReviewDimensions } from '@/features/listing/components/ListingReviewDimensions';
 import { ListingReviewRepliesSection } from '@/features/listing/components/ListingReviewRepliesSection';
 import {
     ListingReviewsSection,
     useListingReviewFilters
 } from '@/features/listing/components/ListingReviewsSection';
-import { VenueReviewDimensions } from '@/features/venue/components/VenueReviewDimensions';
 import { venueHooks } from '@/features/venue/hooks/useVenueQuery';
 
 /** Moderation route for reviews and owner replies on one venue. */
@@ -45,7 +45,12 @@ function VenueReviews({ id }: { readonly id: string }) {
                     filters={filters}
                     reviews={reviews}
                     moderate={moderate}
-                    renderDimensions={(review) => <VenueReviewDimensions rating={review.rating} />}
+                    renderDimensions={(review) => (
+                        <ListingReviewDimensions
+                            vertical="venue"
+                            rating={review.rating}
+                        />
+                    )}
                 />
                 <ListingReviewRepliesSection
                     vertical="venue"

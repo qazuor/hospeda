@@ -6,7 +6,14 @@
 import { ModerationStatusEnum, PublicationStatusEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockSchedule } = vi.hoisted(() => ({ mockSchedule: vi.fn() }));
+const { mockSchedule, mockError } = vi.hoisted(() => ({
+    mockSchedule: vi.fn(),
+    mockError: vi.fn()
+}));
+vi.mock('@repo/logger', async (original) => {
+    const actual = await original<typeof import('@repo/logger')>();
+    return { ...actual, createLogger: () => ({ error: mockError }) };
+});
 vi.mock('../../../src/revalidation/revalidation-init.js', () => ({
     getRevalidationService: () => ({ scheduleRevalidation: mockSchedule })
 }));
@@ -29,47 +36,47 @@ const CASES = [
 
 describe.each(CASES)('recomputeListingReviewRating ($entityType)', ({ entityType, listingKey }) => {
     const build = (recomputed: unknown) => {
-        const findAll = vi.fn().mockResolvedValue({
-            items: [{ rating: { service: 3 }, overallRating: 4 }]
-        });
+        const reviews = Array.from({ length: 250 }, (_, index) => ({
+            rating: { service: 3 },
+            averageRating: index < 200 ? 4 : 5
+        }));
+        const findAll = vi.fn().mockResolvedValue({ items: reviews.slice(0, 200) });
+        const findAllRows = vi.fn().mockResolvedValue(reviews);
+        const model = { findAll, findAllRows };
         const recomputeRating = vi.fn().mockResolvedValue({ data: recomputed });
         const run = () =>
             recomputeListingReviewRating({
                 entityType,
                 listingId: LISTING_ID,
                 listingKey,
-                model: { findAll },
+                model,
                 service: { recomputeRating },
-                toRatingRow: (raw) => ({ ...(raw.rating as object), overallRating: 4 }),
                 ctx: {}
             });
-        return { findAll, recomputeRating, run };
+        return { findAll, findAllRows, recomputeRating, run };
     };
 
     beforeEach(() => {
         mockSchedule.mockReset();
+        mockError.mockClear();
     });
 
-    it('recomputes from the APPROVED, non-deleted reviews of the listing', async () => {
-        const { findAll, recomputeRating, run } = build(listing());
+    it('recomputes from all 250 APPROVED, non-deleted reviews of the listing', async () => {
+        const { findAllRows, recomputeRating, run } = build(listing());
 
         await run();
 
-        expect(findAll).toHaveBeenCalledWith(
-            {
+        expect(recomputeRating.mock.calls[0]?.[1]).toHaveLength(250);
+        expect(findAllRows).toHaveBeenCalledWith({
+            where: {
                 [listingKey]: LISTING_ID,
                 moderationState: ModerationStatusEnum.APPROVED,
                 deletedAt: null
             },
-            { pageSize: 10000 },
-            undefined,
-            undefined
-        );
-        expect(recomputeRating).toHaveBeenCalledWith(
-            LISTING_ID,
-            [{ service: 3, overallRating: 4 }],
-            undefined
-        );
+            maxRows: 10000,
+            tx: undefined
+        });
+        expect(recomputeRating.mock.calls[0]?.[1]?.[249]).toEqual({ service: 3, averageRating: 5 });
     });
 
     it('purges the public page of the listing after the recompute', async () => {
@@ -109,10 +116,29 @@ describe.each(CASES)('recomputeListingReviewRating ($entityType)', ({ entityType
     });
 
     it('never fails the review write when reading the reviews throws', async () => {
-        const { findAll, recomputeRating, run } = build(listing());
-        findAll.mockRejectedValue(new Error('db down'));
+        const { findAll, findAllRows, recomputeRating, run } = build(listing());
+        const error = new Error('db down');
+        findAll.mockRejectedValue(error);
+        findAllRows.mockRejectedValue(error);
 
         await expect(run()).resolves.toBeUndefined();
         expect(recomputeRating).not.toHaveBeenCalled();
+        expect(mockError).toHaveBeenCalledWith(
+            { entityType, listingId: LISTING_ID, error },
+            expect.any(String)
+        );
+    });
+
+    it('logs a returned recompute error without scheduling a purge', async () => {
+        const { recomputeRating, run } = build(null);
+        const error = { code: 'INTERNAL_ERROR', message: 'rating write failed' };
+        recomputeRating.mockResolvedValue({ error });
+
+        await expect(run()).resolves.toBeUndefined();
+        expect(mockSchedule).not.toHaveBeenCalled();
+        expect(mockError).toHaveBeenCalledWith(
+            { entityType, listingId: LISTING_ID, error },
+            expect.any(String)
+        );
     });
 });

@@ -1,9 +1,9 @@
 /**
  * HOS-55 (HOS-4006, AC-19.4, database part): `plan.family` is backfilled to
  * `SINGLE` on the three existing accommodation plans, stays `NULL` on every
- * other plan, and the row trigger of extras 070 makes it immutable.
+ * other plan, and the row trigger of extras 080 makes it immutable.
  *
- * The backfill is checked by replaying 0335 over rows the test owns, never over
+ * The backfill is checked by replaying 0337 over rows the test owns, never over
  * the migrated catalog: other files of the suite truncate it.
  */
 import { randomUUID } from 'node:crypto';
@@ -12,7 +12,7 @@ import type { PoolClient } from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeTestPool, getTestPool } from './helpers.ts';
 
-const MIGRATION = new URL('../../src/migrations/0335_hos55_plan_family.sql', import.meta.url);
+const MIGRATION = new URL('../../src/migrations/0337_hos55_plan_family.sql', import.meta.url);
 
 afterAll(async () => {
     await closeTestPool();
@@ -44,10 +44,10 @@ async function insertPlan(input: {
     return id;
 }
 
-describe('plan.family backfill (0335)', () => {
+describe('plan.family backfill (0337)', () => {
     it('sets SINGLE on the three owner plans and leaves every other plan NULL', async () => {
         await inRolledBackTransaction(async (client) => {
-            // Arrange: the state right before 0335, with the catalog rows of 0144.
+            // Arrange: the state right before 0337, with the catalog rows of 0144.
             await client.query('TRUNCATE TABLE plan CASCADE');
             await client.query('ALTER TABLE plan DROP COLUMN family CASCADE');
             await client.query('DROP TRIGGER trg_plan_family_immutable ON plan');
@@ -86,7 +86,7 @@ describe('plan.family backfill (0335)', () => {
     });
 });
 
-describe('plan.family immutability trigger (extras 070)', () => {
+describe('plan.family immutability trigger (extras 080)', () => {
     it.each([
         ['another family', 'SINGLE', 'HOTEL'],
         ['NULL', 'SINGLE', null],

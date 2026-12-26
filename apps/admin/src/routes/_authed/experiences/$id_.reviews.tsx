@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { experienceTabs, PageTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { experienceHooks } from '@/features/experience/hooks/useExperienceQuery';
+import { ListingReviewDimensions } from '@/features/listing/components/ListingReviewDimensions';
 import { ListingReviewRepliesSection } from '@/features/listing/components/ListingReviewRepliesSection';
 import {
     ListingReviewsSection,
@@ -44,6 +45,12 @@ function ExperienceReviews({ id }: { readonly id: string }) {
                     filters={filters}
                     reviews={reviews}
                     moderate={moderate}
+                    renderDimensions={(review) => (
+                        <ListingReviewDimensions
+                            vertical="experience"
+                            rating={review.rating}
+                        />
+                    )}
                 />
                 <ListingReviewRepliesSection
                     vertical="experience"

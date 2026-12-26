@@ -138,7 +138,7 @@ async function seedReview(args: {
             userId: args.reviewerId,
             title: 'Experience review title',
             content: 'An experience review body long enough for the response schema.',
-            rating: { food: 5, service: 4, ambiance: 5, value: 4 },
+            rating: { guide: 5, organization: 4, safety: 5, value: 4 },
             averageRating: 4.5,
             overallRating: 4,
             moderationState: args.moderationState

@@ -15,8 +15,8 @@
 import { type AnnouncementItem, type AnnouncementsValue, PermissionEnum } from '@repo/schemas';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { AnnouncementForm } from '@/features/announcements/AnnouncementForm';
-import { useFlashyToast } from '@/hooks/use-flashy-toast';
 import { usePlatformSetting, useUpdatePlatformSetting } from '@/hooks/use-platform-setting';
+import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import type { AuthState } from '@/lib/auth-session';
 
@@ -38,7 +38,7 @@ function EditAnnouncementPage() {
     const { t } = useTranslations();
     const navigate = useNavigate();
     const { id } = Route.useParams();
-    const { success: toastSuccess, error: toastError } = useFlashyToast();
+    const { addToast } = useToast();
 
     const query = usePlatformSetting({ key: 'announcements.global' });
     const mutation = useUpdatePlatformSetting({ key: 'announcements.global' });
@@ -74,11 +74,17 @@ function EditAnnouncementPage() {
         const next: AnnouncementsValue = existing.map((entry) => (entry.id === id ? item : entry));
         mutation.mutate(next, {
             onSuccess: () => {
-                toastSuccess(t('admin-pages.announcements.form.editTitle'));
+                addToast({
+                    message: t('admin-pages.announcements.form.editTitle'),
+                    variant: 'success'
+                });
                 navigate({ to: '/platform/critical/announcements' });
             },
             onError: () => {
-                toastError(t('admin-pages.announcements.form.errorGeneric'));
+                addToast({
+                    message: t('admin-pages.announcements.form.errorGeneric'),
+                    variant: 'error'
+                });
             }
         });
     };

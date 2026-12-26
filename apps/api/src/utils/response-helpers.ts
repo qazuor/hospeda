@@ -9,6 +9,7 @@ import {
     DUPLICATE_LOCATION_REASON,
     isVenueReservationReason,
     LOCATION_EXCEPTION_REASONS,
+    MODERATION_ALREADY_RESOLVED_REASON,
     ServiceErrorCode
 } from '@repo/schemas';
 import type { ErrorLogLevel } from '@repo/service-core';
@@ -19,6 +20,7 @@ import { HTTPException } from 'hono/http-exception';
 import type { ZodIssue, ZodTypeAny } from 'zod';
 import { PARTNER_APPLICATION_WAIT_ACTIVE } from '../services/partner-application/partner-application-errors';
 import { NO_SOURCE_TEXT_REASON } from '../services/translation/listing-translation-errors';
+import { captureServerError } from './capture-server-error';
 import {
     buildConstraintViolationResponse,
     buildUniqueViolationErrorPayload
@@ -486,7 +488,26 @@ const PUBLIC_DETAILS_ERROR_CODES: ReadonlySet<ServiceErrorCode> = new Set([
     // HOS-2336 AC-3.4: the admin catalog names how many partners still use the
     // type (`details.count`) so the confirm dialog can say it. Only the count
     // and the type id travel; no partner data.
-    ServiceErrorCode.PARTNER_TYPE_IN_USE
+    ServiceErrorCode.PARTNER_TYPE_IN_USE,
+    // Multi-unit accommodations — complexes & hotels (HOS-55). The 16 codes
+    // whose `details` is part of the public error contract (docs/02 §4): the
+    // web branches on their shape to render cause-specific copy in production.
+    ServiceErrorCode.STALE_VERSION,
+    ServiceErrorCode.UNIT_NAME_TAKEN,
+    ServiceErrorCode.UNITS_WOULD_BE_DISCARDED,
+    ServiceErrorCode.FAMILY_INCOMPATIBLE_GROUPS,
+    ServiceErrorCode.PUBLISHED_UNIT_REQUIREMENT,
+    ServiceErrorCode.LISTING_NOT_PUBLISHED,
+    ServiceErrorCode.UNIT_HAS_FUTURE_OCCUPANCY,
+    ServiceErrorCode.UNIT_DATES_TAKEN,
+    ServiceErrorCode.CALENDAR_ALREADY_CONNECTED,
+    ServiceErrorCode.UNIT_INCOMPLETE,
+    ServiceErrorCode.DERIVED_FROM_UNITS,
+    ServiceErrorCode.UNIT_COUNT_EXCEEDED,
+    ServiceErrorCode.TYPE_NOT_ALLOWED_FOR_FAMILY,
+    ServiceErrorCode.UNIT_CURRENCY_MISMATCH,
+    ServiceErrorCode.KEEP_SELECTION_INVALID,
+    ServiceErrorCode.CONVERSION_SOURCES_INVALID
 ]);
 
 /**
@@ -526,20 +547,21 @@ const logRouteError = (
 };
 
 /**
- * Helper function to handle errors in route handlers.
+ * Turns an error thrown by a route handler into its response, and logs it.
  *
  * Provides consistent error handling across all endpoints. `error.details` is
  * debug-only except for the narrow public contract cases: the codes in
  * {@link PUBLIC_DETAILS_ERROR_CODES}, the `SECTION_ABSENT`, `DUPLICATE_LOCATION` and
  * `PARTNER_APPLICATION_WAIT_ACTIVE` (the public form shows its `reapplyAfter` date) reasons, the
  * stable venue reservation reasons (HOS-2275, `details.reason` is what the client branches on), the
+ * `MODERATION_ALREADY_RESOLVED` reason (HOS-4141, `details.currentState` refreshes the card), the
  * `VALIDATION_ERROR` + `NO_SOURCE_TEXT` reason of "Traducir con IA" (HOS-2658 AC-20), and the
  * business-lines invalid reason, whose `{ field, reason }` payload the owner
  * form needs to render the cause of the rejection in production. The
  * business-line case is gated on the propagated top-level `reason` alone; the
  * details shape is never treated as proof.
  */
-export const handleRouteError = (error: unknown, c: Context) => {
+const buildRouteErrorResponse = (error: unknown, c: Context) => {
     // HOS-607: a cross-field refinement rejection raised by `parseRefinedBody`
     // — the second-line check two routes still run for reasons of their own,
     // now that the factory no longer drops `.refine()` when it rebuilds the
@@ -683,6 +705,42 @@ export const handleRouteError = (error: unknown, c: Context) => {
             case ServiceErrorCode.PRICE_ALERT_NO_PRICE:
                 statusCode = 422;
                 break;
+            // Multi-unit accommodations — complexes & hotels (HOS-55)
+            case ServiceErrorCode.STALE_VERSION:
+            case ServiceErrorCode.UNIT_NAME_TAKEN:
+            case ServiceErrorCode.UNITS_WOULD_BE_DISCARDED:
+            case ServiceErrorCode.FAMILY_INCOMPATIBLE_GROUPS:
+            case ServiceErrorCode.PUBLISHED_UNIT_REQUIREMENT:
+            case ServiceErrorCode.LISTING_NOT_PUBLISHED:
+            case ServiceErrorCode.UNIT_HAS_FUTURE_OCCUPANCY:
+            case ServiceErrorCode.UNIT_DATES_TAKEN:
+            case ServiceErrorCode.CALENDAR_ALREADY_CONNECTED:
+            case ServiceErrorCode.FAMILY_LOCKED:
+            case ServiceErrorCode.LAST_OPERATIVE_UNIT:
+            case ServiceErrorCode.CONVERSION_NOT_ACCEPTED:
+            case ServiceErrorCode.CONVERSION_STALE:
+            case ServiceErrorCode.CONVERSION_ALREADY_APPLIED:
+            case ServiceErrorCode.CONVERSION_PLAN_REQUIRED:
+                statusCode = 409;
+                break;
+            case ServiceErrorCode.UNIT_INCOMPLETE:
+            case ServiceErrorCode.DERIVED_FROM_UNITS:
+            case ServiceErrorCode.UNIT_COUNT_EXCEEDED:
+            case ServiceErrorCode.TYPE_NOT_ALLOWED_FOR_FAMILY:
+            case ServiceErrorCode.UNIT_CURRENCY_MISMATCH:
+            case ServiceErrorCode.KEEP_SELECTION_INVALID:
+            case ServiceErrorCode.CONVERSION_SOURCES_INVALID:
+            case ServiceErrorCode.UNIT_REQUIRED:
+            case ServiceErrorCode.FAMILY_HAS_NO_UNITS:
+            case ServiceErrorCode.FAMILY_NOT_AVAILABLE:
+            case ServiceErrorCode.BED_SALE_REQUIRES_HOTEL:
+            case ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER:
+            case ServiceErrorCode.CALENDAR_SELF_IMPORT:
+            case ServiceErrorCode.UNIT_GROUP_NOT_IN_LISTING:
+            case ServiceErrorCode.CONVERSION_ADDRESS_MISMATCH:
+            case ServiceErrorCode.CONVERSION_CURRENCY_MISMATCH:
+                statusCode = 422;
+                break;
             default:
                 statusCode = 500;
                 break;
@@ -730,6 +788,7 @@ export const handleRouteError = (error: unknown, c: Context) => {
                     error.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT ||
                     error.reason === BUSINESS_LINES_INVALID_REASON ||
                     error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
+                    error.reason === MODERATION_ALREADY_RESOLVED_REASON ||
                     isVenueReservationReason(error.reason) ||
                     (error.code === ServiceErrorCode.VALIDATION_ERROR &&
                         error.reason === NO_SOURCE_TEXT_REASON)
@@ -934,7 +993,39 @@ export const handleRouteError = (error: unknown, c: Context) => {
                 // WhatsApp link review already resolved or superseded (HOS-2939)
                 [ServiceErrorCode.LINK_REVIEW_NOT_PENDING]: 409,
                 // Sandbox (demo) account refused a write (HOS-2184)
-                [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403
+                [ServiceErrorCode.SANDBOX_ACCOUNT_READ_ONLY]: 403,
+                // Multi-unit accommodations — complexes & hotels (HOS-55)
+                [ServiceErrorCode.STALE_VERSION]: 409,
+                [ServiceErrorCode.UNIT_NAME_TAKEN]: 409,
+                [ServiceErrorCode.UNITS_WOULD_BE_DISCARDED]: 409,
+                [ServiceErrorCode.FAMILY_INCOMPATIBLE_GROUPS]: 409,
+                [ServiceErrorCode.PUBLISHED_UNIT_REQUIREMENT]: 409,
+                [ServiceErrorCode.LISTING_NOT_PUBLISHED]: 409,
+                [ServiceErrorCode.UNIT_HAS_FUTURE_OCCUPANCY]: 409,
+                [ServiceErrorCode.UNIT_DATES_TAKEN]: 409,
+                [ServiceErrorCode.CALENDAR_ALREADY_CONNECTED]: 409,
+                [ServiceErrorCode.FAMILY_LOCKED]: 409,
+                [ServiceErrorCode.LAST_OPERATIVE_UNIT]: 409,
+                [ServiceErrorCode.CONVERSION_NOT_ACCEPTED]: 409,
+                [ServiceErrorCode.CONVERSION_STALE]: 409,
+                [ServiceErrorCode.CONVERSION_ALREADY_APPLIED]: 409,
+                [ServiceErrorCode.CONVERSION_PLAN_REQUIRED]: 409,
+                [ServiceErrorCode.UNIT_INCOMPLETE]: 422,
+                [ServiceErrorCode.DERIVED_FROM_UNITS]: 422,
+                [ServiceErrorCode.UNIT_COUNT_EXCEEDED]: 422,
+                [ServiceErrorCode.TYPE_NOT_ALLOWED_FOR_FAMILY]: 422,
+                [ServiceErrorCode.UNIT_CURRENCY_MISMATCH]: 422,
+                [ServiceErrorCode.KEEP_SELECTION_INVALID]: 422,
+                [ServiceErrorCode.CONVERSION_SOURCES_INVALID]: 422,
+                [ServiceErrorCode.UNIT_REQUIRED]: 422,
+                [ServiceErrorCode.FAMILY_HAS_NO_UNITS]: 422,
+                [ServiceErrorCode.FAMILY_NOT_AVAILABLE]: 422,
+                [ServiceErrorCode.BED_SALE_REQUIRES_HOTEL]: 422,
+                [ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER]: 422,
+                [ServiceErrorCode.CALENDAR_SELF_IMPORT]: 422,
+                [ServiceErrorCode.UNIT_GROUP_NOT_IN_LISTING]: 422,
+                [ServiceErrorCode.CONVERSION_ADDRESS_MISMATCH]: 422,
+                [ServiceErrorCode.CONVERSION_CURRENCY_MISMATCH]: 422
             };
 
             const statusCode = statusCodeMap[code] ?? 500;
@@ -1040,6 +1131,23 @@ export const handleRouteError = (error: unknown, c: Context) => {
         c,
         500
     );
+};
+
+/**
+ * Handles an error thrown by a route handler: builds the response (see
+ * {@link buildRouteErrorResponse}) and reports it to Sentry when it answers a
+ * 5xx (HOS-3617, rule R6 of `apps/api/docs/error-contract.md`).
+ *
+ * @param error - Whatever the handler threw.
+ * @param c - The Hono request context.
+ * @returns The formatted error response.
+ */
+export const handleRouteError = (error: unknown, c: Context) => {
+    const response = buildRouteErrorResponse(error, c);
+    // Some callers stub `c.json` in tests, so the status may be missing.
+    const status = (response as { readonly status?: number } | undefined)?.status;
+    captureServerError({ error, status, c });
+    return response;
 };
 
 /**

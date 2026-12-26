@@ -1,5 +1,5 @@
 {
-  "id": "9b9f71a2-afc9-43b3-8c24-1b535d7ddd56",
+  "id": "06e3cab5-4e71-4af6-92aa-24d6377870be",
   "prevId": "5c523ac6-8244-4e91-8e95-e5c9d2f3104a",
   "version": "7",
   "dialect": "postgresql",
@@ -37654,7 +37654,7 @@
           "name": "rating",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "average_rating": {
           "name": "average_rating",
@@ -40824,12 +40824,6 @@
         },
         "role": {
           "name": "role",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "family": {
-          "name": "family",
           "type": "varchar(16)",
           "primaryKey": false,
           "notNull": false

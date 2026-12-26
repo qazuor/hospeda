@@ -1,11 +1,10 @@
 /**
  * @file review-dimensions-view.ts
- * @description Pure projections for venue review dimensions (HOS-1866 / 6.6,
- * AC:6:10). Every decision is read from `REVIEW_RULES[vertical]`; nothing
- * compares a dimension/section id, listing type or vertical to a literal
- * (G-FAC-05) and nothing reads business lines (G-FAC-03). The server remains
- * the authority: it removes dimensions bound to an `absent` section from the
- * aggregate (DEC-FAC-072) and rejects votes for them.
+ * @description Pure projections for venue and experience review dimensions
+ * (HOS-3255). Labels and order come from `REVIEW_RULES[vertical]`; which ids
+ * apply to a listing is resolved by the API (`reviewDimensions`), so nothing
+ * here reads business lines (G-FAC-03) or compares an id to a literal
+ * (G-FAC-05).
  */
 
 import {
@@ -14,14 +13,6 @@ import {
     type ReviewDimensionId,
     type ReviewRules
 } from '@repo/schemas';
-
-/** A bound section's public state: `locked` is published as `available`. */
-export type PublicReviewSectionState = 'absent' | 'available';
-
-/** Public state of only the sections a review dimension is bound to. */
-export type PublicReviewSectionStates = Readonly<
-    Record<string, { readonly state: PublicReviewSectionState }>
->;
 
 /** Votes collected by the review form, keyed by dimension id (1–5). */
 export type ReviewDimensionVotes = Readonly<Record<string, number>>;
@@ -50,39 +41,33 @@ function reviewRulesFor(vertical: ListingVertical): ReviewRules | undefined {
 }
 
 /**
- * Dimensions the form may offer, in catalog order.
+ * The dimensions the form asks for, in the order the API published them.
  *
- * Unbound dimensions are always offered. A bound one is offered unless its
- * section is `absent`; with no map (an older cached payload, an API failure)
- * every dimension is offered and the server rejects an inapplicable vote.
+ * With no list (a payload cached before HOS-3255, a failed derivation) nothing
+ * is offered and the page renders no star form.
  *
  * @param args.vertical - The listing vertical.
- * @param args.sectionStates - The public bound-section map, or `undefined`.
- * @returns The offered dimensions in catalog order.
+ * @param args.dimensionIds - The public `reviewDimensions` list.
+ * @returns The catalog entries of those ids; unknown ids are dropped.
  */
 export function resolveOfferedReviewDimensions({
     vertical,
-    sectionStates
+    dimensionIds
 }: {
     readonly vertical: ListingVertical;
-    readonly sectionStates?: PublicReviewSectionStates;
+    readonly dimensionIds?: readonly string[];
 }): readonly OfferedReviewDimension[] {
     const rules = reviewRulesFor(vertical);
-    if (!rules) return [];
-    return rules.dimensions
-        .filter((dimension) => {
-            if (sectionStates === undefined) return true;
-            const boundSection = dimension.boundSection;
-            if (boundSection === undefined) return true;
-            return sectionStates[boundSection]?.state !== 'absent';
-        })
-        .map((dimension) => ({ id: dimension.id, labelKey: dimension.labelKey }));
+    if (!rules || !dimensionIds) return [];
+    return dimensionIds.flatMap((id) => {
+        const dimension = rules.dimensions.find((candidate) => String(candidate.id) === id);
+        return dimension ? [{ id: dimension.id, labelKey: dimension.labelKey }] : [];
+    });
 }
 
 /**
- * Dimensions with at least one vote, in catalog order. The aggregate already
- * excludes dimensions bound to an `absent` section (DEC-FAC-072), so this does
- * not re-filter by section; a missing key means zero votes and is skipped.
+ * Dimensions with at least one vote, in catalog order. A dimension the venue no
+ * longer offers keeps showing while reviews rated it (HOS-3255 D-7).
  *
  * @param args.vertical - The listing vertical.
  * @param args.rating - The public aggregate, of unknown shape.
@@ -114,48 +99,42 @@ export function resolveDimensionAverages({
 }
 
 /**
- * Builds the `rating` object of the review POST from the optional votes.
+ * Builds the `rating` object of the review POST, or `undefined` while any
+ * offered dimension is still unrated.
  *
- * The server schema derives the breakdown from the catalog: each dimension is
- * optional and an integer 1–5, and "did not vote" is the ABSENT key, never `0`
- * or `null` (DEC-FAC-071). An unvoted dimension is therefore left out, and with
- * no votes at all the result is `undefined` so `JSON.stringify` drops the key
- * and the body stays byte-identical to the form's pre-dimension shape.
- *
+ * @param args.dimensions - The offered dimensions.
  * @param args.votes - Votes keyed by dimension id.
- * @returns Only the voted dimensions, or `undefined` when there are none.
+ * @returns One integer per offered dimension, or `undefined` when incomplete.
  */
 export function buildReviewRatingPayload({
+    dimensions,
     votes
 }: {
+    readonly dimensions: readonly OfferedReviewDimension[];
     readonly votes: ReviewDimensionVotes;
-}): Partial<Record<string, number>> | undefined {
+}): Readonly<Record<string, number>> | undefined {
+    if (dimensions.length === 0) return undefined;
     const rating: Record<string, number> = {};
-    for (const [dimensionId, value] of Object.entries(votes)) {
-        if (!Number.isInteger(value) || value < 1 || value > 5) continue;
-        rating[dimensionId] = value;
+    for (const { id } of dimensions) {
+        const value = votes[id as string];
+        if (value === undefined || !Number.isInteger(value) || value < 1 || value > 5) {
+            return undefined;
+        }
+        rating[id as string] = value;
     }
-    return Object.keys(rating).length > 0 ? rating : undefined;
+    return rating;
 }
 
 /**
- * Defensively parses `reviewSectionStates`, dropping invalid states.
+ * Defensively parses the public `reviewDimensions` list.
  *
  * @param raw - Raw payload value, of unknown shape.
- * @returns The valid entries, or `undefined` when none survive.
+ * @returns The string ids, or `undefined` when there are none.
  */
-export function parsePublicReviewSectionStates(
-    raw: unknown
-): PublicReviewSectionStates | undefined {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-    const parsed: Record<string, { readonly state: PublicReviewSectionState }> = {};
-    for (const [sectionId, value] of Object.entries(raw)) {
-        if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
-        const state = (value as Record<string, unknown>).state;
-        if (state !== 'absent' && state !== 'available') continue;
-        parsed[sectionId] = { state };
-    }
-    return Object.keys(parsed).length > 0 ? parsed : undefined;
+export function parseReviewDimensionIds(raw: unknown): readonly string[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const ids = raw.filter((id): id is string => typeof id === 'string');
+    return ids.length > 0 ? ids : undefined;
 }
 
 /**

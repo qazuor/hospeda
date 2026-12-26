@@ -122,6 +122,26 @@ describe('sidebars', () => {
         });
     });
 
+    describe('marketingSidebar', () => {
+        it('keeps newsletter and direct email navigation without social publishing', () => {
+            const { items } = sidebars.marketingSidebar;
+            expect(items.map(({ id }) => id)).toEqual([
+                'newsletter',
+                'sep-direct-emails-mk',
+                'direct-emails'
+            ]);
+
+            const links = collectAllLinks(items);
+            expect(links.map(({ route }) => route)).toEqual(
+                expect.arrayContaining(['/newsletter/campaigns', '/direct-emails'])
+            );
+            for (const { id, route } of links) {
+                expect(id).not.toMatch(/^social(?:-|$)/);
+                expect(route).not.toMatch(/^\/social(?:\/|$)/);
+            }
+        });
+    });
+
     describe('inicioSidebar', () => {
         it('should have exactly 2 items', () => {
             // Arrange + Act

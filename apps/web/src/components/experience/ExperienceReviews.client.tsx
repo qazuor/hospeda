@@ -7,25 +7,20 @@
  * - List of published reviews (SSR-provided initial slice, expandable).
  * - "Load more" pagination trigger via the public reviews endpoint.
  *
- * Review submission (AC-3.1..AC-3.3) is behind authentication — the submit
- * button is only shown when the page detects an authenticated user and the
- * user has not yet submitted a review for this experience. The actual POST
- * goes to `/api/v1/protected/experiences/:id/reviews`.
+ * Review submission is the shared {@link ListingReviewForm} dialog. The
+ * per-dimension breakdown arrives server-rendered through `breakdown`.
  *
  * Hydration: caller MUST use `client:visible`.
  */
 
 import { StarIcon } from '@repo/icons';
-import { type FormEvent, useId, useState } from 'react';
-import { ListingReviewCta } from '@/components/listing/ListingReviewCta';
+import { type ReactNode, useState } from 'react';
+import { ListingReviewForm } from '@/components/listing/ListingReviewForm.client';
 import { Spinner } from '@/components/shared/feedback/Spinner';
-import { useAccountPermissions } from '@/hooks/use-account-permissions';
-import { apiClient } from '@/lib/api/client';
 import type { ExperienceReviewPublicItem } from '@/lib/api/endpoints';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { resolveReviewCardRating } from '@/lib/review-card-rating';
-import { type ReviewConfirmation, resolveReviewConfirmation } from '@/lib/review-confirmation';
 
 // API base URL — must be absolute (web app on host A, API on host B)
 const API_BASE = (import.meta.env.PUBLIC_API_URL ?? '').replace(/\/$/, '');
@@ -45,6 +40,12 @@ export interface ExperienceReviewsProps {
     /** Active locale for i18n. */
     readonly locale: SupportedLocale;
     readonly signInHref: string;
+    /** Experience name, shown in the review dialog. */
+    readonly experienceName: string;
+    /** Ids of the applicable review dimensions, from the public payload. */
+    readonly reviewDimensions?: readonly string[];
+    /** Server-rendered per-dimension averages (Astro named slot). */
+    readonly breakdown?: ReactNode;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -90,44 +91,12 @@ export function ExperienceReviews({
     totalReviews,
     averageRating,
     signInHref,
+    experienceName,
+    reviewDimensions,
+    breakdown,
     locale
 }: ExperienceReviewsProps) {
     const { t, tPlural } = createTranslations(locale);
-
-    // Session resolved client-side (HOS-369 WB0-4). The reviews themselves are
-    // public and stay server-rendered; only the CTA depends on the visitor.
-    const { user } = useAccountPermissions();
-    const isAuthenticated = user !== null;
-    const [formOpen, setFormOpen] = useState(false);
-    const [submission, setSubmission] = useState<'idle' | 'sending' | ReviewConfirmation | 'error'>(
-        'idle'
-    );
-    const [ratingInvalid, setRatingInvalid] = useState(false);
-    const ratingErrorId = useId();
-
-    async function submitReview(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        if (submission === 'sending') return;
-        const data = new FormData(event.currentTarget);
-        const overallRating = STAR_POSITIONS.find((stars) => String(stars) === data.get('rating'));
-        if (overallRating === undefined) {
-            setRatingInvalid(true);
-            return;
-        }
-        const content = String(data.get('content') ?? '').trim();
-        if (content && content.length < 10) {
-            setSubmission('error');
-            return;
-        }
-        setSubmission('sending');
-        const result = await apiClient.postProtected({
-            path: `/api/v1/protected/experiences/${encodeURIComponent(experienceId)}/reviews`,
-            body: { overallRating, ...(content ? { content } : {}) }
-        });
-        // The confirmation follows the state the API persisted (HOS-3116): published at once
-        // unless the content filter held the review.
-        setSubmission(result.ok ? resolveReviewConfirmation({ data: result.data }) : 'error');
-    }
 
     const [reviews, setReviews] = useState<readonly ExperienceReviewPublicItem[]>(initialReviews);
     const [page, setPage] = useState(1);
@@ -223,7 +192,7 @@ export function ExperienceReviews({
                 )}
             </div>
 
-            {/* Empty state */}
+            {breakdown}
 
             {/* Review list */}
             {reviews.length > 0 && (
@@ -403,76 +372,17 @@ export function ExperienceReviews({
                 </button>
             )}
 
-            {/* Submit CTA — authenticated users only */}
-            <ListingReviewCta
+            <ListingReviewForm
+                vertical="experience"
+                collection="experiences"
+                listingId={experienceId}
+                listingName={experienceName}
+                dimensionIds={reviewDimensions}
                 locale={locale}
+                apiUrl={API_BASE}
                 signInHref={signInHref}
                 empty={totalReviews === 0}
-                onOpen={isAuthenticated ? () => setFormOpen(true) : undefined}
-            >
-                {submission === 'published' || submission === 'pending' ? (
-                    <p role="status">
-                        {submission === 'published'
-                            ? t('review.venueSidebar.publishedTitle')
-                            : t('review.venueSidebar.pendingTitle')}
-                    </p>
-                ) : isAuthenticated && formOpen ? (
-                    <form onSubmit={submitReview}>
-                        <label>
-                            {t('review.form.overallLabel')}{' '}
-                            <select
-                                name="rating"
-                                required
-                                defaultValue=""
-                                aria-invalid={ratingInvalid || undefined}
-                                aria-describedby={ratingInvalid ? ratingErrorId : undefined}
-                                onInvalid={() => setRatingInvalid(true)}
-                                onChange={() => setRatingInvalid(false)}
-                            >
-                                <option
-                                    value=""
-                                    disabled
-                                >
-                                    {t('review.form.overallPlaceholder')}
-                                </option>
-                                {STAR_POSITIONS.map((stars) => (
-                                    <option
-                                        key={stars}
-                                        value={stars}
-                                    >
-                                        {stars}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        {ratingInvalid && (
-                            <p
-                                id={ratingErrorId}
-                                role="alert"
-                            >
-                                {t('review.form.errors.overallRequired')}
-                            </p>
-                        )}
-                        <label>
-                            {t('review.form.contentLabel')}{' '}
-                            <textarea
-                                name="content"
-                                minLength={10}
-                                maxLength={2000}
-                            />
-                        </label>
-                        {submission === 'error' && (
-                            <p role="alert">{t('review.form.errors.submitFailed')}</p>
-                        )}
-                        <button
-                            type="submit"
-                            disabled={submission === 'sending'}
-                        >
-                            {t('review.form.submitButton')}
-                        </button>
-                    </form>
-                ) : null}
-            </ListingReviewCta>
+            />
         </section>
     );
 }

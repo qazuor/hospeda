@@ -107,18 +107,20 @@ describe('HOS-3116 write_reviews gate on venue and experience review creation', 
             route: protectedCreateVenueReviewRoute,
             permission: PermissionEnum.VENUE_REVIEW_CREATE,
             otherPermission: PermissionEnum.EXPERIENCE_REVIEW_CREATE,
-            service: mocks.venueReview
+            service: mocks.venueReview,
+            rating: { food: 4, service: 4, ambiance: 4, value: 4 }
         },
         {
             name: 'experience',
             route: protectedCreateExperienceReviewRoute,
             permission: PermissionEnum.EXPERIENCE_REVIEW_CREATE,
             otherPermission: PermissionEnum.VENUE_REVIEW_CREATE,
-            service: mocks.experienceReview
+            service: mocks.experienceReview,
+            rating: { guide: 4, organization: 4, safety: 4, value: 4 }
         }
     ] as const;
 
-    for (const { name, route, service, permission, otherPermission } of cases) {
+    for (const { name, route, service, permission, otherPermission, rating } of cases) {
         it(`${name}: checks permission before input and listing lookup`, async () => {
             mocks.assertWritable.mockRejectedValue(
                 new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found')
@@ -129,7 +131,7 @@ describe('HOS-3116 write_reviews gate on venue and experience review creation', 
                 const res = await app.request(`/case/${listingId}/reviews`, {
                     method: 'POST',
                     headers,
-                    body: JSON.stringify({ overallRating: 4 })
+                    body: JSON.stringify({ rating })
                 });
 
                 expect(res.status).toBe(403);
@@ -148,7 +150,7 @@ describe('HOS-3116 write_reviews gate on venue and experience review creation', 
             const res = await app.request(`/case/${IDS.listing}/reviews`, {
                 method: 'POST',
                 headers,
-                body: JSON.stringify({ overallRating: 4 })
+                body: JSON.stringify({ rating })
             });
 
             expect(res.status).toBe(403);
@@ -174,7 +176,7 @@ describe('HOS-3116 write_reviews gate on venue and experience review creation', 
             const res = await app.request(`/case/${IDS.listing}/reviews`, {
                 method: 'POST',
                 headers,
-                body: JSON.stringify({ overallRating: 4 })
+                body: JSON.stringify({ rating })
             });
 
             expect(res.status).toBe(404);
@@ -191,7 +193,7 @@ describe('HOS-3116 write_reviews gate on venue and experience review creation', 
             const res = await app.request(`/case/${IDS.listing}/reviews`, {
                 method: 'POST',
                 headers,
-                body: JSON.stringify({ overallRating: 4 })
+                body: JSON.stringify({ rating })
             });
 
             expect(res.status).toBe(409);

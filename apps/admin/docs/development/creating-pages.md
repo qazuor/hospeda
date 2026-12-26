@@ -697,7 +697,6 @@ Use layout components from `src/components/layout/`:
 Use feedback components from `src/components/feedback/`:
 
 - `EmptyState` .. Empty state with icon and action
-- `ComingSoon` .. Placeholder for unfinished pages
 
 **Never install another UI library. Use Shadcn UI exclusively.**
 

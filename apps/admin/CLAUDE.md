@@ -738,8 +738,8 @@ out of scope (SPEC-117 CE-6, CE-8).
 
 - **`"import.meta" is not available in the configured target environment ("es2019") and will be empty`**
   (Nitro server build, e.g. `components-entity-*.js`). These are all
-  `import.meta.env.DEV` debug gates (EntityCreateContent, VirtualizedEntityList,
-  FilterSelect, …). In production `import.meta.env.DEV` resolves to falsy, so the
+  `import.meta.env.DEV` debug gates (EntityCreateContent, FilterSelect, …).
+  In production `import.meta.env.DEV` resolves to falsy, so the
   debug blocks correctly do NOT render. The empty value under Nitro's es2019
   esbuild target is the desired behavior. Cosmetic; accepted.
 - **`(!) Some chunks are larger than 500 kB`** — worst case `components-entity`

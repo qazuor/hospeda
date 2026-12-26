@@ -205,6 +205,8 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
      */
     isFeatured: z.boolean().default(false),
     ...ListingHostedVideoPublicFields,
+    /** HOS-3255: applicable review dimension ids, in display order. See the venue schema. */
+    reviewDimensions: z.array(z.string()).optional(),
     /**
      * Rich-text (markdown) variant of the description for entitled owners.
      * Must survive serialization so the web client can switch between rich

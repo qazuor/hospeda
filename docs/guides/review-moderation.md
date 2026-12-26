@@ -290,14 +290,14 @@ Source: `apps/api/src/routes/moderation/admin/reviews-pending-count.ts`
 GET /api/v1/admin/moderation/pending-count
 ```
 
-Returns the count of PENDING items across accommodations, destinations, posts,
-and events. Requires `ACCOMMODATION_MODERATION_CHANGE`.
+Returns the count of PENDING items across destinations, posts and events.
+Accommodations are not counted: they have no moderation state (HOS-4157).
+Requires `ACCOMMODATION_MODERATION_CHANGE`.
 
 ```json
 {
-  "total": 31,
+  "total": 21,
   "byEntity": {
-    "accommodations": 10,
     "destinations": 15,
     "posts": 5,
     "events": 1
@@ -329,6 +329,7 @@ Applies a moderation decision to a single review.
 |-------|------|-------|
 | `decision` | `"APPROVED" \| "REJECTED"` | Required. `PENDING` is not a valid decision — it is the initial system-assigned state. |
 | `reason` | `string` (max 1000 chars) | Optional. Expected by convention when decision is `REJECTED`. |
+| `expectedState` | `"PENDING" \| "APPROVED" \| "REJECTED"` | Optional. The state the caller saw. Only destination reviews honor it for now: when the review is no longer in that state the decision answers 409 and nothing is written (HOS-4141). Without it the last decision always applies, and repeating the current one still saves the new reason, moderator and date. |
 
 **Response**: the full admin representation of the updated review.
 
@@ -342,6 +343,7 @@ Sets `moderationState`, `moderatedById`, `moderatedAt`, and optionally
 | 400 | `decision` is not `APPROVED` or `REJECTED`. |
 | 403 | Actor lacks the required moderate permission. |
 | 404 | Review not found. |
+| 409 | Destination reviews, with `expectedState`: someone else already resolved it (`error.reason = MODERATION_ALREADY_RESOLVED`, `error.details.currentState`). |
 
 Permission required: `ACCOMMODATION_REVIEW_MODERATE` (accommodation) or
 `DESTINATION_REVIEW_MODERATE` (destination).

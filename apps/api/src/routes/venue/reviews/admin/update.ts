@@ -8,10 +8,11 @@ import {
     type VenueReviewUpdateInput,
     VenueReviewUpdateInputSchema
 } from '@repo/schemas';
-import { ServiceError, VenueReviewService } from '@repo/service-core';
+import { VenueReviewService } from '@repo/service-core';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { getActorFromContext } from '../../../../utils/actor';
+import { respondToReviewWriteError } from '../../../../utils/listing-review-errors';
 import { apiLogger } from '../../../../utils/logger';
 import { createAdminRoute } from '../../../../utils/route-factory';
 
@@ -46,7 +47,7 @@ export const adminUpdateVenueReviewRoute = createAdminRoute({
         const result = await venueReviewService.update(actor, params.id as string, input);
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            return respondToReviewWriteError({ ctx, error: result.error });
         }
 
         return result.data;

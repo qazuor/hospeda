@@ -50,6 +50,18 @@ describe('buildBaseAuthOptions', () => {
         expect(options.basePath).toBe('/api/auth');
     });
 
+    it.each([
+        'slug',
+        'settings',
+        'visibility',
+        'lifecycleState',
+        'mustChangePassword'
+    ] as const)('keeps %s server-managed and available on session reads', (field) => {
+        const { user } = buildBaseAuthOptions(webInput);
+        expect(user.additionalFields[field]).toMatchObject({ input: false });
+        expect(user.additionalFields[field]).not.toMatchObject({ returned: false });
+    });
+
     it('keeps the web session shape: authMethod field, 7 days, 1 day refresh, 5 min cache', () => {
         // Arrange / Act
         const { session } = buildBaseAuthOptions(webInput);

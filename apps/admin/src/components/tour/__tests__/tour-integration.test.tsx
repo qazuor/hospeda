@@ -127,7 +127,7 @@ vi.mock('@/lib/whats-new/render-markdown', () => ({
 const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
     const WELCOME: Tour = {
         id: 'host.welcome',
-        roles: ['HOST'],
+        roles: ['ADMIN'],
         kind: 'welcome',
         version: 1,
         trigger: 'auto-first-visit',
@@ -150,7 +150,7 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
 
     const CONTEXTUAL: Tour = {
         id: 'host.misAlojamientos',
-        roles: ['HOST'],
+        roles: ['ADMIN'],
         kind: 'contextual',
         route: '/me/accommodations',
         version: 1,
@@ -226,7 +226,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 const authState = {
     userId: 'user_host_1',
-    role: 'HOST' as string
+    role: 'ADMIN' as string
 };
 
 vi.mock('@/hooks/use-auth-context', () => ({
@@ -326,7 +326,7 @@ const USER_UNSEEN: UserProtected = {
     id: 'user_host_1',
     email: 'host@test.com',
     displayName: 'Host User',
-    role: 'HOST',
+    role: 'ADMIN',
     settings: {
         notifications: { email: true, sms: false, push: true }
     }
@@ -462,7 +462,7 @@ describe('SPEC-174 T-018 — tour cross-surface integration', () => {
         // Reset to dashboard by default
         routerState.pathname = '/dashboard';
         routerState.navigate = vi.fn();
-        authState.role = 'HOST';
+        authState.role = 'ADMIN';
         authState.userId = 'user_host_1';
         currentSectionState.route = '/dashboard';
         currentSectionState.defaultRoute = '/dashboard';

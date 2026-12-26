@@ -63,6 +63,8 @@ import ExperienceContactSection from '@/components/experience/ExperienceContactS
 import ExperienceFaqs from '@/components/experience/ExperienceFaqs.astro';
 import ExperiencePromotions from '@/components/experience/ExperiencePromotions.astro';
 import { ExperienceReviews } from '@/components/experience/ExperienceReviews.client';
+import ReviewDimensionAverages from '@/components/listing/ReviewDimensionAverages.astro';
+import { resolveDimensionAverages } from '@/lib/venue/review-dimensions-view';
 import ExternalReputation from '@/components/accommodation/ExternalReputation.astro';
 import { getListingExternalReputation } from '@/lib/api/endpoints';
 import { EntityViewTracker } from '@/components/analytics/EntityViewTracker.client';
@@ -554,9 +556,17 @@ const headerProps = {
                 initialReviews={reviews}
                 totalReviews={totalReviews}
                 averageRating={experience.averageRating}
+                experienceName={experience.name}
+                reviewDimensions={experience.reviewDimensions}
                 locale={locale}
                 signInHref={buildLoginRedirect({ locale, currentUrl: `${canonicalPath}#${LISTING_SECTION_IDS.reviews}` })}
-            />
+            >
+                <ReviewDimensionAverages
+                    slot="breakdown"
+                    locale={locale}
+                    dimensionRatings={resolveDimensionAverages({ vertical: 'experience', rating: experience.rating })}
+                />
+            </ExperienceReviews>
             </PreviewInert>
             <ExternalReputation reputationData={reputation.ok ? reputation.data : { items: [] }} locale={locale} />
         </ListingDetailSlot>

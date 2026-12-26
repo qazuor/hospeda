@@ -29,7 +29,7 @@ const SECTIONS_SOURCE_TEXT = `export const LISTING_SECTIONS = {
     accommodation: [{ id: 'location' }]
 };\n`;
 
-const REVIEW_FORM_FILE = 'apps/web/src/components/venue/VenueReviewForm.client.tsx';
+const REVIEW_FORM_FILE = 'apps/web/src/components/listing/ListingReviewForm.client.tsx';
 const GUARD_LIST_PATH = path.resolve(
     import.meta.dirname,
     '../guards/no-listing-dispatch-files.json'

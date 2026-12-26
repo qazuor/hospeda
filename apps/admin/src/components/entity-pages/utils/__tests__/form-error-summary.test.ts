@@ -139,4 +139,18 @@ describe('buildFormErrorSummaryEntries', () => {
             { field: 'seo.title', label: 'seo.title', message: 'Demasiado largo' }
         ]);
     });
+
+    it('puts the form-level error first and without a field label (HOS-3892)', () => {
+        // Arrange
+        const errors = { title: 'Muy corto', _form: 'El rango está invertido.' };
+
+        // Act
+        const entries = buildFormErrorSummaryEntries({ errors, sections });
+
+        // Assert
+        expect(entries).toEqual([
+            { field: '_form', message: 'El rango está invertido.' },
+            { field: 'title', label: 'Título', message: 'Muy corto' }
+        ]);
+    });
 });

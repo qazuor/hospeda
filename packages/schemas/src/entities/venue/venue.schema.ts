@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import type { ReviewDimensionId } from '../../catalog/review-dimensions.js';
-import { REVIEW_RULES } from '../../catalog/review-dimensions.js';
+import { reviewRatingAggregateSchemaFor } from '../../catalog/review-dimensions.js';
 import { BaseAdminFields } from '../../common/admin.schema.js';
 import { BaseAuditFields } from '../../common/audit.schema.js';
 import { BaseContactFields } from '../../common/contact.schema.js';
@@ -25,22 +24,7 @@ import { VenueFaqSchema } from './subtypes/venue.faq.schema.js';
 import { VenueMenuFileKindSchema } from './subtypes/venue.menu.schema.js';
 import { VenuePoliciesSchema } from './subtypes/venue.policies.schema.js';
 
-const VenueRatingDimensionSchema = z.object({
-    average: z.number(),
-    count: z.number().int().nonnegative()
-});
-const VenueRatingSchema = z
-    .object(
-        Object.fromEntries(
-            REVIEW_RULES.venue.dimensions.map(({ id }: { readonly id: string }) => [
-                id,
-                VenueRatingDimensionSchema
-            ])
-        )
-    )
-    .partial() as z.ZodType<
-    Partial<Record<ReviewDimensionId<'venue'>, { average: number; count: number }>>
->;
+const VenueRatingSchema = reviewRatingAggregateSchemaFor({ vertical: 'venue' });
 
 /**
  * Short localized note for one `nightInfo` sub-field (DEC-FAC-036).
@@ -254,7 +238,7 @@ export const VenueSchema = z.object({
     faqs: z.array(VenueFaqSchema.partial({ id: true, venueId: true })).optional(),
 
     /**
-     * Granular rating breakdown (food / service / ambiance / value).
+     * Per-dimension review aggregates, `{ average, count }` per rated dimension.
      * Aggregate of individual `venueReview` records. Null when no
      * reviews have been submitted yet.
      */

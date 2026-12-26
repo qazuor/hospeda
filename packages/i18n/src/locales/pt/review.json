@@ -51,8 +51,7 @@
         },
         "dimensions": {
             "title": "Avalie por aspecto",
-            "optional": "Opcional",
-            "removeHint": "Toque novamente a estrela escolhida para remover seu voto"
+            "allRequired": "Avalie todos os aspectos"
         }
     },
     "locked": {
@@ -112,7 +111,12 @@
         "food": "Comida",
         "service": "Atendimento",
         "ambiance": "Ambiente",
-        "value": "Relação custo-benefício"
+        "value": "Relação custo-benefício",
+        "drinks": "Drinks e bebidas",
+        "music": "Música e programação",
+        "guide": "Guia/atendimento",
+        "organization": "Organização",
+        "safety": "Segurança"
     },
     "ownerReply": {
         "label": "Resposta do proprietário",

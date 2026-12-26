@@ -202,6 +202,9 @@ export function initSentry(): void {
     }
 
     const config = getSentryConfig();
+    const apiOrigin = new URL(env.VITE_API_URL).origin;
+    // Sentry matches strings by substring; require the entire API origin instead.
+    const escapedApiOrigin = apiOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     Sentry.init({
         dsn: config.dsn,
@@ -215,6 +218,7 @@ export function initSentry(): void {
 
         // Performance Monitoring
         tracesSampleRate: config.tracesSampleRate,
+        tracePropagationTargets: [new RegExp(`^${escapedApiOrigin}(?:[/?#]|$)`)],
 
         // Session Replay
         replaysSessionSampleRate: config.replaysSessionSampleRate,

@@ -35,6 +35,13 @@ export const EventAdminSearchSchema = AdminSearchBaseSchema.extend({
         .optional()
         .describe('Filter by event location'),
 
+    /** Filter by the destination of the event location. */
+    destinationId: z
+        .string()
+        .uuid()
+        .optional()
+        .describe('Filter by the event location destination'),
+
     /** Filter by event organizer UUID */
     organizerId: z
         .string()

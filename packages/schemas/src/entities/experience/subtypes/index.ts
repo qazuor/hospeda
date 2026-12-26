@@ -15,5 +15,5 @@ export * from './experience.media.schema.js';
 // Policies (HOS-2060 — the experience extension of the shared listing policies)
 export * from './experience.policies.schema.js';
 
-// Review schemas (uses ExperienceRatingSchema for the rating breakdown)
+// Review schemas (rating breakdown from the review dimension catalog)
 export * from './experience.review.schema.js';

@@ -25,7 +25,7 @@ function migrationsDir(sql: string): string {
 
 /** The migration that adds `plan.family` and backfills it (HOS-4006). */
 function familyBackfill(): string {
-    return readFileSync(resolve('packages/db/src/migrations/0335_hos55_plan_family.sql'), 'utf8');
+    return readFileSync(resolve('packages/db/src/migrations/0337_hos55_plan_family.sql'), 'utf8');
 }
 
 describe('GUARD:G18 — production catalog load', () => {

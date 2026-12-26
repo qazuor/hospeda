@@ -1,19 +1,6 @@
 /**
- * AC:3:13 (HOS-1842 / 3.10) — review-dimension validation over the real
- * protected venue-review HTTP route.
- *
- * The route boots the real app, resolves the actor from the mock-auth headers,
- * and runs the REAL `VenueReviewService._beforeCreate`: existence 404 first,
- * then the listing-section presence rule (DEC-FAC-065). Only the DB models are
- * stubbed — that is what lets the test observe the HTTP boundary instead of the
- * service internals.
- *
- * Cases:
- * - BOLICHE ({nightlife}) voting `food` → 400 DIMENSION_NOT_APPLICABLE on rating.food
- * - BOLICHE without `food` → 2xx
- * - RESTAURANT ({food}) with `food` and `menu` locked → 2xx
- * - `food: 0` → 400 by shape
- * - nonexistent venue with `food` → 404, not 400
+ * HOS-3255 — venue review dimensions over the real protected HTTP route. The
+ * applicable set comes from the venue's business lines; every one is required.
  */
 import { PermissionEnum } from '@repo/schemas';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -145,71 +132,73 @@ describe('AC:3:13 — venue review dimension validation over HTTP', () => {
         fixtures.rejectionReason = null;
     });
 
-    it('rejects a BOLICHE (nightlife) review that votes food', async () => {
-        const res = await postReview(app, VENUE_ID, {
-            overallRating: 4,
-            rating: { food: 5, service: 4 }
-        });
+    const NIGHT = { drinks: 4, music: 5, service: 4, ambiance: 3, value: 5 };
+    const FOOD = { food: 5, service: 4, ambiance: 4, value: 4 };
+
+    it('rejects a nightlife review that votes food', async () => {
+        const res = await postReview(app, VENUE_ID, { rating: { ...NIGHT, food: 5 } });
 
         expect(res.status).toBe(400);
         const body = await res.json();
-        expect(body.error.code).toBe('VALIDATION_ERROR');
         expect(body.error.reason).toBe('DIMENSION_NOT_APPLICABLE');
-        expect(body.error.details).toMatchObject({
-            field: 'rating.food',
-            reason: 'DIMENSION_NOT_APPLICABLE'
-        });
+        expect(body.error.details).toMatchObject({ field: 'rating.food' });
+    });
+
+    it('rejects a nightlife review missing music', async () => {
+        const { music: _music, ...rating } = NIGHT;
+        const res = await postReview(app, VENUE_ID, { rating });
+
+        expect(res.status).toBe(400);
+        const body = await res.json();
+        expect(body.error.reason).toBe('DIMENSION_REQUIRED');
+        expect(body.error.details).toMatchObject({ field: 'rating.music' });
     });
 
     it('hides details for other VALIDATION_ERROR reasons', async () => {
         fixtures.rejectionReason = 'INTERNAL_VALIDATION';
-        const res = await postReview(app, VENUE_ID, { overallRating: 4, rating: { service: 4 } });
+        const res = await postReview(app, VENUE_ID, { rating: NIGHT });
         expect(res.status).toBe(400);
         const body = await res.json();
         expect(body.error.code).toBe('VALIDATION_ERROR');
         expect(body.error.details).toBeUndefined();
     });
 
-    it('accepts a BOLICHE review without the food dimension', async () => {
-        const res = await postReview(app, VENUE_ID, {
-            overallRating: 4,
-            rating: { service: 4, ambiance: 3, value: 5 }
-        });
+    it('accepts a complete nightlife review', async () => {
+        const res = await postReview(app, VENUE_ID, { rating: NIGHT });
 
         expect(res.status).toBe(201);
-        const body = await res.json();
-        expect(body.success).toBe(true);
     });
 
-    it('accepts a RESTAURANT review with food even when the menu is locked', async () => {
+    it('accepts a food review even when the menu is locked', async () => {
         setVenue({ businessLines: ['food'] });
 
-        const res = await postReview(app, VENUE_ID, {
-            overallRating: 5,
-            rating: { food: 5, service: 4, ambiance: 4, value: 4 }
-        });
+        const res = await postReview(app, VENUE_ID, { rating: FOOD });
 
         expect(res.status).toBe(201);
     });
 
-    it('rejects food: 0 by shape (votedOnly dimensions are 1-5)', async () => {
-        const res = await postReview(app, VENUE_ID, {
-            overallRating: 4,
-            rating: { food: 0 }
-        });
+    it('requires all six dimensions of a venue with both lines', async () => {
+        setVenue({ businessLines: ['food', 'nightlife'] });
+
+        const short = await postReview(app, VENUE_ID, { rating: NIGHT });
+        const full = await postReview(app, VENUE_ID, { rating: { ...NIGHT, food: 3 } });
+
+        expect(short.status).toBe(400);
+        expect(full.status).toBe(201);
+    });
+
+    it('rejects a body without rating', async () => {
+        const res = await postReview(app, VENUE_ID, { overallRating: 4 });
 
         expect(res.status).toBe(400);
         const body = await res.json();
         expect(body.error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('returns 404 (not 400) for a nonexistent venue carrying food', async () => {
+    it('returns 404 (not 400) for a nonexistent venue', async () => {
         fixtures.venue = null;
 
-        const res = await postReview(app, MISSING_VENUE_ID, {
-            overallRating: 4,
-            rating: { food: 5 }
-        });
+        const res = await postReview(app, MISSING_VENUE_ID, { rating: { food: 5 } });
 
         expect(res.status).toBe(404);
     });

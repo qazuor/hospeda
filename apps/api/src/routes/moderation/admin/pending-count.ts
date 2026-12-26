@@ -2,7 +2,7 @@
  * Admin moderation pending-count endpoint — SPEC-155 T-010.
  *
  * Returns the total count of content items in PENDING moderation state across
- * the four main content entities (accommodations, destinations, posts, events).
+ * the moderated content entities (destinations, posts, events).
  * Intended for the admin dashboard moderation widget.
  *
  * Permission: ACCOMMODATION_MODERATION_CHANGE — the only cross-entity moderation
@@ -24,9 +24,9 @@ const moderationService = new ModerationAggregationService();
  * GET /api/v1/admin/moderation/pending-count
  *
  * Returns `{ total, byEntity }` where `byEntity` is a breakdown per entity
- * (accommodations, destinations, posts, events) of items awaiting moderation review.
+ * (destinations, posts, events) of items awaiting moderation review.
  *
- * Only non-deleted rows are counted. The four queries run in parallel.
+ * Only non-deleted rows are counted. The three queries run in parallel.
  * Response is cached for 60 seconds to reduce DB load on repeated dashboard loads.
  */
 export const adminModerationPendingCountRoute = createAdminRoute({
@@ -34,8 +34,8 @@ export const adminModerationPendingCountRoute = createAdminRoute({
     path: '/pending-count',
     summary: 'Get moderation pending count (admin)',
     description:
-        'Returns the count of PENDING moderation items across accommodations, destinations, ' +
-        'posts, and events. Intended for the admin dashboard moderation widget. ' +
+        'Returns the count of PENDING moderation items across destinations, posts, ' +
+        'and events. Intended for the admin dashboard moderation widget. ' +
         'Requires ACCOMMODATION_MODERATION_CHANGE permission.',
     tags: ['Moderation'],
     requiredPermissions: [PermissionEnum.ACCOMMODATION_MODERATION_CHANGE],

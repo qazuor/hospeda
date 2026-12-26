@@ -8,7 +8,6 @@ import {
 } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
-import { EmptyState } from '@/components/feedback/EmptyState';
 import { useTranslations } from '@/hooks/use-translations';
 import { cn } from '@/lib/utils';
 import {
@@ -27,6 +26,8 @@ import {
     TimeAgoCell,
     WidgetCell
 } from './cells';
+import { DataTableBody, isPresent, StaleDataNotice } from './DataTableBody';
+import { DataTablePagination } from './DataTablePagination';
 
 export type DataTableSort = ReadonlyArray<{
     readonly id: string;
@@ -178,6 +179,21 @@ export type DataTableProps<TData> = {
      * Optional — when absent, all rows render with their default styles.
      */
     readonly highlightedRowId?: string;
+
+    /**
+     * The error of the last load, if it failed. Without data the table shows it
+     * in place of the rows; with data it keeps the rows and adds a notice.
+     */
+    readonly error?: unknown;
+    /** Loads the list again. Without it, the error states offer no retry. */
+    readonly onRetry?: () => void;
+    /**
+     * Whether a filter or a search is narrowing the list. Leave it out when the
+     * screen cannot tell: the empty table then uses a text that fits both cases.
+     */
+    readonly hasActiveFilters?: boolean;
+    /** Removes the filters and the search. */
+    readonly onClearFilters?: () => void;
 };
 
 /**
@@ -282,7 +298,11 @@ export const DataTable = <TData,>({
     onSortChange,
     columnVisibility,
     onColumnVisibilityChange,
-    highlightedRowId
+    highlightedRowId,
+    error,
+    onRetry,
+    hasActiveFilters,
+    onClearFilters
 }: DataTableProps<TData>) => {
     const { t } = useTranslations();
 
@@ -376,6 +396,8 @@ export const DataTable = <TData,>({
 
     return (
         <div className="space-y-3">
+            {data.length > 0 && isPresent(error) && <StaleDataNotice onRetry={onRetry} />}
+
             {/* The wrapper provides the horizontal scroll affordance; the
                 table forces its natural max-content width below `lg` so all
                 columns remain visible by scrolling instead of being
@@ -430,100 +452,28 @@ export const DataTable = <TData,>({
                             </tr>
                         ))}
                     </thead>
-                    <tbody>
-                        {loading ? (
-                            <tr>
-                                <td
-                                    className="px-3 py-4"
-                                    colSpan={columns.length}
-                                >
-                                    {t('ui.loading.text')}
-                                </td>
-                            </tr>
-                        ) : data.length === 0 ? (
-                            <tr>
-                                <td
-                                    className="px-3 py-6"
-                                    colSpan={columns.length}
-                                >
-                                    <EmptyState message={t('ui.errors.noRecordsFound')} />
-                                </td>
-                            </tr>
-                        ) : (
-                            table.getRowModel().rows.map((row) => {
-                                const id = rowId(row.original);
-                                const isHighlighted =
-                                    highlightedRowId !== undefined && id === highlightedRowId;
-                                return (
-                                    <tr
-                                        key={id}
-                                        className={cn('border-t', isHighlighted && 'bg-primary/5')}
-                                    >
-                                        {row.getVisibleCells().map((cell) => (
-                                            <td
-                                                key={cell.id}
-                                                className={cn(
-                                                    'px-3 py-2',
-                                                    alignClassById[cell.column.id]
-                                                )}
-                                            >
-                                                {flexRender(
-                                                    cell.column.columnDef.cell,
-                                                    cell.getContext()
-                                                )}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                );
-                            })
-                        )}
-                    </tbody>
+                    <DataTableBody
+                        rows={table.getRowModel().rows}
+                        rowId={rowId}
+                        columnCount={columns.length}
+                        alignClassById={alignClassById}
+                        highlightedRowId={highlightedRowId}
+                        loading={loading}
+                        error={error}
+                        onRetry={onRetry}
+                        hasActiveFilters={hasActiveFilters}
+                        onClearFilters={onClearFilters}
+                    />
                 </table>
             </div>
 
-            <div className="flex items-center justify-between">
-                <div className="text-muted-foreground text-sm">
-                    {t('ui.table.pageInfo', { page, pageCount })}
-                </div>
-                <div className="flex items-center gap-2">
-                    <label className="flex items-center gap-2 text-sm">
-                        <span>{t('ui.table.rows')}:</span>
-                        <select
-                            className="rounded border px-2 py-1"
-                            value={pageSize}
-                            onChange={(e) => onPageSizeChange(Number(e.target.value))}
-                            aria-label={t('ui.accessibility.rowsPerPage')}
-                        >
-                            {[10, 20, 30, 50].map((n) => (
-                                <option
-                                    key={n}
-                                    value={n}
-                                >
-                                    {n}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            className="rounded border px-2 py-1 disabled:opacity-50"
-                            onClick={() => onPageChange(Math.max(1, page - 1))}
-                            disabled={page <= 1}
-                        >
-                            {t('ui.table.prev')}
-                        </button>
-                        <button
-                            type="button"
-                            className="rounded border px-2 py-1 disabled:opacity-50"
-                            onClick={() => onPageChange(Math.min(pageCount, page + 1))}
-                            disabled={page >= pageCount}
-                        >
-                            {t('ui.table.next')}
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <DataTablePagination
+                page={page}
+                pageSize={pageSize}
+                pageCount={pageCount}
+                onPageChange={onPageChange}
+                onPageSizeChange={onPageSizeChange}
+            />
         </div>
     );
 };

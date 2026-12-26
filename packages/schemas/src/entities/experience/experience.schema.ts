@@ -1,8 +1,8 @@
 import { z } from 'zod';
+import { reviewRatingAggregateSchemaFor } from '../../catalog/review-dimensions.js';
 import { BaseAdminFields } from '../../common/admin.schema.js';
 import { BaseAuditFields } from '../../common/audit.schema.js';
 import { BaseContactFields } from '../../common/contact.schema.js';
-import { ExperienceRatingSchema } from '../../common/experience-rating.schema.js';
 import { DestinationIdSchema, UserIdSchema } from '../../common/id.schema.js';
 import { ListingIdentityFields } from '../../common/listing-identity.schema.js';
 import { BaseMediaFields, BaseVideosFields } from '../../common/media.schema.js';
@@ -419,11 +419,11 @@ export const ExperienceSchema = z.object({
     faqs: z.array(ExperienceFaqSchema.partial({ id: true, experienceId: true })).optional(),
 
     /**
-     * Granular rating breakdown (service / value / guide / overall).
+     * Per-dimension review aggregates, `{ average, count }` per rated dimension.
      * Aggregate of individual `ExperienceReview` records. Null when no
      * reviews have been submitted yet.
      */
-    rating: ExperienceRatingSchema.nullish()
+    rating: reviewRatingAggregateSchemaFor({ vertical: 'experience' }).nullish()
 });
 
 /** TypeScript type inferred from {@link ExperienceSchema}. */

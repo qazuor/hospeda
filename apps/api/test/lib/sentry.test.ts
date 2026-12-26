@@ -39,7 +39,8 @@ const {
 }));
 
 // Mock @sentry/node to avoid global state leaks between tests
-vi.mock('@sentry/node', () => ({
+vi.mock('@sentry/node', async (importOriginal) => ({
+    defaultStackParser: (await importOriginal<typeof import('@sentry/node')>()).defaultStackParser,
     init: mockInit,
     isEnabled: mockIsEnabled,
     flush: mockFlush,
@@ -157,27 +158,25 @@ describe('Sentry Configuration', () => {
                 expect(options.integrations).toHaveLength(1);
             });
 
-            it('should scrub secret path segments from transactions and breadcrumbs (HOS-2754)', () => {
+            it('should scrub secret path segments from spans and breadcrumbs (HOS-2754)', () => {
                 envRecord().NODE_ENV = 'production';
                 const options = initOptions();
                 const secretPath =
                     '/api/v1/public/webhooks/brevo/brevo-path-secret-never-log-me-42';
-                const beforeSendTransaction = options.beforeSendTransaction as (
-                    event: Record<string, unknown>
+                const beforeSendSpan = options.beforeSendSpan as (
+                    span: Record<string, unknown>
                 ) => Record<string, unknown>;
                 const beforeBreadcrumb = options.beforeBreadcrumb as (
                     breadcrumb: Record<string, unknown>
                 ) => Record<string, unknown> | null;
 
-                const transaction = beforeSendTransaction({ transaction: `POST ${secretPath}` });
+                const span = beforeSendSpan({ name: `POST ${secretPath}` });
                 const breadcrumb = beforeBreadcrumb({
                     category: 'http',
                     data: { url: secretPath }
                 });
 
-                expect(transaction.transaction).toBe(
-                    'POST /api/v1/public/webhooks/brevo/[redacted]'
-                );
+                expect(span.name).toBe('POST /api/v1/public/webhooks/brevo/[redacted]');
                 expect(JSON.stringify(breadcrumb)).not.toContain('never-log-me');
             });
 
@@ -527,6 +526,57 @@ describe('applyBeforeSend', () => {
             'https://api.hospeda.com.ar/api/v1/public/webhooks/brevo/[redacted]'
         );
         expect(JSON.stringify(result)).not.toContain('never-log-me');
+    });
+
+    it('should remove database values and keep the error type, stack and tags (HOS-3615)', () => {
+        // Arrange: the wording matches no known shape, so only the hint identifies it.
+        const frames = [
+            { filename: '/app/src/routes/user.ts', function: 'createUser', lineno: 7, colno: 3 }
+        ];
+        const driverError = Object.assign(new Error('odd wording ana@example.com'), {
+            code: '23505',
+            severity: 'ERROR',
+            table: 'users',
+            stack: 'Error: odd wording ana@example.com\n    at createUser (/app/src/routes/user.ts:7:3)'
+        });
+        const event = makeEvent({
+            tags: { http_status: '500' },
+            exception: {
+                values: [{ type: 'error', value: driverError.message, stacktrace: { frames } }]
+            }
+        });
+
+        // Act
+        const result = applyBeforeSend(event, { originalException: driverError });
+
+        // Assert
+        expect(JSON.stringify(result)).not.toContain('ana@example.com');
+        expect(result?.exception?.values?.[0]).toEqual({
+            type: 'error',
+            value: 'Database error: [redacted] (SQLSTATE 23505, table users)',
+            stacktrace: { frames }
+        });
+        expect(result?.tags).toEqual({
+            http_status: '500',
+            db_sqlstate: '23505',
+            db_table: 'users'
+        });
+    });
+
+    it('should drop query values from the request context, query_string and url (HOS-3617)', () => {
+        // Arrange
+        const event = makeEvent({
+            request: { url: 'https://api.test/x?state=secret', query_string: 'state=secret' },
+            contexts: { request: { method: 'GET', url: '/x', query: { state: 'secret' } } }
+        });
+
+        // Act
+        const result = applyBeforeSend(event);
+
+        // Assert
+        expect(JSON.stringify(result)).not.toContain('secret');
+        expect(result?.contexts?.request).toEqual({ method: 'GET', url: '/x' });
+        expect(result?.request).toEqual({ url: 'https://api.test/x' });
     });
 
     describe('expected_error:true tag — drop', () => {

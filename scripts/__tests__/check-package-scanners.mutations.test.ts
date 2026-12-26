@@ -37,6 +37,63 @@ const sub = (path: string, from: string, to: string, all = false): OverlayEdit =
     all
 });
 
+describe('page-size-within-cap diagnostics', () => {
+    const path = 'packages/db/src/page-size-fixture.ts';
+    const capPath = 'packages/db/src/base/base.model.ts';
+    const rules = PACKAGE_SCANNER_RULES.filter(({ id }) => id === 'page-size-within-cap');
+
+    it.each([
+        'const take = { pageSize: 201 };',
+        'const TAKE = 2_001; const take = { pageSize: TAKE };',
+        'const pageSize = 201; const take = { pageSize };',
+        'const TAKE = 201 as const; const take = { pageSize: TAKE };',
+        'const take = { pageSize: 201 as const };',
+        'const pageSize = 201 as const; const take = { pageSize };'
+    ])('rejects an oversized page and reports its line: %s', (source) => {
+        const { exitCode, output } = run({
+            rules,
+            overrides: overlay([{ path, add: `// fixture\n${source}\n` }]),
+            cache: SHARED_CACHE
+        });
+        expect(exitCode).toBe(1);
+        expect(output).toContain(`${path}:2: pageSize`);
+    });
+
+    it('accepts a shorthand constant exactly at the cap', () => {
+        const { exitCode } = run({
+            rules,
+            overrides: overlay([{ path, add: 'const pageSize = 200 as const; ({ pageSize });' }]),
+            cache: SHARED_CACHE
+        });
+        expect(exitCode).toBe(0);
+    });
+
+    it('fails if the cap cannot be read', () => {
+        const { exitCode, output } = run({
+            rules,
+            overrides: overlay([{ path: capPath, remove: true }])
+        });
+        expect(exitCode).toBe(1);
+        expect(output).toContain('missing or invalid numeric MAX_PAGE_SIZE');
+    });
+
+    it('fails if a legacy social exception becomes stale', () => {
+        const { exitCode, output } = run({
+            rules,
+            overrides: overlay([
+                sub(
+                    'packages/service-core/src/services/social/social-setting.service.ts',
+                    'pageSize: 1000',
+                    'pageSize: 200'
+                )
+            ]),
+            cache: SHARED_CACHE
+        });
+        expect(exitCode).toBe(1);
+        expect(output).toContain('social-setting.service.ts:1000: stale F3 exception');
+    });
+});
+
 const POI_DIR = `${DATA}/pointOfInterest`;
 const FIRST_POI = listReal(POI_DIR).find((name) => name.endsWith('.json')) ?? '';
 
@@ -118,6 +175,13 @@ const MUTATIONS: Readonly<Record<string, readonly OverlayEdit[]>> = {
     'no-static-i18n-import': [add(`${SC}/${PLANT}.ts`, "import { trans } from '@repo/i18n';")],
     'entity-revalidation-carries-id': [
         sub(`${SC}/services/post/post.service.ts`, 'scheduleRevalidation', 'skipped', true)
+    ],
+    'page-size-within-cap': [
+        sub(
+            'apps/api/src/routes/accommodation/protected/hostFavoritesBreakdown.ts',
+            'const FAVORITES_PAGE_SIZE = 200;',
+            'const FAVORITES_PAGE_SIZE = 201;'
+        )
     ],
     'search-pagination-from-ctx': [
         add(

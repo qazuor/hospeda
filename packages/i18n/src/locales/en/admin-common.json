@@ -358,5 +358,20 @@
         "field": {
             "invalidType": "Invalid data type for this field"
         }
+    },
+    "unsavedChanges": {
+        "title": "Unsaved changes",
+        "message": "You have changes you haven't saved yet. If you leave now, you will lose them.",
+        "messageFor": "You have changes in {entity} that you haven't saved yet. If you leave now, you will lose them.",
+        "stay": "Keep editing",
+        "leave": "Discard and leave"
+    },
+    "listStates": {
+        "loadErrorTitle": "We couldn't load the list.",
+        "staleError": "We couldn't refresh the list.",
+        "retry": "Try again",
+        "empty": "There is nothing to show yet.",
+        "noFilterResults": "No results match these filters.",
+        "clearFilters": "Clear filters"
     }
 }

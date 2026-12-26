@@ -349,8 +349,7 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
                 touristActor,
                 {
                     experienceId,
-                    overallRating: 4.5,
-                    rating: { food: 5, service: 4, ambiance: 4, value: 4 },
+                    rating: { guide: 5, organization: 4, safety: 4, value: 4 },
                     title: 'Excellent tour!',
                     content: 'Great guide, well organized, would recommend.'
                 },
@@ -426,8 +425,7 @@ describe('HOS-1269 — Experience listing admin-sells lifecycle (integration)', 
                 touristActor,
                 {
                     experienceId,
-                    overallRating: 5,
-                    rating: { food: 5, service: 5, ambiance: 5, value: 5 },
+                    rating: { guide: 5, organization: 5, safety: 5, value: 5 },
                     title: 'Great'
                 },
                 ctx
