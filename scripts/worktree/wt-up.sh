@@ -185,10 +185,7 @@ done < <(bash "$HERE/wt-ports.sh")
 # wt-create.sh had drifted out of sync, breaking wt-create.sh); default matches
 # the packages-only filter so any project without the key set stays safe.
 # ---------------------------------------------------------------------------
-BUILD="$(jq -r '.worktree.build // empty' "$ROOT/.qz/project.json" 2>/dev/null || true)"
-if [ -z "$BUILD" ] && [ -f "$CFG" ]; then
-  BUILD="$(jq -r '.setup.build // "pnpm exec turbo run build --filter=\"./packages/*\""' "$CFG")"
-fi
+BUILD="$(wt_build_cmd "$ROOT")"
 if [ -n "$BUILD" ]; then
   echo "-- building shared packages (turbo-cached): $BUILD"
   ( cd "$ROOT" && eval "$BUILD" ) || {

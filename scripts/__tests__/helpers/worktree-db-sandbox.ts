@@ -100,6 +100,8 @@ export interface WorktreeDbSandbox {
     readonly repo: string;
     /** Runs a real script from `scripts/worktree/` inside the repository. */
     readonly run: (script: string, ...args: string[]) => RunResult;
+    /** Same as `run`, from another directory (a linked worktree). */
+    readonly runIn: (cwd: string, script: string, ...args: string[]) => RunResult;
     /** Creates a fake database with the given applied migrations. */
     readonly seedDb: (input: {
         readonly name: string;
@@ -228,14 +230,15 @@ export function createWorktreeDbSandbox(): WorktreeDbSandbox {
         HOSPEDA_CLOUDINARY_API_SECRET: 'real-secret',
         HOPS_ENV_COPY_SCRIPT: noop
     };
-    const run = (script: string, ...args: string[]): RunResult => {
+    const runIn = (cwd: string, script: string, ...args: string[]): RunResult => {
         const result = spawnSync('bash', [path.join(SCRIPTS_DIR, script), ...args], {
-            cwd: repo,
+            cwd,
             encoding: 'utf8',
             env
         });
         return { status: result.status, output: `${result.stdout}${result.stderr}` };
     };
+    const run = (script: string, ...args: string[]): RunResult => runIn(repo, script, ...args);
     const lines = (file: string): string[] =>
         existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
     const callsLog = path.join(base, 'calls.log');
@@ -244,6 +247,7 @@ export function createWorktreeDbSandbox(): WorktreeDbSandbox {
     return {
         repo,
         run,
+        runIn,
         git,
         seedDb: ({ name, migrations, fingerprint, marker }) => {
             const dir = path.join(dbs, name);

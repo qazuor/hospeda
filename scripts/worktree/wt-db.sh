@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# wt-db.sh <create|drop|refresh-template|ensure-ready|ensure-test-users|build-template|sync-dev-and-template>
+# wt-db.sh <create|drop|refresh-template|ensure-ready|recreate|ensure-test-users|build-template|sync-dev-and-template>
 # Per-worktree DB lifecycle.
 # Modes (config.db.mode): template | dump | fresh | none.
 # For a SHARED docker container, each worktree gets its own DB inside it
@@ -11,7 +11,7 @@ source "$HERE/wt-config.sh"
 ROOT="$(wt_root)"; CFG="$(wt_config_path)"
 QZ_CFG="$(wt_qz_config_path)"
 [ -f "$CFG" ] || [ -f "$QZ_CFG" ] || { echo "NO_CONFIG"; exit 2; }
-ACTION="${1:?usage: wt-db.sh <create|drop|refresh-template|ensure-ready|ensure-test-users|build-template|sync-dev-and-template>}"
+ACTION="${1:?usage: wt-db.sh <create|drop|refresh-template|ensure-ready|recreate|ensure-test-users|build-template|sync-dev-and-template>}"
 
 if [ -f "$CFG" ]; then
   MODE="$(jq -r '.db.mode // "none"' "$CFG")"
@@ -331,6 +331,11 @@ case "$ACTION" in
       echo "  test users present ($COUNT) — skip"
     fi
     echo "ensure-ready: $WTDB is ready" ;;
+
+  recreate)
+    # Destructive, only for `hops db-fresh`: $2 is the DB name the user confirmed.
+    recreate_db "${2:-}"
+    echo "DB ready: $2" ;;
 
   drop)
     DBNAME="$(wt_state_get '.db')"

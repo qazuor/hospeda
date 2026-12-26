@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
+import { existsSync } from 'node:fs';
+import { recreateDatabases } from '../src/commands/db/fresh.ts';
 import { connStringFor, dbJob, explainMissingDb } from '../src/commands/db/target-db.ts';
 import type { RunContext } from '../src/lib/context.ts';
+import type { Job } from '../src/lib/runner.ts';
 import type { DbConfig, WorktreeEnv } from '../src/lib/worktree.ts';
 
 const DB_CONFIG: DbConfig = {
@@ -117,5 +120,50 @@ describe('explainMissingDb', () => {
         expect(explainMissingDb({ context: makeContext({ database: null }) })).toContain(
             'servers-up'
         );
+    });
+});
+
+describe('recreateDatabases', () => {
+    const targets = [
+        { worktree: makeWorktree({ path: '/wt/a' }), database: 'worktree_a' },
+        { worktree: makeWorktree({ path: '/wt/b' }), database: 'worktree_b' }
+    ];
+
+    it('should run the repository script from the checkout that owns each database', async () => {
+        const jobs: Job[] = [];
+
+        const failed = await recreateDatabases({
+            targets,
+            runner: {
+                exec: async (job) => {
+                    jobs.push(job);
+                    return 0;
+                }
+            }
+        });
+
+        expect(failed).toEqual([]);
+        expect(jobs.map((job) => [job.cwd, ...job.args.slice(1)])).toEqual([
+            ['/wt/a', 'recreate', 'worktree_a'],
+            ['/wt/b', 'recreate', 'worktree_b']
+        ]);
+        expect(existsSync(jobs[0]?.args[0] ?? '')).toBe(true);
+    });
+
+    it('should name the databases that failed and still try the rest', async () => {
+        const tried: string[] = [];
+
+        const failed = await recreateDatabases({
+            targets,
+            runner: {
+                exec: async (job) => {
+                    tried.push(job.cwd);
+                    return job.cwd === '/wt/a' ? 1 : 0;
+                }
+            }
+        });
+
+        expect(failed).toEqual(['worktree_a']);
+        expect(tried).toEqual(['/wt/a', '/wt/b']);
     });
 });
