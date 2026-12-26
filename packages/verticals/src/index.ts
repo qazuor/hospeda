@@ -180,6 +180,14 @@ export {
     UndecidableKeyError
 } from './plan-catalog/errors';
 export {
+    deriveOwnValues,
+    foldPrivatePlanComplements,
+    maxComplementQuantity,
+    type PrivatePlanComplementInput,
+    type PrivatePlanFoldResult,
+    type PrivatePlanValuesInput
+} from './plan-catalog/fold-private-plan-complements';
+export {
     createPlanCatalogInverse,
     type PlanCatalogInverse
 } from './plan-catalog/plan-catalog-inverse';
