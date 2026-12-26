@@ -11,6 +11,11 @@ import {
 } from '@repo/schemas';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types/index.js';
+import {
+    type AgreementPayerCancellation,
+    cancelAgreementPayerInTx
+} from '../agreement/cancel-agreement-payer.ts';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes.ts';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
@@ -144,6 +149,8 @@ interface S11Reading {
     readonly authorizationId: string | null;
     readonly cancellationReason: z.infer<typeof CancellationReasonSchema> | null;
     readonly actorKind: 'USER' | 'ADMIN';
+    /** Only for an agreement payer (S48). */
+    readonly agreement: AgreementPayerCancellation | null;
 }
 
 /** The single guarded S11 write (G5): ACTIVE becomes CANCEL_SCHEDULED and receives its service end. */
@@ -169,7 +176,7 @@ async function writeS11Cancellation(input: {
 }
 
 /**
- * S11: schedule a principal's cancellation, retain paid service, and cancel its provider authorization after commit.
+ * S11: schedule the cancellation of a principal, or of an agreement payer with its children (S48), retain paid service, and cancel its provider authorization after commit.
  *
  * @param input.actor - Owner or ACC_8 administrator requesting cancellation
  * @param input.subscriptionId - Subscription identifier (invalid UUIDs are hidden as not found)
@@ -207,7 +214,8 @@ export async function cancelActiveSubscription(
                 throw cancelActiveRejection('CANCELLATION_FORBIDDEN', 'Cancellation is forbidden');
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         }
-        if (subscription.class !== 'PRINCIPAL')
+        const isPayer = subscription.class === 'ACUERDO';
+        if (subscription.class !== 'PRINCIPAL' && !isPayer)
             throw cancelActiveRejection(
                 'CANCELLATION_NOT_PRINCIPAL',
                 'Only principal subscriptions can be cancelled'
@@ -252,17 +260,32 @@ export async function cancelActiveSubscription(
                 'CANCELLATION_STATE_NOT_ALLOWED',
                 'Subscription state changed'
             );
-        const { decided } = await cancelComplementsByS11Rule(
-            { tx, principalSubscriptionId: subscription.id, now },
-            ports.complements
-        );
+        const agreement = isPayer
+            ? await cancelAgreementPayerInTx({
+                  tx,
+                  payer: subscription,
+                  transition: { kind: 'CANCEL_SCHEDULED', serviceEndsAt: end.serviceEndsAt },
+                  notice: { kind: 'SCHEDULED_CANCELLATION', serviceEndsAt: end.serviceEndsAt },
+                  now,
+                  onMismatch: 'MARK',
+                  staffActorId: authority.as === 'ADMIN' ? parsed.actor.id : undefined
+              })
+            : null;
+        // An agreement has no add-ons, and the rule throws for a row without a vertical.
+        const { decided } = isPayer
+            ? { decided: [] }
+            : await cancelComplementsByS11Rule(
+                  { tx, principalSubscriptionId: subscription.id, now },
+                  ports.complements
+              );
         const [link] = await tx
             .select()
             .from(providerLinks)
             .where(eq(providerLinks.subscriptionId, subscription.id))
             .limit(1);
         const cardPayer = subscription.paymentMethod === 'CARD';
-        if (cardPayer && link) {
+        // S12 reads who ended an agreement from this decision, whatever its payment method.
+        if (isPayer || (cardPayer && link))
             await recordProviderCancellationDecided({
                 subscriptionId: subscription.id,
                 transition: 'S11',
@@ -272,12 +295,11 @@ export async function cancelActiveSubscription(
                 changes: [{ field: 'status', old: 'ACTIVE', new: 'CANCEL_SCHEDULED' }],
                 tx
             });
-        } else if (cardPayer) {
+        if (cardPayer && !link)
             logger.error(
                 { subscriptionId: subscription.id },
                 'Active card subscription has no provider link'
             );
-        }
         return {
             already: false as const,
             reading: {
@@ -291,7 +313,10 @@ export async function cancelActiveSubscription(
                 authorizationId: link?.providerId ?? null,
                 cancellationReason: parsed.reason ?? null,
                 actorKind:
-                    parsed.actor.id === subscription.userId ? ('USER' as const) : ('ADMIN' as const)
+                    parsed.actor.id === subscription.userId
+                        ? ('USER' as const)
+                        : ('ADMIN' as const),
+                agreement
             } satisfies S11Reading,
             decided
         };
@@ -304,20 +329,20 @@ export async function cancelActiveSubscription(
             complements: { decided: 0, calls: [] }
         };
     const reading = committed.reading;
-    if (
-        reading.userId &&
-        VerticalEnumSchema.safeParse(reading.vertical).success &&
-        !isAgreementChild(reading)
-    ) {
-        const validVertical = VerticalEnumSchema.parse(reading.vertical);
+    const vertical = VerticalEnumSchema.safeParse(reading.vertical);
+    const factSubject = reading.agreement
+        ? { subscriptionClass: 'ACUERDO' as const, ...reading.agreement.lines }
+        : vertical.success && !isAgreementChild(reading)
+          ? { subscriptionClass: 'PRINCIPAL' as const, vertical: vertical.data }
+          : null;
+    if (reading.userId && factSubject)
         emitBillingFact({
             sink: ports.billingFacts,
             fact: {
                 kind: 'CANCEL_SCHEDULED',
                 userId: reading.userId,
-                vertical: validVertical,
                 subscriptionId: reading.subscriptionId,
-                subscriptionClass: 'PRINCIPAL',
+                ...factSubject,
                 actorKind: reading.actorKind,
                 occurredAt: now,
                 serviceEndsAt: reading.serviceEndsAt,
@@ -325,9 +350,12 @@ export async function cancelActiveSubscription(
                 ...(reading.cancellationReason ? { reason: reading.cancellationReason } : {})
             }
         });
-    }
-    const vertical = VerticalEnumSchema.safeParse(reading.vertical);
-    if (reading.userId && vertical.success) {
+    if (reading.userId && reading.agreement)
+        await emitAgreementCoverageChanges(
+            { userId: reading.userId, verticals: reading.agreement.changedVerticals },
+            ports.coverageNotices
+        );
+    else if (reading.userId && vertical.success) {
         try {
             await ports.coverageNotices.emitCoverageChanged({
                 userId: reading.userId,
