@@ -65,6 +65,9 @@ export const REGISTER_MANUAL_PAYMENT_REJECTIONS = [
     'LOST_RACE'
 ] as const;
 
+/** A rejection reason for registering a manual payment (MP1). */
+export type RegisterManualPaymentRejection = (typeof REGISTER_MANUAL_PAYMENT_REJECTIONS)[number];
+
 /** Stable rejection reasons for MP2 (declaring a manual payment unpaid). */
 export const DECLARE_MANUAL_UNPAID_REJECTIONS = [
     'SUBSCRIPTION_NOT_FOUND',
@@ -78,6 +81,9 @@ export const DECLARE_MANUAL_UNPAID_REJECTIONS = [
     'LOST_RACE'
 ] as const;
 
+/** A rejection reason for declaring a manual payment unpaid (MP2). */
+export type DeclareManualUnpaidRejection = (typeof DECLARE_MANUAL_UNPAID_REJECTIONS)[number];
+
 /** Stable rejection reasons for MP6 (registering an unallocated transfer). */
 export const REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS = [
     'SUBSCRIPTION_NOT_FOUND',
@@ -88,6 +94,10 @@ export const REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS = [
     'MANUAL_PAYMENT_PERIOD_NOT_COVERED',
     'MANUAL_PAYMENT_NOT_ALLOCATABLE'
 ] as const;
+
+/** A rejection reason for registering an unallocated transfer (MP6). */
+export type RegisterUnallocatedManualPaymentRejection =
+    (typeof REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS)[number];
 
 /** Stable `reason`s returned by MP4 (registering a late manual payment). */
 export const REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS = [

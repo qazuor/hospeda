@@ -9,7 +9,12 @@ import {
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
-import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    type DeclareManualUnpaidRejection,
+    PermissionEnum,
+    RoleEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
@@ -37,12 +42,10 @@ const inputSchema = z.strictObject({
     manualPaymentId: z.uuid()
 });
 
+/** One rejected MP2 condition. */
+export type { DeclareManualUnpaidRejection } from '@repo/schemas';
 /** Stable reasons returned by MP2. */
 export { DECLARE_MANUAL_UNPAID_REJECTIONS } from '@repo/schemas';
-
-/** One rejected MP2 condition. */
-export type DeclareManualUnpaidRejection =
-    typeof import('@repo/schemas').DECLARE_MANUAL_UNPAID_REJECTIONS[number];
 
 /** Dependencies for MP2's post-commit effects. */
 export interface DeclareManualUnpaidPorts {

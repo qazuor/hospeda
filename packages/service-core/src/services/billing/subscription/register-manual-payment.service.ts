@@ -16,6 +16,7 @@ import { createLogger } from '@repo/logger';
 import {
     BILLING_CYCLE_MONTHS,
     PermissionEnum,
+    type RegisterManualPaymentRejection,
     RoleEnum,
     ServiceErrorCode,
     VerticalEnumSchema
@@ -49,12 +50,10 @@ const inputSchema = z.strictObject({
 });
 const COVERAGE_INDEX = 'uq_covered_period_open_subscription_period';
 
+/** One rejected MP1 condition. */
+export type { RegisterManualPaymentRejection } from '@repo/schemas';
 /** Stable reasons returned by MP1. */
 export { REGISTER_MANUAL_PAYMENT_REJECTIONS } from '@repo/schemas';
-
-/** One rejected MP1 condition. */
-export type RegisterManualPaymentRejection =
-    typeof import('@repo/schemas').REGISTER_MANUAL_PAYMENT_REJECTIONS[number];
 /** The transition caused by a successful MP1. */
 export type ManualPaymentRegistrationEffect = 'S29' | 'S5' | 'S19' | 'NONE';
 /** Dependencies of MP1's post-commit work. */

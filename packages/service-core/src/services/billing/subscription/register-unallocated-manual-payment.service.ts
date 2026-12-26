@@ -11,7 +11,12 @@ import {
     type ReconciliationMarkReason,
     subscriptions
 } from '@repo/db';
-import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    PermissionEnum,
+    type RegisterUnallocatedManualPaymentRejection,
+    RoleEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
@@ -50,9 +55,7 @@ export interface RegisterUnallocatedManualPaymentPorts {
 
 type Input = { readonly actor: Actor; readonly subscriptionId: string; readonly proofRef?: string };
 
-function reject(
-    reason: typeof import('@repo/schemas').REGISTER_UNALLOCATED_MANUAL_PAYMENT_REJECTIONS[number]
-): never {
+function reject(reason: RegisterUnallocatedManualPaymentRejection): never {
     const code =
         reason === 'SUBSCRIPTION_NOT_FOUND'
             ? ServiceErrorCode.NOT_FOUND
