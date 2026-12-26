@@ -103,6 +103,22 @@ describe('HOS-1718 featuredFirst pins featured listings first on venue and exper
         ]);
     });
 
+    it('appends the ascending tie-break after featured and the primary sort', async () => {
+        const model = new VenueModel();
+        const orderBy = await captureOrderBy(model, {
+            featuredFirst: true,
+            sortBy: 'createdAt',
+            sortOrder: 'desc',
+            thenSortBy: 'id'
+        });
+        expect(renderOrderBy(orderBy)).toEqual([
+            '"venues"."featured_by_entitlement" desc',
+            '"venues"."created_at" desc',
+            '"venues"."id" asc'
+        ]);
+        expect(await captureOrderBy(model, { thenSortBy: 'id' })).toBeUndefined();
+    });
+
     it('without featuredFirst the order is unchanged', async () => {
         const orderBy = await captureOrderBy(new VenueModel(), {
             sortBy: 'name',
