@@ -45,6 +45,8 @@ beforeAll(() => {
     }
 });
 
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
+
 vi.mock('@/components/ui/ToastProvider', () => ({
     useToast: () => ({ addToast: () => undefined })
 }));

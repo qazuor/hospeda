@@ -21,6 +21,8 @@ import { EntityCreatePageBase } from '@/components/entity-pages/EntityCreatePage
 // covered by sibling component tests and the manual smoke.
 // ---------------------------------------------------------------------------
 
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
+
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
         t: (key: string) => key

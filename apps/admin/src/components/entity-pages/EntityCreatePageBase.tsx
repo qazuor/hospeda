@@ -9,6 +9,7 @@ import { filterSectionsByMode } from '@/components/entity-form/utils/section-fil
 import { unflattenValues } from '@/components/entity-form/utils/unflatten-values.utils';
 import { EntityPageHeader } from '@/components/entity-header/EntityPageHeader';
 import { EntityErrorBoundary } from '@/components/error-boundaries';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Card, CardContent } from '@/components/ui-wrapped/Card';
 import type { ConsolidatedSectionConfig } from '@/features/accommodations/types/consolidated-config.types';
@@ -77,9 +78,9 @@ export function EntityCreatePageBase({
     const { t } = useTranslations();
     const tAny = t as (key: string, params?: Record<string, unknown>) => string;
 
-    const [values, setValues] = useState<Record<string, unknown>>({});
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isSaving, setIsSaving] = useState(false);
+    const leavingAfterSave = useRef(false);
     const summaryRef = useRef<HTMLDivElement>(null);
     const focusSummary = useRef(false);
 
@@ -128,6 +129,26 @@ export function EntityCreatePageBase({
             }
         };
     }, [config, createConsolidatedConfig, ...configDeps]);
+
+    const [initialValues] = useState<Record<string, unknown>>(() =>
+        Object.fromEntries(
+            sections.flatMap(({ fields }) =>
+                fields.flatMap(({ id, defaultValue }) =>
+                    defaultValue === undefined ? [] : [[id, defaultValue]]
+                )
+            )
+        )
+    );
+    const [values, setValues] = useState(initialValues);
+    const isDirty = () =>
+        !leavingAfterSave.current &&
+        Object.entries(values).some(([id, value]) => {
+            const initial = initialValues[id];
+            // Clearing a previously blank input can emit an empty value rather than undefined.
+            if (initial === undefined && (value === '' || value === null)) return false;
+            if (initial === undefined && Array.isArray(value) && value.length === 0) return false;
+            return JSON.stringify(value) !== JSON.stringify(initial);
+        });
 
     const userPermissions = useUserPermissions();
 
@@ -196,6 +217,7 @@ export function EntityCreatePageBase({
                 redirectMode === 'edit'
                     ? `${config.basePath}/${newId}/edit`
                     : `${config.basePath}/${newId}`;
+            leavingAfterSave.current = true;
             onNavigate(targetPath);
         } catch (error) {
             adminLogger.error(`Failed to create ${config.entityType}`, error);
@@ -259,7 +281,7 @@ export function EntityCreatePageBase({
                     <EntityFormProvider
                         config={entityConfig}
                         mode={FormModeEnum.CREATE}
-                        initialValues={{}}
+                        initialValues={initialValues}
                         userPermissions={userPermissions as PermissionEnum[]}
                         onSave={handleSave}
                         // Route programmatic provider writes (e.g. the AI
@@ -270,6 +292,10 @@ export function EntityCreatePageBase({
                         onFieldChange={handleFieldChange}
                         zodSchema={zodSchema}
                     >
+                        <UnsavedChangesGuard
+                            isDirty={isDirty}
+                            isSaving={() => isSaving || leavingAfterSave.current}
+                        />
                         <EntityPageHeader
                             mode="create"
                             title={config.title}
