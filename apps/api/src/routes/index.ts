@@ -148,6 +148,7 @@ import {
 } from './integrations/mercadolibre-oauth/index.js';
 import { interactionRoutes } from './interactions';
 import { adminListingFixRequestRoutes } from './listing-fix-requests/admin/index.js';
+import { adminListingPhotoRoutes } from './listing-photo/admin/index.js';
 import { publicListingPreviewRoutes } from './listing-preview/public/index.js';
 import { mcpRoutes } from './mcp';
 import { adminMcpActivityRoutes } from './mcp-activity';
@@ -842,6 +843,7 @@ export const setupRoutes = (app: AppOpenAPI) => {
         app.route('/api/v1/admin/trials', adminTrialRoutes);
         app.route('/api/v1/admin/plan-catalog', adminPlanCatalogRoutes);
         app.route('/api/v1/admin/listing-fix-requests', adminListingFixRequestRoutes);
+        app.route('/api/v1/admin/listing-photos', adminListingPhotoRoutes);
 
         // AI admin (SPEC-173: credential vault, settings, prompt versions, usage reporting — AI_SETTINGS_MANAGE)
         app.route('/api/v1/admin/ai/credentials', adminAiCredentialsRoutes);

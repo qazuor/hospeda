@@ -1591,6 +1591,10 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/listing-photos/review"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/logs"
         },
         {
