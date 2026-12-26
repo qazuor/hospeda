@@ -21,7 +21,6 @@ import * as Sentry from '@sentry/react';
 import { env } from '@/env';
 import { adminLogger } from '../../utils/logger';
 import { sanitizeBreadcrumb, sanitizeEvent, sanitizeSpan } from './sanitize-event';
-import { sanitizeReplayEvent, sanitizeReplayFrame } from './sanitize-replay';
 
 /**
  * Sentry configuration options
@@ -35,10 +34,6 @@ export interface SentryConfig {
     readonly release: string | undefined;
     /** Sample rate for traces (0.0 - 1.0) */
     readonly tracesSampleRate: number;
-    /** Sample rate for session replays on error (0.0 - 1.0) */
-    readonly replaysOnErrorSampleRate: number;
-    /** Sample rate for session replays (0.0 - 1.0) */
-    readonly replaysSessionSampleRate: number;
 }
 
 /**
@@ -60,10 +55,7 @@ function getSentryConfig(): SentryConfig {
         // (SPEC-146).
         release: env.VITE_SENTRY_RELEASE || 'development',
         // Performance monitoring
-        tracesSampleRate: 0.1, // 10% of transactions
-        // Session replay
-        replaysOnErrorSampleRate: 1.0, // 100% when error occurs
-        replaysSessionSampleRate: 0.1 // 10% of sessions
+        tracesSampleRate: 0.1 // 10% of transactions
     };
 }
 
@@ -140,8 +132,8 @@ const PROJECT_TAGS = {
  * Check if Sentry should be initialized
  */
 function shouldInitializeSentry(): boolean {
-    // @sentry/react targets the browser. Its integrations (browserTracing,
-    // replay) reach for `window`/DOM APIs and the SDK is not safe to init in
+    // @sentry/react targets the browser. Its integrations (browserTracing)
+    // reach for `window`/DOM APIs and the SDK is not safe to init in
     // Nitro's node-server SSR bundle. Server-side error tracking should go
     // through the API's own Sentry middleware, not the React SDK.
     if (typeof window === 'undefined') {
@@ -203,24 +195,9 @@ export function initSentry(): void {
         tracesSampleRate: config.tracesSampleRate,
         tracePropagationTargets: [new RegExp(`^${escapedApiOrigin}(?:[/?#]|$)`)],
 
-        // Session Replay
-        replaysSessionSampleRate: config.replaysSessionSampleRate,
-        replaysOnErrorSampleRate: config.replaysOnErrorSampleRate,
-
-        // Integrations
-        integrations: [
-            Sentry.browserTracingIntegration(),
-            Sentry.replayIntegration({
-                // Privacy hardening (production launch, real users' PII):
-                // mask all text content for privacy
-                maskAllText: true,
-                // Block all media (images, videos) — may include user uploads
-                // (accommodation photos, avatars) or other sensitive content
-                blockAllMedia: true,
-                // Take the addresses out of the frames it adds (HOS-3918)
-                beforeAddRecordingEvent: sanitizeReplayFrame
-            })
-        ],
+        // No Session Replay: its recording keeps the address of the page, with the text or email
+        // that was searched, and the SDK gives no way to clean it (HOS-3918).
+        integrations: [Sentry.browserTracingIntegration()],
 
         // v11 `dataCollection` defaults are permissive. Pin the restrictive
         // v10 posture explicitly.
@@ -235,9 +212,6 @@ export function initSentry(): void {
         // Same cleaning for what the SDK records of the session
         beforeBreadcrumb: (breadcrumb) => sanitizeBreadcrumb(breadcrumb)
     });
-
-    // `beforeSend` does not see the event that describes a replay either.
-    Sentry.addEventProcessor(sanitizeReplayEvent);
 
     isInitialized = true;
     adminLogger.info('[Sentry] Initialized successfully');

@@ -1,22 +1,20 @@
 /**
  * @file sentry.config.test.ts
  * @description Tests for the admin Sentry configuration, covering the
- * `setSentryUser` hardening (Sentry only receives the id of the user) and the Session Replay
- * privacy hardening (replay must mask all text and block all media).
+ * `setSentryUser` hardening (Sentry only receives the id of the user) and Session Replay
+ * staying off (its recording keeps the address of the page).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sentrySetUserMock = vi.fn();
 const sentryInitMock = vi.fn();
-const addEventProcessorMock = vi.fn();
 const replayIntegrationMock = vi.fn((..._args: unknown[]) => ({ name: 'replay' }));
 
 vi.mock('@sentry/react', () => ({
     init: (...args: unknown[]) => sentryInitMock(...args),
     setUser: (...args: unknown[]) => sentrySetUserMock(...args),
     setTag: vi.fn(),
-    addEventProcessor: (...args: unknown[]) => addEventProcessorMock(...args),
     captureException: vi.fn(),
     captureMessage: vi.fn(),
     browserTracingIntegration: vi.fn(() => ({ name: 'browserTracing' })),
@@ -106,31 +104,28 @@ describe('admin sentry.config', () => {
         expect(target?.test('https://other.test/?next=https://api.example.test:8443')).toBe(false);
     });
 
-    it('enables Session Replay with text masking and media blocking', async () => {
+    it('never records the session (HOS-3918)', async () => {
         const { initSentry } = await import('../../../src/lib/sentry/sentry.config');
 
         initSentry();
 
-        expect(replayIntegrationMock).toHaveBeenCalledWith(
-            expect.objectContaining({ maskAllText: true, blockAllMedia: true })
-        );
+        const options = sentryInitMock.mock.calls[0]?.[0] as {
+            readonly integrations: readonly { readonly name: string }[];
+        };
+        expect(options.integrations.map(({ name }) => name)).toEqual(['browserTracing']);
+        expect(replayIntegrationMock).not.toHaveBeenCalled();
+        expect(options).not.toHaveProperty('replaysSessionSampleRate');
+        expect(options).not.toHaveProperty('replaysOnErrorSampleRate');
     });
 
-    it('cleans spans and what the replay sends (HOS-3918)', async () => {
+    it('cleans spans (HOS-3918)', async () => {
         const { initSentry } = await import('../../../src/lib/sentry/sentry.config');
         const { sanitizeSpan } = await import('../../../src/lib/sentry/sanitize-event');
-        const { sanitizeReplayEvent, sanitizeReplayFrame } = await import(
-            '../../../src/lib/sentry/sanitize-replay'
-        );
 
         initSentry();
 
         const options = sentryInitMock.mock.calls[0]?.[0] as Record<string, unknown>;
         expect(options.beforeSendSpan).toBe(sanitizeSpan);
-        expect(replayIntegrationMock.mock.calls[0]?.[0]).toMatchObject({
-            beforeAddRecordingEvent: sanitizeReplayFrame
-        });
-        expect(addEventProcessorMock).toHaveBeenCalledExactlyOnceWith(sanitizeReplayEvent);
     });
 
     describe('v11 privacy (HOS-1892)', () => {
