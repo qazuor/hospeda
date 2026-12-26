@@ -147,3 +147,25 @@ describe('TEST:HOS-1794 extras/005 keeps the intentional accommodations.media co
         await expect(scratch.query(sql)).resolves.toBeDefined();
     });
 });
+
+describe('TEST:HOS-3270 extras/070 fails loudly on a missing table', () => {
+    const sql = readExtra({ file: '070-hos3250-commercial-proposal-immutability.trigger.sql' });
+
+    it('raises for the version table, then for the document table, then applies twice', async () => {
+        // Act + Assert: neither table exists
+        await expect(scratch.query(sql)).rejects.toThrow(
+            /commercial_proposal_version" does not exist/
+        );
+
+        // Only the version table exists
+        await scratch.query('CREATE TABLE commercial_proposal_version (id serial PRIMARY KEY)');
+        await expect(scratch.query(sql)).rejects.toThrow(
+            /commercial_proposal_document" does not exist/
+        );
+
+        // Both exist
+        await scratch.query('CREATE TABLE commercial_proposal_document (id serial PRIMARY KEY)');
+        await scratch.query(sql);
+        await scratch.query(sql);
+    });
+});
