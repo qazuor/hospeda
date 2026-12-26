@@ -1,3 +1,4 @@
+import { type TranslationKey, trans } from '@repo/i18n';
 import { EventCategoryEnum, PermissionEnum } from '@repo/schemas';
 import {
     FieldTypeEnum,
@@ -5,6 +6,18 @@ import {
     RichTextFeatureEnum
 } from '@/components/entity-form/enums/form-config.enums';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
+
+const CATEGORY_LABEL_KEYS = {
+    [EventCategoryEnum.CULTURE]: 'admin-entities.types.event.culture',
+    [EventCategoryEnum.SPORTS]: 'admin-entities.types.event.sports',
+    [EventCategoryEnum.FESTIVAL]: 'admin-entities.types.event.festival',
+    [EventCategoryEnum.WORKSHOP]: 'admin-entities.types.event.workshop',
+    [EventCategoryEnum.MUSIC]: 'admin-entities.types.event.music',
+    [EventCategoryEnum.GASTRONOMY]: 'admin-entities.types.event.gastronomy',
+    [EventCategoryEnum.NATURE]: 'admin-entities.types.event.nature',
+    [EventCategoryEnum.THEATER]: 'admin-entities.types.event.theater',
+    [EventCategoryEnum.OTHER]: 'admin-entities.types.event.other'
+} satisfies Record<EventCategoryEnum, TranslationKey>;
 
 /**
  * Consolidated configuration for the Basic Info section of event
@@ -117,7 +130,7 @@ export const createBasicInfoConsolidatedSection = (): ConsolidatedSectionConfig 
             typeConfig: {
                 options: Object.values(EventCategoryEnum).map((value) => ({
                     value,
-                    label: value.charAt(0) + value.slice(1).toLowerCase()
+                    label: trans.es[CATEGORY_LABEL_KEYS[value]] ?? value
                 }))
             }
         },

@@ -24,6 +24,31 @@ const mockT = vi.fn((key: string) => key) as ReturnType<
 >['t'];
 
 describe('EventConsolidatedConfig', () => {
+    it('keeps the category codes as values and displays Spanish labels', () => {
+        const category = createEventConsolidatedConfig(mockT)
+            .sections.find((section) => section.id === 'basic-info')
+            ?.fields.find((field) => field.id === 'category');
+        const config = category?.typeConfig as
+            | { readonly options: readonly { readonly value: string; readonly label: string }[] }
+            | undefined;
+
+        expect(config?.options).toHaveLength(9);
+        const labels = Object.fromEntries(
+            config?.options.map(({ value, label }) => [value, label]) ?? []
+        );
+        expect(labels).toEqual({
+            CULTURE: 'Cultura',
+            SPORTS: 'Deportes',
+            FESTIVAL: 'Festival',
+            WORKSHOP: 'Taller',
+            MUSIC: 'Música',
+            GASTRONOMY: 'Gastronomía',
+            NATURE: 'Naturaleza',
+            THEATER: 'Teatro',
+            OTHER: 'Otro'
+        });
+    });
+
     describe('createEventConsolidatedConfig — FR-1 / FR-5', () => {
         it('exposes the basic-info section', () => {
             const config = createEventConsolidatedConfig(mockT);
