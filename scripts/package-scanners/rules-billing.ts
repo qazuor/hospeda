@@ -368,6 +368,49 @@ const permanentGrantRejections: ScannerRule = {
     }
 };
 
+/** Sites under `services/billing` that may emit a fact without an agreement-child skip, and why. */
+const AGREEMENT_FACT_ALLOWLIST: Readonly<Record<string, string>> = {
+    'payment/credit-payment.service.ts': 'payments hang from the payer; a child has none',
+    'payment/record-charge-fact.service.ts': 'payments hang from the payer; a child has none',
+    'addon/addon-fact-emit.ts': 'add-on rows only, never an agreement child',
+    'agreement/activate-agreement-payer.ts': 'reads the ACUERDO payer row only'
+};
+
+/**
+ * HOS-3547 (D23): every `emitBillingFact(` / `buildSuspendedFact(` site under `services/billing`
+ * must skip an agreement child (call `isAgreementChild`) or be allowlisted with a reason. The
+ * builder `buildSuspendedFact` carries the skip inside `facts/suspended-fact.ts`, so a file that
+ * emits only through it is safe. Blind spot: a fact emitted through a helper with any other name.
+ * An allowlist entry whose file no longer emits is a violation, so a stale entry fails closed.
+ */
+const agreementChildEmitsNoFact: ScannerRule = {
+    id: 'agreement-child-emits-no-fact',
+    origin: `${SCT}/services/billing/facts/agreement-child-emits-no-fact.guard.test.ts`,
+    check: ({ tree }) => {
+        const out: string[] = [];
+        const relative = (file: string): string => file.slice(BILLING.length + 1);
+        const factSite = /emitBillingFact\s*\(|buildSuspendedFact\s*\(/;
+        for (const file of tree.walk({ dir: BILLING })) {
+            if (!file.endsWith('.ts')) continue;
+            const code = stripCommentsSpace(tree.read(file));
+            if (!factSite.test(code)) continue;
+            const name = relative(file);
+            if (name === 'facts/billing-fact-sink.ts') continue; // the sink, not an emitter
+            if (/\bisAgreementChild\s*\(/.test(code)) continue;
+            if (/\bbuildSuspendedFact\s*\(/.test(code)) continue; // the skip lives in the builder
+            if (AGREEMENT_FACT_ALLOWLIST[name] !== undefined) continue;
+            out.push(`${file}: emits a billing fact without an agreement-child skip`);
+        }
+        for (const [name, reason] of Object.entries(AGREEMENT_FACT_ALLOWLIST)) {
+            const file = `${BILLING}/${name}`;
+            if (!factSite.test(stripCommentsSpace(tree.read(file)))) {
+                out.push(`${file}: allowlisted (${reason}) but has no billing fact site`);
+            }
+        }
+        return out;
+    }
+};
+
 /** The billing scanners that read named files or one billing directory. */
 export const BILLING_RULES: readonly ScannerRule[] = [
     recordChargeInsert,
@@ -376,5 +419,6 @@ export const BILLING_RULES: readonly ScannerRule[] = [
     activationAfterCommit,
     complementHooks,
     coveredPeriodInserts,
-    permanentGrantRejections
+    permanentGrantRejections,
+    agreementChildEmitsNoFact
 ];

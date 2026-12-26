@@ -48,6 +48,7 @@ const DIRECTORY_SCANS: readonly (readonly [string, string])[] = [
     ['featured-media-single-implementation', SC],
     ['provider-cancel-sites', BILLING],
     ['activation-after-commit', BILLING],
+    ['agreement-child-emits-no-fact', BILLING],
     ['summary-window-source', `${BILLING}/reconciliation/summary`],
     ['permanent-grant-rejections', `${BILLING}/grant`],
     ['last-swept-at-writer', 'packages/db/src'],

@@ -17,7 +17,7 @@ import { ServiceError } from '../../../types';
 import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes';
 import { propagatePayerTransition } from '../agreement/propagate-payer-transition';
 import type { AgreementFactLines } from '../facts/agreement-facts';
-import { readAgreementFactLines } from '../facts/agreement-facts';
+import { isAgreementChild, readAgreementFactLines } from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
@@ -470,7 +470,7 @@ export async function reactivateSuspendedOnCreditedPayment(
                 : writtenVertical.success
                   ? { subscriptionClass: 'PRINCIPAL' as const, vertical: writtenVertical.data }
                   : undefined;
-            if (verdict.userId && subject)
+            if (verdict.userId && subject && !isAgreementChild(subscription))
                 emitBillingFact({
                     sink: ports.billingFacts,
                     fact: {
