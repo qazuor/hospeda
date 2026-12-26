@@ -12,6 +12,8 @@ import { type ScannerRule, type SourceTree, scanFloor } from './core.js';
 const LOCALES = 'packages/i18n/src/locales';
 const T = 'packages/i18n/test';
 const ALL = ['es', 'en', 'pt'] as const;
+/** The admin panel (`admin-*`) is Spanish only (HOS-3674). */
+const ES_ONLY = ['es'] as const;
 
 /** A parsed locale namespace. */
 type Json = Record<string, unknown>;
@@ -187,14 +189,14 @@ const benefitsWhatsappScope: ScannerRule = {
 
 /**
  * HOS-2766: the admin sign-in error copy. Six error messages (the lockout in `_one` /
- * `_other`) exist and are non-empty in every locale; only the plural interpolates
- * (`{{count}}`); the removed sign-up and OAuth copy stays gone.
+ * `_other`) exist and are non-empty in `es`, the panel's only language (HOS-3674);
+ * only the plural interpolates (`{{count}}`); the removed sign-up and OAuth copy stays gone.
  */
 const adminSigninErrors: ScannerRule = {
     id: 'admin-signin-errors-i18n',
     origin: `${T}/admin-signin-errors-i18n.test.ts`,
     check: ({ tree }) =>
-        ALL.flatMap((locale) => {
+        ES_ONLY.flatMap((locale) => {
             const label = `${locale}/admin-pages.json`;
             const auth = getPath(readLocale({ tree, locale, ns: 'admin-pages' }), 'auth') as
                 | Json
@@ -225,47 +227,31 @@ const adminSigninErrors: ScannerRule = {
         })
 };
 
-/** Parity of a key subset (or a whole namespace) against es, plus no empty values. */
-function parityAndEmpty(args: {
+/** Required keys of an `es`-only namespace, plus no empty values in the filtered keys. */
+function requiredAndNotEmpty(args: {
     readonly tree: SourceTree;
     readonly ns: string;
     readonly filter: (key: string) => boolean;
     readonly required: readonly string[];
 }): string[] {
-    const es = leafKeys(readLocale({ tree: args.tree, locale: 'es', ns: args.ns })).filter(
-        args.filter
-    );
-    const out = args.required
-        .filter((key) => !es.includes(key))
-        .map((key) => `es/${args.ns}.json: missing required key ${key}`);
-    for (const locale of ALL) {
-        const doc = readLocale({ tree: args.tree, locale, ns: args.ns });
-        const keys = leafKeys(doc).filter(args.filter);
-        out.push(
-            ...es
-                .filter((k) => !keys.includes(k))
-                .map((k) => `${locale}/${args.ns}.json: missing ${k}`)
-        );
-        out.push(
-            ...keys
-                .filter((k) => !es.includes(k))
-                .map((k) => `${locale}/${args.ns}.json: extra ${k}`)
-        );
-        out.push(
-            ...keys
-                .filter((k) => getPath(doc, k) === '')
-                .map((k) => `${locale}/${args.ns}.json: empty ${k}`)
-        );
-    }
-    return out;
+    const doc = readLocale({ tree: args.tree, locale: 'es', ns: args.ns });
+    const keys = leafKeys(doc).filter(args.filter);
+    return [
+        ...args.required
+            .filter((key) => !keys.includes(key))
+            .map((key) => `es/${args.ns}.json: missing required key ${key}`),
+        ...keys
+            .filter((key) => getPath(doc, key) === '')
+            .map((key) => `es/${args.ns}.json: empty ${key}`)
+    ];
 }
 
-/** SPEC-174 §7.9: the `admin-common` `tour.*` keys, with parity and no empty value. */
+/** SPEC-174 §7.9: the `admin-common` `tour.*` keys in `es`, with no empty value. */
 const adminTour: ScannerRule = {
     id: 'admin-tour-i18n',
     origin: `${T}/admin-tour-i18n.test.ts`,
     check: ({ tree }) =>
-        parityAndEmpty({
+        requiredAndNotEmpty({
             tree,
             ns: 'admin-common',
             filter: (key) => key.startsWith('tour.'),
@@ -281,12 +267,12 @@ const adminTour: ScannerRule = {
         })
 };
 
-/** SPEC-175 §8.1: the `admin-whats-new` namespace, with parity, no empty value and `{{count}}`. */
+/** SPEC-175 §8.1: the `admin-whats-new` namespace in `es`, with no empty value and `{{count}}`. */
 const adminWhatsNew: ScannerRule = {
     id: 'admin-whats-new-i18n',
     origin: `${T}/admin-whats-new-i18n.test.ts`,
     check: ({ tree }) => [
-        ...parityAndEmpty({
+        ...requiredAndNotEmpty({
             tree,
             ns: 'admin-whats-new',
             filter: () => true,
@@ -304,7 +290,7 @@ const adminWhatsNew: ScannerRule = {
                 'status.seen'
             ]
         }),
-        ...ALL.filter(
+        ...ES_ONLY.filter(
             (locale) =>
                 !String(
                     getPath(readLocale({ tree, locale, ns: 'admin-whats-new' }), 'badge.label') ??

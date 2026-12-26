@@ -4,12 +4,17 @@
  * @file check-locales.ts
  * @description CI-friendly i18n parity checker.
  *
- * Validates that:
+ * The admin panel is Spanish only (HOS-3674): an `admin-*` namespace has to exist in `es`,
+ * and whatever `en`/`pt` still hold for it is ignored. The rule is the prefix, not a list,
+ * so no web or email namespace can be added to the exception.
+ *
+ * For every other namespace it validates that:
  *  1) Every JSON namespace present in any locale exists in ALL locales (es/en/pt).
  *  2) Every key present in the reference locale (`es`) is present in `en` and `pt`.
  *  3) Specific SPEC-096 namespaces required for the web app are present in all locales.
  *  4) (Soft) reports keys that are in non-reference locales but missing from `es` (extra keys).
- *  5) No value begins with a bracketed uppercase development marker (H-57).
+ *  5) No value begins with a bracketed uppercase development marker (H-57). This one also
+ *     covers the `es` texts of the panel.
  *
  * Exit codes:
  *  - 0: parity OK
@@ -26,11 +31,27 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const LOCALES_DIR = resolve(import.meta.dirname, '../src/locales');
 const REFERENCE_LOCALE = 'es';
 const REQUIRED_LOCALES = ['es', 'en', 'pt'] as const;
 type Locale = (typeof REQUIRED_LOCALES)[number];
+
+/** The parsed namespaces of every locale. */
+export type LocaleTree = ReadonlyMap<Locale, ReadonlyMap<string, Record<string, unknown>>>;
+
+/** Prefix of the admin panel namespaces, which exist only in Spanish. */
+const ES_ONLY_PREFIX = 'admin-';
+
+/**
+ * Whether a namespace belongs to the admin panel and therefore needs only `es`.
+ *
+ * @param namespace - The namespace (locale file name without `.json`)
+ */
+export function isEsOnlyNamespace(namespace: string): boolean {
+    return namespace.startsWith(ES_ONLY_PREFIX);
+}
 
 /**
  * Namespaces introduced (or extended) by SPEC-096 that MUST exist in all locales.
@@ -60,7 +81,8 @@ const STRICT_EXTRA = process.env.I18N_CHECK_STRICT_EXTRA === '1';
 // Helpers
 // ---------------------------------------------------------------------------
 
-interface CheckResult {
+/** What {@link checkLocales} found. */
+export interface CheckResult {
     readonly missingNamespaces: ReadonlyArray<{ locale: Locale; namespace: string }>;
     readonly missingKeys: ReadonlyArray<{ locale: Locale; namespace: string; key: string }>;
     readonly extraKeys: ReadonlyArray<{ locale: Locale; namespace: string; key: string }>;
@@ -151,12 +173,18 @@ function readLocaleNamespaces(locale: Locale): Map<string, Record<string, unknow
 // Main check
 // ---------------------------------------------------------------------------
 
-function check(): CheckResult {
-    const locales = new Map<Locale, Map<string, Record<string, unknown>>>();
-    for (const locale of REQUIRED_LOCALES) {
-        locales.set(locale, readLocaleNamespaces(locale));
-    }
+/** Reads every locale from disk. */
+function readLocales(): LocaleTree {
+    return new Map(REQUIRED_LOCALES.map((locale) => [locale, readLocaleNamespaces(locale)]));
+}
 
+/**
+ * Checks the parity of a set of locales.
+ *
+ * @param args.locales - The parsed namespaces of every locale
+ * @returns Every finding, grouped by kind
+ */
+export function checkLocales({ locales }: { readonly locales: LocaleTree }): CheckResult {
     const reference = locales.get(REFERENCE_LOCALE);
     if (!reference) {
         throw new Error(`Reference locale '${REFERENCE_LOCALE}' not found`);
@@ -197,7 +225,11 @@ function check(): CheckResult {
         const refContent = reference.get(namespace);
         const refKeys = refContent ? new Set(extractKeys(refContent)) : new Set<string>();
 
-        for (const locale of REQUIRED_LOCALES) {
+        const checkedLocales = isEsOnlyNamespace(namespace)
+            ? ([REFERENCE_LOCALE] as const)
+            : REQUIRED_LOCALES;
+
+        for (const locale of checkedLocales) {
             const map = locales.get(locale);
             const localeContent = map?.get(namespace);
             if (!localeContent) {
@@ -236,7 +268,13 @@ function check(): CheckResult {
 // Reporting
 // ---------------------------------------------------------------------------
 
-function reportAndExit(result: CheckResult): void {
+/**
+ * Prints the findings.
+ *
+ * @param result - What {@link checkLocales} found
+ * @returns Whether the check failed
+ */
+export function report(result: CheckResult): boolean {
     const { missingNamespaces, missingKeys, extraKeys, missingRequiredNamespaces, markedValues } =
         result;
 
@@ -317,10 +355,12 @@ function reportAndExit(result: CheckResult): void {
     }
 
     if (!hasError) {
-        console.log('✅ i18n parity OK across all locales (es/en/pt)');
+        console.log('✅ i18n parity OK (es/en/pt, admin-* only in es)');
     }
 
-    process.exit(hasError ? 1 : 0);
+    return hasError;
 }
 
-reportAndExit(check());
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    process.exit(report(checkLocales({ locales: readLocales() })) ? 1 : 0);
+}

@@ -31,13 +31,10 @@ describe('venue type translations', () => {
     it('provides labels and descriptions for every venue type in every locale', () => {
         for (const locale of locales) {
             const venue = readLocaleJson(locale, 'venue');
-            const adminEntities = readLocaleJson(locale, 'admin-entities');
             for (const type of Object.values(VenueTypeEnum)) {
                 for (const [file, root, path] of [
                     ['venue', venue, ['types', type]],
-                    ['venue', venue, ['typeDescriptions', type]],
-                    ['admin-entities', adminEntities, ['venue', 'types', type]],
-                    ['admin-entities', adminEntities, ['venue', 'typeDescriptions', type]]
+                    ['venue', venue, ['typeDescriptions', type]]
                 ] as const) {
                     const value = getNestedValue(root, path);
                     expect(
@@ -45,6 +42,19 @@ describe('venue type translations', () => {
                         `${locale}/${file}: ${path.join('.')} must be a non-empty string`
                     ).toBe(true);
                 }
+            }
+        }
+    });
+
+    it('provides them for the admin panel in es, its only language', () => {
+        const adminEntities = readLocaleJson('es', 'admin-entities');
+        for (const type of Object.values(VenueTypeEnum)) {
+            for (const root of ['types', 'typeDescriptions']) {
+                const value = getNestedValue(adminEntities, ['venue', root, type]);
+                expect(
+                    typeof value === 'string' && value.trim().length > 0,
+                    `es/admin-entities: venue.${root}.${type} must be a non-empty string`
+                ).toBe(true);
             }
         }
     });
