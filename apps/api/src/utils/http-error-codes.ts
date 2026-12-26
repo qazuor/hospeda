@@ -123,8 +123,15 @@ export function resolveServiceErrorOverride(error: {
     readonly reason?: string;
 }):
     | { readonly statusCode: 422; readonly code: 'SEND_MODE_NOT_AVAILABLE' }
+    | { readonly statusCode: 422; readonly code: ServiceErrorCode.VALIDATION_ERROR }
     | { readonly statusCode: 409; readonly code: string }
     | undefined {
+    if (
+        error.code === ServiceErrorCode.VALIDATION_ERROR &&
+        error.reason === 'PRIVATE_PLAN_VERSION_NOT_ALLOWED'
+    ) {
+        return { statusCode: 422, code: ServiceErrorCode.VALIDATION_ERROR };
+    }
     if (
         error.code === ServiceErrorCode.VALIDATION_ERROR &&
         error.reason === 'SEND_MODE_NOT_AVAILABLE'

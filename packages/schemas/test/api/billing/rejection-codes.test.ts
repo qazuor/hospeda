@@ -32,7 +32,8 @@ describe('HOS-2110 billing rejection code tuples', () => {
     });
 
     it('exposes each tuple with the contract length', () => {
-        expect(PLAN_MIGRATION_REJECTIONS).toHaveLength(14);
+        expect(PLAN_MIGRATION_REJECTIONS).toHaveLength(15);
+        expect(PLAN_MIGRATION_REJECTIONS).toContain('PRIVATE_PLAN_VERSION_NOT_ALLOWED');
         expect(REVOKE_SUBSCRIPTION_REJECTIONS).toHaveLength(12);
         expect(REGISTER_LATE_MANUAL_PAYMENT_REJECTIONS).toHaveLength(10);
         expect(RETRY_REFUND_PROVIDER_CALLS_REJECTIONS).toHaveLength(10);

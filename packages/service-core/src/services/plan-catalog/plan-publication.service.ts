@@ -93,6 +93,13 @@ export async function previewPlanVersion(input: {
         planId: input.planId,
         content: input.content
     });
+    if (context.visibility === 'PRIVATE')
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'Private plans cannot be published through the public catalog',
+            undefined,
+            'PRIVATE_PLAN_VERSION_NOT_ALLOWED'
+        );
     validatePublication({ context });
     return buildConfirmation({
         client,
@@ -120,6 +127,13 @@ export async function publishPlanVersion(input: {
             planId: input.planId,
             content: input.content
         });
+        if (context.visibility === 'PRIVATE')
+            throw new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'Private plans cannot be published through the public catalog',
+                undefined,
+                'PRIVATE_PLAN_VERSION_NOT_ALLOWED'
+            );
         validatePublication({ context });
         await tx
             .update(planVersions)
