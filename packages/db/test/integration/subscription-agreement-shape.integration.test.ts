@@ -25,6 +25,70 @@ async function fixture(client: PoolClient) {
 }
 
 describe('subscription agreement shape (HOS-3522)', () => {
+    it('preserves identity and principal anchors for non-agreement subscriptions', async () => {
+        await rollback(async (client) => {
+            const f = await fixture(client);
+            const insert =
+                "INSERT INTO subscription(user_id, vertical, payment_method, class, status) VALUES ($1, $2, $3, 'COMPLEMENTO', 'ACTIVE')";
+            for (const values of [
+                [null, 'venue', 'CARD'],
+                [f.userId, null, 'CARD'],
+                [f.userId, 'venue', null]
+            ]) {
+                expect((await rejection(client, insert, values))?.constraint).toBe(
+                    'ck_subscription_identity_not_null'
+                );
+            }
+            expect(
+                (
+                    await rejection(
+                        client,
+                        "INSERT INTO subscription(user_id, vertical, payment_method, class, status) VALUES ($1, 'venue', 'CARD', 'PRINCIPAL', 'ACTIVE')",
+                        [f.userId]
+                    )
+                )?.constraint
+            ).toBe('ck_subscription_principal_anchor');
+            expect(
+                (
+                    await rejection(
+                        client,
+                        "INSERT INTO subscription(user_id, vertical, payment_method, payer_subscription_id, class, status) VALUES ($1, 'tourist', 'CARD', $2, 'COMPLEMENTO', 'ACTIVE')",
+                        [f.userId, f.payerId]
+                    )
+                )?.constraint
+            ).toBe('ck_subscription_agreement_child');
+        });
+    });
+
+    it('refuses authorization windows on children and public child versions', async () => {
+        await rollback(async (client) => {
+            const f = await fixture(client);
+            expect(
+                (
+                    await rejection(
+                        client,
+                        'UPDATE subscription SET authorization_window_ends_at = now() WHERE id = $1',
+                        [f.childId]
+                    )
+                )?.constraint
+            ).toBe('ck_subscription_agreement_child');
+            const publicVersion = crypto.randomUUID();
+            await client.query(
+                "INSERT INTO plan_version(id, plan_id, vertical, rank, sellable, current, trial_days, allows_pause) VALUES ($1, $2, 'venue', 0, false, false, 0, false)",
+                [publicVersion, f.publicPlanId]
+            );
+            expect(
+                (
+                    await rejection(
+                        client,
+                        'UPDATE subscription SET plan_version_id = $2 WHERE id = $1',
+                        [f.childId, publicVersion]
+                    )
+                )?.message
+            ).toContain('PRIVATE');
+        });
+    });
+
     it('AC-12.2: refuses both directions of payer/version method mismatch', async () => {
         await rollback(async (client) => {
             const f = await fixture(client);
