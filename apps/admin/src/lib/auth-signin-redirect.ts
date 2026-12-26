@@ -10,8 +10,10 @@
  * @module lib/auth-signin-redirect
  */
 
+import { ADMIN_HOME_PATH } from './nav/admin-home-path';
+
 /** Where a successful login lands when no valid `redirect` was given. */
-export const DEFAULT_SIGNIN_REDIRECT = '/dashboard';
+export const DEFAULT_SIGNIN_REDIRECT = ADMIN_HOME_PATH;
 
 /** Path of the admin login page, the target of the forgot-password callback. */
 export const ADMIN_SIGNIN_PATH = '/auth/signin';
@@ -41,8 +43,8 @@ const SANITIZE_BASE_ORIGIN = 'https://admin.invalid';
  * @example
  * ```ts
  * sanitizeSigninRedirect({ redirect: '/accommodations' }); // '/accommodations'
- * sanitizeSigninRedirect({ redirect: '//evil.com' }); // '/dashboard'
- * sanitizeSigninRedirect({ redirect: '/\t/evil.com' }); // '/dashboard'
+ * sanitizeSigninRedirect({ redirect: '//evil.com' }); // ADMIN_HOME_PATH
+ * sanitizeSigninRedirect({ redirect: '/\t/evil.com' }); // ADMIN_HOME_PATH
  * ```
  */
 export const sanitizeSigninRedirect = ({
