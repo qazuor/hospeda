@@ -8,7 +8,7 @@
  * File layout (tasks build on top of each other in order):
  *   T-001 — Core primitives (I18nLabel, PermissionExpression, PermissionGate, OnMissing)
  *   T-002 — SectionSchema + SidebarItem discriminated union (link | group | separator)
- *   T-003 — SidebarConfig, TabItem, TabsConfig
+ *   T-003 — SidebarConfig
  *   T-004 — DashboardConfig, TopbarConfig, MobileConfig
  *   T-005 — RoleConfig (enabled/disabled variants, mainMenu)
  *   T-006 — CreateActionConfig, AdminIAConfig (top-level composer)
@@ -312,76 +312,6 @@ export const SidebarSchema = z.object({
  * ```
  */
 export type Sidebar = z.infer<typeof SidebarSchema>;
-
-// ============================================================================
-// TABS (T-004)
-// ============================================================================
-
-/**
- * A single tab entry for a detail-page tab bar (Level 3 of the IA hierarchy).
- *
- * @example
- * ```ts
- * const tab: Tab = {
- *   id: 'gallery',
- *   label: { es: 'Fotos', en: 'Photos', pt: 'Fotos' },
- *   permissions: ['ACCOMMODATION_MEDIA_VIEW'],
- *   onMissing: 'hide',
- * };
- * ```
- */
-export const TabSchema = z.object({
-    id: z.string().min(1),
-    label: I18nLabelSchema,
-    /** Optional permission gate — omit to show to all authenticated users. */
-    permissions: PermissionGateSchema.optional(),
-    /** Behaviour when the user lacks permissions. Defaults to `'disable'`. */
-    onMissing: OnMissingSchema.default('disable')
-});
-
-/**
- * Inferred TypeScript type for {@link TabSchema}.
- *
- * @example
- * ```ts
- * const t: Tab = { id: 'overview', label: { es: 'General', en: 'Overview', pt: 'Geral' } };
- * ```
- */
-export type Tab = z.infer<typeof TabSchema>;
-
-/**
- * Tab configuration for a specific entity's detail page.
- *
- * Design constraint: maximum **9 tabs** per entity (per IA doc §5 design rule).
- * Exceeding this limit is a configuration error that fails at boot.
- *
- * @example
- * ```ts
- * const config: TabsConfig = {
- *   entity: 'accommodation',
- *   tabs: [
- *     { id: 'overview',  label: { es: 'General', en: 'Overview', pt: 'Geral' } },
- *     { id: 'gallery',   label: { es: 'Fotos',   en: 'Photos',   pt: 'Fotos' }, permissions: ['ACCOMMODATION_MEDIA_VIEW'] },
- *   ],
- * };
- * ```
- */
-export const TabsConfigSchema = z.object({
-    /** Entity name this tab config applies to (e.g. `'accommodation'`, `'post'`). */
-    entity: z.string().min(1),
-    /** Ordered list of tabs. Min 1, max 9 (enforced by design rule). */
-    tabs: z.array(TabSchema).min(1).max(9)
-});
-
-/**
- * Inferred TypeScript type for {@link TabsConfigSchema}.
- *
- * @example
- * ```ts
- * const tc: TabsConfig = { entity: 'event', tabs: [{ id: 'info', label: {...} }] };
- * ```
- */
-export type TabsConfig = z.infer<typeof TabsConfigSchema>;
 
 // ============================================================================
 // DASHBOARD / WIDGETS / TOPBAR / MOBILE (T-005)
@@ -820,7 +750,7 @@ export type CreateAction = z.infer<typeof CreateActionSchema>;
 /**
  * Top-level Admin IA configuration object — the single value that gets
  * validated at boot. All maps use string keys for sections, sidebars,
- * dashboards, tabs and createActions; roles are keyed by `RoleEnum` values.
+ * dashboards and createActions; roles are keyed by `RoleEnum` values.
  *
  * Cross-reference validations (sidebar refs, mainMenu refs, dashboard refs,
  * create-action refs, bottomNav refs, labelOverride paths, permission expansion
@@ -835,7 +765,6 @@ export type CreateAction = z.infer<typeof CreateActionSchema>;
  *   sections: { inicio: { ... } },
  *   sidebars: { inicioSidebar: { ... } },
  *   dashboards: { adminBaseDashboard: { ... } },
- *   tabs: { accommodation: { ... } },
  *   createActions: { newAccommodation: { ... } },
  *   roles: { [RoleEnum.ADMIN]: { ... } },
  * };
@@ -892,7 +821,7 @@ function resolveLabelPath(config: z.input<typeof AdminIAConfigSchema>, path: str
 /**
  * Top-level Admin IA configuration object — the single value that gets
  * validated at boot. All maps use string keys for sections, sidebars,
- * dashboards, tabs and createActions; roles are keyed by `RoleEnum` values.
+ * dashboards and createActions; roles are keyed by `RoleEnum` values.
  *
  * Cross-reference validations run in `.superRefine()` (T-018 + SPEC-174 T-006).
  * Any failure causes the app to refuse to start with a precise error path and message.
@@ -914,7 +843,6 @@ function resolveLabelPath(config: z.input<typeof AdminIAConfigSchema>, path: str
  *   sections: { inicio: { ... } },
  *   sidebars: { inicioSidebar: { ... } },
  *   dashboards: { adminBaseDashboard: { ... } },
- *   tabs: { accommodation: { ... } },
  *   createActions: { newAccommodation: { ... } },
  *   roles: { [RoleEnum.ADMIN]: { ... } },
  *   tours: { 'admin.welcome': { ... } },
@@ -926,8 +854,6 @@ export const AdminIAConfigSchema = z
         sections: z.record(z.string(), SectionSchema),
         sidebars: z.record(z.string(), SidebarSchema),
         dashboards: z.record(z.string(), DashboardSchema),
-        /** Keyed by entity name (e.g. `'accommodation'`, `'post'`, `'event'`). */
-        tabs: z.record(z.string(), TabsConfigSchema),
         createActions: z.record(z.string(), CreateActionSchema),
         /**
          * Role configs keyed by RoleEnum value string.

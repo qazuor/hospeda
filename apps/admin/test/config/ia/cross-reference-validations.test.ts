@@ -87,12 +87,6 @@ function makeValidConfig(): ConfigInput {
                 ]
             }
         },
-        tabs: {
-            entity1: {
-                entity: 'entity1',
-                tabs: [{ id: 'tab1', label: { es: 'Tab 1', en: 'Tab 1', pt: 'Tab 1' } }]
-            }
-        },
         createActions: {
             createFoo: {
                 id: 'createFoo',

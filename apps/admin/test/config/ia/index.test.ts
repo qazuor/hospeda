@@ -12,12 +12,11 @@ import { rawConfig } from '@/config/ia/index';
 
 describe('rawConfig (T-017 composer)', () => {
     describe('top-level keys', () => {
-        it('should have all 7 required top-level keys (including tours — SPEC-174 T-007)', () => {
+        it('should have the 6 required top-level keys (including tours — SPEC-174 T-007)', () => {
             const keys = Object.keys(rawConfig);
             expect(keys).toContain('sections');
             expect(keys).toContain('sidebars');
             expect(keys).toContain('dashboards');
-            expect(keys).toContain('tabs');
             expect(keys).toContain('createActions');
             expect(keys).toContain('roles');
             expect(keys).toContain('tours');
@@ -87,18 +86,6 @@ describe('rawConfig (T-017 composer)', () => {
 
         it('SUPER_ADMIN role should reference superAdminDashboard', () => {
             expect(rawConfig.roles.SUPER_ADMIN?.dashboard).toBe('superAdminDashboard');
-        });
-    });
-
-    describe('tabs', () => {
-        it('should be a non-empty record', () => {
-            expect(typeof rawConfig.tabs).toBe('object');
-            expect(Object.keys(rawConfig.tabs).length).toBeGreaterThan(0);
-        });
-
-        it('should contain the accommodation and post entity tabs', () => {
-            expect(rawConfig.tabs).toHaveProperty('accommodation');
-            expect(rawConfig.tabs).toHaveProperty('post');
         });
     });
 

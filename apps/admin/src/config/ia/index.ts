@@ -27,7 +27,6 @@ import { superAdminRole } from './roles/super-admin';
 import type { AdminIAConfigSchema } from './schema';
 import { sections } from './sections';
 import { sidebars } from './sidebars';
-import { tabs } from './tabs';
 import { tours } from './tours';
 
 /**
@@ -68,7 +67,6 @@ export const rawConfig: z.input<typeof AdminIAConfigSchema> = {
     sections,
     sidebars,
     dashboards,
-    tabs,
     createActions,
     roles,
     tours

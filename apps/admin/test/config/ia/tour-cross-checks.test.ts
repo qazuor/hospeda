@@ -86,7 +86,6 @@ function makeValidConfig(): ConfigInput {
                 ]
             }
         },
-        tabs: {},
         createActions: {},
         roles: {
             [RoleEnum.HOST]: {

@@ -131,7 +131,6 @@ vi.mock('@/config/ia/validate', () => ({
         sections: {},
         sidebars: {},
         dashboards: {},
-        tabs: {},
         createActions: {
             newAccommodation: {
                 id: 'newAccommodation',
