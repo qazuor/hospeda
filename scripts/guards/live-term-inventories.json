@@ -1,6 +1,13 @@
 {
     "fila_viva": [
         {
+            "file": "packages/service-core/src/services/billing/agreement/payer-transition.ts",
+            "symbol": "childStepFor",
+            "row": null,
+            "subject": "subscription",
+            "why": "S49 permits every live subscription status as a child origin for payer cancellation."
+        },
+        {
             "file": "packages/db/src/models/reconciliation-inventory/reconciliation-zero-call.model.ts",
             "symbol": "listLiveRowsUnderLiveGrantAnchorsPage",
             "row": 17,
