@@ -242,5 +242,48 @@
             "next": "Se o email estiver errado, corrija-o e envie o link de novo."
         },
         "operatorCta": "Ver minhas contas de clientes"
+    },
+    "agreementNotices": {
+        "accountCta": "Ir para Minha conta",
+        "activateAccount": "Para gerenciar online, ative sua conta com o link que enviamos.",
+        "verticals": {
+            "accommodation": "Hospedagem",
+            "venue": "Comer e sair",
+            "experience": "Experiências",
+            "tourist": "Turismo",
+            "partner": "Partner"
+        }
+    },
+    "renewalUpcoming": {
+        "agreement": {
+            "subject": "Seu acordo {{tradeName}} será renovado em breve",
+            "heading": "Seu acordo será renovado em breve",
+            "body": "A próxima cobrança de {{tradeName}} será em {{date}}.",
+            "card": "A parcela será cobrada nesse dia com o meio de pagamento autorizado. Você não precisa fazer nada.",
+            "manual": "A próxima parcela pode ser paga até {{lastPayableDay}}. {{howToPay}}"
+        }
+    },
+    "graceStarted": {
+        "agreement": {
+            "subject": "Não conseguimos cobrar seu acordo {{tradeName}}",
+            "heading": "Não conseguimos cobrar seu acordo",
+            "body": "O acordo {{tradeName}} continua ativo até {{date}}. Se a cobrança não for aprovada antes, ele será suspenso."
+        }
+    },
+    "graceReminder": {
+        "agreement": {
+            "subject": "Seu acordo {{tradeName}} continua no período de carência",
+            "heading": "Seu acordo continua no período de carência",
+            "body": "Faltam {{days}} dias: o período de carência de {{tradeName}} termina em {{date}}.",
+            "card": "Se você trocar o cartão no Mercado Pago, a cobrança será tentada novamente na hora.",
+            "manual": "Faça a transferência antes dessa data para evitar a suspensão do acordo."
+        }
+    },
+    "accessEnding": {
+        "agreement": {
+            "subject": "O acesso de {{tradeName}} termina em breve",
+            "heading": "Seu acordo está prestes a terminar",
+            "body": "O acesso de {{tradeName}} continua até {{date}} e não será cobrado novamente."
+        }
     }
 }

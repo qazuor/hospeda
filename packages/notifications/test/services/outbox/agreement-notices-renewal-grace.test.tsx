@@ -1,0 +1,116 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createBillingGraceReminderRenderers } from '../../../src/services/outbox/billing-grace-reminder-renderers.js';
+import { createBillingRenewalRenderers } from '../../../src/services/outbox/billing-renewal-renderers.js';
+import { createBillingSignupRenderers } from '../../../src/services/outbox/billing-signup-renderers.js';
+import { row } from './outbox-batch.harness.js';
+
+const siteUrl = 'https://hospeda.test';
+const renderers = {
+    ...createBillingRenewalRenderers({ siteUrl }),
+    ...createBillingGraceReminderRenderers({ siteUrl }),
+    ...createBillingSignupRenderers({ siteUrl })
+};
+const agreement = {
+    tradeName: 'Acuerdo Costa',
+    lines: [
+        { vertical: 'accommodation', planName: 'Costa Pro' },
+        { vertical: 'venue', planName: 'Noche Plus' }
+    ]
+};
+
+function payload(template: string, locale: 'es' | 'en' | 'pt', accountUnclaimed: boolean) {
+    const common = { subscriptionId: 'payer-id', locale, agreement, accountUnclaimed };
+    if (template === 'billing.renewal-upcoming')
+        return {
+            ...common,
+            renewalDate: '2027-01-10',
+            daysBefore: 5,
+            paymentMethod: 'CARD'
+        };
+    if (template === 'billing.grace-started')
+        return { ...common, graceEndsAt: '2027-01-10T02:00:00.000Z' };
+    if (template === 'billing.grace-reminder')
+        return {
+            ...common,
+            graceEndsAt: '2027-01-10T02:00:00.000Z',
+            daysBefore: 3,
+            deadlinesVersion: 2,
+            paymentMethod: 'CARD'
+        };
+    return {
+        ...common,
+        serviceEndsAt: '2027-01-10T02:00:00.000Z',
+        daysRemaining: 5
+    };
+}
+
+describe('HOS-3546 agreement renewal and grace notices', () => {
+    for (const template of [
+        'billing.renewal-upcoming',
+        'billing.grace-started',
+        'billing.grace-reminder',
+        'billing.access-ending'
+    ]) {
+        it.each([
+            ['es', 'Alojamiento', 'Comer y salir'],
+            ['en', 'Accommodation', 'Food &amp; nightlife'],
+            ['pt', 'Hospedagem', 'Comer e sair']
+        ] as const)(`${template} renders two public lines in %s`, (locale, first, second) => {
+            const result = renderers[template]!({
+                row: row({ template, payload: payload(template, locale, false) })
+            });
+            const html = renderToStaticMarkup(result.react);
+            expect(html).toContain('Acuerdo Costa');
+            expect(html).toContain(first);
+            expect(html).toContain(second);
+            expect(html).toContain('Costa Pro');
+            expect(html).toContain('Noche Plus');
+            expect(html).toContain(`/${locale}/mi-cuenta/suscripcion/`);
+        });
+
+        it(`${template} replaces My account for an unclaimed customer`, () => {
+            const result = renderers[template]!({
+                row: row({ template, payload: payload(template, 'es', true) })
+            });
+            const html = renderToStaticMarkup(result.react);
+            expect(html).toContain(
+                'Para administrarlo online, activá tu cuenta con el link que te enviamos.'
+            );
+            expect(html).not.toContain('https://hospeda.test/es/mi-cuenta/suscripcion/');
+        });
+    }
+
+    it('keeps rendering the legacy renewal payload', () => {
+        const result = renderers['billing.renewal-upcoming']!({
+            row: row({
+                template: 'billing.renewal-upcoming',
+                payload: {
+                    subscriptionId: 'legacy',
+                    planName: 'Plan premium',
+                    renewalDate: '2027-01-10',
+                    daysBefore: 5,
+                    paymentMethod: 'CARD'
+                }
+            })
+        });
+        expect(renderToStaticMarkup(result.react)).toContain('Tu plan Plan premium se renueva');
+    });
+
+    it('accepts MANUAL renewal payment details', () => {
+        const result = renderers['billing.renewal-upcoming']!({
+            row: row({
+                template: 'billing.renewal-upcoming',
+                payload: {
+                    ...payload('billing.renewal-upcoming', 'es', false),
+                    paymentMethod: 'MANUAL',
+                    lastPayableDay: '10 de enero',
+                    howToPay: 'Transferí a la cuenta informada.'
+                }
+            })
+        });
+        const html = renderToStaticMarkup(result.react);
+        expect(html).toContain('10 de enero');
+        expect(html).toContain('Transferí a la cuenta informada.');
+    });
+});

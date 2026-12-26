@@ -242,5 +242,48 @@
             "next": "If the email is wrong, fix it and send the link again."
         },
         "operatorCta": "See my customer accounts"
+    },
+    "agreementNotices": {
+        "accountCta": "Go to My account",
+        "activateAccount": "To manage it online, activate your account with the link we sent you.",
+        "verticals": {
+            "accommodation": "Accommodation",
+            "venue": "Food & nightlife",
+            "experience": "Experiences",
+            "tourist": "Tourism",
+            "partner": "Partner"
+        }
+    },
+    "renewalUpcoming": {
+        "agreement": {
+            "subject": "Your {{tradeName}} agreement renews soon",
+            "heading": "Your agreement renews soon",
+            "body": "The next charge for {{tradeName}} is on {{date}}.",
+            "card": "The installment will be charged that day using the authorized payment method. You do not need to do anything.",
+            "manual": "The next installment can be paid through {{lastPayableDay}}. {{howToPay}}"
+        }
+    },
+    "graceStarted": {
+        "agreement": {
+            "subject": "We could not charge your {{tradeName}} agreement",
+            "heading": "We could not charge your agreement",
+            "body": "The {{tradeName}} agreement remains active through {{date}}. If the charge does not clear before then, it will be suspended."
+        }
+    },
+    "graceReminder": {
+        "agreement": {
+            "subject": "Your {{tradeName}} agreement is still in its grace period",
+            "heading": "Your agreement is still in its grace period",
+            "body": "There are {{days}} days left: the grace period for {{tradeName}} ends on {{date}}.",
+            "card": "If you change your card in Mercado Pago, the charge is retried immediately.",
+            "manual": "Pay by bank transfer before that date to avoid suspension of the agreement."
+        }
+    },
+    "accessEnding": {
+        "agreement": {
+            "subject": "Access under {{tradeName}} ends soon",
+            "heading": "Your agreement is about to end",
+            "body": "Access under {{tradeName}} continues through {{date}} and will not be charged again."
+        }
     }
 }

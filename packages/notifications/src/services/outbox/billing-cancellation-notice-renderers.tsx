@@ -7,13 +7,24 @@
  */
 import type { EmailOutboxRow } from '@repo/db';
 import { getLocalDateString } from '@repo/utils';
-import { AccessEnding, accessEndingSubject } from '../../templates/billing/access-ending.js';
+import {
+    AccessEnding,
+    AgreementAccessEnding,
+    accessEndingSubject
+} from '../../templates/billing/access-ending.js';
 import {
     SCHEDULED_CANCELLATION_SUBJECT,
     ScheduledCancellation
 } from '../../templates/billing/scheduled-cancellation.js';
 import { formatDate } from '../../templates/utils/index.js';
 import { isListingNoticeVertical } from './account-listing-paths.js';
+import {
+    agreementNoticeAccountCopy,
+    agreementNoticeLines,
+    agreementNoticeLocaleOf,
+    agreementNoticeSubjectOf,
+    agreementNoticeText
+} from './agreement-notice-copy.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
 
 const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
@@ -72,6 +83,52 @@ function accessEnding(row: EmailOutboxRow, subscriptionUrl: string) {
     const missing = 'Faltan datos requeridos del aviso de fin de acceso';
     const data = objectPayload(row, missing);
     const serviceEndDate = localDayOf(data.serviceEndsAt);
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        if (
+            typeof data.subscriptionId !== 'string' ||
+            typeof data.daysRemaining !== 'number' ||
+            !Number.isInteger(data.daysRemaining) ||
+            data.daysRemaining <= 0 ||
+            !serviceEndDate
+        )
+            throw new TypeError(missing);
+        const values = {
+            tradeName: subjectData.agreement.tradeName,
+            date: serviceEndDate,
+            days: data.daysRemaining
+        };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'accessEnding.agreement.subject',
+            values
+        });
+        return {
+            subject,
+            react: (
+                <AgreementAccessEnding
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'accessEnding.agreement.heading'
+                    })}
+                    paragraphs={[
+                        agreementNoticeText({
+                            locale,
+                            key: 'accessEnding.agreement.body',
+                            values
+                        })
+                    ]}
+                    lines={agreementNoticeLines({ locale, subject: subjectData })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
+                    {...agreementNoticeAccountCopy(locale)}
+                />
+            )
+        };
+    }
     if (
         typeof data.subscriptionId !== 'string' ||
         typeof data.planName !== 'string' ||

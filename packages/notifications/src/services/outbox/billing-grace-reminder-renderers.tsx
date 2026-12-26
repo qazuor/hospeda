@@ -1,6 +1,18 @@
 import type { EmailOutboxRow } from '@repo/db';
 import { getLocalDateString } from '@repo/utils';
-import { GRACE_REMINDER_SUBJECT, GraceReminder } from '../../templates/billing/grace-reminder.js';
+import {
+    AgreementGraceReminder,
+    GRACE_REMINDER_SUBJECT,
+    GraceReminder
+} from '../../templates/billing/grace-reminder.js';
+import {
+    agreementNoticeAccountCopy,
+    agreementNoticeDate,
+    agreementNoticeLines,
+    agreementNoticeLocaleOf,
+    agreementNoticeSubjectOf,
+    agreementNoticeText
+} from './agreement-notice-copy.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
 import { parseGraceScheduledChange } from './grace-scheduled-change.js';
 
@@ -9,6 +21,68 @@ function renderGraceReminder(row: EmailOutboxRow, siteUrl: string) {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload))
         throw new TypeError('Faltan datos requeridos del aviso de período de gracia');
     const data = payload as Record<string, unknown>;
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        const paymentMethod = data.paymentMethod;
+        const endDate = typeof data.graceEndsAt === 'string' ? new Date(data.graceEndsAt) : null;
+        if (
+            typeof data.subscriptionId !== 'string' ||
+            !endDate ||
+            !Number.isFinite(endDate.getTime()) ||
+            typeof data.daysBefore !== 'number' ||
+            !Number.isInteger(data.daysBefore) ||
+            data.daysBefore <= 0 ||
+            typeof data.deadlinesVersion !== 'number' ||
+            !Number.isInteger(data.deadlinesVersion) ||
+            data.deadlinesVersion <= 0 ||
+            (paymentMethod !== 'CARD' && paymentMethod !== 'MANUAL')
+        )
+            throw new TypeError('Faltan datos requeridos del aviso de período de gracia');
+        const values = {
+            tradeName: subjectData.agreement.tradeName,
+            date: agreementNoticeDate({
+                locale,
+                value: getLocalDateString({ instant: endDate })
+            }),
+            days: data.daysBefore
+        };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'graceReminder.agreement.subject',
+            values
+        });
+        const accountCopy = agreementNoticeAccountCopy(locale);
+        return {
+            subject,
+            react: (
+                <AgreementGraceReminder
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'graceReminder.agreement.heading'
+                    })}
+                    paragraphs={[
+                        agreementNoticeText({
+                            locale,
+                            key: 'graceReminder.agreement.body',
+                            values
+                        }),
+                        agreementNoticeText({
+                            locale,
+                            key: `graceReminder.agreement.${paymentMethod === 'CARD' ? 'card' : 'manual'}`,
+                            values
+                        })
+                    ]}
+                    lines={agreementNoticeLines({ locale, subject: subjectData })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    accountUrl={`${siteUrl.replace(/\/$/, '')}/${locale}/mi-cuenta/suscripcion/`}
+                    {...accountCopy}
+                />
+            )
+        };
+    }
     // Only an ABSENT field means a payload enqueued before the method existed; null is invalid.
     const paymentMethod = 'paymentMethod' in data ? data.paymentMethod : 'CARD';
     if (

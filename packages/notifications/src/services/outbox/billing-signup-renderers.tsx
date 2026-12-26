@@ -5,6 +5,7 @@ import {
     ADDON_CANCELLED_SUBJECT,
     AddonAuthorizationExpired,
     AddonCancelled,
+    AgreementGraceStarted,
     ARREARS_SUSPENSION_SUBJECT,
     ArrearsSuspension,
     type ArrearsSuspensionOneTimeAddon,
@@ -41,6 +42,14 @@ import {
 } from '../../templates/billing/index.js';
 import { formatCurrency, formatDate } from '../../templates/utils/index.js';
 import { buildReceiptUrl, SUBSCRIPTION_PATH } from './account-listing-paths.js';
+import {
+    agreementNoticeAccountCopy,
+    agreementNoticeDate,
+    agreementNoticeLines,
+    agreementNoticeLocaleOf,
+    agreementNoticeSubjectOf,
+    agreementNoticeText
+} from './agreement-notice-copy.js';
 import { createBillingAddonRenderers } from './billing-addon-renderers.js';
 import { createBillingCancellationNoticeRenderers } from './billing-cancellation-notice-renderers.js';
 import { createBillingChargebackRenderers } from './billing-chargeback-renderers.js';
@@ -295,6 +304,52 @@ function graceStarted(row: EmailOutboxRow, subscriptionUrl: string) {
         typeof data.graceEndsAt === 'string' && ISO_INSTANT.test(data.graceEndsAt)
             ? new Date(data.graceEndsAt)
             : null;
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        if (
+            typeof data.subscriptionId !== 'string' ||
+            !graceEndsAt ||
+            Number.isNaN(graceEndsAt.getTime())
+        )
+            throw new TypeError('Faltan datos requeridos del aviso de inicio del grace');
+        const values = {
+            tradeName: subjectData.agreement.tradeName,
+            date: agreementNoticeDate({
+                locale,
+                value: getLocalDateString({ instant: graceEndsAt })
+            })
+        };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'graceStarted.agreement.subject',
+            values
+        });
+        return {
+            subject,
+            react: (
+                <AgreementGraceStarted
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'graceStarted.agreement.heading'
+                    })}
+                    paragraphs={[
+                        agreementNoticeText({
+                            locale,
+                            key: 'graceStarted.agreement.body',
+                            values
+                        })
+                    ]}
+                    lines={agreementNoticeLines({ locale, subject: subjectData })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    accountUrl={subscriptionUrl.replace('/es/', `/${locale}/`)}
+                    {...agreementNoticeAccountCopy(locale)}
+                />
+            )
+        };
+    }
     if (
         typeof data.subscriptionId !== 'string' ||
         data.subscriptionId.trim() === '' ||

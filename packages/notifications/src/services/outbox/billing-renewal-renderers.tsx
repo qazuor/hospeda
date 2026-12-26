@@ -1,8 +1,17 @@
 import type { EmailOutboxRow } from '@repo/db';
 import {
+    AgreementRenewalUpcoming,
     RENEWAL_UPCOMING_SUBJECT,
     RenewalUpcoming
 } from '../../templates/billing/renewal-upcoming.js';
+import {
+    agreementNoticeAccountCopy,
+    agreementNoticeDate,
+    agreementNoticeLines,
+    agreementNoticeLocaleOf,
+    agreementNoticeSubjectOf,
+    agreementNoticeText
+} from './agreement-notice-copy.js';
 import type { OutboxMailRenderer } from './email-outbox-delivery.service.js';
 
 function objectPayload(row: EmailOutboxRow): Record<string, unknown> {
@@ -13,8 +22,66 @@ function objectPayload(row: EmailOutboxRow): Record<string, unknown> {
     return payload as Record<string, unknown>;
 }
 
-function renewalUpcoming(row: EmailOutboxRow) {
+function renewalUpcoming(row: EmailOutboxRow, siteUrl: string) {
     const data = objectPayload(row);
+    if ('agreement' in data) {
+        const subjectData = agreementNoticeSubjectOf(data);
+        const locale = agreementNoticeLocaleOf(data.locale);
+        const paymentMethod = data.paymentMethod;
+        if (
+            typeof data.subscriptionId !== 'string' ||
+            typeof data.renewalDate !== 'string' ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(data.renewalDate) ||
+            typeof data.daysBefore !== 'number' ||
+            !Number.isInteger(data.daysBefore) ||
+            data.daysBefore <= 0 ||
+            (paymentMethod !== 'CARD' && paymentMethod !== 'MANUAL') ||
+            (data.lastPayableDay !== undefined && typeof data.lastPayableDay !== 'string') ||
+            (data.howToPay !== undefined && typeof data.howToPay !== 'string')
+        )
+            throw new TypeError('Faltan datos requeridos del aviso de renovación');
+        const values = {
+            tradeName: subjectData.agreement.tradeName,
+            date: agreementNoticeDate({ locale, value: data.renewalDate }),
+            days: data.daysBefore
+        };
+        const subject = agreementNoticeText({
+            locale,
+            key: 'renewalUpcoming.agreement.subject',
+            values
+        });
+        const paragraphs = [
+            agreementNoticeText({ locale, key: 'renewalUpcoming.agreement.body', values }),
+            agreementNoticeText({
+                locale,
+                key: `renewalUpcoming.agreement.${paymentMethod === 'CARD' ? 'card' : 'manual'}`,
+                values: {
+                    ...values,
+                    lastPayableDay: data.lastPayableDay ?? '',
+                    howToPay: data.howToPay ?? ''
+                }
+            })
+        ];
+        const accountCopy = agreementNoticeAccountCopy(locale);
+        return {
+            subject,
+            react: (
+                <AgreementRenewalUpcoming
+                    locale={locale}
+                    subject={subject}
+                    heading={agreementNoticeText({
+                        locale,
+                        key: 'renewalUpcoming.agreement.heading'
+                    })}
+                    paragraphs={paragraphs}
+                    lines={agreementNoticeLines({ locale, subject: subjectData })}
+                    accountUnclaimed={subjectData.accountUnclaimed}
+                    accountUrl={`${siteUrl.replace(/\/$/, '')}/${locale}/mi-cuenta/suscripcion/`}
+                    {...accountCopy}
+                />
+            )
+        };
+    }
     // Only an ABSENT field means a payload enqueued before the method existed; null is invalid.
     const paymentMethod = 'paymentMethod' in data ? data.paymentMethod : 'CARD';
     if (
@@ -44,8 +111,8 @@ function renewalUpcoming(row: EmailOutboxRow) {
 }
 
 /** Builds the PLAZO:13 renewal notice renderer for the production sender. */
-export function createBillingRenewalRenderers(_input: {
+export function createBillingRenewalRenderers(input: {
     readonly siteUrl: string;
 }): Readonly<Record<string, OutboxMailRenderer>> {
-    return { 'billing.renewal-upcoming': ({ row }) => renewalUpcoming(row) };
+    return { 'billing.renewal-upcoming': ({ row }) => renewalUpcoming(row, input.siteUrl) };
 }
