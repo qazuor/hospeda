@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, expect, it } from 'vitest';
 import { featureFlagModel } from '../../src/models/feature-flags/feature-flags.model.ts';
-import { closeTestPool, withTestTransaction } from './helpers.ts';
+import { featureFlags, users } from '../../src/schemas/index.ts';
+import { closeTestPool, testData, withTestTransaction } from './helpers.ts';
 
 afterAll(closeTestPool);
 
-it('excludes soft-deleted flags from lookup, evaluation, and updates', async () => {
+it('excludes soft-deleted flags from lookup and evaluation', async () => {
     await withTestTransaction(async (tx) => {
         const key = `test-${crypto.randomUUID()}`;
         const flag = await featureFlagModel.create({ key, description: 'Test', enabled: true }, tx);
@@ -19,6 +20,41 @@ it('excludes soft-deleted flags from lookup, evaluation, and updates', async () 
         expect(await featureFlagModel.findActiveFlags(tx)).not.toContainEqual(
             expect.objectContaining({ id: flag.id })
         );
+    });
+});
+
+it.each([
+    'update',
+    'toggleActive',
+    'softDelete'
+] as const)('leaves a deleted flag unchanged on %s', async (operation) => {
+    await withTestTransaction(async (tx) => {
+        const key = `test-${crypto.randomUUID()}`;
+        const flag = await featureFlagModel.create({ key, description: 'Deleted flag' }, tx);
+        const snapshot = () => tx.select().from(featureFlags).where(eq(featureFlags.id, flag.id));
+        await tx
+            .update(featureFlags)
+            .set({ deletedAt: new Date('2024-01-01') })
+            .where(eq(featureFlags.id, flag.id));
+        const before = await snapshot();
+        if (operation === 'update') {
+            expect(
+                await featureFlagModel.update(flag.id, { description: 'Changed' }, tx)
+            ).toBeNull();
+        } else if (operation === 'toggleActive') {
+            const [actor] = await tx.insert(users).values(testData.user()).returning();
+            if (!actor) throw new Error('Missing actor');
+            expect(
+                await featureFlagModel.toggleActive(
+                    flag.id,
+                    { isActive: false, performedById: actor.id },
+                    tx
+                )
+            ).toBeNull();
+        } else {
+            await featureFlagModel.softDelete(flag.id, tx);
+        }
+        expect(await snapshot()).toEqual(before);
     });
 });
 

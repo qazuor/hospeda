@@ -30,8 +30,10 @@ interface CachedFlag {
 
 const FLAG_CACHE_TTL_MS = 60 * 1000;
 const featureFlagCache = new Map<string, CachedFlag>();
+let cacheGeneration = 0;
 
 export function clearFeatureFlagCache(key?: string): void {
+    cacheGeneration += 1;
     if (key) {
         featureFlagCache.delete(key);
     } else {
@@ -93,11 +95,13 @@ export class FeatureFlagService {
             return evaluateFlagWithCache(cached, parsed);
         }
 
+        const generation = cacheGeneration;
         const flagFromDb = await this.model.findByKey(key);
         if (!flagFromDb) return false;
 
         const flag = mapFeatureFlag(flagFromDb);
-        setInCache(flag);
+        // A read started before invalidation must not repopulate the cache.
+        if (generation === cacheGeneration) setInCache(flag);
 
         return evaluateFlagWithCache(flag, parsed);
     }
@@ -265,8 +269,6 @@ export class FeatureFlagService {
             throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Feature flag not found');
         }
 
-        clearFeatureFlagCache(existing.key);
-
         await this.model.createAuditLog({
             flagId: id,
             action: 'deleted',
@@ -279,6 +281,7 @@ export class FeatureFlagService {
         });
 
         await this.model.softDelete(id);
+        clearFeatureFlagCache(existing.key);
     }
 
     async getAuditLog(actor: Actor, flagId: string): Promise<Array<Record<string, unknown>>> {
