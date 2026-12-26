@@ -30,8 +30,8 @@ function ownerConditions({ owner }: { readonly owner: AccommodationMediaOwner })
 interface FindByAccommodationInput {
     /** The accommodation UUID to load media for. */
     accommodationId: string;
-    /** Whose photos to return. Defaults to the listing's own. */
-    owner?: AccommodationMediaOwner;
+    /** Whose photos to return. */
+    owner: AccommodationMediaOwner;
     /**
      * Filter by visibility state.
      * - `'visible'`  — active gallery photos (and the featured image).
@@ -63,7 +63,7 @@ interface FindFeaturedInput {
     /** The accommodation UUID whose featured image is requested. */
     accommodationId: string;
     /** Only the listing has a cover: a photo of a unit group is never featured. */
-    owner?: 'listing';
+    owner: 'listing';
     /** Optional transaction client. */
     tx?: DrizzleClient;
 }
@@ -74,8 +74,8 @@ interface FindFeaturedInput {
 interface FindByAccommodationsInput {
     /** The accommodation UUIDs to load media for (one query, grouped by id). */
     accommodationIds: readonly string[];
-    /** Whose photos to return. Defaults to the listing's own. */
-    owner?: AccommodationMediaOwner;
+    /** Whose photos to return. */
+    owner: AccommodationMediaOwner;
     /**
      * Optional state filter ('visible' | 'archived'). Omit to return all states.
      */
@@ -154,15 +154,7 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
     async findByAccommodation(
         input: FindByAccommodationInput
     ): Promise<{ items: AccommodationMedia[]; total: number }> {
-        const {
-            accommodationId,
-            owner = 'listing',
-            state,
-            isFeatured,
-            page = 1,
-            pageSize = 50,
-            tx
-        } = input;
+        const { accommodationId, owner, state, isFeatured, page = 1, pageSize = 50, tx } = input;
         const db = this.getClient(tx);
         const logContext = { accommodationId, owner, state, isFeatured, page, pageSize };
 
@@ -222,7 +214,7 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
      * @returns The featured media row, or `null` if no featured image is set.
      */
     async findFeatured(input: FindFeaturedInput): Promise<AccommodationMedia | null> {
-        const { accommodationId, owner = 'listing', tx } = input;
+        const { accommodationId, owner, tx } = input;
         const db = this.getClient(tx);
         const logContext = { accommodationId };
 
@@ -279,7 +271,7 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
     async findByAccommodations(
         input: FindByAccommodationsInput
     ): Promise<Map<string, AccommodationMedia[]>> {
-        const { accommodationIds, owner = 'listing', state, isFeatured, tx } = input;
+        const { accommodationIds, owner, state, isFeatured, tx } = input;
         const grouped = new Map<string, AccommodationMedia[]>();
         if (accommodationIds.length === 0) return grouped;
 

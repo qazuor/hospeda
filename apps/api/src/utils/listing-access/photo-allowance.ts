@@ -54,6 +54,7 @@ async function readGallery({
               ? await experienceMediaModel.findByExperience({ experienceId: listingId, ...filter })
               : await accommodationMediaModel.findByAccommodation({
                     accommodationId: listingId,
+                    owner: 'listing',
                     ...filter
                 });
     return { used: total, rows: items };

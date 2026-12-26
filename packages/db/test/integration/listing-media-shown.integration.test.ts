@@ -106,10 +106,12 @@ describe('AC:V6:30 a media row marked for remote deletion is never shown', () =>
 
             const accList = await accommodationMediaModel.findByAccommodation({
                 accommodationId: accommodation.id,
+                owner: 'listing',
                 tx
             });
             const accBatch = await accommodationMediaModel.findByAccommodations({
                 accommodationIds: [accommodation.id],
+                owner: 'listing',
                 tx
             });
             const gasList = await venueMediaModel.findByVenue({
@@ -134,6 +136,7 @@ describe('AC:V6:30 a media row marked for remote deletion is never shown', () =>
                 accommodationBatch: ids(accBatch.get(accommodation.id)),
                 accommodationFeatured: await accommodationMediaModel.findFeatured({
                     accommodationId: accommodation.id,
+                    owner: 'listing',
                     tx
                 }),
                 venueList: { ids: ids(gasList.items), total: gasList.total },
