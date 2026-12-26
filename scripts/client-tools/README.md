@@ -53,7 +53,7 @@ Hospeda; los prefijos se leen desde `.qz/project.json`.
 | `db-studio` / `db-fresh` | Abre Drizzle Studio o rehace la base desde template. |
 | `db-update-template` | Actualiza el template de base desde staging. |
 | `servers-up` / `servers-down` | Levanta o detiene los servidores del worktree. |
-| `update` | Actualiza client-tools desde la copia de staging. |
+| `update` | Actualiza client-tools y el código del clon principal desde staging; `--install-timer` lo hace cada hora. |
 | `help` | Centro de ayuda (HOS-2410): `export` arma un Markdown con las guías de una audiencia para folletos; corre `pnpm --filter @repo/help export`. |
 | `whats-new` | Novedades: `audit` del rango de promoción, `pending` (lo que espera revisión) y `drop`. Lo corre el gate `whats-new-gate.yml`. |
 

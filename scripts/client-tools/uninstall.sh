@@ -37,6 +37,11 @@ remove_function() {
   fi
 }
 
+if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/hospeda-update.timer" ]; then
+  bun "$HERE/src/index.ts" update --remove-timer ||
+    echo "AVISO: no pude sacar el timer de actualización." >&2
+fi
+
 remove_function hops
 while IFS=$'\t' read -r name _summary kind; do
   [ -n "$name" ] || continue

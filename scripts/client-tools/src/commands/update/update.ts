@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import pc from 'picocolors';
+import { advanceCheckout, inspectCheckout } from '../../lib/checkout-advance.ts';
 import { run } from '../../lib/exec.ts';
 import { resolveRepoRoot } from '../../lib/repo.ts';
 import { runnerFor } from '../../lib/runner.ts';
@@ -14,11 +15,13 @@ import {
 } from '../../lib/staging-clone.ts';
 import { extractTarget } from '../../lib/target.ts';
 import { listWorktrees } from '../../lib/worktree.ts';
+import { describeMainClone, updateMainClone } from './main-clone.ts';
+import { installTimer, removeTimer } from './timer.ts';
 
 /** The help page. */
 function renderHelp(): string {
     return `
-${pc.bold('hops update')} — actualizar hops a lo último de staging
+${pc.bold('hops update')} — actualizar los checkouts compartidos a lo último de staging
 
   ${pc.dim('hops corre desde un checkout dedicado a staging, no desde el clon')}
   ${pc.dim('principal. Así la herramienta no cambia cuando vos cambiás de branch')}
@@ -28,17 +31,26 @@ ${pc.bold('hops update')} — actualizar hops a lo último de staging
   ${pc.dim('reinstala si cambiaron las dependencias, y regenera las funciones de')}
   ${pc.dim('fish por si staging trajo comandos nuevos.')}
 
+  ${pc.dim('También adelanta el código del clon principal, sólo si es seguro: sin')}
+  ${pc.dim('cambios sin commitear, commits propios, operaciones de git a medias ni')}
+  ${pc.dim('tests, builds o servers corriendo ahí. No reinstala sus dependencias.')}
+
 ${pc.bold('Uso')}
 
-  hops update [--dry-run]
+  hops update [--dry-run | --auto]
+  hops update --install-timer | --remove-timer
 
   ${pc.bold('--dry-run')}  Te dice qué traería y no toca nada.
   ${pc.bold('--json')}     Con --dry-run devuelve un resultado estructurado por stdout.
+  ${pc.bold('--auto')}     Para correr sin nadie mirando: aplica las mismas precauciones al
+             checkout de staging, en vez de resetearlo.
+  ${pc.bold('--install-timer')}  Corre --auto cada hora (timer de systemd de tu usuario).
+  ${pc.bold('--remove-timer')}   Lo saca.
   ${pc.bold('--help')}     Esta página.
 `;
 }
 
-function printDryRunJson(value: Record<string, unknown>): void {
+function printJson(value: Record<string, unknown>): void {
     process.stdout.write(`${JSON.stringify(value)}\n`);
 }
 
@@ -100,21 +112,25 @@ function lockfileOf({ toolsPath }: { readonly toolsPath: string }): string | nul
     }
 }
 
-/**
- * Brings the staging checkout — and with it, `hops` itself — up to date.
- *
- * @param input.argv - Arguments after the command name.
- * @returns The process exit code.
- */
-export async function runUpdate({ argv }: { readonly argv: readonly string[] }): Promise<number> {
-    if (argv.includes('--help') || argv.includes('-h')) {
-        process.stdout.write(renderHelp());
-        return 0;
-    }
-    const { target, rest } = extractTarget({ argv });
-    const dryRun = rest.includes('--dry-run');
-    const json = rest.includes('--json');
-    const runner = runnerFor({ target });
+/** Collects the structured result, printed once at the end. */
+type Report = (value: Record<string, unknown>) => void;
+
+/** Brings the staging checkout — and with it, `hops` itself — up to date. */
+async function updateStagingCheckout({
+    mainRepoPath,
+    dryRun,
+    auto,
+    json,
+    runner,
+    report
+}: {
+    readonly mainRepoPath: string;
+    readonly dryRun: boolean;
+    readonly auto: boolean;
+    readonly json: boolean;
+    readonly runner: ReturnType<typeof runnerFor>;
+    readonly report: Report;
+}): Promise<number> {
     const steps: Array<{ readonly name: string; readonly code: number }> = [];
     const execStep = async (
         name: string,
@@ -125,10 +141,6 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
         steps.push({ name, code: result.code });
         return result.code;
     };
-
-    const repoRoot = await resolveRepoRoot({ cwd: process.cwd() });
-    const all = await listWorktrees({ repoRoot });
-    const mainRepoPath = all[0]?.path ?? repoRoot;
 
     const candidate = stagingClonePath({ mainRepoPath });
 
@@ -143,7 +155,7 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
                     'Hasta que se mergee a staging, hops corre desde el checkout donde lo instalaste.\n'
             );
             if (dryRun && json) {
-                printDryRunJson({
+                report({
                     dryRun: true,
                     status: 'unusable-staging-checkout',
                     checkout: candidate,
@@ -154,7 +166,7 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
         }
         if (dryRun) {
             if (json) {
-                printDryRunJson({
+                report({
                     dryRun: true,
                     status: 'would-create-staging-checkout',
                     checkout: candidate,
@@ -198,7 +210,7 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
         });
         const wanted = remote.ok ? (remote.stdout.trim().split(/\s+/)[0] ?? null) : null;
         if (json) {
-            printDryRunJson({
+            report({
                 dryRun: true,
                 status: before !== null && wanted === before ? 'up-to-date' : 'would-update',
                 checkout: stagingPath,
@@ -227,7 +239,17 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
         args: ['fetch', 'origin', STAGING_BRANCH],
         cwd: stagingPath
     });
-    if (fetched !== 0) return fetched;
+    if (fetched !== 0) {
+        report({
+            dryRun: false,
+            status: 'failed',
+            checkout: stagingPath,
+            reason: 'fetch',
+            steps,
+            touched: false
+        });
+        return fetched;
+    }
 
     const remote = await run({
         command: 'git',
@@ -244,7 +266,7 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
             exec: (job) => execStep('env-reconcile', job)
         });
         if (json) {
-            printDryRunJson({
+            report({
                 dryRun: false,
                 status: reconciled === 0 ? 'up-to-date' : 'failed',
                 checkout: stagingPath,
@@ -253,6 +275,26 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
             });
         }
         return reconciled;
+    }
+
+    let detached = false;
+    if (auto && wanted !== null) {
+        // A person running this asked for the reset below. Unattended, it must
+        // not discard an edit or pull the code out from under a running build.
+        const verdict = await inspectCheckout({ path: stagingPath, wanted });
+        if (verdict.state === 'blocked') {
+            process.stderr.write(`${pc.yellow('No se actualizó:')} ${verdict.reason}.\n`);
+            report({
+                dryRun: false,
+                status: 'blocked',
+                checkout: stagingPath,
+                reason: verdict.reason,
+                steps,
+                touched: false
+            });
+            return 0;
+        }
+        detached = verdict.state === 'ready' && verdict.detached;
     }
 
     if (before !== null && wanted !== null) {
@@ -267,12 +309,29 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
     // Hard reset, not pull: nothing is ever authored in this checkout, so there
     // is no work to preserve and a rewritten history upstream must not be able
     // to wedge the tool.
-    const reset = await execStep('reset', {
-        command: 'git',
-        args: ['reset', '--hard', `origin/${STAGING_BRANCH}`],
-        cwd: stagingPath
-    });
-    if (reset !== 0) return reset;
+    // Unattended it only moves forward, so loose files survive too.
+    if (auto && wanted !== null) {
+        const error = await advanceCheckout({ path: stagingPath, wanted, detached });
+        if (error !== null) {
+            process.stderr.write(`${pc.red('ERROR:')} ${error}\n`);
+            report({
+                dryRun: false,
+                status: 'failed',
+                checkout: stagingPath,
+                reason: error,
+                steps,
+                touched: false
+            });
+            return 1;
+        }
+    } else {
+        const reset = await execStep('reset', {
+            command: 'git',
+            args: ['reset', '--hard', `origin/${STAGING_BRANCH}`],
+            cwd: stagingPath
+        });
+        if (reset !== 0) return reset;
+    }
 
     const reconciled = await reconcileLocalEnv({
         stagingPath,
@@ -298,7 +357,7 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
         cwd: toolsPath
     });
     if (json) {
-        printDryRunJson({
+        report({
             dryRun: false,
             status: installedWrappers === 0 ? 'updated' : 'failed',
             checkout: stagingPath,
@@ -307,4 +366,69 @@ export async function runUpdate({ argv }: { readonly argv: readonly string[] }):
         });
     }
     return installedWrappers;
+}
+
+/**
+ * Brings the shared checkouts up to date: the staging one hops runs from, and
+ * the main clone. A failure in one does not keep the other from advancing.
+ *
+ * @param input.argv - Arguments after the command name.
+ * @returns The process exit code.
+ */
+export async function runUpdate({ argv }: { readonly argv: readonly string[] }): Promise<number> {
+    if (argv.includes('--help') || argv.includes('-h')) {
+        process.stdout.write(renderHelp());
+        return 0;
+    }
+    const { target, rest } = extractTarget({ argv });
+    const dryRun = rest.includes('--dry-run');
+    const json = rest.includes('--json');
+    const runner = runnerFor({ target });
+
+    if (dryRun && (rest.includes('--install-timer') || rest.includes('--remove-timer'))) {
+        process.stderr.write(`${pc.red('ERROR:')} el timer no tiene modo --dry-run.\n`);
+        return 2;
+    }
+    if (rest.includes('--remove-timer')) return await removeTimer();
+
+    const repoRoot = await resolveRepoRoot({ cwd: process.cwd() });
+    const all = await listWorktrees({ repoRoot });
+    const mainRepoPath = all[0]?.path ?? repoRoot;
+
+    if (rest.includes('--install-timer')) {
+        const stagingPath = stagingClonePath({ mainRepoPath });
+        if (!isUsableStagingClone({ path: stagingPath })) {
+            process.stderr.write(
+                `${pc.red('ERROR:')} falta el checkout de staging. Corré primero hops update.\n`
+            );
+            return 1;
+        }
+        return await installTimer({ stagingPath });
+    }
+
+    let staging: Record<string, unknown> = {};
+    const stagingCode = await updateStagingCheckout({
+        mainRepoPath,
+        dryRun,
+        auto: rest.includes('--auto'),
+        json,
+        runner,
+        report: (value) => {
+            staging = value;
+        }
+    });
+
+    const main = await updateMainClone({
+        mainRepoPath,
+        nestedRoots: all
+            .slice(1)
+            .map((worktree) => worktree.path)
+            .filter((path) => path.startsWith(`${mainRepoPath}/`)),
+        dryRun
+    });
+    process.stderr.write(`\n${describeMainClone({ report: main })}`);
+    if (json) printJson({ ...staging, main });
+
+    if (stagingCode !== 0) return stagingCode;
+    return main.status === 'failed' ? 1 : 0;
 }
