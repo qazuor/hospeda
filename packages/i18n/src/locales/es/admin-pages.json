@@ -1282,8 +1282,8 @@
                 "anonymousReviewer": "Huésped anónimo",
                 "noReviewText": "Reseña sin texto",
                 "reasonLabel": "Motivo",
-                "reasonAria": "Motivo de moderación (opcional)",
-                "reasonPlaceholder": "Motivo opcional",
+                "reasonAria": "Motivo de moderación (obligatorio para rechazar)",
+                "reasonPlaceholder": "Obligatorio para rechazar",
                 "approve": "Aprobar",
                 "reject": "Rechazar",
                 "statePending": "Pendiente",
@@ -2559,8 +2559,8 @@
         "anonymousReviewer": "Reseñador anónimo",
         "noReviewText": "Reseña sin texto",
         "reasonLabel": "Motivo",
-        "reasonAria": "Motivo de moderación (opcional)",
-        "reasonPlaceholder": "Motivo opcional",
+        "reasonAria": "Motivo de moderación (obligatorio para rechazar)",
+        "reasonPlaceholder": "Obligatorio para rechazar",
         "approve": "Aprobar",
         "reject": "Rechazar",
         "statePending": "Pendiente",
@@ -2680,5 +2680,8 @@
             "revokeConfirm": "Revocar",
             "revokeError": "No se pudo revocar el enlace."
         }
+    },
+    "moderationDecision": {
+        "reasonRequired": "Escribí por qué la rechazás"
     }
 }
