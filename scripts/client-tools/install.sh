@@ -43,9 +43,11 @@ command -v bun >/dev/null 2>&1 || {
   exit 1
 }
 
-# Resolve the main clone: git always lists it first.
+# Resolve the main clone: git always lists it first. sed reads the whole list on
+# purpose: a reader that quits early kills git with SIGPIPE once there are enough
+# worktrees, and pipefail turns that into exit 141.
 REPO_ROOT="$(cd "$HERE" && git rev-parse --show-toplevel)"
-MAIN_REPO="$(git -C "$REPO_ROOT" worktree list --porcelain | awk '/^worktree /{print $2; exit}')"
+MAIN_REPO="$(git -C "$REPO_ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')"
 STAGING_CLONE="$(dirname "$MAIN_REPO")/hospeda-staging"
 
 if [ "$USE_HERE" -eq 1 ]; then
@@ -203,6 +205,7 @@ echo
 echo "Probá:  hops             (menú)"
 echo "        hops --help      (lista de comandos)"
 echo "        hops update      (traer lo último de staging)"
+echo "        hops update --install-timer  (que se actualice solo cada hora)"
 echo "        ${GENERIC_PREFIX}start-issue (comando portable, según el adapter)"
 echo "        hops --local ... (correr la copia del repo donde estés parado)"
 echo
