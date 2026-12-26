@@ -11,9 +11,13 @@ import {
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
-import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
+import { ServiceErrorCode, VerticalEnumSchema, type VerticalValue } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition';
+import type { AgreementFactLines } from '../facts/agreement-facts';
+import { readAgreementFactLines } from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
@@ -40,6 +44,7 @@ import {
     cancelScheduledComplementsAfterCommit,
     emitAddedAfterCommit
 } from './reactivate-suspended-after-commit.js';
+import { computeS11ServiceEnd, readS11ServiceEndFacts } from './s11-service-end.js';
 import { applyOverdueScheduledChangeOnReturn } from './scheduled-change-on-return';
 import type { BeforeCancelNotice } from './start-subscription.service';
 import {
@@ -129,6 +134,10 @@ type InTransactionVerdict =
           readonly userId: string | null;
           readonly vertical: string | null;
           readonly decided?: readonly DecidedComplementCancellation[];
+          /** ACUERDO only: the verticals the propagation changed, one coverage event each. */
+          readonly changedVerticals?: readonly VerticalValue[];
+          /** ACUERDO only: the payer's lines, read inside the transaction for its fact. */
+          readonly agreementLines?: AgreementFactLines;
       }
     | {
           readonly kind: 'RETAINED';
@@ -196,7 +205,11 @@ export async function reactivateSuspendedOnCreditedPayment(
     const subscriptionId = subscription.id;
     if (subscription.status !== 'SUSPENDED')
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_SUSPENDED', subscriptionId };
-    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD')
+    const isAgreement = subscription.class === 'ACUERDO';
+    if (
+        (subscription.class !== 'PRINCIPAL' && !isAgreement) ||
+        subscription.paymentMethod !== 'CARD'
+    )
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_CARD_PRINCIPAL', subscriptionId };
 
     // The network read goes first, outside the row's transaction.
@@ -297,24 +310,48 @@ export async function reactivateSuspendedOnCreditedPayment(
 
         let serviceEndsAt: Date | null = null;
         if (destination === 'CANCEL_SCHEDULED') {
-            const [covered] = await tx
-                .select({ periodStart: coveredPeriods.periodStart })
-                .from(coveredPeriods)
-                .where(
-                    and(eq(coveredPeriods.paymentId, payment.id), isNull(coveredPeriods.releasedAt))
-                )
-                .limit(1);
-            if (!covered)
-                throw new ServiceError(
-                    ServiceErrorCode.INTERNAL_ERROR,
-                    'Credited late payment has no open covered period',
-                    undefined,
-                    'S7_COVERED_PERIOD_MISSING'
-                );
-            serviceEndsAt = billingPeriodEnd({
-                periodStart: covered.periodStart,
-                everyMonths: authorization.cadence.everyMonths
-            }).periodEnd;
+            if (isAgreement) {
+                // A2.30: an agreement payer's service end follows its version's calendar.
+                const facts = await readS11ServiceEndFacts({
+                    tx,
+                    subscription: {
+                        id: subscriptionId,
+                        class: locked.class,
+                        planVersionId: locked.planVersionId,
+                        billingOptionId: locked.billingOptionId,
+                        paymentMethod: locked.paymentMethod,
+                        firstChargeAt: locked.firstChargeAt,
+                        authorizationWindowEndsAt: locked.authorizationWindowEndsAt,
+                        succeedsId: locked.succeedsId
+                    }
+                });
+                serviceEndsAt = computeS11ServiceEnd({
+                    now: ports.clock.now(),
+                    ...facts
+                }).serviceEndsAt;
+            } else {
+                const [covered] = await tx
+                    .select({ periodStart: coveredPeriods.periodStart })
+                    .from(coveredPeriods)
+                    .where(
+                        and(
+                            eq(coveredPeriods.paymentId, payment.id),
+                            isNull(coveredPeriods.releasedAt)
+                        )
+                    )
+                    .limit(1);
+                if (!covered)
+                    throw new ServiceError(
+                        ServiceErrorCode.INTERNAL_ERROR,
+                        'Credited late payment has no open covered period',
+                        undefined,
+                        'S7_COVERED_PERIOD_MISSING'
+                    );
+                serviceEndsAt = billingPeriodEnd({
+                    periodStart: covered.periodStart,
+                    everyMonths: authorization.cadence.everyMonths
+                }).periodEnd;
+            }
         }
         const [updated] = await tx
             .update(subscriptions)
@@ -329,15 +366,30 @@ export async function reactivateSuspendedOnCreditedPayment(
             .returning({ userId: subscriptions.userId, vertical: subscriptions.vertical });
         if (!updated) return { kind: 'LOST_RACE' };
         await releaseRetention();
-        await applyOverdueScheduledChangeOnReturn(
-            { subscriptionId, now: ports.clock.now(), tx },
-            {
-                scheduledChangeApplier:
-                    ports.scheduledChangeApplier ?? unimplementedScheduledChangeApplier
-            }
-        );
+        let changedVerticals: readonly VerticalValue[] = [];
+        let agreementLines: AgreementFactLines | undefined;
+        if (isAgreement) {
+            const propagation = await propagatePayerTransition({
+                tx,
+                payerSubscriptionId: subscriptionId,
+                payerPreviousStatus: 'SUSPENDED',
+                transition: { kind: 'REACTIVATED', target: destination, serviceEndsAt },
+                now: ports.clock.now(),
+                onMismatch: 'MARK'
+            });
+            changedVerticals = propagation.changedVerticals;
+            agreementLines = await readAgreementFactLines({ tx, payer: locked });
+        } else {
+            await applyOverdueScheduledChangeOnReturn(
+                { subscriptionId, now: ports.clock.now(), tx },
+                {
+                    scheduledChangeApplier:
+                        ports.scheduledChangeApplier ?? unimplementedScheduledChangeApplier
+                }
+            );
+        }
         const decided =
-            destination === 'CANCEL_SCHEDULED' && ports.complements
+            !isAgreement && destination === 'CANCEL_SCHEDULED' && ports.complements
                 ? (
                       await cancelComplementsByS11Rule(
                           { tx, principalSubscriptionId: subscriptionId, now: ports.clock.now() },
@@ -358,7 +410,9 @@ export async function reactivateSuspendedOnCreditedPayment(
             serviceEndsAt,
             userId: updated.userId,
             vertical: updated.vertical,
-            ...(decided ? { decided } : {})
+            ...(decided ? { decided } : {}),
+            ...(changedVerticals.length > 0 ? { changedVerticals } : {}),
+            ...(agreementLines ? { agreementLines } : {})
         };
     });
 
@@ -411,15 +465,19 @@ export async function reactivateSuspendedOnCreditedPayment(
         }
         case 'WRITTEN': {
             const writtenVertical = VerticalEnumSchema.safeParse(verdict.vertical);
-            if (verdict.userId && writtenVertical.success)
+            const subject = verdict.agreementLines
+                ? { subscriptionClass: 'ACUERDO' as const, ...verdict.agreementLines }
+                : writtenVertical.success
+                  ? { subscriptionClass: 'PRINCIPAL' as const, vertical: writtenVertical.data }
+                  : undefined;
+            if (verdict.userId && subject)
                 emitBillingFact({
                     sink: ports.billingFacts,
                     fact: {
                         kind: 'RECOVERED',
                         userId: verdict.userId,
-                        vertical: writtenVertical.data,
+                        ...subject,
                         subscriptionId,
-                        subscriptionClass: 'PRINCIPAL',
                         actorKind: 'SYSTEM',
                         occurredAt: ports.clock.now(),
                         recoveredFrom: 'SUSPENDED',
@@ -435,12 +493,19 @@ export async function reactivateSuspendedOnCreditedPayment(
                 },
                 'Suspended subscription reactivated after a credited payment'
             );
-            await emitAddedAfterCommit({
-                subscriptionId,
-                userId: verdict.userId,
-                vertical: verdict.vertical,
-                coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices
-            });
+            if (verdict.agreementLines && verdict.userId) {
+                await emitAgreementCoverageChanges(
+                    { userId: verdict.userId, verticals: verdict.changedVerticals ?? [] },
+                    ports.coverageNotices ?? unwiredCoverageNotices
+                );
+            } else {
+                await emitAddedAfterCommit({
+                    subscriptionId,
+                    userId: verdict.userId,
+                    vertical: verdict.vertical,
+                    coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices
+                });
+            }
             const touristVip = await cancelInheritedTouristVipAfterCommit({
                 subscriptionId,
                 userId: verdict.userId,
@@ -453,7 +518,7 @@ export async function reactivateSuspendedOnCreditedPayment(
                     ports
                 });
             let complements: ResumeComplementsSummary | undefined;
-            if (verdict.destination === 'ACTIVE') {
+            if (verdict.destination === 'ACTIVE' && !verdict.agreementLines) {
                 if (ports.complements) {
                     try {
                         complements = await resumeComplementsS33(
