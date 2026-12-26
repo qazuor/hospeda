@@ -13,8 +13,10 @@ import {
     PriceCurrencyEnum,
     PriceCurrencyEnumSchema,
     UNIT_BATHROOM_KINDS,
-    UNIT_SALE_MODES
+    UNIT_SALE_MODES,
+    type UnitBathroomKind
 } from '../../enums/index.js';
+import { UnitCountSchema } from './unit.schema.js';
 
 // ---------------------------------------------------------------------------
 // Price: pesos in, integer centavos out
@@ -25,6 +27,13 @@ import {
  * PostgreSQL `integer`. A group price above this cannot be stored.
  */
 export const UNIT_GROUP_MAX_PRICE_MINOR = 2_147_483_647;
+
+/**
+ * The largest surface a group may declare: the exact maximum of a PostgreSQL
+ * `smallint` (`area_m2` column). Above it the value passes the schema but
+ * overflows the column.
+ */
+export const UNIT_GROUP_MAX_AREA_M2 = 32_767;
 
 /**
  * Converts a major-unit amount (pesos) to integer minor units (centavos),
@@ -65,6 +74,26 @@ export const UnitGroupBedSchema = z
 export type UnitGroupBed = z.infer<typeof UnitGroupBedSchema>;
 
 // ---------------------------------------------------------------------------
+// Shared field schemas (create and edit reuse the exact same rules)
+// ---------------------------------------------------------------------------
+
+/**
+ * Price in pesos, above 0, at most two decimals, small enough that its
+ * centavos fit a PostgreSQL `integer`. The last rule compares the rounded
+ * product instead of calling `pesosToMinor`, so a huge value (e.g. `1e300`)
+ * is rejected as an issue instead of throwing `RangeError`.
+ */
+const unitGroupPriceSchema = z
+    .number()
+    .positive()
+    .refine(hasAtMostTwoDecimals, {
+        message: 'Price must have at most two decimal places.'
+    })
+    .refine((value) => Math.round(value * 100) <= UNIT_GROUP_MAX_PRICE_MINOR, {
+        message: 'Price exceeds the maximum that can be stored.'
+    });
+
+// ---------------------------------------------------------------------------
 // Group create input (alta)
 // ---------------------------------------------------------------------------
 
@@ -87,12 +116,7 @@ export const UnitGroupInputSchema = z
         /** Own bathroom or shared. Defaults to `PRIVATE`. */
         bathroomKind: z.enum(UNIT_BATHROOM_KINDS).default('PRIVATE'),
         /** Price in pesos, above 0, at most 2 decimals. */
-        price: z
-            .number()
-            .positive()
-            .refine(hasAtMostTwoDecimals)
-            .refine((value) => pesosToMinor(value) <= UNIT_GROUP_MAX_PRICE_MINOR)
-            .optional(),
+        price: unitGroupPriceSchema.optional(),
         /** Currency, defaults to `ARS`. */
         currency: PriceCurrencyEnumSchema.default(PriceCurrencyEnum.ARS),
         /** People per unit, 1 to 100. */
@@ -103,10 +127,10 @@ export const UnitGroupInputSchema = z
         bathrooms: z.number().int().min(0).max(50).optional(),
         /** Beds, defaults to none. */
         beds: z.array(UnitGroupBedSchema).default([]),
-        /** Surface in m², above 0. */
-        areaM2: z.number().int().positive().optional(),
+        /** Surface in m², above 0, up to `smallint` max. */
+        areaM2: z.number().int().positive().max(UNIT_GROUP_MAX_AREA_M2).optional(),
         /** How many units to create with this group, 1 to 50. */
-        unitCount: z.number().int().min(1).max(50)
+        unitCount: UnitCountSchema
     })
     .strict()
     .superRefine((value, ctx) => {
@@ -125,3 +149,49 @@ export const UnitGroupInputSchema = z
 
 export type UnitGroupInput = z.input<typeof UnitGroupInputSchema>;
 export type UnitGroupOutput = z.output<typeof UnitGroupInputSchema>;
+
+// ---------------------------------------------------------------------------
+// Group edit input (edición)
+// ---------------------------------------------------------------------------
+
+/**
+ * A group as the owner edits it: every field optional, plus the `version` the
+ * client read, for optimistic-concurrency control (AC-2.11).
+ *
+ * No `.default()` is applied, so an empty PATCH (`{ version }`) yields no
+ * filled-in fields and cannot overwrite saved values with defaults. `unitCount`
+ * is create-only and is absent here. When `price` is present it becomes integer
+ * `priceMinor`; when absent `priceMinor` is `undefined`.
+ */
+export const UnitGroupUpdateSchema = z
+    .object({
+        name: z.string().trim().min(1).max(80).optional(),
+        description: z.string().trim().max(1000).optional(),
+        saleMode: z.enum(UNIT_SALE_MODES).optional(),
+        bathroomKind: z.enum(UNIT_BATHROOM_KINDS).optional(),
+        price: unitGroupPriceSchema.optional(),
+        currency: PriceCurrencyEnumSchema.optional(),
+        capacity: z.number().int().min(1).max(100).optional(),
+        bedrooms: z.number().int().min(0).max(50).optional(),
+        bathrooms: z.number().int().min(0).max(50).optional(),
+        beds: z.array(UnitGroupBedSchema).optional(),
+        areaM2: z.number().int().positive().max(UNIT_GROUP_MAX_AREA_M2).optional(),
+        version: z.number().int().positive()
+    })
+    .strict()
+    .superRefine((value: { bathroomKind?: UnitBathroomKind; bathrooms?: number }, ctx) => {
+        if (value.bathroomKind === 'SHARED' && (value.bathrooms ?? 0) !== 0) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['bathrooms'],
+                message: 'A shared-bathroom group cannot declare its own bathrooms.'
+            });
+        }
+    })
+    .transform(({ price, ...rest }) => ({
+        ...rest,
+        priceMinor: price === undefined ? undefined : pesosToMinor(price)
+    }));
+
+export type UnitGroupUpdateInput = z.input<typeof UnitGroupUpdateSchema>;
+export type UnitGroupUpdateOutput = z.output<typeof UnitGroupUpdateSchema>;

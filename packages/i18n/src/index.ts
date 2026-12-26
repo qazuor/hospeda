@@ -51,7 +51,7 @@ export { localizeRedactionTokens } from './redaction-labels';
 // TypeScript types for translation keys
 export type { TranslationKey, TranslationKeys } from './types';
 // Unit word label builder (HOS-55): singular/plural/gender in es, en and pt
-export type { UnitNoun } from './unit-noun-label';
-export { unitNounLabel } from './unit-noun-label';
+export type { UnitNoun, UnitNounGender, UnitNounWord } from './unit-noun-label';
+export { unitNounLabel, unitNounWord } from './unit-noun-label';
 // Validation utilities
 export { resolveValidationMessage } from './utils/resolve-validation-message';
