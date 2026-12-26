@@ -131,8 +131,9 @@ describe('VenueEventsManager active-event limit', () => {
         load({ maxActiveEvents: 1 });
 
         // Assert
-        expect(await screen.findByRole('button', { name: 'Agregar evento' })).toBeDisabled();
-        expect(screen.getByText(/quedan 0/)).toBeTruthy();
+        // The button is also disabled while loading, so wait for the loaded state first.
+        expect(await screen.findByText(/quedan 0/)).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Agregar evento' })).toBeDisabled();
         const addon = await screen.findByRole('link', { name: /Event Pack/ });
         expect(addon).toHaveAttribute(
             'href',
