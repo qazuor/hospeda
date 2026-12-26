@@ -91,7 +91,9 @@ export class CommercialProposalErasureModel {
                         FOR UPDATE SKIP LOCKED
                     `
                 );
-                if ((locked as unknown as { readonly rows: unknown[] }).rows.length === 0) {
+                // DRIZZLE-LIMITATION: execute() returns rows loosely typed; only their count is read.
+                const lockedRows = (locked as unknown as { readonly rows: unknown[] }).rows;
+                if (lockedRows.length === 0) {
                     return false;
                 }
                 // Blank every version, drafts included. The 074 trigger allows only
