@@ -1,5 +1,12 @@
 // HOS-3553 (A2.18): the activation of an agreement and its after-commit work.
-import { eq, getDb, subscriptions } from '@repo/db';
+import {
+    agreementVersions,
+    buildEmailDedupKey,
+    buildEventOccurrence,
+    eq,
+    getDb,
+    subscriptions
+} from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { activateAgreementPayer } from '../../../src/services/billing/agreement/activate-agreement-payer.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
@@ -75,7 +82,13 @@ describe('activateAgreementPayer', () => {
                 }
             }
         ]);
-        expect(state.mails[0]?.dedupKey).toContain(f.versionId);
+        expect(state.mails[0]?.dedupKey).toBe(
+            buildEmailDedupKey({
+                recipient: f.userId,
+                template: 'billing.agreement-confirmed',
+                occurrence: buildEventOccurrence({ eventId: f.versionId })
+            })
+        );
     });
 
     it('AC-11.1 and AC-11.5 publishes one fact and one event per vertical, only after commit', async () => {
@@ -195,7 +208,6 @@ describe('activateAgreementPayer', () => {
     it('refuses a pending payer whose offer is closed, and writes nothing (A2.20 replaces it)', async () => {
         // Arrange
         const { f, ports } = await pendingAgreement();
-        const { agreementVersions } = await import('@repo/db');
         await getServiceTestDb()
             .update(agreementVersions)
             .set({ status: 'WITHDRAWN', closedAt: f.clock.now() })
