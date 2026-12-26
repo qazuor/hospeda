@@ -9,7 +9,7 @@ import {
 import { createEventLocationsColumns } from './event-locations.columns';
 
 export const eventLocationsConfig: EntityConfig<EventLocation> = {
-    name: 'eventLocations',
+    name: 'event-locations',
     entityKey: 'eventLocation',
     entityType: EntityType.EVENT_LOCATION,
 

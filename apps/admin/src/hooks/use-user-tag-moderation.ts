@@ -7,7 +7,7 @@ import { fetchApi } from '@/lib/api/client';
  * Provides a consistent key structure for TanStack Query cache management.
  */
 export const userTagModerationQueryKeys = {
-    all: ['user-tags-moderation'] as const,
+    all: ['user-moderation-tags'] as const,
     lists: () => [...userTagModerationQueryKeys.all, 'list'] as const,
     list: (filters: Record<string, unknown>) =>
         [...userTagModerationQueryKeys.lists(), filters] as const
