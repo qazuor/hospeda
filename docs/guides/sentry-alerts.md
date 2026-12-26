@@ -240,6 +240,28 @@ hops redeploy prod
 
 ---
 
+## Leer Sentry desde el panel (HOS-3796)
+
+La API lee los errores de Sentry para mostrarlos en el panel. Usa tres variables, todas
+opcionales y sólo de `hospeda-api-*`:
+
+| Variable | Secreta | Valor |
+|---|---|---|
+| `HOSPEDA_SENTRY_API_TOKEN` | Sí | Token de una integración interna de Sentry |
+| `HOSPEDA_SENTRY_ORG_SLUG` | No | Slug de la organización |
+| `HOSPEDA_SENTRY_PROJECT_SLUGS` | No | Slugs de los proyectos, separados por comas |
+
+1. En Sentry → Settings → Custom Integrations, crear una integración interna con **un solo
+   permiso: `event:read`**, y copiar el token.
+2. No reutilizar `SENTRY_AUTH_TOKEN`: es del build (sube los source maps) y tiene otros permisos.
+3. Cargar las tres en Coolify, en staging y en producción, cada una con los proyectos de su
+   entorno. Después, redeploy: un restart no toma variables nuevas.
+
+Sin el token la API arranca igual y el panel avisa que Sentry no está configurado. En la lista de
+proyectos se ignoran los espacios y las entradas vacías.
+
+---
+
 ## Reglas de mantenimiento
 
 1. **Revisar alertas quarterly**: ¿siguen siendo relevantes? ¿el threshold es correcto?

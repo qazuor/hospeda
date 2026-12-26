@@ -132,6 +132,9 @@ pnpm env:check
 | `HOSPEDA_SENTRY_DSN` | url | no | yes | - | Sentry DSN for API error tracking |
 | `HOSPEDA_SENTRY_RELEASE` | string | no | no | - | Sentry release identifier |
 | `HOSPEDA_SENTRY_PROJECT` | string | no | no | - | Sentry project name |
+| `HOSPEDA_SENTRY_API_TOKEN` | string | no | yes | - | Sentry API token (only `event:read`) the API uses to read errors for the admin panel. Never `SENTRY_AUTH_TOKEN` (HOS-3796) |
+| `HOSPEDA_SENTRY_ORG_SLUG` | string | no | no | - | Sentry organization slug the admin panel reads (HOS-3796) |
+| `HOSPEDA_SENTRY_PROJECT_SLUGS` | string | no | no | - | Comma-separated Sentry project slugs the admin panel reads (HOS-3796) |
 | `HOSPEDA_UMAMI_URL` | url | no | no | - | Base URL of the self-hosted Umami instance (server events via `POST /api/batch`, read API). Unset or empty disables server-side Umami (HOS-2119) |
 | `HOSPEDA_UMAMI_WEBSITE_ID_WEB` | string | no | no | - | Umami website id (UUID) of `hospeda-web`; server events describing the web surface go here (HOS-2119) |
 | `HOSPEDA_UMAMI_WEBSITE_ID_ADMIN` | string | no | no | - | Umami website id (UUID) of `hospeda-admin`; server events describing the admin surface go here (HOS-2119) |
