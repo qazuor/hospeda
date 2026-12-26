@@ -1,0 +1,2 @@
+ALTER TABLE "notification_log" ADD COLUMN "recipient_fingerprint" varchar(64);--> statement-breakpoint
+CREATE INDEX "notificationLog_recipientFingerprint_idx" ON "notification_log" USING btree ("recipient_fingerprint");

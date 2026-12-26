@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
         lockPartnerPresence: vi.fn(),
         closeAccount: vi.fn(),
         pseudonymise: vi.fn(),
+        replaceBouncedRecipient: vi.fn(),
         relayLock: vi.fn(),
         insert: vi.fn(),
         canCharge: vi.fn(),
@@ -51,6 +52,12 @@ vi.mock('@repo/db', () => ({
             mocks.lockKeys.push(args.key);
         }
     },
+    notificationLogModel: {
+        replaceBouncedRecipient: (...args: unknown[]) => {
+            mocks.calls.push('replaceBouncedRecipient');
+            return mocks.replaceBouncedRecipient(...args);
+        }
+    },
     domainEventModel: {
         insert: (...args: unknown[]) => {
             mocks.calls.push('insert');
@@ -65,6 +72,9 @@ vi.mock('../../../src/utils/listing-access/ports', () => ({
     getListingAccessPorts: () => {
         throw new Error('the injected billing port must be used');
     }
+}));
+vi.mock('../../../src/services/email-outbox/bounced-address-log', () => ({
+    fingerprintAddress: ({ address }: { readonly address: string }) => `fingerprint:${address}`
 }));
 vi.mock('../../../src/middlewares/actor', () => ({ resolveEffectivePermissions: vi.fn() }));
 vi.mock(
@@ -237,6 +247,7 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
             'canCharge',
             'closeAccount',
             'pseudonymise',
+            'replaceBouncedRecipient',
             'insert',
             'insert'
         ]);
@@ -244,6 +255,12 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         // closure transaction.
         expect(mocks.relayLock).toHaveBeenCalledWith({ tx: { tx: true } });
         expect(mocks.pseudonymise).toHaveBeenCalledWith({ tx: { tx: true }, userId: JUAN });
+        // HOS-4494: the bounced address is replaced in the closure transaction.
+        expect(mocks.replaceBouncedRecipient).toHaveBeenCalledWith({
+            tx: { tx: true },
+            recipient: 'juan@example.com',
+            recipientFingerprint: 'fingerprint:juan@example.com'
+        });
         expect(mocks.lockKeys).toEqual([
             `trial-start:${JUAN}:accommodation`,
             `trial-start:${JUAN}:venue`,

@@ -1,4 +1,4 @@
-import { and, count, eq, gte, sql } from 'drizzle-orm';
+import { and, count, eq, gte, or, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { notificationLog } from '../../schemas/notification-log/notification_log.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -81,6 +81,20 @@ export interface RecordAppEmailInput {
 /** Input of {@link NotificationLogModel.hasHardBounce}. */
 export interface HasHardBounceInput {
     readonly recipient: string;
+    /**
+     * Fingerprint of the same address (HOS-4494). Without it, a bounced address of a closed
+     * account is not recognised.
+     */
+    readonly recipientFingerprint?: string;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link NotificationLogModel.replaceBouncedRecipient}. */
+export interface ReplaceBouncedRecipientInput {
+    /** Address of the account that closes. */
+    readonly recipient: string;
+    /** Its keyed fingerprint. */
+    readonly recipientFingerprint: string;
     readonly tx?: DrizzleClient;
 }
 
@@ -88,6 +102,11 @@ export interface HasHardBounceInput {
 export interface RecordProviderHardBounceInput {
     /** Address the provider reported as hard-bounced. */
     readonly recipient: string;
+    /**
+     * Fingerprint of the same address (HOS-4494). When a closed account left it, the bounce
+     * is already recorded and writing it again would store the address in clear.
+     */
+    readonly recipientFingerprint?: string;
     /** Email provider that reported the bounce (e.g. `brevo`). */
     readonly provider: string;
     /**
@@ -209,11 +228,7 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
                 );
             this.logOk('recordAppEmail', logContext, input.recipients.length);
         } catch (error) {
-            const safe = toSafeDbError(error);
-            try {
-                logError(this.entityName, 'recordAppEmail', logContext, safe);
-            } catch {}
-            throw new DbError(this.entityName, 'recordAppEmail', logContext, safe.message, safe);
+            this.fail('recordAppEmail', logContext, toSafeDbError(error));
         }
     }
 
@@ -237,6 +252,17 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
         const db = this.getClient(input.tx);
         const logContext = { op: 'recordProviderHardBounce', provider: input.provider };
         try {
+            if (input.recipientFingerprint) {
+                const [known] = await db
+                    .select({ id: notificationLog.id })
+                    .from(notificationLog)
+                    .where(eq(notificationLog.recipientFingerprint, input.recipientFingerprint))
+                    .limit(1);
+                if (known) {
+                    this.logOk('recordProviderHardBounce', logContext, false);
+                    return { inserted: false };
+                }
+            }
             const rows = await db
                 .insert(notificationLog)
                 .values({
@@ -263,22 +289,25 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
             this.logOk('recordProviderHardBounce', logContext, inserted);
             return { inserted };
         } catch (error) {
-            this.fail('recordProviderHardBounce', logContext, error);
+            // The driver's error quotes the bound values: the address and its fingerprint.
+            this.fail('recordProviderHardBounce', logContext, toSafeDbError(error));
         }
     }
 
     /**
      * Whether an address has ever hard-bounced. A hard bounce suppresses every
      * later mail to that address, forever (DEC-MAIL-001 📌1), so there is no
-     * time window. The comparison is case-insensitive.
+     * time window. The comparison is case-insensitive, by address or by the fingerprint a
+     * closed account left (HOS-4494).
      *
-     * @param input - Recipient address.
+     * @param input - Recipient address and its fingerprint.
      * @returns `true` when a `bounced` row exists for the address.
      * @throws DbError if the query fails.
      */
     async hasHardBounce(input: HasHardBounceInput): Promise<boolean> {
         const db = this.getClient(input.tx);
         const logContext = { op: 'hasHardBounce' };
+        const sameAddress = sql`lower(${notificationLog.recipient}) = lower(${input.recipient})`;
         try {
             const rows = await db
                 .select({ id: notificationLog.id })
@@ -286,14 +315,72 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
                 .where(
                     and(
                         eq(notificationLog.status, 'bounced'),
-                        sql`lower(${notificationLog.recipient}) = lower(${input.recipient})`
+                        input.recipientFingerprint
+                            ? or(
+                                  sameAddress,
+                                  eq(
+                                      notificationLog.recipientFingerprint,
+                                      input.recipientFingerprint
+                                  )
+                              )
+                            : sameAddress
                     )
                 )
                 .limit(1);
             this.logOk('hasHardBounce', logContext, rows.length);
             return rows.length > 0;
         } catch (error) {
-            this.fail('hasHardBounce', logContext, error);
+            // The driver's error quotes the bound values: the address and its fingerprint.
+            this.fail('hasHardBounce', logContext, toSafeDbError(error));
+        }
+    }
+
+    /**
+     * Replaces the address on the `bounced` rows of an account that closes by its
+     * fingerprint (HOS-4494). Those rows are never purged, so this is what keeps the
+     * address suppressed without keeping it written.
+     *
+     * Everything else that can name the person goes too: the subject, the provider's text,
+     * and every `metadata` key outside a short list (`idempotencyKey` is built with the
+     * address). Rows of any other status are left alone: retention purges them.
+     *
+     * Safe to repeat: a replaced row has no address left to match.
+     *
+     * @param input - The address and its fingerprint.
+     * @returns How many rows were replaced.
+     * @throws DbError if the update fails. The error carries no value of the row.
+     */
+    async replaceBouncedRecipient(
+        input: ReplaceBouncedRecipientInput
+    ): Promise<{ readonly replaced: number }> {
+        const logContext = { op: 'replaceBouncedRecipient' };
+        try {
+            const rows = await this.getClient(input.tx)
+                .update(notificationLog)
+                .set({
+                    recipient: '',
+                    recipientFingerprint: input.recipientFingerprint,
+                    subject: sql`${notificationLog.type}`,
+                    errorMessage: null,
+                    metadata: sql`(
+                        SELECT coalesce(jsonb_object_agg(entry.key, entry.value), '{}'::jsonb)
+                        FROM jsonb_each(coalesce(${notificationLog.metadata}, '{}'::jsonb)) AS entry
+                        WHERE entry.key IN (
+                            'source', 'kind', 'provider', 'messageId', 'outboxId', 'emailClass', 'attempt'
+                        )
+                    )`
+                })
+                .where(
+                    and(
+                        eq(notificationLog.status, 'bounced'),
+                        sql`lower(${notificationLog.recipient}) = lower(${input.recipient.trim()})`
+                    )
+                )
+                .returning({ id: notificationLog.id });
+            this.logOk('replaceBouncedRecipient', logContext, rows.length);
+            return { replaced: rows.length };
+        } catch (error) {
+            this.fail('replaceBouncedRecipient', logContext, toSafeDbError(error));
         }
     }
 

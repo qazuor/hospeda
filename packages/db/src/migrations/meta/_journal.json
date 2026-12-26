@@ -2374,6 +2374,13 @@
       "when": 1798312994590,
       "tag": "0339_hos3787_audit_admin_mutation",
       "breakpoints": true
+    },
+    {
+      "idx": 340,
+      "version": "7",
+      "when": 1798315034399,
+      "tag": "0340_hos4494_bounced_address_fingerprint",
+      "breakpoints": true
     }
   ]
 }

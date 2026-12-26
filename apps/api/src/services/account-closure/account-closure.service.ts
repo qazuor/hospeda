@@ -9,7 +9,8 @@ import {
     type DrizzleClient,
     domainEventModel,
     getDb,
-    listingPublicationModel
+    listingPublicationModel,
+    notificationLogModel
 } from '@repo/db';
 import { type AccountClosurePreview, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
 import {
@@ -23,6 +24,7 @@ import { getRequestCorrelationId } from '../../lib/request-context';
 import { getClock } from '../../utils/clock';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { apiLogger } from '../../utils/logger';
+import { fingerprintAddress } from '../email-outbox/bounced-address-log';
 import {
     ACCOUNT_CLOSURE_REJECTION_MESSAGES,
     type AccountClosurePreconditions,
@@ -83,6 +85,9 @@ interface LockedPreconditions extends AccountClosurePreconditions {
  * pseudonym (DEC-DATA-005📌5). The audit event carries only the NAMES of the
  * personal fields it replaced, never their old values (H5): the log is
  * append-only.
+ *
+ * Mail log (HOS-4494): in the same transaction the address is replaced by a keyed
+ * fingerprint on the rows that bounced, so it stays suppressed without staying written.
  *
  * Outbound integrations (HOS-2780 spec 7.12, AC-22): in the same transaction it
  * pseudonymises the account's past `user.*` and `listing.*` integration events and
@@ -213,6 +218,12 @@ export class AccountClosureService {
                 at
             });
             await this.pseudonymiseIntegrationData({ tx, userId });
+            // HOS-4494: a bounced address outlives the account; keep only its fingerprint.
+            await notificationLogModel.replaceBouncedRecipient({
+                tx,
+                recipient: read.email,
+                recipientFingerprint: fingerprintAddress({ address: read.email })
+            });
             await domainEventModel.insert({
                 tx,
                 eventType: 'account.closed_on_request',
