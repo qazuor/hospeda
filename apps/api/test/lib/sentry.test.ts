@@ -39,7 +39,8 @@ const {
 }));
 
 // Mock @sentry/node to avoid global state leaks between tests
-vi.mock('@sentry/node', () => ({
+vi.mock('@sentry/node', async (importOriginal) => ({
+    defaultStackParser: (await importOriginal<typeof import('@sentry/node')>()).defaultStackParser,
     init: mockInit,
     isEnabled: mockIsEnabled,
     flush: mockFlush,
@@ -157,27 +158,25 @@ describe('Sentry Configuration', () => {
                 expect(options.integrations).toHaveLength(1);
             });
 
-            it('should scrub secret path segments from transactions and breadcrumbs (HOS-2754)', () => {
+            it('should scrub secret path segments from spans and breadcrumbs (HOS-2754)', () => {
                 envRecord().NODE_ENV = 'production';
                 const options = initOptions();
                 const secretPath =
                     '/api/v1/public/webhooks/brevo/brevo-path-secret-never-log-me-42';
-                const beforeSendTransaction = options.beforeSendTransaction as (
-                    event: Record<string, unknown>
+                const beforeSendSpan = options.beforeSendSpan as (
+                    span: Record<string, unknown>
                 ) => Record<string, unknown>;
                 const beforeBreadcrumb = options.beforeBreadcrumb as (
                     breadcrumb: Record<string, unknown>
                 ) => Record<string, unknown> | null;
 
-                const transaction = beforeSendTransaction({ transaction: `POST ${secretPath}` });
+                const span = beforeSendSpan({ name: `POST ${secretPath}` });
                 const breadcrumb = beforeBreadcrumb({
                     category: 'http',
                     data: { url: secretPath }
                 });
 
-                expect(transaction.transaction).toBe(
-                    'POST /api/v1/public/webhooks/brevo/[redacted]'
-                );
+                expect(span.name).toBe('POST /api/v1/public/webhooks/brevo/[redacted]');
                 expect(JSON.stringify(breadcrumb)).not.toContain('never-log-me');
             });
 

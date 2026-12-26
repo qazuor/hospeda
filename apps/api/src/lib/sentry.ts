@@ -16,7 +16,8 @@ import { env } from '../utils/env';
 import { apiLogger } from '../utils/logger';
 import {
     scrubSecretPathsFromBreadcrumb,
-    scrubSecretPathsFromEvent
+    scrubSecretPathsFromEvent,
+    scrubSecretPathsFromSpan
 } from './sentry-secret-path-scrub';
 import { scrubSqlFromEvent } from './sentry-sql-scrub';
 
@@ -305,9 +306,10 @@ export function initializeSentry(config: SentryConfig = {}): boolean {
             // drop/scrub rationale and SPEC-143 T-143-47 expected_error convention.
             beforeSend: applyBeforeSend,
 
-            // HOS-2754: transactions are named after the concrete URL and their
-            // spans record it, so a secret path segment must be scrubbed here too.
-            beforeSendTransaction: scrubSecretPathsFromEvent,
+            // HOS-2754: spans record the concrete URL, so a secret path segment must
+            // be scrubbed here too. Not `beforeSendTransaction`: v11 streams spans and
+            // never calls it (HOS-3870).
+            beforeSendSpan: scrubSecretPathsFromSpan,
 
             // Before breadcrumb hook - filter sensitive breadcrumbs
             beforeBreadcrumb(breadcrumb) {
