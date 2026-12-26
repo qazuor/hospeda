@@ -67,7 +67,7 @@ Página nueva `editar/unidades/[groupId].astro`. Al agregar, la misma página co
 
 | Bloque | Contenido |
 |---|---|
-| Datos | Nombre, precio por noche (ARS), personas máximo, dormitorios, baños, "¿El baño es propio o compartido?", camas (`Repeater`), superficie opcional, descripción opcional. En hotel: "¿Cómo la vendés?" La habitación entera / Por cama |
+| Datos | Nombre, precio por noche en la moneda de la ficha (ARS por defecto), personas máximo, dormitorios, baños, "¿El baño es propio o compartido?", camas (`Repeater`), superficie opcional, descripción opcional. En hotel: "¿Cómo la vendés?" La habitación entera / Por cama |
 | Fotos | "Solo las de esta cabaña. Las iguales comparten estas fotos." La primera dice "Portada". "3 de 5 fotos" |
 | Comodidades | "Marcá solo lo propio. Lo que es de todos ya está en Servicios y comodidades." Las del complejo figuran marcadas, sin edición, con "Ya está para todos" |
 | Cuáles son | Una fila por unidad: nombre, estado del calendario ("Conectada con Airbnb", "Sin calendario conectado"), `Switch` "En arreglo", publicar u ocultar, borrar. Ayuda: "Poneles nombre para reconocerlas en el calendario. El turista no los ve." Botón "Agregar otra igual" |
@@ -97,7 +97,7 @@ Los textos de rechazo van en `apps/web/src/lib/publish/publish-refusal-text.ts`.
 
 ### 3.5 Borrar
 
-`ConfirmDialog`. Con ocupación futura: "«Coral» tiene fechas ocupadas: 10 al 14 de enero, 2 al 5 de febrero." y "Si la borrás, se desconecta de Airbnb. Esas reservas siguen en Airbnb: no las cancelamos." Botón "Borrar igual".
+`ConfirmDialog`. Con ocupación futura: "«Coral» tiene fechas ocupadas: 10 al 14 de enero, 2 al 5 de febrero." y "Si la borrás, se desconecta de Airbnb. Esas reservas siguen en Airbnb: no las cancelamos." Botón "Borrar igual". Si entró otra reserva mientras decidía, el diálogo se actualiza con las fechas nuevas y vuelve a preguntar.
 
 ## 4. Calendario
 
@@ -137,6 +137,7 @@ En un dormi: "Completo" y "Con lugar" en lugar de ocupada y libre, con la ayuda 
 | Galería (`fotos.astro` y visor) | `FilterChips`: Todas, El complejo, cada grupo, con cantidades |
 | Comodidades (`AmenitiesGrid.astro`) | "En todo el complejo", "En todo el hotel", "En todo el hostel" |
 | Áreas comunes | Después de comodidades: foto, nombre, horario, "Incluida" o "Con costo" |
+| Versión Markdown | `lib/markdown-export/public-fields.ts` y `listing-markdown.ts`: suman categoría, grupos y áreas con los mismos campos públicos de `docs/02`. Cada grupo lleva su capacidad y su precio "por noche" o "por cama y por noche". Salen las líneas sueltas de capacidad, dormitorios, camas y baños, y el precio dice "Desde". La salida de una ficha común no cambia |
 | Datos estructurados | `lodging-jsonld.ts`: `priceFrom`, `priceTo`, `numberOfRooms` con unidades reales |
 
 **Tarjeta**: portada (botón "Ver sus fotos"), nombre, "Hay 6 iguales", "Hasta 4 personas", dormitorios, camas, "Baño privado" o "Baño compartido", m², comodidades propias, precio "por noche" y "Consultar".
@@ -153,6 +154,7 @@ En un dormi: "Completo" y "Con lugar" en lugar de ocupada y libre, con la ayuda 
 | Ninguna sola, sí combinadas | "Para 8 personas, combinando cabañas", hasta 3 opciones con unidades, "Lugar justo para 8" o "Lugar para 10", total "por noche en total", "Consultar". La primera agrega "la más económica". Debajo, "Una por una" con todas |
 | Ni combinadas | "Entran hasta 24 personas." y "Consultar igual" |
 | Los filtros no se cumplen juntos | "Ninguna cabaña tiene todo eso junto." y "Quitar filtros" |
+| Llegó buscando para más de 100 | El máximo de lugares y "Consultar igual", sin combinaciones |
 | Con filtros no entra el grupo | "No hay lugar para 10 personas con esos filtros." y "Quitar filtros" |
 
 **Al llegar desde la búsqueda**, el enlace de la tarjeta lleva personas, precio, dormitorios, baños, comodidades y fechas en el fragmento de la URL (`#unidades?minGuests=8&...`). El fragmento no llega al servidor: la página sigue siendo una sola en caché. El selector los aplica como filtros quitables. Las comodidades de todo el complejo ya están cumplidas y no se muestran como filtro.

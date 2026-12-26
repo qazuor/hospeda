@@ -29,6 +29,7 @@ Una conexión es de **una** unidad. Nunca se adivina a cuál pertenece una reser
 | `google-token.service.ts` | La renovación única se identifica por conexión, no por ficha |
 | `calendar-export.service.ts`, `ical-feed.ts` | Token por unidad. El UID incluye la unidad; si la unidad nació de una ficha convertida, conserva la fórmula vieja para que los suscriptores no vean todo reemplazado |
 | Crons | Recorren conexiones, con hasta 8 a la vez, un presupuesto de tiempo y las más atrasadas primero. Lo que no entra queda para la corrida siguiente |
+| Revocar credenciales | `CalendarConnectionRevocationPort.revoke` recibe hoy ficha y proveedor: con dos unidades no sabe cuál cerrar. Pasa a recibir `connectionId`, y el adaptador lee la credencial **de esa fila**. Cambian juntos el puerto, `calendar-connection-revocation.adapter.ts`, `google-calendar-credential.repository.ts`, `accommodation.calendar-disconnect.ts`, `accommodation.calendar-cascade.ts`, `purge-ports.ts` y `remote-deletion-retry-ports.ts` |
 | Emails de fallo | Nombran ficha y unidad y enlazan a su panel |
 
 La fórmula vieja del UID se guarda en la propia fila de exportación: `uid_scope uuid NULL`, el id que entra en el hash. NULL significa el de la unidad, o el de la ficha si es común. La conversión le pone el id de la ficha de origen.
@@ -38,14 +39,15 @@ La fórmula vieja del UID se guarda en la propia fila de exportación: `uid_scop
 1. Se normaliza la URL (esquema y dominio en minúscula, sin fragmento) y se calcula `feed_digest`.
 2. Con un lock por dueño, se busca una conexión activa con el mismo valor en **cualquier** unidad o ficha del dueño. Si existe, 409.
 3. Una URL de nuestra propia exportación responde 422 `CALENDAR_SELF_IMPORT`.
-4. En Google el valor sale de cuenta y calendario, al elegir el calendario.
+4. En Google el valor sale del id real del calendario (nunca el alias `primary`), al elegirlo. La cuenta no entra: un calendario compartido que se ve desde dos cuentas es el mismo calendario.
 
 Las conexiones viejas de fichas comunes no se revisan hacia atrás.
 
 ### Desconectar
 
 - `purgeFuture=true` borra las ocupaciones futuras de esa unidad y ese proveedor. Sin eso quedarían para siempre, porque el dueño no puede borrar a mano una sincronizada.
-- Google: revocar en el proveedor anula todas las conexiones de esa cuenta. Se revoca solo si no queda otra activa con el mismo `provider_account_digest` para ese dueño. La cuenta se identifica por el id del calendario principal, que ya se lee con los permisos actuales. Una conexión vieja sin ese dato no se revoca en Google: se borran sus credenciales locales.
+- Google: revocar en el proveedor anula todas las conexiones de esa cuenta. Se revoca solo si no queda otra activa con el mismo `provider_account_digest` para ese dueño. La regla vale igual al desconectar, borrar, purgar y reintentar; cuando se cierran varias conexiones de la misma cuenta juntas, revoca la última. La cuenta se identifica por el id del calendario principal, que ya se lee con los permisos actuales. Una conexión vieja sin ese dato no se revoca en Google: se borran sus credenciales locales.
+- iCal (Airbnb, Booking): el proveedor no permite revocar. Se borra nuestra copia de la URL, y solo el dueño puede cambiarla allá.
 - Una unidad guardada, oculta o en arreglo sigue sincronizando.
 - Perder el permiso de sincronización sigue la regla actual.
 
@@ -82,6 +84,7 @@ AND (
     AND g.deleted_at IS NULL
     -- each filter below is added only when requested, and judges one group
     AND g.price_minor BETWEEN :minPriceMinor AND :maxPriceMinor
+    AND g.currency = :currency
     AND g.bedrooms  >= :minBedrooms
     AND g.bathrooms >= :minBathrooms
     -- one block per required amenity: shared by the place, or own of this group
@@ -95,7 +98,7 @@ AND (
 **Reglas**
 
 - `:guests` es `minGuests`. Los topes `maxGuests`, `maxBedrooms` y `maxBathrooms` se exigen a cada grupo, como los demás filtros.
-- **Precio**: por unidad y noche, no por el total de la combinación. En un dormi, por cama (P-7).
+- **Precio**: por unidad y noche, no por el total de la combinación. En un dormi, por cama (P-7). La moneda pedida se exige al mismo grupo.
 - **Dormi**: `capacity` es la cantidad de camas. Libre aporta todas; completo, ninguna.
 - Unidad libre es la **misma** todo el rango, nunca un conteo por día: 12 noches repartidas entre dos cabañas obligarían a mudarse.
 - Todo va en un único `buildUnitGroupMatchClause` (nuevo, junto a `accommodation-search-filter-clauses.ts`). Las condiciones que hoy leen `price` y `extraInfo` se aplican solo a `SINGLE`. Sumar el OR filtro por filtro daría el falso positivo de AC-11.1.
@@ -117,7 +120,7 @@ AND (
 
 Precio y capacidad se filtran sobre los pocos grupos de cada ficha: un índice propio no ayudaría. La hoja de búsqueda adjunta el `EXPLAIN (ANALYZE, BUFFERS)` con el volumen de AC-11.11.
 
-**Acuerdo con la ficha**: con los mismos datos, la suma alcanza si y solo si `combineUnitGroups` devuelve al menos una opción, porque el turista puede usar todas las unidades que cumplen. Por eso los dos parten de los mismos grupos y las mismas unidades libres. AC-11.14 lo prueba con casos al azar.
+**Acuerdo con la ficha**: con los mismos datos y de 1 a 100 personas, la suma alcanza si y solo si `combineUnitGroups` devuelve al menos una opción, porque el turista puede usar todas las unidades que cumplen. Por eso los dos parten de los mismos grupos y las mismas unidades libres. AC-11.14 lo prueba con casos al azar.
 
 ## 4. Combinaciones
 
@@ -125,7 +128,8 @@ Función pura `combineUnitGroups` en `packages/utils/src/combine-unit-groups.ts`
 
 ```ts
 combineUnitGroups({
-  groups: { id: string; capacity: number; priceMinor: number; available: number; saleMode: 'UNIT' | 'BED' }[],
+  groups: { id: string; capacity: number; priceMinor: number; currency: string; available: number; saleMode: 'UNIT' | 'BED' }[],
+  currency: string,    // the listing's only currency; prices are never converted
   guests: number,      // 1..100
   maxResults: 3
 }): {
@@ -135,6 +139,8 @@ combineUnitGroups({
 ```
 
 **Un dormi es un grupo de camas**: se convierte en piezas de capacidad 1, `available * capacity` piezas, al precio de la cama. Con eso el mismo cálculo sirve para hoteles, complejos y hostels.
+
+Un grupo con otra moneda que `currency` es un error de quien llama: la función lo rechaza en vez de sumar importes distintos.
 
 Condiciones: los lugares alcanzan; no se usan más unidades de las que hay; no sobra ninguna (quitar cualquiera deja a alguien afuera).
 
@@ -151,7 +157,7 @@ Costo: grupos × personas × unidades × 3. Con los máximos (50 grupos, 100 per
 
 Antes de llamarla se descartan los grupos que no pasan los filtros de la sección 3. Sin fechas, `available` son todas las operativas. Con fechas, solo las libres en todo el rango: la ficha las recibe de la búsqueda (`docs/04`, sección 5) y el chat, de la conversación.
 
-`guests` llega a 100. Una búsqueda para más personas usa la misma suma, y la ficha muestra el máximo y ofrece consultar.
+`guests` llega a 100. Una búsqueda para más personas usa la misma suma y puede encontrar la ficha, pero ahí no se arman combinaciones: la ficha y el chat dicen el máximo de lugares y ofrecen consultar (AC-9.14).
 
 ## 5. Chat de IA
 
@@ -173,7 +179,9 @@ Antes de llamarla se descartan los grupos que no pasan los filtros de la secció
 | Consultas | `conversations.requested_units`. Una combinación suma una en cada grupo y una en el total |
 | Ocupación | Noches ocupadas sobre noches posibles, últimos 30 días. Posibles: por unidad, desde su `first_published_at`. Las unidades de grupos iguales se suman |
 
-`capture.ts` valida que el grupo sea de esa ficha y descarta el dato si no lo es, sin perder la interacción. Sumar un valor al enum de interacciones rompe varios inventarios congelados: se actualizan en la misma hoja. Los resúmenes mensuales incluyen el grupo en su clave (`docs/01`, sección 5).
+`capture.ts` valida que el grupo sea de esa ficha y descarta el dato si no lo es, sin perder la interacción. **Abrir las fotos no es un contacto.** Las consultas de `entity-interaction.model.ts` que arman totales y el gráfico diario excluyen hoy solo `EVENT_IMPRESSION`, así que `UNIT_GROUP_VIEW` entraría como contacto. Pasan a usar una lista de clases de contacto en lugar de una exclusión.
+
+Sumar un valor al enum de interacciones rompe varios inventarios congelados: se actualizan en la misma hoja. Los resúmenes mensuales incluyen el grupo en su clave (`docs/01`, sección 5).
 
 ## 7. Alertas de precio
 

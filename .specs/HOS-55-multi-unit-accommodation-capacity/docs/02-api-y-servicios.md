@@ -31,11 +31,11 @@ Columna "Gate": operación de `resolveListingAccess` sobre la ficha madre. No ha
 | `PUT /unit-noun` | `{ unitNoun }` | `{ unitNoun }` | `EDIT` |
 | `POST /unit-groups` | Datos del grupo, `unitCount` (1 a 50), `amenityIds` | Grupo con unidades | `EDIT` |
 | `PATCH /unit-groups/:groupId` | Campos a cambiar, `version` | Grupo | `EDIT` |
-| `DELETE /unit-groups/:groupId?confirmFutureOccupancy=` | | `{ deleted }` | `EDIT` |
+| `DELETE /unit-groups/:groupId?occupancyToken=` | | `{ deleted }` | `EDIT` |
 | `PUT /unit-groups/order` | `{ groupIds[] }`, todos los vivos | `{ groupIds }` | `EDIT` |
 | `POST /unit-groups/:groupId/units` | `{ count }` (1 a 50) | Unidades nuevas | `EDIT` |
 | `PATCH /units/:unitId` | `{ name?, outOfService? }` | Unidad | `EDIT` |
-| `DELETE /units/:unitId?confirmFutureOccupancy=` | | `{ deleted }` | `EDIT` |
+| `DELETE /units/:unitId?occupancyToken=` | | `{ deleted }` | `EDIT` |
 | `POST /units/visibility` | `{ publish: uuid[], hide: uuid[] }` | `{ groups[], usage }` | `EDIT` y tope de la categoría |
 | `GET, POST /common-areas` | Datos del área | Lista o área | `EDIT` al escribir |
 | `PATCH, DELETE /common-areas/:areaId` | | | `EDIT` |
@@ -59,13 +59,17 @@ Calendarios por unidad, `docs/05` sección 2:
 
 La vuelta de Google (`calendarGoogleCallback.ts`) conserva su URL fija.
 
+**Alta repetida.** `acquireOnboardingLockAndFindRecentDraftId` (`accommodation.onboarding-dedupe.ts`) devuelve el borrador de hace menos de 30 segundos con el mismo dueño, nombre, clase y destino. Se suman `family`, `unit_noun` y `planned_unit_count`, comparados con `IS NOT DISTINCT FROM`: sin eso, pedir un complejo podría devolver una ficha común.
+
 **Orden de registro**: las rutas literales (`/units/visibility`, `/units/stats`, `/units/occupancy/batch`, `/units/calendar-sync/status`, `/unit-groups/order`) van antes que `/units/:unitId` y `/unit-groups/:groupId`.
+
+**Confirmar un borrado con ocupación futura.** Un sí o no no alcanza: no dice qué fechas vio el dueño. El 409 `UNIT_HAS_FUTURE_OCCUPANCY` trae `occupancyToken`, un hash opaco de las ocupaciones futuras (unidad, fecha y origen) de la unidad, o de todas las del grupo. Para confirmar se manda ese valor. El servicio toma con `FOR UPDATE` las filas de las unidades, las mismas que toman la sincronización y el bloqueo a mano, recalcula el hash y borra solo si coincide. Si no, responde otro 409 con la lista y el token nuevos. No se guarda nada.
 
 Rutas existentes que cambian:
 
 | Ruta | Cambio en ficha múltiple |
 |---|---|
-| `createDraft`, `create` | Aceptan `family`, `unitNoun`, `plannedUnitCount`. Sin capacidad ni precio |
+| `createDraft`, `create` y `POST /api/v1/protected/host-onboarding/start` (la que usa el formulario, con `createForOnboarding`) | Aceptan `family`, `unitNoun`, `plannedUnitCount`. Sin capacidad ni precio |
 | `patch`, `update` | Regla de derivados (sección 6). `family` no se acepta: tiene su ruta |
 | `getById` | Suma `family`, `unitNoun`, `unitGroups`, `commonAreas` |
 | `publish` | Cuerpo opcional `{ unitIds? }` (sección 7) |
@@ -126,7 +130,7 @@ Orden del contrato (`apps/api/docs/error-contract.md`): 401, 403 por permiso, 40
 | 409 | `LAST_OPERATIVE_UNIT` | Dejaría la ficha publicada sin unidades a la vista | |
 | 409 | `PUBLISHED_UNIT_REQUIREMENT` | Quitar un dato obligatorio de un grupo publicado | `missing` |
 | 409 | `LISTING_NOT_PUBLISHED` | Publicar una unidad de una ficha que no está publicada | `status` |
-| 409 | `UNIT_HAS_FUTURE_OCCUPANCY` | Borrar sin confirmar | `ranges` (hasta 20), `total` |
+| 409 | `UNIT_HAS_FUTURE_OCCUPANCY` | Borrar unidad o grupo sin confirmar, o con un token viejo | `ranges` (hasta 20), `total`, `occupancyToken` |
 | 409 | `UNIT_DATES_TAKEN` | Bloquear a mano fechas ocupadas | `units` con fechas |
 | 409 | `CALENDAR_ALREADY_CONNECTED` | Mismo calendario en otra unidad | `unitName`, `listingName` |
 | 422 | `UNIT_INCOMPLETE` | Publicar una unidad sin sus datos | `units` con `missing` |
@@ -137,6 +141,7 @@ Orden del contrato (`apps/api/docs/error-contract.md`): 401, 403 por permiso, 40
 | 422 | `FAMILY_NOT_AVAILABLE` | Función apagada para esa cuenta | |
 | 422 | `TYPE_NOT_ALLOWED_FOR_FAMILY` | Clase que no va con la categoría | `allowed` |
 | 422 | `BED_SALE_REQUIRES_HOTEL` | Venta por cama fuera de un hotel | |
+| 422 | `UNIT_CURRENCY_MISMATCH` | Grupo con otra moneda que los demás de la ficha | `currency` |
 | 422 | `UNIT_PHOTO_CANNOT_BE_COVER` | Portada con foto de grupo | |
 | 422 | `CALENDAR_SELF_IMPORT` | Importar nuestra propia exportación | |
 | 422 | `UNIT_GROUP_NOT_IN_LISTING` | Consulta con un grupo ajeno | |
@@ -169,7 +174,7 @@ Sin estados nuevos. Lo que cambia para una ficha múltiple:
 | El dueño la despublica | `DRAFT` | No cambian y dejan de ocupar tope |
 | Se queda sin cobertura | `UNPUBLISHED_BY_BILLING` | No cambian |
 | Cobertura con tope menor | Igual, o `UNPUBLISHED_BY_BILLING` si no le queda ninguna operativa | Sobrantes a `STORED` |
-| Vuelve la cobertura | `PUBLISHED` si le toca al menos una operativa | Según el tope |
+| Vuelve la cobertura | `PUBLISHED` si le toca al menos una operativa. Incluye la que se archivó sola por inactividad | Según el tope |
 | Moderada o archivada | Como hoy | No cambian |
 
 ## 6. Campos derivados
@@ -179,7 +184,9 @@ En `patch`, `update` y sus pares de admin, para una ficha múltiple, sobre `pric
 1. Si el valor es igual al guardado, se quita del cambio y sigue.
 2. Si es distinto, 422 `DERIVED_FROM_UNITS` y no se guarda **nada** del pedido.
 
-`minNights` y `maxNights` son de la ficha y se editan como hoy.
+`policies.minNights` y `policies.maxNights` son de la ficha y se editan como hoy. No son derivados.
+
+**Moneda**: una sola por ficha múltiple. El primer grupo la define y los siguientes tienen que usarla; si no, 422 `UNIT_CURRENCY_MISMATCH`. Se puede cambiar mientras hay un solo grupo. No hay conversión de monedas.
 
 ## 7. Publicación
 
@@ -196,7 +203,7 @@ Candidatas: `unitIds` si vino; si no, las que ya estaban `PUBLISHED`; si no hay,
 
 La clave del tope sale de `UNIT_LIMIT_KEY_BY_FAMILY` (nueva): `COMPLEX` a `max_complex_units`, `HOTEL` a `max_hotel_rooms`.
 
-**Completitud**: `ACCOMMODATION_PUBLISH_REQUIREMENTS` recibe `family`. En una ficha múltiple no aplican `capacity`, `bedrooms` ni `bathrooms`, y se suma `readyUnit`: al menos una unidad en servicio cuyo grupo tenga nombre, precio, capacidad, dormitorios, baños y una foto visible. `description`, `minNights` y `mainImage` siguen. La entrega de cuentas preparadas (`client-account.service.ts`) usa la misma función, así que no necesita una regla propia.
+**Completitud**: `ACCOMMODATION_PUBLISH_REQUIREMENTS` recibe `family`. En una ficha múltiple no aplican `capacity`, `bedrooms` ni `bathrooms`, y se suma `readyUnit`: al menos una unidad en servicio cuyo grupo tenga nombre, precio, capacidad, dormitorios, baños y una foto visible. `description`, `policies.minNights` y `mainImage` siguen. La entrega de cuentas preparadas (`client-account.service.ts`) usa la misma función, así que no necesita una regla propia.
 
 La dirección repetida gana sobre el tope, como hoy.
 
@@ -208,20 +215,21 @@ En `coverage-recalculation.ts`, misma transacción y mismo lock:
 
 1. Sin cobertura: las fichas se ocultan como hoy. Las unidades no se tocan.
 2. Con cobertura: la pasada actual corre solo sobre fichas `SINGLE`.
-3. Por cada categoría con unidades, sobre fichas `PUBLISHED` o `UNPUBLISHED_BY_BILLING`, se toman las unidades `PUBLISHED` y `STORED`, se ordenan y las primeras `tope` quedan `PUBLISHED`. El resto, `STORED`.
-4. Cada ficha queda publicada si tiene una operativa entre las elegidas y su dirección está libre.
+3. Por cada categoría con unidades se eligen las fichas: `PUBLISHED`, `UNPUBLISHED_BY_BILLING` y las `ARCHIVED` que cumplen `isRestorableArchiveOrigin` (se archivaron solas desde uno de esos dos estados). Nunca una archivada desde borrador. Las que no pueden volver, por incompletas o por dirección ocupada, se apartan antes de repartir y no gastan lugares.
+4. De esas fichas se toman las unidades `PUBLISHED` y `STORED`, se ordenan y las primeras `tope` quedan `PUBLISHED`. El resto, `STORED`. Cada ficha queda publicada si tiene una operativa entre las elegidas; si no, `UNPUBLISHED_BY_BILLING`, y una archivada sigue archivada.
 5. Se recalculan los derivados de las fichas tocadas.
 
 Orden (una sola regla para bajar, subir y repetir):
 
 1. Las elegidas por el dueño en el cambio que se está aplicando.
 2. Las que ya están `PUBLISHED` antes que las `STORED`.
-3. Las que están en servicio antes que las que están en arreglo.
-4. `first_published_at` ascendente, y después `id`.
+3. `first_published_at` ascendente, y después `id`.
+
+Estar en arreglo no cambia el orden: la unidad ocupa su lugar igual (P-4). Si solo quedan unidades en arreglo, la ficha pasa a `UNPUBLISHED_BY_BILLING`; al terminar el arreglo se vuelve a correr el recálculo.
 
 El punto 2 lo hace estable: correrlo dos veces no cambia nada (AC-16.12), y una guardada no desplaza a una visible. Una unidad en `DRAFT` nunca entra.
 
-`coverage-reconciler.ts`: `summarize` agrega unidades publicadas y guardadas por categoría, `liveLimit` devuelve los tres topes, y la condición para correr incluye "sobran" y "hay guardadas y lugar". Sin eso, un aviso perdido no se corrige nunca.
+`coverage-reconciler.ts`: `summarize` agrega unidades publicadas y guardadas por categoría, `liveLimit` devuelve los tres topes, y la condición para correr incluye "sobran", "hay guardadas y lugar" y "hay archivadas que pueden volver". Sin eso, un aviso perdido no se corrige nunca.
 
 Los avisos al dueño (qué quedó y qué se guardó) salen después del commit, con un solo mensaje por cambio, y solo si algo cambió.
 

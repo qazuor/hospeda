@@ -106,6 +106,7 @@ Estado: **OWNER** la decidió el dueño. **PROPUESTO** es un valor por defecto r
 | D-47 | Un complejo u hotel aparece en la búsqueda si sus unidades publicadas, **juntas**, alcanzan para el grupo. Con fechas, cuentan solo las libres toda la estadía | OWNER |
 | D-48 | Precio por noche, comodidades, dormitorios y baños se exigen a cada grupo por separado. Solo los grupos que cumplen todo aportan lugares a la suma. El precio es por unidad, no por el total de la combinación | PROPUESTO |
 | D-49 | La ficha que se abre desde la búsqueda usa los mismos datos y muestra las combinaciones que la hicieron aparecer | PROPUESTO |
+| D-50 | Una ficha múltiple tiene una sola moneda. Una conversión con monedas mezcladas espera un precio corregido. Sin tipo de cambio | PROPUESTO |
 
 El mockup aprobado es la referencia visual: https://claude.ai/artifact/CwPkH156Me8We1deQTLkTV. Muestra más opciones de hotel que las de D-46: hasta que se responda H2, el alta ofrece solo Hotel y Hostel.
 
@@ -125,6 +126,7 @@ Preguntas que aparecieron al escribir la spec. Ninguna frena la implementación:
 | P-9 | Al unir fichas, ¿qué pasa con las estadísticas de las que desaparecen? | No se suman. Se avisa antes de aceptar | PROPUESTO |
 | P-10 | ¿Lista cerrada de palabras para las unidades? | Sí: cabañas, departamentos, bungalows, casas, habitaciones | PROPUESTO |
 | P-11 | Si la misma persona reseñó dos fichas que se unen, ¿cuál queda? | La más reciente | PROPUESTO |
+| P-12 | ¿Un complejo puede tener unidades en monedas distintas? | No: una moneda por ficha | PROPUESTO |
 
 ## 5. Alcance
 
@@ -165,6 +167,7 @@ Como dueño quiero decir desde el principio si publico un alojamiento, un comple
 - **AC-1.9** G un hotel en borrador con un dormi, W cambia a complejo, T responde 409 `FAMILY_INCOMPATIBLE_GROUPS` nombrando el grupo y no cambia nada.
 - **AC-1.10** G una ficha común existente de clase HOTEL, W el dueño edita su descripción o su precio, T se guarda como hoy y conserva la clase.
 - **AC-1.11** G una ficha común de otra clase, W se intenta guardar la clase HOTEL u HOSTEL, T responde 422 `TYPE_NOT_ALLOWED_FOR_FAMILY`.
+- **AC-1.12** G dos altas con el mismo nombre, clase y ciudad en menos de 30 segundos, W una es ficha común y la otra complejo, o cambian la palabra o la cantidad, T se crean dos borradores; W son idénticas, T queda uno solo.
 
 ### US-2 Cargar las unidades
 
@@ -183,6 +186,7 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-2.11** G dos pestañas editando el mismo grupo, W la segunda guarda sobre una versión vieja, T responde 409 `STALE_VERSION` y no pisa lo guardado.
 - **AC-2.12** G una ficha con 300 unidades, W agrega otra, T responde 422 `UNIT_COUNT_EXCEEDED`.
 - **AC-2.13** G una ficha común, W se le intenta crear un grupo, T responde 422 `FAMILY_HAS_NO_UNITS`.
+- **AC-2.14** G un complejo con un grupo en ARS, W se carga otro en USD, T responde 422 `UNIT_CURRENCY_MISMATCH` y no se guarda.
 
 ### US-3 Fotos, comodidades y áreas comunes
 
@@ -220,11 +224,12 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-5.3** G tope 2 y 2 publicadas, W oculta una y publica otra en el mismo pedido, T el cambio se aplica entero, también si la ficha queda siempre con una sola operativa.
 - **AC-5.4** G una unidad publicada, W la marca en arreglo, T no aparece en ficha, búsqueda, combinaciones ni chat, sigue contando para el tope y su calendario sigue sincronizando.
 - **AC-5.5** G la unidad más barata pasa a estar en arreglo, W se mira la ficha, T el "Desde" es el de la siguiente más barata.
-- **AC-5.6** G una unidad con ocupación futura, W la borra sin confirmar, T responde 409 `UNIT_HAS_FUTURE_OCCUPANCY` con las fechas; W confirma, T se borra y se desconecta su calendario externo.
+- **AC-5.6** G una unidad con ocupación futura, W la borra sin confirmar, T responde 409 `UNIT_HAS_FUTURE_OCCUPANCY` con las fechas y un `occupancyToken`; W confirma con ese token, T se borra y se desconecta su calendario externo.
 - **AC-5.7** G una unidad borrada, W alguien pide su URL de exportación, T responde lo mismo que un enlace que no existe.
-- **AC-5.8** G entra una reserva sincronizada entre el aviso y la confirmación del borrado, W confirma, T responde otra vez 409 con la lista actualizada.
+- **AC-5.8** G entra una reserva sincronizada entre el aviso y la confirmación del borrado, W confirma con el token que tenía, T responde otra vez 409 con la lista y el token actualizados, y no se borra nada.
 - **AC-5.9** G la última unidad de un grupo, W se borra, T el grupo se borra con ella y sus fotos quedan pendientes de borrado remoto.
 - **AC-5.10** G una unidad guardada por el plan, W el dueño intenta publicarla sin lugar, T responde 403 `LIMIT_REACHED`; con lugar, vuelve con sus fotos y calendario.
+- **AC-5.11** G un grupo con ocupación futura en alguna unidad, W se lo borra, T valen las mismas reglas de AC-5.6 y AC-5.8 sobre todas sus unidades.
 
 ### US-6 Calendario del dueño
 
@@ -246,8 +251,8 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 
 - **AC-7.1** G un plan con sincronización, W conecta el iCal de Airbnb a "Coral", T sus fechas bloquean solo a "Coral".
 - **AC-7.2** G "Coral" y "Ceibo" conectadas a Airbnb, W se sincroniza "Ceibo", T no se borra ninguna fecha de "Coral".
-- **AC-7.3** G una URL ya conectada a otra unidad del mismo dueño, W la conecta de nuevo, T responde 409 `CALENDAR_ALREADY_CONNECTED` y nombra la unidad.
-- **AC-7.4** G dos pedidos simultáneos con la misma URL en dos unidades, W se ejecutan, T queda conectada una sola.
+- **AC-7.3** G un calendario ya conectado a otra unidad del mismo dueño, por URL o por Google, W lo conecta de nuevo, T responde 409 `CALENDAR_ALREADY_CONNECTED` y nombra la unidad.
+- **AC-7.4** G dos pedidos simultáneos con el mismo calendario en dos unidades, W se ejecutan, T queda conectada una sola.
 - **AC-7.5** G la propia URL de exportación de Hospeda, W se intenta importar, T responde 422 `CALENDAR_SELF_IMPORT`.
 - **AC-7.6** G una unidad conectada, W la desconecta, T se le pregunta si quita también las fechas futuras que vinieron de ese calendario, y se respeta la respuesta.
 - **AC-7.7** G dos unidades con la misma cuenta de Google, W desconecta una, T la otra sigue sincronizando.
@@ -259,6 +264,8 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-7.13** G un plan Complejo Básico, W intenta conectar un calendario externo, T responde 403 `ENTITLEMENT_REQUIRED` y puede seguir bloqueando a mano.
 - **AC-7.14** G una habitación de Booking con más de una unidad, W el dueño abre la ayuda de conexión, T se le explica que Booking no da calendario para ese caso y que bloquee a mano.
 - **AC-7.15** G una unidad guardada, W corre la sincronización, T su calendario se sigue actualizando y vuelve al día cuando se republica.
+- **AC-7.16** G un calendario de Google compartido entre dos cuentas del mismo dueño, W lo conecta a una unidad con cada cuenta, T la segunda responde 409 `CALENDAR_ALREADY_CONNECTED`.
+- **AC-7.17** G dos unidades de la misma ficha con cuentas de Google distintas, W desconecta una, T se revoca esa cuenta y la credencial de la otra sigue intacta.
 
 ### US-8 Ficha pública
 
@@ -274,6 +281,7 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-8.10** G inglés o portugués con traducción cargada, W se abre la ficha, T nombres y descripciones de grupos y áreas salen traducidos; sin traducción, en español.
 - **AC-8.11** G un cambio de precio, publicación o arreglo, W se guarda, T se purgan la ficha y los listados en caché.
 - **AC-8.12** G la ficha de un complejo, W se leen los datos estructurados, T informan rango de precio y cantidad real de unidades, no dormitorios.
+- **AC-8.13** G la versión Markdown de una ficha múltiple, W se la pide, T cada grupo trae su capacidad y su precio por noche o por cama, y no hay una capacidad única ni datos internos; la de una ficha común sale igual que antes.
 
 ### US-9 Personas, filtros y combinaciones
 
@@ -287,9 +295,10 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-9.8** G filtros y cantidad de personas, W se combinan, T las sugerencias usan solo grupos que cumplen los filtros.
 - **AC-9.9** G un dormi de 6 camas a 15.000 y una privada de 2, W pide 7, T el dormi aporta de a una cama y el total cobra solo las camas usadas.
 - **AC-9.10** G 50 grupos y 100 personas, W se calculan las combinaciones, T termina en menos de 50 ms y da siempre el mismo resultado.
-- **AC-9.11** G una búsqueda para 8 con precio, comodidades y fechas, W abre un complejo de los resultados, T la ficha llega con esos datos puestos y muestra al menos una unidad o combinación que los cumple.
+- **AC-9.11** G una búsqueda para 8 con precio, comodidades y fechas, W abre un complejo de los resultados, T la ficha llega con esos datos puestos y muestra al menos una unidad o combinación que los cumple. Vale de 1 a 100 personas.
 - **AC-9.12** G la ficha abierta con fechas de la búsqueda, W se arman las sugerencias, T usan solo unidades libres toda la estadía, se ve "Para tus fechas: 10 al 14 de enero" con "Quitar fechas", y no hay selector de fechas.
 - **AC-9.13** G falla la consulta de disponibilidad, W se arma la ficha, T avisa que no pudo revisar las fechas y no afirma que haya lugar.
+- **AC-9.14** G una búsqueda para 150 personas y un complejo con 200 lugares, W se abre desde los resultados, T dice "Entran hasta 200 personas", ofrece consultar y no muestra combinaciones.
 
 ### US-10 Consultar
 
@@ -317,8 +326,9 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-11.11** G 1.000 fichas con 10 unidades y 90 días de ocupación, W se busca con todos los filtros, T el percentil 95 de la consulta queda debajo de 300 ms.
 - **AC-11.12** G un complejo de 12 unidades para 4, W se busca para 20, T aparece y la tarjeta dice "Hasta 48 personas combinando cabañas"; W se busca para 49, T no aparece.
 - **AC-11.13** G un dormi de 6 camas y dos privadas para 2, W se busca para 10, T el hostel aparece; W se busca para 11, T no aparece.
-- **AC-11.14** G búsquedas al azar sobre la misma base, W se compara el resultado con `combineUnitGroups` para los mismos datos, T una ficha múltiple aparece si y solo si hay al menos una opción.
+- **AC-11.14** G búsquedas al azar de 1 a 100 personas sobre la misma base, W se compara el resultado con `combineUnitGroups` para los mismos datos, T una ficha múltiple aparece si y solo si hay al menos una opción.
 - **AC-11.15** G un filtro de 3 dormitorios y 8 personas, W solo una unidad para 6 tiene 3 dormitorios, T no aparece: las demás no aportan lugares.
+- **AC-11.16** G un complejo en USD, W se busca con precio en ARS, T no aparece, aunque el número entre en el rango.
 
 ### US-12 Chat de IA
 
@@ -339,6 +349,7 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-13.5** G un plan sin estadísticas por unidad, W se llama a la ruta, T responde 403 `ENTITLEMENT_REQUIRED`.
 - **AC-13.6** G un grupo borrado, W se miran los totales, T no bajan.
 - **AC-13.7** G una unidad creada hace 10 días, W se calcula la ocupación, T se divide por las noches en que existió.
+- **AC-13.8** G un turista que solo abre fotos de unidades, W se miran los contactos, T ni el total ni el gráfico diario suben.
 
 ### US-14 Planes
 
@@ -378,6 +389,9 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-16.12** G el recálculo corre dos veces seguidas, W no cambió nada, T la segunda no modifica ninguna unidad ni manda avisos.
 - **AC-16.13** G se publica una unidad mientras se aplica la baja, W terminan ambos, T no queda por encima del tope.
 - **AC-16.14** G una cuenta con beneficio permanente de un plan común, W intenta publicar unidades, T no puede: el beneficio no suma unidades.
+- **AC-16.15** G un complejo que se archivó solo por inactividad después de perder la cobertura, W el dueño contrata un plan antes de la purga, T vuelve a publicarse con sus unidades hasta el tope.
+- **AC-16.16** G un complejo archivado desde borrador, W vuelve la cobertura, T sigue archivado y no gasta lugares.
+- **AC-16.17** G una baja sin elección y la unidad más antigua en arreglo, W se aplica, T conserva su lugar; si no queda ninguna operativa, la ficha pasa a `UNPUBLISHED_BY_BILLING`.
 
 ### US-17 Misma dirección
 
@@ -390,7 +404,7 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 
 - **AC-18.1** G una ficha común, W el admin prepara la conversión, T ve una vista previa de qué queda, qué se mueve y qué no, y nada cambia.
 - **AC-18.2** G la vista previa enviada, W el dueño no acepta, T aplicar responde 409 `CONVERSION_NOT_ACCEPTED`.
-- **AC-18.3** G algo cambió en las fichas después de aceptar, W se aplica, T responde 409 `CONVERSION_STALE` y pide aceptar de nuevo.
+- **AC-18.3** G cambió algo que el plan usa después de aceptar, W se aplica, T responde 409 `CONVERSION_STALE` y pide aceptar de nuevo.
 - **AC-18.4** G el dueño aceptó y su plan común no cubre unidades, W se aplica, T responde 409 `CONVERSION_PLAN_REQUIRED`, la ficha sigue como estaba y su plan también.
 - **AC-18.5** G tres fichas de cabañas, W se unen, T queda una con tres unidades, y reseñas, consultas, fotos, calendarios y favoritos de las tres.
 - **AC-18.6** G las URLs viejas, incluidas las que ya redirigían, W se abren, T redirigen con 301 a la ficha que queda, en los tres idiomas.
@@ -403,6 +417,12 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-18.13** G un complemento pago activo en una ficha que desaparece, W se prepara, T la vista previa lo marca como impedimento y no deja aplicar.
 - **AC-18.14** G dos administradores aplican a la vez, W se ejecuta, T se aplica una sola vez.
 - **AC-18.15** G una conversión aplicada, W se consulta, T guarda quién la preparó, quién aceptó, cuándo y la copia de lo anterior.
+- **AC-18.16** G fichas con direcciones distintas, W se intenta enviar o aplicar, T responde 422 `CONVERSION_ADDRESS_MISMATCH` y nada cambia.
+- **AC-18.17** G una ficha con la dirección mal cargada, W el admin registra la verificada con su motivo, T se puede enviar, el dueño ve la corrección antes de aceptar y la ficha de origen no se modifica.
+- **AC-18.18** G fichas con precios en monedas distintas, W se intenta enviar o aplicar, T responde 422 `CONVERSION_CURRENCY_MISMATCH` hasta que el plan tenga un precio corregido en la moneda común.
+- **AC-18.19** G un complejo con 6 unidades y 6 calendarios, W se le suma una ficha común, T queda con 7 unidades y las 6 anteriores conservan id, grupo, estado, fotos, calendario y enlace de exportación; si no hay lugar en la cuenta, la nueva queda guardada.
+- **AC-18.20** G varias fichas, cada una con su portada, W se unen, T queda una sola portada, la elegida en el plan, y las otras siguen como fotos comunes dentro del tope.
+- **AC-18.21** G el dueño aceptó, W sube o borra una foto y se aplica, T responde 409 `CONVERSION_STALE`; W entra una reseña, consulta o reserva, T se aplica igual y la incluye.
 
 ### US-19 Admin
 
@@ -436,11 +456,13 @@ Como dueño quiero cargar una sola vez las unidades iguales y ponerles nombre a 
 - **AC-22.1** G la función apagada, W cualquiera abre el alta, T ve el alta de hoy, y la API responde 422 `FAMILY_NOT_AVAILABLE` a otra categoría.
 - **AC-22.2** G la función encendida para una cuenta de prueba, W la usa, T solo ella ve las categorías nuevas.
 - **AC-22.3** G la versión anterior del código corriendo contra la base nueva, W escribe calendario u ocupación de fichas comunes, T funciona.
-- **AC-22.4** G una ficha múltiple purgada por inactividad, W termina, T no quedan grupos, unidades, áreas, ocupación, fotos ni conexiones, y las credenciales se revocan.
+- **AC-22.4** G una ficha múltiple purgada por inactividad, W termina, T no quedan grupos, unidades, áreas, ocupación, fotos ni conexiones; los permisos de Google se revocan en el proveedor, cada cuenta el suyo, y de los iCal se borra nuestra copia de la URL.
 - **AC-22.5** G una ficha viva con unidades guardadas, W corren los crons de retención, T no se tocan.
 - **AC-22.6** G el teclado o un lector de pantalla, W se usa el calendario, el selector de personas y los diálogos, T todo se puede operar y se anuncia.
 - **AC-22.7** G un celular de 360 px, W se usan las pantallas nuevas, T no hay desplazamiento horizontal de la página.
 - **AC-22.8** G los textos nuevos, W se cargan es, en y pt, T no falta ninguna clave.
+- **AC-22.9** G una ficha común, W se purga con el esquema nuevo, T termina igual que hoy.
+- **AC-22.10** G falla la revocación en Google de una de dos cuentas durante una purga, W corre el reintento, T se revoca esa cuenta y no la otra dos veces.
 
 ## 8. Qué preguntaba la exploración anterior
 
