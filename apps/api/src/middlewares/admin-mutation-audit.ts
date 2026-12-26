@@ -29,6 +29,7 @@ import { describeErrorSafely } from '../utils/describe-error-safely';
 import { apiLogger } from '../utils/logger';
 import { createErrorResponse } from '../utils/response-helpers';
 import type { z } from '../utils/zod';
+import { findAdminAuditExemption } from './admin-mutation-audit.exemptions';
 import {
     declaredFieldNames,
     keepDeclaredNames,
@@ -135,7 +136,8 @@ const resolveTargetId = ({
 /**
  * Creates the middleware. Mount it after the permission gate.
  *
- * On a router-level `use('*')` it skips reads and requests no route answers.
+ * It skips the exempt reads (`admin-mutation-audit.exemptions.ts`) and, on a router-level
+ * `use('*')`, every other read and the requests no route answers.
  *
  * @param input.audit - Names to use instead of the derived ones.
  * @param input.requestBody - Schema of the body. Only the names it declares are recorded: in
@@ -154,7 +156,11 @@ export const adminMutationAudit = ({
     const middleware: MiddlewareHandler = async (c, next) => {
         const method = c.req.method.toUpperCase();
         const routePath = matchedRoutes(c).find((route) => route.method !== 'ALL')?.path;
-        if (!WRITE_METHODS.has(method) || routePath === undefined) {
+        if (
+            !WRITE_METHODS.has(method) ||
+            routePath === undefined ||
+            findAdminAuditExemption({ method, routePath })
+        ) {
             await next();
             return;
         }
