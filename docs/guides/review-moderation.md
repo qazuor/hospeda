@@ -329,7 +329,7 @@ Applies a moderation decision to a single review.
 |-------|------|-------|
 | `decision` | `"APPROVED" \| "REJECTED"` | Required. `PENDING` is not a valid decision — it is the initial system-assigned state. |
 | `reason` | `string` (max 1000 chars) | Optional. Expected by convention when decision is `REJECTED`. |
-| `expectedState` | `"PENDING" \| "APPROVED" \| "REJECTED"` | Optional. The state the caller saw. Only destination reviews honor it for now: when the review is no longer in that state the decision answers 409 and nothing is written (HOS-4141). |
+| `expectedState` | `"PENDING" \| "APPROVED" \| "REJECTED"` | Optional. The state the caller saw. Only destination reviews honor it for now: when the review is no longer in that state the decision answers 409 and nothing is written (HOS-4141). Without it the last decision always applies, and repeating the current one still saves the new reason, moderator and date. |
 
 **Response**: the full admin representation of the updated review.
 
