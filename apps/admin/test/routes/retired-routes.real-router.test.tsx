@@ -97,6 +97,7 @@ describe('admin document and navigation', () => {
 
 describe('retired admin routes', () => {
     it.each([
+        '/me/accommodations',
         '/sponsor',
         '/sponsor/sponsorships',
         '/sponsor/analytics',
@@ -137,6 +138,16 @@ describe('retired admin routes', () => {
             expect(router.state.matches.at(-1)?.status).toBe('success');
         });
         expect(router.state.location.pathname).toBe(path);
+    });
+
+    it('AC-F3-3.3: opens the full accommodations list without redirecting', async () => {
+        const router = renderAt({ path: '/accommodations' });
+
+        await waitFor(() => {
+            expect(router.state.matches.at(-1)?.routeId).toBe('/_authed/accommodations/');
+            expect(router.state.matches.at(-1)?.status).toBe('success');
+        });
+        expect(router.state.location.pathname).toBe('/accommodations');
     });
 
     it('still opens sponsor administration as SUPER_ADMIN', async () => {

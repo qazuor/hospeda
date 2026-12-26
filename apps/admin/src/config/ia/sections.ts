@@ -2,7 +2,7 @@
  * Admin IA — Section Definitions (T-007, extended T-039)
  *
  * The 7 top-level sections of the admin Information Architecture (Level 1),
- * plus 4 HOST-role sections added in T-039.
+ * plus `miCuenta` and `marketing`.
  *
  * Each section maps to a route, an icon, tri-locale labels, and the ID of the
  * sidebar that renders when that section is active.
@@ -12,15 +12,6 @@
  * IMPORTANT: All routes use the existing router tree. No new routes are created.
  * Per SPEC-154 §11.2 this is a regroup-only redesign.
  *
- * HOST sections (T-039):
- *   - `miCuenta`        — SHARED section. HOST puts it in mainMenu; other roles reach
- *                         it via the topbar avatar dropdown. Routes: /me/*
- *   - `misAlojamientos` — HOST-specific. Routes: /me/accommodations, /accommodations/new
- *   - `consultas`       — HOST-specific. Routes: /conversations
- *
- * (HOS-1416: the `miFacturacion` HOST billing section was removed with the
- * legacy billing surface.)
- *
  * @see apps/admin/src/config/ia/sidebars.ts  — sidebar definitions referenced here
  * @see apps/admin/src/config/ia/schema.ts    — Section type contract
  */
@@ -29,7 +20,7 @@ import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { Section } from './schema';
 
 /**
- * Registry of all 7 top-level admin sections.
+ * Registry of all top-level admin sections.
  *
  * Keys are the canonical section IDs. Role configs reference these IDs in
  * their `mainMenu` arrays. The renderer reads `sidebar` to look up the active
@@ -134,16 +125,10 @@ export const sections: Record<string, Section> = {
         sidebar: 'analisisSidebar'
     },
 
-    // =========================================================================
-    // HOST-ROLE sections (T-039)
-    // =========================================================================
-
     /**
      * Mi cuenta — Personal profile, settings, security, own tags.
      *
-     * SHARED section: HOST puts this in their `mainMenu`; ADMIN and higher roles
-     * access it via the avatar dropdown in the topbar (so it does NOT appear in
-     * their mainMenu). Routes live under `/me/*`.
+     * Reached from the topbar avatar dropdown, not from a `mainMenu`.
      */
     miCuenta: {
         id: 'miCuenta',
@@ -152,36 +137,6 @@ export const sections: Record<string, Section> = {
         route: ADMIN_ROUTES.accountProfile.list,
         defaultRoute: ADMIN_ROUTES.accountProfile.list,
         sidebar: 'miCuentaSidebar'
-    },
-
-    /**
-     * Mis alojamientos — The HOST's own accommodation portfolio.
-     *
-     * Shows the host's accommodation list (filtered server-side to ACCOMMODATION_UPDATE_OWN
-     * scope) and a quick-create link. Routes: /me/accommodations and /accommodations/new.
-     */
-    misAlojamientos: {
-        id: 'misAlojamientos',
-        label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Minhas hospedagens' },
-        icon: 'AccommodationIcon',
-        route: ADMIN_ROUTES.myAccommodations.list,
-        defaultRoute: ADMIN_ROUTES.myAccommodations.list,
-        sidebar: 'misAlojamientosSidebar'
-    },
-
-    /**
-     * Consultas — HOST inbox for guest-owner conversations.
-     *
-     * Displays conversations the host participates in, powered by the existing
-     * /conversations route (filtered server-side by CONVERSATION_VIEW_OWN scope).
-     */
-    consultas: {
-        id: 'consultas',
-        label: { es: 'Consultas', en: 'Inquiries', pt: 'Consultas' },
-        icon: 'ChatIcon',
-        route: ADMIN_ROUTES.conversations.list,
-        defaultRoute: ADMIN_ROUTES.conversations.list,
-        sidebar: 'consultasSidebar'
     },
 
     /**

@@ -13,11 +13,6 @@
  * IMPORTANT: All `link.route` values point to existing router files under
  * `apps/admin/src/routes/_authed/`. No new routes are created (SPEC-154 §11.2).
  *
- * HOST sidebars (T-039):
- *   - `miCuentaSidebar`        — /me/* personal account pages
- *   - `misAlojamientosSidebar` — HOST's accommodation portfolio + create
- *   - `consultasSidebar`       — HOST's conversation inbox
- *
  * @see apps/admin/src/config/ia/schema.ts  — Sidebar / SidebarItem type contracts
  */
 
@@ -1295,14 +1290,13 @@ const analisisSidebar: SidebarInput = {
 };
 
 // ---------------------------------------------------------------------------
-// T-039 — HOST-role sidebars
+// T-039 — miCuentaSidebar
 // ---------------------------------------------------------------------------
 
 /**
  * Mi cuenta sidebar — Personal profile, settings, security, and own tags.
  *
- * SHARED sidebar: accessible from any role via the avatar dropdown topbar menu,
- * but only HOST puts the parent section in their `mainMenu`.
+ * Reached from the avatar dropdown in the topbar.
  *
  * Routes verified against `apps/admin/src/routes/_authed/me/`:
  *   profile.tsx, settings.tsx, change-password.tsx, tags.tsx
@@ -1367,70 +1361,6 @@ const miCuentaSidebar: SidebarInput = {
             route: '/account/tags',
             exact: true,
             permissions: ['TAG_USER_VIEW_OWN']
-        }
-    ]
-};
-
-/**
- * Mis alojamientos sidebar — HOST accommodation portfolio and creation.
- *
- * Routes verified against `apps/admin/src/routes/_authed/`:
- *   me/accommodations/index.tsx, accommodations/new.tsx
- *
- * @example
- * ```ts
- * import { sidebars } from '@/config/ia/sidebars';
- * const items = sidebars.misAlojamientosSidebar.items; // 2 items
- * ```
- */
-const misAlojamientosSidebar: SidebarInput = {
-    items: [
-        {
-            type: 'link',
-            id: 'mis-alojamientos-list',
-            label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Minhas hospedagens' },
-            icon: 'AccommodationIcon',
-            route: '/me/accommodations',
-            exact: true,
-            permissions: ['ACCOMMODATION_UPDATE_OWN', 'ACCOMMODATION_VIEW_ALL']
-        },
-        {
-            type: 'link',
-            id: 'nuevo-alojamiento',
-            label: {
-                es: 'Nuevo alojamiento',
-                en: 'New accommodation',
-                pt: 'Nova hospedagem'
-            },
-            icon: 'AddIcon',
-            route: '/accommodations/new',
-            exact: true,
-            permissions: ['ACCOMMODATION_CREATE']
-        }
-    ]
-};
-
-/**
- * Consultas sidebar — HOST conversation inbox.
- *
- * Routes verified against `apps/admin/src/routes/_authed/conversations/index.tsx`.
- *
- * @example
- * ```ts
- * import { sidebars } from '@/config/ia/sidebars';
- * const items = sidebars.consultasSidebar.items; // 1 item
- * ```
- */
-const consultasSidebar: SidebarInput = {
-    items: [
-        {
-            type: 'link',
-            id: 'conversaciones',
-            label: { es: 'Conversaciones', en: 'Conversations', pt: 'Conversações' },
-            icon: 'ChatIcon',
-            route: '/conversations',
-            exact: false,
-            permissions: ['CONVERSATION_VIEW_OWN']
         }
     ]
 };
@@ -1553,7 +1483,7 @@ const marketingSidebar: SidebarInput = {
 // ---------------------------------------------------------------------------
 
 /**
- * Registry of all 12 admin sidebars (7 original + 4 HOST + 1 Marketing), keyed by canonical sidebar ID.
+ * Registry of all admin sidebars, keyed by canonical sidebar ID.
  *
  * Role configs reference these IDs in their `mainMenu` section references.
  * The renderer looks up the active sidebar from this registry.
@@ -1573,7 +1503,5 @@ export const sidebars: Record<string, SidebarInput> = {
     comercialSidebar,
     plataformaSidebar,
     analisisSidebar,
-    miCuentaSidebar,
-    misAlojamientosSidebar,
-    consultasSidebar
+    miCuentaSidebar
 };

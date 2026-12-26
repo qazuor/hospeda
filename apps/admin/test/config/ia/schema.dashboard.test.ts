@@ -275,7 +275,7 @@ describe('MobileConfigSchema', () => {
     describe('when given valid input', () => {
         it('should accept bottomNav with exactly 2 items (min boundary)', () => {
             // Arrange
-            const input = { bottomNav: ['inicio', 'consultas'], fab: null };
+            const input = { bottomNav: ['inicio', 'catalogo'], fab: null };
             // Act + Assert
             expect(MobileConfigSchema.safeParse(input).success).toBe(true);
         });

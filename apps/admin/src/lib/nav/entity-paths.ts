@@ -115,9 +115,6 @@ export const ADMIN_ROUTES = {
     moderationThresholds: {
         list: '/content/moderation-thresholds'
     },
-    myAccommodations: {
-        list: '/me/accommodations'
-    },
     newsletterCampaigns: {
         list: '/newsletter/campaigns',
         detail: '/newsletter/campaigns/$campaignId',

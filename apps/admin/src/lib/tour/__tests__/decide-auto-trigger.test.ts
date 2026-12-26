@@ -53,7 +53,7 @@ const HOST_ACCOMMODATIONS: Tour = {
     id: 'host.misAlojamientos',
     roles: ['HOST'],
     kind: 'contextual',
-    route: '/me/accommodations',
+    route: '/accommodations',
     version: 1,
     trigger: 'auto-first-visit',
     showWelcomeModal: false,
@@ -177,7 +177,7 @@ describe('decideAutoTrigger', () => {
 
     it('returns welcome-redirect when user is off dashboard and welcome is unseen', () => {
         const result = decideAutoTrigger({
-            pathname: '/me/accommodations',
+            pathname: '/accommodations',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'HOST',
             tours: catalog(HOST_WELCOME, HOST_ACCOMMODATIONS),
@@ -189,7 +189,7 @@ describe('decideAutoTrigger', () => {
     it('returns welcome-redirect even when there is a contextual tour for the current route', () => {
         // Welcome takes priority over contextual (D9)
         const result = decideAutoTrigger({
-            pathname: '/me/accommodations',
+            pathname: '/accommodations',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'HOST',
             tours: catalog(HOST_WELCOME, HOST_ACCOMMODATIONS),
@@ -204,7 +204,7 @@ describe('decideAutoTrigger', () => {
 
     it('returns contextual when welcome is seen and contextual route matches', () => {
         const result = decideAutoTrigger({
-            pathname: '/me/accommodations',
+            pathname: '/accommodations',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'HOST',
             tours: catalog(HOST_WELCOME, HOST_ACCOMMODATIONS),
@@ -219,7 +219,7 @@ describe('decideAutoTrigger', () => {
 
     it('returns none when both welcome and contextual are seen', () => {
         const result = decideAutoTrigger({
-            pathname: '/me/accommodations',
+            pathname: '/accommodations',
             dashboardRoute: DASHBOARD_ROUTE,
             role: 'HOST',
             tours: catalog(HOST_WELCOME, HOST_ACCOMMODATIONS),
