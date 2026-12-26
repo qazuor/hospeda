@@ -31,6 +31,7 @@ function readers(): IntegrationCatalogPlanReaders & {
                           slug: 'basico',
                           name: 'Básico',
                           rank: 1,
+                          visibility: 'PUBLIC',
                           billingOptions: [
                               { id: OPTION_ID, cycle: 'monthly', amount: 150000, currency: 'ARS' }
                           ]
@@ -119,6 +120,44 @@ describe('buildIntegrationCatalog', () => {
             vertical: 'partner'
         });
         expect(etag).toBe(integrationCatalogEtag({ catalog }));
+    });
+
+    it('AC-15.7: leaves out a private plan a reader hands over, name and price included', async () => {
+        // Arrange
+        const base = readers();
+        const planReaders: IntegrationCatalogPlanReaders = {
+            ...base,
+            readSellablePlans: async (input) => {
+                const plans = await base.readSellablePlans(input);
+                return plans.flatMap((plan) => [
+                    plan,
+                    {
+                        ...plan,
+                        planId: OPTION_ID,
+                        slug: 'privado-hotel-austral',
+                        name: 'Hotel Austral',
+                        visibility: 'PRIVATE',
+                        billingOptions: [
+                            { id: VERSION_ID, cycle: 'monthly', amount: 987654, currency: 'ARS' }
+                        ]
+                    }
+                ]);
+            }
+        };
+        const now = new Date('2026-12-01T10:00:00.000Z');
+
+        // Act
+        const { catalog, etag } = await buildIntegrationCatalog({
+            now,
+            readers: planReaders,
+            catalogModel
+        });
+
+        // Assert: byte for byte the catalog without it, so not even the ETag tells.
+        const control = await buildIntegrationCatalog({ now, readers: base, catalogModel });
+        expect(catalog).toEqual(control.catalog);
+        expect(etag).toBe(control.etag);
+        expect(JSON.stringify(catalog)).not.toMatch(/Hotel Austral|privado-hotel-austral|987654/);
     });
 
     it('keeps the ETag when only generatedAt changes', async () => {

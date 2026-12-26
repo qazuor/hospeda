@@ -58,6 +58,7 @@ const PLAN_CHANGE: EmailLayoutDeclaration = {
 /** Per-entry overrides of {@link EMAIL_DOMAIN_LAYOUT}. */
 export const EMAIL_KEY_LAYOUT: Readonly<Record<string, EmailLayoutDeclaration>> = {
     'notification.plan_change_confirmation': PLAN_CHANGE,
+    'outbox.billing.agreement-features-added': PLAN_CHANGE,
     'notification.plan_downgrade_limit_warning': PLAN_CHANGE,
     'notification.plan_price_change_notice': PLAN_CHANGE,
     'outbox.billing.plan-migration-announced': PLAN_CHANGE,

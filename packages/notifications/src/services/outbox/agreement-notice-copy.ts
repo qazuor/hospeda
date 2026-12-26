@@ -1,4 +1,4 @@
-import { formatDate, type Locale, trans } from '@repo/i18n';
+import { formatDate, formatNumber, type Locale, trans } from '@repo/i18n';
 import { MARKET_TIMEZONE } from '@repo/utils';
 import type { AgreementNoticeSubject } from './agreement-notice-subject.js';
 import { AgreementNoticeSubjectSchema } from './agreement-notice-subject.js';
@@ -63,6 +63,25 @@ export function agreementNoticeDate(input: {
     });
 }
 
+/** Formats an ARS amount in centavos for the recipient, without decimals when it has none. */
+export function agreementNoticeAmount(input: {
+    readonly locale: AgreementNoticeLocale;
+    readonly amountMinor: number;
+}): string {
+    return formatNumber({
+        value: input.amountMinor / 100,
+        locale: input.locale,
+        options: {
+            style: 'currency',
+            currency: 'ARS',
+            currencyDisplay: 'symbol',
+            ...(input.amountMinor % 100 === 0
+                ? { minimumFractionDigits: 0, maximumFractionDigits: 0 }
+                : {})
+        }
+    });
+}
+
 /** Resolves vertical catalog keys to public localized names. */
 export function agreementNoticeLines(input: {
     readonly locale: AgreementNoticeLocale;
@@ -72,6 +91,33 @@ export function agreementNoticeLines(input: {
         vertical: read(input.locale, `notifications.agreementNotices.verticals.${line.vertical}`),
         planName: line.planName
     }));
+}
+
+/**
+ * Resolves the public lines together with their complements, by customer-facing name (the
+ * `billing.addon.<slug>.name` entry, else the add-on's name) with the quantity only when it
+ * is above 1 (AC-14.9). Only the confirmation and installment mails list complements.
+ */
+export function agreementNoticeLinesWithComplements(input: {
+    readonly locale: AgreementNoticeLocale;
+    readonly subject: AgreementNoticeSubject;
+    readonly complementsIntroKey: string;
+}): readonly AgreementSuspensionLine[] {
+    const lines = agreementNoticeLines(input);
+    return lines.map((line, index) => {
+        const complements = input.subject.agreement.lines[index]?.complements ?? [];
+        if (complements.length === 0) return line;
+        return {
+            ...line,
+            addonIntro: read(input.locale, `notifications.${input.complementsIntroKey}`),
+            addons: complements.map(({ slug, name, quantity }) => {
+                const translated = trans[input.locale][`billing.addon.${slug}.name`];
+                const label = typeof translated === 'string' && translated ? translated : name;
+                // Language-neutral, so it is not an i18n entry.
+                return quantity > 1 ? `${label} x ${quantity}` : label;
+            })
+        };
+    });
 }
 
 /** One resolved agreement suspension line, with its one-time add-ons already localized. */

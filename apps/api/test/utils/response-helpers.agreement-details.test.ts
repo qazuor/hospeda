@@ -12,12 +12,14 @@ vi.mock('../../src/utils/env', () => ({
     validateApiEnv: vi.fn()
 }));
 
-it('publishes the payer id only for the exact child conflict, with debug disabled', () => {
+// Agreement details are gated by the reason, never by the code (spec "Where the reason lives",
+// minor 6; HOS-3369). A reason outside the closed list still publishes nothing.
+it('publishes agreement details by reason, not by code, with debug disabled', () => {
     for (const [code, reason, published, status] of [
         [ServiceErrorCode.ALREADY_EXISTS, 'AGREEMENT_CHILD_ACT_ON_PAYER', true, 409],
         [ServiceErrorCode.ALREADY_EXISTS, 'AGREEMENT_MANAGED', false, 409],
-        [ServiceErrorCode.NOT_FOUND, 'AGREEMENT_CHILD_ACT_ON_PAYER', false, 404],
-        [ServiceErrorCode.VALIDATION_ERROR, 'AGREEMENT_TOURIST_VIP_REDUNDANT', false, 422]
+        [ServiceErrorCode.NOT_FOUND, 'AGREEMENT_CHILD_ACT_ON_PAYER', true, 404],
+        [ServiceErrorCode.VALIDATION_ERROR, 'AGREEMENT_TOURIST_VIP_REDUNDANT', true, 422]
     ] as const) {
         const json = vi.fn();
         const ctx = {

@@ -1,6 +1,5 @@
 import { planCatalogModel } from '@repo/db';
-import { PaymentProviderError } from '@repo/payments';
-import type { SignupRejectionCause, StartSubscriptionRejectionReason } from '@repo/schemas';
+import type { StartSubscriptionRejectionReason } from '@repo/schemas';
 import {
     ServiceErrorCode,
     SignupNoticeResponseSchema,
@@ -31,6 +30,7 @@ import { protectedPausePreviewRoute, protectedPauseRoute, protectedResumeRoute }
 import { protectedPendingAttemptCancellationRoute } from './pending-attempt-cancellation';
 import { protectedPlanChangeRoute } from './plan-change';
 import { protectedPricingSituationRoute } from './pricing-situation';
+import { respondToAuthorizeProviderError } from './provider-authorize-error';
 import { protectedReadSubscriptionRoute } from './read';
 import { protectedReadManualInstallmentsRoute } from './read-manual-installments';
 import { protectedReadOwnSubscriptionsRoute } from './read-mine';
@@ -124,53 +124,9 @@ export const protectedStartSubscriptionRoute = createProtectedRoute({
                 authorizationWindowEndsAt: authorizationWindowEndsAt.toISOString()
             };
         } catch (error) {
-            if (
-                error instanceof PaymentProviderError &&
-                error.code === 'REJECTED' &&
-                error.capability === 'authorize'
-            ) {
-                // HOS-2728: say why, but only from a measured refusal (RP21); else the generic cause.
-                const cause: SignupRejectionCause =
-                    error.authorizationRefusal === 'PAYER_EMAIL_NOT_ACCEPTED' ||
-                    error.authorizationRefusal === 'PAYER_SITE_MISMATCH'
-                        ? error.authorizationRefusal
-                        : 'CREATION_FAILED';
-                return createErrorResponse(
-                    {
-                        code: ServiceErrorCode.VALIDATION_ERROR,
-                        message: 'The payment provider rejected the payment details',
-                        reason: 'PROVIDER_REJECTED',
-                        details: { cause }
-                    },
-                    ctx,
-                    422
-                );
-            }
-            if (
-                error instanceof PaymentProviderError &&
-                error.capability === 'authorize' &&
-                error.transient
-            ) {
-                // HOS-1968: a throttled or unavailable provider is a retryable 503, never a 500.
-                const { kind, retryAfterSeconds } = error.transient;
-                return createErrorResponse(
-                    {
-                        code:
-                            kind === 'RATE_LIMITED'
-                                ? ServiceErrorCode.PROVIDER_RATE_LIMITED
-                                : ServiceErrorCode.SERVICE_UNAVAILABLE,
-                        message: 'The payment provider is busy; try again in a minute',
-                        reason: kind === 'RATE_LIMITED' ? 'PROVIDER_BUSY' : 'PROVIDER_UNAVAILABLE',
-                        ...(retryAfterSeconds === undefined
-                            ? {}
-                            : { details: { retryAfter: retryAfterSeconds } })
-                    },
-                    ctx,
-                    503,
-                    retryAfterSeconds === undefined
-                        ? undefined
-                        : { 'Retry-After': String(retryAfterSeconds) }
-                );
+            const providerErrorResponse = respondToAuthorizeProviderError({ error, ctx });
+            if (providerErrorResponse) {
+                return providerErrorResponse;
             }
             // HOS-3104: a refused typed code answers like `POST /billing/promo-codes/redeem`.
             const promoRefusal = promoRefusalResponse({ error });

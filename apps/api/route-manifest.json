@@ -715,6 +715,22 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/admin/billing/agreements/private-plans"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/private-plans"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/billing/agreements/private-plans/:planId/versions"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/billing/agreements/private-plans/options"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/admin/billing/referrals"
         },
         {

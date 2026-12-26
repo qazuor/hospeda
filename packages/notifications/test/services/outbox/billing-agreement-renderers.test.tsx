@@ -1,0 +1,131 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createBillingAgreementRenderers } from '../../../src/services/outbox/billing-agreement-renderers.js';
+import { row } from './outbox-batch.harness.js';
+
+const template = 'billing.agreement-confirmed';
+const renderer = createBillingAgreementRenderers({ siteUrl: 'https://hospeda.test/' })[template]!;
+
+const agreement = {
+    tradeName: 'Acuerdo Costa',
+    lines: [
+        {
+            vertical: 'accommodation',
+            planName: 'Costa Pro',
+            complements: [
+                { slug: 'extra-photos-20', name: 'Stored photos', quantity: 2 },
+                { slug: 'not-in-the-catalog', name: 'Stored extra', quantity: 1 }
+            ]
+        },
+        { vertical: 'venue', planName: 'Noche Plus', complements: [] }
+    ],
+    items: ['Sesión de fotos', '<a href="https://evil.test">Banner</a>']
+};
+
+function payload(extra: Record<string, unknown> = {}) {
+    return {
+        subscriptionId: 'payer-id',
+        locale: 'es',
+        agreement,
+        accountUnclaimed: false,
+        amountMinor: 4_500_000,
+        cycle: 'monthly',
+        paymentMethod: 'CARD',
+        ...extra
+    };
+}
+
+async function render(data: Record<string, unknown>) {
+    const result = await renderer({ row: row({ template, payload: data }) });
+    return { subject: result.subject, html: renderToStaticMarkup(result.react) };
+}
+
+describe('HOS-3551 agreement confirmation', () => {
+    it.each([
+        [
+            'es',
+            'monthly',
+            'Tu acuerdo de Acuerdo Costa está activo',
+            'por mes',
+            'Alojamiento',
+            'Pack de fotos extra (+20 fotos) x 2'
+        ],
+        [
+            'en',
+            'annual',
+            'Your Acuerdo Costa agreement is active',
+            'per year',
+            'Accommodation',
+            ' x 2'
+        ],
+        ['pt', 'monthly', 'Seu acordo de Acuerdo Costa está ativo', 'por mês', 'Hospedagem', ' x 2']
+    ] as const)('lists everything negotiated in %s (%s)', async (locale, cycle, subject, period, vertical, photos) => {
+        const result = await render(payload({ locale, cycle }));
+
+        expect(result.subject).toBe(subject);
+        expect(result.html).toContain(vertical);
+        expect(result.html).toContain('Costa Pro');
+        expect(result.html).toContain('Noche Plus');
+        expect(result.html).toContain(photos);
+        expect(result.html).toContain('Stored extra');
+        expect(result.html).not.toContain('Stored extra x');
+        expect(result.html).not.toContain('Stored photos');
+        expect(result.html).not.toContain('extra-photos-20');
+        expect(result.html).toContain('Sesión de fotos');
+        expect(result.html).toMatch(/45[.,]000/);
+        expect(result.html).toContain(period);
+        expect(result.html).toContain(`/${locale}/mi-cuenta/suscripcion/`);
+    });
+
+    it('omits the complement and item blocks when the agreement has none', async () => {
+        const result = await render(
+            payload({
+                agreement: {
+                    tradeName: 'Acuerdo Costa',
+                    lines: [{ vertical: 'partner', planName: 'Aliado' }]
+                }
+            })
+        );
+
+        expect(result.html).toContain('Aliados');
+        expect(result.html).not.toContain('Con estos complementos');
+        expect(result.html).not.toContain('también incluye');
+    });
+
+    it('shows the free items as literal text', async () => {
+        const result = await render(payload());
+
+        expect(result.html).not.toContain('<a href="https://evil.test"');
+        expect(result.html).toContain(
+            '&lt;a href=&quot;https://evil.test&quot;&gt;Banner&lt;/a&gt;'
+        );
+    });
+
+    it('names the payment method, and the next installment only for MANUAL', async () => {
+        const nextInstallment = { opensOn: '2027-03-01', lastPayableDay: '2027-03-10' };
+        const card = await render(payload({ nextInstallment }));
+        const manual = await render(payload({ paymentMethod: 'MANUAL', nextInstallment }));
+        const withoutDates = await render(payload({ paymentMethod: 'MANUAL' }));
+
+        expect(card.html).toContain('Medio de pago: tarjeta.');
+        expect(card.html).not.toContain('La próxima cuota');
+        expect(manual.html).toContain('Medio de pago: transferencia o efectivo.');
+        expect(manual.html).toContain(
+            'se abre el 1 de marzo de 2027 y se puede pagar hasta el 10 de marzo de 2027'
+        );
+        expect(withoutDates.html).not.toContain('La próxima cuota');
+    });
+
+    it('has no link to My account for an unclaimed customer (AC-18.10)', async () => {
+        const result = await render(payload({ accountUnclaimed: true }));
+
+        expect(result.html).toContain('activá tu cuenta con el link que te enviamos');
+        expect(result.html).not.toContain('/mi-cuenta/');
+    });
+
+    it('rejects a payload with internal data', async () => {
+        await expect(render(payload({ staffNotes: 'secret' }))).rejects.toThrow(
+            'Invalid agreement confirmed payload'
+        );
+    });
+});

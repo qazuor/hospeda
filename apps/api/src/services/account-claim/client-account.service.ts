@@ -64,41 +64,76 @@ export async function createClientAccount(input: {
     readonly now: Date;
 }): Promise<AccountCreateResult> {
     const { operatorId, data, now } = input;
-    return withTransaction(async (tx) => {
-        const account = await accountClaimModel.createAccount(
-            {
-                email: data.email,
-                displayName: data.name,
-                slug: buildUserSlug({ name: data.name, email: data.email }),
-                provisionedById: operatorId,
-                now
-            },
-            tx
-        );
-        if (!account) throw accountExists();
-        // Without a role the account could not even be read. It throws inside a transaction.
-        await grantRole({
-            userId: account.id,
-            role: RoleEnum.USER,
-            grantedBy: operatorId,
-            reason: RoleGrantReason.ACCOUNT_PROVISIONED,
-            ctx: { tx }
+    const result = await withTransaction((tx) =>
+        createClientAccountInTx({ tx, operatorId, data, now })
+    );
+    if ('conflict' in result) throw accountExists();
+    return { accountId: result.userId, grantId: result.grantId };
+}
+
+/**
+ * The body of {@link createClientAccount}, run inside the caller's transaction so an offer
+ * creates the account and the agreement together, or neither (AC-18.1, D47).
+ *
+ * It never sends a mail and never checks `ACCOUNT_ACT_AS_CREATE`: that permission stays in
+ * the HOS-354 route, not in this function.
+ *
+ * @param input.tx - The caller's transaction; the account, its USER role and the creator's
+ *   access grant all commit or roll back with it.
+ * @returns The new account (and the creator's grant), or `ACCOUNT_EXISTS` with the existing
+ *   account id when the email is already taken (the offer publishes it as `details.userId`).
+ */
+export async function createClientAccountInTx(input: {
+    readonly tx: DrizzleClient;
+    readonly operatorId: string;
+    readonly data: AccountCreateInput;
+    readonly now: Date;
+}): Promise<
+    | { readonly userId: string; readonly grantId: string }
+    | { readonly conflict: 'ACCOUNT_EXISTS'; readonly userId: string | null }
+> {
+    const { tx, operatorId, data, now } = input;
+    const account = await accountClaimModel.createAccount(
+        {
+            email: data.email,
+            displayName: data.name,
+            slug: buildUserSlug({ name: data.name, email: data.email }),
+            provisionedById: operatorId,
+            now
+        },
+        tx
+    );
+    if (!account) {
+        // `createAccount` inserts with `ON CONFLICT DO NOTHING`, so a race ends here without
+        // aborting the caller's transaction. Return the existing account for `details.userId`.
+        const userId = await accountClosureModel.findLiveAccountIdByEmail({
+            tx,
+            email: data.email
         });
-        const grant = await accountAccessGrantModel.createApproved(
-            {
-                granteeUserId: operatorId,
-                subjectUserId: account.id,
-                requestedEmail: data.email,
-                reason: RoleGrantReason.ACCOUNT_PROVISIONED,
-                origin: 'CREATED',
-                decidedById: operatorId,
-                expiresAt: null,
-                now
-            },
-            tx
-        );
-        return { accountId: account.id, grantId: grant.id };
+        return { conflict: 'ACCOUNT_EXISTS', userId };
+    }
+    // Without a role the account could not even be read. It throws inside a transaction.
+    await grantRole({
+        userId: account.id,
+        role: RoleEnum.USER,
+        grantedBy: operatorId,
+        reason: RoleGrantReason.ACCOUNT_PROVISIONED,
+        ctx: { tx }
     });
+    const grant = await accountAccessGrantModel.createApproved(
+        {
+            granteeUserId: operatorId,
+            subjectUserId: account.id,
+            requestedEmail: data.email,
+            reason: RoleGrantReason.ACCOUNT_PROVISIONED,
+            origin: 'CREATED',
+            decidedById: operatorId,
+            expiresAt: null,
+            now
+        },
+        tx
+    );
+    return { userId: account.id, grantId: grant.id };
 }
 
 const incompleteIds = async (drafts: readonly OwnedDraft[]): Promise<ReadonlySet<string>> => {

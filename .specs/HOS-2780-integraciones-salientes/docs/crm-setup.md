@@ -38,6 +38,11 @@ environment (section 3). Do not paste them into chats, tickets or logs.
 The same operation is available as
 `POST /api/v1/admin/integrations/clients` with an admin session.
 
+After the HOS-2211 deploy, the saved `crm` client must be subscribed to the new
+event type: in the admin, client detail → **Tipos de evento**, tick
+`agreement.version_changed` and save. The key and secret do not change, and no
+new client is created.
+
 ## 3. Configure the CRM
 
 | CRM env var | Value |

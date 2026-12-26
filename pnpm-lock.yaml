@@ -1745,6 +1745,9 @@ importers:
       '@repo/logger':
         specifier: workspace:*
         version: link:../logger
+      '@repo/schemas':
+        specifier: workspace:*
+        version: link:../schemas
       '@repo/utils':
         specifier: workspace:*
         version: link:../utils

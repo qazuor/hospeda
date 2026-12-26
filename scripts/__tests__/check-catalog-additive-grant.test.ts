@@ -155,6 +155,65 @@ describe('GUARD:catalog-additive-grant', () => {
         ).toEqual([]);
     });
 
+    describe('raises on PRIVATE plan versions (HOS-3489)', () => {
+        const forms = [
+            "UPDATE plan_version_limit SET value = 20 WHERE key = 'k';",
+            'UPDATE ONLY "public"."plan_version_limit" AS l SET value = 20;',
+            'UPDATE plan_version_entitlement e SET plan_quota = 5;'
+        ];
+
+        it.each(forms)('needs the signal and its reset around: %s', (statement) => {
+            for (const file of [sqlFile, tsFile]) {
+                const details = (sql: string) => inspect({ [file]: sql }).map((v) => v.detail);
+                expect(details(statement)).toEqual(['child UPDATE has no additive-grant signal']);
+                expect(details(`${grant}\n${reset}\n${statement}`)).toEqual([
+                    expect.stringContaining('not reset')
+                ]);
+                expect(details(`${grant}\n${statement}`)).toEqual([
+                    expect.stringContaining('not reset')
+                ]);
+                expect(details(`${grant}\n${statement}\n${reset}`)).toEqual([]);
+            }
+        });
+
+        it('is not excused by a same-file version INSERT', () => {
+            expect(
+                inspect({
+                    [sqlFile]: `INSERT INTO plan_version (id) VALUES ('id');\n${forms[0]}`
+                }).map((v) => v.detail)
+            ).toEqual(['child UPDATE has no additive-grant signal']);
+        });
+
+        it('rejects a copy of the raise rule that differs from extras 041', () => {
+            const rule = canonical.replace(
+                'reject_catalog_child_insert_into_published_version',
+                'reject_plan_version_grant_change'
+            );
+            const check = (sql: string) =>
+                inspectCatalogAdditiveGrant({
+                    files: { [sqlFile]: sql },
+                    canonicalFunction: `${canonical}\n${rule}`
+                }).map((v) => v.detail);
+            expect(check(rule)).toEqual([]);
+            expect(check(rule.replace('RETURN NEW', 'RETURN OLD'))).toEqual([
+                'reject_plan_version_grant_change body differs from extras 041'
+            ]);
+        });
+    });
+
+    it('rejects a session-wide signal, which outlives its transaction', () => {
+        for (const leak of [
+            "SELECT set_config('hospeda.catalog_additive_grant', 'HOS-2105', false);",
+            "SET hospeda.catalog_additive_grant = 'HOS-2105';",
+            "SET SESSION hospeda.catalog_additive_grant TO 'HOS-2105';"
+        ]) {
+            expect(
+                inspect({ [sqlFile]: `${leak}\n${child}\n${reset}` }).map((v) => v.detail)
+            ).toContain('additive-grant signal is session-wide: it must be transaction-local');
+        }
+        expect(inspect({ [sqlFile]: `${grant}\n${child}\n${reset}` })).toEqual([]);
+    });
+
     it('prefixes diagnostics with this guard name', () => {
         expect(inspect({ [sqlFile]: child })[0]?.detail).toContain('neither same-file');
     });

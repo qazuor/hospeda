@@ -11,13 +11,15 @@ export const accountClaimInvitePayloadSchema = z.strictObject({
     name: z.string().nullable(),
     expiresAt: z.string().datetime(),
     listingNames: z.array(z.string()),
-    reminder: z.boolean()
+    reminder: z.boolean(),
+    /** Present when the account already has an active agreement: the invite says so. */
+    agreementActive: z.boolean().optional()
 });
 
 /** Payload of `account.claim-operator`. */
 export const accountClaimOperatorPayloadSchema = z.strictObject({
     locale: localeSchema,
-    kind: z.enum(['PUBLISH_FAILED', 'EXPIRING']),
+    kind: z.enum(['PUBLISH_FAILED', 'EXPIRING', 'REJECTED_WITH_AGREEMENT']),
     accountEmail: z.string().min(1),
     listingNames: z.array(z.string())
 });

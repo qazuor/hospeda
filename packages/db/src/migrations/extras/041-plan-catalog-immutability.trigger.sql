@@ -14,8 +14,8 @@
 --   - `addon_version`: fully immutable; UPDATE and DELETE are rejected.
 --   - what a version grants (`plan_version_entitlement`, `plan_version_limit`,
 --     `addon_version_entitlement`, `addon_version_limit`): UPDATE and DELETE
---     are rejected, and so is an INSERT under a version created by ANOTHER
---     transaction. A version and what it grants are written in the transaction
+--     are rejected (one exception, for PRIVATE plan versions, below), and so is
+--     an INSERT under a version created by ANOTHER transaction. A version and what it grants are written in the transaction
 --     that creates the version (action 18, the catalog load of V2.4); a row
 --     added later would change what a subscription anchored to it receives.
 --   Changing anything with an effect is publishing a NEW version, never
@@ -28,6 +28,19 @@
 -- overwrite, UPDATE, DELETE, or a lower value; use is for a named additive grant:
 -- set it, insert, reset it in the same file so later migrations in Drizzle's
 -- shared transaction cannot inherit the signal.
+--
+-- A published PRIVATE plan version may only GROW (HOS-2211, AC-17.8). Under that
+-- same signal, `reject_plan_version_grant_change` lets an UPDATE of one of its
+-- limits or entitlements pass when it raises the value and changes nothing else.
+-- It exists because agreement children anchor a private version and never move,
+-- so a public launch reaches them in place. What counts as a raise:
+--   - `plan_version_limit.value`: a greater integer. "Unlimited" is the int4
+--     maximum (`UNLIMITED_LIMIT_VALUE`, HOS-2403), so it already is the greatest.
+--   - `plan_version_entitlement.plan_quota`: a greater integer with the same
+--     `trial_quota`, or NULL (not metered) with `trial_quota` going to NULL in the
+--     same statement, as `ck_plan_version_entitlement_quotas_together` requires.
+--     NULL is already the greatest: it never goes back to a number.
+-- PUBLIC versions and add-on versions have no such exception, and no DELETE passes.
 --
 -- How "created by this transaction" is decided: an AFTER INSERT trigger on
 -- `plan_version` and on `addon_version` appends the new id to the
@@ -67,6 +80,45 @@ CREATE OR REPLACE FUNCTION reject_catalog_version_change()
 BEGIN
   RAISE EXCEPTION '% is immutable: publish a new version instead of % on it', TG_TABLE_NAME, TG_OP
     USING ERRCODE = 'P0001';
+END;
+$$ LANGUAGE plpgsql;
+
+-- BEFORE UPDATE OR DELETE on what a plan version grants: only a raise on a
+-- PRIVATE version passes, and only under the additive-grant signal (see the
+-- header). The rest of the row is compared as a whole, so a column added later
+-- is immutable by default.
+CREATE OR REPLACE FUNCTION reject_plan_version_grant_change()
+  RETURNS TRIGGER AS $$
+DECLARE
+  is_raise boolean := false;
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND coalesce(current_setting('hospeda.catalog_additive_grant', true), '') <> ''
+     AND EXISTS (
+       SELECT 1 FROM plan_version WHERE id = OLD.plan_version_id AND visibility = 'PRIVATE'
+     ) THEN
+    IF TG_TABLE_NAME = 'plan_version_limit' THEN
+      is_raise := NEW.value > OLD.value
+        AND to_jsonb(NEW) - 'value' = to_jsonb(OLD) - 'value';
+    ELSIF TG_TABLE_NAME = 'plan_version_entitlement' THEN
+      is_raise := (
+          NEW.plan_quota > OLD.plan_quota
+          AND to_jsonb(NEW) - 'plan_quota' = to_jsonb(OLD) - 'plan_quota'
+        ) OR (
+          OLD.plan_quota IS NOT NULL
+          AND NEW.plan_quota IS NULL
+          AND NEW.trial_quota IS NULL
+          AND to_jsonb(NEW) - ARRAY['plan_quota', 'trial_quota']
+            = to_jsonb(OLD) - ARRAY['plan_quota', 'trial_quota']
+        );
+    END IF;
+  END IF;
+  -- A NULL comparison is not a raise.
+  IF is_raise IS NOT TRUE THEN
+    RAISE EXCEPTION '% is immutable: publish a new version instead of % on it', TG_TABLE_NAME, TG_OP
+      USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -157,12 +209,12 @@ CREATE TRIGGER trg_plan_version_immutable
 DROP TRIGGER IF EXISTS trg_plan_version_entitlement_immutable ON plan_version_entitlement;
 CREATE TRIGGER trg_plan_version_entitlement_immutable
   BEFORE UPDATE OR DELETE ON plan_version_entitlement
-  FOR EACH ROW EXECUTE FUNCTION reject_catalog_version_change();
+  FOR EACH ROW EXECUTE FUNCTION reject_plan_version_grant_change();
 
 DROP TRIGGER IF EXISTS trg_plan_version_limit_immutable ON plan_version_limit;
 CREATE TRIGGER trg_plan_version_limit_immutable
   BEFORE UPDATE OR DELETE ON plan_version_limit
-  FOR EACH ROW EXECUTE FUNCTION reject_catalog_version_change();
+  FOR EACH ROW EXECUTE FUNCTION reject_plan_version_grant_change();
 
 DROP TRIGGER IF EXISTS trg_addon_version_immutable ON addon_version;
 CREATE TRIGGER trg_addon_version_immutable

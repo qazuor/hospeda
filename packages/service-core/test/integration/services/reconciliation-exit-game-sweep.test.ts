@@ -76,7 +76,13 @@ describe('TEST:B11:20 el juego de salida contra el falso — comparaciones y ter
         const provider = providerWithoutAppliedAmount(fake);
         const retry = vi.spyOn(provider, 'changeAmount');
         const decidedAt = clock.now();
-        const mutations = { findLatest: async () => ({ transition: 'S30' as const, decidedAt }) };
+        const mutations = {
+            findLatest: async () => ({
+                transition: 'S30' as const,
+                decidedAt,
+                agreementVersionId: null
+            })
+        };
 
         // Act
         advanceDays(1);

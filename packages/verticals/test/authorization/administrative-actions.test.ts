@@ -18,14 +18,15 @@ import {
 import { resolveListingAccess } from '../../src/authorization/resolve-listing-access';
 
 describe('TEST:V5:14 — la cadena rechaza al actor de sistema', () => {
-    it('contains exactly the 26 live NUCLEO/08 §3 actions', () => {
+    it('contains exactly the 27 live NUCLEO/08 §3 actions', () => {
         const expected = [
             ...Array.from({ length: 15 }, (_, index) => `ACC_${index + 1}`),
             ...Array.from({ length: 10 }, (_, index) => `ACC_${index + 17}`),
-            'ACC_27'
+            'ACC_27',
+            'ACC_28'
         ];
         expect(ADMINISTRATIVE_ACTIONS).toEqual(expected);
-        expect(ADMINISTRATIVE_ACTIONS).toHaveLength(26);
+        expect(ADMINISTRATIVE_ACTIONS).toHaveLength(27);
         expect(ADMINISTRATIVE_ACTIONS).not.toContain('ACC_16');
         expect(Object.keys(ADMINISTRATIVE_ACTION_PERMISSIONS)).toEqual(expected);
     });
@@ -51,6 +52,28 @@ describe('TEST:V5:14 — la cadena rechaza al actor de sistema', () => {
         ).toBe(false);
         expect(SYSTEM_ACTOR_FORBIDDEN_PERMISSION_SET.has(PermissionEnum.VENUE_EDIT_ALL)).toBe(true);
         expect(ADMINISTRATIVE_ACTION_LISTING_OPERATIONS.ACC_27).toEqual(['EDIT']);
+    });
+
+    it('HOS-2211 makes action 28 a billing.manageAgreements action no role implies', () => {
+        expect(ADMINISTRATIVE_ACTION_PERMISSIONS.ACC_28).toEqual({
+            permissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS],
+            pendingOwnPermission: null
+        });
+        expect(
+            isAdministrativeActionPermitted({
+                action: 'ACC_28',
+                actorPermissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS]
+            })
+        ).toBe(true);
+        expect(
+            isAdministrativeActionPermitted({
+                action: 'ACC_28',
+                actorPermissions: [PermissionEnum.MAINTENANCE_MODE_WRITE]
+            })
+        ).toBe(false);
+        expect(
+            SYSTEM_ACTOR_FORBIDDEN_PERMISSION_SET.has(PermissionEnum.BILLING_MANAGE_AGREEMENTS)
+        ).toBe(true);
     });
 
     it.each(ADMINISTRATIVE_ACTIONS)('refuses a system actor for %s', (action) => {
@@ -106,7 +129,7 @@ describe('TEST:V5:14 — la cadena rechaza al actor de sistema', () => {
         expect(effectiveSet).not.toHaveBeenCalled();
     });
 
-    it('collects exactly the permissions in the 25 rows', () => {
+    it('collects exactly the permissions in the 27 rows', () => {
         const fromRows = new Set(
             ADMINISTRATIVE_ACTIONS.flatMap(
                 (action) => ADMINISTRATIVE_ACTION_PERMISSIONS[action].permissions

@@ -34,6 +34,11 @@ import type { ReferralStatus, ReferralVoidReason } from '@repo/schemas';
 import { z } from 'zod';
 import { readChargebackRegisteredAt } from '../reconciliation/chargeback/chargeback-registered-at.js';
 import { decideReferralQualification } from './referral-decisions';
+import {
+    type ReferralFirstCharge,
+    readReferralFirstCharge,
+    toReferralFirstChargeColumns
+} from './referral-first-charge';
 import { enqueueReferralProgressMailIsolated } from './referral-progress-mail';
 import {
     applyPendingReferralReward,
@@ -151,12 +156,13 @@ export async function repairReferralQualification(input: {
             await stamp();
             return 'NONE';
         }
+        const charge: ReferralFirstCharge = { source: 'PAYMENT', id: first.paymentId };
         const decision = decideReferralQualification({
             isFirstCharge: first.isFirstCharge,
-            paymentId: first.paymentId,
+            charge,
             referral: {
                 status: referral.status as ReferralStatus,
-                firstChargePaymentId: referral.firstChargePaymentId
+                firstCharge: readReferralFirstCharge(referral)
             },
             hadPriorSubscription: first.hadPriorSubscription
         });
@@ -169,7 +175,7 @@ export async function repairReferralQualification(input: {
             .update(referrals)
             .set({
                 status: voided ? 'VOIDED' : 'QUALIFYING',
-                firstChargePaymentId: first.paymentId,
+                ...toReferralFirstChargeColumns(charge),
                 firstChargeAt: first.creditedAt,
                 ...(voided
                     ? {
