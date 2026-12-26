@@ -364,12 +364,24 @@ describe('AC:B12:2 la acción 17 escribe una fila por cliente alcanzado', () => 
         const seeded = await createPlanMigrationCase();
         const db = getServiceTestDb();
         const transaction = vi.spyOn(db, 'transaction');
-        const read = vi.spyOn(planCatalogModel, 'findPlanVersionSummary');
+        const read = vi.spyOn(planCatalogModel, 'findPlanVersion');
         const input = {
             sourcePlanVersionId: seeded.planVersionId,
             targetPlanVersionId: seeded.targetPlanVersionId,
             cohortFingerprint: 'a'.repeat(64)
         };
+        // Positive control: this spy must observe the same catalog reader used by validation.
+        await previewPlanMigration({
+            actor: seeded.actor,
+            input: {
+                sourcePlanVersionId: input.sourcePlanVersionId,
+                targetPlanVersionId: input.targetPlanVersionId
+            },
+            verticals: seeded.verticals,
+            clock: migrationClock
+        });
+        expect(read).toHaveBeenCalledWith({ id: seeded.planVersionId });
+        read.mockClear();
         for (const actor of [
             { ...seeded.actor, permissions: [] },
             createSystemActor({ jobId: 'migration-test', permissions: [] })

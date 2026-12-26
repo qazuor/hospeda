@@ -6,9 +6,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+    PRIVATE_QUERY_PARAMS_BY_ROUTE,
     REDACTED_SEGMENT,
     redactSecretPaths,
-    SECRET_PATH_ROUTE_TEMPLATES
+    SECRET_PATH_ROUTE_TEMPLATES,
+    SECRET_QUERY_PARAMS
 } from '../../src/utils/redact-secret-path';
 
 const SECRET = 'fe43a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c8011';
@@ -158,6 +160,66 @@ describe('redactSecretPaths secret query params (HOS-3019)', () => {
 
     it('leaves a URL without the param untouched', () => {
         const value = `${WA}?hub.mode=subscribe&hub.challenge=42`;
+
+        expect(redactSecretPaths({ value })).toBe(value);
+    });
+});
+
+describe('redactSecretPaths route-private query params (HOS-3296)', () => {
+    const PROPOSALS = '/api/v1/admin/commercial-proposals';
+    const PRIVATE_QUERY = 'ana%40hotel.com';
+
+    it('registers q only for the commercial proposals route', () => {
+        expect(PRIVATE_QUERY_PARAMS_BY_ROUTE).toContainEqual({
+            template: PROPOSALS,
+            params: ['q']
+        });
+        expect(SECRET_QUERY_PARAMS).not.toContain('q');
+    });
+
+    it('redacts an encoded q value while preserving neighboring parameters', () => {
+        const result = redactSecretPaths({
+            value: `GET https://api.hospeda.com.ar${PROPOSALS}?status=ISSUED&q=${PRIVATE_QUERY}&page=2 200 5ms`
+        });
+
+        expect(result).toBe(
+            `GET https://api.hospeda.com.ar${PROPOSALS}?status=ISSUED&q=[redacted]&page=2 200 5ms`
+        );
+    });
+
+    it('matches the route case-insensitively and tolerates repeated slashes', () => {
+        const result = redactSecretPaths({
+            value: `GET /API//V1/ADMIN//COMMERCIAL-PROPOSALS?Q=${PRIVATE_QUERY}&page=2`
+        });
+
+        expect(result).toBe('GET /API//V1/ADMIN//COMMERCIAL-PROPOSALS?Q=[redacted]&page=2');
+    });
+
+    it.each(['/', '//'])('redacts q after a %s suffix accepted by the router', (suffix) => {
+        const result = redactSecretPaths({
+            value: `${PROPOSALS}${suffix}?q=${PRIVATE_QUERY}&page=2`
+        });
+
+        expect(result).toBe(`${PROPOSALS}${suffix}?q=[redacted]&page=2`);
+    });
+
+    it.each([
+        ['fragment', '#details'],
+        ['space', ' 200 5ms'],
+        ['double quote', '" after'],
+        ['single quote', "' after"]
+    ])('stops an embedded URL value at the following %s', (_label, suffix) => {
+        const result = redactSecretPaths({
+            value: `message: https://api.hospeda.com.ar${PROPOSALS}?q=${PRIVATE_QUERY}${suffix}`
+        });
+
+        expect(result).toBe(
+            `message: https://api.hospeda.com.ar${PROPOSALS}?q=[redacted]${suffix}`
+        );
+    });
+
+    it('leaves q visible on every other route', () => {
+        const value = `GET /api/v1/admin/accommodations?status=ACTIVE&q=${PRIVATE_QUERY}&page=2`;
 
         expect(redactSecretPaths({ value })).toBe(value);
     });

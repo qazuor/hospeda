@@ -1,7 +1,13 @@
 /**
  * HOS-3528: public listing queries filter visibility; ID-taking acts refuse private versions.
- * Blind spots: raw SQL strings, table aliases passed through variables, dynamically composed
- * predicates and indirect helper calls. This syntax guard is complemented by real DB/API tests.
+ * Covers select/selectDistinct/selectDistinctOn, all four joins, relational findMany,
+ * relational findFirst, count/$count and literal bracket access. A missing or unprovable WHERE is a listing.
+ * Identity-bound eq/inArray predicates are allowed outside mandatory public readers.
+ * Blind spots: raw SQL queries, imported/renamed table aliases, computed (nonliteral)
+ * property names, query builders split across variables, CTE/subquery aliases and indirect
+ * helper calls. Dynamic/SQL predicates on a recognized table fail closed unless inventoried;
+ * this guard cannot prove their safety. Relational callback aliases also need an inventory
+ * entry. This syntax guard is complemented by real DB/API tests.
  * Queries are checked individually, not by searching an entire file for one PUBLIC literal.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -39,6 +45,58 @@ export const PRIVATE_REFUSALS: Readonly<Record<string, readonly string[]>> = {
 
 /** Exceptions are scoped to a named reader, with a reason; a renamed reader loses its exemption. */
 export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
+    'packages/db/src/models/creation-sweep/creation-sweep.model.ts#listPendingCreationPage':
+        'Internal pending-subscription sweep joins its anchored billing option, not catalog offers.',
+    'packages/seed/src/example/billingCatalog.seed.ts#seedBillingCatalog':
+        'Existence probe prevents demo seeding over any existing catalog; no catalog response.',
+    [`${SERVICES}billing/coverage/grant-anchors.ts#readLiveGrantAnchors`]:
+        'Coverage reads the beneficiary grant anchors, including private plan identities.',
+    [`${SERVICES}billing/grant/permanent-grant-live-plan.ts#readLivePermanentGrantPlan`]:
+        'Reads the beneficiary and vertical grant anchor, not offers.',
+    [`${SERVICES}billing/payment/receipt-snapshot.ts#readPlanAt`]:
+        'Reads an anchored billing-option/version pair for a receipt snapshot.',
+    [`${SERVICES}billing/promo/promo-ending-notice.ts#applyPromoEndingNotice`]:
+        'Reads one redemption and its subscription anchor for a notice.',
+    [`${SERVICES}billing/subscription/access-ending-notice.ts#sendAccessEndingNotices`]:
+        'Internal sweep of cancellation-scheduled subscriptions and their anchored plans.',
+    [`${SERVICES}billing/subscription/admin-subscription-detail.service.ts#getAdminSubscriptionDetail`]:
+        'Authorized subscription detail by subscription ID must retain its plan.',
+    [`${SERVICES}billing/subscription/admin-subscription-list.service.ts#listAdminSubscriptions`]:
+        'Authorized subscription inventory, not an offer catalog; preserves anchored plans.',
+    [`${SERVICES}billing/subscription/declined-signup-notices.ts#readOwnPrincipalCandidates`]:
+        'Reads the user principal subscriptions for signup notices.',
+    [`${SERVICES}billing/subscription/grace-notice-scheduled-change.ts#readGraceNoticeScheduledChange`]:
+        'Reads one subscription scheduled change and its target identity.',
+    [`${SERVICES}billing/subscription/read-own-plan-state.ts#readOwnSubscriptions`]:
+        'Reads only the user subscriptions and their existing billing anchors.',
+    [`${SERVICES}billing/subscription/renewal-notice.ts#applyRenewalNotice`]:
+        'Reads one subscription by ID for its renewal notice.',
+    [`${SERVICES}billing/subscription/request-plan-change-support.ts#readPlanChangeTarget`]:
+        'Reads a billing option by ID; extras 070 enforces PUBLIC on insert and repoint.',
+    [`${SERVICES}billing/subscription/signup-confirmed-notice.ts#enqueueSignupConfirmedNotice`]:
+        'Reads one subscription by ID for its signup notice.',
+    [`${SERVICES}billing/subscription/start-subscription.service.ts#readBillingChoice`]:
+        'Reads a billing option by ID; extras 070 enforces PUBLIC on insert and repoint.',
+    [`${SERVICES}integration/translators/integration-billing-read-port.ts#readPlanOption`]:
+        'Reads one captured billing-option/version pair, not public catalog membership.',
+    'apps/api/src/routes/billing-subscription/before-cancel-notice.ts#readScheduledCancellationFacts':
+        'Reads an existing subscription cancellation by subscription ID.',
+    'apps/api/src/routes/billing-subscription/read-own-manual-installments.ts#readOwnManualInstallments':
+        'Reads the authenticated user installments and their subscription anchors.',
+    'apps/api/src/routes/billing-subscription/read-subscription.ts#readSubscription':
+        'Reads an existing subscription by ID.',
+    'apps/api/src/routes/user/protected/stats-plan-summary.ts#readAccountPlanSummary':
+        'Reads the authenticated user live subscriptions for their account summary.',
+    'apps/api/src/services/listing-notices/listing-notices.service.ts#readOwnTrialPlan':
+        'Reads the user and vertical trial anchor for a notice.',
+    'apps/api/src/services/partner-billing-setup/partner-billing-setup.service.ts#lockPartnerAndChoice':
+        'Locks a chosen billing option by ID; extras 070 prevents private options.',
+    'apps/api/src/services/payment-receipt/receipt-details-read.ts#readSubscriptionFacts':
+        'Reads an existing receipt subscription by ID.',
+    'apps/api/src/services/payment-receipt/receipt-read.ts#readRows':
+        'Reads receipts owned by the authenticated user through their subscription anchors.',
+    'apps/api/src/utils/reconciliation-summary/reconciliation-subjects-reader.ts#readReconciliationSubjects':
+        'Reads explicit subscription IDs from reconciliation subjects, not catalog offers.',
     [`${MODEL}#findCurrentPlanVersion`]:
         'Coverage follows the current version of a specific plan, including PRIVATE plans.',
     [`${MODEL}#findAgreementSelectableVersions`]:
@@ -90,20 +148,53 @@ function owner(node: ts.Node): string {
     return '<module>';
 }
 
-function called(node: ts.CallExpression): string {
-    return ts.isPropertyAccessExpression(node.expression)
-        ? node.expression.name.text
-        : node.expression.getText();
+function member(node: ts.Node): node is ts.PropertyAccessExpression | ts.ElementAccessExpression {
+    return ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node);
 }
 
-function publicPredicate(node: ts.Node | undefined): boolean {
+function accessPath(node: ts.Node | undefined): string {
+    if (!node) return '';
+    if (ts.isIdentifier(node)) return node.text;
+    if (ts.isPropertyAccessExpression(node))
+        return `${accessPath(node.expression)}.${node.name.text}`;
+    if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
+        return `${accessPath(node.expression)}.${node.argumentExpression.text}`;
+    }
+    return '';
+}
+
+function called(node: ts.CallExpression): string {
+    return accessPath(node.expression).split('.').at(-1) ?? '';
+}
+
+function catalogTable(node: ts.Node | undefined): boolean {
+    return /(?:^|\.)(?:plans|planVersions)$/.test(accessPath(node));
+}
+
+/** True when the operand is a column of a catalog table or of a table used by the same query. */
+function columnOperand(node: ts.Node | undefined, joined: readonly string[]): boolean {
+    const table = accessPath(node).split('.').slice(0, -1).join('.');
+    return /(?:^|\.)(?:plans|planVersions)$/.test(table) || joined.includes(table);
+}
+
+function constrained(
+    node: ts.Node | undefined,
+    kind: 'public' | 'identity',
+    joined: readonly string[] = []
+): boolean {
     if (!node || !ts.isCallExpression(node)) return false;
-    if (called(node) === 'and') return node.arguments.some(publicPredicate);
+    if (called(node) === 'and') return node.arguments.some((arg) => constrained(arg, kind, joined));
     const [column, value] = node.arguments;
+    // Comparing two columns correlates rows; it does not bound the read to given ids.
+    if (kind === 'identity')
+        return (
+            ['eq', 'inArray'].includes(called(node)) &&
+            /(?:plans|planVersions)\.(?:id|planId)$/.test(accessPath(column)) &&
+            !columnOperand(value, joined)
+        );
     return (
         called(node) === 'eq' &&
-        column !== undefined &&
-        /(?:plans|planVersions)\.visibility$/.test(column.getText()) &&
+        /(?:plans|planVersions)\.visibility$/.test(accessPath(column)) &&
         value !== undefined &&
         ts.isStringLiteral(value) &&
         value.text === 'PUBLIC'
@@ -126,28 +217,79 @@ export function scanPrivatePlanSource(input: {
         if (name) functions.set(name, node);
         if (
             ts.isCallExpression(node) &&
-            !(ts.isPropertyAccessExpression(node.parent) && node.parent.expression === node)
+            !(member(node.parent) && node.parent.expression === node)
         ) {
             const chain: ts.CallExpression[] = [];
             let part: ts.Expression = node;
-            while (ts.isCallExpression(part) && ts.isPropertyAccessExpression(part.expression)) {
+            while (ts.isCallExpression(part) && member(part.expression)) {
                 chain.push(part);
                 part = part.expression.expression;
             }
-            const tables = chain
-                .filter((call) => ['from', 'innerJoin', 'leftJoin'].includes(called(call)))
-                .map((call) => call.arguments[0]?.getText())
-                .filter((table) => /(?:^|\.)(?:plans|planVersions)$/.test(table ?? ''));
-            const predicate = chain.find((call) => called(call) === 'where')?.arguments[0];
+            const sources = chain
+                .filter((call) =>
+                    [
+                        'from',
+                        'innerJoin',
+                        'leftJoin',
+                        'rightJoin',
+                        'fullJoin',
+                        '$count',
+                        'count'
+                    ].includes(called(call))
+                )
+                .map((call) => call.arguments[0]);
+            const tables = sources.filter(catalogTable);
+            const relational = chain.find((call) =>
+                /\.query\.(?:plans|planVersions)\.find(?:Many|First)$/.test(
+                    accessPath(call.expression)
+                )
+            );
+            const options = relational?.arguments[0];
+            const relationalWhere =
+                options && ts.isObjectLiteralExpression(options)
+                    ? options.properties.find(
+                          (property) =>
+                              ts.isPropertyAssignment(property) &&
+                              property.name.getText().replace(/['"]/g, '') === 'where'
+                      )
+                    : undefined;
+            const predicate =
+                chain.find((call) => called(call) === 'where')?.arguments[0] ??
+                chain.find((call) => ['$count', 'count'].includes(called(call)))?.arguments[1] ??
+                (relationalWhere && ts.isPropertyAssignment(relationalWhere)
+                    ? relationalWhere.initializer
+                    : undefined);
             const reader = owner(node);
             const listing =
-                tables.length > 0 &&
-                chain.some((call) => called(call) === 'select') &&
-                (publicReaders.includes(reader) ||
-                    /(?:plans|planVersions)\.(?:vertical|current|sellable|rank)\b/.test(
-                        predicate?.getText() ?? ''
-                    ));
-            if (listing && !publicPredicate(predicate) && !inventory[`${input.path}#${reader}`]) {
+                (tables.length > 0 || relational !== undefined) &&
+                chain.some((call) =>
+                    [
+                        'select',
+                        'selectDistinct',
+                        'selectDistinctOn',
+                        '$count',
+                        'count',
+                        'findMany',
+                        'findFirst'
+                    ].includes(called(call))
+                );
+            // Only INNER JOIN predicates restrict all surviving rows. An outer join's ON
+            // must not excuse a PRIVATE row retained by its preserved side.
+            const publicFilter =
+                constrained(predicate, 'public') ||
+                chain.some(
+                    (call) =>
+                        called(call) === 'innerJoin' && constrained(call.arguments[1], 'public')
+                );
+            const identityRead =
+                !publicReaders.includes(reader) &&
+                constrained(predicate, 'identity', sources.map(accessPath).filter(Boolean));
+            if (
+                listing &&
+                !publicFilter &&
+                !identityRead &&
+                !inventory[`${input.path}#${reader}`]
+            ) {
                 violations.push(
                     `${input.path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}: ${reader} lists plans without PUBLIC visibility`
                 );
@@ -156,6 +298,12 @@ export function scanPrivatePlanSource(input: {
         ts.forEachChild(node, visit);
     }
     visit(file);
+    for (const entry of Object.keys(inventory)) {
+        if (!entry.startsWith(`${input.path}#`)) continue;
+        const name = entry.slice(input.path.length + 1);
+        if (!functions.has(name))
+            violations.push(`${input.path}: inventoried reader ${name} is missing`);
+    }
     for (const name of publicReaders)
         if (!functions.has(name))
             violations.push(`${input.path}: required public reader ${name} is missing`);

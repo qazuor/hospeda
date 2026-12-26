@@ -2658,6 +2658,7 @@
             "PERMANENT_GRANT_ALREADY_LIVE": "O beneficiário já tem um grant ativo.",
             "PERMANENT_GRANT_REFERENCE_NOT_FOUND": "O plano ou sua versão não foi encontrado.",
             "PERMANENT_GRANT_FLOOR_NOT_CURRENT": "A versão selecionada não está mais vigente.",
+            "PRIVATE_PLAN_VERSION_NOT_ALLOWED": "Planos privados não podem ser usados como base de um benefício permanente. Selecione um plano público.",
             "PERMANENT_GRANT_LISTING_SOFT_DELETED": "Um complemento deste grant aponta para uma ficha excluída. Nada foi revogado: peça à equipe técnica que revise essa ficha.",
             "INVALID_PERMANENT_GRANT_INPUT": "Os dados do grant são inválidos."
         },

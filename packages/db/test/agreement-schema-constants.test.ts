@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 describe('agreement migration constants (HOS-3531)', () => {
     const migration = readFileSync(
-        new URL('../src/migrations/0337_elite_albert_cleary.sql', import.meta.url),
+        new URL('../src/migrations/0339_hos2211_commercial_agreements.sql', import.meta.url),
         'utf8'
     );
     it('pins CARD amount bounds to the shared provider constants', () => {

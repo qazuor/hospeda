@@ -92,17 +92,19 @@ describe('private catalog reads', () => {
             expect(await model.findCurrentPlanVersion({ planId: privateId, tx })).toMatchObject({
                 id: privateVersion
             });
-            const selected = await model.findAgreementSelectableVersions({ vertical: 'venue', tx });
+            // Other files of this worker's database may commit private plans of their own.
+            const ownPlans = [origin, privateId, unsellable];
+            const selectable = async (input: { vertical?: 'venue' | 'tourist' }) =>
+                (await model.findAgreementSelectableVersions({ ...input, tx })).filter(
+                    ({ planId }) => ownPlans.includes(planId)
+                );
+            const selected = await selectable({ vertical: 'venue' });
             expect(selected).toEqual([
                 expect.objectContaining({ id: privateVersion, planId: privateId, name: 'Reusable' })
             ]);
-            expect(await model.findAgreementSelectableVersions({ vertical: 'venue', tx })).toEqual(
-                selected
-            );
-            expect(
-                await model.findAgreementSelectableVersions({ vertical: 'tourist', tx })
-            ).toEqual([]);
-            expect(await model.findAgreementSelectableVersions({ tx })).toEqual(selected);
+            expect(await selectable({ vertical: 'venue' })).toEqual(selected);
+            expect(await selectable({ vertical: 'tourist' })).toEqual([]);
+            expect(await selectable({})).toEqual(selected);
         });
     });
 });

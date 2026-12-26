@@ -246,9 +246,12 @@ operates proposals, **so that** access and wording change without code.
 - **AC-5.3** **Given** an actor without `COMMERCIAL_PROPOSAL_MANAGE`, **When** they call any
   endpoint of this spec, **Then** 403 before any row is read, so an existing id and an unknown id
   answer the same. The menu entry is hidden.
-- **AC-5.4** **Given** `COMMERCIAL_PROPOSAL_MANAGE`, **When** it is granted to a role or user other than
-  SUPER_ADMIN, **Then** it is accepted and works from the next request. **Given** the seeded database,
-  **Then** only SUPER_ADMIN holds it.
+- **AC-5.4** **Given** `COMMERCIAL_PROPOSAL_MANAGE`, **When** it is granted to a user other than
+  SUPER_ADMIN, **Then** it is accepted and works from that user's next request. **When** it is granted
+  to a role other than SUPER_ADMIN (today only through a seed or data-migration), **Then** it works
+  once the role-permissions cache is refreshed, that is after a restart or its ten-minute lifetime.
+  Any future screen or endpoint that grants permissions to a role must invalidate that cache.
+  **Given** the seeded database, **Then** only SUPER_ADMIN holds it.
 
 ### US-6: Convert into an agreement (last phase, after HOS-2211)
 
@@ -1008,3 +1011,4 @@ emails, reused). Only the PR that completes the issue carries `Closes HOS-3250`.
 |---|---|
 | 2026-12-25 | First version. |
 | 2026-12-26 | Parent epic HOS-3258 and its umbrella branch. Access by permission, not by role (P16, AC-5.4). Customer resolved at conversion, account created only by the agreement's offer (P17, AC-6.1, AC-6.7, AC-6.8). Suggested Partner line in a new proposal (P18, AC-1.11). V2 items listed. Migration numbers taken at implementation. |
+| 2026-12-26 | AC-5.4 split by target: a user grant works from the next request; a role grant works after the role-permissions cache is refreshed, and any future role-grant screen or endpoint must invalidate it. |

@@ -1,5 +1,5 @@
 import { getCatalogKey, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PRODUCTION_ADDON_CATALOG } from '../../../../scripts/production-catalog/commercial-catalog';
 import { foldPlegableSet } from '../../src/effective-set/fold';
 import {
@@ -19,6 +19,83 @@ const photos: PrivatePlanComplementInput = {
 };
 
 describe('private complement folding', () => {
+    it('M3: folds a large valid SUM quantity without allocating per unit', () => {
+        const original = Array.from;
+        const allocation = vi.spyOn(Array, 'from').mockImplementation((items, ...rest) => {
+            if (Number(Reflect.get(Object(items), 'length')) > 1000) {
+                throw new Error('Per-unit allocation exceeds the deterministic test budget');
+            }
+            return Reflect.apply(original, Array, [items, ...rest]);
+        });
+        let result: ReturnType<typeof foldPrivatePlanComplements>;
+        try {
+            result = foldPrivatePlanComplements({
+                entitlements: [],
+                limits: [],
+                complements: [
+                    { ...photos, quantity: UNLIMITED_LIMIT_VALUE - 1, limits: [{ key, value: 1 }] }
+                ]
+            });
+        } finally {
+            allocation.mockRestore();
+        }
+        expect(result).toEqual({
+            ok: true,
+            entitlements: [],
+            limits: [{ key, value: UNLIMITED_LIMIT_VALUE - 1 }]
+        });
+    });
+    it('M3: large quantities preserve overflow and absorbing unlimited sources', () => {
+        const complement = {
+            ...photos,
+            quantity: UNLIMITED_LIMIT_VALUE,
+            limits: [{ key, value: 1 }]
+        };
+        expect(
+            foldPrivatePlanComplements({ entitlements: [], limits: [], complements: [complement] })
+        ).toEqual({ ok: false, reason: 'OVERFLOW', key });
+        expect(
+            foldPrivatePlanComplements({
+                entitlements: [],
+                limits: [{ key, value: UNLIMITED_LIMIT_VALUE }],
+                complements: [complement]
+            })
+        ).toMatchObject({ ok: true, limits: [{ key, value: UNLIMITED_LIMIT_VALUE }] });
+        expect(
+            foldPrivatePlanComplements({
+                entitlements: [],
+                limits: [],
+                complements: [{ ...complement, limits: [{ key, value: UNLIMITED_LIMIT_VALUE }] }]
+            })
+        ).toMatchObject({ ok: true, limits: [{ key, value: UNLIMITED_LIMIT_VALUE }] });
+    });
+    it('M5: sorts entitlements independently of insertion order', () => {
+        const entitlements = [
+            { key: 'view_basic_stats', planQuota: null },
+            { key: 'view_advanced_stats', planQuota: 5 }
+        ];
+        const result = foldPrivatePlanComplements({ entitlements, limits: [], complements: [] });
+        expect(result).toEqual({
+            ok: true,
+            entitlements: [entitlements[1], entitlements[0]],
+            limits: []
+        });
+        expect(
+            deriveOwnValues({ entitlements, limits: [], complements: [] }).ownEntitlements.map(
+                ({ key }) => key
+            )
+        ).toEqual(['view_advanced_stats', 'view_basic_stats']);
+    });
+    it('M5: a MAX limit not granted by any complement explicitly carries false', () => {
+        const own = deriveOwnValues({
+            entitlements: [],
+            limits: [{ key: 'max_compare_items', value: 10 }],
+            complements: [photos]
+        });
+        expect(own.ownLimits).toEqual([
+            { key: 'max_compare_items', value: 10, alsoFromComplement: false }
+        ]);
+    });
     it('AC-14.1: stores 10 + 2 x 20 as 50', () => {
         expect(
             foldPrivatePlanComplements({

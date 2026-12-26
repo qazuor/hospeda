@@ -9,6 +9,7 @@ import {
     uuid,
     varchar
 } from 'drizzle-orm/pg-core';
+import { commercialProposalVersions } from '../commercial-proposal/commercial-proposal.dbschema.ts';
 import { users } from '../user/user.dbschema.ts';
 import { directEmailTemplates } from './direct_email_template.dbschema.ts';
 
@@ -52,6 +53,15 @@ export const directEmailMessages = pgTable(
          */
         idempotencyKey: uuid('idempotency_key').notNull(),
 
+        /**
+         * Proposal version this email sent (HOS-3250). Written in the same insert as
+         * the message, so a proposal email never shows in the direct email history.
+         */
+        commercialProposalVersionId: uuid('commercial_proposal_version_id').references(
+            () => commercialProposalVersions.id,
+            { onDelete: 'restrict' }
+        ),
+
         createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
         updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
     },
@@ -65,6 +75,11 @@ export const directEmailMessages = pgTable(
         direct_email_message_sent_by_idx: index('direct_email_message_sent_by_idx').on(
             table.sentBy
         ),
+
+        /** Sends of one proposal version, and the filter of the direct email history. */
+        direct_email_message_proposal_version_idx: index(
+            'direct_email_message_proposal_version_idx'
+        ).on(table.commercialProposalVersionId),
 
         /** One message per compose session (idempotent send). */
         direct_email_message_idempotency_key_uidx: uniqueIndex(

@@ -4,8 +4,11 @@ import {
     billingOptions,
     eq,
     getDb,
+    or,
     partners,
+    permanentGrants,
     planCatalogModel,
+    planMigrations,
     plans,
     planVersions
 } from '@repo/db';
@@ -155,6 +158,79 @@ describe('private plans never leak through API readers (HOS-3528)', () => {
                 .select()
                 .from(billingOptions)
                 .where(eq(billingOptions.planVersionId, privateVersion))
+        ).toEqual([]);
+    });
+
+    it.each([
+        ['source', '/api/v1/admin/plan-migrations/preview'],
+        ['target', '/api/v1/admin/plan-migrations/preview'],
+        ['source', '/api/v1/admin/plan-migrations'],
+        ['target', '/api/v1/admin/plan-migrations']
+    ])('I2: migration %s through %s answers the complete private refusal', async (side, path) => {
+        const publicVersion = await planCatalogModel.findCurrentPlanVersion({ planId: origin });
+        if (!publicVersion) throw new Error('Missing public fixture');
+        const response = await app.request(path, {
+            method: 'POST',
+            headers: {
+                ...actorHeaders(actorId),
+                'x-mock-actor-permissions': JSON.stringify(Object.values(PermissionEnum))
+            },
+            body: JSON.stringify({
+                sourcePlanVersionId: side === 'source' ? privateVersion : publicVersion.id,
+                targetPlanVersionId: side === 'target' ? privateVersion : publicVersion.id,
+                ...(path.endsWith('/preview') ? {} : { cohortFingerprint: '0'.repeat(64) })
+            })
+        });
+        const payload = await response.json();
+        expect(response.status, JSON.stringify(payload)).toBe(422);
+        expect(payload.error).toMatchObject({
+            code: 'VALIDATION_ERROR',
+            reason: 'PRIVATE_PLAN_VERSION_NOT_ALLOWED'
+        });
+        expect(
+            await getDb()
+                .select()
+                .from(planMigrations)
+                .where(
+                    or(
+                        eq(planMigrations.sourcePlanVersionId, privateVersion),
+                        eq(planMigrations.targetPlanVersionId, privateVersion)
+                    )
+                )
+        ).toEqual([]);
+    });
+
+    it.each([
+        '/api/v1/admin/billing-permanent-grants/preview',
+        '/api/v1/admin/billing-permanent-grants'
+    ])('I2: grant %s answers the complete private refusal', async (path) => {
+        const beneficiaryUserId = await seedActor();
+        const response = await app.request(path, {
+            method: 'POST',
+            headers: {
+                ...actorHeaders(actorId),
+                'x-mock-actor-permissions': JSON.stringify(Object.values(PermissionEnum))
+            },
+            body: JSON.stringify({
+                beneficiaryUserId,
+                reason: 'Private floor regression',
+                includesAddons: false,
+                anchors: [
+                    { vertical: 'venue', planId: privatePlan, floorPlanVersionId: privateVersion }
+                ]
+            })
+        });
+        const payload = await response.json();
+        expect(response.status, JSON.stringify(payload)).toBe(422);
+        expect(payload.error).toMatchObject({
+            code: 'VALIDATION_ERROR',
+            reason: 'PRIVATE_PLAN_VERSION_NOT_ALLOWED'
+        });
+        expect(
+            await getDb()
+                .select()
+                .from(permanentGrants)
+                .where(eq(permanentGrants.beneficiaryUserId, beneficiaryUserId))
         ).toEqual([]);
     });
 
