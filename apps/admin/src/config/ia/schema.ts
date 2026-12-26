@@ -464,12 +464,11 @@ export type WidgetType = z.infer<typeof WidgetTypeSchema>;
  * @example
  * ```ts
  * const widget: Widget = {
- *   id: 'my-accommodations-count',
+ *   id: 'admin-card-a',
  *   type: 'kpi',
- *   label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Minhas hospedagens' },
- *   scope: 'own',
- *   permissions: ['ACCOMMODATION_VIEW_OWN'],
- *   config: { source: 'accommodation.list.count.own' },
+ *   label: { es: 'Estadísticas de entidades', en: 'Entity statistics', pt: 'Estatísticas de entidades' },
+ *   scope: 'all',
+ *   config: { source: 'admin.entities.counts' },
  * };
  * ```
  */
@@ -838,7 +837,7 @@ export type CreateAction = z.infer<typeof CreateActionSchema>;
  * const config: AdminIAConfig = {
  *   sections: { inicio: { ... } },
  *   sidebars: { inicioSidebar: { ... } },
- *   dashboards: { hostDashboard: { ... } },
+ *   dashboards: { adminBaseDashboard: { ... } },
  *   tabs: { accommodation: { ... } },
  *   createActions: { newAccommodation: { ... } },
  *   roles: { [RoleEnum.ADMIN]: { ... } },
@@ -917,7 +916,7 @@ function resolveLabelPath(config: z.input<typeof AdminIAConfigSchema>, path: str
  * const config: AdminIAConfig = {
  *   sections: { inicio: { ... } },
  *   sidebars: { inicioSidebar: { ... } },
- *   dashboards: { hostDashboard: { ... } },
+ *   dashboards: { adminBaseDashboard: { ... } },
  *   tabs: { accommodation: { ... } },
  *   createActions: { newAccommodation: { ... } },
  *   roles: { [RoleEnum.ADMIN]: { ... } },

@@ -68,16 +68,9 @@ describe('rawConfig (T-017 composer)', () => {
             expect(Object.keys(rawConfig.dashboards).length).toBeGreaterThan(0);
         });
 
-        it('should contain the 4 named source objects (SPEC-155 AC-4)', () => {
-            // AC-4: hostDashboard (7), editorDashboard (8), adminBaseDashboard (7),
-            // superAdminOnlySection (2). These are the canonical source objects.
+        it('should contain the 2 named source objects (SPEC-155 AC-4)', () => {
             const ids = Object.keys(rawConfig.dashboards);
-            for (const id of [
-                'hostDashboard',
-                'editorDashboard',
-                'adminBaseDashboard',
-                'superAdminOnlySection'
-            ]) {
+            for (const id of ['adminBaseDashboard', 'superAdminOnlySection']) {
                 expect(ids, `missing source object: '${id}'`).toContain(id);
             }
         });
