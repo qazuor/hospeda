@@ -100,6 +100,16 @@ describe('Shared edit navigation', () => {
         expect(navigate).not.toHaveBeenCalled();
     });
 
+    it('marks the header as unsaved only while something differs from the stored value', () => {
+        const { input } = renderEdit(vi.fn());
+        expect(screen.queryByTestId('dirty-indicator')).not.toBeInTheDocument();
+        fireEvent.change(input, { target: { value: 'Draft' } });
+        expect(screen.getByTestId('dirty-indicator')).toBeInTheDocument();
+        fireEvent.change(input, { target: { value: 'Original' } });
+        expect(screen.queryByTestId('dirty-indicator')).not.toBeInTheDocument();
+        expect(blocker.check()).toBe(false);
+    });
+
     it('lets successful save navigate even before dirty state clears', async () => {
         const { navigate, input } = renderEdit(vi.fn().mockResolvedValue({}));
         fireEvent.change(input, { target: { value: 'Draft' } });

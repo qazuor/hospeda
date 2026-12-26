@@ -193,24 +193,29 @@ export const EntityPageBase = <T = Record<string, unknown>>({
     // Save handler
     // ------------------------------------------------------------------
     const savedValues = React.useRef<Record<string, unknown> | null>(null);
-    const handleSave = React.useCallback(
-        async (values: Record<string, unknown>) => {
-            adminLogger.debug('[EntityPageBase] All form values', values);
-
+    // Only what changed travels (HOS-1493); see buildEntityUpdatePayload.
+    const buildPayload = React.useCallback(
+        (values: Record<string, unknown>) => {
             const allFields = entityConfig.editSections.flatMap((section) => {
                 const sectionConfig = typeof section === 'function' ? section() : section;
                 return sectionConfig.fields;
             });
-
-            // Only what changed travels (HOS-1493); see buildEntityUpdatePayload.
-            const { payload } = buildEntityUpdatePayload({
+            return buildEntityUpdatePayload({
                 fieldIds: allFields.map((field) => field.id),
                 values,
                 initialValues: preparedValues,
                 nullWhenClearedFieldIds: allFields
                     .filter((field) => field.sendNullWhenCleared)
                     .map((field) => field.id)
-            });
+            }).payload;
+        },
+        [entityConfig.editSections, preparedValues]
+    );
+    const handleSave = React.useCallback(
+        async (values: Record<string, unknown>) => {
+            adminLogger.debug('[EntityPageBase] All form values', values);
+
+            const payload = buildPayload(values);
 
             if (payload === null) {
                 // Nothing to write: no request. The edit surface says so.
@@ -232,14 +237,7 @@ export const EntityPageBase = <T = Record<string, unknown>>({
             onSaveSuccess?.();
             goToView();
         },
-        [
-            updateMutation,
-            goToView,
-            entityConfig.editSections,
-            extraSavePayload,
-            onSaveSuccess,
-            preparedValues
-        ]
+        [updateMutation, goToView, extraSavePayload, onSaveSuccess, buildPayload]
     );
 
     // ------------------------------------------------------------------
@@ -345,6 +343,7 @@ export const EntityPageBase = <T = Record<string, unknown>>({
                         {/* ---- Sticky hybrid header ---- */}
                         <EntityFormPageHeader
                             savedValues={savedValues}
+                            hasChangesToSave={(values) => buildPayload(values) !== null}
                             mode={mode}
                             title={pageTitleText}
                             subtitle={headerSubtitle}
@@ -382,17 +381,22 @@ export const EntityPageBase = <T = Record<string, unknown>>({
 /** Connect the header and route guard to the same live edit form. */
 function EntityFormPageHeader({
     savedValues,
+    hasChangesToSave,
     ...header
 }: React.ComponentProps<typeof EntityPageHeader> & {
     readonly savedValues: React.RefObject<Record<string, unknown> | null>;
+    readonly hasChangesToSave: (values: Record<string, unknown>) => boolean;
 }) {
     const { hasUnsavedChanges, isSaving, values } = useEntityFormContext();
     if (header.mode !== 'edit' || !header.editActions) return <EntityPageHeader {...header} />;
 
+    // A field edited and put back by hand is still flagged by the provider.
+    const isDirty = () => hasUnsavedChanges() && hasChangesToSave(values);
+
     return (
         <>
             <UnsavedChangesGuard
-                isDirty={hasUnsavedChanges}
+                isDirty={isDirty}
                 // The mutation can resolve before React publishes the saving state.
                 isSaving={() => isSaving || savedValues.current === values}
             />
@@ -400,7 +404,7 @@ function EntityFormPageHeader({
                 {...header}
                 editActions={{
                     ...header.editActions,
-                    isDirty: hasUnsavedChanges(),
+                    isDirty: isDirty(),
                     isSaving: isSaving || header.editActions.isSaving
                 }}
             />
