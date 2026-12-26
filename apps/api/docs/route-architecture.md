@@ -85,27 +85,20 @@ route author:
   (`utils/env-config-helpers.ts`); removing it breaks every admin request at
   the preflight.
 
-### Machine tiers (API key, no session)
+### Machine integrations (API key, no session)
 
-Two more prefixes serve machine callers. They are NOT entity tiers: no session,
-no `PermissionEnum`, and the web and admin apps never call them. Both skip the
+The integrations prefix serves machine callers. It is not an entity tier: no session,
+no `PermissionEnum`, and the web and admin apps never call it. These routes skip the
 Better Auth session middleware and inject a synthetic `RoleEnum.SYSTEM` actor
 with no permissions (`_isSystemActor: false`), so the permission middleware never
 runs on them; each route decides what the key allows.
 
 | Tier | URL Prefix | Auth | Consumer |
 |------|-----------|------|----------|
-| AI social | `/api/v1/ai/social/*` | One static key, `x-hospeda-ai-key` (`apiKeyMiddleware`, key stored in the social credentials vault) | The Custom GPT of social automation (SPEC-254, HOS-66) |
 | Integrations | `/api/v1/integrations/*` | Per-client key, `x-hospeda-integration-key` (`integrationClientAuth`), plus a per-route scope | Outbound integration clients, e.g. the CRM (HOS-2780) |
 
-**AI social** (`routes/ai/social/`): `GET /catalog`, `POST /drafts` (also gated by
-the operator PIN), `GET /public-data`. Built with `createApiKeyRoute` /
-`createApiKeyListRoute`. Missing or wrong key → 401; an unconfigured key fails
-closed with 401. Responses use the standard `{ success, data }` envelope. These
-routes read DB models directly because the synthetic actor holds no permission.
-
-**Integrations** (`routes/integration-machine/`, mounted next to the AI social
-tier; NOT `routes/integrations/`, which holds the MercadoLibre OAuth admin flow):
+**Integrations** (`routes/integration-machine/`, distinct from
+`routes/integrations/`, which holds the MercadoLibre OAuth admin flow):
 
 | Method | Path | Scope |
 |---|---|---|
