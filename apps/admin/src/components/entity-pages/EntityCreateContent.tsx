@@ -37,7 +37,7 @@ export interface EntityCreateConfig {
     readonly entityName: string;
     /** Human-readable entity name (plural) */
     readonly entityNamePlural: string;
-    /** Base route path for the entity (e.g., '/destinations') */
+    /** Base route path for the entity (e.g., `ADMIN_ROUTES.destinations.list`) */
     readonly basePath: string;
     /** Label for the submit button */
     readonly submitLabel: string;
