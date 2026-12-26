@@ -19,9 +19,9 @@ describe('billing analytics catalog parity (TEST:1878:16)', () => {
         // parity check must compare against the real persisted values.
         const { SUBSCRIPTION_CANCELLATION_REASONS } =
             await vi.importActual<typeof import('@repo/db/schemas')>('@repo/db/schemas');
-        expect(AnalyticsEventSchemas.billing_checkout_started.shape.vertical.options).toEqual(
-            Object.values(VerticalEnum)
-        );
+        expect(
+            AnalyticsEventSchemas.billing_checkout_started.shape.vertical.unwrap().options
+        ).toEqual(Object.values(VerticalEnum));
         // `billing_checkout_started.cycle` is `billing_option.cycle`, whose CHECK
         // lists exactly `BILLING_CYCLES`.
         expect(AnalyticsEventSchemas.billing_checkout_started.shape.cycle.options).toEqual([

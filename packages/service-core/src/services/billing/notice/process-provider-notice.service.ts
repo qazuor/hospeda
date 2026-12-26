@@ -19,7 +19,7 @@ import {
 } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss.js';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss.js';
 import type { BillingFactSink } from '../facts/billing-fact-sink.js';
 import {
     type CoverageNotices,
@@ -459,11 +459,14 @@ export async function processProviderNotice(
                         await closer.closeSuccession({ predecessorSubscriptionId: row.id, tx });
                     // coberturaPerdidaEn in the same transaction as the drop (contract §4.1; I-5).
                     if (updated.userId)
-                        await recordCoverageLossIfUncovered({
+                        await recordCoverageLossForRow({
                             tx,
-                            userId: updated.userId,
-                            vertical: updated.vertical ?? '',
-                            lostAt: cancelledAt,
+                            row: {
+                                class: updated.class,
+                                userId: updated.userId,
+                                vertical: updated.vertical
+                            },
+                            now: cancelledAt,
                             clock: ports.clock
                         });
                     return {

@@ -1,4 +1,5 @@
 import {
+    agreementVersions,
     and,
     billingOptions,
     count,
@@ -20,6 +21,7 @@ import {
     PermissionEnum,
     ServiceErrorCode
 } from '@repo/schemas';
+import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { Actor } from '../../../types/index.js';
 import { ServiceError } from '../../../types/index.js';
@@ -36,7 +38,13 @@ const listInputSchema = AdminSubscriptionListQuerySchema.extend({
         .passthrough()
 });
 
-/** List subscriptions for authorized support staff with stable pagination and owner search. */
+/**
+ * List subscriptions for authorized support staff with stable pagination and owner search.
+ *
+ * An agreement payer and each of its children carry the `agreementId` they belong to, any other
+ * row `null`. Only the payer is anchored to the agreement version: a child reaches it through its
+ * payer. The payer's `cycle` is the one of its version; a child has none (the payer pays).
+ */
 export async function listAdminSubscriptions(
     input: { readonly actor?: Actor } & Partial<AdminSubscriptionListQuery>
 ): Promise<{ readonly items: readonly AdminSubscriptionListItem[]; readonly total: number }> {
@@ -60,6 +68,7 @@ export async function listAdminSubscriptions(
         vertical ? eq(subscriptions.vertical, vertical) : undefined,
         status ? eq(subscriptions.status, status) : undefined
     );
+    const payers = alias(subscriptions, 'payer');
     const { total, rows } = await getDb().transaction(async (tx) => {
         const [{ total = 0 } = {}] = await tx
             .select({ total: count() })
@@ -81,6 +90,8 @@ export async function listAdminSubscriptions(
                 storedPlanName: plans.name,
                 planVertical: plans.vertical,
                 planVersionId: planVersions.id,
+                agreementId: agreementVersions.agreementId,
+                agreementCycle: agreementVersions.cycle,
                 cycle: billingOptions.cycle,
                 paymentMethod: subscriptions.paymentMethod,
                 nextChargeAt: subscriptions.nextChargeAt,
@@ -91,6 +102,14 @@ export async function listAdminSubscriptions(
             .leftJoin(planVersions, eq(subscriptions.planVersionId, planVersions.id))
             .leftJoin(plans, eq(planVersions.planId, plans.id))
             .leftJoin(billingOptions, eq(subscriptions.billingOptionId, billingOptions.id))
+            .leftJoin(payers, eq(subscriptions.payerSubscriptionId, payers.id))
+            .leftJoin(
+                agreementVersions,
+                or(
+                    eq(agreementVersions.id, subscriptions.agreementVersionId),
+                    eq(agreementVersions.id, payers.agreementVersionId)
+                )
+            )
             .where(where)
             .orderBy(desc(subscriptions.createdAt), desc(subscriptions.id))
             .limit(pageSize)
@@ -101,7 +120,7 @@ export async function listAdminSubscriptions(
         rows.map(async (row) =>
             AdminSubscriptionListItemSchema.parse({
                 id: row.id,
-                agreementId: null,
+                agreementId: row.agreementId,
                 status: row.status,
                 class: row.class,
                 vertical: row.vertical,
@@ -125,7 +144,7 @@ export async function listAdminSubscriptions(
                               planVersionId: row.planVersionId
                           }
                         : null,
-                cycle: row.cycle,
+                cycle: row.class === 'ACUERDO' ? row.agreementCycle : row.cycle,
                 paymentMethod: row.paymentMethod,
                 nextChargeAt: row.nextChargeAt,
                 createdAt: row.createdAt

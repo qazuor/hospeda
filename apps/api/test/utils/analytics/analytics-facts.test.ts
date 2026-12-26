@@ -378,3 +378,160 @@ describe('analytics facts visitor (HOS-2119 T-072)', () => {
         expect(capture.mock.calls[0]?.[0]).not.toHaveProperty('visitor');
     });
 });
+
+describe('HOS-3541 agreement facts', () => {
+    const occurredAt = new Date('2026-12-01T02:30:00.000Z');
+    const payer = {
+        userId: 'u-1',
+        subscriptionId: 'payer-1',
+        subscriptionClass: 'ACUERDO' as const,
+        agreementVerticals: [VerticalEnum.VENUE, VerticalEnum.ACCOMMODATION, VerticalEnum.TOURIST],
+        lineCount: 3,
+        actorKind: 'SYSTEM' as const,
+        occurredAt
+    };
+    const facts = [
+        {
+            ...payer,
+            kind: 'SUBSCRIPTION_ACTIVATED' as const,
+            cycle: 'annual' as const,
+            amountMinor: 4_500_000,
+            currency: 'ARS' as const
+        },
+        {
+            ...payer,
+            kind: 'CHARGE_CREDITED' as const,
+            paymentId: 'pay-1',
+            amountMinor: 4_500_000,
+            currency: 'ARS' as const,
+            isFirstCharge: true,
+            cycle: 'annual' as const
+        },
+        {
+            ...payer,
+            kind: 'CHARGE_REJECTED' as const,
+            paymentId: 'pay-2',
+            amountMinor: 4_500_000,
+            currency: 'ARS' as const,
+            isFirstCharge: false,
+            nextState: 'GRACE_PERIOD' as const
+        },
+        {
+            ...payer,
+            kind: 'GRACE_STARTED' as const,
+            graceStartedAt: occurredAt,
+            graceEndsAt: occurredAt
+        },
+        {
+            ...payer,
+            kind: 'SUSPENDED_FOR_ARREARS' as const,
+            trigger: 'GRACE_EXPIRED' as const,
+            occurrenceId: 'occ-1'
+        },
+        {
+            ...payer,
+            kind: 'RECOVERED' as const,
+            recoveredFrom: 'GRACE_PERIOD' as const,
+            paymentId: 'pay-3'
+        },
+        {
+            ...payer,
+            kind: 'CANCEL_SCHEDULED' as const,
+            serviceEndsAt: occurredAt,
+            basis: 'PAID_PERIOD' as const
+        },
+        {
+            ...payer,
+            kind: 'SUBSCRIPTION_CANCELLED' as const,
+            cancelledBy: 'ADMIN' as const,
+            path: 'AGREEMENT_ENDED' as const,
+            wasScheduled: false
+        }
+    ];
+
+    it.each(facts)('$kind: one event, its verticals sorted and no vertical key', (fact) => {
+        // Arrange
+        const capture = vi.fn();
+
+        // Act
+        createAnalyticsFactSink({ capture }).emit(fact);
+
+        // Assert
+        expect(capture).toHaveBeenCalledTimes(1);
+        const { name, properties } = capture.mock.calls[0]?.[0] ?? {};
+        expect(properties).toMatchObject({
+            subscription_class: 'ACUERDO',
+            agreement_verticals: 'accommodation,tourist,venue',
+            line_count: 3,
+            actor_kind: 'SYSTEM',
+            subscription_id: 'payer-1'
+        });
+        expect('vertical' in properties).toBe(false);
+        expect(
+            AnalyticsEventSchemas[name as keyof typeof AnalyticsEventSchemas].safeParse(properties)
+                .success
+        ).toBe(true);
+    });
+
+    it('does not reorder the array the emitter handed over', () => {
+        // Arrange
+        const agreementVerticals = [VerticalEnum.VENUE, VerticalEnum.ACCOMMODATION];
+        const [activated] = facts;
+        if (!activated) throw new Error('missing fact');
+
+        // Act
+        createAnalyticsFactSink({ capture: vi.fn() }).emit({ ...activated, agreementVerticals });
+
+        // Assert
+        expect(agreementVerticals).toEqual([VerticalEnum.VENUE, VerticalEnum.ACCOMMODATION]);
+    });
+
+    it('a principal event never carries the agreement keys', () => {
+        // Arrange
+        const capture = vi.fn();
+
+        // Act
+        createAnalyticsFactSink({ capture }).emit({
+            kind: 'RECOVERED',
+            userId: 'u-1',
+            subscriptionId: 's-1',
+            subscriptionClass: 'PRINCIPAL',
+            vertical: VerticalEnum.VENUE,
+            actorKind: 'SYSTEM',
+            occurredAt,
+            recoveredFrom: 'GRACE_PERIOD',
+            paymentId: 'pay-1'
+        });
+
+        // Assert
+        const { properties } = capture.mock.calls[0]?.[0] ?? {};
+        expect(Object.keys(properties)).not.toContain('agreement_verticals');
+        expect(Object.keys(properties)).not.toContain('line_count');
+        expect(properties.vertical).toBe('venue');
+    });
+
+    it('still drops a COMPLEMENTO fact, and an agreement fact without a user', () => {
+        // Arrange
+        const capture = vi.fn();
+        const sink = createAnalyticsFactSink({ capture });
+        const [activated] = facts;
+        if (!activated) throw new Error('missing fact');
+
+        // Act
+        sink.emit({
+            kind: 'RECOVERED',
+            userId: 'u-1',
+            subscriptionId: 'comp-1',
+            subscriptionClass: 'COMPLEMENTO',
+            vertical: VerticalEnum.VENUE,
+            actorKind: 'SYSTEM',
+            occurredAt,
+            recoveredFrom: 'GRACE_PERIOD',
+            paymentId: 'pay-1'
+        });
+        sink.emit({ ...activated, userId: '' });
+
+        // Assert
+        expect(capture).not.toHaveBeenCalled();
+    });
+});
