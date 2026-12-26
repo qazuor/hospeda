@@ -13,7 +13,10 @@
 
 import { Editor } from '@tiptap/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { RICH_TEXT_FIELD_EXTENSIONS, readMarkdown } from './RichTextField';
+import {
+    RICH_TEXT_FIELD_EXTENSIONS,
+    readMarkdown
+} from '@/components/entity-form/fields/RichTextField';
 
 /** Expected Link class the component configures (asserted in rendered output). */
 const LINK_CLASS = 'text-primary underline underline-offset-2 hover:no-underline';
