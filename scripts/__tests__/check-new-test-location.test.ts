@@ -163,6 +163,10 @@ describe('check-new-test-location', () => {
         write(root, 'README.md');
         git(root, ['add', '.']);
         git(root, ['commit', '-q', '-m', 'base without the list']);
+        // Without CI_BASELINE_SHA the guard diffs against the merge-base with
+        // origin/staging; the fixture recreates that ref as a plain branch so
+        // the baseline resolves exactly as it does in the real repo.
+        git(root, ['branch', 'origin/staging']);
         const { entries, baseHasList } = readBaseList({ repoRoot: root });
         expect(baseHasList).toBe(false);
         expect(entries).toEqual([]);

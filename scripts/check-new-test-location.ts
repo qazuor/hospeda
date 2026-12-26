@@ -233,6 +233,21 @@ export function readBaseList({
                   encoding: 'utf8'
               }).trim()
             : baselineSha;
+    // A nonexistent SHA and a missing path can produce overlapping git error
+    // text, so the commit is resolved first: an unresolvable baseline fails
+    // closed, while a valid commit without the list file is the creating-PR
+    // exception.
+    try {
+        execFileSync('git', ['rev-parse', '--verify', '--quiet', `${sha}^{commit}`], {
+            cwd: repoRoot,
+            encoding: 'utf8'
+        });
+    } catch (error) {
+        const stderr = error instanceof Error ? error.message : String(error);
+        throw new Error(
+            `check-new-test-location: baseline ${sha} is not a resolvable commit — failing closed (${stderr.trim().split('\n')[0]})`
+        );
+    }
     let shown: string;
     try {
         shown = execFileSync('git', ['show', `${sha}:${ALLOWLIST_PATH}`], {
@@ -242,7 +257,10 @@ export function readBaseList({
         });
     } catch (error) {
         const stderr = error instanceof Error ? error.message : String(error);
-        if (stderr.includes('does not exist in')) {
+        // git worded the missing-path error two ways over its releases
+        // ("does not exist in" and, when the file sits in the working tree,
+        // "exists on disk, but not in"); both mean the base predates the list.
+        if (stderr.includes('does not exist in') || stderr.includes('exists on disk, but not in')) {
             return { entries: [], baseHasList: false };
         }
         throw new Error(
