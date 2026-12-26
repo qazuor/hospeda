@@ -1838,6 +1838,7 @@ export class AccommodationService extends BaseCrudService<
         const { accommodation, ctx } = args;
         const mediaRowsById = await this._accommodationMediaModel.findByAccommodations({
             accommodationIds: [accommodation.id],
+            owner: 'listing',
             ...(ctx?.tx === undefined ? {} : { tx: ctx.tx })
         });
         const missingRequirements = resolveMissingPublishRequirements({
@@ -3679,6 +3680,7 @@ export class AccommodationService extends BaseCrudService<
                     const existing = await mediaModel.findAll(
                         {
                             accommodationId: validated.accommodationId,
+                            unitGroupId: null,
                             state: 'visible',
                             deletedAt: null
                         },
@@ -3822,11 +3824,14 @@ export class AccommodationService extends BaseCrudService<
                         port: buildOwnedMediaFeaturedPort({
                             mediaModel,
                             ownerKey: 'accommodationId',
+                            // The cover goes after the last general photo (HOS-55).
+                            galleryScope: { unitGroupId: null },
                             ownerId: validated.accommodationId,
                             media: validated.media,
                             findFeatured: (tx2) =>
                                 mediaModel.findFeatured({
                                     accommodationId: validated.accommodationId,
+                                    owner: 'listing',
                                     tx: tx2
                                 }),
                             deletedById: actor.id
@@ -3935,6 +3940,7 @@ export class AccommodationService extends BaseCrudService<
                     // Reload the remaining visible rows to resequence them.
                     const { items: remaining } = await mediaModel.findByAccommodation({
                         accommodationId: validated.accommodationId,
+                        owner: 'listing',
                         state: 'visible',
                         pageSize: 200,
                         tx
@@ -4019,6 +4025,7 @@ export class AccommodationService extends BaseCrudService<
                 // Load all visible rows to validate and resequence.
                 const { items: visibleRows } = await mediaModel.findByAccommodation({
                     accommodationId: validated.accommodationId,
+                    owner: 'listing',
                     state: 'visible',
                     pageSize: 200,
                     tx: ctx?.tx
@@ -4144,6 +4151,7 @@ export class AccommodationService extends BaseCrudService<
                 const mediaModel = new AccommodationMediaModel();
                 const { items } = await mediaModel.findByAccommodation({
                     accommodationId: validated.accommodationId,
+                    owner: 'listing',
                     state: validated.state ?? 'visible',
                     pageSize: 200,
                     tx: ctx?.tx
@@ -4228,6 +4236,7 @@ export class AccommodationService extends BaseCrudService<
                     // 1. Clear any existing featured row for this accommodation.
                     const existing = await mediaModel.findFeatured({
                         accommodationId: validated.accommodationId,
+                        owner: 'listing',
                         tx
                     });
                     if (existing && existing.id !== validated.mediaId) {
@@ -4576,6 +4585,7 @@ export class AccommodationService extends BaseCrudService<
                     const existing = await mediaModel.findAll(
                         {
                             accommodationId: validated.accommodationId,
+                            unitGroupId: null,
                             state: 'visible',
                             deletedAt: null
                         },

@@ -79,6 +79,7 @@ describe('getAccommodationMediaForReader', () => {
         ).resolves.toEqual(rows);
         expect(findMedia).toHaveBeenCalledWith({
             accommodationId,
+            owner: 'listing',
             state: 'archived',
             pageSize: 200
         });
@@ -102,6 +103,7 @@ describe('getAccommodationMediaForReader', () => {
         ).resolves.toEqual(rows);
         expect(findMedia).toHaveBeenCalledWith({
             accommodationId,
+            owner: 'listing',
             state: 'visible',
             pageSize: 200
         });

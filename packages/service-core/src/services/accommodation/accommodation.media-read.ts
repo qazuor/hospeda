@@ -93,7 +93,11 @@ export async function attachComposedMedia<T extends Accommodation>(input: {
 }): Promise<T | null> {
     const { entity, mediaModel, tx } = input;
     if (!entity) return entity;
-    const grouped = await mediaModel.findByAccommodations({ accommodationIds: [entity.id], tx });
+    const grouped = await mediaModel.findByAccommodations({
+        accommodationIds: [entity.id],
+        owner: 'listing',
+        tx
+    });
     return withComposedMedia(entity, grouped.get(entity.id) ?? []);
 }
 
@@ -114,6 +118,7 @@ export async function attachComposedMediaList<T extends Accommodation>(input: {
     if (!items || items.length === 0) return [...items];
     const grouped = await mediaModel.findByAccommodations({
         accommodationIds: items.map((i) => i.id),
+        owner: 'listing',
         tx
     });
     return items.map((item) => withComposedMedia(item, grouped.get(item.id) ?? []));
