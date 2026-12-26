@@ -41,6 +41,7 @@ export function buildPreviewOutboxRow(input: BuildPreviewOutboxRowInput): EmailO
         providerMessageId: null,
         lastError: null,
         correlationId: null,
+        resentFromId: null,
         createdAt: PREVIEW_INSTANT,
         updatedAt: PREVIEW_INSTANT,
         ...input.overrides,
