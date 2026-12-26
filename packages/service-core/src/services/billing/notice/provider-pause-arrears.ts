@@ -8,6 +8,7 @@ import {
     arrearsPauseDecision,
     type GraceExpiryCheckPorts,
     graceExpiredOccurrenceId,
+    isCardPayer,
     runArrearsDecisionAfterPeriodRead
 } from '../reconciliation/sweep/grace-expiry-check.js';
 import { isLiveSuccessionPredecessor } from '../subscription/late-payment-conditions.js';
@@ -44,7 +45,7 @@ export async function handleProviderPauseIsArrears(
         return;
     }
     const subscription = row.subscription;
-    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD') {
+    if (!isCardPayer(subscription)) {
         await openReconciliationMark({
             subject: { kind: 'SUBSCRIPTION', subscriptionId: subscription.id },
             reason: 'TRANSICION_NO_DECLARADA',
@@ -93,8 +94,7 @@ export async function handleCancelledOnExpiredGrace(
     const { subscription } = row;
     if (
         subscription.status !== 'GRACE_PERIOD' ||
-        subscription.class !== 'PRINCIPAL' ||
-        subscription.paymentMethod !== 'CARD' ||
+        !isCardPayer(subscription) ||
         subscription.graceEndsAt === null ||
         subscription.graceEndsAt > value.readAt
     )
