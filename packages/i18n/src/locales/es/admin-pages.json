@@ -325,17 +325,36 @@
                 "repeat": "Repetido",
                 "campaigns": "Campañas por idioma",
                 "noCampaigns": "No se crearon campañas.",
-                "tab": { "editor": "Plantilla", "preview": "Simulación", "history": "Historial" },
-                "state": { "paused": "En pausa", "active": "Activa", "ended": "Terminada" },
-                "frequency": { "daily": "Diaria", "weekly": "Semanal", "monthly": "Mensual" },
+                "tab": {
+                    "editor": "Plantilla",
+                    "preview": "Simulación",
+                    "history": "Historial"
+                },
+                "state": {
+                    "paused": "En pausa",
+                    "active": "Activa",
+                    "ended": "Terminada"
+                },
+                "frequency": {
+                    "daily": "Diaria",
+                    "weekly": "Semanal",
+                    "monthly": "Mensual"
+                },
                 "contentType": {
                     "offers": "Ofertas",
                     "events": "Eventos",
                     "guides": "Guías",
                     "productNews": "Novedades del producto"
                 },
-                "policy": { "respect": "Respetar el límite", "ignore": "Ignorar el límite" },
-                "locale": { "es": "Español", "en": "Inglés", "pt": "Portugués" },
+                "policy": {
+                    "respect": "Respetar el límite",
+                    "ignore": "Ignorar el límite"
+                },
+                "locale": {
+                    "es": "Español",
+                    "en": "Inglés",
+                    "pt": "Portugués"
+                },
                 "runStatus": {
                     "claimed": "Reservada",
                     "generated": "Generada",
@@ -389,19 +408,22 @@
             "apiStatus": "Estado de la API",
             "checking": "Verificando...",
             "dbStatus": "Estado de la Base de Datos",
-            "dbConnectionPool": "Pool de conexiones",
+            "dbConnectionPool": "Conexión a la base de datos",
             "uptime": "Tiempo activo:",
             "environment": "Entorno:",
             "systemInfo": "Información del Sistema",
             "nodeVersion": "Versión Node",
             "platform": "Plataforma",
             "userAgent": "User Agent",
-            "cacheManagement": "Gestión de Caché",
-            "cacheClearDesc": "Limpiar caché de métricas de la API (solo desarrollo)",
-            "clearCache": "Limpiar Caché",
-            "clearing": "Limpiando...",
-            "cacheCleared": "Caché limpiado exitosamente",
-            "cacheClearError": "Error al limpiar caché"
+            "resetMetrics": "Reiniciar métricas",
+            "resetting": "Reiniciando...",
+            "resetMetricsConfirm": "Se borran los contadores de uso acumulados. No afecta la caché del sitio.",
+            "resetMetricsConfirmAction": "Sí, reiniciar",
+            "resetMetricsDone": "Métricas reiniciadas",
+            "resetMetricsError": "Error al reiniciar métricas",
+            "noStatusPermission": "No tenés permiso para ver el estado",
+            "cancel": "Cancelar",
+            "metricsSection": "Métricas de uso"
         },
         "usage": {
             "title": "Métricas de Uso de la API",

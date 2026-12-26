@@ -54,18 +54,6 @@ export const KNOWN_UNREGISTERED_CALLS: readonly KnownCall[] = [
         reason: 'Existing client path has no registered API route; outside this cleanup.'
     },
     {
-        file: 'apps/admin/src/routes/_authed/analytics/debug.tsx',
-        route: '/api/v1/health',
-        owner: 'unknown',
-        reason: 'Existing client path has no registered API route; outside this cleanup.'
-    },
-    {
-        file: 'apps/admin/src/routes/_authed/analytics/debug.tsx',
-        route: '/api/v1/health/db',
-        owner: 'unknown',
-        reason: 'Existing client path has no registered API route; outside this cleanup.'
-    },
-    {
         file: 'apps/web/src/lib/api/endpoints-protected.ts',
         route: '/api/v1/protected/users/me/change-password',
         owner: 'unknown',
