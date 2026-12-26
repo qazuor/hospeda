@@ -15,6 +15,7 @@ import { filterSectionsByMode } from '@/components/entity-form/utils/section-fil
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createVenueConsolidatedConfig } from '../config/venue-consolidated.config';
 import { useChangeVenueBusinessLinesMutation } from './useChangeVenueBusinessLinesMutation';
 import { useUpdateVenueMutation, useVenueQuery } from './useVenueQuery';
@@ -80,10 +81,10 @@ export const useVenuePage = (entityId: string) => {
     const switchToView = () => setMode('view');
     const switchToEdit = () => setMode('edit');
 
-    const goToList = () => navigate({ to: '/venues' });
-    const goToView = () => navigate({ to: '/venues/$id', params: { id: entityId } });
+    const goToList = () => navigate({ to: ADMIN_ROUTES.venues.list });
+    const goToView = () => navigate({ to: ADMIN_ROUTES.venues.detail, params: { id: entityId } });
     const goToEdit = () =>
-        navigate({ to: '/venues/$id/edit' as never, params: { id: entityId } as never });
+        navigate({ to: ADMIN_ROUTES.venues.edit as never, params: { id: entityId } as never });
 
     const getSections = (): SectionConfig[] =>
         mode === 'view' ? entityConfig.viewSections : entityConfig.editSections;
