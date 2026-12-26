@@ -263,18 +263,28 @@ describe('agreement amount after a price decrease (payer moved to the DECREASE)'
         );
     });
 
-    it('switches to the DECREASE price exactly at the decrease instant (half-open interval)', () => {
-        expect(
+    it.each([
+        'CARD',
+        'MANUAL'
+    ] as const)('switches to the DECREASE price exactly at the decrease instant (%s)', (paymentMethod) => {
+        const amountAt = (at: Date) =>
             agreementAmountAt({
                 versions,
-                payer: payer('CARD'),
-                at: decreaseAt,
-                purpose: { kind: 'PERIOD', chargeCreatedAt: decreaseAt }
-            })
-        ).toEqual(comparable(1500));
+                payer: payer(paymentMethod),
+                at,
+                purpose:
+                    paymentMethod === 'CARD'
+                        ? { kind: 'PERIOD', chargeCreatedAt: at }
+                        : { kind: 'INSTALLMENT' }
+            });
+        expect(amountAt(new Date(decreaseAt.getTime() - 1))).toEqual(comparable(3000));
+        expect(amountAt(decreaseAt)).toEqual(comparable(1500));
     });
 
-    it('picks the right price across two consecutive decreases', () => {
+    it.each([
+        'CARD',
+        'MANUAL'
+    ] as const)('picks the right price across two consecutive decreases (%s)', (paymentMethod) => {
         const secondAt = new Date('2026-03-10T00:00:00Z');
         const secondDecrease: AgreementAmountVersion = {
             ...decrease,
@@ -290,23 +300,19 @@ describe('agreement amount after a price decrease (payer moved to the DECREASE)'
         };
         const initialSuperseded: AgreementAmountVersion = { ...initial, closedAt: decreaseAt };
         const chain = [initialSuperseded, firstDecrease, secondDecrease];
-        const p = payer('MANUAL');
-        expect(
+        const amountAt = (at: Date) =>
             agreementAmountAt({
                 versions: chain,
-                payer: p,
-                at: new Date('2026-02-20T00:00:00Z'),
-                purpose: { kind: 'INSTALLMENT' }
-            })
-        ).toEqual(comparable(1500));
-        expect(
-            agreementAmountAt({
-                versions: chain,
-                payer: p,
-                at: new Date('2026-03-10T00:00:00Z'),
-                purpose: { kind: 'INSTALLMENT' }
-            })
-        ).toEqual(comparable(1000));
+                payer: payer(paymentMethod),
+                at,
+                purpose:
+                    paymentMethod === 'CARD'
+                        ? { kind: 'PERIOD', chargeCreatedAt: at }
+                        : { kind: 'INSTALLMENT' }
+            });
+        expect(amountAt(new Date('2026-02-20T00:00:00Z'))).toEqual(comparable(1500));
+        expect(amountAt(new Date(secondAt.getTime() - 1))).toEqual(comparable(1500));
+        expect(amountAt(secondAt)).toEqual(comparable(1000));
     });
 
     it('never takes a replaced (WITHDRAWN) INITIAL as the candidate after a decrease', () => {
