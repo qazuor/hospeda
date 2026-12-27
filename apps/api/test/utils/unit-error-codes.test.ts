@@ -2,8 +2,8 @@
  * The 31 multi-unit error codes (HOS-55) reach the client with their exact
  * status, code, `reason` and public-details presence, with debug mode OFF.
  *
- * None of these codes is thrown by a service yet: this sheet only registers
- * them in the enum and the two formatters. The table below pins the contract
+ * It checks only their registration in the enum and the two formatters, never
+ * the services that throw them. The table below pins the contract
  * each later work-unit relies on, so a code mapped in only one of the three
  * mapping sites (or dropped from the public-details allowlist) fails here.
  */

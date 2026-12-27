@@ -655,6 +655,23 @@ Rows live in `entity_interactions`, never in `entity_views`.
 | `GET` | `/api/v1/protected/views/events?window=7d\|30d` | `EVENT_VIEW_ALL` | `[{ entityId, unique, total }]` for requested event ids |
 | `GET` | `/api/v1/protected/views/:entityType/:entityId/traffic-stats?window=7d\|30d\|90d` | See below | Umami-backed traffic stats for one owned listing (see below) |
 
+### Units of complexes and hotels (HOS-55)
+
+Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on the listing; prices travel in pesos.
+
+| Method | Path | Gate | Response |
+|--------|------|------|---------|
+| `GET` | `/units` | `READ_OWN` | `{ unitNoun, plannedUnitCount, groups, usage }`: groups in order with their units and amenities, and the published units against the plan maximum (`null` without a cap) |
+| `PUT` | `/unit-noun` | `EDIT` | `{ unitNoun }` |
+| `POST` | `/unit-groups` | `EDIT` | **201** the group with its 1 to 50 units, all in draft |
+| `PUT` | `/unit-groups/order` | `EDIT` | `{ groupIds }`; the body names every live group once |
+| `PATCH` | `/unit-groups/{groupId}` | `EDIT` | The group. `version` is required: an old one answers 409 `STALE_VERSION` |
+| `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
+| `PATCH` | `/units/{unitId}` | `EDIT` | The unit; `{ name?, outOfService? }` |
+
+A common listing answers 422 `FAMILY_HAS_NO_UNITS` on all of them. Literal paths are registered before the ones with
+a parameter (`routes/accommodation/protected/units/index.ts`).
+
 ### Contact and favorite metrics (HOS-2187, HOS-920)
 
 | Method | Path | Gate | Response |

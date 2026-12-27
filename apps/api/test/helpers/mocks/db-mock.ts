@@ -1856,6 +1856,14 @@ export function createDbMock() {
             hardDelete: vi.fn().mockResolvedValue(undefined)
         },
 
+        // HOS-4469: the unit services of the protected accommodation router read these
+        // singletons when they are built, at module scope.
+        accommodationUnitGroupModel: { findByAccommodation: vi.fn().mockResolvedValue([]) },
+        accommodationUnitModel: {
+            findByAccommodation: vi.fn().mockResolvedValue([]),
+            countUsingCap: vi.fn().mockResolvedValue(0)
+        },
+
         // HOS-390: relational content media singletons (post_media / event_media).
         postMediaModel: {
             findByPost: vi.fn().mockResolvedValue({ items: [], total: 0 }),
