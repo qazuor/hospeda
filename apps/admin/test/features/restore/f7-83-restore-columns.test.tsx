@@ -151,6 +151,16 @@ describe('restoring in the amenities list', () => {
         permissions.value = [PermissionEnum.AMENITY_DELETE];
     });
 
+    it('without AMENITY_DELETE a deleted row offers no Restore', async () => {
+        // Amenities have no AMENITY_RESTORE: the same AMENITY_DELETE permission gates
+        // both buttons, so the with/without permission pair collapses into one case.
+        permissions.value = [];
+        renderList(<AmenitiesPage />, items);
+        const deleted = await row('Deleted Amenity');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
+    });
+
     it('marks the deleted row and offers it Restore instead of Delete', async () => {
         renderList(<AmenitiesPage />, items);
         const deleted = await row('Deleted Amenity');
@@ -231,6 +241,16 @@ describe('restoring in the features list', () => {
             deletedAt = null;
         };
         permissions.value = [PermissionEnum.FEATURE_DELETE];
+    });
+
+    it('without FEATURE_DELETE a deleted row offers no Restore', async () => {
+        // Features have no FEATURE_RESTORE: the same FEATURE_DELETE permission gates
+        // both buttons, so the with/without permission pair collapses into one case.
+        permissions.value = [];
+        renderList(<FeaturesPage />, items);
+        const deleted = await row('Deleted Feature');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
     });
 
     it('marks the deleted row and offers it Restore instead of Delete', async () => {
