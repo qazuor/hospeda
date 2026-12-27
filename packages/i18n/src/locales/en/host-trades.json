@@ -200,6 +200,8 @@
         },
         "cta": "Review {{name}}",
         "ctaEdit": "Edit your review of {{name}}",
+        "ctaShort": "Review",
+        "ctaEditShort": "Edit your review",
         "editTitle": "Edit your review of {{name}}",
         "save": "Save changes",
         "loading": "Checking whether you already reviewed them…"

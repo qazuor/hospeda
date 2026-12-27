@@ -394,3 +394,20 @@ describe('AmenityCatalogBrowser — details dialog', () => {
         ).toBeChecked();
     });
 });
+
+// Static check only: jsdom has no layout, so this does not prove the page stops
+// scrolling sideways.
+describe('AmenityCatalogBrowser — category scroller', () => {
+    it('contains its absolutely positioned sr-only children', () => {
+        const css = readFileSync(
+            resolve(
+                __dirname,
+                '../../../../../src/components/host/editor/amenity-catalog/AmenityCatalogBrowser.module.css'
+            ),
+            'utf8'
+        );
+        const rule = css.match(/\n\.nav \{([^}]*)\}/)?.[1] ?? '';
+        expect(rule).toContain('overflow-x: auto;');
+        expect(rule).toContain('position: relative;');
+    });
+});

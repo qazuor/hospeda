@@ -200,6 +200,8 @@
         },
         "cta": "Valorar a {{name}}",
         "ctaEdit": "Editar tu valoración de {{name}}",
+        "ctaShort": "Valorar",
+        "ctaEditShort": "Editar tu valoración",
         "editTitle": "Editar tu valoración de {{name}}",
         "save": "Guardar cambios",
         "loading": "Buscando si ya lo valoraste…"

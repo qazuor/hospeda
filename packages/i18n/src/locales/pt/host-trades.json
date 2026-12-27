@@ -200,6 +200,8 @@
         },
         "cta": "Avaliar {{name}}",
         "ctaEdit": "Editar sua avaliação de {{name}}",
+        "ctaShort": "Avaliar",
+        "ctaEditShort": "Editar sua avaliação",
         "editTitle": "Editar sua avaliação de {{name}}",
         "save": "Salvar alterações",
         "loading": "Verificando se você já avaliou…"
