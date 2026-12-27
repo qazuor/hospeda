@@ -1,4 +1,5 @@
 import { Text } from '@react-email/components';
+import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { EmailLayout } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { formatDate } from '../utils/format-helpers.js';
@@ -71,10 +72,10 @@ export function MarkEscalated(props: MarkEscalatedProps) {
                 action="Revisala y resolvela desde el listado accionable del panel de administración."
                 panelHref={adminPanelHref({
                     adminUrl: props.adminUrl,
-                    path: `/billing/reconciliation/${props.markId}/events`
+                    path: ADMIN_PANEL_PATHS.reconciliationMark.path({ id: props.markId })
                 })}
                 buttonLabel="Abrir la marca en el panel"
-                menuPath="Facturación → Conciliación"
+                menuPath={ADMIN_PANEL_PATHS.reconciliationMark.menuPath}
             />
         </EmailLayout>
     );

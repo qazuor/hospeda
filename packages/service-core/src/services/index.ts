@@ -518,9 +518,21 @@ export * from './tag/post-tag.permissions';
 export * from './tag/post-tag.service';
 export * from './tag/tag.service';
 export * from './trial';
-export type { ReadTargetPermissions } from './user/user.ban';
-export { CANNOT_BAN_SELF, TARGET_REQUIRES_USER_BLOCK_PRIVILEGED } from './user/user.ban';
+export { CANNOT_BAN_SELF } from './user/user.ban';
+export { ACCOUNT_CLOSED } from './user/user.closed-account';
+export {
+    assertNotLastSuperAdmin,
+    CANNOT_BAN_LAST_SUPER_ADMIN,
+    CANNOT_DELETE_LAST_SUPER_ADMIN,
+    lockActiveSuperAdminIds
+} from './user/user.last-super-admin';
+export type { ReadTargetPermissions } from './user/user.privileged-target';
+export {
+    CANNOT_DELETE_SELF,
+    TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
+} from './user/user.privileged-target';
 export * from './user/user.service';
+export { revokeUserSessions } from './user/user.session-revocation';
 // HOS-296: grant/revoke primitives for the multi-role capability set
 export * from './user-role/index.js';
 export * from './userBookmark/userBookmark.service';

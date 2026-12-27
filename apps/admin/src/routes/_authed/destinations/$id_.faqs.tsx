@@ -2,7 +2,7 @@
  * Destination FAQs Tab Route
  *
  * Renders the FaqManager for FAQs associated with a specific destination.
- * Mirrors the pattern of $id_.attractions.tsx — uses DestinationSubTabLayout
+ * Mirrors the pattern of $id_.seo.tsx — uses DestinationSubTabLayout
  * as the wrapper and fetches the destination name for the breadcrumb.
  *
  * No explicit beforeLoad permission guard is added here: the parent

@@ -16,7 +16,9 @@ import { z } from 'zod';
  */
 export const FeatureListItemSchema = BaseFeatureListItemSchema.extend({
     // Admin-specific count for management UI
-    accommodationCount: z.number().optional()
+    accommodationCount: z.number().optional(),
+    /** Set on a deleted row, which the list only brings with `includeDeleted` (HOS-3812). */
+    deletedAt: z.coerce.date().nullish()
 });
 
 /**

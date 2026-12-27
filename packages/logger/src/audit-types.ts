@@ -41,6 +41,12 @@ export const AuditEventType = {
      */
     ROUTE_MUTATION: 'route.mutation',
     /**
+     * One change made from the admin panel, recorded by the admin route factory for every
+     * route that modifies (HOS-3792): who, entity, action, id, field names and result.
+     * Not `ROUTE_MUTATION`, which the integrations use and which has another retention.
+     */
+    ADMIN_MUTATION: 'admin.mutation',
+    /**
      * One MCP tool call made by an AI client on behalf of a user (HOS-2184).
      * Carries the OAuth client, the tool name, the target and the outcome.
      */

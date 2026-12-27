@@ -88,6 +88,18 @@ async function deleteEvent(id: string) {
 }
 
 /**
+ * Restore a deleted event. The API answers 200 too when somebody else had already
+ * restored it (HOS-3816).
+ */
+async function restoreEvent(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/events/${id}/restore`,
+        method: 'POST'
+    });
+    return true;
+}
+
+/**
  * Hook to fetch a single event by ID
  */
 export const useEventQuery = (id: string, options?: { enabled?: boolean }) => {
@@ -162,6 +174,27 @@ export const useDeleteEventMutation = () => {
         },
         onError: (error, id) => {
             adminLogger.error('[EventMutation] Failed to delete event', { id, error });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted event
+ */
+export const useRestoreEventMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restoreEvent(id),
+        meta: { errorNotice: 'silent' },
+        onSuccess: (_data, id) => {
+            adminLogger.debug('[EventMutation] Event restored successfully', { id });
+
+            queryClient.invalidateQueries({ queryKey: eventQueryKeys.detail(id) });
+            queryClient.invalidateQueries({ queryKey: eventQueryKeys.lists() });
+        },
+        onError: (error, id) => {
+            adminLogger.error('[EventMutation] Failed to restore event', { id, error });
         }
     });
 };

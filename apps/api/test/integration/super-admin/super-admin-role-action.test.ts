@@ -103,6 +103,8 @@ describe('TEST:V5:17 action 26 role assignment and removal', () => {
     it('assigns and removes with actor, subject, reason, and one audit row per change', async () => {
         const actorId = await account();
         const subjectId = await account();
+        // Whoever removes the role holds it too: the last SUPER_ADMIN cannot lose it (HOS-4437).
+        await getDb().insert(userRole).values({ userId: actorId, role: RoleEnum.SUPER_ADMIN });
         const assigned = await request({
             method: 'POST',
             actorId,

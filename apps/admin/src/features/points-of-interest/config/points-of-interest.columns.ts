@@ -2,11 +2,13 @@ import { EditIcon } from '@repo/icons';
 import { PermissionEnum, PointOfInterestTypeEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import {
     type InlineStateOption,
     InlineStateSelectCell
 } from '@/components/entity-list/InlineStateSelectCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WeightBarCell } from '@/components/entity-list/WeightBarCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
@@ -14,6 +16,7 @@ import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { resolveI18nText } from '@/utils/i18n-text';
 import {
     useDeletePointOfInterestMutation,
+    useRestorePointOfInterestMutation,
     useUpdatePointOfInterestMutation
 } from '../hooks/usePointOfInterestQuery';
 import type { PointOfInterest } from '../schemas/points-of-interest.schemas';
@@ -144,19 +147,21 @@ export const createPointOfInterestColumns = (
         enableSorting: true,
         columnType: ColumnType.WIDGET,
         widgetRenderer: (row) =>
-            createElement(InlineStateSelectCell<Partial<PointOfInterest>>, {
-                entityId: row.id,
-                entityName: resolveI18nText(row.nameI18n) || row.slug,
-                entityLabelKey: 'admin-entities.entities.pointOfInterest.singular',
-                field: 'lifecycleState',
-                currentValue: row.lifecycleState,
-                successMessageKey: 'admin-entities.messages.stateChanged',
-                options: LIFECYCLE_OPTIONS(t),
-                permission: PermissionEnum.POINT_OF_INTEREST_LIFECYCLE_CHANGE,
-                useUpdateMutation: useUpdatePointOfInterestMutation,
-                confirmValues: ['ARCHIVED'],
-                confirmCopyKey: 'archive'
-            })
+            row.deletedAt
+                ? createElement(DeletedRowBadge)
+                : createElement(InlineStateSelectCell<Partial<PointOfInterest>>, {
+                      entityId: row.id,
+                      entityName: resolveI18nText(row.nameI18n) || row.slug,
+                      entityLabelKey: 'admin-entities.entities.pointOfInterest.singular',
+                      field: 'lifecycleState',
+                      currentValue: row.lifecycleState,
+                      successMessageKey: 'admin-entities.messages.stateChanged',
+                      options: LIFECYCLE_OPTIONS(t),
+                      permission: PermissionEnum.POINT_OF_INTEREST_LIFECYCLE_CHANGE,
+                      useUpdateMutation: useUpdatePointOfInterestMutation,
+                      confirmValues: ['ARCHIVED'],
+                      confirmCopyKey: 'archive'
+                  })
     },
     {
         id: 'createdAt',
@@ -167,6 +172,9 @@ export const createPointOfInterestColumns = (
     },
     {
         // Row actions: Edit + Delete with confirmation.
+        // HOS-3813 — a deleted row offers Restore instead of Delete, gated by
+        // POINT_OF_INTEREST_RESTORE, the permission the restore route and the service
+        // ask for.
         id: 'actions',
         header: t('admin-entities.columns.actions'),
         accessorKey: 'id',
@@ -187,15 +195,25 @@ export const createPointOfInterestColumns = (
                     } as never,
                     createElement(EditIcon, { size: 16 })
                 ),
-                createElement(DeleteRowButton, {
-                    entityId: row.id,
-                    entityName: resolveI18nText(row.nameI18n) || row.slug,
-                    entityLabel: t('admin-entities.entities.pointOfInterest.singular'),
-                    permission: PermissionEnum.POINT_OF_INTEREST_DELETE,
-                    useDeleteMutation: useDeletePointOfInterestMutation,
-                    variant: 'icon',
-                    entityGender: 'm'
-                })
+                row.deletedAt
+                    ? createElement(RestoreRowButton, {
+                          entityId: row.id,
+                          entityName: resolveI18nText(row.nameI18n) || row.slug,
+                          entityLabel: t('admin-entities.entities.pointOfInterest.singular'),
+                          permission: PermissionEnum.POINT_OF_INTEREST_RESTORE,
+                          useRestoreMutation: useRestorePointOfInterestMutation,
+                          variant: 'icon',
+                          entityGender: 'm'
+                      })
+                    : createElement(DeleteRowButton, {
+                          entityId: row.id,
+                          entityName: resolveI18nText(row.nameI18n) || row.slug,
+                          entityLabel: t('admin-entities.entities.pointOfInterest.singular'),
+                          permission: PermissionEnum.POINT_OF_INTEREST_DELETE,
+                          useDeleteMutation: useDeletePointOfInterestMutation,
+                          variant: 'icon',
+                          entityGender: 'm'
+                      })
             )
     }
 ];

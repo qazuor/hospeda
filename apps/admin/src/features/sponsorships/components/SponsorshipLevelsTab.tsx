@@ -37,8 +37,10 @@ export function SponsorshipLevelsTab() {
 
     const toggleActiveMutation = useToggleLevelActiveMutation();
 
-    const formatPrice = (amount: number) => {
-        return formatCurrency({ value: amount, locale, currency: 'ARS' });
+    // `priceAmount` is stored in integer centavos; print pesos and keep the
+    // row's own currency, which the schema carries per row (HOS-3957).
+    const formatPrice = (amount: number, currency: string) => {
+        return formatCurrency({ value: amount / 100, locale, currency });
     };
 
     const columns: DataTableColumn<SponsorshipLevel>[] = [
@@ -106,7 +108,11 @@ export function SponsorshipLevelsTab() {
             id: 'price',
             header: t('admin-billing.sponsorships.columns.price'),
             enableSorting: true,
-            cell: ({ row }) => <span className="font-medium">{formatPrice(row.priceAmount)}</span>
+            cell: ({ row }) => (
+                <span className="font-medium">
+                    {formatPrice(row.priceAmount, row.priceCurrency)}
+                </span>
+            )
         },
         {
             id: 'status',

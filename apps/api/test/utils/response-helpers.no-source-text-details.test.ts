@@ -94,3 +94,22 @@ describe('handleRouteError — NO_SOURCE_TEXT details (HOS-2658 AC-20)', () => {
         expect(body.error.details).toBeUndefined();
     });
 });
+
+describe('handleRouteError: details of the AI provider address refusals (HOS-4435)', () => {
+    it.each([
+        ['AI_PROVIDER_URL_NOT_ALLOWED', 'metadata.baseURL'],
+        ['AI_KEY_REQUIRED_FOR_NEW_HOST', 'plaintextKey']
+    ])('publishes the field of %s with debug off', (reason, field) => {
+        const { body, status } = render(
+            new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'Refused address',
+                { field, reason },
+                reason
+            )
+        );
+
+        expect(status).toBe(400);
+        expect(body.error).toMatchObject({ reason, details: { field, reason } });
+    });
+});

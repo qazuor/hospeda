@@ -574,6 +574,11 @@
             "entityId": {
                 "invalidUuid": "El ID de la entidad debe ser un UUID válido"
             }
+        },
+        "credential": {
+            "baseURL": {
+                "invalid": "La dirección del proveedor debe ser una URL http o https, sin usuario ni contraseña"
+            }
         }
     },
     "allianceLead": {
@@ -2945,6 +2950,7 @@
             "required": "El inverse rate es obligatorio"
         },
         "isManualOverride": {
+            "invalid": "El valor de cotización manual debe ser verdadero o falso",
             "required": "El is manual override es obligatorio"
         },
         "rate": {
@@ -4471,6 +4477,9 @@
         "moderate": {
             "decision": {
                 "invalid": "La decisión debe ser APPROVED o REJECTED"
+            },
+            "reason": {
+                "requiredOnReject": "Escribí el motivo del rechazo"
             }
         },
         "dimension": {

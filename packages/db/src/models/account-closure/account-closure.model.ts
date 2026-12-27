@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
+import { getDb } from '../../client.ts';
 import type { DrizzleClient } from '../../types.ts';
 import type { ListingVertical } from '../listing/listing-publication.model.ts';
+import { notificationLogModel } from '../notification-log/notificationLog.model.ts';
 import {
     ACCOUNT_CLOSURE_CONTACT_KEYS,
     APPLICATION_EMAIL_PSEUDONYM_PREFIX,
@@ -194,6 +196,28 @@ export const accountClosureModel = {
     },
 
     /**
+     * Tells whether the account was closed, by what the closure itself wrote: the append-only
+     * `account.closed_on_request` event of action 24, or the pseudonym of THIS account (derived
+     * from its id) in the mailbox. The second covers the removal of an account nobody claimed,
+     * which writes no event; the first one still answers if the mailbox was replaced later. The
+     * event keeps the id as text, so it is compared with the row's own id, in any case.
+     */
+    async isClosed(args: {
+        readonly userId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<boolean> {
+        const result = await (args.tx ?? getDb()).execute(sql`
+            SELECT 1 FROM users
+            WHERE id = ${args.userId}
+              AND (lower(email) = ${buildAccountEmailPseudonym({ userId: args.userId }).email}
+                OR EXISTS (
+                    SELECT 1 FROM domain_event
+                    WHERE event_type = 'account.closed_on_request'
+                      AND entity_type = 'user' AND lower(entity_id) = users.id::text))`);
+        return result.rows.length > 0;
+    },
+
+    /**
      * Reads and locks the owner's listings outside `PURGED` (H9): `deleted_at IS NULL` and
      * `publication_status <> 'PURGED'`, across the three tables in a fixed order (accommodation,
      * venue, experience) so two closures never lock them crosswise. A row with `deleted_at`
@@ -297,7 +321,10 @@ export const accountClosureModel = {
      * (g) pseudonymises the `users` row: mailbox, display, first and last name, slug (a copy of
      *     the name), and every phone and mailbox in `contact_info`; writes `deleted_at` and
      *     `deleted_by_id`. Writing `deleted_at` fires `trg_softdelete_bookmarks_on_users`
-     *     (`extras/003`), which deletes the bookmarks OTHER accounts saved on this one.
+     *     (`extras/003`), which deletes the bookmarks OTHER accounts saved on this one;
+     * (h) replaces the address in its bounced mails by a fingerprint, also for a bounce still to
+     *     come (HOS-4494). It lives here, and `fingerprintAddress` is required, so that no way of
+     *     closing an account can leave it out; the key of the fingerprint belongs to the API.
      *
      * It does NOT touch, by DEC-DATA-005📌5: the audit log (`domain_event`, actor and subject by
      * id), payments, the payer name and mailbox copied on each `receipt` (the law requires
@@ -314,8 +341,9 @@ export const accountClosureModel = {
         readonly userId: string;
         readonly actorId: string;
         readonly at: Date;
+        readonly fingerprintAddress: (input: { readonly address: string }) => string;
     }): Promise<CloseAccountResult> {
-        const { tx, userId, actorId, at } = args;
+        const { tx, userId, actorId, at, fingerprintAddress } = args;
         const current = await tx.execute(sql`SELECT email FROM users WHERE id = ${userId}`);
         const currentRow = current.rows[0];
         if (!currentRow) {
@@ -414,6 +442,13 @@ export const accountClosureModel = {
                 reason: `expected 1 live account row, updated ${updated.rows.length}`
             });
         }
+
+        await notificationLogModel.forgetClosedAccountAddress({
+            tx,
+            recipient: oldEmail,
+            recipientFingerprint: fingerprintAddress({ address: oldEmail }),
+            at
+        });
 
         return {
             replacedApplicationIds: applications.rows.map((row) => String(row.id)),

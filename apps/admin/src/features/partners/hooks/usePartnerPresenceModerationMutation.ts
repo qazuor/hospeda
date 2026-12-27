@@ -23,6 +23,10 @@ export function usePartnerPresenceModerationMutation(partnerId: string) {
             return PartnerPresenceModerationResponseSchema.parse(result.data.data);
         },
         onSuccess: async () => {
+            // The presence moderation POST changes partner data the list rows
+            // render, so refresh the list too — the detail alone left stale
+            // rows on screen (HOS-3937).
+            await queryClient.invalidateQueries({ queryKey: partnerQueryKeys.lists() });
             await queryClient.invalidateQueries({ queryKey: partnerQueryKeys.detail(partnerId) });
         }
     });

@@ -119,7 +119,7 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
         }
     });
 
-    it('declares the non-Spanish scenarios the audit found (the spec lists nine, plus the HOS-3050 review notice, the HOS-2275 reservation request and the HOS-2277 group join)', () => {
+    it('declares the non-Spanish scenarios the audit found (the spec lists nine, plus the HOS-3050 review notice, the HOS-2275 reservation request, the HOS-2277 group join and the HOS-1040 departure request)', () => {
         // Arrange
         const nonSpanish = EMAIL_CATALOG.flatMap((entry) =>
             entry.scenarios
@@ -136,6 +136,8 @@ describe('email catalog: scenario locale (HOS-2565 D14, AC-3.2)', () => {
                 'notification.listing_review_received/pt:pt',
                 'notification.venue_reservation_requested/en:en',
                 'notification.venue_reservation_requested/pt:pt',
+                'notification.experience_reservation_requested/en:en',
+                'notification.experience_reservation_requested/pt:pt',
                 'notification.venue_group_joined/en:en',
                 'notification.venue_group_joined/pt:pt',
                 'notification.listing_location_exception_rejected/en-without-reason:en',
@@ -490,7 +492,7 @@ describe('email catalog: reconciliation summary (HOS-2565 AC-3.6)', () => {
 
         // Assert
         expect(button?.text).toBe('Abrir el listado de conciliación');
-        expect(bare(button?.href ?? '')).toBe(`${ADMIN}/billing/reconciliation/`);
+        expect(bare(button?.href ?? '')).toBe(`${ADMIN}/billing/reconciliation`);
         expect(anchors.filter((anchor) => anchor.text === 'Abrir en el panel').length).toBe(5);
         expect(visibleText({ html })).not.toMatch(/https?:\/\//);
     });
@@ -528,35 +530,35 @@ describe('email catalog: the four staff mails (HOS-2565 AC-3.7, AC-3.8)', () => 
             key: 'outbox.billing.duplicate-charge-detected',
             scenarioId: 'subscription',
             path: `/billing/reconciliation/${MARK_ID}/events`,
-            menu: 'Facturación → Conciliación',
+            menu: 'Comercial → Conciliación',
             rows: ['Motivo', 'Sujeto', 'Titular', 'Plan', 'Pago', 'Abierta el']
         },
         {
             key: 'outbox.billing.mark-escalated',
             scenarioId: 'default',
             path: `/billing/reconciliation/${MARK_ID}/events`,
-            menu: 'Facturación → Conciliación',
+            menu: 'Comercial → Conciliación',
             rows: ['Motivo', 'Sujeto', 'Titular', 'Plan', 'Abierta el', 'Escaló el', 'Plazo']
         },
         {
             key: 'outbox.billing.revocation-refund-failed',
             scenarioId: 'revocation-payment',
             path: '/billing/reconciliation/refunds',
-            menu: 'Facturación → Devoluciones propuestas',
+            menu: 'Comercial → Devoluciones propuestas',
             rows: ['Reembolso', 'Motivo del reembolso', 'Origen del pago', 'Sujeto', 'Monto']
         },
         {
             key: 'outbox.billing.manual-installment-unpaid',
             scenarioId: 'first-installment',
             path: `/billing/subscriptions/${SUBSCRIPTION_ID}`,
-            menu: 'Facturación → Suscripciones',
+            menu: 'Comercial → Suscripciones',
             rows: ['Suscripción', 'Vertical', 'Cuota', 'Período desde', 'Abierta el', 'Titular']
         },
         {
             key: 'outbox.billing.provider-watch-alert',
             scenarioId: 'value-changed',
             path: '/billing/settings',
-            menu: 'Facturación → Configuración',
+            menu: 'Comercial → Configuración',
             rows: ['Medición', 'Qué pasó', 'Esperaba', 'Obtuvo', 'Detalle']
         }
     ] as const;
