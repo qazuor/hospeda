@@ -85,8 +85,9 @@ export const adminClearProposalOutcomeRoute = createAdminRoute({
             actorId: actor.id,
             proposalId: result.id,
             action: 'update',
-            operation: 'undo_outcome'
+            operation: 'undo_outcome',
+            versionNumber: result.versionNumber
         });
-        return result;
+        return { id: result.id, number: result.number };
     }
 });

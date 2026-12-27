@@ -285,7 +285,7 @@ describe('commercial proposal transitions', () => {
         expect(again.error?.reason).toBe('PROPOSAL_OUTCOME_ALREADY_SET');
 
         const cleared = await service().clearOutcome({ actor, id });
-        expect(cleared.data).toEqual({ id, number: expect.any(Number) });
+        expect(cleared.data).toEqual({ id, number: expect.any(Number), versionNumber: 1 });
         expect(await findProposal(id)).toMatchObject({
             outcome: null,
             outcomeVersionId: null,

@@ -5,12 +5,14 @@
  * AC-4.7).
  */
 import { commercialProposals, commercialProposalVersions, eq, getDb } from '@repo/db';
+import { PermissionEnum } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { validateApiEnv } from '../../../src/utils/env';
 import { testDb } from '../../e2e/setup/test-database';
 import {
     createProposalApp,
     draftBody,
+    PROPOSAL_PERMISSIONS,
     proposalHeaders,
     proposalsPath,
     seedCatalog,
@@ -86,6 +88,11 @@ describe('commercial proposal versions and outcome', () => {
             .select()
             .from(commercialProposalVersions)
             .where(eq(commercialProposalVersions.proposalId, id));
+
+    const statusOf = async (id: string) => {
+        const response = await send('GET', `/${id}`);
+        return (await response.json()).data.status as string;
+    };
 
     it('opens the next version as a draft copy and keeps the issued one intact', async () => {
         const { id, updatedAt } = await create();
@@ -196,8 +203,12 @@ describe('commercial proposal versions and outcome', () => {
         expect(undone.status).toBe(200);
         expect((await undone.json()).data).toEqual({ id, number: expect.any(Number) });
         expect((await findProposal(id)).outcome).toBeNull();
+        expect(await statusOf(id)).toBe('ISSUED');
         expect(proposalAudits()).toEqual([
-            expect.objectContaining({ action: 'update', metadata: { operation: 'undo_outcome' } })
+            expect.objectContaining({
+                action: 'update',
+                metadata: { operation: 'undo_outcome', versionNumber: 1 }
+            })
         ]);
     });
 
@@ -261,26 +272,33 @@ describe('commercial proposal versions and outcome', () => {
             outcome: 'REJECTED'
         });
         expect(reject.status).toBe(200);
+        expect(await statusOf(expired.id)).toBe('REJECTED');
+        // Undoing after the validity ended goes back to expired, not to issued.
+        expect((await send('DELETE', `/${expired.id}/outcome`)).status).toBe(200);
+        expect(await statusOf(expired.id)).toBe('EXPIRED');
     });
 
-    it('answers 403 to an actor without the permission, for any id', async () => {
+    it('answers 403 to a panel actor without the permission, before looking at the input', async () => {
         const { id } = await create();
         const denied = proposalHeaders({
             id: staffId,
-            permissions: []
+            permissions: PROPOSAL_PERMISSIONS.filter(
+                (permission) => permission !== PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE
+            )
         });
 
-        const version = await send('POST', `/${id}/versions`, undefined, denied);
-        const outcome = await send(
-            'POST',
-            `/${id}/outcome`,
-            { versionNumber: 1, outcome: 'ACCEPTED' },
-            denied
-        );
-        const undo = await send('DELETE', `/${id}/outcome`, undefined, denied);
+        // The malformed id only answers 403 while the route itself asks the permission.
+        for (const target of [id, 'not-a-uuid']) {
+            const version = await send('POST', `/${target}/versions`, undefined, denied);
+            const outcome = await send(
+                'POST',
+                `/${target}/outcome`,
+                { versionNumber: 1, outcome: 'ACCEPTED' },
+                denied
+            );
+            const undo = await send('DELETE', `/${target}/outcome`, undefined, denied);
 
-        expect(version.status).toBe(403);
-        expect(outcome.status).toBe(403);
-        expect(undo.status).toBe(403);
+            expect([version.status, outcome.status, undo.status]).toEqual([403, 403, 403]);
+        }
     });
 });

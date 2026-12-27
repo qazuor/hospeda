@@ -108,7 +108,7 @@ export async function setProposalOutcome({
  * @param input.deps - The service's collaborators
  * @param input.id - The proposal
  * @param input.tx - Optional outer transaction
- * @returns The proposal, by id and number
+ * @returns The proposal, by id and number, and the version whose answer was undone
  * @throws {ServiceError} `PROPOSAL_NOT_FOUND`, `PROPOSAL_ERASED` or `PROPOSAL_NO_OUTCOME`
  */
 export async function clearProposalOutcome({
@@ -119,7 +119,7 @@ export async function clearProposalOutcome({
     readonly deps: CommercialProposalServiceDeps;
     readonly id: string;
     readonly tx?: DrizzleClient;
-}): Promise<{ readonly id: string; readonly number: number }> {
+}): Promise<ProposalOutcomeResult> {
     return withLockedProposal({
         deps,
         id,
@@ -128,9 +128,16 @@ export async function clearProposalOutcome({
             if (proposal.outcome === null) {
                 throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NO_OUTCOME });
             }
+            // Read before clearing: the proposal forgets the version it answered.
+            const versions = await deps.versionModel.listByProposal({ proposalId: id, tx: client });
+            const answered = versions.find((version) => version.id === proposal.outcomeVersionId);
+            if (!answered) {
+                // Unreachable: a check constraint and a foreign key tie the two.
+                throw new Error('The answered version of the proposal is missing');
+            }
             await deps.proposalModel.clearOutcome({ id, tx: client });
             await deps.proposalModel.touchActivity({ id, at: deps.clock(), tx: client });
-            return { id, number: proposal.number };
+            return { id, number: proposal.number, versionNumber: answered.versionNumber };
         }
     });
 }

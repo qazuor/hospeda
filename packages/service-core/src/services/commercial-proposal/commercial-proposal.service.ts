@@ -422,12 +422,12 @@ export class CommercialProposalService extends BaseService {
      *
      * @param input - The actor and the proposal
      * @param ctx - Optional service context
-     * @returns The proposal, or a refusal
+     * @returns The proposal and the version whose answer was undone, or a refusal
      */
     async clearOutcome(
         input: { readonly actor: Actor; readonly id: string },
         ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ readonly id: string; readonly number: number }>> {
+    ): Promise<ServiceOutput<ProposalOutcomeResult>> {
         return this.runWithLoggingAndValidation({
             methodName: 'clearOutcome',
             input: { ...input },
