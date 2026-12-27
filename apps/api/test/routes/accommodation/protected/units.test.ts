@@ -4,6 +4,7 @@
  * The rules and what they leave in the database are in
  * `packages/service-core/test/integration/services/unit-*.integration.test.ts`.
  */
+import { getDb } from '@repo/db';
 import { UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { AccommodationService } from '@repo/service-core';
 import { ServiceError } from '@repo/service-core/types';
@@ -57,7 +58,7 @@ vi.mock('@repo/service-core', async (importOriginal) => ({
     ServiceError: (await import('@repo/service-core/types')).ServiceError
 }));
 
-// The real one, watched: without a database it fails, which is what its test needs.
+// The real one, watched.
 vi.mock('../../../../src/utils/listing-publication/repair-recalculation', async (original) => {
     const { recalculateAfterRepair } =
         await original<
@@ -331,9 +332,17 @@ describe('the end of a repair (AC-16.17)', () => {
     const patch = (body: object) => request('PATCH', `/${LISTING}/units/${UNIT}`, body);
 
     it('recalculates after the change, and a failure there still answers 200', async () => {
+        const failure = vi.fn(() => {
+            throw new Error('The database is gone');
+        });
+        spies.patchUnit.mockImplementation(async () => {
+            vi.mocked(getDb).mockImplementationOnce(failure as never);
+            return { data: unit as never };
+        });
         const response = await patch({ outOfService: false });
 
         expect(response.status).toBe(200);
+        expect(failure).toHaveBeenCalledOnce();
         expect(recalculateAfterRepair).toHaveBeenCalledExactlyOnceWith({
             accommodationId: LISTING
         });
