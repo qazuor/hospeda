@@ -49,8 +49,8 @@ import {
     ExperienceOwnerUpdateInputSchema,
     type ExperienceSearch,
     ExperienceSearchSchema,
+    ExperienceServiceUpdateInputSchema,
     type ExperienceUpdateInput,
-    ExperienceUpdateInputSchema,
     PermissionEnum,
     PublicationStatusEnum,
     ServiceErrorCode,
@@ -95,6 +95,7 @@ import {
 import { resolveOnRequestPricePatch } from './experience.price-on-request';
 import { projectExperienceOwnerAvatar, projectExperiencePublic } from './experience.projections';
 import { resolveExperiencePublicSearch } from './experience.public-search';
+import { assertSeasonPair } from './experience.season';
 import type { ExperienceHookState } from './experience.types';
 
 /**
@@ -128,7 +129,7 @@ export class ExperienceService extends BaseListingService<
     Experience,
     ExperienceModel,
     typeof ExperienceAdminCreateInputSchema,
-    typeof ExperienceUpdateInputSchema,
+    typeof ExperienceServiceUpdateInputSchema,
     typeof ExperienceSearchSchema
 > {
     static readonly ENTITY_NAME = 'experience';
@@ -143,11 +144,11 @@ export class ExperienceService extends BaseListingService<
     protected override get ownerCreateSchema() {
         return ExperienceDraftCreateInputSchema;
     }
-    protected readonly updateSchema = ExperienceUpdateInputSchema;
+    protected readonly updateSchema = ExperienceServiceUpdateInputSchema;
     protected readonly searchSchema = ExperienceSearchSchema;
     protected readonly normalizers: CrudNormalizersFromSchemas<
         typeof ExperienceAdminCreateInputSchema,
-        typeof ExperienceUpdateInputSchema,
+        typeof ExperienceServiceUpdateInputSchema,
         typeof ExperienceSearchSchema
     > = {
         create: (data) => ({
@@ -339,6 +340,7 @@ export class ExperienceService extends BaseListingService<
         actor: Actor,
         ctx: ServiceContext
     ): Promise<Partial<Experience>> {
+        assertSeasonPair(data);
         const base = await super._beforeCreate(data, actor, ctx);
         const { patch } = resolveOnRequestPricePatch({
             data: data as Readonly<Record<string, unknown>>
@@ -364,6 +366,7 @@ export class ExperienceService extends BaseListingService<
         actor: Actor,
         ctx: ServiceContext
     ): Promise<Partial<Experience>> {
+        assertSeasonPair(data);
         const base = await super._beforeUpdate(data, actor, ctx);
         const hookState = (ctx as ServiceContext<ExperienceHookState>).hookState;
         // HOS-2640: the base hook strips the other write-only junction keys; this one is ours.
@@ -718,6 +721,9 @@ export class ExperienceService extends BaseListingService<
                 };
             }
             const validated = parseResult.data;
+
+            // HOS-1040: refused before the ownership read, like any shape error.
+            assertSeasonPair(validated);
 
             // 2. Load the listing.
             const entity = await this.model.findById(experienceId, ctx?.tx);

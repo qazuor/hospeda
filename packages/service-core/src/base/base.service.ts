@@ -51,6 +51,7 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
         ctx,
         authorize,
         privateLogInput,
+        logOutput,
         execute
     }: {
         methodName: string;
@@ -60,6 +61,8 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
         authorize?: (input: { readonly actor: Actor }) => void;
         /** Safe projection for sensitive operations; also suppresses raw error text. */
         privateLogInput?: Readonly<Record<string, unknown>>;
+        /** Safe projection of the result for the completion log, when it carries PII. */
+        logOutput?: (result: TOutput) => unknown;
         execute: (data: z.infer<TInput>, actor: Actor, ctx: ServiceContext) => Promise<TOutput>;
     }): Promise<ServiceOutput<TOutput>> {
         const resolvedCtx: ServiceContext = { hookState: {}, ...ctx };
@@ -120,7 +123,10 @@ export abstract class BaseService<TNormalizers = Record<string, unknown>> {
             }
             const validData = validationResult.data;
             const result = await execute(validData, actor, resolvedCtx);
-            logMethodEnd(`${this.entityName}.${methodName}`, result);
+            logMethodEnd(
+                `${this.entityName}.${methodName}`,
+                logOutput ? logOutput(result) : result
+            );
             return { data: result };
         } catch (error) {
             if (error instanceof ServiceError) {

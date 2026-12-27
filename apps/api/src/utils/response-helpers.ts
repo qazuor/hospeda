@@ -740,6 +740,8 @@ const buildRouteErrorResponse = (error: unknown, c: Context) => {
                     error.reason === AI_PROVIDER_URL_NOT_ALLOWED_REASON ||
                     error.reason === AI_KEY_REQUIRED_FOR_NEW_HOST_REASON ||
                     isVenueReservationReason(error.reason) ||
+                    // HOS-1040: the editor needs `details.confirmed`.
+                    error.reason === 'CAPACITY_BELOW_CONFIRMED' ||
                     (error.code === ServiceErrorCode.VALIDATION_ERROR &&
                         error.reason === NO_SOURCE_TEXT_REASON)
                         ? error.details

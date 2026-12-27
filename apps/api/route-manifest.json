@@ -1258,6 +1258,14 @@
             "path": "/api/v1/admin/experiences/:id/assign-owner"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/experiences/:id/departures"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/:id/departures/:departureId/cancel"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/experiences/:id/external-reputation/disable"
         },
@@ -1320,6 +1328,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/experiences/:id/purge"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/experiences/:id/reservations"
         },
         {
             "method": "POST",
@@ -3547,6 +3559,34 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/experience-departure-reservations"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experience-guides"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experience-guides"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experience-guides/:guideId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experience-guides/:guideId"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experience-guides/:guideId/photo"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experience-guides/:guideId/photo"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/experiences"
         },
         {
@@ -3564,6 +3604,26 @@
         {
             "method": "PATCH",
             "path": "/api/v1/protected/experiences/:experienceId/departures/:departureId"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/departures/:departureId/repeat"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/experiences/:experienceId/reservations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/reservations/:reservationId/accept"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/reservations/:reservationId/cancel"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experiences/:experienceId/reservations/:reservationId/reject"
         },
         {
             "method": "POST",
@@ -3952,6 +4012,14 @@
         {
             "method": "GET",
             "path": "/api/v1/protected/host/dashboard"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/protected/me/experience-departure-reservations"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/me/experience-departure-reservations/:id/cancel"
         },
         {
             "method": "GET",

@@ -147,6 +147,10 @@ const ADMIN_LIST_UNREACHABLE: ReadonlyArray<{
         reason: 'No adminSearchSchema, and no admin list route: exchange rates are read through the public tier and written by cron.'
     },
     {
+        service: 'ExperienceGuideService',
+        reason: 'HOS-1040: the guide team is owner-scoped CRUD; no adminSearchSchema and no admin route, every generic list entry point is denied.'
+    },
+    {
         service: 'ExperienceDepartureService',
         reason: 'HOS-1040: no adminSearchSchema, and no admin route calls adminList on it: departures are parent-scoped, owner CRUD plus public reads by experience, and every generic list entry point is denied.'
     },

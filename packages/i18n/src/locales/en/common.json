@@ -187,6 +187,7 @@
         "PURCHASE_IDENTITY_BUSY": "Another purchase of this add-on was being updated just now. Please try again in a few seconds.",
         "NO_AVAILABILITY": "There is no longer room that night for that many people.",
         "INVALID_TRANSITION": "That booking already changed status. Refresh the list.",
+        "DEPARTURE_STARTED": "This departure already started: it can no longer be cancelled, moved or resized.",
         "TOO_LATE_TO_CANCEL": "It can no longer be cancelled: arrival is less than 2 hours away.",
         "TOO_EARLY_TO_MARK": "Attendance cannot be marked yet: it opens on the day of the booking.",
         "KIND_NOT_ALLOWED_FOR_BUSINESS_LINE": "This venue does not offer that type of booking.",

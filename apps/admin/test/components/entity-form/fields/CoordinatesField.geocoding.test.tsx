@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import { CoordinatesField } from '@/components/entity-form/fields/CoordinatesField';
-import { loadDestinationsByIds } from '@/components/entity-form/fields/entity-selects/utils/destination-api.utils';
+import { loadDestinationGeocodeContext } from '@/components/entity-form/fields/entity-selects/utils/destination-api.utils';
 import { geocodeForward } from '@/components/entity-form/fields/nominatim-geocoding';
 import type { FieldConfig } from '@/components/entity-form/types/field-config.types';
 import { getFieldValueIds } from '@/components/entity-form/utils/field-value-ids.utils';
@@ -34,7 +34,7 @@ vi.mock('@/components/entity-form/fields/nominatim-geocoding', () => ({
     geocodeReverse: vi.fn()
 }));
 vi.mock('@/components/entity-form/fields/entity-selects/utils/destination-api.utils', () => ({
-    loadDestinationsByIds: vi.fn()
+    loadDestinationGeocodeContext: vi.fn()
 }));
 
 const MAPPED: FieldConfig = {
@@ -155,9 +155,14 @@ describe('CoordinatesField — value mapping (HOS-806)', () => {
 describe('CoordinatesField — city from the destination (HOS-806)', () => {
     beforeEach(() => {
         vi.mocked(geocodeForward).mockReset().mockResolvedValue(null);
-        vi.mocked(loadDestinationsByIds)
+        vi.mocked(loadDestinationGeocodeContext)
             .mockReset()
-            .mockImplementation(async (ids) => [{ value: ids[0] ?? '', label: `City ${ids[0]}` }]);
+            .mockImplementation(async ({ id }) => ({
+                name: `City ${id}`,
+                state: 'Entre Ríos',
+                country: 'Argentina',
+                center: { lat: -31, lng: -58 }
+            }));
     });
 
     it('searches in the destination selected right now', async () => {
@@ -165,7 +170,13 @@ describe('CoordinatesField — city from the destination (HOS-806)', () => {
         fireEvent.click(locate());
         await waitFor(() =>
             expect(geocodeForward).toHaveBeenLastCalledWith(
-                expect.objectContaining({ street: 'Mitre', city: 'City a' })
+                expect.objectContaining({
+                    street: 'Mitre',
+                    city: 'City a',
+                    state: 'Entre Ríos',
+                    locality: 'City a',
+                    near: { lat: -31, lng: -58 }
+                })
             )
         );
 
@@ -188,7 +199,7 @@ describe('CoordinatesField — city from the destination (HOS-806)', () => {
     });
 
     it('does not search without the city when the destination cannot be read', async () => {
-        vi.mocked(loadDestinationsByIds).mockResolvedValue([]);
+        vi.mocked(loadDestinationGeocodeContext).mockResolvedValue(null);
         render(<Harness initial={{ 'location.street': 'Mitre', destinationId: 'a' }} />);
 
         fireEvent.click(locate());
