@@ -59,6 +59,39 @@ describe('classifyCancellationCrossing', () => {
     });
 });
 
+describe('HOS-3571 a charge on a closed agreement payer', () => {
+    const closed = ['ABANDONED', 'CHARGE_DECLINED', 'CANCELLED'] as const;
+    const decisions = [null, ...['S11', 'S12', 'S16', 'S36', 'S13'].map((t) => decision(t))];
+
+    it.each(
+        closed.flatMap((status) =>
+            decisions.flatMap((d) => [t0, t2].map((factAt) => ({ status, decision: d, factAt })))
+        )
+    )('$status / $decision / $factAt => MARK', ({ status, decision: d, factAt }) => {
+        expect(
+            classifyCancellationCrossing({ status, class: 'ACUERDO', decision: d, factAt })
+        ).toBe('MARK');
+    });
+
+    it('while it is not closed it answers as any other class', () => {
+        for (const row of cases.filter((item) => item.status !== 'CANCELLED'))
+            expect(classifyCancellationCrossing({ ...row, class: 'ACUERDO' })).toBe(row.expected);
+    });
+
+    it.each(['PRINCIPAL', 'COMPLEMENTO'])('%s keeps NONE on the same rows', (rowClass) => {
+        for (const status of closed)
+            for (const d of [null, decision('S12'), decision('S16'), decision('S36')])
+                expect(
+                    classifyCancellationCrossing({
+                        status,
+                        class: rowClass,
+                        decision: d,
+                        factAt: t2
+                    })
+                ).toBe('NONE');
+    });
+});
+
 describe('crossingExtensionEnd', () => {
     it('extends only when formula is later', () => {
         expect(crossingExtensionEnd({ current: t1, formula: t2 })).toEqual({
@@ -99,6 +132,29 @@ describe('crossingMarkDetail', () => {
             expect(
                 crossingMarkDetail({ ...base, transition }).map(({ field }) => field)
             ).not.toContain('subscription.grace_started_at');
+    });
+});
+
+describe('crossingMarkDetail of a closed agreement', () => {
+    const base = {
+        chargeId: 'ch_1',
+        amountMinor: 1200,
+        currency: 'ARS',
+        factAt: t1,
+        graceStartedAt: t0
+    };
+    it('omits the transition without a decision', () => {
+        expect(crossingMarkDetail({ ...base, transition: null })).toEqual([
+            { field: 'provider.charge_id', new: 'ch_1' },
+            { field: 'provider.charge_amount_minor', new: 1200 },
+            { field: 'provider.charge_currency', new: 'ARS' },
+            { field: 'payment.fact_at', new: t1.toISOString() }
+        ]);
+    });
+    it('carries the transition of a decision outside the crossing list', () => {
+        expect(crossingMarkDetail({ ...base, transition: 'S36' }).slice(4)).toEqual([
+            { field: 'subscription.cancellation_transition', new: 'S36' }
+        ]);
     });
 });
 
