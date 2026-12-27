@@ -84,7 +84,8 @@
         "subscriptionCourtesy": "Cortesia",
         "subscriptionRefunds": "Devoluções",
         "cloudinaryUsage": "Uso do Cloudinary",
-        "proposalSettings": "Configurações de propostas"
+        "proposalSettings": "Configurações de propostas",
+        "proposals": "Propostas"
     },
     "notifications": "Notificações",
     "access": {

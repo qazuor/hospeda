@@ -6,7 +6,8 @@
         "remove": "Remove",
         "unlimited": "Unlimited",
         "changed": "Changed",
-        "forbidden": "You don't have permission to manage commercial proposals."
+        "forbidden": "You don't have permission to manage commercial proposals.",
+        "erasedRecipient": "Personal data erased"
     },
     "status": {
         "CONVERTED": "Converted",
@@ -60,7 +61,24 @@
         "emailNotConfigured": "Email delivery is not configured in this environment. Download the PDF or contact support.",
         "generic": "We could not complete the action. Refresh the page and try again."
     },
-    "list": {},
+    "list": {
+        "search": "Search",
+        "searchPlaceholder": "Name, company, email or number",
+        "statusFilter": "Status",
+        "allStatuses": "All statuses",
+        "empty": "There are no proposals yet. A proposal is a PDF with what you offer a customer: verticals, features, limits, total price and conditions, valid until a given date.",
+        "columns": {
+            "number": "Number",
+            "recipient": "Recipient",
+            "verticals": "Verticals",
+            "total": "Total",
+            "version": "Version",
+            "status": "Status",
+            "validUntil": "Valid until",
+            "lastSend": "Last email",
+            "updatedAt": "Updated"
+        }
+    },
     "builder": {
         "recipient": {
             "title": "Recipient",

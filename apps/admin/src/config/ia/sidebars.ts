@@ -589,6 +589,15 @@ const comercialSidebar: SidebarInput = {
         },
         {
             type: 'link',
+            id: 'commercial-proposals',
+            label: 'Propuestas',
+            icon: 'FileTextIcon',
+            route: '/billing/proposals',
+            permissions: ['COMMERCIAL_PROPOSAL_MANAGE'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
             id: 'reconciliation-marks',
             label: 'Conciliación',
             icon: 'DollarSignIcon',

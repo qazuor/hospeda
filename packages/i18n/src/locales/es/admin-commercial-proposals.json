@@ -6,7 +6,8 @@
         "remove": "Quitar",
         "unlimited": "Ilimitado",
         "changed": "Cambiado",
-        "forbidden": "No tenés permiso para gestionar propuestas comerciales."
+        "forbidden": "No tenés permiso para gestionar propuestas comerciales.",
+        "erasedRecipient": "Datos personales borrados"
     },
     "status": {
         "CONVERTED": "Convertida",
@@ -60,7 +61,24 @@
         "emailNotConfigured": "El envío de correos no está configurado en este entorno. Descargá el PDF o avisá a soporte.",
         "generic": "No pudimos completar la acción. Actualizá la página e intentá de nuevo."
     },
-    "list": {},
+    "list": {
+        "search": "Buscar",
+        "searchPlaceholder": "Nombre, empresa, email o número",
+        "statusFilter": "Estado",
+        "allStatuses": "Todos los estados",
+        "empty": "Todavía no hay propuestas. Una propuesta es un PDF con lo que le ofrecés a un cliente: verticales, funciones, límites, precio total y condiciones, con una fecha hasta la que vale.",
+        "columns": {
+            "number": "Número",
+            "recipient": "Destinatario",
+            "verticals": "Verticales",
+            "total": "Total",
+            "version": "Versión",
+            "status": "Estado",
+            "validUntil": "Válida hasta",
+            "lastSend": "Último envío",
+            "updatedAt": "Actualizada"
+        }
+    },
     "builder": {
         "recipient": {
             "title": "Destinatario",
