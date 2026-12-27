@@ -76,65 +76,62 @@ describe('createExperienceConsolidatedConfig — sections', () => {
 });
 
 // ---------------------------------------------------------------------------
-// HOS-1048 — meeting point
+// HOS-1048 / HOS-806 — meeting point, address and map
 // ---------------------------------------------------------------------------
 
-describe('createExperienceConsolidatedConfig — meeting-point section (HOS-1048)', () => {
+describe('createExperienceConsolidatedConfig — meeting point section', () => {
     function getMeetingPointSection() {
         const config = createExperienceConsolidatedConfig(t as never);
         return config.sections.find((s) => s.id === 'experience-meeting-point');
     }
 
-    it('should declare exactly the three meeting-point fields, in order', () => {
-        // Arrange
+    it('should expose the text, the four address members and one map field', () => {
         const section = getMeetingPointSection();
 
-        // Act
-        const ids = section?.fields.map((field) => field.id);
-
-        // Assert
-        expect(ids).toEqual(['meetingPoint', 'meetingPointLat', 'meetingPointLong']);
-    });
-
-    it('should leave every meeting-point field optional', () => {
-        // Arrange
-        const section = getMeetingPointSection();
-
-        // Act
-        const required = (section?.fields ?? []).map((field) => field.required);
-
-        // Assert — an experience may describe where to meet in words and never
-        // pin it, and one that has not filled the address in must stay savable.
-        expect(required).toEqual([false, false, false]);
-    });
-
-    it('should expose the meeting point in view, edit and create modes', () => {
-        // Arrange
-        const section = getMeetingPointSection();
-
-        // Act
-        const fieldModes = (section?.fields ?? []).map((field) => field.modes);
-
-        // Assert
-        expect(section?.modes).toEqual(['view', 'edit', 'create']);
-        expect(fieldModes).toEqual([
-            ['view', 'edit', 'create'],
-            ['view', 'edit', 'create'],
-            ['view', 'edit', 'create']
+        expect(section?.fields.map((field) => field.id)).toEqual([
+            'meetingPoint',
+            'location.street',
+            'location.number',
+            'location.floor',
+            'location.apartment',
+            'meetingPointLat'
         ]);
     });
 
-    it('should clamp the coordinates to the real WGS84 ranges', () => {
-        // Arrange
+    it('should keep every field optional and present in view, edit and create', () => {
+        for (const field of getMeetingPointSection()?.fields ?? []) {
+            expect(field.required).toBeFalsy();
+            expect(field.modes).toEqual(['view', 'edit', 'create']);
+        }
+    });
+
+    it('should store the map point in the two number columns (AC-12)', () => {
+        const map = getMeetingPointSection()?.fields.find(
+            (field) => field.id === 'meetingPointLat'
+        );
+
+        expect(map?.type).toBe(FieldTypeEnum.COORDINATES);
+        expect(map?.typeConfig).toMatchObject({
+            valueMapping: { lat: 'meetingPointLat', long: 'meetingPointLong' },
+            addressFields: {
+                street: 'location.street',
+                number: 'location.number',
+                destinationId: 'destinationId'
+            }
+        });
+    });
+
+    it('should take every label from i18n (AC-14)', () => {
         const section = getMeetingPointSection();
+        const texts = [
+            section?.title,
+            section?.description,
+            ...(section?.fields ?? []).flatMap((field) => [field.label, field.description])
+        ];
 
-        // Act
-        const lat = section?.fields.find((field) => field.id === 'meetingPointLat');
-        const long = section?.fields.find((field) => field.id === 'meetingPointLong');
-
-        // Assert
-        expect(lat?.typeConfig).toMatchObject({ min: -90, max: 90 });
-        expect(long?.typeConfig).toMatchObject({ min: -180, max: 180 });
+        for (const text of texts) {
+            expect(text).toMatch(/^admin-entities\.fields\./);
+        }
     });
 });
 
