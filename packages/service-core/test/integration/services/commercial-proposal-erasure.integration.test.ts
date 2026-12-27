@@ -15,12 +15,14 @@ import {
     directEmailRecipients,
     eq,
     inArray,
+    schema,
     sql,
     users
 } from '@repo/db';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CommercialProposalService } from '../../../src/services/commercial-proposal/commercial-proposal.service.js';
-import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, getServiceTestPool } from './helpers.js';
 
 const NOW = new Date('2026-12-26T00:00:00.000Z');
 /** NOW minus 24 months (the rule the service applies). */
@@ -386,5 +388,241 @@ describe('commercial proposal erasure', () => {
         expect(email[0]?.n).toBe(0);
         expect(company[0]?.n).toBe(0);
         expect(recipient[0]?.n).toBe(0);
+    });
+
+    it('keeps a proposal whose last activity is exactly the cutoff (strictly less)', async () => {
+        const { id } = await seedProposal({
+            lastActivityAt: CUTOFF,
+            versions: [{ status: 'ISSUED' }]
+        });
+
+        const result = await service().eraseOverdue({ now: NOW });
+
+        expect(result).toEqual({ candidates: 0, erased: 0, errors: 0 });
+        const [version] = await versionsOf(id);
+        expect(version?.recipientName).toBe('Ana García');
+    });
+
+    it('erases the oldest proposal first and respects the limit', async () => {
+        const older = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 9999),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const newer = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+
+        const result = await service().eraseOverdue({ now: NOW, limit: 1 });
+
+        expect(result).toEqual({ candidates: 1, erased: 1, errors: 0 });
+        expect((await versionsOf(older.id))[0]?.recipientName).toBe('');
+        expect((await versionsOf(newer.id))[0]?.recipientName).toBe('Ana García');
+    });
+
+    it('sets the erasure flag transaction-locally (not on the session)', async () => {
+        const { id } = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const client = await getServiceTestPool().connect();
+        try {
+            await client.query('BEGIN');
+            const tx = drizzle(client, { schema }) as never;
+            const done = await new CommercialProposalErasureModel().eraseProposal({
+                id,
+                cutoff: CUTOFF,
+                now: NOW,
+                tx
+            });
+            expect(done).toBe(true);
+            await client.query('COMMIT');
+
+            const leftover = await client.query(
+                "SELECT current_setting('hospeda.commercial_proposal_erasure', true) AS v"
+            );
+            expect(leftover.rows[0].v ?? '').toBe('');
+        } finally {
+            await client.query('ROLLBACK');
+            client.release();
+        }
+    });
+
+    it('skips a proposal that was erased between the selection and the erase (re-check)', async () => {
+        const { id } = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const real = new CommercialProposalErasureModel();
+        const find = real.findCandidateIds.bind(real);
+        real.findCandidateIds = async (input) => {
+            const ids = await find(input);
+            await service().eraseOverdue({ now: NOW });
+            return ids;
+        };
+
+        const result = await service({ erasureModel: real }).eraseOverdue({ now: NOW });
+
+        expect(result).toEqual({ candidates: 1, erased: 0, errors: 0 });
+        const [proposal] = await getServiceTestDb()
+            .select()
+            .from(commercialProposals)
+            .where(eq(commercialProposals.id, id));
+        expect(proposal?.erasedAt).toEqual(NOW);
+    });
+
+    it('skips a proposal whose activity moved after the selection (re-check)', async () => {
+        const { id } = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const real = new CommercialProposalErasureModel();
+        const find = real.findCandidateIds.bind(real);
+        real.findCandidateIds = async (input) => {
+            const ids = await find(input);
+            await getServiceTestDb()
+                .update(commercialProposals)
+                .set({ lastActivityAt: NOW })
+                .where(eq(commercialProposals.id, id));
+            return ids;
+        };
+
+        const result = await service({ erasureModel: real }).eraseOverdue({ now: NOW });
+
+        expect(result).toEqual({ candidates: 1, erased: 0, errors: 0 });
+        expect((await versionsOf(id))[0]?.recipientName).toBe('Ana García');
+    });
+
+    it('skips a proposal locked by another connection instead of waiting (SKIP LOCKED)', async () => {
+        const a = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const b = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const holder = await getServiceTestPool().connect();
+        await holder.query('BEGIN');
+        await holder.query('SELECT 1 FROM commercial_proposal WHERE id = $1 FOR UPDATE', [a.id]);
+
+        const result = await Promise.race([
+            service().eraseOverdue({ now: NOW }),
+            new Promise((resolve) => setTimeout(() => resolve('WAITED'), 4000))
+        ]);
+
+        await holder.query('COMMIT');
+        holder.release();
+
+        expect(result).toEqual({ candidates: 2, erased: 1, errors: 0 });
+        expect((await versionsOf(a.id))[0]?.recipientName).toBe('Ana García');
+        expect((await versionsOf(b.id))[0]?.recipientName).toBe('');
+    });
+
+    it('erases a batch of permanently failing rows without starving the healthy ones', async () => {
+        const bad = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 9999),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const ok = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const real = new CommercialProposalErasureModel();
+        const erase = real.eraseProposal.bind(real);
+        real.eraseProposal = async (input) => {
+            if (input.id === bad.id) throw new Error('always fails');
+            return erase(input);
+        };
+
+        const result = await service({ erasureModel: real }).eraseOverdue({ now: NOW, limit: 1 });
+
+        expect(result).toEqual({ candidates: 2, erased: 1, errors: 1 });
+        expect((await versionsOf(bad.id))[0]?.recipientName).toBe('Ana García');
+        expect((await versionsOf(ok.id))[0]?.recipientName).toBe('');
+    });
+
+    it('does not blank the draft of another proposal (B16)', async () => {
+        await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const other = await seedProposal({
+            lastActivityAt: NOW,
+            versions: [{ status: 'DRAFT' }]
+        });
+
+        await service().eraseOverdue({ now: NOW });
+
+        expect((await versionsOf(other.id))[0]?.recipientName).toBe('Ana García');
+    });
+
+    it('does not delete a common direct email message (B19)', async () => {
+        await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }],
+            withSend: true
+        });
+        const common = await getServiceTestDb()
+            .insert(directEmailMessages)
+            .values({
+                subject: 'Common email',
+                bodyJson: { type: 'doc', content: [] },
+                sentBy: staffId,
+                fromEmail: 'from@example.com',
+                replyToEmail: 'reply@example.com',
+                idempotencyKey: randomUUID(),
+                commercialProposalVersionId: null
+            })
+            .returning();
+        if (!common[0]) throw new Error('common message fixture missing');
+
+        await service().eraseOverdue({ now: NOW });
+
+        const rows = await getServiceTestDb()
+            .select()
+            .from(directEmailMessages)
+            .where(eq(directEmailMessages.id, common[0].id));
+        expect(rows).toHaveLength(1);
+        // The proposal's send is gone: only the common message remains.
+        const all = await getServiceTestDb().select().from(directEmailMessages);
+        expect(all.map((row) => row.id)).toEqual([common[0].id]);
+    });
+
+    it('caps one run at the default batch limit of 100', async () => {
+        const db = getServiceTestDb();
+        for (let i = 0; i < 101; i += 1) {
+            await db.insert(commercialProposals).values({
+                createdBy: staffId,
+                lastActivityAt: new Date(CUTOFF.getTime() - 1 - i)
+            });
+        }
+
+        const result = await service().eraseOverdue({ now: NOW });
+
+        expect(result.erased).toBe(100);
+        const remaining = await db
+            .select({ n: count() })
+            .from(commercialProposals)
+            .where(sql`${commercialProposals.erasedAt} IS NULL`);
+        expect(remaining[0]?.n).toBe(1);
+    });
+
+    it('does not count a skipped proposal as erased (C5)', async () => {
+        const { id } = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const real = new CommercialProposalErasureModel();
+        const erase = real.eraseProposal.bind(real);
+        real.eraseProposal = async (input) => {
+            if (input.id === id) return false;
+            return erase(input);
+        };
+
+        const result = await service({ erasureModel: real }).eraseOverdue({ now: NOW });
+
+        expect(result).toEqual({ candidates: 1, erased: 0, errors: 0 });
+        expect((await versionsOf(id))[0]?.recipientName).toBe('Ana García');
     });
 });

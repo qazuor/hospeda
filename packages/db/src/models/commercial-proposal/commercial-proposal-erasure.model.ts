@@ -7,7 +7,7 @@
  * because a proposal row holds a prospect's name and email.
  */
 
-import { and, asc, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, lt, notInArray, sql } from 'drizzle-orm';
 import { commercialProposals } from '../../schemas/commercial-proposal/commercial-proposal.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { runSafely } from './commercial-proposal-model-support.ts';
@@ -19,15 +19,18 @@ export class CommercialProposalErasureModel {
     /**
      * The ids of the proposals with no erasure whose last activity is before the
      * cutoff, oldest first, at most `limit`. No row is locked here: the erasure
-     * re-checks under a lock.
+     * re-checks under a lock. Ids in `excludeIds` are skipped, so a run can go
+     * past proposals that already failed without re-selecting them.
      *
-     * @param input - The cutoff instant, the batch size and an optional transaction
+     * @param input - The cutoff instant, the batch size, the ids to skip and an
+     *   optional transaction
      * @returns The candidate ids, oldest activity first
      * @throws DbError if the query fails
      */
     async findCandidateIds(input: {
         readonly cutoff: Date;
         readonly limit: number;
+        readonly excludeIds?: readonly string[];
         readonly tx?: DrizzleClient;
     }): Promise<readonly string[]> {
         return runSafely({
@@ -36,15 +39,17 @@ export class CommercialProposalErasureModel {
             ids: { cutoff: input.cutoff.toISOString(), limit: input.limit },
             tx: input.tx,
             query: async (client) => {
+                const conditions = [
+                    isNull(commercialProposals.erasedAt),
+                    lt(commercialProposals.lastActivityAt, input.cutoff)
+                ];
+                if (input.excludeIds && input.excludeIds.length > 0) {
+                    conditions.push(notInArray(commercialProposals.id, [...input.excludeIds]));
+                }
                 const rows = await client
                     .select({ id: commercialProposals.id })
                     .from(commercialProposals)
-                    .where(
-                        and(
-                            isNull(commercialProposals.erasedAt),
-                            lt(commercialProposals.lastActivityAt, input.cutoff)
-                        )
-                    )
+                    .where(and(...conditions))
                     .orderBy(asc(commercialProposals.lastActivityAt))
                     .limit(input.limit);
                 return rows.map((row) => row.id);
