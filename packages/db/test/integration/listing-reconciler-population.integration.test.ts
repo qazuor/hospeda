@@ -212,6 +212,7 @@ describe('TEST:V6:7 reconciler population and summaries', () => {
                     })
                 ).resolves.toEqual({
                     published: 1,
+                    publishedAnyFamily: 1,
                     unpublishedByBilling: 1,
                     archived: 3,
                     archivedReturnable: 1

@@ -468,7 +468,12 @@ describe('TEST:V6:11 listing moderation against PostgreSQL', () => {
         );
         expect(inactiveAfter.rows).toEqual(inactiveBefore.rows);
         expect(
-            await listingPublicationModel.countPublished({ tx: db, vertical, ownerId: userId })
+            await listingPublicationModel.countPublished({
+                tx: db,
+                vertical,
+                ownerId: userId,
+                families: 'SINGLE'
+            })
         ).toBe(0);
         const after = await db
             .select({ id: domainEvent.id })

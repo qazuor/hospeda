@@ -75,6 +75,7 @@ function listingHarness() {
         async listByOwner() {
             return listings.map((listing) => ({
                 ...listing,
+                family: 'SINGLE' as const,
                 publicationStatus: statuses.get(listing.id) ?? listing.publicationStatus
             }));
         },

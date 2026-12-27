@@ -181,8 +181,13 @@ export function createPublicationTestAdapter(args: {
                             listingModerationModel.closeOpenFixRequest({ ...input, tx }),
                         insertFixRequestEvent: (input) =>
                             listingModerationModel.insertFixRequestEvent({ ...input, tx }),
-                        countPublished: ({ vertical, ownerId }) =>
-                            listingPublicationModel.countPublished({ tx, vertical, ownerId }),
+                        countPublished: ({ vertical, ownerId, families }) =>
+                            listingPublicationModel.countPublished({
+                                tx,
+                                vertical,
+                                ownerId,
+                                families
+                            }),
                         listByOwner: ({ vertical, ownerId }) =>
                             listingPublicationModel.listByOwner({ tx, vertical, ownerId }),
                         readPublicationInstants: (input) =>
