@@ -136,7 +136,6 @@ export const PENDING_SILENT_MUTATIONS = {
         'routes/_authed/platform/cache/revalidation/index.tsx#ManualTab'
     ],
     unassigned: [
-        'components/entity-list/hooks/useEntityListMutations.ts#useEntityListMutations',
         'features/accommodations/hooks/useAccommodationMedia.ts#useAccommodationMediaAdd',
         'features/accommodations/hooks/useAccommodationMedia.ts#useAccommodationMediaAddFeatured',
         'features/accommodations/hooks/useAccommodationMedia.ts#useAccommodationMediaRemove',

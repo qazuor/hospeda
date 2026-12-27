@@ -251,13 +251,17 @@ export const createEntityListPage = <TData extends { id: string }>(
         });
 
         // Query data
-        const { data, isLoading, error, refetch } = useEntityQuery(config.name, api.getEntities, {
-            page: search.page,
-            pageSize: search.pageSize,
-            q: search.q,
-            sort: parsedSort,
-            filters: filterState.activeFilters
-        });
+        const { data, isLoading, error, refetch, isPlaceholderData } = useEntityQuery(
+            config.name,
+            api.getEntities,
+            {
+                page: search.page,
+                pageSize: search.pageSize,
+                q: search.q,
+                sort: parsedSort,
+                filters: filterState.activeFilters
+            }
+        );
 
         useEffect(() => {
             if (error) adminLogger.error(`Failed to load ${config.name}`, error);
@@ -456,6 +460,9 @@ export const createEntityListPage = <TData extends { id: string }>(
             (s: DataTableSort) =>
                 updateSearch((prev) => ({
                     ...prev,
+                    // The new order starts from the top: the old page may not
+                    // exist under the new sort (HOS-3936).
+                    page: 1,
                     sort: s.length > 0 ? `${s[0].id}:${s[0].desc ? 'desc' : 'asc'}` : undefined
                 })),
             [updateSearch]
@@ -559,6 +566,7 @@ export const createEntityListPage = <TData extends { id: string }>(
                         total={total}
                         columns={columns}
                         loading={isLoading}
+                        stale={isPlaceholderData}
                         error={error}
                         onRetry={() => void refetch()}
                         hasActiveFilters={filterState.hasActiveFilters || Boolean(search.q)}
@@ -567,6 +575,7 @@ export const createEntityListPage = <TData extends { id: string }>(
                         pageSize={search.pageSize}
                         onPageChange={handlePageChange}
                         onPageSizeChange={handlePageSizeChange}
+                        pageSizeOptions={paginationConfig.allowedPageSizes}
                         sort={parsedSort}
                         onSortChange={handleSortChange}
                         columnVisibility={currentViewVisibility}

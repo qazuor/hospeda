@@ -11,6 +11,9 @@ import { describe, expect, it } from 'vitest';
 import { createActions } from '@/config/ia/create-actions';
 import { CreateActionSchema } from '@/config/ia/schema';
 
+/** A label written once: a plain string with some text in it. */
+const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
+
 // The 4 canonical IDs explicitly referenced by role configs (doc §17, §12, §13)
 const REQUIRED_CANONICAL_IDS = ['newAccommodation', 'newPost', 'newEvent', 'newCampaign'] as const;
 
@@ -76,11 +79,12 @@ describe('createActions', () => {
     });
 
     describe('i18n labels', () => {
-        it('should have non-empty es/en/pt labels on every action', () => {
+        it('should have a non-empty label on every action', () => {
             for (const [key, action] of Object.entries(createActions)) {
-                expect(action.label.es, `createActions['${key}'] missing es label`).toBeTruthy();
-                expect(action.label.en, `createActions['${key}'] missing en label`).toBeTruthy();
-                expect(action.label.pt, `createActions['${key}'] missing pt label`).toBeTruthy();
+                expect(
+                    action.label,
+                    `createActions['${key}'] needs a plain non-empty label`
+                ).toEqual(NON_EMPTY_TEXT);
             }
         });
     });

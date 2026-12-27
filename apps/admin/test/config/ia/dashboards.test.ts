@@ -3,7 +3,7 @@
  *
  * Verifies:
  * - All dashboard stubs parse against DashboardSchema.
- * - The 4 named source objects (AC-4) exist in the registry.
+ * - The 2 named source objects (AC-4) exist in the registry.
  * - The assembled superAdminDashboard (base + super-only section) has 9 widgets.
  * - ADMIN role resolves to adminBaseDashboard (7 cards).
  * - SUPER_ADMIN role resolves to superAdminDashboard (9 cards).
@@ -17,10 +17,9 @@
  * CI validation test for dashboard configs — T-033 (SPEC-155)
  *
  * Asserts:
- *   1. All 4 dashboard objects (hostDashboard, editorDashboard, adminBaseDashboard,
- *      superAdminOnlySection) pass the SPEC-154 DashboardSchema Zod validation.
+ *   1. Both dashboard objects (adminBaseDashboard, superAdminOnlySection) pass the SPEC-154 DashboardSchema Zod validation.
  *   2. Card counts match the agreed per-role definitions in 03c:
- *      HOST=7, EDITOR=8, adminBase=7, superSection=2.
+ *      adminBase=7, superSection=2.
  *   3. Every data widget whose `config.source` is set uses a source ID that
  *      exists in the registered resolver contract — catching typos before runtime.
  *   4. superAdminDashboard is correctly assembled as base (7) + super-only (2) = 9.
@@ -30,13 +29,11 @@
  *   - Import dashboards.ts directly (pure config, no side effects).
  *   - Import the DashboardSchema from schema.ts for Zod validation.
  *   - Define the KNOWN_SOURCE_IDS set inline from the resolver contract files
- *     (host.ts T-018, editor.ts T-019, admin.ts T-020, super.ts T-021,
+ *     (admin.ts T-020, super.ts T-021,
  *     dashboard-sources.ts T-017 built-ins). This avoids importing the resolver
  *     files themselves (they call fetchApi at module scope, which requires mocks).
  *
  * @see apps/admin/src/config/ia/dashboards.ts         — subject under test
- * @see apps/admin/src/lib/dashboard-sources/host.ts   — HOST source IDs
- * @see apps/admin/src/lib/dashboard-sources/editor.ts — EDITOR source IDs
  * @see apps/admin/src/lib/dashboard-sources/admin.ts  — ADMIN source IDs
  * @see apps/admin/src/lib/dashboard-sources/super.ts  — SUPER source IDs
  * @see apps/admin/src/lib/dashboard-sources.ts        — T-017 built-in IDs
@@ -46,18 +43,13 @@
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { dashboards, superAdminOnlySection } from '@/config/ia/dashboards';
-import { DashboardSchema, WidgetSchema } from '@/config/ia/schema';
+import { DashboardSchema, type I18nLabel, resolveLabel, WidgetSchema } from '@/config/ia/schema';
 
 // ---------------------------------------------------------------------------
 // Source object IDs — AC-4
 // ---------------------------------------------------------------------------
 
-const SOURCE_DASHBOARD_IDS = [
-    'hostDashboard',
-    'editorDashboard',
-    'adminBaseDashboard',
-    'superAdminOnlySection'
-] as const;
+const SOURCE_DASHBOARD_IDS = ['adminBaseDashboard', 'superAdminOnlySection'] as const;
 
 // Widget IDs that belong exclusively to the SUPER_ADMIN-only section (cards H+I)
 const SUPER_ONLY_WIDGET_IDS = new Set(['super-card-h', 'super-card-i']);
@@ -67,7 +59,7 @@ const SUPER_ONLY_WIDGET_IDS = new Set(['super-card-h', 'super-card-i']);
 // ---------------------------------------------------------------------------
 
 describe('dashboards registry', () => {
-    it('should contain the 4 named source objects (AC-4)', () => {
+    it('should contain the 2 named source objects (AC-4)', () => {
         const keys = Object.keys(dashboards);
         for (const id of SOURCE_DASHBOARD_IDS) {
             expect(keys, `missing source object: '${id}'`).toContain(id);
@@ -78,8 +70,8 @@ describe('dashboards registry', () => {
         expect(Object.keys(dashboards)).toContain('superAdminDashboard');
     });
 
-    it('should contain exactly 5 entries (4 source + 1 assembled)', () => {
-        expect(Object.keys(dashboards)).toHaveLength(5);
+    it('should contain exactly 3 entries (2 source + 1 assembled)', () => {
+        expect(Object.keys(dashboards)).toHaveLength(3);
     });
 });
 
@@ -112,27 +104,6 @@ describe('schema validation', () => {
 // ---------------------------------------------------------------------------
 
 describe('card counts (AC-4)', () => {
-    /**
-     * hostDashboard grew from 7 to 10 widgets through SPEC-155 additions
-     * (commits c94502f99 → 06b73c15c), then to 11 with the shared 'whats-new'
-     * widget added by SPEC-175 T-017, then to 12 with host-card-g-views added
-     * by SPEC-197 T-013, then back to 11 with the billing card B removed by
-     * HOS-1416.
-     */
-    it('hostDashboard should have exactly 11 stub widgets', () => {
-        expect(dashboards.hostDashboard?.widgets).toHaveLength(11);
-    });
-
-    /**
-     * editorDashboard grew from 8 to 11 widgets through SPEC-155 additions
-     * and the live recent-comments card (commit 06b73c15c), then to 12 with
-     * the shared 'whats-new' widget added by SPEC-175 T-017, then to 14 with
-     * editor-card-e-views + editor-card-f-views added by SPEC-197 T-014.
-     */
-    it('editorDashboard should have exactly 14 stub widgets', () => {
-        expect(dashboards.editorDashboard?.widgets).toHaveLength(14);
-    });
-
     it('adminBaseDashboard should have exactly 9 stub widgets (cards A–G + admin-card-views + whats-new)', () => {
         expect(dashboards.adminBaseDashboard?.widgets).toHaveLength(9);
     });
@@ -264,20 +235,12 @@ describe('widget integrity', () => {
         }
     });
 
-    it('should have non-empty es/en/pt labels on every widget', () => {
+    it('should have a non-empty label on every widget', () => {
         for (const [key, dashboard] of Object.entries(dashboards)) {
             for (const widget of dashboard.widgets ?? []) {
                 expect(
-                    widget.label.es,
-                    `dashboards['${key}'].${widget.id} missing es label`
-                ).toBeTruthy();
-                expect(
-                    widget.label.en,
-                    `dashboards['${key}'].${widget.id} missing en label`
-                ).toBeTruthy();
-                expect(
-                    widget.label.pt,
-                    `dashboards['${key}'].${widget.id} missing pt label`
+                    resolveLabel({ label: widget.label }),
+                    `dashboards['${key}'].${widget.id} has no label`
                 ).toBeTruthy();
             }
         }
@@ -314,28 +277,6 @@ describe('widget integrity', () => {
 // ---------------------------------------------------------------------------
 
 describe('widget scope expectations', () => {
-    it('hostDashboard widgets should all have scope "own" (HOST-scoped, except whats-new)', () => {
-        // SPEC-175 T-017: the 'whats-new' widget uses scope 'all' because the
-        // GET endpoint is session-scoped (server filters by authenticated user),
-        // not owner-scoped. Excluding it here is the correct behaviour.
-        for (const widget of dashboards.hostDashboard?.widgets ?? []) {
-            if (widget.id === 'whats-new') continue;
-            expect(
-                widget.scope,
-                `hostDashboard widget '${widget.id}' should have scope 'own'`
-            ).toBe('own');
-        }
-    });
-
-    it('editorDashboard widgets should all have scope "all"', () => {
-        for (const widget of dashboards.editorDashboard?.widgets ?? []) {
-            expect(
-                widget.scope,
-                `editorDashboard widget '${widget.id}' should have scope 'all'`
-            ).toBe('all');
-        }
-    });
-
     it('adminBaseDashboard widgets should all have scope "all"', () => {
         for (const widget of dashboards.adminBaseDashboard?.widgets ?? []) {
             expect(
@@ -364,7 +305,7 @@ describe('widget scope expectations', () => {
 
 /**
  * Complete set of source IDs registered by the resolver contract
- * (T-017 built-ins + T-018 HOST + T-019 EDITOR + T-020 ADMIN + T-021 SUPER).
+ * (T-017 built-ins + T-020 ADMIN + T-021 SUPER + What's New).
  *
  * Update this set whenever a new source is added to any resolver file.
  */
@@ -373,49 +314,12 @@ const KNOWN_SOURCE_IDS = new Set<string>([
     'admin.entities.counts',
     'admin.users.stats',
 
-    // T-018 HOST (host.ts)
-    'host.accommodations.count',
-    'host.accommodations.drafts',
-    'host.accommodations.entities',
-    'host.billing.plan',
-    'host.conversations.pending',
-    'host.profile.current',
-    'host.reviews.latest',
-    'host.stats.favorites',
-    'host.stats.response-rate',
-    'host.stats.ratings',
-    'host.stats.conversations-monthly',
-    'host.stats.market-comparison',
-    'host.suggestions.list',
-
-    // T-019 EDITOR (editor.ts)
-    'editor.posts.published-this-month',
-    'editor.posts.drafts',
-    'editor.events.upcoming',
-    'editor.newsletter.subscribers',
-    'editor.newsletter.campaigns',
-    'editor.posts.stats',
-    'editor.events.stats',
-    'editor.posts.latest',
-    'editor.shortcuts',
-    'editor.content.health.posts',
-    'editor.content.health.events',
-    // SPEC-165 T-016: recent-comments feed card (editor-card-h, type='feed')
-    'editor.comments.recent',
-
     // T-020 ADMIN (admin.ts)
     'admin.accommodations.latest',
     'admin.editorial.summary',
     'admin.crons.list',
     'admin.system.health',
     'admin.moderation.pending',
-
-    // SPEC-197 T-013: HOST views widget (host.ts)
-    'host.stats.views',
-
-    // SPEC-197 T-014: EDITOR views widgets (editor.ts)
-    'editor.posts.views',
-    'editor.events.views',
 
     // SPEC-197 T-015: ADMIN views summary card (admin.ts)
     'admin.views.summary',
@@ -459,20 +363,6 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
     // ── 1. Zod schema validation ──────────────────────────────────────────────
 
     describe('DashboardSchema validation', () => {
-        it('hostDashboard passes DashboardSchema', () => {
-            const result = DashboardSchema.safeParse(dashboards.hostDashboard);
-            expect(result.success, result.success ? '' : JSON.stringify(result.error.issues)).toBe(
-                true
-            );
-        });
-
-        it('editorDashboard passes DashboardSchema', () => {
-            const result = DashboardSchema.safeParse(dashboards.editorDashboard);
-            expect(result.success, result.success ? '' : JSON.stringify(result.error.issues)).toBe(
-                true
-            );
-        });
-
         it('adminBaseDashboard passes DashboardSchema', () => {
             const result = DashboardSchema.safeParse(dashboards.adminBaseDashboard);
             expect(result.success, result.success ? '' : JSON.stringify(result.error.issues)).toBe(
@@ -498,15 +388,6 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
     // ── 2. Card counts ────────────────────────────────────────────────────────
 
     describe('Card counts', () => {
-        // SPEC-175 T-017: +1 'whats-new' widget on all four role dashboards.
-        it('hostDashboard has exactly 11 widgets (10 original + 1 whats-new + 1 host-card-g-views - 1 billing card B removed by HOS-1416)', () => {
-            expect(dashboards.hostDashboard.widgets).toHaveLength(11);
-        });
-
-        it('editorDashboard has exactly 14 widgets (11 original + 1 whats-new + 2 views widgets)', () => {
-            expect(dashboards.editorDashboard.widgets).toHaveLength(14);
-        });
-
         it('adminBaseDashboard has exactly 9 widgets (7 original + 1 admin-card-views + 1 whats-new)', () => {
             expect(dashboards.adminBaseDashboard.widgets).toHaveLength(9);
         });
@@ -523,32 +404,12 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
     // ── 3. Source ID contract ─────────────────────────────────────────────────
 
     describe('Source ID contract (no typos)', () => {
-        it('all hostDashboard widget sources are in the contract', () => {
-            const unknownSources: string[] = [];
-            for (const widget of dashboards.hostDashboard.widgets) {
-                for (const id of collectSourceIds(
-                    widget.config as Record<string, unknown> | undefined
-                )) {
-                    if (!KNOWN_SOURCE_IDS.has(id)) {
-                        unknownSources.push(`widget '${widget.id}': source '${id}'`);
-                    }
-                }
-            }
-            expect(unknownSources, `Unknown sources: ${unknownSources.join(', ')}`).toHaveLength(0);
-        });
-
-        it('all editorDashboard widget sources are in the contract', () => {
-            const unknownSources: string[] = [];
-            for (const widget of dashboards.editorDashboard.widgets) {
-                for (const id of collectSourceIds(
-                    widget.config as Record<string, unknown> | undefined
-                )) {
-                    if (!KNOWN_SOURCE_IDS.has(id)) {
-                        unknownSources.push(`widget '${widget.id}': source '${id}'`);
-                    }
-                }
-            }
-            expect(unknownSources, `Unknown sources: ${unknownSources.join(', ')}`).toHaveLength(0);
+        it('AC-F3-3.2: every registered dashboard uses only admin.* and whats-new.* sources', () => {
+            const ids = Object.values(dashboards).flatMap((dashboard) =>
+                dashboard.widgets.flatMap((widget) => collectSourceIds(widget.config))
+            );
+            expect(ids.length).toBeGreaterThan(0);
+            expect(ids.filter((id) => !/^(admin|whats-new)\./.test(id))).toEqual([]);
         });
 
         it('all adminBaseDashboard widget sources are in the contract', () => {
@@ -619,8 +480,6 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
 
     describe('Widget ID uniqueness', () => {
         const dashboardsToCheck = [
-            ['hostDashboard', dashboards.hostDashboard],
-            ['editorDashboard', dashboards.editorDashboard],
             ['adminBaseDashboard', dashboards.adminBaseDashboard],
             ['superAdminOnlySection', superAdminOnlySection],
             ['superAdminDashboard', dashboards.superAdminDashboard]
@@ -638,23 +497,6 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
     // ── 6. Scope correctness ──────────────────────────────────────────────────
 
     describe('Scope correctness', () => {
-        it('all hostDashboard widgets (except shared cross-role ones) use scope: own', () => {
-            // The 'whats-new' widget uses scope: 'all' because the backend filters
-            // by the authenticated session, not by owner — this is the correct scope
-            // for a shared content widget (SPEC-175 T-017 decision).
-            const CROSS_ROLE_WIDGET_IDS = new Set(['whats-new']);
-            for (const widget of dashboards.hostDashboard.widgets) {
-                if (CROSS_ROLE_WIDGET_IDS.has(widget.id)) continue;
-                expect(widget.scope, `Widget '${widget.id}' has wrong scope`).toBe('own');
-            }
-        });
-
-        it('all editorDashboard widgets use scope: all', () => {
-            for (const widget of dashboards.editorDashboard.widgets) {
-                expect(widget.scope, `Widget '${widget.id}' has wrong scope`).toBe('all');
-            }
-        });
-
         it('all adminBaseDashboard widgets use scope: all', () => {
             for (const widget of dashboards.adminBaseDashboard.widgets) {
                 expect(widget.scope, `Widget '${widget.id}' has wrong scope`).toBe('all');
@@ -671,14 +513,6 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
     // ── 7. Registry completeness ──────────────────────────────────────────────
 
     describe('Registry export completeness', () => {
-        it('dashboards registry contains hostDashboard', () => {
-            expect(dashboards).toHaveProperty('hostDashboard');
-        });
-
-        it('dashboards registry contains editorDashboard', () => {
-            expect(dashboards).toHaveProperty('editorDashboard');
-        });
-
         it('dashboards registry contains adminBaseDashboard', () => {
             expect(dashboards).toHaveProperty('adminBaseDashboard');
         });
@@ -727,22 +561,11 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
             expect(variantMap?.down).toBe('destructive');
         });
 
-        it('host-card-b (billing "Mi plan") is gone from the HOST dashboard (HOS-1416)', () => {
-            const cardB = dashboards.hostDashboard.widgets.find((w) => w.id === 'host-card-b');
-            expect(cardB).toBeUndefined();
-        });
-
         it('no live-source card in any dashboard uses a deferred type', () => {
             // A "live-source card" is one with config.source set and no config.deferred=true.
             // Deferred types are those NOT in the live set: callout, shortcut, map, calendar.
-            // Note: 'feed' is a LIVE type since SPEC-165 T-016 (dispatches to CommentsFeedCard).
             const deferredTypes = new Set(['callout', 'shortcut', 'map', 'calendar']);
-            const allDashboards = [
-                dashboards.hostDashboard,
-                dashboards.editorDashboard,
-                dashboards.adminBaseDashboard,
-                superAdminOnlySection
-            ];
+            const allDashboards = [dashboards.adminBaseDashboard, superAdminOnlySection];
             const violations: string[] = [];
             for (const dashboard of allDashboards) {
                 for (const widget of dashboard.widgets) {
@@ -770,14 +593,6 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
             return widgets.find((w) => w.id === 'whats-new');
         }
 
-        it("'whats-new' widget is present in hostDashboard", () => {
-            expect(findWnWidget(dashboards.hostDashboard.widgets)).toBeDefined();
-        });
-
-        it("'whats-new' widget is present in editorDashboard", () => {
-            expect(findWnWidget(dashboards.editorDashboard.widgets)).toBeDefined();
-        });
-
         it("'whats-new' widget is present in adminBaseDashboard", () => {
             expect(findWnWidget(dashboards.adminBaseDashboard.widgets)).toBeDefined();
         });
@@ -787,57 +602,51 @@ describe('Dashboard configs (SPEC-155 T-033)', () => {
         });
 
         it("'whats-new' widget has type 'list'", () => {
-            const widget = findWnWidget(dashboards.hostDashboard.widgets);
+            const widget = findWnWidget(dashboards.adminBaseDashboard.widgets);
             expect(widget?.type).toBe('list');
         });
 
         it("'whats-new' widget has source 'whats-new.recent'", () => {
-            const widget = findWnWidget(dashboards.hostDashboard.widgets);
+            const widget = findWnWidget(dashboards.adminBaseDashboard.widgets);
             const config = widget?.config as Record<string, unknown> | undefined;
             expect(config?.source).toBe('whats-new.recent');
         });
 
         it("'whats-new' widget has maxItems: 4", () => {
-            const widget = findWnWidget(dashboards.hostDashboard.widgets);
+            const widget = findWnWidget(dashboards.adminBaseDashboard.widgets);
             const config = widget?.config as Record<string, unknown> | undefined;
             expect(config?.maxItems).toBe(4);
         });
 
         it("'whats-new' widget has accent: 'sky'", () => {
-            const widget = findWnWidget(dashboards.hostDashboard.widgets);
+            const widget = findWnWidget(dashboards.adminBaseDashboard.widgets);
             const config = widget?.config as Record<string, unknown> | undefined;
             expect(config?.accent).toBe('sky');
         });
 
         it("'whats-new' widget has gridSpan: { cols: 2 }", () => {
-            const widget = findWnWidget(dashboards.hostDashboard.widgets);
+            const widget = findWnWidget(dashboards.adminBaseDashboard.widgets);
             expect(widget?.gridSpan).toEqual({ cols: 2 });
         });
 
-        it("'whats-new' widget labels include all three locales", () => {
-            const widget = findWnWidget(dashboards.hostDashboard.widgets);
-            const label = widget?.label as { es: string; en: string; pt: string } | undefined;
-            expect(label?.es).toBe('Últimas novedades');
-            expect(label?.en).toBe("What's New");
-            expect(label?.pt).toBe('Novidades');
+        it("'whats-new' widget is labelled", () => {
+            const widget = findWnWidget(dashboards.adminBaseDashboard.widgets);
+            expect(widget && resolveLabel({ label: widget.label as I18nLabel })).toBe(
+                'Últimas novedades'
+            );
         });
 
         it("'whats-new' widget footerLink carries 'whats-new-panel' action", () => {
-            const widget = findWnWidget(dashboards.hostDashboard.widgets);
+            const widget = findWnWidget(dashboards.adminBaseDashboard.widgets);
             const config = widget?.config as Record<string, unknown> | undefined;
             const footerLink = config?.footerLink as { action: string } | undefined;
             expect(footerLink?.action).toBe('whats-new-panel');
         });
 
-        it("'whats-new' widget is the same object across all four dashboards (shared ref)", () => {
-            // The widget is defined once as `whatsNewWidget` and spread into all
-            // four dashboards — this test confirms the id is consistent.
-            const roleIds = [
-                'hostDashboard',
-                'editorDashboard',
-                'adminBaseDashboard',
-                'superAdminDashboard'
-            ] as const;
+        it("'whats-new' widget is the same object across both role dashboards (shared ref)", () => {
+            // The widget is defined once as `whatsNewWidget` and spread into
+            // both dashboards — this test confirms the id is consistent.
+            const roleIds = ['adminBaseDashboard', 'superAdminDashboard'] as const;
             const wnWidgets = roleIds.map((key) =>
                 dashboards[key]?.widgets.find((w) => w.id === 'whats-new')
             );

@@ -45,7 +45,6 @@ describe('fetchApi with a schema', () => {
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
         vi.stubEnv('VITE_API_URL', 'http://api.test/');
-        vi.stubEnv('VITE_DEBUG_ACTOR_ID', '');
     });
 
     afterEach(() => {

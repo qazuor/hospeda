@@ -7,7 +7,10 @@ it.each([
     ['/platform/host-trades', 'host-trades'],
     ['/platform/host-trades/abc/edit', 'host-trades'],
     ['/platform/host-trades/usages', 'host-trade-usages'],
-    ['/platform/host-trades/usages/abc/', 'host-trade-usages']
+    ['/platform/host-trades/usages/abc/', 'host-trade-usages'],
+    ['/platform/host-trades/moderation', 'host-trade-moderation'],
+    ['/platform/critical', 'critical-settings'],
+    ['/platform/critical/announcements/abc/edit', 'announcements']
 ])('resolves %s using the current menu', (pathname, itemId) => {
     expect(resolveActiveNavItem({ pathname, config: validatedConfig })).toEqual({
         sectionId: 'plataforma',

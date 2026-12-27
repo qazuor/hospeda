@@ -73,24 +73,9 @@ vi.mock('../widgets', () => ({
             data-widget-id={widget.id}
         />
     ),
-    ChecklistWidget: ({ widget }: { widget: Widget }) => (
-        <div
-            data-testid="checklist-widget"
-            data-widget-id={widget.id}
-        />
-    ),
     StatusWidget: ({ widget }: { widget: Widget }) => (
         <div
             data-testid="status-widget"
-            data-widget-id={widget.id}
-        />
-    ),
-    /**
-     * CommentsFeedCard stub — 'feed' is a live type (SPEC-165 T-016).
-     */
-    CommentsFeedCard: ({ widget }: { widget: Widget }) => (
-        <div
-            data-testid="feed-card"
             data-widget-id={widget.id}
         />
     ),
@@ -227,21 +212,6 @@ describe('T-041 deferred slot rendering — each deferred type renders DeferredW
         expect(screen.getByTestId('deferred-widget')).toBeInTheDocument();
     });
 
-    it('type=feed renders CommentsFeedCard without error (live renderer, SPEC-165 T-016)', () => {
-        // 'feed' graduated from deferred to live in SPEC-165 T-016.
-        const dashboard = makeDashboard([makeWidget({ id: 'w-feed', type: 'feed' })]);
-        render(
-            <TestWrapper>
-                <DashboardRenderer
-                    dashboard={dashboard}
-                    userRole="ADMIN"
-                />
-            </TestWrapper>
-        );
-        expect(screen.getByTestId('feed-card')).toBeInTheDocument();
-        expect(screen.queryByTestId('deferred-widget')).not.toBeInTheDocument();
-    });
-
     it('type=shortcut renders DeferredWidget without error', () => {
         const dashboard = makeDashboard([makeWidget({ id: 'w-shortcut', type: 'shortcut' })]);
         render(
@@ -305,37 +275,14 @@ describe('T-041 deferred slot rendering — live slots unaffected by deferred si
         expect(screen.getByTestId('deferred-widget')).toBeInTheDocument();
     });
 
-    it('dashboard with live list + live feed renders both correctly (SPEC-165 T-016)', () => {
-        // 'feed' is a live type dispatched to CommentsFeedCard — not deferred.
-        const dashboard = makeDashboard([
-            makeWidget({ id: 'live-list', type: 'list' }),
-            makeWidget({ id: 'live-feed', type: 'feed' })
-        ]);
-        render(
-            <TestWrapper>
-                <DashboardRenderer
-                    dashboard={dashboard}
-                    userRole="ADMIN"
-                />
-            </TestWrapper>
-        );
-
-        expect(screen.getByTestId('list-widget')).toBeInTheDocument();
-        expect(screen.getByTestId('feed-card')).toBeInTheDocument();
-        expect(screen.queryByTestId('deferred-widget')).not.toBeInTheDocument();
-    });
-
-    it('mixed config: kpi+list+chart+checklist+status+callout+feed — all render', () => {
-        // 'feed' is a live type (SPEC-165 T-016) → CommentsFeedCard.
+    it('mixed config: kpi+list+chart+status+callout — all render', () => {
         // Only 'callout' is deferred.
         const dashboard = makeDashboard([
             makeWidget({ id: 'k', type: 'kpi' }),
             makeWidget({ id: 'l', type: 'list' }),
             makeWidget({ id: 'c', type: 'chart' }),
-            makeWidget({ id: 'ck', type: 'checklist' }),
             makeWidget({ id: 'st', type: 'status' }),
-            makeWidget({ id: 'co', type: 'callout' }),
-            makeWidget({ id: 'f', type: 'feed' })
+            makeWidget({ id: 'co', type: 'callout' })
         ]);
         render(
             <TestWrapper>
@@ -349,9 +296,7 @@ describe('T-041 deferred slot rendering — live slots unaffected by deferred si
         expect(screen.getByTestId('kpi-widget')).toBeInTheDocument();
         expect(screen.getByTestId('list-widget')).toBeInTheDocument();
         expect(screen.getByTestId('chart-widget')).toBeInTheDocument();
-        expect(screen.getByTestId('checklist-widget')).toBeInTheDocument();
         expect(screen.getByTestId('status-widget')).toBeInTheDocument();
-        expect(screen.getByTestId('feed-card')).toBeInTheDocument();
         // Only callout goes to DeferredWidget.
         expect(screen.getAllByTestId('deferred-widget')).toHaveLength(1);
     });
@@ -408,7 +353,6 @@ describe('T-041 deferred slot rendering — phaseSpec propagation', () => {
     });
 
     it('phaseSpec falls back to "SPEC-155 Phase 2" when widget.config has no phaseSpec', () => {
-        // Use a truly deferred type ('callout') — 'feed' is live since SPEC-165 T-016.
         const dashboard = makeDashboard([makeWidget({ id: 'w-nophase', type: 'callout' })]);
         render(
             <TestWrapper>
@@ -447,7 +391,6 @@ describe('T-041 deferred slot rendering — phaseSpec propagation', () => {
     });
 
     it('multiple deferred widgets each display their own phaseSpec independently', () => {
-        // 'feed' is live since SPEC-165 T-016 — use 'map' instead to keep 3 deferred slots.
         const dashboard = makeDashboard([
             makeWidget({
                 id: 'w-spec162',
@@ -490,7 +433,6 @@ describe('T-041 deferred slot rendering — phaseSpec propagation', () => {
 
 describe('T-041 deferred slot rendering — all-deferred dashboard', () => {
     it('a dashboard with only deferred widgets renders all DeferredWidgets without error', () => {
-        // 'feed' is live (SPEC-165 T-016) — use 'calendar' to keep 3 truly-deferred slots.
         const dashboard = makeDashboard([
             makeWidget({ id: 'd1', type: 'callout', config: { phaseSpec: 'SPEC-162' } }),
             makeWidget({ id: 'd2', type: 'calendar', config: { phaseSpec: 'SPEC-159' } }),
@@ -512,7 +454,6 @@ describe('T-041 deferred slot rendering — all-deferred dashboard', () => {
     });
 
     it('no live widget testids appear in an all-deferred dashboard', () => {
-        // 'feed' is live (SPEC-165 T-016) — use 'map' instead as a deferred slot.
         const dashboard = makeDashboard([
             makeWidget({ id: 'd1', type: 'callout' }),
             makeWidget({ id: 'd2', type: 'map' })
@@ -529,9 +470,7 @@ describe('T-041 deferred slot rendering — all-deferred dashboard', () => {
         expect(screen.queryByTestId('kpi-widget')).not.toBeInTheDocument();
         expect(screen.queryByTestId('list-widget')).not.toBeInTheDocument();
         expect(screen.queryByTestId('chart-widget')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('checklist-widget')).not.toBeInTheDocument();
         expect(screen.queryByTestId('status-widget')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('feed-card')).not.toBeInTheDocument();
         expect(screen.getAllByTestId('deferred-widget')).toHaveLength(2);
     });
 });

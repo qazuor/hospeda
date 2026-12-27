@@ -76,17 +76,6 @@ const SAMPLE_PARAM = '00000000-0000-4000-8000-000000000001';
  */
 const NO_OWN_GATE_ALLOWLIST: Readonly<Record<string, string>> = {
     'GET /api/v1/protected/accommodations/:id/contact': 'plain Hono route; inline isGuestActor 401',
-    'GET /api/v1/admin/conversations/unread-count':
-        'router-level requireAuthenticatedAdminConversation',
-    'GET /api/v1/admin/conversations': 'router-level requireAuthenticatedAdminConversation',
-    'GET /api/v1/admin/conversations/:id': 'router-level requireAuthenticatedAdminConversation',
-    'POST /api/v1/admin/conversations/:id/messages':
-        'router-level requireAuthenticatedAdminConversation',
-    'PATCH /api/v1/admin/conversations/:id/status':
-        'router-level requireAuthenticatedAdminConversation',
-    'PATCH /api/v1/admin/conversations/:id/archive':
-        'router-level requireAuthenticatedAdminConversation',
-    'DELETE /api/v1/admin/conversations/:id': 'router-level requireAuthenticatedAdminConversation',
     // OAuth redirect target: reached by Google, not by a session (CSRF cookie).
     'GET /api/v1/protected/accommodations/calendar-sync/google/callback':
         'public by design: OAuth callback validated by a CSRF cookie',
@@ -101,6 +90,14 @@ const NO_OWN_GATE_ALLOWLIST: Readonly<Record<string, string>> = {
  * low-risk read. Listed so the set cannot grow silently.
  */
 const BASELINE_ONLY_ADMIN_ALLOWLIST: readonly string[] = [
+    // Panel gate on the router; each handler checks its conversation permission inline.
+    'GET /api/v1/admin/conversations',
+    'GET /api/v1/admin/conversations/unread-count',
+    'GET /api/v1/admin/conversations/:id',
+    'POST /api/v1/admin/conversations/:id/messages',
+    'PATCH /api/v1/admin/conversations/:id/status',
+    'PATCH /api/v1/admin/conversations/:id/archive',
+    'DELETE /api/v1/admin/conversations/:id',
     'GET /api/v1/admin/metrics',
     'GET /api/v1/admin/metrics/prometheus',
     'GET /api/v1/admin/metrics/api',

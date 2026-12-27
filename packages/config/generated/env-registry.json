@@ -83,6 +83,21 @@
       "howToObtainEs": "La API alcanzable desde el contenedor del web/admin por la red interna de Coolify/docker (nombre de servicio o host privado), ej: http://hospeda-api-prod:3001. NO debe pasar por Cloudflare: el secreto compartido viaja en ese salto y Cloudflare termina TLS. Usar junto con HOSPEDA_INTERNAL_REQUEST_SECRET para que la API exima ese tráfico del rate limit; sin esta URL el secreto deliberadamente NO se manda."
     },
     {
+      "name": "HOSPEDA_OPS_API_TOKEN",
+      "description": "Service token the hops CLI sends as \"Authorization: Bearer\" to list and trigger crons (HOS-4504). Accepted only on /api/v1/admin/cron/*. Min 32 characters. Unset: the token is disabled and those routes accept an admin session only.",
+      "descriptionEs": "Token de servicio que el CLI hops manda como \"Authorization: Bearer\" para listar y disparar crons (HOS-4504). Se acepta solo en /api/v1/admin/cron/*. Mínimo 32 caracteres. Sin setear: el token queda deshabilitado y esas rutas aceptan solo una sesión de admin.",
+      "type": "string",
+      "required": false,
+      "secret": true,
+      "exampleValue": "an-ops-token-for-the-cron-endpoints-min-32-chars",
+      "apps": [
+        "api"
+      ],
+      "category": "cron",
+      "howToObtain": "Generate with:  openssl rand -hex 32  — use a different value per environment. Put the same value in the hops configuration on the VPS: HOPS_OPS_TOKEN for prod, HOPS_STAGING_OPS_TOKEN for staging. Leave unset in local dev.",
+      "howToObtainEs": "Generalo con:  openssl rand -hex 32  — usá un valor distinto por entorno. Poné el mismo valor en la configuración de hops en el VPS: HOPS_OPS_TOKEN para prod, HOPS_STAGING_OPS_TOKEN para staging. Dejalo sin setear en dev local."
+    },
+    {
       "name": "HOSPEDA_INTERNAL_REQUEST_SECRET",
       "description": "Shared secret exempting internal server-to-server SSR traffic from the public rate limit (HOS-103, extended to the admin by HOS-1153). The web sends it as the X-Internal-Request header on SSR fetches and the admin sends it on the two session reads its _authed beforeLoad makes; the API bypasses rate limiting only when it matches. MUST be identical in apps/api, apps/web AND apps/admin for the same environment. Min 32 characters. Fails safe: unset on either side → no bypass.",
       "descriptionEs": "Secreto compartido que exime del rate limit público al tráfico SSR server-to-server interno (HOS-103, extendido al admin por HOS-1153). El web lo manda como header X-Internal-Request en los fetches del SSR y el admin lo manda en las dos lecturas de sesión que hace su beforeLoad de _authed; la API omite el rate limit solo cuando matchea. TIENE que ser idéntico en apps/api, apps/web Y apps/admin para el mismo entorno. Mínimo 32 caracteres. Falla seguro: sin setear en cualquiera de los dos lados → no hay bypass.",
@@ -4634,21 +4649,6 @@
       "category": "client-admin",
       "howToObtain": "Set \"true\" only when debugging code-split / lazy section loading. Adds noisy console logs. Keep false otherwise.",
       "howToObtainEs": "Poné \"true\" solo cuando estés debuggeando code-split o carga lazy de secciones. Mete logs ruidosos en la consola. En el resto, dejalo en false."
-    },
-    {
-      "name": "VITE_DEBUG_ACTOR_ID",
-      "description": "Hard-coded actor ID injected for local development and testing",
-      "descriptionEs": "ID de actor hardcodeado que se inyecta en dev local y testing",
-      "type": "string",
-      "required": false,
-      "secret": false,
-      "exampleValue": "dev-actor-uuid",
-      "apps": [
-        "admin"
-      ],
-      "category": "client-admin",
-      "howToObtain": "A real user UUID from your DB to impersonate while developing. Get it from db:studio → users table. Leave blank in preview/prod.",
-      "howToObtainEs": "Un UUID real de usuario de tu DB para impersonar mientras desarrollás. Sacalo de db:studio → tabla users. En preview/prod dejalo vacío."
     },
     {
       "name": "VITE_ENABLE_LOGGING",

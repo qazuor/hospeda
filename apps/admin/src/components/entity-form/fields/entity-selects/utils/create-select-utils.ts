@@ -196,6 +196,9 @@ interface CreateOptionsSelectUtilsOptions {
  * `loadByIds` still uses the batch or getById endpoint because the /options
  * endpoint does not support filtering by a list of IDs.
  *
+ * `search` and `loadAll` log a failure and throw it: the field shows the error,
+ * instead of a list that reads as "nothing matches".
+ *
  * @param options - Configuration for the factory.
  * @returns Object with `search`, `loadByIds`, and `loadAll` functions.
  */
@@ -236,7 +239,7 @@ export function createOptionsSelectUtils(
                 `Error searching ${entityName} (options):`,
                 error instanceof Error ? error.message : String(error)
             );
-            return [];
+            throw error;
         }
     };
 
@@ -290,7 +293,7 @@ export function createOptionsSelectUtils(
                 `Error loading initial ${entityName} (options):`,
                 error instanceof Error ? error.message : String(error)
             );
-            return [];
+            throw error;
         }
     };
 

@@ -324,7 +324,7 @@
         "actions": {
             "approve": "Aprovar",
             "reject": "Recusar",
-            "reasonLabel": "Motivo (opcional, mostrado a quem escreveu)",
+            "reasonLabel": "Motivo (obrigatório para rejeitar, mostrado a quem escreveu)",
             "reasonPlaceholder": "Por exemplo: inclui dados pessoais de terceiros."
         },
         "errors": {

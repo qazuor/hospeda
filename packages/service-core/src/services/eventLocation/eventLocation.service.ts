@@ -39,6 +39,7 @@ import {
     checkCanAdminList,
     checkCanCreateEventLocation,
     checkCanDeleteEventLocation,
+    checkCanRestoreEventLocation,
     checkCanUpdateEventLocation
 } from './eventLocation.permissions';
 import {
@@ -284,8 +285,11 @@ export class EventLocationService extends BaseCrudService<
         checkCanDeleteEventLocation(actor);
     }
 
+    /**
+     * Permission: Only users with EVENT_LOCATION_RESTORE can restore.
+     */
     protected _canRestore(actor: Actor): void {
-        checkCanUpdateEventLocation(actor);
+        checkCanRestoreEventLocation(actor);
     }
 
     protected _canView(actor: Actor): void {

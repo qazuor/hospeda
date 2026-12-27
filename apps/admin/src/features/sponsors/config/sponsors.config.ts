@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Sponsor, SponsorListItemSchema } from '../schemas/sponsors.schemas';
 import { createSponsorsColumns } from './sponsors.columns';
 
@@ -37,7 +38,7 @@ export const sponsorsConfig: EntityConfig<Sponsor> = {
     },
 
     // Routes
-    basePath: '/sponsors',
+    basePath: ADMIN_ROUTES.sponsors.list,
     detailPath: '/sponsors/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -75,7 +76,7 @@ export const sponsorsConfig: EntityConfig<Sponsor> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/sponsors/new'
+        createButtonPath: ADMIN_ROUTES.sponsors.create
     },
 
     // Columns

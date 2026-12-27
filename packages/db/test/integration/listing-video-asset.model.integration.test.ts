@@ -228,29 +228,59 @@ describe.each(CASES)('$vertical hosted video model (HOS-3066)', ({
                 tx
             });
             const candidate = () => model.findPublicCandidate({ listingId: listing.id, tx });
-            const decide = (input: { listingId: string; decision: 'APPROVED' | 'REJECTED' }) =>
+            const decide = (input: {
+                listingId: string;
+                decision: 'APPROVED' | 'REJECTED';
+                expectedState?: 'PENDING' | 'APPROVED';
+            }) =>
                 model.recordModeration({
                     id: reserved.id,
                     listingId: input.listingId,
                     decision: input.decision,
                     reviewerId: owner.id,
                     rejectionReason: input.decision === 'REJECTED' ? 'Not the listing' : null,
+                    expectedState: input.expectedState,
                     tx
                 });
 
             expect(await candidate()).toBeNull();
             expect(
-                await decide({ listingId: crypto.randomUUID(), decision: 'APPROVED' })
-            ).toBeNull();
+                await decide({
+                    listingId: crypto.randomUUID(),
+                    decision: 'APPROVED',
+                    expectedState: 'PENDING'
+                })
+            ).toEqual({ kind: 'missing' });
             expect(await candidate()).toBeNull();
 
-            const approved = await decide({ listingId: listing.id, decision: 'APPROVED' });
-            expect(approved?.moderationState).toBe('APPROVED');
-            expect(approved?.reviewedById).toBe(owner.id);
+            const approved = await decide({
+                listingId: listing.id,
+                decision: 'APPROVED',
+                expectedState: 'PENDING'
+            });
+            expect(approved).toMatchObject({
+                kind: 'updated',
+                row: { moderationState: 'APPROVED', reviewedById: owner.id }
+            });
             expect((await candidate())?.id).toBe(reserved.id);
 
+            // Somebody else decided over PENDING too, and over the state it already has.
+            const conflict = { kind: 'conflict', currentState: 'APPROVED' };
+            for (const late of [
+                { decision: 'REJECTED', expectedState: 'PENDING' },
+                { decision: 'APPROVED', expectedState: 'PENDING' },
+                { decision: 'APPROVED', expectedState: 'APPROVED' }
+            ] as const) {
+                expect(await decide({ listingId: listing.id, ...late })).toEqual(conflict);
+            }
+            expect((await candidate())?.id).toBe(reserved.id);
+
+            // Without the expected state the last decision applies, as before.
             const rejected = await decide({ listingId: listing.id, decision: 'REJECTED' });
-            expect(rejected?.rejectionReason).toBe('Not the listing');
+            expect(rejected).toMatchObject({
+                kind: 'updated',
+                row: { rejectionReason: 'Not the listing' }
+            });
             expect(await candidate()).toBeNull();
         });
     });

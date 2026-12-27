@@ -4,6 +4,7 @@ import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { accommodationTabs, PageTabs } from '@/components/layout/PageTabs';
 import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { EffectiveSetSubjectProvider } from '@/features/billing/effective-set-subject';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAccommodationQuery } from '../hooks/useAccommodationQuery';
 
 /**
@@ -56,7 +57,7 @@ export function AccommodationSubTabLayout({
 
             <PageTabs
                 tabs={accommodationTabs}
-                basePath={`/accommodations/${accommodationId}`}
+                basePath={`${ADMIN_ROUTES.accommodations.list}/${accommodationId}`}
             />
 
             {isLoading ? (

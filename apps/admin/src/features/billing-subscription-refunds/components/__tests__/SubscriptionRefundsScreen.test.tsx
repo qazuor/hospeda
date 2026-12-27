@@ -116,7 +116,7 @@ describe('HOS-2929 subscription refunds screen', () => {
         renderScreen();
         await screen.findAllByTestId('subscription-refunds-payment');
         const form = within(row(PARTIAL_ID));
-        expect(form.getByLabelText('Monto en pesos')).toHaveValue(15000);
+        expect(form.getByLabelText('Monto en pesos')).toHaveValue('15.000,00');
         expect(form.getByLabelText('Canal de devolución')).toHaveValue('PROVIDER_PANEL');
     });
 
@@ -254,7 +254,7 @@ describe('HOS-2929 subscription refunds screen', () => {
             copy('settled').replace('{{refundId}}', REFUND_ID).replace('{{status}}', 'EXECUTED')
         );
         await waitFor(() =>
-            expect(within(row(OK_ID)).getByLabelText('Monto en pesos')).toHaveValue(13000)
+            expect(within(row(OK_ID)).getByLabelText('Monto en pesos')).toHaveValue('13.000,00')
         );
         expect(
             within(row(OK_ID)).getByRole('button', { name: 'Revisar asiento' })

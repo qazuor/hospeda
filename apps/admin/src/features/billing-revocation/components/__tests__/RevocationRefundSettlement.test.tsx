@@ -89,7 +89,7 @@ describe('TEST:1711:1 AC:1711:1 permission and prefilled settlement', () => {
         state.permissions = [PermissionEnum.BILLING_SETTLE_EXTERNAL];
         renderSettlement();
         expect(screen.getByTestId('subscription-revocation-settlement')).toBeInTheDocument();
-        expect(section().getByLabelText('Monto en pesos')).toHaveValue(18000);
+        expect(section().getByLabelText('Monto en pesos')).toHaveValue('18.000,00');
         expect(section().getByLabelText('Canal de devolución')).toHaveValue('PROVIDER_PANEL');
     });
     it('TEST:1711:1 AC:1711:1 explains that another operator records it when permission is absent', () => {
@@ -177,15 +177,15 @@ describe('TEST:1711:3 AC:1711:3 requested amount choice', () => {
         state.fetchApi.mockResolvedValue(response());
         renderSettlement();
         fireEvent.change(section().getByLabelText('Monto en pesos'), {
-            target: { value: '17000.00' }
+            target: { value: '17000,00' }
         });
         setReference();
         review();
         expect(
             section().getByText(
                 copy('settlement.mismatch.notice')
-                    .replace('{{amount}}', '17000.00')
-                    .replace('{{requested}}', '18000.00')
+                    .replace('{{amount}}', () => '$ 17.000,00')
+                    .replace('{{requested}}', () => '$ 18.000,00')
             )
         ).toBeInTheDocument();
         expect(section().getByRole('button', { name: 'Asentar ahora' })).toBeDisabled();
@@ -214,7 +214,7 @@ describe('TEST:1711:3 AC:1711:3 requested amount choice', () => {
         state.fetchApi.mockResolvedValue(response(false, otherId));
         renderSettlement();
         fireEvent.change(section().getByLabelText('Monto en pesos'), {
-            target: { value: '17000.00' }
+            target: { value: '17000,00' }
         });
         setReference();
         review();
@@ -242,14 +242,14 @@ describe('TEST:1711:3 AC:1711:3 requested amount choice', () => {
         state.fetchApi.mockResolvedValue(response());
         renderSettlement();
         fireEvent.change(section().getByLabelText('Monto en pesos'), {
-            target: { value: '17000.00' }
+            target: { value: '17000,00' }
         });
         setReference();
         review();
         fireEvent.click(section().getByLabelText(copy('settlement.mismatch.SETTLE_SEPARATELY')));
         fireEvent.click(section().getByRole('button', { name: 'Volver al formulario' }));
         fireEvent.change(section().getByLabelText('Monto en pesos'), {
-            target: { value: '18000.00' }
+            target: { value: '18.000,00' }
         });
         review();
         settle();
@@ -315,7 +315,7 @@ describe('TEST:1711:6 AC:1711:1 result integration', () => {
             within(result.getByTestId('subscription-revocation-settlement')).getByLabelText(
                 'Monto en pesos'
             )
-        ).toHaveValue(18000);
+        ).toHaveValue('18.000,00');
         expect(
             result.getByText(copy('settlement.intro').replace('{{refundId}}', REFUND_ID))
         ).toBeInTheDocument();

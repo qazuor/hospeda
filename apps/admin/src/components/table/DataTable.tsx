@@ -160,11 +160,19 @@ export type DataTableProps<TData> = {
     readonly total: number;
     readonly rowId: (row: TData) => string;
     readonly loading?: boolean;
+    /**
+     * Whether the rows are the previous ones, kept while the requested ones load
+     * (HOS-3934). They are dimmed, marked busy and inert; the headers and the
+     * pagination stay usable and keep the focus.
+     */
+    readonly stale?: boolean;
 
     readonly page: number;
     readonly pageSize: number;
     readonly onPageChange: (page: number) => void;
     readonly onPageSizeChange: (pageSize: number) => void;
+    /** Sizes the rows-per-page selector offers; defaults to `[10, 20, 30, 50]`. */
+    readonly pageSizeOptions?: readonly number[];
 
     readonly sort: DataTableSort;
     readonly onSortChange: (sort: DataTableSort) => void;
@@ -289,10 +297,12 @@ export const DataTable = <TData,>({
     total,
     rowId,
     loading = false,
+    stale = false,
     page,
     pageSize,
     onPageChange,
     onPageSizeChange,
+    pageSizeOptions,
     sort,
     onSortChange,
     columnVisibility,
@@ -458,6 +468,7 @@ export const DataTable = <TData,>({
                         alignClassById={alignClassById}
                         highlightedRowId={highlightedRowId}
                         loading={loading}
+                        stale={stale}
                         error={error}
                         onRetry={onRetry}
                         hasActiveFilters={hasActiveFilters}
@@ -472,6 +483,7 @@ export const DataTable = <TData,>({
                 pageCount={pageCount}
                 onPageChange={onPageChange}
                 onPageSizeChange={onPageSizeChange}
+                pageSizeOptions={pageSizeOptions}
             />
         </div>
     );

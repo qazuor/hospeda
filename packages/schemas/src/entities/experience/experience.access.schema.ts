@@ -524,7 +524,13 @@ export const ExperienceAdminSchema = ExperienceSchema.extend({
     /** HOS-190: read⊇write lenient contactInfo (see ExperienceProtectedSchema). */
     contactInfo: ContactInfoReadSchema.nullish(),
     /** HOS-2640: the additional (non-primary) destinations, read back for the admin form. */
-    additionalDestinations: z.array(ExperienceAdditionalDestinationSchema).optional()
+    additionalDestinations: z.array(ExperienceAdditionalDestinationSchema).optional(),
+    /**
+     * HOS-3889: linked amenity and feature ids (junction read-back). Only the admin
+     * detail fills them; the form needs them because its save replaces the whole set.
+     */
+    amenityIds: z.array(z.string().uuid()).optional(),
+    featureIds: z.array(z.string().uuid()).optional()
 });
 
 /** TypeScript type for {@link ExperienceAdminSchema}. */

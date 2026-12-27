@@ -29,7 +29,7 @@ import { resolveVideoProvider } from '../../utils/accommodation-video/resolve-vi
 import { getActorFromContext } from '../../utils/actor';
 import { getListingPublicationPorts } from '../../utils/listing-publication/ports';
 import { getPaginationResponse } from '../../utils/pagination';
-import { createErrorResponse } from '../../utils/response-helpers';
+import { videoModerationRefusalResponse } from '../../utils/video-moderation-refusal';
 
 /** Default and maximum page size of the review queue. */
 const DEFAULT_PAGE_SIZE = 20;
@@ -83,14 +83,15 @@ export async function handleListPendingListingVideos(input: {
  *
  * A video that is not live on that listing (another listing's id, a deleted or unprocessed
  * video) answers 404: the decision is never applied across listings, and an owner's delete
- * wins the race against a review.
+ * wins the race against a review. With `expectedState`, a video somebody else already resolved
+ * answers 409 (HOS-4143). Neither refusal revalidates the listing.
  *
  * @param input.ctx - Request context.
  * @param input.vertical - Venue or experience.
  * @param input.listingId - Path listing id.
  * @param input.assetId - Path video id.
  * @param input.body - The request body (validated again here).
- * @returns The reviewed video, or a 404 response.
+ * @returns The reviewed video, or a 404 or 409 response.
  */
 export async function handleModerateListingVideo(input: {
     readonly ctx: Context;
@@ -102,19 +103,20 @@ export async function handleModerateListingVideo(input: {
     const { ctx, vertical, listingId } = input;
     ctx.header('Cache-Control', 'no-store');
     const parsed = ListingVideoModerationBodySchema.parse(input.body);
-    const row = await getListingVideoModel({ vertical }).recordModeration({
+    const outcome = await getListingVideoModel({ vertical }).recordModeration({
         id: input.assetId,
         listingId,
         decision: parsed.decision,
         reviewerId: getActorFromContext(ctx).id,
-        rejectionReason: parsed.rejectionReason ?? null
+        rejectionReason: parsed.rejectionReason ?? null,
+        expectedState: parsed.expectedState
     });
-    if (row === null) {
-        return createErrorResponse({ code: 'NOT_FOUND', message: 'Video not found' }, ctx, 404);
+    if (outcome.kind !== 'updated') {
+        return videoModerationRefusalResponse({ ctx, refusal: outcome });
     }
     await getListingPublicationPorts().afterCommit.revalidate({
         vertical,
         listingIds: [listingId]
     });
-    return toReviewItem(row);
+    return toReviewItem(outcome.row);
 }

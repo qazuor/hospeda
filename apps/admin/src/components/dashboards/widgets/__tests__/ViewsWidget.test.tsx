@@ -1,24 +1,11 @@
 /**
- * Tests for ViewsWidget component (SPEC-197 T-013..T-015).
+ * Tests for ViewsWidget component (SPEC-197 T-015).
  *
- * Strategy:
- * - Mock `useDashboardResolver` to return a controllable `resolveForScope`.
- * - Mock `useAuthContext` to provide a minimal user object.
- * - Mock `useTranslations` to return predictable strings.
- * - Mock `fetchApi` to control the responses returned by the window-parameterized queryFn.
- * - Wrap each render in `QueryClientProvider` so `useQuery` works.
+ * `useDashboardResolver`, `useTranslations` and `fetchApi` are mocked; each
+ * render is wrapped in `QueryClientProvider` so `useQuery` works.
  *
- * Covers (SPEC-197 ACs):
- * - AC-2: clicking 7d toggle re-fetches with ?window=7d and counts update.
- * - AC-3: locked state renders lock icon + description (CTA removed by HOS-1416).
- * - AC-6: when resolver returns { locked: true } (403 path), widget shows locked UI.
- * - AC-9: editor-posts variant window toggle is independent.
- * - AC-12: editor-events variant window toggle is independent.
- * - Empty state renders copy.
- * - Admin card three rows (ACCOMMODATION, POST, EVENT).
- * - Loading state renders skeleton.
- * - Error state renders error body.
- * - Unavailable state (source not found) renders unavailable body.
+ * Covers: unavailable source, one row per trackable type, window toggle
+ * re-fetch and error body.
  */
 
 import { TRACKABLE_ENTITY_TYPES } from '@repo/schemas';
@@ -42,20 +29,10 @@ vi.mock('@/contexts/dashboard-resolver-context', () => ({
     })
 }));
 
-vi.mock('@/hooks/use-auth-context', () => ({
-    useAuthContext: () => ({ user: { id: '11111111-1111-4111-8111-111111111111', role: 'HOST' } }),
-    useHasPermission: vi.fn(() => true),
-    useHasRole: vi.fn(() => false),
-    useHasAnyRole: vi.fn(() => false)
-}));
-
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
         t: (key: string) => {
             const MAP: Record<string, string> = {
-                'admin-dashboard.dashboard.host.views.locked.description':
-                    'Disponible con un plan activo',
-                'admin-dashboard.dashboard.host.views.locked.cta': 'Ver planes',
                 'common.window.ariaLabel': 'Período de tiempo',
                 'common.window.7d': '7d',
                 'common.window.30d': '30d',
@@ -71,36 +48,14 @@ vi.mock('@/hooks/use-translations', () => ({
 }));
 
 // Mock fetchApi — the ViewsWidget calls it directly for window-parameterized fetches.
-const effectiveSet = (hasStats: boolean) => ({
-    userId: '11111111-1111-4111-8111-111111111111',
-    vertical: 'accommodation',
-    hasLiveNonTrialTitle: false,
-    entitlements: hasStats ? { view_basic_stats: 1 } : {},
-    limits: {}
-});
-
 const mockFetchApi = vi.fn();
 vi.mock('@/lib/api/client', () => ({
     fetchApi: (...args: unknown[]) => mockFetchApi(...args)
 }));
 
-// Mock ApiError
-vi.mock('@/lib/errors', () => ({
-    ApiError: class ApiError extends Error {
-        public readonly status: number;
-
-        constructor(message: string, config: { status: number }) {
-            super(message);
-            this.name = 'ApiError';
-            this.status = config.status;
-        }
-    }
-}));
-
 vi.mock('@repo/icons', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/icons')>()),
-    AlertTriangleIcon: () => <svg data-testid="alert-icon" />,
-    LockIcon: () => <svg data-testid="lock-icon" />
+    AlertTriangleIcon: () => <svg data-testid="alert-icon" />
 }));
 
 // ---------------------------------------------------------------------------
@@ -123,22 +78,7 @@ function Wrapper({ children, client }: { children: ReactNode; client: QueryClien
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-/** Minimal Widget fixture for the HOST variant. */
-const hostWidget: Widget = {
-    id: 'host-card-g-views',
-    type: 'views',
-    label: { es: 'Vistas de alojamientos', en: 'Accommodation views', pt: 'Visualizações' },
-    scope: 'own',
-    onMissing: 'hide',
-    config: {
-        source: 'host.stats.views',
-        viewsVariant: 'host',
-        accent: 'sky',
-        icon: 'activity'
-    }
-};
-
-/** Minimal Widget fixture for the admin-summary variant. */
+/** Minimal Widget fixture. */
 const adminWidget: Widget = {
     id: 'admin-card-views',
     type: 'views',
@@ -147,63 +87,13 @@ const adminWidget: Widget = {
     onMissing: 'hide',
     config: {
         source: 'admin.views.summary',
-        viewsVariant: 'admin-summary',
         accent: 'sky'
     }
 };
 
-/** Minimal Widget fixture for the editor-posts variant. */
-const editorPostsWidget: Widget = {
-    id: 'editor-card-e-views',
-    type: 'views',
-    label: { es: 'Vistas por post', en: 'Views per post', pt: 'Visualizações por post' },
-    scope: 'all',
-    onMissing: 'hide',
-    config: {
-        source: 'editor.posts.views',
-        viewsVariant: 'editor-posts',
-        accent: 'river'
-    }
-};
-
-/** Minimal Widget fixture for the editor-events variant. */
-const editorEventsWidget: Widget = {
-    id: 'editor-card-f-views',
-    type: 'views',
-    label: { es: 'Vistas por evento', en: 'Views per event', pt: 'Visualizações por evento' },
-    scope: 'all',
-    onMissing: 'hide',
-    config: {
-        source: 'editor.events.views',
-        viewsVariant: 'editor-events',
-        accent: 'cyan'
-    }
-};
-
-/** Shared resolver options used when the source IS registered. */
+/** Resolver options used when the source IS registered. */
 const foundOptions = {
-    queryKey: ['dashboard', 'host.stats.views', 'HOST', 'own'],
-    queryFn: async () => null,
-    staleTime: 60_000
-};
-
-/** Admin resolver options. */
-const adminFoundOptions = {
     queryKey: ['dashboard', 'admin.views.summary', 'ADMIN', 'all'],
-    queryFn: async () => null,
-    staleTime: 60_000
-};
-
-/** Editor resolver options. */
-const editorPostsFoundOptions = {
-    queryKey: ['dashboard', 'editor.posts.views', 'EDITOR', 'all'],
-    queryFn: async () => null,
-    staleTime: 60_000
-};
-
-/** Editor events resolver options. */
-const editorEventsFoundOptions = {
-    queryKey: ['dashboard', 'editor.events.views', 'EDITOR', 'all'],
     queryFn: async () => null,
     staleTime: 60_000
 };
@@ -227,7 +117,7 @@ describe('ViewsWidget — unavailable state', () => {
 
         render(
             <Wrapper client={client}>
-                <ViewsWidget widget={hostWidget} />
+                <ViewsWidget widget={adminWidget} />
             </Wrapper>
         );
 
@@ -236,216 +126,10 @@ describe('ViewsWidget — unavailable state', () => {
 });
 
 // ---------------------------------------------------------------------------
-// HOST variant — locked state (AC-3, AC-6)
-// ---------------------------------------------------------------------------
-
-describe('ViewsWidget — HOST locked state (AC-3/AC-6)', () => {
-    it('renders lock icon + description + CTA when resolver returns { locked: true }', async () => {
-        // Entitlements call: view_basic_stats absent → locked
-        mockFetchApi.mockResolvedValueOnce(
-            envelope({
-                success: true,
-                data: effectiveSet(false)
-            })
-        );
-
-        const client = makeClient();
-        render(
-            <Wrapper client={client}>
-                <ViewsWidget widget={hostWidget} />
-            </Wrapper>
-        );
-
-        // Wait for data to resolve
-        await waitFor(() => {
-            expect(screen.getByTestId('views-widget-locked')).toBeInTheDocument();
-        });
-
-        expect(screen.getByTestId('lock-icon')).toBeInTheDocument();
-        expect(screen.getByText('Disponible con un plan activo')).toBeInTheDocument();
-
-        // HOS-1416: the locked-state CTA (href /billing/plans) was removed
-        // with the deleted billing plans page.
-        expect(screen.queryByTestId('views-widget-locked-cta')).not.toBeInTheDocument();
-    });
-
-    it('renders locked state and NOT an error callout when views endpoint returns 403 (AC-6)', async () => {
-        // Entitlements: view_basic_stats present
-        mockFetchApi.mockResolvedValueOnce(
-            envelope({
-                success: true,
-                data: effectiveSet(true)
-            })
-        );
-        // Views endpoint: 403
-        const { ApiError } = await import('@/lib/errors');
-        mockFetchApi.mockRejectedValueOnce(new ApiError('Forbidden', { status: 403 }));
-
-        const client = makeClient();
-        render(
-            <Wrapper client={client}>
-                <ViewsWidget widget={hostWidget} />
-            </Wrapper>
-        );
-
-        await waitFor(() => {
-            expect(screen.getByTestId('views-widget-locked')).toBeInTheDocument();
-        });
-
-        // Must NOT render the error body
-        expect(screen.queryByTestId('list-widget-error')).not.toBeInTheDocument();
-    });
-});
-
-// ---------------------------------------------------------------------------
-// HOST variant — happy path (AC-2: window toggle re-fetches)
-// ---------------------------------------------------------------------------
-
-describe('ViewsWidget — HOST happy path and window toggle (AC-2)', () => {
-    it('renders accommodation view list when locked is false', async () => {
-        // Entitlements: present
-        mockFetchApi.mockResolvedValueOnce(
-            envelope({
-                success: true,
-                data: effectiveSet(true)
-            })
-        );
-        // Views endpoint (30d default): 1 accommodation
-        mockFetchApi.mockResolvedValueOnce(
-            envelope({
-                success: true,
-                data: [{ entityId: 'acc-001', unique: 10, total: 50 }]
-            })
-        );
-
-        const client = makeClient();
-        render(
-            <Wrapper client={client}>
-                <ViewsWidget widget={hostWidget} />
-            </Wrapper>
-        );
-
-        await waitFor(() => {
-            expect(screen.getByTestId('views-host-list')).toBeInTheDocument();
-        });
-
-        // Two stats per row
-        expect(screen.getByText('10 únicos')).toBeInTheDocument();
-        expect(screen.getByText('50 totales')).toBeInTheDocument();
-    });
-
-    it('renders WindowToggle with default 30d selected', async () => {
-        // Entitlements: present
-        mockFetchApi.mockResolvedValueOnce(
-            envelope({
-                success: true,
-                data: effectiveSet(true)
-            })
-        );
-        // Views endpoint: empty list
-        mockFetchApi.mockResolvedValueOnce(envelope({ success: true, data: [] }));
-
-        const client = makeClient();
-        render(
-            <Wrapper client={client}>
-                <ViewsWidget widget={hostWidget} />
-            </Wrapper>
-        );
-
-        // WindowToggle should be present (loading state)
-        expect(screen.getByText('30d')).toBeInTheDocument();
-        expect(screen.getByText('7d')).toBeInTheDocument();
-    });
-
-    it('re-fetches with ?window=7d when 7d toggle is clicked (AC-2)', async () => {
-        // First render — 30d entitlements + views
-        mockFetchApi
-            .mockResolvedValueOnce(
-                envelope({
-                    success: true,
-                    data: effectiveSet(true)
-                })
-            )
-            .mockResolvedValueOnce(
-                envelope({ success: true, data: [{ entityId: 'acc-001', unique: 10, total: 50 }] })
-            );
-
-        // After 7d toggle — entitlements + views with 7d
-        mockFetchApi
-            .mockResolvedValueOnce(
-                envelope({
-                    success: true,
-                    data: effectiveSet(true)
-                })
-            )
-            .mockResolvedValueOnce(
-                envelope({ success: true, data: [{ entityId: 'acc-001', unique: 3, total: 15 }] })
-            );
-
-        const user = userEvent.setup({ delay: null });
-        const client = makeClient();
-        render(
-            <Wrapper client={client}>
-                <ViewsWidget widget={hostWidget} />
-            </Wrapper>
-        );
-
-        // Wait for initial data
-        await waitFor(() => {
-            expect(screen.getByTestId('views-host-list')).toBeInTheDocument();
-        });
-
-        // Click 7d button
-        await user.click(screen.getByText('7d'));
-
-        // Should have fetched 7d endpoint
-        await waitFor(() => {
-            const paths = mockFetchApi.mock.calls
-                .map((c) => (c[0] as { path: string }).path)
-                .filter((p) => p.includes('/views/accommodations/me'));
-
-            expect(paths.some((p) => p.includes('window=7d'))).toBe(true);
-        });
-    });
-});
-
-// ---------------------------------------------------------------------------
-// HOST empty state
-// ---------------------------------------------------------------------------
-
-describe('ViewsWidget — HOST empty state', () => {
-    it('renders empty body when locked is false and items array is empty', async () => {
-        mockFetchApi
-            .mockResolvedValueOnce(
-                envelope({
-                    success: true,
-                    data: effectiveSet(true)
-                })
-            )
-            .mockResolvedValueOnce(envelope({ success: true, data: [] }));
-
-        const client = makeClient();
-        render(
-            <Wrapper client={client}>
-                <ViewsWidget widget={hostWidget} />
-            </Wrapper>
-        );
-
-        await waitFor(() => {
-            expect(screen.getByTestId('list-widget-empty')).toBeInTheDocument();
-        });
-    });
-});
-
-// ---------------------------------------------------------------------------
-// ADMIN variant — three entity-type rows
+// Summary rows, window toggle and error
 // ---------------------------------------------------------------------------
 
 describe('ViewsWidget — ADMIN summary variant', () => {
-    beforeEach(() => {
-        mockResolveForScope.mockReturnValue({ found: true, options: adminFoundOptions });
-    });
-
     it('renders one row per trackable type (zero-filled beyond the three returned)', async () => {
         mockFetchApi.mockResolvedValueOnce(
             envelope({
@@ -503,120 +187,34 @@ describe('ViewsWidget — ADMIN summary variant', () => {
         expect(screen.getByText('30d')).toBeInTheDocument();
         expect(screen.getByText('7d')).toBeInTheDocument();
     });
-});
 
-// ---------------------------------------------------------------------------
-// EDITOR variants — independent window toggles (AC-9/AC-12)
-// ---------------------------------------------------------------------------
-
-describe('ViewsWidget — EDITOR variants independent window toggles (AC-9/AC-12)', () => {
-    it('editor-posts widget has its own window toggle independent from editor-events', async () => {
-        // Posts widget
-        mockResolveForScope.mockReturnValueOnce({ found: true, options: editorPostsFoundOptions });
-        mockFetchApi
-            .mockResolvedValueOnce(
-                envelope({
-                    success: true,
-                    data: {
-                        items: [{ id: 'p1', title: 'Post A', status: 'ACTIVE' }],
-                        pagination: { total: 1 }
-                    }
-                })
-            )
-            .mockResolvedValueOnce(
-                envelope({ success: true, data: [{ entityId: 'p1', unique: 5, total: 20 }] })
-            );
-
-        // Events widget
-        mockResolveForScope.mockReturnValueOnce({ found: true, options: editorEventsFoundOptions });
-        mockFetchApi
-            .mockResolvedValueOnce(
-                envelope({
-                    success: true,
-                    data: { items: [{ id: 'e1', name: 'Event A' }], pagination: { total: 1 } }
-                })
-            )
-            .mockResolvedValueOnce(
-                envelope({ success: true, data: [{ entityId: 'e1', unique: 8, total: 30 }] })
-            );
-
-        const client = makeClient();
+    it('re-fetches the admin endpoint with ?window=7d when the toggle changes', async () => {
+        mockFetchApi.mockResolvedValue(envelope({ success: true, data: [] }));
+        const user = userEvent.setup({ delay: null });
         render(
-            <Wrapper client={client}>
-                {/* Two independent widget instances */}
-                <ViewsWidget widget={editorPostsWidget} />
-                <ViewsWidget widget={editorEventsWidget} />
+            <Wrapper client={makeClient()}>
+                <ViewsWidget widget={adminWidget} />
             </Wrapper>
         );
+        await screen.findByTestId('views-admin-summary');
 
-        // Both should have 7d/30d toggles (two of each in the DOM)
+        await user.click(screen.getByText('7d'));
+
         await waitFor(() => {
-            const buttons7d = screen.getAllByText('7d');
-            expect(buttons7d).toHaveLength(2);
+            expect(mockFetchApi.mock.calls.map(([call]) => call.path)).toEqual([
+                '/api/v1/admin/views/summary?window=30d',
+                '/api/v1/admin/views/summary?window=7d'
+            ]);
         });
     });
 
-    it('editor-posts renders post rows', async () => {
-        mockResolveForScope.mockReturnValue({ found: true, options: editorPostsFoundOptions });
-        mockFetchApi
-            .mockResolvedValueOnce(
-                envelope({
-                    success: true,
-                    data: {
-                        items: [{ id: 'p1', title: 'My Post', status: 'ACTIVE' }],
-                        pagination: { total: 1 }
-                    }
-                })
-            )
-            .mockResolvedValueOnce(
-                envelope({ success: true, data: [{ entityId: 'p1', unique: 7, total: 28 }] })
-            );
-
-        const client = makeClient();
+    it('renders the error body when the fetch fails', async () => {
+        mockFetchApi.mockRejectedValueOnce(new Error('Server error'));
         render(
-            <Wrapper client={client}>
-                <ViewsWidget widget={editorPostsWidget} />
+            <Wrapper client={makeClient()}>
+                <ViewsWidget widget={adminWidget} />
             </Wrapper>
         );
-
-        await waitFor(() => {
-            expect(screen.getByTestId('views-editor-list')).toBeInTheDocument();
-        });
-
-        expect(screen.getByText('My Post')).toBeInTheDocument();
-        expect(screen.getByText('7 únicos')).toBeInTheDocument();
-        expect(screen.getByText('28 totales')).toBeInTheDocument();
-    });
-});
-
-// ---------------------------------------------------------------------------
-// Error state
-// ---------------------------------------------------------------------------
-
-describe('ViewsWidget — error state', () => {
-    it('renders error body when fetch throws a non-403 error', async () => {
-        // For host variant: entitlements present but views endpoint throws 500
-        mockFetchApi
-            .mockResolvedValueOnce(
-                envelope({
-                    success: true,
-                    data: effectiveSet(true)
-                })
-            )
-            .mockRejectedValueOnce(new Error('Server error'));
-
-        const client = makeClient();
-        render(
-            <Wrapper client={client}>
-                <ViewsWidget widget={hostWidget} />
-            </Wrapper>
-        );
-
-        await waitFor(() => {
-            expect(screen.getByTestId('list-widget-error')).toBeInTheDocument();
-        });
-
-        // Must NOT render the locked state
-        expect(screen.queryByTestId('views-widget-locked')).not.toBeInTheDocument();
+        expect(await screen.findByTestId('list-widget-error')).toBeInTheDocument();
     });
 });

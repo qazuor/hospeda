@@ -19,6 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { AiUsageBlockState } from '@/features/ai-usage/components/AiUsageBlockState';
 import { useTranslations } from '@/hooks/use-translations';
 import { formatDateWithTime } from '@/lib/format-helpers';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAiConversationsQuery } from '../hooks';
 import type { AiConversationsSearch } from '../types';
 
@@ -63,7 +64,7 @@ export function AiConversationsTable({ search, onPageChange }: AiConversationsTa
                 header: () => t('admin-pages.ai.conversations.table.colFirstQuestion'),
                 cell: (info) => (
                     <Link
-                        to="/ai/conversations/$id"
+                        to={ADMIN_ROUTES.aiConversations.detail}
                         params={{ id: info.row.original.id }}
                         className="text-primary hover:underline"
                     >

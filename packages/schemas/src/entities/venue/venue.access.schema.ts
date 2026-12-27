@@ -591,7 +591,13 @@ export const VenueAdminSchema = VenueSchema.extend({
             }),
             { error: 'zodError.venue.businessLines.invalidType' }
         )
-        .optional()
+        .optional(),
+    /**
+     * HOS-3889: linked amenity and feature ids (junction read-back). Only the admin
+     * detail fills them; the form needs them because its save replaces the whole set.
+     */
+    amenityIds: z.array(z.string().uuid()).optional(),
+    featureIds: z.array(z.string().uuid()).optional()
 });
 
 /** TypeScript type for {@link VenueAdminSchema}. */

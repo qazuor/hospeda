@@ -42,7 +42,7 @@ import type { RoleConfigSchema } from '../schema';
  */
 export const superAdminRole: z.input<typeof RoleConfigSchema> = {
     enabled: true,
-    label: { es: 'Super admin', en: 'Super admin', pt: 'Super admin' },
+    label: 'Super admin',
     mainMenu: [
         'inicio',
         'catalogo',

@@ -288,6 +288,12 @@ export const ApiEnvBaseSchema = z.object({
      * constant time to avoid leaking it via timing.
      */
     HOSPEDA_INTERNAL_REQUEST_SECRET: z.string().default(''),
+    /**
+     * Service token `hops` sends as a bearer to `/api/v1/admin/cron/*` (HOS-4504).
+     * No other route accepts it. Empty (default) disables it and leaves the
+     * session flow alone. Min 32 characters when set (see `env.ts`).
+     */
+    HOSPEDA_OPS_API_TOKEN: z.string().default(''),
 
     // Rate Limiting - auth / public / admin / protected tiers
     API_RATE_LIMIT_AUTH_ENABLED: boolEnv(true),

@@ -3,6 +3,7 @@ import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 type ActionLink = {
     /** Stable key used for the i18n label and the test id. */
@@ -11,44 +12,44 @@ type ActionLink = {
     readonly permission: PermissionEnum;
     /** TanStack Router target for the action page. */
     readonly to:
-        | '/billing/subscriptions/$subscriptionId/cancellation'
-        | '/billing/subscriptions/$subscriptionId/revocation'
-        | '/billing/subscriptions/$subscriptionId/pause'
-        | '/billing/subscriptions/$subscriptionId/plan-change'
-        | '/billing/subscriptions/$subscriptionId/courtesy'
-        | '/billing/subscriptions/$subscriptionId/refunds';
+        | (typeof ADMIN_ROUTES)['subscriptions']['cancellation']
+        | (typeof ADMIN_ROUTES)['subscriptions']['revocation']
+        | (typeof ADMIN_ROUTES)['subscriptions']['pause']
+        | (typeof ADMIN_ROUTES)['subscriptions']['planChange']
+        | (typeof ADMIN_ROUTES)['subscriptions']['courtesy']
+        | (typeof ADMIN_ROUTES)['subscriptions']['refunds'];
 };
 
 const ACTION_LINKS: readonly ActionLink[] = [
     {
         key: 'cancellation',
         permission: PermissionEnum.BILLING_CANCEL_SUBSCRIPTION,
-        to: '/billing/subscriptions/$subscriptionId/cancellation'
+        to: ADMIN_ROUTES.subscriptions.cancellation
     },
     {
         key: 'revocation',
         permission: PermissionEnum.BILLING_CANCEL_SUBSCRIPTION,
-        to: '/billing/subscriptions/$subscriptionId/revocation'
+        to: ADMIN_ROUTES.subscriptions.revocation
     },
     {
         key: 'pause',
         permission: PermissionEnum.BILLING_PAUSE_SUBSCRIPTION,
-        to: '/billing/subscriptions/$subscriptionId/pause'
+        to: ADMIN_ROUTES.subscriptions.pause
     },
     {
         key: 'plan-change',
         permission: PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN,
-        to: '/billing/subscriptions/$subscriptionId/plan-change'
+        to: ADMIN_ROUTES.subscriptions.planChange
     },
     {
         key: 'courtesy',
         permission: PermissionEnum.BILLING_GRANT_COMPLIMENTARY,
-        to: '/billing/subscriptions/$subscriptionId/courtesy'
+        to: ADMIN_ROUTES.subscriptions.courtesy
     },
     {
         key: 'refunds',
         permission: PermissionEnum.BILLING_SETTLE_EXTERNAL,
-        to: '/billing/subscriptions/$subscriptionId/refunds'
+        to: ADMIN_ROUTES.subscriptions.refunds
     }
 ];
 

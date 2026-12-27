@@ -72,7 +72,7 @@ export const EVENTS_CRUD_ENTRIES: readonly CrudContractInput[] = [
             view: [],
             list: null,
             softDelete: [PermissionEnum.EVENT_LOCATION_UPDATE],
-            restore: [PermissionEnum.EVENT_LOCATION_UPDATE]
+            restore: [PermissionEnum.EVENT_LOCATION_RESTORE]
         },
         getByIdRelations: { destination: true },
         listRelations: { destination: true }

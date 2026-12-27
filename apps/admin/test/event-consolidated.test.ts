@@ -107,6 +107,17 @@ describe('EventConsolidatedConfig', () => {
         });
     });
 
+    it('never asks for a destination: the location decides it (HOS-3879)', () => {
+        const fields = createEventConsolidatedConfig(mockT).sections.flatMap(
+            (section) => section.fields
+        );
+
+        expect(fields.map(({ id }) => id)).not.toContain('destinationId');
+        expect(fields.find(({ id }) => id === 'locationId')?.description).toContain(
+            'El destino del evento es el de la ubicación'
+        );
+    });
+
     describe('edition succession field (HOS-3086)', () => {
         const findField = () =>
             createEventConsolidatedConfig(mockT)

@@ -59,6 +59,16 @@ export interface EntitySelectFieldProps {
      * the mouse wheel (HOS-3243). Leave unset on plain pages.
      */
     modalPopover?: boolean;
+    /**
+     * Identifies what the option functions list. When it changes, the loaded
+     * options are dropped, the initial load and the search for the typed text run
+     * again, and answers of the previous source are ignored. The selection stays.
+     */
+    sourceKey?: string;
+    /** Shown instead of the generic "no results" text. */
+    noResultsMessage?: string;
+    /** Rendered under the option list, inside the popover. */
+    listFooter?: React.ReactNode;
 }
 
 /**
@@ -77,6 +87,9 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
             errorMessage,
             className,
             modalPopover = false,
+            sourceKey = '',
+            noResultsMessage,
+            listFooter,
             ...props
         },
         ref
@@ -108,6 +121,10 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
         const loadedValuesRef = React.useRef<string>('');
         const loadedAllRef = React.useRef<boolean>(false);
         const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+        const sourceKeyRef = React.useRef(sourceKey);
+        const searchQueryRef = React.useRef('');
+        // Number of the latest search; an answer to an older one is dropped.
+        const searchSequenceRef = React.useRef(0);
 
         // Update refs when functions change
         React.useEffect(() => {
@@ -115,6 +132,21 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
             loadByIdsFnRef.current = entityConfig?.loadByIdsFn;
             loadAllFnRef.current = entityConfig?.loadAllFn;
         }, [entityConfig?.searchFn, entityConfig?.loadByIdsFn, entityConfig?.loadAllFn]);
+
+        // Declared before the initial load, which then runs again for the new source.
+        // `selectedOptions` is left alone on purpose.
+        React.useEffect(() => {
+            if (sourceKeyRef.current === sourceKey) {
+                return;
+            }
+            sourceKeyRef.current = sourceKey;
+            loadedAllRef.current = false;
+            searchSequenceRef.current += 1;
+            setAllOptions([]);
+            setSearchOptions([]);
+            // The debounced search for the typed text ends this state.
+            setIsSearching(searchQueryRef.current.trim() !== '');
+        }, [sourceKey]);
 
         // Determine if multiple selection is allowed
         const isMultiple =
@@ -184,6 +216,9 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
         // Search function with debouncing (defined early to avoid hoisting issues)
         const performSearch = React.useCallback(
             async (query: string) => {
+                searchSequenceRef.current += 1;
+                const sequence = searchSequenceRef.current;
+                setIsSearching(false);
                 const searchMode = entityConfig?.searchMode || 'server';
 
                 if (searchMode === 'client') {
@@ -227,8 +262,10 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                 setIsSearching(true);
                 try {
                     const results = await entityConfig.searchFn(query);
+                    if (sequence !== searchSequenceRef.current) return;
                     setSearchOptions(results);
                 } catch (error) {
+                    if (sequence !== searchSequenceRef.current) return;
                     const errorMsg = t('ui.entitySelect.errors.searchError', {
                         error:
                             error instanceof Error
@@ -242,7 +279,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                     });
                     setSearchOptions([]);
                 } finally {
-                    setIsSearching(false);
+                    if (sequence === searchSequenceRef.current) setIsSearching(false);
                 }
             },
             [entityConfig, allOptions, addToast, t]
@@ -254,15 +291,18 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                 loadAllFnRef
                     .current()
                     .then((options) => {
+                        if (sourceKey !== sourceKeyRef.current) return;
                         setAllOptions(options);
                         loadedAllRef.current = true;
 
-                        // Set search options when loaded if showAllWhenEmpty is enabled
-                        if (entityConfig?.showAllWhenEmpty) {
+                        // Set search options when loaded if showAllWhenEmpty is enabled.
+                        // A typed text keeps its own results.
+                        if (entityConfig?.showAllWhenEmpty && !searchQueryRef.current.trim()) {
                             setSearchOptions(options);
                         }
                     })
                     .catch((error) => {
+                        if (sourceKey !== sourceKeyRef.current) return;
                         const errorMsg = t('ui.entitySelect.errors.failedToLoadOptions', {
                             entityType: entityConfig?.entityType?.toLowerCase() || 'opciones',
                             error: error.message || t('ui.entitySelect.errors.unknownError')
@@ -276,7 +316,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                         setSearchOptions([]);
                     });
             }
-        }, [addToast, entityConfig?.entityType, entityConfig?.showAllWhenEmpty, t]);
+        }, [addToast, entityConfig?.entityType, entityConfig?.showAllWhenEmpty, sourceKey, t]);
 
         // Initial search trigger for client mode only
         React.useEffect(() => {
@@ -340,6 +380,11 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                 }
             };
         }, [searchQuery, performSearch]);
+
+        const handleQueryChange = (query: string) => {
+            searchQueryRef.current = query;
+            setSearchQuery(query);
+        };
 
         // Handle selection
         const handleSelect = (selectedValue: string) => {
@@ -410,6 +455,8 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
 
             return combined;
         }, [searchOptions, selectedOptions, searchQuery]);
+
+        const noResultsText = noResultsMessage ?? t('ui.entitySelect.noResultsFound');
 
         return (
             <div className={cn('space-y-2', className)}>
@@ -486,9 +533,9 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                                         entityConfig?.entityType?.toLowerCase() || 'elementos'
                                 })}
                                 value={searchQuery}
-                                onValueChange={setSearchQuery}
+                                onValueChange={handleQueryChange}
                             />
-                            <CommandList>
+                            <CommandList className={listFooter ? 'max-h-[210px]' : undefined}>
                                 <CommandEmpty>
                                     {isSearching ? (
                                         <div className="flex items-center justify-center py-6">
@@ -496,7 +543,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                                             {t('ui.entitySelect.searching')}
                                         </div>
                                     ) : (
-                                        t('ui.entitySelect.noResultsFound')
+                                        noResultsText
                                     )}
                                 </CommandEmpty>
                                 <CommandGroup>
@@ -532,7 +579,7 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                                         <CommandItem disabled>
                                             <div className="flex w-full items-center justify-center py-2">
                                                 <span className="text-muted-foreground">
-                                                    {t('ui.entitySelect.noResultsFound')}
+                                                    {noResultsText}
                                                 </span>
                                             </div>
                                         </CommandItem>
@@ -564,6 +611,8 @@ export const EntitySelectField = React.forwardRef<HTMLButtonElement, EntitySelec
                                 </CommandGroup>
                             </CommandList>
                         </Command>
+                        {/* Outside Command: cmdk turns Enter into "pick the option". */}
+                        {listFooter}
                     </PopoverContent>
                 </Popover>
 

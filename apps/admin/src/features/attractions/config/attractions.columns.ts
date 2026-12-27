@@ -11,6 +11,7 @@ import {
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WeightBarCell } from '@/components/entity-list/WeightBarCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     useDeleteAttractionMutation,
     useUpdateAttractionMutation
@@ -51,7 +52,7 @@ export const createAttractionsColumns = (
         linkHandler: (row) =>
             row.id
                 ? {
-                      to: '/content/destination-attractions/$id',
+                      to: ADMIN_ROUTES.attractions.detail,
                       params: { id: row.id }
                   }
                 : undefined
@@ -142,7 +143,7 @@ export const createAttractionsColumns = (
                 createElement(
                     Link,
                     {
-                        to: '/content/destination-attractions/$id/edit' as never,
+                        to: ADMIN_ROUTES.attractions.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

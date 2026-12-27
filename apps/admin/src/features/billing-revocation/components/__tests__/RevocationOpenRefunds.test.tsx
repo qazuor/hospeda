@@ -292,7 +292,7 @@ describe('TEST:1711:11 AC:1711:11 RevocationOpenRefunds', () => {
             const settlement = within(row as HTMLElement).getByTestId(
                 'subscription-revocation-settlement'
             );
-            expect(within(settlement).getByLabelText('Monto en pesos')).toHaveValue(18000);
+            expect(within(settlement).getByLabelText('Monto en pesos')).toHaveValue('18.000,00');
         }
 
         const secondRow = screen.getAllByTestId(

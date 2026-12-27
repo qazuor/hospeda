@@ -43,7 +43,7 @@ export function buildListingSearchPrompt(input: {
     const lines: string[] = [
         'Allowed amenity slugs (entities.amenitySlugs = the slug before the colon; the words after it are what users call it):',
         ...buildListingCatalogLines({ rows: catalog.amenities, namespace: 'amenityNames' }),
-        'Allowed feature slugs (entities.featureSlugs = the slug before the colon):',
+        'Allowed feature slugs (entities.featureSlugs = the slug before the colon). Use one ONLY when the user explicitly names that feature; never infer it from a vague request, a mood or an activity:',
         ...buildListingCatalogLines({ rows: catalog.features, namespace: 'featureNames' }),
         ''
     ];

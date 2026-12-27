@@ -74,6 +74,8 @@ export {
     type ParseApiValidationErrorsInput,
     parseApiValidationErrors
 } from './parse-api-validation-errors';
+// Status, code, reason and details of a refusal (HOS-4154)
+export { type ApiRefusal, readApiRefusal } from './read-api-refusal';
 // Toast utilities
 export {
     getFriendlyErrorInfo,
