@@ -123,6 +123,38 @@ async function readCap({
     return { raw: 0, source: 'EFFECTIVE_SET' };
 }
 
+/**
+ * Reads the cap of one photo key of a listing, the one step 7 uses: always its OWNER's, whoever is
+ * uploading (HOS-55). A write that judges the cap again under its lock reads it here BEFORE
+ * opening the transaction, so that several uploads at once never wait for a second connection.
+ *
+ * @param input.vertical - The listing vertical.
+ * @param input.listingId - The listing id.
+ * @param input.key - The limit key.
+ * @returns The cap; `0` when the listing does not exist or the plan does not grant the key.
+ */
+export async function readListingPhotoCap({
+    vertical,
+    listingId,
+    key
+}: {
+    readonly vertical: ListingPhotoVertical;
+    readonly listingId: string;
+    readonly key: string;
+}): Promise<number> {
+    const { facts, ownerId } = await getListingAccessPorts().loadFacts({ vertical, listingId });
+    if (!facts || !ownerId) return 0;
+    const listingGrants = await readListingGrants({ vertical, listingId, ownerId, key });
+    const { raw } = await readCap({
+        vertical,
+        ownerId,
+        publicationStatus: facts.publicationStatus,
+        key,
+        listingGrants
+    });
+    return raw;
+}
+
 /** Whether the contributions add up to the cap step 7 reads (AC-5). */
 function addsUp({
     contributions,

@@ -3083,6 +3083,14 @@
         },
         {
             "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/media"
+        },
+        {
+            "method": "PUT",
+            "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/media/order"
+        },
+        {
+            "method": "POST",
             "path": "/api/v1/protected/accommodations/:id/unit-groups/:groupId/units"
         },
         {

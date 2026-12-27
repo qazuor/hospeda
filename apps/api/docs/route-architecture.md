@@ -666,11 +666,14 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | `POST` | `/unit-groups` | `EDIT` | **201** the group with its 1 to 50 units, all in draft |
 | `PUT` | `/unit-groups/order` | `EDIT` | `{ groupIds }`; the body names every live group once |
 | `PATCH` | `/unit-groups/{groupId}` | `EDIT` | The group. `version` is required: an old one answers 409 `STALE_VERSION` |
+| `POST` | `/unit-groups/{groupId}/media` | `EDIT` + `max_photos_per_unit` | **201** `{ media }`, last in the group. Any 4xx deletes the uploaded image |
+| `PUT` | `/unit-groups/{groupId}/media/order` | `EDIT` | `{ mediaIds }`; the body names every visible photo of the group once, and the first is its cover |
 | `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
 | `PATCH` | `/units/{unitId}` | `EDIT` | The unit; `{ name?, outOfService? }` |
 
 A common listing answers 422 `FAMILY_HAS_NO_UNITS` on all of them. Literal paths are registered before the ones with
-a parameter (`routes/accommodation/protected/units/index.ts`).
+a parameter (`routes/accommodation/protected/units/index.ts`). The image of a group photo is uploaded with
+`POST /api/v1/protected/media/upload-entity` and `unitGroupId`, which judges it by the cap of the group.
 
 ### Contact and favorite metrics (HOS-2187, HOS-920)
 

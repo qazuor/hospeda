@@ -12,6 +12,7 @@ import {
     PriceCurrencyEnum
 } from '@repo/schemas';
 import {
+    AccommodationUnitGroupMediaService,
     AccommodationUnitGroupService,
     AccommodationUnitReadService,
     AccommodationUnitService,
@@ -23,6 +24,9 @@ import { apiLogger } from '../../../../utils/logger';
 
 /** Creates, edits and orders the groups. */
 export const unitGroupService = new AccommodationUnitGroupService({ logger: apiLogger });
+
+/** Adds and orders the photos of the groups. */
+export const unitGroupMediaService = new AccommodationUnitGroupMediaService({ logger: apiLogger });
 
 /** Adds, names and takes units out of service. */
 export const unitService = new AccommodationUnitService({ logger: apiLogger });

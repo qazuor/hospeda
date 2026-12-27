@@ -7,6 +7,10 @@
 import { createRouter } from '../../../../utils/create-app';
 import { protectedGetUnitsRoute } from './getUnits';
 import {
+    protectedAddUnitGroupPhotoRoute,
+    protectedReorderUnitGroupPhotosRoute
+} from './unitGroupMedia';
+import {
     protectedCreateUnitGroupRoute,
     protectedPatchUnitGroupRoute,
     protectedReorderUnitGroupsRoute,
@@ -21,6 +25,8 @@ app.route('/', protectedSetUnitNounRoute);
 app.route('/', protectedCreateUnitGroupRoute);
 app.route('/', protectedReorderUnitGroupsRoute);
 app.route('/', protectedPatchUnitGroupRoute);
+app.route('/', protectedAddUnitGroupPhotoRoute);
+app.route('/', protectedReorderUnitGroupPhotosRoute);
 app.route('/', protectedAddUnitsRoute);
 app.route('/', protectedPatchUnitRoute);
 
