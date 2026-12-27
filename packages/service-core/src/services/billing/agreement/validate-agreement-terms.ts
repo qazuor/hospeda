@@ -76,7 +76,6 @@ async function findOutsideVipPrincipal(input: {
             and(
                 eq(subscriptions.userId, input.userId),
                 eq(subscriptions.class, 'PRINCIPAL'),
-                eq(planVersions.visibility, 'PUBLIC'),
                 eq(planVersions.inheritsTouristVip, true),
                 inArray(subscriptions.paymentMethod, ['CARD', 'MANUAL']),
                 inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])

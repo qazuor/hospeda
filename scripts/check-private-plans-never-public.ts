@@ -105,6 +105,8 @@ export const PRIVATE_READER_INVENTORY: Readonly<Record<string, string>> = {
         'Reads the lines of one agreement version by ID; fk_agreement_line_version_visibility makes every line PRIVATE. Callers own authorization.',
     [`${SERVICES}billing/agreement/resolve-authorization-terms.ts#resolveAuthorizationTerms`]:
         'Resolves one subscription by ID and its anchored billing-option/version pair, not catalog offers. Agreement terms are version-bound; agreement line plans are PRIVATE by fk_agreement_line_version_visibility. Callers own authorization.',
+    [`${SERVICES}billing/agreement/validate-agreement-terms.ts#findOutsideVipPrincipal`]:
+        'Reads the customer live PRINCIPAL titles to decide AGREEMENT_TOURIST_VIP_REDUNDANT, not a catalog listing. Extras 070/072/073 forbid a non-agreement PRINCIPAL from anchoring a PRIVATE plan version.',
     'apps/api/src/routes/owner-promotion/tourist-promotion-access.ts#readFloorPlanLimit':
         'Reads role=floor. ck_plan_private_has_no_role excludes private plans.',
     'apps/api/src/routes/plan-catalog/public/read-sellable-catalog.ts#readSellablePlanCatalog':
