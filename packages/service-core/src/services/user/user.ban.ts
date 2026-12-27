@@ -42,7 +42,8 @@ import { assertNotLastSuperAdmin, CANNOT_BAN_LAST_SUPER_ADMIN } from './user.las
 import {
     assertCanActOnPrivilegedTarget,
     assertLiveUser,
-    type ReadTargetPermissions
+    type ReadTargetPermissions,
+    TargetUserIdSchema
 } from './user.privileged-target';
 import { revokeUserSessions } from './user.session-revocation';
 
@@ -51,11 +52,11 @@ export const CANNOT_BAN_SELF = 'CANNOT_BAN_SELF';
 
 /** Validation schema of `UserService.banUser` (route params + body). */
 export const UserBanServiceInputSchema = UserBanInputSchema.extend({
-    userId: z.string().uuid()
+    userId: TargetUserIdSchema
 });
 
 /** Validation schema of `UserService.unbanUser`. */
-export const UserUnbanServiceInputSchema = z.object({ userId: z.string().uuid() }).strict();
+export const UserUnbanServiceInputSchema = z.object({ userId: TargetUserIdSchema }).strict();
 
 /** Validated input of {@link executeBanUser}. */
 export type UserBanServiceInput = z.infer<typeof UserBanServiceInputSchema>;

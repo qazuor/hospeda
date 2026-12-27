@@ -80,7 +80,8 @@ export const assertNotLastSuperAdmin = async ({
     readonly reason: string;
 }): Promise<void> => {
     const activeIds = await lockActiveSuperAdminIds({ tx });
-    if (activeIds.length === 1 && activeIds[0] === userId) {
+    // The caller's id may come in upper case; the ones read here never do.
+    if (activeIds.length === 1 && activeIds[0] === userId.toLowerCase()) {
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,
             'The last active SUPER_ADMIN cannot be removed',

@@ -96,8 +96,14 @@ export const assertCanActOnPrivilegedTarget = async ({
     }
 };
 
+/**
+ * A target id in the form the database gives ids. PostgreSQL finds a row by its uuid in
+ * any case, so an upper-case id would reach the row and miss every rule that compares ids.
+ */
+export const TargetUserIdSchema = z.string().uuid().toLowerCase();
+
 /** Validation schema of `UserService.softDeleteAccount`. */
-export const UserSoftDeleteAccountInputSchema = z.object({ userId: z.string().uuid() }).strict();
+export const UserSoftDeleteAccountInputSchema = z.object({ userId: TargetUserIdSchema }).strict();
 
 /**
  * Refuses an actor without `USER_DELETE`. Runs before input validation so the
@@ -116,7 +122,7 @@ export const assertCanDeleteUsers = ({ actor }: { readonly actor: Actor }): void
 };
 
 /** Validation schema of `UserService.restoreAccount`. */
-export const UserRestoreAccountInputSchema = z.object({ userId: z.string().uuid() }).strict();
+export const UserRestoreAccountInputSchema = z.object({ userId: TargetUserIdSchema }).strict();
 
 /**
  * Refuses an actor without `USER_RESTORE`. Runs before input validation so the

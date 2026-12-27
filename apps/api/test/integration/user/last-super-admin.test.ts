@@ -121,6 +121,33 @@ describe('one operation at a time', () => {
         expect(await activeSuperAdmins()).toEqual([other]);
     });
 
+    it.each([
+        'delete',
+        'ban',
+        'revoke',
+        'close'
+    ] as const)('%s: refuses the last one too when its id comes in upper case', async (operation) => {
+        const last = await createSuperAdmin();
+        const { id: actorId } = await createOwner();
+
+        expect(await perform({ operation, actorId, userId: last.toUpperCase() })).toEqual(
+            REFUSED[operation]
+        );
+        expect(await activeSuperAdmins()).toEqual([last]);
+    });
+
+    it.each([
+        ['delete', 'CANNOT_DELETE_SELF'],
+        ['ban', 'CANNOT_BAN_SELF']
+    ] as const)('%s: nobody does it to themselves by writing their id in upper case', async (operation, reason) => {
+        const { id } = await createOwner();
+
+        expect(await perform({ operation, actorId: id, userId: id.toUpperCase() })).toEqual({
+            status: 422,
+            reason
+        });
+    });
+
     it('a banned or deleted SUPER_ADMIN does not count as one that remains', async () => {
         const last = await createSuperAdmin();
         const banned = await createSuperAdmin();
