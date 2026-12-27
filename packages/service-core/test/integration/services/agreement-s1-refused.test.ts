@@ -281,6 +281,26 @@ describe.each(ENTRIES)('$name on a vertical with an agreement (AC-7.6)', (entry)
         expect(calls).toEqual([]);
     });
 
+    it('refuses before it starts closing a declined attempt', async () => {
+        const userId = await seedCustomer();
+        const billingOptionId = await seedOption(entry);
+        await entry.start({ userId, billingOptionId, ports: recordingPorts().ports });
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ status: 'CHARGE_DECLINED' })
+            .where(eq(subscriptions.userId, userId));
+        await getServiceTestDb().transaction((tx) =>
+            seedAgreement({ tx, userId, lines: [{ vertical: entry.vertical }] })
+        );
+        const { ports, calls } = recordingPorts();
+
+        const { error } = await settle(entry.start({ userId, billingOptionId, ports }));
+
+        // The cleanup would answer PREVIOUS_ATTEMPT_CLOSING and touch the provider.
+        expect(error).toMatchObject(REFUSAL);
+        expect(calls).toEqual([]);
+    });
+
     it('sells a vertical the agreement does not cover', async () => {
         const userId = await seedCustomer();
         await getServiceTestDb().transaction((tx) =>
