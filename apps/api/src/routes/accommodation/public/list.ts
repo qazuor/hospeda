@@ -32,25 +32,18 @@
  *           deterministic pagination across pages when leading sort keys tie.
  */
 
+import { ownerPromotionTouristModel, type PromotionPresence } from '@repo/db';
 import {
-    findUnitSummariesForPage,
-    type ListingUnitSummary,
-    ownerPromotionTouristModel,
-    type PromotionPresence,
-    type UnitGroupMatchParams
-} from '@repo/db';
-import {
-    type AccommodationFamily,
     AccommodationPublicListItemSchema,
     type AccommodationSearchHttp,
     AccommodationSearchHttpSchema,
     httpToDomainAccommodationSearch,
     type SortField,
-    type UnitNoun,
     VerticalEnum
 } from '@repo/schemas';
 import { AccommodationService, SearchHistoryService, ServiceError } from '@repo/service-core';
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
+import { buildUnitFields, readUnitSummaries } from '../../../utils/accommodation-unit-fields';
 import { createGuestActor, getActorFromContext, isGuestActor } from '../../../utils/actor';
 import { readEffectiveKeys } from '../../../utils/listing-access/user-gate';
 import { apiLogger } from '../../../utils/logger';
@@ -308,53 +301,4 @@ async function readAccommodationPromotionPresence({
         );
         return new Map();
     }
-}
-
-/** The columns of HOS-55 in a listing row. The domain type does not declare them. */
-type FamilyColumns = {
-    readonly family?: AccommodationFamily;
-    readonly unitNoun?: UnitNoun | null;
-};
-
-/** Whether a row is a complex or hotel. */
-function hasUnits(listing: FamilyColumns): boolean {
-    return (listing.family ?? 'SINGLE') !== 'SINGLE';
-}
-
-/**
- * Unit summary of the page's complexes and hotels (HOS-55), in one query for the
- * page and none when it has only common listings. Unlike the promotion badges, a
- * failure is thrown: without its summary a complex would look like a common listing.
- *
- * @param params - `listings`: the page's raw rows; `params`: the search that found them.
- * @returns The summary per accommodation id.
- */
-async function readUnitSummaries({
-    listings,
-    params
-}: {
-    readonly listings: readonly { readonly id: string }[];
-    readonly params: UnitGroupMatchParams;
-}): Promise<ReadonlyMap<string, ListingUnitSummary>> {
-    const accommodationIds = listings
-        .filter((listing) => hasUnits(listing as FamilyColumns))
-        .map(({ id }) => id);
-    if (accommodationIds.length === 0) return new Map();
-    return findUnitSummariesForPage({ accommodationIds, params });
-}
-
-/**
- * The unit fields of one item. In a common listing they are `undefined`, which
- * removes the raw columns, so its payload stays the one it had before HOS-55.
- */
-function buildUnitFields({
-    listing,
-    summary
-}: {
-    readonly listing: object;
-    readonly summary: ListingUnitSummary | undefined;
-}) {
-    const { family, unitNoun } = listing as FamilyColumns;
-    if (!hasUnits({ family })) return { family: undefined, unitNoun: undefined };
-    return { family, unitNoun, ...summary };
 }

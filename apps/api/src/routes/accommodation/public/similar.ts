@@ -6,17 +6,13 @@ import {
     accommodationMediaModel,
     accommodations,
     buildUnitGroupMatchClause,
-    findUnitSummariesForPage,
-    getDb,
-    type ListingUnitSummary
+    getDb
 } from '@repo/db';
 import {
     ACCOMMODATION_FAMILY_FILTERS,
-    type AccommodationFamily,
     AccommodationPublicListItemSchema,
     PublicationStatusEnum,
-    ServiceErrorCode,
-    type UnitNoun
+    ServiceErrorCode
 } from '@repo/schemas';
 import { composeAccommodationMedia, ServiceError } from '@repo/service-core';
 import { and, desc, eq, isNull, ne, or, type SQL } from 'drizzle-orm';
@@ -24,6 +20,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 
 import { resolvePublicIsFeatured } from '../../../utils/accommodation-featured';
+import { buildUnitFields, readUnitSummaries } from '../../../utils/accommodation-unit-fields';
 import { projectPublicAccommodations } from '../../../utils/public-accommodation-projection';
 import { createPublicRoute } from '../../../utils/route-factory';
 
@@ -255,13 +252,7 @@ export const publicGetSimilarRoute = createPublicRoute({
         });
 
         // HOS-55: the unit summary of the complexes and hotels of this page, in one query.
-        const complexIds = rows
-            .filter((row) => (row.family ?? 'SINGLE') !== 'SINGLE')
-            .map((row) => row.id);
-        const unitSummaries =
-            complexIds.length === 0
-                ? new Map<string, ListingUnitSummary>()
-                : await findUnitSummariesForPage({ accommodationIds: complexIds, params: {} });
+        const unitSummaries = await readUnitSummaries({ listings: rows, params: {} });
 
         // Project the loaded `destination` relation as `cityDestination` to
         // match the public API response shape used by listByOwner / list.
@@ -304,25 +295,3 @@ export const publicGetSimilarRoute = createPublicRoute({
         customRateLimit: { requests: 200, windowMs: 60000 }
     }
 });
-
-/** The HOS-55 unit fields of one item. In a common listing they are undefined. */
-function buildUnitFields({
-    listing,
-    summary
-}: {
-    readonly listing: {
-        readonly family?: AccommodationFamily;
-        readonly unitNoun?: UnitNoun | null;
-    };
-    readonly summary: ListingUnitSummary | undefined;
-}): {
-    family?: AccommodationFamily;
-    unitNoun?: UnitNoun | null;
-    unitCount?: number;
-    unitGroupSummaries?: ListingUnitSummary['unitGroupSummaries'];
-    matchedPlaces?: number;
-} {
-    const family = listing.family ?? 'SINGLE';
-    if (family === 'SINGLE') return { family: undefined, unitNoun: undefined };
-    return { family, unitNoun: listing.unitNoun ?? null, ...summary };
-}
