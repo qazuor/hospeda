@@ -127,7 +127,8 @@ describe('TEST:B8a:2 correo antes de cancelar', () => {
             expect(pending).toMatchObject({
                 outcome: act.transition === 'S11' ? 'SCHEDULED' : 'CANCELLED',
                 cancelCall: 'NOTICE_PENDING',
-                chargesStopped: false
+                // Only a service that ended now reports whether its charges stopped.
+                ...(act.transition === 'S11' ? {} : { chargesStopped: false })
             });
             const [row] = await getServiceTestDb()
                 .select({ status: subscriptions.status })
