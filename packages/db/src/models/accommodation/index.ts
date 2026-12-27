@@ -14,6 +14,7 @@ export * from './amenity.model.ts';
 export * from './calendar-feed-queries.ts';
 export {
     type AccountRevocationContext,
+    type CredentialMark,
     fillProviderAccountDigest,
     findAccountRevocationContext
 } from './calendar-sync-unit-queries.ts';

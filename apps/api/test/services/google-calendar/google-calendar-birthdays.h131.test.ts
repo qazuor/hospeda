@@ -120,6 +120,7 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     isActive: true,
     hasFeedDigest: true,
     hasProviderAccountDigest: true,
+    credentialMark: { accessTokenIv: 'iv', refreshTokenIv: 'iv' },
     createdById: 'host-1',
     ...overrides
 });

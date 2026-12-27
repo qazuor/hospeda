@@ -319,4 +319,26 @@ describe('revoke only with the last connection of the account (HOS-4082)', () =>
         expect(row?.id).toBe(connectionId);
         expect(row?.providerAccountDigest).toBe(digestOf('main'));
     });
+
+    it('a reconnect with another account during the account read keeps the old digest out', async () => {
+        const { accommodationId, coral } = await seedComplex({ ownerId });
+        const scope = { accommodationId, unitId: coral, withDigest: false };
+        await connectGoogle({ ...scope, account: 'main' });
+        let reconnected = false;
+        vi.stubGlobal('fetch', async (url: string | URL, init?: RequestInit) => {
+            if (String(url).includes('/calendarList/primary') && !reconnected) {
+                reconnected = true;
+                await connectGoogle({ ...scope, account: 'other' });
+            }
+            return googleAnswer(String(url), init);
+        });
+
+        await syncAccommodationCalendar({ accommodationId, unitId: coral });
+
+        expect(reconnected).toBe(true);
+        expect(await getGoogleCredential({ accommodationId, unitId: coral })).toMatchObject({
+            refreshToken: 'refresh-other',
+            hasProviderAccountDigest: false
+        });
+    });
 });

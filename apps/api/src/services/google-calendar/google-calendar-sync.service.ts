@@ -66,6 +66,7 @@
 import {
     accommodationCalendarSyncModel,
     accommodationOccupancyModel,
+    type CredentialMark,
     fillProviderAccountDigest,
     getDb
 } from '@repo/db';
@@ -305,10 +306,13 @@ const resolveGoogleDigest = async (input: {
  *
  * @param input.accessToken - A valid Google access token.
  * @param input.connection - The connection whose account digest to store.
+ * @param input.credentialMark - The credential read BEFORE the token was obtained: if the host
+ * reconnects with another account meanwhile, the digest of the old one is not stored.
  */
 const completeProviderAccountDigest = async (input: {
     readonly accessToken: string;
     readonly connection: ConnectionRef;
+    readonly credentialMark: CredentialMark;
 }): Promise<void> => {
     try {
         const entry = await getCalendarListEntry({
@@ -319,6 +323,7 @@ const completeProviderAccountDigest = async (input: {
         await fillProviderAccountDigest({
             db: getDb(),
             connectionId: input.connection.connectionId,
+            credentialMark: input.credentialMark,
             providerAccountDigest: buildProviderAccountDigest({ primaryCalendarId: entry.id })
         });
     } catch (error) {
@@ -387,7 +392,11 @@ export const syncAccommodationCalendar = async (params: {
     //     calendar's real id; a connection saved before account digests existed gets its
     //     digest here. A failure is logged and the sync continues.
     if (!credential.hasProviderAccountDigest) {
-        await completeProviderAccountDigest({ accessToken, connection });
+        await completeProviderAccountDigest({
+            accessToken,
+            connection,
+            credentialMark: credential.credentialMark
+        });
     }
 
     // 2. Compute the reconcile window ONCE: start-of-today forward, in the AR

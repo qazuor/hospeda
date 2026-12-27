@@ -7,7 +7,7 @@
  * the model delegates to them and keeps the logging and the error contract.
  */
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
-import { and, eq, isNull, not } from 'drizzle-orm';
+import { and, eq, isNull, not, type SQL } from 'drizzle-orm';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -161,23 +161,51 @@ export async function upsertConnectionByScope({
 }
 
 /**
+ * Tells WHICH credential a row holds, without the secret itself.
+ *
+ * Reconnecting keeps the row id and replaces the credential, so the id alone does not prove
+ * that a row still holds what was read. An IV is random in every encryption and not secret.
+ */
+export interface CredentialMark {
+    readonly accessTokenIv: string;
+    readonly refreshTokenIv: string | null;
+}
+
+/**
+ * Whether the row still holds the credential that was read. A refresh replaces the access
+ * token, so that one is only compared when the credential has no refresh token.
+ */
+function holdsCredential({ accessTokenIv, refreshTokenIv }: CredentialMark): SQL | undefined {
+    return refreshTokenIv === null
+        ? and(
+              isNull(accommodationCalendarSync.refreshTokenIv),
+              eq(accommodationCalendarSync.accessTokenIv, accessTokenIv)
+          )
+        : eq(accommodationCalendarSync.refreshTokenIv, refreshTokenIv);
+}
+
+/**
  * Stores the digest of the Google account behind a connection.
  *
- * It writes only while the row is still the one that was read: active, Google, and without an
- * account digest. A connection saved before account digests existed completes on its next sync.
+ * It writes only while the row is still the one that was read: active, Google, without an
+ * account digest and holding the same credential. If the host reconnected with another account
+ * meanwhile, nothing is written. A connection without a digest completes on its next sync.
  *
  * @param input.db - The client to run on.
  * @param input.connectionId - The connection whose account digest to store.
+ * @param input.credentialMark - The credential the account was read with.
  * @param input.providerAccountDigest - The digest to store.
  * @returns Whether the row was completed.
  */
 export async function fillProviderAccountDigest({
     db,
     connectionId,
+    credentialMark,
     providerAccountDigest
 }: {
     readonly db: DrizzleClient;
     readonly connectionId: string;
+    readonly credentialMark: CredentialMark;
     readonly providerAccountDigest: string;
 }): Promise<boolean> {
     const rows = await db
@@ -188,7 +216,8 @@ export async function fillProviderAccountDigest({
                 eq(accommodationCalendarSync.id, connectionId),
                 eq(accommodationCalendarSync.provider, OccupancySourceEnum.GOOGLE_CALENDAR),
                 eq(accommodationCalendarSync.isActive, true),
-                isNull(accommodationCalendarSync.providerAccountDigest)
+                isNull(accommodationCalendarSync.providerAccountDigest),
+                holdsCredential(credentialMark)
             )
         )
         .returning({ id: accommodationCalendarSync.id });
