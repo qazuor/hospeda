@@ -22,18 +22,18 @@ describe('DELETE /api/v1/admin/conversations/:id', () => {
 
     const deleteAnyHeaders = actorHeaders({
         role: 'ADMIN',
-        permissions: ['conversation.delete.any', 'conversation.view.any']
+        permissions: ['access.panelAdmin', 'conversation.delete.any', 'conversation.view.any']
     });
 
     const insufficientHeaders = actorHeaders({
         role: 'HOST',
-        permissions: ['accommodation.create']
+        permissions: ['access.panelAdmin', 'accommodation.create']
     });
 
     /** Actor with view.any but NOT delete.any: must be denied. */
     const viewOnlyHeaders = actorHeaders({
         role: 'ADMIN',
-        permissions: ['conversation.view.any']
+        permissions: ['access.panelAdmin', 'conversation.view.any']
     });
 
     const del = (headers: Record<string, string>) =>
