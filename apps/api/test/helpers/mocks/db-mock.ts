@@ -1859,6 +1859,7 @@ export function createDbMock() {
         // HOS-4469: the unit services of the protected accommodation router read these
         // singletons when they are built, at module scope.
         accommodationUnitGroupModel: { findByAccommodation: vi.fn().mockResolvedValue([]) },
+        accommodationCommonAreaModel: { findByAccommodation: vi.fn().mockResolvedValue([]) },
         accommodationUnitModel: {
             findByAccommodation: vi.fn().mockResolvedValue([]),
             countUsingCap: vi.fn().mockResolvedValue(0)

@@ -4,14 +4,20 @@
  *
  * @module routes/accommodation/protected/units/unit-routes.shared
  */
-import type { SelectAccommodationUnit, SelectAccommodationUnitGroup } from '@repo/db';
+import type {
+    SelectAccommodationCommonArea,
+    SelectAccommodationUnit,
+    SelectAccommodationUnitGroup
+} from '@repo/db';
 import {
+    type OwnerCommonArea,
     type OwnerUnit,
     type OwnerUnitGroup,
     type OwnerUnitGroupWithUnits,
     PriceCurrencyEnum
 } from '@repo/schemas';
 import {
+    AccommodationCommonAreaService,
     AccommodationUnitGroupMediaService,
     AccommodationUnitGroupService,
     AccommodationUnitReadService,
@@ -30,6 +36,9 @@ export const unitGroupMediaService = new AccommodationUnitGroupMediaService({ lo
 
 /** Adds, names and takes units out of service. */
 export const unitService = new AccommodationUnitService({ logger: apiLogger });
+
+/** Reads and changes the common areas of a listing. */
+export const commonAreaService = new AccommodationCommonAreaService({ logger: apiLogger });
 
 /** Reads the units of a listing. */
 export const unitReadService = new AccommodationUnitReadService({ logger: apiLogger });
@@ -97,4 +106,17 @@ export function toOwnerUnitGroupWithUnits({
     readonly units: readonly SelectAccommodationUnit[];
 }): OwnerUnitGroupWithUnits {
     return { ...toOwnerUnitGroup(group), units: units.map(toOwnerUnit) };
+}
+
+/** Answers a common area: only what its owner uses. */
+export function toOwnerCommonArea({
+    id,
+    kind,
+    name,
+    description,
+    schedule,
+    isPaidExtra,
+    sortOrder
+}: SelectAccommodationCommonArea): OwnerCommonArea {
+    return { id, kind, name, description, schedule, isPaidExtra, sortOrder };
 }

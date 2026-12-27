@@ -64,7 +64,7 @@ export const adminUpdateMediaRoute = createAdminRoute({
     path: '/{id}/media/{mediaId}',
     summary: 'Correct photo text metadata in accommodation gallery (admin)',
     description:
-        'Patch caption/description/alt/attribution on an existing media row. ' +
+        'Patch caption/description/alt/attribution, or the common area, on an existing media row. ' +
         'Each field is nullable: omit to leave unchanged, null to clear, a value ' +
         'to replace. At least one field must be present — an empty body is a ' +
         'VALIDATION_ERROR, not a silent 200. Requires admin-panel access; the ' +
@@ -93,7 +93,8 @@ export const adminUpdateMediaRoute = createAdminRoute({
                     caption: payload.caption,
                     description: payload.description,
                     alt: payload.alt,
-                    attribution: payload.attribution
+                    attribution: payload.attribution,
+                    commonAreaId: payload.commonAreaId
                 })
         });
 

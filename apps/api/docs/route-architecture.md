@@ -670,6 +670,13 @@ Base: `/api/v1/protected/accommodations/{id}`. The gate is `listingAccess` on th
 | `PUT` | `/unit-groups/{groupId}/media/order` | `EDIT` | `{ mediaIds }`; the body names every visible photo of the group once, and the first is its cover |
 | `POST` | `/unit-groups/{groupId}/units` | `EDIT` | **201** `{ units }`, only the new ones |
 | `PATCH` | `/units/{unitId}` | `EDIT` | The unit; `{ name?, outOfService? }` |
+| `GET` | `/common-areas` | `READ_OWN` | `{ commonAreas }` in order, each with the `mediaIds` of its visible photos |
+| `POST` | `/common-areas` | `EDIT` | **201** the area. The 31st answers 400 |
+| `PATCH` | `/common-areas/{areaId}` | `EDIT` | The area |
+| `DELETE` | `/common-areas/{areaId}` | `EDIT` | Its photos stay in the general gallery without the area |
+
+The photo of a common area is a photo of the general gallery: `POST /media` and `PATCH /media/{mediaId}` take
+`commonAreaId`, and it counts for the cap of the gallery.
 
 A common listing answers 422 `FAMILY_HAS_NO_UNITS` on all of them. Literal paths are registered before the ones with
 a parameter (`routes/accommodation/protected/units/index.ts`). The image of a group photo is uploaded with

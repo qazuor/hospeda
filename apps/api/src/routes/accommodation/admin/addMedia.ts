@@ -16,6 +16,7 @@ import {
     type AccommodationMediaAddPayload,
     AccommodationMediaAddPayloadSchema,
     AccommodationMediaSingleOutputSchema,
+    LimitKeyEnum,
     ServiceErrorCode,
     VerticalEnum
 } from '@repo/schemas';
@@ -24,8 +25,10 @@ import type { Context } from 'hono';
 
 import { runListingContentCall } from '../../../middlewares/listing-access';
 import { getActorFromContext } from '../../../utils/actor';
+import { readListingPhotoCap } from '../../../utils/listing-access/photo-allowance';
 import { accommodationGalleryPhotoLimit } from '../../../utils/listing-access/photo-limit';
 import { apiLogger } from '../../../utils/logger';
+import { deleteRefusedUpload, notingUpload } from '../../../utils/media/refused-upload';
 import { createAdminRoute } from '../../../utils/route-factory';
 
 const accommodationService = new AccommodationService({ logger: apiLogger });
@@ -62,7 +65,7 @@ export const adminAddMediaRoute = createAdminRoute({
         vertical: VerticalEnum.ACCOMMODATION,
         operation: 'EDIT',
         idParam: 'id',
-        limit: accommodationGalleryPhotoLimit
+        limit: notingUpload({ limit: accommodationGalleryPhotoLimit })
     },
     handler: async (
         ctx: Context,
@@ -84,15 +87,32 @@ export const adminAddMediaRoute = createAdminRoute({
             media: body as AccommodationMediaAddPayload
         };
 
+        // HOS-55: a complex or hotel judges the cap again under the lock of the listing.
+        const limits =
+            accommodation.data.family === 'SINGLE'
+                ? undefined
+                : {
+                      maxPhotos: await readListingPhotoCap({
+                          vertical: VerticalEnum.ACCOMMODATION,
+                          listingId: accommodationId,
+                          key: LimitKeyEnum.MAX_PHOTOS_PER_ACCOMMODATION
+                      })
+                  };
         const result = await runListingContentCall({
             ctx,
-            run: () => accommodationService.addMedia(actor, input)
+            run: () => accommodationService.addMedia(actor, input, undefined, limits)
         });
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         return result.data;
-    }
+    },
+    options: { middlewares: [deleteRefusedUpload] }
 });

@@ -2903,6 +2903,22 @@
         },
         {
             "method": "GET",
+            "path": "/api/v1/protected/accommodations/:id/common-areas"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/accommodations/:id/common-areas"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/accommodations/:id/common-areas/:areaId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/accommodations/:id/common-areas/:areaId"
+        },
+        {
+            "method": "GET",
             "path": "/api/v1/protected/accommodations/:id/contact"
         },
         {

@@ -54,7 +54,8 @@ import {
 // HOS-354: +3 (account-access/protected/{operator,manager,history}.ts: an operator's own accesses, the managers' list gated by ACCOUNT_ACT_AS_MANAGE, and the caller's own access history; no write path).
 // HOS-354: +1 (account-access/protected/accounts.ts, the draft listings of an account the caller created, only while they hold its access; no write path).
 // HOS-4469: +1 (accommodation/protected/units/getUnits.ts, the owner's units, READ_OWN via listingAccess, no permission).
-const EXPECTED_GET_PROTECTED_COUNT = 147;
+// HOS-4473: +1 (accommodation/protected/units/getCommonAreas.ts, the owner's common areas, READ_OWN via listingAccess, no permission).
+const EXPECTED_GET_PROTECTED_COUNT = 148;
 /** HOS-1703: empty on purpose; add a file only with a linked owner decision. */
 const PENDING_OWNER_DECISION: readonly string[] = [];
 

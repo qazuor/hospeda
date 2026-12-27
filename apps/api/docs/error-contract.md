@@ -457,8 +457,9 @@ The 31 codes a complex/hotel service can throw, registered together so later
 work-units only throw and never re-edit this table. A common listing keeps its
 current behaviour, with the feature flag on or off: the only one of these codes
 it answers is `FAMILY_HAS_NO_UNITS`, on the unit routes
-(`/api/v1/protected/accommodations/{id}/units`, `/unit-noun`, `/unit-groups`).
-A group or a unit of another listing answers 404, even when both listings have
+(`/api/v1/protected/accommodations/{id}/units`, `/unit-noun`, `/unit-groups`,
+`/common-areas`).
+A group, a unit or a common area of another listing answers 404, even when both listings have
 the same owner.
 
 | HTTP | `error.code` | `error.details` (public) |

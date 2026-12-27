@@ -5,6 +5,12 @@
  * `/unit-groups/:groupId`, and any `/units/<word>` before `/units/:unitId`.
  */
 import { createRouter } from '../../../../utils/create-app';
+import {
+    protectedCreateCommonAreaRoute,
+    protectedDeleteCommonAreaRoute,
+    protectedPatchCommonAreaRoute
+} from './commonAreas';
+import { protectedGetCommonAreasRoute } from './getCommonAreas';
 import { protectedGetUnitsRoute } from './getUnits';
 import {
     protectedAddUnitGroupPhotoRoute,
@@ -29,5 +35,9 @@ app.route('/', protectedAddUnitGroupPhotoRoute);
 app.route('/', protectedReorderUnitGroupPhotosRoute);
 app.route('/', protectedAddUnitsRoute);
 app.route('/', protectedPatchUnitRoute);
+app.route('/', protectedGetCommonAreasRoute);
+app.route('/', protectedCreateCommonAreaRoute);
+app.route('/', protectedPatchCommonAreaRoute);
+app.route('/', protectedDeleteCommonAreaRoute);
 
 export { app as protectedAccommodationUnitRoutes };
