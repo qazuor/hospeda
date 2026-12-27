@@ -222,6 +222,7 @@ export async function insertMigrationVersion(args: {
     readonly sellable: boolean;
     readonly graceDays: number;
     readonly allowsPause: boolean;
+    readonly inheritsTouristVip?: boolean;
 }) {
     return getServiceTestDb().transaction(async (tx) => {
         await tx
@@ -239,7 +240,7 @@ export async function insertMigrationVersion(args: {
                 trialDays: 0,
                 graceDays: args.graceDays,
                 allowsPause: args.allowsPause,
-                inheritsTouristVip: false
+                inheritsTouristVip: args.inheritsTouristVip ?? false
             })
             .returning();
         if (!version) throw new Error('Migration version fixture missing');

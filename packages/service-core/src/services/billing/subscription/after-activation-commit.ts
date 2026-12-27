@@ -3,6 +3,7 @@ import { billingOptions, eq, getDb, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import type { BillingFact } from '../facts/billing-fact-sink.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
@@ -57,7 +58,7 @@ export async function afterSubscriptionActivated(
                 row.subscription.planVersionId
             ) {
                 const verticalFact = VerticalEnumSchema.safeParse(row.subscription.vertical);
-                if (verticalFact.success) {
+                if (verticalFact.success && !isAgreementChild(row.subscription)) {
                     let predecessor: Extract<
                         BillingFact,
                         { kind: 'SUBSCRIPTION_ACTIVATED' }

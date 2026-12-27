@@ -27,7 +27,8 @@ export async function seedAgreement({
     amountMinor = 1500,
     graceDays = 7,
     lines = [{ vertical: 'venue' }],
-    state = 'ACTIVE'
+    state = 'ACTIVE',
+    userId: explicitUserId
 }: {
     readonly tx: DrizzleClient;
     readonly paymentMethod?: 'CARD' | 'MANUAL';
@@ -39,6 +40,8 @@ export async function seedAgreement({
         readonly inheritsTouristVip?: boolean;
     }[];
     readonly state?: AgreementFixtureState;
+    /** Reuse an existing customer instead of creating a fresh one. */
+    readonly userId?: string;
 }) {
     const now = agreementFixtureNow;
     const status =
@@ -46,11 +49,14 @@ export async function seedAgreement({
     const pending = status === 'PENDING_AUTHORIZATION';
     const abandoned = status === 'ABANDONED';
     const ended = status === 'CANCELLED' || status === 'CHARGE_DECLINED';
-    const userId = crypto.randomUUID();
+    const userId = explicitUserId ?? crypto.randomUUID();
     const agreementId = crypto.randomUUID();
     const versionId = crypto.randomUUID();
     const payerId = crypto.randomUUID();
-    await tx.insert(users).values({ id: userId, slug: userId, email: `${userId}@example.test` });
+    await tx
+        .insert(users)
+        .values({ id: userId, slug: userId, email: `${userId}@example.test` })
+        .onConflictDoNothing();
     await tx.insert(agreements).values({
         id: agreementId,
         customerUserId: userId,

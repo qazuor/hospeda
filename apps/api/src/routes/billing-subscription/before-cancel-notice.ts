@@ -16,6 +16,7 @@ import {
     type BeforeCancelNotice,
     type BeforeCancelNoticeKind,
     type BeforeCancelNoticeStatusReader,
+    readAgreementNoticeSubject,
     readTrialLapseNoticeForComplement,
     resolvePlanDisplayName
 } from '@repo/service-core';
@@ -57,6 +58,15 @@ async function readScheduledCancellationFacts(input: { readonly subscriptionId: 
         ...(planName ? { planName } : {}),
         ...(row?.vertical ? { vertical: row.vertical } : {})
     };
+}
+
+/** What the attempt-cancelled notice of an agreement payer names (HOS-3556); empty otherwise. */
+async function readAgreementAttemptFacts(input: { readonly subscriptionId: string }) {
+    const notice = await readAgreementNoticeSubject({
+        tx: getDb(),
+        payerSubscriptionId: input.subscriptionId
+    });
+    return notice ? { locale: notice.locale, ...notice.subject } : {};
 }
 
 function beforeCancelDedupKey(input: {
@@ -132,6 +142,8 @@ export const beforeCancelNotice: BeforeCancelNotice = {
             kind === SCHEDULED_CANCELLATION_KIND
                 ? await readScheduledCancellationFacts({ subscriptionId })
                 : {};
+        const agreementFacts =
+            kind === 'ATTEMPT_CANCELLED' ? await readAgreementAttemptFacts({ subscriptionId }) : {};
         await emailOutboxModel.enqueue({
             recipientUserId: userId,
             recipientEmail: recipient.email,
@@ -139,6 +151,7 @@ export const beforeCancelNotice: BeforeCancelNotice = {
             payload: {
                 subscriptionId,
                 ...scheduledFacts,
+                ...agreementFacts,
                 ...(content ?? {})
             },
             dedupKey

@@ -12,6 +12,7 @@ export async function readSubscription(subscriptionId: string) {
             status: subscriptions.status,
             class: subscriptions.class,
             paymentMethod: subscriptions.paymentMethod,
+            payerSubscriptionId: subscriptions.payerSubscriptionId,
             nextChargeAt: subscriptions.nextChargeAt,
             serviceEndsAt: subscriptions.serviceEndsAt,
             createdAt: subscriptions.createdAt,

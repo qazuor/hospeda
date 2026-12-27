@@ -76,3 +76,20 @@ export function terminalTargetFor(
         ? 'CANCELLED'
         : payer.status;
 }
+
+/**
+ * When a child that is being closed stopped covering: a scheduled end that already arrived counts
+ * from its date, as for any other subscription (S12), and everything else from the write.
+ */
+export function coverageLostAt({
+    child,
+    now
+}: {
+    readonly child: { readonly status: string; readonly serviceEndsAt: Date | null };
+    readonly now: Date;
+}): Date {
+    const { status, serviceEndsAt } = child;
+    return status === 'CANCEL_SCHEDULED' && serviceEndsAt && serviceEndsAt < now
+        ? serviceEndsAt
+        : now;
+}

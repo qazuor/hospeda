@@ -188,4 +188,28 @@ describe('branches with no fixture of their own', () => {
         ]);
         expect(violations).toContain(`${file}: activates without afterSubscriptionActivated`);
     });
+
+    it('activation-after-commit fails when an agreement activation drops its after-commit', () => {
+        const file = `${BILLING}/agreement/activate-agreement-payer.ts`;
+        const violations = violationsOf('activation-after-commit', [
+            {
+                path: file,
+                from: 'afterCommit: () => afterAgreementActivated(',
+                to: 'afterCommit: () => skipped('
+            }
+        ]);
+        expect(violations).toEqual([`${file}: afterCommit is not afterAgreementActivated`]);
+    });
+
+    it('activation-after-commit fails when a caller never runs the agreement after-commit', () => {
+        const file = `${BILLING}/notice/complement-authorized.ts`;
+        const violations = violationsOf('activation-after-commit', [
+            {
+                path: file,
+                from: 'await activatePendingWithSignupNotice(',
+                to: 'await activateAgreementPayer(input, ports);\n await activatePendingWithSignupNotice('
+            }
+        ]);
+        expect(violations).toEqual([`${file}: activates an agreement without running afterCommit`]);
+    });
 });

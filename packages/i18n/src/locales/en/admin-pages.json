@@ -1630,7 +1630,8 @@
         },
         "excluded": {
             "ACTOR_IS_SUBJECT": "This is your own account",
-            "ALREADY_IN_MIGRATION": "Already in another migration"
+            "ALREADY_IN_MIGRATION": "Already in another migration",
+            "AGREEMENT_TOURIST_VIP_REDUNDANT": "Already includes Tourist VIP via their agreement"
         },
         "list": {
             "show": "View announced migrations",

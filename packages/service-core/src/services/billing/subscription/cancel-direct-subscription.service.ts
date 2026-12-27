@@ -13,7 +13,9 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5.js';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports.js';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import { recordCoverageLossForRow } from '../coverage/coverage-loss.js';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
@@ -102,6 +104,7 @@ interface Reading {
     readonly userId: string | null;
     readonly vertical: string | null;
     readonly origin: DirectCancellationOrigin;
+    readonly paymentMethod: string | null;
     readonly cardPayer: boolean;
     readonly authorizationId: string | null;
     readonly cancellationReason: z.infer<typeof CancellationReasonSchema> | null;
@@ -218,6 +221,7 @@ export async function cancelDirectSubscription(
                 throw cancelActiveRejection('CANCELLATION_FORBIDDEN', 'Cancellation is forbidden');
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         }
+        assertNotAgreementChild(row);
         if (row.class !== 'PRINCIPAL')
             throw cancelActiveRejection(
                 'CANCELLATION_NOT_PRINCIPAL',
@@ -290,6 +294,7 @@ export async function cancelDirectSubscription(
                 userId: row.userId,
                 vertical: row.vertical,
                 origin,
+                paymentMethod: row.paymentMethod,
                 cardPayer,
                 authorizationId: link?.providerId ?? null,
                 cancellationReason: parsed.reason ?? null,
@@ -307,7 +312,7 @@ export async function cancelDirectSubscription(
         };
     const { reading, cancelled } = committed;
     const vertical = VerticalEnumSchema.safeParse(reading.vertical);
-    if (reading.userId && vertical.success)
+    if (reading.userId && vertical.success && !isAgreementChild(reading))
         emitBillingFact({
             sink: ports.billingFacts,
             fact: {

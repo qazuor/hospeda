@@ -133,7 +133,7 @@ export async function resumePermanentGrant(
                           class: subscriptions.class,
                           origin: subscriptions.status,
                           authorizationId: providerLinks.providerId,
-                          cardPayer: subscriptions.paymentMethod
+                          paymentMethod: subscriptions.paymentMethod
                       })
                       .from(subscriptions)
                       .leftJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
@@ -152,7 +152,7 @@ export async function resumePermanentGrant(
                     userId,
                     vertical,
                     origin: 'CANCELLED' as const,
-                    cardPayer: row.cardPayer === 'CARD'
+                    cardPayer: row.paymentMethod === 'CARD'
                 };
             });
             return { grant, local, s20, rows: providerRows };

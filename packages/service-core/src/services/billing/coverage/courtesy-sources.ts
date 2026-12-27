@@ -10,6 +10,7 @@ import {
     eq,
     getDb,
     isNull,
+    ne,
     subscriptions,
     subscriptionPauses,
     type DrizzleClient
@@ -72,6 +73,7 @@ export async function resolveCourtesySources(args: {
                 eq(subscriptions.userId, args.userId),
                 eq(subscriptions.vertical, args.vertical),
                 eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 eq(subscriptions.status, 'PAUSED'),
                 isNull(subscriptionPauses.actualEndAt)
             )
