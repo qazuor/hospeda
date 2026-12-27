@@ -83,9 +83,9 @@ export class AccommodationConversionService {
      * `alreadyExisted: true`; two simultaneous requests race on the unique
      * index and the loser reads the winner's row back. The open conversion is
      * looked up before the state of the listings is validated, so repeating a
-     * request still returns it after a listing stopped being convertible; it is
-     * never returned to an actor who neither owns the target nor holds the
-     * permission (404).
+     * request still returns it after a listing stopped being convertible. That early
+     * return is only for the conversion's owner or a permission holder; an actor who
+     * neither owns the target nor holds the permission gets 404.
      *
      * Swapping the target and a source is a different request, because the
      * target's web address is the one that survives: it is refused with 422
@@ -141,7 +141,13 @@ export class AccommodationConversionService {
             }
 
             const existing = await this.model.findOpenByTarget(value.targetId, txClient);
-            if (existing && (await this.sameSourceSet(existing.id, allIds, txClient))) {
+            // The target may have changed hands since the conversion was opened: its
+            // new owner goes through the normal validation instead.
+            if (
+                existing &&
+                (actor.id === existing.ownerId || this.hasConvertPermission(actor)) &&
+                (await this.sameSourceSet(existing.id, allIds, txClient))
+            ) {
                 return { conversion: existing, alreadyExisted: true };
             }
 
