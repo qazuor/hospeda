@@ -75,9 +75,8 @@ function galleryPublicId({ accommodationId, url }: NotedUpload): string | null {
 
 /** Whether a photo that was not deleted, of any listing, shows this image. */
 async function isInUse({ publicId }: { readonly publicId: string }): Promise<boolean> {
-    // The owner of the photo does not matter here: `unitGroupId` is read, not filtered.
     const [row] = await getDb()
-        .select({ id: accommodationMedia.id, unitGroupId: accommodationMedia.unitGroupId })
+        .select({ id: accommodationMedia.id })
         .from(accommodationMedia)
         .where(
             and(
