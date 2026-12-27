@@ -154,7 +154,7 @@ function world(options: World = {}) {
             labelResolver: {} as never,
             settingsReader: { getProposalDefaults: vi.fn(async () => ({})) } as never,
             clock: () => NOW,
-            mailer: mailer as never,
+            proposalMailer: mailer as never,
             fileName: fileName as never,
             renderer: { render } as never,
             proposalModel: proposalModel as never,

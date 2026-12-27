@@ -72,7 +72,7 @@ export async function sendProposal(input: {
 }): Promise<CommercialProposalSendResult> {
     const { deps, actor, id, versionNumber, to, subject, bodyJson, idempotencyKey } = input;
 
-    const mailer = deps.mailer;
+    const mailer = deps.proposalMailer;
     if (!mailer) {
         throw new ServiceError(
             ServiceErrorCode.SERVICE_UNAVAILABLE,

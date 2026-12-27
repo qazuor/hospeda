@@ -21,20 +21,13 @@
  */
 
 import {
-    CommercialProposalDocumentModel,
-    CommercialProposalErasureModel,
-    CommercialProposalListModel,
-    CommercialProposalModel,
-    CommercialProposalSendsModel,
-    CommercialProposalVersionModel
-} from '@repo/db';
-import {
     type CommercialProposalAdminSearch,
     CommercialProposalAdminSearchSchema,
     type CommercialProposalCreateInput,
     CommercialProposalCreateInputSchema,
     type CommercialProposalDetail,
     type CommercialProposalDraftUpdateInput,
+    type CommercialProposalEmailPreviewInput,
     type CommercialProposalIssueInput,
     type CommercialProposalLinkedUserInput,
     type CommercialProposalOptions,
@@ -46,16 +39,14 @@ import {
 } from '@repo/schemas';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
-import { assertCanManageProposals } from './commercial-proposal.permissions.js';
-import type {
-    ProposalCatalogReaderPort,
-    ProposalFileNamePort,
-    ProposalLabelResolverPort,
-    ProposalMailerPort,
-    ProposalPdfRendererPort,
-    ProposalSettingsReaderPort
-} from './commercial-proposal.ports.js';
 import {
+    type CommercialProposalServiceDeps,
+    type CommercialProposalServiceOptions,
+    resolveProposalServiceDeps
+} from './commercial-proposal.deps.js';
+import { assertCanManageProposals } from './commercial-proposal.permissions.js';
+import {
+    emailPreviewSchema,
     issueSchema,
     linkedUserSchema,
     outcomeSchema,
@@ -73,6 +64,7 @@ import {
     type SavedProposalDraft,
     saveProposalDraft
 } from './proposal-drafts.js';
+import { type ProposalEmailPreview, previewProposalEmail } from './proposal-email-preview.js';
 import { type EraseOverdueResult, eraseOverdue } from './proposal-erasure.js';
 import { type IssuedProposal, issueProposal } from './proposal-issue.js';
 import { setProposalLinkedUser } from './proposal-linked-user.js';
@@ -86,32 +78,7 @@ import {
 import { sendProposal } from './proposal-send.js';
 import { createVersion, type OpenedProposalVersion } from './proposal-versions.js';
 
-/** Constructor options of {@link CommercialProposalService}. */
-export interface CommercialProposalServiceOptions {
-    /** Draws the PDFs; only the operations that render need it. */
-    readonly renderer?: ProposalPdfRendererPort;
-    /** Sends emails with the stored PDF attached; only `send` needs it. */
-    readonly mailer?: ProposalMailerPort;
-    /** Builds the PDF file name of a version; only `send` needs it. */
-    readonly fileName?: ProposalFileNamePort;
-    readonly catalogReader: ProposalCatalogReaderPort;
-    readonly labelResolver: ProposalLabelResolverPort;
-    readonly settingsReader: ProposalSettingsReaderPort;
-    /** Clock; injectable so tests do not depend on the system time. */
-    readonly clock?: () => Date;
-    readonly proposalModel?: CommercialProposalModel;
-    readonly versionModel?: CommercialProposalVersionModel;
-    readonly documentModel?: CommercialProposalDocumentModel;
-    readonly listModel?: CommercialProposalListModel;
-    readonly sendsModel?: CommercialProposalSendsModel;
-    readonly erasureModel?: CommercialProposalErasureModel;
-}
-
-/** What every operation of the service works with. */
-export type CommercialProposalServiceDeps = Required<
-    Omit<CommercialProposalServiceOptions, 'renderer' | 'mailer' | 'fileName'>
-> &
-    Pick<CommercialProposalServiceOptions, 'renderer' | 'mailer' | 'fileName'>;
+export type { CommercialProposalServiceDeps, CommercialProposalServiceOptions };
 
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
@@ -122,16 +89,7 @@ export class CommercialProposalService extends BaseService {
 
     constructor(config: ServiceConfig, options: CommercialProposalServiceOptions) {
         super(config, CommercialProposalService.ENTITY_NAME);
-        this.deps = {
-            ...options,
-            clock: options.clock ?? (() => new Date()),
-            proposalModel: options.proposalModel ?? new CommercialProposalModel(),
-            versionModel: options.versionModel ?? new CommercialProposalVersionModel(),
-            documentModel: options.documentModel ?? new CommercialProposalDocumentModel(),
-            listModel: options.listModel ?? new CommercialProposalListModel(),
-            sendsModel: options.sendsModel ?? new CommercialProposalSendsModel(),
-            erasureModel: options.erasureModel ?? new CommercialProposalErasureModel()
-        };
+        this.deps = resolveProposalServiceDeps(options);
     }
 
     /**
@@ -392,12 +350,12 @@ export class CommercialProposalService extends BaseService {
      *
      * @param input - The actor and the proposal
      * @param ctx - Optional service context
-     * @returns The proposal, or a refusal
+     * @returns The proposal and the version whose answer was undone, or a refusal
      */
     async clearOutcome(
         input: { readonly actor: Actor; readonly id: string },
         ctx?: ServiceContext
-    ): Promise<ServiceOutput<{ readonly id: string; readonly number: number }>> {
+    ): Promise<ServiceOutput<ProposalOutcomeResult>> {
         return this.runWithLoggingAndValidation({
             methodName: 'clearOutcome',
             input: { ...input },
@@ -489,6 +447,47 @@ export class CommercialProposalService extends BaseService {
         });
         if (result.error) return { error: result.error };
         return { data: pdf as ProposalPdf };
+    }
+
+    /**
+     * Renders the HTML a proposal email would show (HOS-3317). It only reads and
+     * never counts as activity. The subject and body may still be empty while the
+     * staff is composing, so the log only sees the ids.
+     *
+     * @param input - The actor, the proposal, the version and the email
+     * @param ctx - Optional service context
+     * @returns The subject and the full HTML, or a refusal
+     */
+    async previewEmail(
+        input: {
+            readonly actor: Actor;
+            readonly id: string;
+            readonly versionNumber: number;
+        } & CommercialProposalEmailPreviewInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<ProposalEmailPreview>> {
+        let preview: ProposalEmailPreview | undefined;
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'previewEmail',
+            input: { ...input },
+            schema: emailPreviewSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id, versionNumber: input.versionNumber },
+            execute: async ({ id, versionNumber, subject, bodyJson }, _actor, context) => {
+                preview = await previewProposalEmail({
+                    deps: this.deps,
+                    id,
+                    versionNumber,
+                    subject,
+                    bodyJson,
+                    tx: context.tx
+                });
+                return { id, versionNumber };
+            }
+        });
+        if (result.error) return { error: result.error };
+        return { data: preview as ProposalEmailPreview };
     }
 
     /**

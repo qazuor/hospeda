@@ -7,6 +7,7 @@
 
 import {
     CommercialProposalDraftUpdateInputSchema,
+    CommercialProposalEmailPreviewInputSchema,
     CommercialProposalIssueInputSchema,
     CommercialProposalLinkedUserInputSchema,
     CommercialProposalOutcomeInputSchema,
@@ -53,5 +54,12 @@ export const sendSchema = CommercialProposalSendInputSchema.extend({
     id: z.string().uuid(),
     // `version_number` is int4: bound it so an out-of-range number is a
     // validation refusal, never a Postgres overflow into a 500.
+    versionNumber: z.number().int().positive().max(2147483647)
+});
+
+/** Input of the email preview of a version. */
+export const emailPreviewSchema = CommercialProposalEmailPreviewInputSchema.extend({
+    id: z.string().uuid(),
+    // Same int4 bound as `versionPdfSchema`.
     versionNumber: z.number().int().positive().max(2147483647)
 });

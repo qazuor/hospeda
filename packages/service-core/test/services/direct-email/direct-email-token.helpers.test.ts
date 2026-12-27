@@ -38,6 +38,12 @@ describe('buildDirectEmailOptOutUrl', () => {
         ).toBe('https://hospeda.com.ar/es/correos/baja/?token=a%20b');
     });
 
+    it('drops every trailing slash of the site URL and no other', () => {
+        expect(buildDirectEmailOptOutUrl({ siteUrl: 'https://x.test/a//b///', token: 't' })).toBe(
+            'https://x.test/a//b/es/correos/baja/?token=t'
+        );
+    });
+
     it('honours the locale', () => {
         expect(
             buildDirectEmailOptOutUrl({ siteUrl: 'https://x.test', token: 't', locale: 'en' })

@@ -195,3 +195,17 @@ export interface ProposalFileNamePort {
         readonly versionNumber: number;
     }): string;
 }
+
+/**
+ * Builds the default email copy of a proposal version (subject and TipTap body).
+ * The host app injects it because the copy lives in `apps/api`, next to the PDF
+ * copy. It must not receive the content, so it cannot leak a plan name or a price.
+ */
+export interface ProposalEmailCopyPort {
+    buildDefaultEmail(input: {
+        readonly locale: CommercialProposalLocale;
+        readonly recipientName: string;
+        readonly number: number;
+        readonly validUntil: string;
+    }): { readonly subject: string; readonly bodyJson: TiptapDocument };
+}
