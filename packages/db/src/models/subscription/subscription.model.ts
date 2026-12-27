@@ -62,7 +62,8 @@ export interface PendingAuthorizationRow {
 /** Subject of the CHARGE_DECLINED preapproval re-read in S1. */
 export interface FindDeclinedInput {
     readonly userId: string;
-    readonly vertical: string;
+    /** The verticals the new signup takes; a declined agreement counts for all of them. */
+    readonly verticals: readonly string[];
     readonly tx?: DrizzleClient;
 }
 
@@ -565,8 +566,13 @@ export class SubscriptionModel {
             .where(
                 and(
                     eq(subscriptions.userId, input.userId),
-                    eq(subscriptions.vertical, input.vertical),
-                    eq(subscriptions.status, 'CHARGE_DECLINED')
+                    eq(subscriptions.status, 'CHARGE_DECLINED'),
+                    // HOS-3589: a child has no authorization of its own; its payer answers for it.
+                    ne(subscriptions.paymentMethod, 'AGREEMENT'),
+                    or(
+                        inArray(subscriptions.vertical, [...input.verticals]),
+                        eq(subscriptions.class, 'ACUERDO')
+                    )
                 )
             );
     }

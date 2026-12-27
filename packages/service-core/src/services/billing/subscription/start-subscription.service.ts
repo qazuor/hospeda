@@ -387,7 +387,7 @@ async function startCardSubscription(
         freeze: ports.paidSignupsFreeze ?? platformPaidSignupsFreeze
     });
 
-    await closeDeclinedAttempts({ userId: input.userId, vertical: choice.vertical }, ports);
+    await closeDeclinedAttempts({ userId: input.userId, verticals: [choice.vertical] }, ports);
     const promoCode = input.promoCode?.trim() || undefined;
     // HOS-3104: a code that can never be redeemed is refused before any attempt is touched.
     if (promoCode)

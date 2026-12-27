@@ -74,7 +74,7 @@ export async function startManualSubscription(
         userId: parsed.userId,
         touristVipInheritance: ports.touristVipInheritance
     });
-    await closeDeclinedAttempts({ userId: parsed.userId, vertical: choice.vertical }, ports);
+    await closeDeclinedAttempts({ userId: parsed.userId, verticals: [choice.vertical] }, ports);
 
     const reuse = async (): Promise<StartManualSubscriptionResult | null> => {
         const existing = await subscriptionModel.findLiveCommitment({
