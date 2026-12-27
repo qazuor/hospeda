@@ -63,14 +63,24 @@ export interface AccommodationConversionServiceDeps {
  * Service of `accommodation_conversion`.
  */
 export class AccommodationConversionService {
-    private readonly model: AccommodationConversionModel;
-    private readonly flags: FlagEvaluator;
+    private readonly deps: AccommodationConversionServiceDeps;
     private readonly now: () => Date;
+    private flagService: FlagEvaluator | undefined;
 
     constructor(deps: AccommodationConversionServiceDeps = {}) {
-        this.model = deps.model ?? accommodationConversionModel;
-        this.flags = deps.flags ?? new FeatureFlagService();
+        this.deps = deps;
         this.now = deps.now ?? (() => new Date());
+    }
+
+    /** Read at the time of use: the singleton below is built while `@repo/db` may be mocked. */
+    private get model(): AccommodationConversionModel {
+        return this.deps.model ?? accommodationConversionModel;
+    }
+
+    /** Built once, on first use, for the same reason. */
+    private get flags(): FlagEvaluator {
+        this.flagService ??= this.deps.flags ?? new FeatureFlagService();
+        return this.flagService;
     }
 
     /**
