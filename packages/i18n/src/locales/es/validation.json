@@ -468,6 +468,9 @@
         },
         "groupIds": {
             "invalid": "El orden de los grupos no es válido"
+        },
+        "mediaIds": {
+            "invalid": "El orden de las fotos no es válido"
         }
     },
     "accommodationCommonArea": {
