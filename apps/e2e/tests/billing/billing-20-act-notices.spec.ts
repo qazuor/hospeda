@@ -213,8 +213,8 @@ test.describe('TEST:B8b:25 AC:B8b:25 act notices @p0 @billing @clock', () => {
         await confirmation.getByRole('button', { name: 'Confirmar pausa' }).click();
         await page.reload();
         const article = articleFor(page, subscriptionId);
-        await expect(article.getByTestId('my-subscription-plan-change-paused')).toHaveText(
-            'Reanudá tu suscripción para cambiar de plan.'
+        await expect(article.getByTestId('my-subscription-paused')).toContainText(
+            'Para cambiar de plan, primero reanudala.'
         );
         await expect(article.locator('[data-testid^="plan-change-"] button')).toHaveText([]);
         await article.getByRole('button', { name: 'Reanudar suscripción' }).click();
@@ -256,8 +256,8 @@ test.describe('TEST:B8b:25 AC:B8b:25 act notices @p0 @billing @clock', () => {
         await driveToGrace({ world, subscriptionId, authorizationId });
         await page.reload();
         const article = articleFor(page, subscriptionId);
-        await expect(article.getByTestId('my-subscription-plan-change-grace')).toHaveText(
-            'No podés cambiar de plan mientras tengas un pago pendiente. Regularizalo cambiando la tarjeta con la que pagás en Mercado Pago (el cobro se reintenta en el momento) y, con la suscripción al día, vas a poder hacer cambios en tu plan.'
+        await expect(article.getByTestId('my-subscription-grace')).toContainText(
+            'Cambiá la tarjeta con la que pagás en Mercado Pago'
         );
         await expect(article.locator('[data-testid^="plan-change-"] button')).toHaveText([]);
     });
@@ -282,8 +282,8 @@ test.describe('TEST:B8b:25 AC:B8b:25 act notices @p0 @billing @clock', () => {
         await page.waitForURL((url) => url.hostname === 'payments-fake.invalid');
         await page.goto(`${WEB_URL}/es/mi-cuenta/suscripcion/`);
         const updated = articleFor(page, subscriptionId);
-        await expect(updated.getByTestId('my-subscription-plan-change-checkout')).toHaveText(
-            'Terminá o cancelá el pago en Mercado Pago que tenés abierto para cambiar de plan.'
+        await expect(updated.getByTestId('my-subscription-plan-change-checkout')).toContainText(
+            'Falta que autorices en Mercado Pago el cambio al plan'
         );
         await expect(updated.locator('[data-testid^="plan-change-"] button')).toHaveText([]);
     });
@@ -331,7 +331,7 @@ test.describe('TEST:B8b:25 AC:B8b:25 act notices @p0 @billing @clock', () => {
         );
     });
 
-    test('fila 5 (traspaso HOS-1580 → HOS-1592): live courtesy warns of the loss before customer pause', async ({
+    test('fila 5 (traspaso HOS-1580 → HOS-1592): live courtesy shows its end date and offers no pause', async ({
         page
     }) => {
         if (!world) throw new Error('Expected case-local fake provider.');
@@ -380,20 +380,10 @@ test.describe('TEST:B8b:25 AC:B8b:25 act notices @p0 @billing @clock', () => {
         await page.goto(`${WEB_URL}/es/mi-cuenta/suscripcion/`);
         const article = articleFor(page, card.subscriptionId);
         await expect(article).toBeVisible();
-        await article.getByRole('button', { name: 'Pausar suscripción' }).click();
-        await expect(article.getByTestId('pause-confirm-simple')).toHaveCount(0);
-        await expect(article.getByTestId('pause-confirm-courtesy-forfeit')).toBeVisible();
-        await expect(article.getByTestId('pause-courtesy-forfeit')).toContainText(
-            formatMarketDate(courtesy.ends_at)
+        await expect(article.getByTestId('my-subscription-paused')).toContainText(
+            `Bonificada hasta el ${formatMarketDate(courtesy.ends_at)}`
         );
-        await expect(article.getByTestId('pause-confirmation')).toContainText(
-            'perdés el tiempo que quedaba'
-        );
-        await expect(
-            article.getByTestId('pause-confirmation').getByRole('button', {
-                name: 'Confirmar pausa'
-            })
-        ).toBeVisible();
+        await expect(article.getByRole('button', { name: 'Pausar suscripción' })).toHaveCount(0);
     });
 
     test('a provider reread without authorized status explains the last charge remedy', async ({

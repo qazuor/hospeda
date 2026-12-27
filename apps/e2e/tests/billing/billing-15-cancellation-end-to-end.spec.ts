@@ -161,7 +161,10 @@ test.describe('TEST:B13a:20 AC:B13a:19 the cancellation end to end from its scre
         });
         await page.goto(`${WEB_URL}/es/mi-cuenta/suscripcion/`);
         const island = page.getByRole('region', { name: 'Tus suscripciones', exact: true });
-        await expect(island).toContainText('No tenés suscripciones vigentes.');
+        await expect(island.getByTestId('my-subscription-ended')).toContainText(
+            'Tu suscripción terminó el'
+        );
+        await expect(island.getByTestId('my-subscription-resubscribe')).toBeVisible();
         await expect(subscriptionArticle({ page, subscriptionId })).toHaveCount(0);
     });
 
