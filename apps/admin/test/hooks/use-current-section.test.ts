@@ -111,10 +111,10 @@ describe('useCurrentSection', () => {
         expect(() => result.current).not.toThrow();
     });
 
-    it('resolves /conversations to the "comunidad" section', () => {
+    it('resolves /conversations to the "plataforma" section', () => {
         setPathname('/conversations');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('comunidad');
+        expect(result.current?.id).toBe('plataforma');
     });
 
     it('resolves /posts to the "contenido" section', () => {

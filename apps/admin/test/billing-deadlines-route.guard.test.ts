@@ -5,8 +5,8 @@ import { sidebars } from '../src/config/ia/sidebars';
 
 describe('AC:1704:13 TEST:1704:12 billing deadlines route guard', () => {
     it('adds the permission-gated menu link and avoids importing domain internals', () => {
-        const comercialSidebar = sidebars.comercialSidebar;
-        const item = comercialSidebar.items
+        const clientesSidebar = sidebars.clientesSidebar;
+        const item = clientesSidebar.items
             .flatMap((entry) => (entry.type === 'group' ? entry.items : [entry]))
             .find((entry) => entry.type === 'link' && entry.id === 'deadlines');
         expect(item).toBeDefined();

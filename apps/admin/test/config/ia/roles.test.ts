@@ -31,7 +31,7 @@ describe('superAdminRole', () => {
         expect(result.enabled).toBe(true);
     });
 
-    it('should have all 9 sections in mainMenu', () => {
+    it('should have all 8 sections in mainMenu', () => {
         // Arrange
         const result = RoleConfigSchema.parse(superAdminRole);
         // Assert
@@ -40,8 +40,7 @@ describe('superAdminRole', () => {
             'catalogo',
             'contenido',
             'comunicacion',
-            'comunidad',
-            'comercial',
+            'clientes',
             'ia',
             'plataforma',
             'analisis'
@@ -64,7 +63,7 @@ describe('superAdminRole', () => {
         expect(result.topbar?.accountInMenu).toBe(false);
     });
 
-    it('should have mobile with bottomNav = all 9 sections and fab=null', () => {
+    it('should have mobile with bottomNav = all 8 sections and fab=null', () => {
         // Arrange
         const result = RoleConfigSchema.parse(superAdminRole);
         // Assert
@@ -73,8 +72,7 @@ describe('superAdminRole', () => {
             'catalogo',
             'contenido',
             'comunicacion',
-            'comunidad',
-            'comercial',
+            'clientes',
             'ia',
             'plataforma',
             'analisis'
@@ -107,7 +105,7 @@ describe('adminRole', () => {
         expect(result.enabled).toBe(true);
     });
 
-    it('should have all 9 sections in mainMenu', () => {
+    it('should have all 8 sections in mainMenu', () => {
         // Arrange
         const result = RoleConfigSchema.parse(adminRole);
         // Assert
@@ -116,8 +114,7 @@ describe('adminRole', () => {
             'catalogo',
             'contenido',
             'comunicacion',
-            'comunidad',
-            'comercial',
+            'clientes',
             'ia',
             'plataforma',
             'analisis'
@@ -142,7 +139,7 @@ describe('adminRole', () => {
         expect(result.topbar?.accountInMenu).toBe(false);
     });
 
-    it('should have mobile with bottomNav = all 9 sections and fab=null', () => {
+    it('should have mobile with bottomNav = all 8 sections and fab=null', () => {
         // Arrange
         const result = RoleConfigSchema.parse(adminRole);
         // Assert
@@ -151,8 +148,7 @@ describe('adminRole', () => {
             'catalogo',
             'contenido',
             'comunicacion',
-            'comunidad',
-            'comercial',
+            'clientes',
             'ia',
             'plataforma',
             'analisis'

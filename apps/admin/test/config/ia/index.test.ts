@@ -35,8 +35,7 @@ describe('rawConfig (T-017 composer)', () => {
                 'inicio',
                 'catalogo',
                 'contenido',
-                'comunidad',
-                'comercial',
+                'clientes',
                 'plataforma',
                 'analisis'
             ]) {

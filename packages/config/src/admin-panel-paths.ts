@@ -25,11 +25,11 @@ export const ADMIN_PANEL_PATHS = {
     },
     allianceLeads: {
         path: () => '/platform/alliance-leads',
-        menuPath: 'Comercial → Leads de aliados'
+        menuPath: 'Clientes y cobros → Contactos de aliados'
     },
     billingSettings: {
         path: () => '/billing/settings',
-        menuPath: 'Comercial → Configuración'
+        menuPath: 'Clientes y cobros → Ajustes de cobro'
     },
     cloudinaryUsage: {
         path: () => '/platform/ops/cloudinary',
@@ -38,25 +38,25 @@ export const ADMIN_PANEL_PATHS = {
     partner: {
         path: ({ id }: { readonly id: string }) =>
             `/partners/${segment({ name: 'id', value: id })}`,
-        menuPath: 'Comercial → Partners'
+        menuPath: 'Clientes y cobros → Aliados'
     },
     proposedRefunds: {
         path: () => '/billing/reconciliation/refunds',
-        menuPath: 'Comercial → Devoluciones propuestas'
+        menuPath: 'Clientes y cobros → Devoluciones'
     },
     reconciliation: {
         path: () => '/billing/reconciliation',
-        menuPath: 'Comercial → Conciliación'
+        menuPath: 'Clientes y cobros → Conciliación'
     },
     reconciliationMark: {
         path: ({ id }: { readonly id: string }) =>
             `/billing/reconciliation/${segment({ name: 'id', value: id })}/events`,
-        menuPath: 'Comercial → Conciliación'
+        menuPath: 'Clientes y cobros → Conciliación'
     },
     subscription: {
         path: ({ id }: { readonly id: string }) =>
             `/billing/subscriptions/${segment({ name: 'id', value: id })}`,
-        menuPath: 'Comercial → Suscripciones'
+        menuPath: 'Clientes y cobros → Suscripciones'
     },
     whatsappSpend: {
         path: () => '/ai/whatsapp-spend',

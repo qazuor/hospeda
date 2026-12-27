@@ -76,9 +76,8 @@ function itemById(id: string): LabelledItem | undefined {
 
 describe('sidebar labels are written in Spanish (HOS-618)', () => {
     const cases: ReadonlyArray<readonly [string, string]> = [
-        ['sponsorships', 'Patrocinios'],
-        ['sponsorships-list', 'Patrocinios activos'],
-        ['sponsors', 'Patrocinadores (entidad)']
+        ['sponsorships-list', 'Patrocinios'],
+        ['sponsors', 'Patrocinadores']
     ];
 
     for (const [id, expected] of cases) {

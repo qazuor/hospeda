@@ -83,30 +83,15 @@ export const sections: Record<string, Section> = {
     },
 
     /**
-     * Comunidad — Users, conversations, roles & permissions, moderation.
-     * Community management and access control.
+     * Clientes y cobros: people, charging, plans, benefits and allies (HOS-4180).
      */
-    comunidad: {
-        id: 'comunidad',
-        label: 'Comunidad',
+    clientes: {
+        id: 'clientes',
+        label: 'Clientes y cobros',
         icon: 'UsersManagementIcon',
         route: ADMIN_ROUTES.users.list,
         defaultRoute: ADMIN_ROUTES.users.list,
-        sidebar: 'comunidadSidebar'
-    },
-
-    /**
-     * Comercial — Promotions, sponsorships, sponsors, exchange rates.
-     * (HOS-1416: the billing plans/subscriptions/invoices surface was removed;
-     * the section now lands on the surviving owner-promotions page.)
-     */
-    comercial: {
-        id: 'comercial',
-        label: 'Comercial',
-        icon: 'CreditCardIcon',
-        route: ADMIN_ROUTES.ownerPromotions.list,
-        defaultRoute: ADMIN_ROUTES.ownerPromotions.list,
-        sidebar: 'comercialSidebar'
+        sidebar: 'clientesSidebar'
     },
 
     /**

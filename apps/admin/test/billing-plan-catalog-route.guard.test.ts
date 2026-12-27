@@ -14,7 +14,7 @@ function sourceFiles(path: string): string[] {
 
 describe('billing plan catalog route guard', () => {
     it('registers a permission gated commercial menu link', () => {
-        const link = sidebars.comercialSidebar.items
+        const link = sidebars.clientesSidebar.items
             .flatMap((item) => (item.type === 'group' ? item.items : [item]))
             .find((item) => item.type === 'link' && item.id === 'plan-catalog');
         expect(link).toBeDefined();

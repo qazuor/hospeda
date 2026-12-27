@@ -100,12 +100,10 @@ export const tours = {
     },
 
     /**
-     * Contextual tour for ADMIN and SUPER_ADMIN — Comunidad (/access/users).
-     *
-     * Teaches about users, conversations, roles/permissions and moderation.
+     * Contextual tour for ADMIN + SUPER_ADMIN: Clientes y cobros (/access/users).
      */
-    'admin.comunidad': {
-        id: 'admin.comunidad',
+    'admin.clientes': {
+        id: 'admin.clientes',
         roles: ['ADMIN', 'SUPER_ADMIN'],
         kind: 'contextual',
         route: ADMIN_ROUTES.users.list,
@@ -116,52 +114,24 @@ export const tours = {
             {
                 id: 'intro',
                 target: 'center',
-                title: {
-                    es: 'Gestión de la comunidad',
-                    en: 'Community management',
-                    pt: 'Gestão da comunidade'
-                },
-                body: {
-                    es: 'Acá gestionás toda la comunidad de la plataforma: usuarios, conversaciones entre huéspedes y anfitriones, roles y permisos, y las tareas de moderación pendientes.',
-                    en: 'Here you manage the entire platform community: users, conversations between guests and hosts, roles and permissions, and pending moderation tasks.',
-                    pt: 'Aqui você gerencia toda a comunidade da plataforma: usuários, conversas entre hóspedes e anfitriões, funções e permissões, e as tarefas de moderação pendentes.'
-                }
+                title: 'Clientes y cobros',
+                body: 'Desde acá gestionás a las personas y a los aliados de la plataforma, y lo que tu permiso habilite de cobros, planes y beneficios.'
             },
             {
                 id: 'sidebar',
                 target: 'data-tour:sidebar',
-                title: {
-                    es: 'Subsecciones de Comunidad',
-                    en: 'Community subsections',
-                    pt: 'Subseções de Comunidade'
-                },
-                body: {
-                    es: 'El sidebar incluye la lista de usuarios, conversaciones, roles y permisos, y moderación. Desde Usuarios podés cambiar el rol de un miembro o desactivar su cuenta.',
-                    en: "The sidebar includes the user list, conversations, roles and permissions, and moderation. From Users you can change a member's role or deactivate their account.",
-                    pt: 'A barra lateral inclui a lista de usuários, conversas, funções e permissões, e moderação. Em Usuários você pode alterar a função de um membro ou desativar sua conta.'
-                },
+                title: 'Grupos de la sección',
+                body: 'El menú de la izquierda agrupa las pantallas en Personas, Cobros, Planes, Beneficios y Aliados. Sólo ves los grupos que podés usar.',
                 side: 'right'
             },
             {
                 id: 'tip',
                 target: 'center',
-                title: {
-                    es: 'Moderación proactiva',
-                    en: 'Proactive moderation',
-                    pt: 'Moderação proativa'
-                },
-                body: {
-                    es: 'Las tareas de moderación pendientes aparecen en tu dashboard. Revisalas regularmente para mantener la calidad del contenido y la confianza de la comunidad.',
-                    en: 'Pending moderation tasks appear on your dashboard. Review them regularly to maintain content quality and community trust.',
-                    pt: 'As tarefas de moderação pendentes aparecem no seu dashboard. Revise-as regularmente para manter a qualidade do conteúdo e a confiança da comunidade.'
-                }
+                title: 'Empezá por la persona',
+                body: 'Desde la ficha de cada persona ves sus roles, sus publicaciones y sus datos.'
             }
         ]
     },
-
-    // =========================================================================
-    // ADMIN-only contextual mini-tours (D14 — admin.plataforma / admin.analisis)
-    // =========================================================================
 
     /**
      * Contextual tour for ADMIN only — Plataforma (/platform/ops/audit-logs).

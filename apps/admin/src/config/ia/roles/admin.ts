@@ -48,8 +48,7 @@ export const adminRole: z.input<typeof RoleConfigSchema> = {
         'catalogo',
         'contenido',
         'comunicacion',
-        'comunidad',
-        'comercial',
+        'clientes',
         'ia',
         'plataforma',
         'analisis'
@@ -66,8 +65,7 @@ export const adminRole: z.input<typeof RoleConfigSchema> = {
             'catalogo',
             'contenido',
             'comunicacion',
-            'comunidad',
-            'comercial',
+            'clientes',
             'ia',
             'plataforma',
             'analisis'

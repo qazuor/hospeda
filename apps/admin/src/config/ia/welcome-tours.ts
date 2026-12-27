@@ -10,7 +10,7 @@ export const welcomeTours = {
     /**
      * Welcome tour for ADMIN role.
      *
-     * Guides the admin through: greeting → 7 sections (main menu) →
+     * Guides the admin through: greeting → sections (main menu) →
      * dashboard cards (entities / crons / system-health / moderation) →
      * quick-create + search → help / replay hint.
      */
@@ -39,16 +39,8 @@ export const welcomeTours = {
             {
                 id: 'main-nav',
                 target: 'data-tour:main-menu',
-                title: {
-                    es: 'Las 7 secciones del panel',
-                    en: 'The 7 panel sections',
-                    pt: 'As 7 seções do painel'
-                },
-                body: {
-                    es: 'Tenés acceso a Catálogo, Editorial, Comunidad, Comercial, Plataforma y Análisis. Cada sección agrupa las herramientas relacionadas.',
-                    en: 'You have access to Catalog, Editorial, Community, Commercial, Platform and Analytics. Each section groups related tools.',
-                    pt: 'Você tem acesso a Catálogo, Editorial, Comunidade, Comercial, Plataforma e Análise. Cada seção agrupa as ferramentas relacionadas.'
-                },
+                title: 'Las secciones del panel',
+                body: 'Cada sección del menú agrupa las pantallas relacionadas. Sólo ves las secciones y las pantallas que podés usar.',
                 side: 'bottom'
             },
             {
@@ -164,11 +156,7 @@ export const welcomeTours = {
             {
                 id: 'main-nav',
                 target: 'data-tour:main-menu',
-                title: {
-                    es: 'Acceso completo a las 7 secciones',
-                    en: 'Full access to all 7 sections',
-                    pt: 'Acesso completo às 7 seções'
-                },
+                title: 'Acceso completo a todas las secciones',
                 body: {
                     es: 'Como super administrador podés acceder a todas las secciones del panel, incluidas las configuraciones críticas y las herramientas de auditoría.',
                     en: 'As a super administrator you can access all panel sections, including critical configurations and audit tools.',

@@ -207,48 +207,46 @@ export const plataformaSidebar: SidebarInput = {
             permissions: ['INTEGRATION_CLIENT_VIEW'],
             onMissing: 'hide'
         },
-        { type: 'separator', id: 'sep-host-trades' },
+        { type: 'separator', id: 'sep-conversaciones' },
+        // Consultas waits here for F6.2d, which moves it to Pendientes.
         {
             type: 'link',
-            id: 'host-trades',
-            label: 'Oficios / Proveedores',
-            icon: 'OffersIcon',
-            route: '/platform/host-trades',
-            permissions: ['HOST_TRADE_VIEW_ALL']
+            id: 'conversations-inbox',
+            label: 'Consultas',
+            icon: 'MailIcon',
+            route: '/conversations',
+            permissions: ['CONVERSATION_VIEW_OWN', 'CONVERSATION_VIEW_ALL'],
+            onMissing: 'hide',
+            aliases: ['Conversaciones', 'Inbox']
         },
+        { type: 'separator', id: 'sep-roles' },
         {
-            type: 'link',
-            id: 'host-trade-moderation',
-            label: 'Moderación de proveedores',
-            icon: 'ShieldIcon',
-            route: '/platform/host-trades/moderation',
-            // Same gate as the route's RoutePermissionGuard.
-            permissions: ['HOST_TRADE_REVIEW_VIEW_ALL'],
-            onMissing: 'hide'
-        },
-        {
-            type: 'link',
-            id: 'host-trade-usages',
-            label: 'Usos del beneficio',
-            icon: 'OffersIcon',
-            route: '/platform/host-trades/usages',
-            permissions: ['HOST_TRADE_USAGE_VIEW_ALL']
-        },
-        {
-            type: 'link',
-            id: 'host-trade-categories',
-            label: 'Categorías de proveedores',
-            icon: 'OffersIcon',
-            route: '/content/host-trade-categories',
-            permissions: ['HOST_TRADE_CATEGORY_VIEW']
-        },
-        {
-            type: 'link',
-            id: 'partner-types',
-            label: 'Tipos de partner',
-            icon: 'OffersIcon',
-            route: '/content/partner-types',
-            permissions: ['PARTNER_TYPE_VIEW']
+            type: 'group',
+            id: 'roles-permisos',
+            label: 'Roles y permisos',
+            icon: 'RolesIcon',
+            defaultOpen: false,
+            onMissing: 'hide',
+            items: [
+                {
+                    type: 'link',
+                    id: 'roles',
+                    label: 'Roles',
+                    icon: 'RolesIcon',
+                    route: '/access/roles',
+                    permissions: ['ACCESS_PERMISSIONS_MANAGE'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'permisos',
+                    label: 'Permisos (catálogo)',
+                    icon: 'PermissionsIcon',
+                    route: '/access/permissions',
+                    permissions: ['ACCESS_PERMISSIONS_MANAGE', 'PERMISSION_VIEW'],
+                    onMissing: 'hide'
+                }
+            ]
         },
         { type: 'separator', id: 'sep-whatsapp' },
         // HOS-2939: numbers already linked to another account that ask to be freed.

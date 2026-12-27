@@ -221,7 +221,7 @@ export const createActions: Record<string, CreateAction> = {
         permissions: ['POST_TAG_CREATE']
     },
 
-    // ── Comunidad ───────────────────────────────────────────────────────────
+    // ── Clientes y cobros: personas ───────────────────────────────────────────────────────────
 
     /**
      * Create a new user. Gated by USER_CREATE.
@@ -235,7 +235,7 @@ export const createActions: Record<string, CreateAction> = {
         permissions: ['USER_CREATE']
     },
 
-    // ── Comercial ───────────────────────────────────────────────────────────
+    // ── Clientes y cobros: aliados y beneficios ───────────────────────────────────────────────────────────
 
     /**
      * Create a new sponsor (entity). Gated by POST_SPONSOR_CREATE.

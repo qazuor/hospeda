@@ -528,35 +528,35 @@ describe('email catalog: the four staff mails (HOS-2565 AC-3.7, AC-3.8)', () => 
             key: 'outbox.billing.duplicate-charge-detected',
             scenarioId: 'subscription',
             path: `/billing/reconciliation/${MARK_ID}/events`,
-            menu: 'Comercial → Conciliación',
+            menu: 'Clientes y cobros → Conciliación',
             rows: ['Motivo', 'Sujeto', 'Titular', 'Plan', 'Pago', 'Abierta el']
         },
         {
             key: 'outbox.billing.mark-escalated',
             scenarioId: 'default',
             path: `/billing/reconciliation/${MARK_ID}/events`,
-            menu: 'Comercial → Conciliación',
+            menu: 'Clientes y cobros → Conciliación',
             rows: ['Motivo', 'Sujeto', 'Titular', 'Plan', 'Abierta el', 'Escaló el', 'Plazo']
         },
         {
             key: 'outbox.billing.revocation-refund-failed',
             scenarioId: 'revocation-payment',
             path: '/billing/reconciliation/refunds',
-            menu: 'Comercial → Devoluciones propuestas',
+            menu: 'Clientes y cobros → Devoluciones',
             rows: ['Reembolso', 'Motivo del reembolso', 'Origen del pago', 'Sujeto', 'Monto']
         },
         {
             key: 'outbox.billing.manual-installment-unpaid',
             scenarioId: 'first-installment',
             path: `/billing/subscriptions/${SUBSCRIPTION_ID}`,
-            menu: 'Comercial → Suscripciones',
+            menu: 'Clientes y cobros → Suscripciones',
             rows: ['Suscripción', 'Vertical', 'Cuota', 'Período desde', 'Abierta el', 'Titular']
         },
         {
             key: 'outbox.billing.provider-watch-alert',
             scenarioId: 'value-changed',
             path: '/billing/settings',
-            menu: 'Comercial → Configuración',
+            menu: 'Clientes y cobros → Ajustes de cobro',
             rows: ['Medición', 'Qué pasó', 'Esperaba', 'Obtuvo', 'Detalle']
         }
     ] as const;

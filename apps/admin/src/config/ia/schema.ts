@@ -587,7 +587,7 @@ export type TopbarConfig = z.infer<typeof TopbarConfigSchema>;
  * @example
  * ```ts
  * const mobile: MobileConfig = {
- *   bottomNav: ['inicio', 'catalogo', 'comunidad'],
+ *   bottomNav: ['inicio', 'catalogo', 'clientes'],
  *   fab: null,
  * };
  * ```

@@ -6,7 +6,11 @@
 import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
-import { buildNavigationIndex } from '@/components/search/build-navigation-index';
+import {
+    buildNavigationIndex,
+    matchesQuery,
+    normalizeSearchText
+} from '@/components/search/build-navigation-index';
 import { rawConfig } from '@/config/ia/index';
 import { AdminIAConfigSchema, type LinkItem } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
@@ -101,6 +105,71 @@ const FINAL_SECTIONS: Readonly<
             [null, 'Vista previa de correos', '/platform/emails', ['NOTIFICATION_TEMPLATE_PREVIEW']]
         ]
     },
+    clientes: {
+        label: 'Clientes y cobros',
+        entries: [
+            ['Personas', 'Usuarios', '/access/users', ['USER_READ_ALL']],
+            ['Cobros', 'Resumen del negocio', '/analytics/business', ['ANALYTICS_VIEW']],
+            ['Cobros', 'Suscripciones', '/billing/subscriptions', ['BILLING_SUBSCRIPTION_INSPECT']],
+            ['Cobros', 'Conciliación', '/billing/reconciliation', ['BILLING_SUBSCRIPTION_INSPECT']],
+            ['Cobros', 'Devoluciones', '/billing/reconciliation/refunds', ['BILLING_REFUND']],
+            ['Planes', 'Planes', '/billing/plan-catalog', ['MAINTENANCE_MODE_WRITE']],
+            ['Planes', 'Complementos', '/billing/addon-catalog', ['BILLING_PUBLISH_ADDON_VERSION']],
+            ['Planes', 'Migración de planes', '/billing/plan-migration', ['BILLING_MIGRATE_PLAN']],
+            ['Planes', 'Plazos', '/billing/deadlines', ['MAINTENANCE_MODE_WRITE']],
+            ['Planes', 'Ajustes de cobro', '/billing/settings', ['BILLING_SETTINGS_VIEW']],
+            ['Planes', 'Cotizaciones', '/billing/exchange-rates', ['EXCHANGE_RATE_VIEW']],
+            [
+                'Beneficios',
+                'Accesos permanentes',
+                '/billing/permanent-grants',
+                ['BILLING_GRANT_COMPLIMENTARY']
+            ],
+            [
+                'Beneficios',
+                'Códigos promocionales',
+                '/billing/promo-codes',
+                ['BILLING_MANAGE_PROMO_CODES']
+            ],
+            ['Beneficios', 'Promociones', '/billing/owner-promotions', ['OWNER_PROMOTION_VIEW']],
+            ['Beneficios', 'Referidos', '/billing/referrals', ['BILLING_MANAGE_REFERRALS']],
+            ['Aliados', 'Aliados', '/partners', ['PARTNER_MANAGE']],
+            [
+                'Aliados',
+                'Contactos de aliados',
+                '/platform/alliance-leads',
+                ['ALLIANCE_LEAD_VIEW_ALL']
+            ],
+            [
+                'Aliados',
+                'Postulaciones',
+                '/platform/partner-applications',
+                ['PARTNER_RESOLVE_APPLICATION']
+            ],
+            ['Aliados', 'Tipos de aliado', '/content/partner-types', ['PARTNER_TYPE_VIEW']],
+            ['Aliados', 'Oficios', '/platform/host-trades', ['HOST_TRADE_VIEW_ALL']],
+            [
+                'Aliados',
+                'Moderación de oficios',
+                '/platform/host-trades/moderation',
+                ['HOST_TRADE_REVIEW_VIEW_ALL']
+            ],
+            [
+                'Aliados',
+                'Usos del beneficio',
+                '/platform/host-trades/usages',
+                ['HOST_TRADE_USAGE_VIEW_ALL']
+            ],
+            [
+                'Aliados',
+                'Categorías de oficios',
+                '/content/host-trade-categories',
+                ['HOST_TRADE_CATEGORY_VIEW']
+            ],
+            ['Aliados', 'Patrocinadores', '/sponsors', ['POST_SPONSOR_VIEW']],
+            ['Aliados', 'Patrocinios', '/billing/sponsorships', ['SPONSORSHIP_VIEW']]
+        ]
+    },
     ia: {
         label: 'IA',
         entries: [
@@ -116,14 +185,17 @@ const FINAL_SECTIONS: Readonly<
 };
 
 /** Sections of the old menu that no longer exist anywhere in the config. */
-const RETIRED_SECTIONS = ['editorial', 'marketing'];
+const RETIRED_SECTIONS = ['editorial', 'marketing', 'comunidad', 'comercial'];
 
 /** Screens that left a final section and wait in Plataforma for F6.2d. */
 const WAITING_IN_PLATFORM = [
     '/content/fix-requests',
     '/content/moderation-terms',
     '/content/moderation-thresholds',
-    '/ai/whatsapp-link-reviews'
+    '/ai/whatsapp-link-reviews',
+    '/conversations',
+    '/access/roles',
+    '/access/permissions'
 ];
 
 /** The «Crear ...» entries that left the menu: the + button and the search keep them. */
@@ -134,7 +206,8 @@ const CREATE_SCREENS = [
     '/experiences/new',
     '/posts/new',
     '/events/new',
-    '/newsletter/campaigns/new'
+    '/newsletter/campaigns/new',
+    '/access/users/new'
 ];
 
 const ROLES = Object.entries(validatedConfig.roles);
@@ -150,6 +223,28 @@ function linksOf({ sectionId }: { readonly sectionId: string }) {
             .map((link) => ({ group: item.label, link }));
     });
 }
+
+/** Old names of the entries renamed in Clientes y cobros: the search still finds them. */
+const OLD_NAMES = [
+    ['Todos los usuarios', '/access/users'],
+    ['Negocio', '/analytics/business'],
+    ['Devoluciones propuestas', '/billing/reconciliation/refunds'],
+    ['Planes y claves', '/billing/plan-catalog'],
+    ['Migrar plan retirado', '/billing/plan-migration'],
+    ['Configuración de cobros', '/billing/settings'],
+    ['Tipos de cambio', '/billing/exchange-rates'],
+    ['Grants permanentes', '/billing/permanent-grants'],
+    ['Promos para hosts', '/billing/owner-promotions'],
+    ['Partners', '/partners'],
+    ['Leads de aliados', '/platform/alliance-leads'],
+    ['Postulaciones de aliados', '/platform/partner-applications'],
+    ['Tipos de partner', '/content/partner-types'],
+    ['Proveedores', '/platform/host-trades'],
+    ['Moderación de proveedores', '/platform/host-trades/moderation'],
+    ['Categorías de proveedores', '/content/host-trade-categories'],
+    ['Patrocinadores (entidad)', '/sponsors'],
+    ['Patrocinios activos', '/billing/sponsorships']
+] as const;
 
 /** Addresses the search offers to a person with these permissions. */
 function offered(userPermissions: readonly PermissionEnum[]) {
@@ -250,6 +345,15 @@ describe('the whole menu', () => {
             resolveSectionLanding({ section, items, userPermissions });
         expect(landing([PermissionEnum.AI_SETTINGS_MANAGE])).toBe('/ai/settings');
         expect(landing([PermissionEnum.AI_CONVERSATION_VIEW_ANY])).toBe('/ai/conversations');
+    });
+
+    it.each(OLD_NAMES)('finds «%s» by its old name', (name, route) => {
+        const { screens } = buildNavigationIndex({
+            config: validatedConfig,
+            userPermissions: Object.values(PermissionEnum)
+        });
+        const found = screens.filter((entry) => matchesQuery(entry, normalizeSearchText(name)));
+        expect(found.map((entry) => entry.route)).toContain(route);
     });
 
     it('offers creating a record from the + button and the search, not from the menu', () => {

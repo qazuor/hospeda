@@ -26,8 +26,7 @@ const CANONICAL_SIDEBAR_IDS = [
     'contenidoSidebar',
     'comunicacionSidebar',
     'iaSidebar',
-    'comunidadSidebar',
-    'comercialSidebar',
+    'clientesSidebar',
     'plataformaSidebar',
     'analisisSidebar',
     'miCuentaSidebar'
@@ -100,8 +99,8 @@ function collectHiddenItems(items: SidebarItemInput[]): SidebarItemInput[] {
 
 describe('sidebars', () => {
     describe('registry shape', () => {
-        it('should export exactly 10 sidebars', () => {
-            expect(Object.keys(sidebars)).toHaveLength(10);
+        it('should export exactly 9 sidebars', () => {
+            expect(Object.keys(sidebars)).toHaveLength(9);
         });
 
         it('should contain all canonical sidebar IDs', () => {

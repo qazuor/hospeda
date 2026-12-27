@@ -77,14 +77,13 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
         'catalogo',
         'contenido',
         'comunicacion',
-        'comunidad',
-        'comercial',
+        'clientes',
         'ia',
         'plataforma',
         'analisis'
     ] as const;
 
-    it('mainMenu is exactly the 9 platform sections in order', () => {
+    it('mainMenu is exactly the 8 platform sections in order', () => {
         // Arrange
         const role = validatedConfig.roles[RoleEnum.SUPER_ADMIN];
 
@@ -120,7 +119,7 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
         expect(role?.topbar?.accountInMenu).toBe(false);
     });
 
-    it('mobile.bottomNav is the same 9 sections (icon-only compact nav on mobile)', () => {
+    it('mobile.bottomNav is the same 8 sections (icon-only compact nav on mobile)', () => {
         // Arrange
         const role = validatedConfig.roles[RoleEnum.SUPER_ADMIN];
 
@@ -130,15 +129,14 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
             'catalogo',
             'contenido',
             'comunicacion',
-            'comunidad',
-            'comercial',
+            'clientes',
             'ia',
             'plataforma',
             'analisis'
         ]);
     });
 
-    it('all 9 sections have ≥1 accessible sidebar item for SUPER_ADMIN', () => {
+    it('all 8 sections have ≥1 accessible sidebar item for SUPER_ADMIN', () => {
         // SUPER_ADMIN holds all permissions — every item is accessible.
         for (const sectionId of EXPECTED_MAIN_MENU) {
             // Arrange
@@ -188,14 +186,13 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
         'catalogo',
         'contenido',
         'comunicacion',
-        'comunidad',
-        'comercial',
+        'clientes',
         'ia',
         'plataforma',
         'analisis'
     ] as const;
 
-    it('mainMenu is exactly the same 9-section list as SUPER_ADMIN', () => {
+    it('mainMenu is exactly the same 8-section list as SUPER_ADMIN', () => {
         // Arrange
         const role = validatedConfig.roles[RoleEnum.ADMIN];
 
@@ -231,7 +228,7 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
         expect(role?.topbar?.accountInMenu).toBe(false);
     });
 
-    it('mobile.bottomNav is the same 9 sections (icon-only compact nav on mobile)', () => {
+    it('mobile.bottomNav is the same 8 sections (icon-only compact nav on mobile)', () => {
         // Arrange
         const role = validatedConfig.roles[RoleEnum.ADMIN];
 
@@ -241,8 +238,7 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
             'catalogo',
             'contenido',
             'comunicacion',
-            'comunidad',
-            'comercial',
+            'clientes',
             'ia',
             'plataforma',
             'analisis'
@@ -336,7 +332,7 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
         expect(adminHasMaintenance).toBe(false);
     });
 
-    it('all 9 sections have ≥1 accessible sidebar item for ADMIN', () => {
+    it('all 8 sections have ≥1 accessible sidebar item for ADMIN', () => {
         for (const sectionId of EXPECTED_MAIN_MENU) {
             // Arrange
             const section = validatedConfig.sections[sectionId];
