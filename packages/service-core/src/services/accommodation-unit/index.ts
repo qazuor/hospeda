@@ -3,6 +3,7 @@ export {
     canUseAccommodationFamilies,
     type FlagEvaluator
 } from './accommodation-families-flag';
+export { findAccommodationsWithReadyUnit } from './ready-unit.loader';
 export {
     type RecomputeUnitDerivedFieldsInput,
     recomputeUnitDerivedFields,
@@ -17,3 +18,9 @@ export {
     UNIT_DERIVED_EXTRA_INFO_KEYS,
     type UnitDerivedFields
 } from './unit-derived-fields';
+export {
+    hasReadyUnit,
+    type ReadinessGroup,
+    resolveUnitGroupMissing,
+    type UnitGroupMissing
+} from './unit-readiness';

@@ -5,6 +5,7 @@
  * @module services/accommodation-unit/unit-derived-fields
  */
 import type { SelectAccommodationUnit, SelectAccommodationUnitGroup } from '@repo/db';
+import { resolveUnitGroupMissing } from './unit-readiness';
 
 /** The facts of a unit the calculation needs. */
 export type DerivedFieldsUnit = Pick<
@@ -59,13 +60,7 @@ export function isOperativeUnit(unit: DerivedFieldsUnit): boolean {
 
 /** Whether the group has every value the calculation reads. Its photo does not matter here. */
 function hasAllValues(group: DerivedFieldsGroup): boolean {
-    return (
-        group.name.trim().length > 0 &&
-        group.priceMinor !== null &&
-        group.capacity !== null &&
-        group.bedrooms !== null &&
-        group.bathrooms !== null
-    );
+    return resolveUnitGroupMissing({ group, hasVisiblePhoto: true }).length === 0;
 }
 
 /** The largest answered value, or `undefined` when none is. */

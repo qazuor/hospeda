@@ -136,6 +136,7 @@ import { shouldRegenerateSlugOnListingChange } from '../../utils/listing-slug-po
 import { liveParentOrNull } from '../../utils/live-parent';
 import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction.js';
+import { findAccommodationsWithReadyUnit } from '../accommodation-unit';
 import { ConversationService } from '../conversation/conversation.service.js';
 import { DestinationService } from '../destination/destination.service';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
@@ -1849,10 +1850,15 @@ export class AccommodationService extends BaseCrudService<
             owner: 'listing',
             ...(ctx?.tx === undefined ? {} : { tx: ctx.tx })
         });
+        const withReadyUnit = await findAccommodationsWithReadyUnit({
+            accommodations: [accommodation],
+            tx: ctx?.tx
+        });
         const missingRequirements = resolveMissingPublishRequirements({
             input: buildAccommodationPublishReadinessInput({
                 accommodation,
-                mediaRows: mediaRowsById.get(accommodation.id) ?? []
+                mediaRows: mediaRowsById.get(accommodation.id) ?? [],
+                hasReadyUnit: withReadyUnit.has(accommodation.id)
             })
         });
         return { complete: missingRequirements.length === 0, missing: missingRequirements };
