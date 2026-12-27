@@ -147,11 +147,12 @@ describe('MyReservationsList: the 2 hour cancel cutoff', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Cancelar reserva' }));
         fireEvent.click(screen.getByRole('button', { name: 'Confirmar cancelación' }));
 
-        // Assert
-        await waitFor(() =>
-            expect(screen.queryByRole('button', { name: 'Cancelar reserva' })).toBeNull()
-        );
-        expect(screen.getAllByText(/Ya no se puede cancelar desde acá/).length).toBeGreaterThan(0);
+        // Assert: wait for the explanation. «Cancelar reserva» is already gone while the
+        // confirmation is open, so its absence does not prove that the answer arrived.
+        expect(
+            (await screen.findAllByText(/Ya no se puede cancelar desde acá/)).length
+        ).toBeGreaterThan(0);
+        expect(screen.queryByRole('button', { name: 'Cancelar reserva' })).toBeNull();
         expect(screen.getByText('Confirmada')).toBeInTheDocument();
     });
 });
