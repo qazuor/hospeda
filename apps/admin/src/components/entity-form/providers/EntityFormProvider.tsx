@@ -10,6 +10,7 @@ import {
     type EntityFormProviderProps
 } from '../context/EntityFormContext';
 import { AutosaveStrategyEnum, FormModeEnum } from '../enums/form-config.enums';
+import { nullifyClearedValues } from '../utils/cleared-values.utils';
 
 /**
  * Entity form provider component that manages form state and actions
@@ -107,7 +108,11 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
             const values = form.state.values as Record<string, unknown>;
 
             if (zodSchema) {
-                return validateFormWithZod({ schema: zodSchema, data: values, t: tAny });
+                return validateFormWithZod({
+                    schema: zodSchema,
+                    data: nullifyClearedValues({ values, sections: config.sections }),
+                    t: tAny
+                });
             }
 
             // Fallback: required-field check when no Zod schema is provided
@@ -202,7 +207,12 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
             try {
                 const values = form.state.values as Record<string, unknown>;
                 const error = zodSchema
-                    ? validateFieldWithZod({ schema: zodSchema, data: values, fieldId, t: tAny })
+                    ? validateFieldWithZod({
+                          schema: zodSchema,
+                          data: nullifyClearedValues({ values, sections: config.sections }),
+                          fieldId,
+                          t: tAny
+                      })
                     : undefined;
                 setErrors((prev) => ({ ...prev, [fieldId]: error }));
                 return error;
@@ -212,7 +222,7 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
                 return errorMessage;
             }
         },
-        [form.state.values, zodSchema, tAny]
+        [form.state.values, config.sections, zodSchema, tAny]
     );
 
     // `setFieldValue` is the single programmatic write path into the form (used

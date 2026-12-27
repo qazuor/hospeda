@@ -367,9 +367,10 @@ const REGISTRY: readonly EnvVarDefinition[] = ENV_REGISTRY;
  * HOS-3631 removed the social credentials vault key (308 - 1 = 307).
  * HOS-3796 added HOSPEDA_SENTRY_API_TOKEN, HOSPEDA_SENTRY_ORG_SLUG and
  * HOSPEDA_SENTRY_PROJECT_SLUGS (307 + 3 = 310).
- * HOS-4504 added HOSPEDA_OPS_API_TOKEN (310 + 1 = 311).
+ * HOS-3670 removed VITE_DEBUG_ACTOR_ID (310 - 1 = 309).
+ * HOS-4504 added HOSPEDA_OPS_API_TOKEN (309 + 1 = 310).
  */
-const EXPECTED_VAR_COUNT = 311;
+const EXPECTED_VAR_COUNT = 310;
 
 /** Valid type values for an EnvVarDefinition. */
 const VALID_TYPES = ['string', 'url', 'number', 'boolean', 'enum'] as const;
@@ -768,7 +769,7 @@ describe('ENV_REGISTRY', () => {
             expect(entry?.secret).toBe(false);
         });
 
-        it('should contain all 30 VITE_* admin variables', () => {
+        it('should contain all 29 VITE_* admin variables', () => {
             // Arrange
             // 28 original + VITE_SENTRY_CSP_REPORT_URI (Sentry prod-hardening,
             // dedicated hospeda-csp CSP-violation-report project).
@@ -780,7 +781,8 @@ describe('ENV_REGISTRY', () => {
             // + VITE_FEEDBACK_ENABLED (admin twin of PUBLIC_FEEDBACK_ENABLED) = 30
             // + VITE_UMAMI_SCRIPT_URL + VITE_UMAMI_WEBSITE_ID (HOS-2119 T-013) = 32
             // - VITE_POSTHOG_KEY + VITE_POSTHOG_HOST (HOS-2119 T-060) = 30
-            expect(viteVars.length).toBe(30);
+            // - VITE_DEBUG_ACTOR_ID (HOS-3670) = 29
+            expect(viteVars.length).toBe(29);
         });
     });
 

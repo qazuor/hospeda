@@ -88,7 +88,13 @@ export const AccommodationVideoReviewListSchema = z.object({
 export const AccommodationVideoModerationBodySchema = z
     .object({
         decision: z.enum(['APPROVED', 'REJECTED', 'PENDING']),
-        rejectionReason: z.string().trim().min(1).max(500).optional()
+        rejectionReason: z.string().trim().min(1).max(500).optional(),
+        /**
+         * The state the moderator saw (HOS-4143). A video that is no longer in it answers 409
+         * `MODERATION_ALREADY_RESOLVED` and nothing is written. Without it the decision applies
+         * over whatever state the video is in.
+         */
+        expectedState: z.enum(['APPROVED', 'REJECTED', 'PENDING']).optional()
     })
     .refine((value) => value.decision !== 'REJECTED' || value.rejectionReason !== undefined, {
         message: 'A rejection needs a reason',

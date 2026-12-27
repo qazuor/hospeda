@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { PageTabs, pointOfInterestTabs } from '@/components/layout/PageTabs';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 /**
  * Props for PointOfInterestSubTabLayout.
@@ -49,7 +50,7 @@ export function PointOfInterestSubTabLayout({
 
             <PageTabs
                 tabs={pointOfInterestTabs}
-                basePath={`/content/points-of-interest/${pointOfInterestId}`}
+                basePath={`${ADMIN_ROUTES.pointsOfInterest.list}/${pointOfInterestId}`}
             />
 
             {children}

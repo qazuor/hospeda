@@ -1261,13 +1261,10 @@
             "editCta": "Agregar amenidad"
         },
         "reviews": {
-            "noReviews": "Aún no hay reseñas para este alojamiento.",
+            "noReviews": "Aún no hay reseñas aprobadas para este alojamiento.",
             "summary": "Resumen de Reseñas",
             "averageRating": "Calificación Promedio",
             "totalReviews": "Total de Reseñas",
-            "ratingDistribution": "Distribución de Calificaciones",
-            "detailedNote": "Los listados detallados de reseñas estarán disponibles en una actualización futura. Actualmente se muestran solo estadísticas agregadas.",
-            "detailedNoteLabel": "Nota:",
             "replies": {
                 "title": "Respuestas del propietario",
                 "help": "Revisa y modera las respuestas que el propietario publicó en las reseñas de este alojamiento.",
@@ -1282,8 +1279,8 @@
                 "anonymousReviewer": "Huésped anónimo",
                 "noReviewText": "Reseña sin texto",
                 "reasonLabel": "Motivo",
-                "reasonAria": "Motivo de moderación (opcional)",
-                "reasonPlaceholder": "Motivo opcional",
+                "reasonAria": "Motivo de moderación (obligatorio para rechazar)",
+                "reasonPlaceholder": "Obligatorio para rechazar",
                 "approve": "Aprobar",
                 "reject": "Rechazar",
                 "statePending": "Pendiente",
@@ -2559,8 +2556,8 @@
         "anonymousReviewer": "Reseñador anónimo",
         "noReviewText": "Reseña sin texto",
         "reasonLabel": "Motivo",
-        "reasonAria": "Motivo de moderación (opcional)",
-        "reasonPlaceholder": "Motivo opcional",
+        "reasonAria": "Motivo de moderación (obligatorio para rechazar)",
+        "reasonPlaceholder": "Obligatorio para rechazar",
         "approve": "Aprobar",
         "reject": "Rechazar",
         "statePending": "Pendiente",
@@ -2679,6 +2676,28 @@
             "revokeBody": "El enlace de «{{label}}» deja de funcionar al instante. No se puede deshacer.",
             "revokeConfirm": "Revocar",
             "revokeError": "No se pudo revocar el enlace."
+        }
+    },
+    "moderationDecision": {
+        "reasonRequired": "Escribí por qué la rechazás",
+        "reasonLabel": "Motivo",
+        "reasonHelp": "Queda guardado en el registro de la revisión",
+        "approve": "Aprobar",
+        "approveItem": "Aprobar: {{item}}",
+        "reject": "Rechazar",
+        "rejectItem": "Rechazar: {{item}}",
+        "cancel": "Cancelar",
+        "conflict": "Esto ya lo resolvió otra persona. Actualizamos la cola.",
+        "failed": "No pudimos guardar la decisión. Probá de nuevo.",
+        "loading": "Cargando la cola…",
+        "pageLoading": "Cargando la página…",
+        "loadError": "No pudimos cargar la cola",
+        "retry": "Reintentar",
+        "pagination": {
+            "label": "Páginas de la cola",
+            "previous": "Anterior",
+            "next": "Siguiente",
+            "status": "Página {{page}} de {{total}}"
         }
     }
 }

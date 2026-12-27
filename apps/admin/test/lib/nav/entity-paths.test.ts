@@ -2,7 +2,8 @@
  * Every address of `ADMIN_ROUTES` is a route of the panel (HOS-4249).
  *
  * The routes are read from the files under `src/routes`, not from the generated tree, so the
- * test does not depend on a previous build.
+ * test does not depend on a previous build. Files outside the `_authed` layout count too
+ * (`auth/signin.tsx` is `/auth/signin`), because `_authed` is a pathless layout.
  */
 
 import { readdirSync } from 'node:fs';
@@ -15,14 +16,17 @@ const ROUTES_DIR = resolve(__dirname, '../../../src/routes');
 
 /** The address of each page file: `events/$id_.edit.tsx` is `/events/$id/edit`. */
 const PANEL_ADDRESSES: ReadonlySet<string> = new Set(
-    readdirSync(resolve(ROUTES_DIR, '_authed'), { recursive: true, encoding: 'utf8' })
-        .filter((file) => file.endsWith('.tsx') && !/(^|\/)-|\.test\.|__tests__/.test(file))
+    readdirSync(ROUTES_DIR, { recursive: true, encoding: 'utf8' })
+        .filter(
+            (file) =>
+                file.endsWith('.tsx') && !/(^|\/)-|\.test\.|__tests__|(^|\/)__root\.tsx$/.test(file)
+        )
         .map((file) => {
             const segments = file
                 .slice(0, -'.tsx'.length)
                 .split(/[/.]/)
                 .map((segment) => segment.replace(/_$/, ''))
-                .filter((segment) => segment !== 'index');
+                .filter((segment) => segment !== 'index' && segment !== '_authed');
             return `/${segments.join('/')}`;
         })
 );

@@ -1,10 +1,11 @@
 import { formatNumber } from '@repo/i18n';
 import type { ExperienceReview, VenueReview } from '@repo/schemas';
 import { type ReactNode, useState } from 'react';
+import { ModerationReasonInput } from '@/components/moderation/ModerationReasonInput';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { useModerationReason } from '@/hooks/use-moderation-reason';
 import { useTranslations } from '@/hooks/use-translations';
 import type { ModerateReviewInput } from '../hooks/createListingEntityHooks';
 
@@ -164,7 +165,7 @@ function ReviewCard({
     readonly children?: ReactNode;
 }) {
     const { t, locale } = useTranslations();
-    const [reason, setReason] = useState('');
+    const reasonField = useModerationReason();
     const state = review.moderationState;
     const decisions = [
         { value: 'APPROVED', label: 'admin-pages.listingReviews.approve', variant: 'default' },
@@ -192,15 +193,13 @@ function ReviewCard({
                         {review.moderationReason}
                     </p>
                 )}
-                <div className="flex flex-wrap items-center gap-2">
-                    <Input
-                        aria-label={t('admin-pages.listingReviewReplies.reasonAria')}
-                        placeholder={t('admin-pages.listingReviewReplies.reasonPlaceholder')}
-                        className="md:w-72"
-                        value={reason}
-                        maxLength={1000}
+                <div className="flex flex-wrap items-start gap-2">
+                    <ModerationReasonInput
                         disabled={moderate.isPending}
-                        onChange={(event) => setReason(event.currentTarget.value)}
+                        field={reasonField}
+                        label={t('admin-pages.listingReviewReplies.reasonAria')}
+                        maxLength={1000}
+                        placeholder={t('admin-pages.listingReviewReplies.reasonPlaceholder')}
                     />
                     {decisions.map(({ value, label, variant }) => (
                         <Button
@@ -208,13 +207,10 @@ function ReviewCard({
                             size="sm"
                             variant={variant}
                             disabled={moderate.isPending || state === value}
-                            onClick={() =>
-                                moderate.mutate({
-                                    reviewId: review.id,
-                                    decision: value,
-                                    reason: reason.trim() || undefined
-                                })
-                            }
+                            onClick={() => {
+                                const input = reasonField.decide(value);
+                                if (input) moderate.mutate({ reviewId: review.id, ...input });
+                            }}
                         >
                             {t(label)}
                         </Button>

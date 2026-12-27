@@ -22,6 +22,7 @@
 
 import { PermissionEnum } from '@repo/schemas';
 import type { AuthState } from '@/lib/auth-session';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 /**
  * Arguments for {@link decideAuthedGuard}. RO-RO.
@@ -44,7 +45,7 @@ export type GuardDecision =
     | {
           readonly kind: 'redirect-signin';
           /** The admin's own login page (HOS-2766 D-1). */
-          readonly to: '/auth/signin';
+          readonly to: typeof ADMIN_ROUTES.signin.list;
           /**
            * The requested admin path, so the login returns there. Relative on
            * purpose: the signin page accepts only paths starting with `/` (and
@@ -84,7 +85,11 @@ export const decideAuthedGuard = ({
     }
 
     if (!authState.isAuthenticated) {
-        return { kind: 'redirect-signin', to: '/auth/signin', search: { redirect: pathname } };
+        return {
+            kind: 'redirect-signin',
+            to: ADMIN_ROUTES.signin.list,
+            search: { redirect: pathname }
+        };
     }
 
     const hasPanelAccess = authState.permissions.includes(PermissionEnum.ACCESS_PANEL_ADMIN);

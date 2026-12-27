@@ -93,9 +93,7 @@ export const NO_PERMISSION_ROUTES: Readonly<Record<string, string>> = {
     'auth.tsx': 'Auth layout: redirects an already signed-in user away.',
     'auth/index.tsx': 'Auth index redirect.',
     'auth/change-password.tsx': 'Forced password change: any signed-in user.',
-    '_authed.tsx': 'Panel-access gate for the whole subtree (session and admin role check).',
-    '_authed/accommodations/index.tsx':
-        'Owner-scope redirect decided by decideOwnerScopedRedirect over the actor permissions.'
+    '_authed.tsx': 'Panel-access gate for the whole subtree (session and admin role check).'
 };
 
 /** What the table pins for one route file. */

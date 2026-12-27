@@ -28,6 +28,7 @@ import {
     useSoftDeleteComment
 } from '@/hooks/use-comment-moderation';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { ModerationStateBadge } from './ModerationStateBadge';
 
 /** Props for {@link CommentDetailPanel}. */
@@ -77,7 +78,7 @@ export function CommentDetailPanel({ comment }: CommentDetailPanelProps) {
         hardDeleteMutation.mutate(comment.id, {
             onSuccess: () => {
                 setHardDeleteOpen(false);
-                navigate({ to: '/comments' });
+                navigate({ to: ADMIN_ROUTES.comments.list });
             }
         });
     };
@@ -154,7 +155,7 @@ export function CommentDetailPanel({ comment }: CommentDetailPanelProps) {
                         </span>
                         {comment.authorId ? (
                             <Link
-                                to="/access/users/$id"
+                                to={ADMIN_ROUTES.users.detail}
                                 params={{ id: comment.authorId }}
                                 className="text-primary hover:underline"
                                 data-testid="author-link"
@@ -191,7 +192,7 @@ export function CommentDetailPanel({ comment }: CommentDetailPanelProps) {
                         </span>
                         {comment.entityType === 'POST' ? (
                             <Link
-                                to="/posts/$id"
+                                to={ADMIN_ROUTES.posts.detail}
                                 params={{ id: comment.entityId }}
                                 className="font-mono text-primary text-xs hover:underline"
                                 data-testid="entity-link"
@@ -200,7 +201,7 @@ export function CommentDetailPanel({ comment }: CommentDetailPanelProps) {
                             </Link>
                         ) : comment.entityType === 'EVENT' ? (
                             <Link
-                                to="/events/$id"
+                                to={ADMIN_ROUTES.events.detail}
                                 params={{ id: comment.entityId }}
                                 className="font-mono text-primary text-xs hover:underline"
                                 data-testid="entity-link"

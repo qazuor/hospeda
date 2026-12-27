@@ -3,6 +3,7 @@ import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { BadgeColor, EntityType } from '@/components/table/DataTable';
 import { CONTENT_MODERATION_FILTER } from '@/features/content/config/content-state-options';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Destination, DestinationListItemSchema } from '../schemas/destinations.schemas';
 import { createDestinationsColumns } from './destinations.columns';
 
@@ -77,7 +78,7 @@ export const destinationsConfig: EntityConfig<Destination> = {
     },
 
     // Routes
-    basePath: '/destinations',
+    basePath: ADMIN_ROUTES.destinations.list,
     detailPath: '/destinations/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -115,7 +116,7 @@ export const destinationsConfig: EntityConfig<Destination> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/destinations/new'
+        createButtonPath: ADMIN_ROUTES.destinations.create
     },
 
     // Columns

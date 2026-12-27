@@ -11,7 +11,7 @@ import {
     loadInitialPostSponsorships,
     loadPostSponsorshipsByIds,
     searchPostSponsorships
-} from './utils';
+} from './utils/post-sponsorship-api.utils';
 
 export interface PostSponsorshipSelectFieldProps {
     config: FieldConfig & { typeConfig?: PostSponsorshipSelectFieldConfig };

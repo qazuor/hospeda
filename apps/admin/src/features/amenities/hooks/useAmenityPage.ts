@@ -6,6 +6,7 @@ import type { SectionConfig } from '@/components/entity-form/types/section-confi
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createAmenityConsolidatedConfig } from '../config';
 import { useAmenityQuery, useUpdateAmenityMutation } from './useAmenityQuery';
 
@@ -67,9 +68,9 @@ export const useAmenityPage = (entityId: string) => {
     const switchToEdit = () => setMode('edit');
 
     // Navigation
-    const goToList = () => navigate({ to: '/content/accommodation-amenities' });
-    const goToView = () => navigate({ to: `/content/accommodation-amenities/${entityId}` });
-    const goToEdit = () => navigate({ to: `/content/accommodation-amenities/${entityId}/edit` });
+    const goToList = () => navigate({ to: ADMIN_ROUTES.amenities.list });
+    const goToView = () => navigate({ to: `${ADMIN_ROUTES.amenities.list}/${entityId}` });
+    const goToEdit = () => navigate({ to: `${ADMIN_ROUTES.amenities.list}/${entityId}/edit` });
 
     // Get sections based on current mode
     const getSections = (): SectionConfig[] => {

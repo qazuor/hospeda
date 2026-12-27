@@ -51,6 +51,7 @@
 
 import { ArrowRightIcon, CalendarIcon, CheckIcon, ClockIcon } from '@repo/icons';
 import { useQuery } from '@tanstack/react-query';
+import { resolveLabel } from '@/config/ia/primitives';
 import type { Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { cn } from '@/lib/utils';
@@ -419,9 +420,7 @@ export function StatusWidget({ widget }: StatusWidgetProps) {
     // -- 3. Fetch with TanStack Query ----------------------------------------
     const { data, isLoading, error, refetch } = useQuery(options);
 
-    // Derive display label from the widget's i18n label (admin locale = 'es').
-    // T-034 (page renderer) will pass the active locale; for now default to 'es'.
-    const displayLabel = widget.label.es;
+    const displayLabel = resolveLabel({ label: widget.label });
 
     // -- 4. Unavailable (source not registered) ------------------------------
     if (!found) {
@@ -834,8 +833,7 @@ export function StatusWidget({ widget }: StatusWidgetProps) {
                 </div>
             )}
 
-            {/* Upgrade CTA — HOST card B. Link-style consistent with the
-                ChecklistWidget foot CTA so the redesign reads uniformly. */}
+            {/* Upgrade CTA, link-style. */}
             {statusData.upgradeHref && (
                 <a
                     href={statusData.upgradeHref}

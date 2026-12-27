@@ -8,7 +8,7 @@
  * File layout (tasks build on top of each other in order):
  *   T-001 — Core primitives (I18nLabel, PermissionExpression, PermissionGate, OnMissing)
  *   T-002 — SectionSchema + SidebarItem discriminated union (link | group | separator)
- *   T-003 — SidebarConfig, TabItem, TabsConfig
+ *   T-003 — SidebarConfig
  *   T-004 — DashboardConfig, TopbarConfig, MobileConfig
  *   T-005 — RoleConfig (enabled/disabled variants, mainMenu)
  *   T-006 — CreateActionConfig, AdminIAConfig (top-level composer)
@@ -36,11 +36,18 @@ import {
     I18nLabelSchema,
     OnMissingSchema,
     PermissionExpressionSchema,
-    PermissionGateSchema
+    PermissionGateSchema,
+    resolveLabel
 } from './primitives';
 
 export type { I18nLabel, OnMissing, PermissionExpression, PermissionGate } from './primitives';
-export { I18nLabelSchema, OnMissingSchema, PermissionExpressionSchema, PermissionGateSchema };
+export {
+    I18nLabelSchema,
+    OnMissingSchema,
+    PermissionExpressionSchema,
+    PermissionGateSchema,
+    resolveLabel
+};
 
 // ============================================================================
 // TOUR CONFIG (re-exported from tour.schema.ts — SPEC-174)
@@ -314,76 +321,6 @@ export const SidebarSchema = z.object({
 export type Sidebar = z.infer<typeof SidebarSchema>;
 
 // ============================================================================
-// TABS (T-004)
-// ============================================================================
-
-/**
- * A single tab entry for a detail-page tab bar (Level 3 of the IA hierarchy).
- *
- * @example
- * ```ts
- * const tab: Tab = {
- *   id: 'gallery',
- *   label: { es: 'Fotos', en: 'Photos', pt: 'Fotos' },
- *   permissions: ['ACCOMMODATION_MEDIA_VIEW'],
- *   onMissing: 'hide',
- * };
- * ```
- */
-export const TabSchema = z.object({
-    id: z.string().min(1),
-    label: I18nLabelSchema,
-    /** Optional permission gate — omit to show to all authenticated users. */
-    permissions: PermissionGateSchema.optional(),
-    /** Behaviour when the user lacks permissions. Defaults to `'disable'`. */
-    onMissing: OnMissingSchema.default('disable')
-});
-
-/**
- * Inferred TypeScript type for {@link TabSchema}.
- *
- * @example
- * ```ts
- * const t: Tab = { id: 'overview', label: { es: 'General', en: 'Overview', pt: 'Geral' } };
- * ```
- */
-export type Tab = z.infer<typeof TabSchema>;
-
-/**
- * Tab configuration for a specific entity's detail page.
- *
- * Design constraint: maximum **9 tabs** per entity (per IA doc §5 design rule).
- * Exceeding this limit is a configuration error that fails at boot.
- *
- * @example
- * ```ts
- * const config: TabsConfig = {
- *   entity: 'accommodation',
- *   tabs: [
- *     { id: 'overview',  label: { es: 'General', en: 'Overview', pt: 'Geral' } },
- *     { id: 'gallery',   label: { es: 'Fotos',   en: 'Photos',   pt: 'Fotos' }, permissions: ['ACCOMMODATION_MEDIA_VIEW'] },
- *   ],
- * };
- * ```
- */
-export const TabsConfigSchema = z.object({
-    /** Entity name this tab config applies to (e.g. `'accommodation'`, `'post'`). */
-    entity: z.string().min(1),
-    /** Ordered list of tabs. Min 1, max 9 (enforced by design rule). */
-    tabs: z.array(TabSchema).min(1).max(9)
-});
-
-/**
- * Inferred TypeScript type for {@link TabsConfigSchema}.
- *
- * @example
- * ```ts
- * const tc: TabsConfig = { entity: 'event', tabs: [{ id: 'info', label: {...} }] };
- * ```
- */
-export type TabsConfig = z.infer<typeof TabsConfigSchema>;
-
-// ============================================================================
 // DASHBOARD / WIDGETS / TOPBAR / MOBILE (T-005)
 // ============================================================================
 
@@ -417,12 +354,11 @@ export type WidgetScope = z.infer<typeof WidgetScopeSchema>;
  * - `'kpi'`       — single big number with optional delta.
  * - `'list'`      — top-N list (recent items, top performers, etc.).
  * - `'chart'`     — line/bar/area chart.
- * - `'feed'`      — chronological feed (activity log, audit preview).
+ * - `'views'`     — view counts with a time-window toggle.
  * - `'callout'`   — notice/banner with CTA.
  * - `'shortcut'`  — group of quick-action buttons.
  * - `'map'`       — geographic visualisation.
  * - `'calendar'`  — date-based visualisation (events, publishing schedule).
- * - `'checklist'` — completeness checklist (HOST/EDITOR profile/listing health).
  * - `'status'`    — health/badge-style status card (system health, subscription status).
  *
  * @example
@@ -434,13 +370,11 @@ export const WidgetTypeSchema = z.enum([
     'kpi',
     'list',
     'chart',
-    'feed',
     'views',
     'callout',
     'shortcut',
     'map',
     'calendar',
-    'checklist',
     'status'
 ]);
 
@@ -464,12 +398,11 @@ export type WidgetType = z.infer<typeof WidgetTypeSchema>;
  * @example
  * ```ts
  * const widget: Widget = {
- *   id: 'my-accommodations-count',
+ *   id: 'admin-card-a',
  *   type: 'kpi',
- *   label: { es: 'Mis alojamientos', en: 'My accommodations', pt: 'Minhas hospedagens' },
- *   scope: 'own',
- *   permissions: ['ACCOMMODATION_VIEW_OWN'],
- *   config: { source: 'accommodation.list.count.own' },
+ *   label: { es: 'Estadísticas de entidades', en: 'Entity statistics', pt: 'Estatísticas de entidades' },
+ *   scope: 'all',
+ *   config: { source: 'admin.entities.counts' },
  * };
  * ```
  */
@@ -648,8 +581,8 @@ export type TopbarConfig = z.infer<typeof TopbarConfigSchema>;
  * @example
  * ```ts
  * const mobile: MobileConfig = {
- *   bottomNav: ['inicio', 'misAlojamientos', 'consultas', 'miCuenta'],
- *   fab: 'newAccommodation',
+ *   bottomNav: ['inicio', 'catalogo', 'comunidad'],
+ *   fab: null,
  * };
  * ```
  */
@@ -694,20 +627,20 @@ export type MobileConfig = z.infer<typeof MobileConfigSchema>;
  * @example
  * ```ts
  * // Enabled role
- * const host: RoleConfig = {
+ * const admin: RoleConfig = {
  *   enabled: true,
- *   label: { es: 'Anfitrión', en: 'Host', pt: 'Anfitrião' },
- *   mainMenu: ['inicio', 'misAlojamientos', 'consultas', 'miCuenta'],
- *   dashboard: 'hostDashboard',
- *   topbar: { showSearch: false, showQuickCreate: ['newAccommodation'], accountInMenu: true },
- *   mobile: { bottomNav: ['inicio', 'misAlojamientos', 'consultas', 'miCuenta'], fab: 'newAccommodation' },
+ *   label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
+ *   mainMenu: ['inicio', 'catalogo', 'editorial'],
+ *   dashboard: 'adminBaseDashboard',
+ *   topbar: { showSearch: true, showQuickCreate: 'all', accountInMenu: false },
+ *   mobile: { bottomNav: ['inicio', 'catalogo'], fab: null },
  *   labelOverrides: {},
  * };
  *
  * // Deferred role
- * const sponsor: RoleConfig = {
+ * const deferred: RoleConfig = {
  *   enabled: false,
- *   label: { es: 'Sponsor', en: 'Sponsor', pt: 'Patrocinador' },
+ *   label: { es: 'Futuro', en: 'Future', pt: 'Futuro' },
  * };
  * ```
  */
@@ -779,7 +712,7 @@ export const RoleConfigSchema = z
  *
  * @example
  * ```ts
- * const rc: RoleConfig = { enabled: false, label: { es: 'Sponsor', en: 'Sponsor', pt: 'Patrocinador' } };
+ * const rc: RoleConfig = { enabled: false, label: { es: 'Futuro', en: 'Future', pt: 'Futuro' } };
  * ```
  */
 export type RoleConfig = z.infer<typeof RoleConfigSchema>;
@@ -824,7 +757,7 @@ export type CreateAction = z.infer<typeof CreateActionSchema>;
 /**
  * Top-level Admin IA configuration object — the single value that gets
  * validated at boot. All maps use string keys for sections, sidebars,
- * dashboards, tabs and createActions; roles are keyed by `RoleEnum` values.
+ * dashboards and createActions; roles are keyed by `RoleEnum` values.
  *
  * Cross-reference validations (sidebar refs, mainMenu refs, dashboard refs,
  * create-action refs, bottomNav refs, labelOverride paths, permission expansion
@@ -838,10 +771,9 @@ export type CreateAction = z.infer<typeof CreateActionSchema>;
  * const config: AdminIAConfig = {
  *   sections: { inicio: { ... } },
  *   sidebars: { inicioSidebar: { ... } },
- *   dashboards: { hostDashboard: { ... } },
- *   tabs: { accommodation: { ... } },
+ *   dashboards: { adminBaseDashboard: { ... } },
  *   createActions: { newAccommodation: { ... } },
- *   roles: { [RoleEnum.HOST]: { ... } },
+ *   roles: { [RoleEnum.ADMIN]: { ... } },
  * };
  * ```
  */
@@ -896,7 +828,7 @@ function resolveLabelPath(config: z.input<typeof AdminIAConfigSchema>, path: str
 /**
  * Top-level Admin IA configuration object — the single value that gets
  * validated at boot. All maps use string keys for sections, sidebars,
- * dashboards, tabs and createActions; roles are keyed by `RoleEnum` values.
+ * dashboards and createActions; roles are keyed by `RoleEnum` values.
  *
  * Cross-reference validations run in `.superRefine()` (T-018 + SPEC-174 T-006).
  * Any failure causes the app to refuse to start with a precise error path and message.
@@ -917,11 +849,10 @@ function resolveLabelPath(config: z.input<typeof AdminIAConfigSchema>, path: str
  * const config: AdminIAConfig = {
  *   sections: { inicio: { ... } },
  *   sidebars: { inicioSidebar: { ... } },
- *   dashboards: { hostDashboard: { ... } },
- *   tabs: { accommodation: { ... } },
+ *   dashboards: { adminBaseDashboard: { ... } },
  *   createActions: { newAccommodation: { ... } },
- *   roles: { [RoleEnum.HOST]: { ... } },
- *   tours: { 'host.welcome': { ... } },
+ *   roles: { [RoleEnum.ADMIN]: { ... } },
+ *   tours: { 'admin.welcome': { ... } },
  * };
  * ```
  */
@@ -930,8 +861,6 @@ export const AdminIAConfigSchema = z
         sections: z.record(z.string(), SectionSchema),
         sidebars: z.record(z.string(), SidebarSchema),
         dashboards: z.record(z.string(), DashboardSchema),
-        /** Keyed by entity name (e.g. `'accommodation'`, `'post'`, `'event'`). */
-        tabs: z.record(z.string(), TabsConfigSchema),
         createActions: z.record(z.string(), CreateActionSchema),
         /**
          * Role configs keyed by RoleEnum value string.
@@ -939,7 +868,7 @@ export const AdminIAConfigSchema = z
          * Uses `z.string()` (not `z.nativeEnum(RoleEnum)` nor `z.partialRecord`)
          * deliberately:
          * - `z.record(z.nativeEnum(RoleEnum), …)` in Zod v4 requires ALL enum keys
-         *   present, but USER/GUEST/SYSTEM are platform roles with no admin IA config.
+         *   present, but only SUPER_ADMIN and ADMIN have an admin IA config.
          * - `z.partialRecord(z.nativeEnum(RoleEnum), …)` keeps key typing but makes
          *   every value `RoleConfig | undefined`, which forces undefined-guards through
          *   the entire superRefine and tests for no real safety gain.
@@ -950,7 +879,7 @@ export const AdminIAConfigSchema = z
         roles: z.record(z.string(), RoleConfigSchema),
         /**
          * Tour catalog — the full map of guided tour definitions for this admin
-         * instance, keyed by tour id (e.g. `'host.welcome'`). Cross-checks §T1–§T3
+         * instance, keyed by tour id (e.g. `'admin.welcome'`). Cross-checks §T1–§T3
          * run inside superRefine below. Required so that the boot-time validation
          * guarantees every tour references only known targets, roles, and routes.
          *

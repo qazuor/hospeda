@@ -1265,9 +1265,6 @@
             "summary": "Resumo de Avaliações",
             "averageRating": "Classificação Média",
             "totalReviews": "Total de Avaliações",
-            "ratingDistribution": "Distribuição de Classificações",
-            "detailedNote": "Listagens detalhadas de avaliações estarão disponíveis em uma atualização futura. Atualmente mostrando apenas estatísticas agregadas.",
-            "detailedNoteLabel": "Nota:",
             "replies": {
                 "title": "Respostas do proprietário",
                 "help": "Revise e modere as respostas que o proprietário publicou nas avaliações desta ficha.",

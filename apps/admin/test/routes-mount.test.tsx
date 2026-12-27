@@ -76,7 +76,6 @@ const MODULES: ReadonlyArray<readonly [string, string | null]> = [
     ['account/preferences', 'ui.pages.mySettings'],
     ['account/profile', 'ui.pages.myProfile'],
     ['account/security/change-password', null],
-    ['me/accommodations/index', 'admin-entities.list.title'],
     ['content/accommodation-amenities/$id', null],
     ['content/accommodation-amenities/$id_.edit', null],
     ['content/accommodation-amenities/index', 'admin-entities.list.title'],

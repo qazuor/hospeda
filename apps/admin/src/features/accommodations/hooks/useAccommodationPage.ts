@@ -7,6 +7,7 @@ import type { SectionConfig } from '@/components/entity-form/types/section-confi
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
 import { useEffectiveSet } from '@/features/billing/use-effective-set';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useAccommodationTypeOptions } from '@/lib/utils/enum-to-options.utils';
 import { createAccommodationConsolidatedConfig } from '../config';
 import type { AccommodationCore } from '../schemas/accommodation-client.schema';
@@ -79,9 +80,9 @@ export const useAccommodationPage = (entityId: string) => {
     const switchToEdit = () => setMode('edit');
 
     // Navigation
-    const goToList = () => navigate({ to: '/accommodations' });
-    const goToView = () => navigate({ to: `/accommodations/${entityId}` });
-    const goToEdit = () => navigate({ to: `/accommodations/${entityId}/edit` });
+    const goToList = () => navigate({ to: ADMIN_ROUTES.accommodations.list });
+    const goToView = () => navigate({ to: `${ADMIN_ROUTES.accommodations.list}/${entityId}` });
+    const goToEdit = () => navigate({ to: `${ADMIN_ROUTES.accommodations.list}/${entityId}/edit` });
 
     // Get sections based on current mode
     const getSections = (): SectionConfig[] => {

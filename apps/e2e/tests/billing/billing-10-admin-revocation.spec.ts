@@ -34,6 +34,14 @@ const MAIL_TIMEOUT_MS = 30_000;
 const TIMESTAMP_TOLERANCE_MS = 2_000;
 const REVOCATION_SUBJECT = 'Registramos la revocación de tu suscripción';
 
+/** The amount as the refund form shows it: `18.000,00`. */
+function amountFieldValue(minorUnits: number): string {
+    return new Intl.NumberFormat('es-AR', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(minorUnits / 100);
+}
+
 test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billing @clock', () => {
     test.describe.configure({ mode: 'serial' });
     test.setTimeout(300_000);
@@ -218,7 +226,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
 
         const settlement = screen.getByTestId('subscription-revocation-settlement');
         await expect(settlement.getByLabel('Monto en pesos')).toHaveValue(
-            (payment.amount / 100).toFixed(2)
+            amountFieldValue(payment.amount)
         );
         await expect(settlement.getByLabel('Canal de devolución')).toHaveValue('PROVIDER_PANEL');
         const reference = `e2e-1711-${randomUUID()}`;
@@ -278,7 +286,7 @@ test.describe('TEST:B5:22 AC:B5:39 admin revocation (S36) end to end @p0 @billin
         await expect(openRefunds.getByTestId('subscription-revocation-open-refund')).toHaveCount(1);
         const settlement = item.getByTestId('subscription-revocation-settlement');
         await expect(settlement.getByLabel('Monto en pesos')).toHaveValue(
-            (payment.amount / 100).toFixed(2)
+            amountFieldValue(payment.amount)
         );
         await expect(settlement.getByLabel('Canal de devolución')).toHaveValue('PROVIDER_PANEL');
         const reference = `e2e-1711-${randomUUID()}`;

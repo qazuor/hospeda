@@ -11,6 +11,7 @@ import { MailLinkCell } from '@/components/entity-list/MailLinkCell';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WhatsAppLinkCell } from '@/components/entity-list/WhatsAppLinkCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { SponsorTypeBadge } from '../components/SponsorTypeBadge';
 import { useDeleteSponsorMutation, useUpdateSponsorMutation } from '../hooks/useSponsorQuery';
 import type { Sponsor } from '../schemas/sponsors.schemas';
@@ -45,7 +46,7 @@ export const createSponsorsColumns = (t: ColumnTFunction): readonly ColumnConfig
             enableSorting: true,
             columnType: ColumnType.ENTITY,
             entityOptions: { entityType: EntityType.SPONSOR },
-            linkHandler: (row) => ({ to: `/sponsors/${row.id}` }),
+            linkHandler: (row) => ({ to: `${ADMIN_ROUTES.sponsors.list}/${row.id}` }),
             startVisibleOnTable: true,
             startVisibleOnGrid: true
         },
@@ -153,7 +154,7 @@ export const createSponsorsColumns = (t: ColumnTFunction): readonly ColumnConfig
                     createElement(
                         Link,
                         {
-                            to: '/sponsors/$id/edit' as never,
+                            to: ADMIN_ROUTES.sponsors.edit as never,
                             params: { id: row.id } as never,
                             className:
                                 'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

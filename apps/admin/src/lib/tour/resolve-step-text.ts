@@ -1,7 +1,7 @@
 /**
  * resolve-step-text — pure locale resolver for tour step i18n fields.
  *
- * Resolves a tri-locale `I18nLabel` (`{ es, en, pt }`) to the best available
+ * Returns a plain string as is, and resolves a tri-locale `{ es, en, pt }` to the best available
  * string for the requested locale, following the same fallback chain used by
  * `useLocalizedLabel` and `resolveEntryLocale` (SPEC-175):
  *
@@ -32,7 +32,7 @@
 // ============================================================================
 
 /**
- * Tri-locale label where all three keys are required (matches `I18nLabelSchema`).
+ * Tri-locale label where all three keys are required (object form of `I18nLabelSchema`).
  * Kept local so this pure helper has zero runtime dependency on the Zod schema.
  */
 export interface TourI18nLabel {
@@ -46,8 +46,8 @@ export interface TourI18nLabel {
 
 /** Input shape for {@link resolveStepText}. */
 export interface ResolveStepTextInput {
-    /** The tri-locale label object to resolve. */
-    readonly field: TourI18nLabel;
+    /** The step text: a plain Spanish string, or the tri-locale object. */
+    readonly field: string | TourI18nLabel;
     /**
      * The target locale (e.g. `'es'`, `'en'`, `'pt'`).
      * Unknown values fall back through the chain.
@@ -62,7 +62,7 @@ export interface ResolveStepTextInput {
 /**
  * Resolves a `TourI18nLabel` to the best available string for the given locale.
  *
- * Fallback chain:
+ * A plain string is returned unchanged. For the object form, the fallback chain is:
  * 1. `field[locale]` — if locale is `'es'`, `'en'`, or `'pt'` and the value is non-empty.
  * 2. `field.es`      — project default (always required, always non-empty).
  * 3. First non-empty value in `field` — safety net (unreachable in practice).
@@ -83,6 +83,10 @@ export interface ResolveStepTextInput {
  * ```
  */
 export function resolveStepText({ field, locale }: ResolveStepTextInput): string {
+    if (typeof field === 'string') {
+        return field;
+    }
+
     // Step 1: try the requested locale (only the three supported keys).
     const supported = ['es', 'en', 'pt'] as const;
     const key = locale as (typeof supported)[number];

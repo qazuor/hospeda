@@ -40,13 +40,14 @@ export const adminGetExperienceByIdRoute = createAdminRoute({
         }
 
         if (!result.data) return null;
-        // HOS-2640: read back the additional destinations for the admin form.
-        return {
-            ...result.data,
-            additionalDestinations: await experienceService.loadAdditionalDestinations(
-                result.data.id
-            )
-        };
+        // HOS-3889: junction rows are not part of the entity, and the admin form
+        // needs the current selection because its save replaces the whole set.
+        // HOS-2640: same for the additional destinations.
+        const [{ amenityIds, featureIds }, additionalDestinations] = await Promise.all([
+            experienceService.loadJunctionIds(result.data.id),
+            experienceService.loadAdditionalDestinations(result.data.id)
+        ]);
+        return { ...result.data, amenityIds, featureIds, additionalDestinations };
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }

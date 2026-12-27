@@ -12,12 +12,11 @@ import { rawConfig } from '@/config/ia/index';
 
 describe('rawConfig (T-017 composer)', () => {
     describe('top-level keys', () => {
-        it('should have all 7 required top-level keys (including tours — SPEC-174 T-007)', () => {
+        it('should have the 6 required top-level keys (including tours — SPEC-174 T-007)', () => {
             const keys = Object.keys(rawConfig);
             expect(keys).toContain('sections');
             expect(keys).toContain('sidebars');
             expect(keys).toContain('dashboards');
-            expect(keys).toContain('tabs');
             expect(keys).toContain('createActions');
             expect(keys).toContain('roles');
             expect(keys).toContain('tours');
@@ -68,16 +67,9 @@ describe('rawConfig (T-017 composer)', () => {
             expect(Object.keys(rawConfig.dashboards).length).toBeGreaterThan(0);
         });
 
-        it('should contain the 4 named source objects (SPEC-155 AC-4)', () => {
-            // AC-4: hostDashboard (7), editorDashboard (8), adminBaseDashboard (7),
-            // superAdminOnlySection (2). These are the canonical source objects.
+        it('should contain the 2 named source objects (SPEC-155 AC-4)', () => {
             const ids = Object.keys(rawConfig.dashboards);
-            for (const id of [
-                'hostDashboard',
-                'editorDashboard',
-                'adminBaseDashboard',
-                'superAdminOnlySection'
-            ]) {
+            for (const id of ['adminBaseDashboard', 'superAdminOnlySection']) {
                 expect(ids, `missing source object: '${id}'`).toContain(id);
             }
         });
@@ -97,18 +89,6 @@ describe('rawConfig (T-017 composer)', () => {
         });
     });
 
-    describe('tabs', () => {
-        it('should be a non-empty record', () => {
-            expect(typeof rawConfig.tabs).toBe('object');
-            expect(Object.keys(rawConfig.tabs).length).toBeGreaterThan(0);
-        });
-
-        it('should contain the accommodation and post entity tabs', () => {
-            expect(rawConfig.tabs).toHaveProperty('accommodation');
-            expect(rawConfig.tabs).toHaveProperty('post');
-        });
-    });
-
     describe('createActions', () => {
         it('should be a non-empty record', () => {
             expect(typeof rawConfig.createActions).toBe('object');
@@ -124,18 +104,8 @@ describe('rawConfig (T-017 composer)', () => {
     });
 
     describe('roles', () => {
-        it('should have exactly the 6 admin-panel RoleEnum keys', () => {
-            const roleKeys = Object.keys(rawConfig.roles);
-            expect(roleKeys).toContain(RoleEnum.SUPER_ADMIN);
-            expect(roleKeys).toContain(RoleEnum.ADMIN);
-            expect(roleKeys).toContain(RoleEnum.HOST);
-            expect(roleKeys).toContain(RoleEnum.EDITOR);
-            expect(roleKeys).toContain(RoleEnum.SPONSOR);
-            expect(roleKeys).toContain(RoleEnum.CLIENT_MANAGER);
-        });
-
-        it('should have 6 roles total', () => {
-            expect(Object.keys(rawConfig.roles)).toHaveLength(6);
+        it('should have exactly SUPER_ADMIN and ADMIN, in tie-break order (HOS-3643)', () => {
+            expect(Object.keys(rawConfig.roles)).toEqual([RoleEnum.SUPER_ADMIN, RoleEnum.ADMIN]);
         });
 
         it('should have SUPER_ADMIN enabled', () => {
@@ -144,22 +114,6 @@ describe('rawConfig (T-017 composer)', () => {
 
         it('should have ADMIN enabled', () => {
             expect(rawConfig.roles[RoleEnum.ADMIN]?.enabled).toBe(true);
-        });
-
-        it('should have HOST enabled', () => {
-            expect(rawConfig.roles[RoleEnum.HOST]?.enabled).toBe(true);
-        });
-
-        it('should have EDITOR enabled', () => {
-            expect(rawConfig.roles[RoleEnum.EDITOR]?.enabled).toBe(true);
-        });
-
-        it('should have SPONSOR disabled (deferred)', () => {
-            expect(rawConfig.roles[RoleEnum.SPONSOR]?.enabled).toBe(false);
-        });
-
-        it('should have CLIENT_MANAGER disabled (deferred)', () => {
-            expect(rawConfig.roles[RoleEnum.CLIENT_MANAGER]?.enabled).toBe(false);
         });
     });
 });

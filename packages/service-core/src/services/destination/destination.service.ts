@@ -118,6 +118,13 @@ import {
 import type { DestinationHookState } from './destination.types';
 
 /**
+ * Upper bound for the public destination accommodations read (HOS-3969).
+ * The route does not paginate, so the whole set is returned; beyond this
+ * bound `findAllRows` fails loud instead of cutting the list silently.
+ */
+const DESTINATION_ACCOMMODATIONS_MAX_ROWS = 2000;
+
+/**
  * Service for domain-specific logic related to Destinations.
  * Inherits standard CRUD from BaseService. Only custom methods are defined here.
  */
@@ -691,18 +698,19 @@ export class DestinationService extends BaseCrudService<
                 // still see every state and an owner their own `DRAFT`.
                 // {@link DestinationService.updateAccommodationsCount} counts with the
                 // same predicate, so this list and that count agree.
-                // `deletedAt` is deliberately NOT passed: `AccommodationModel` excludes
-                // soft-deleted rows by default (see `AccommodationModel#softDeleteCondition`),
-                // and passing it here would trip that default's explicit-intent escape hatch.
-                const { items } = await this.accommodationModel.findAll(
-                    {
+                // The route does not paginate, so the read is bounded but whole
+                // (HOS-3969): `findAllRows` would otherwise be the same query cut
+                // at the default page size. It has no soft-delete default, so
+                // `deletedAt` is passed explicitly here.
+                const items = await this.accommodationModel.findAllRows({
+                    where: {
                         destinationId,
-                        publicationStatus: PublicationStatusEnum.PUBLISHED
+                        publicationStatus: PublicationStatusEnum.PUBLISHED,
+                        deletedAt: null
                     },
-                    undefined,
-                    undefined,
-                    resolvedCtx.tx
-                );
+                    maxRows: DESTINATION_ACCOMMODATIONS_MAX_ROWS,
+                    tx: resolvedCtx.tx
+                });
                 return { accommodations: items };
             }
         });

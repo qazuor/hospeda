@@ -1,4 +1,5 @@
 import es from '@repo/i18n/locales/es/admin-billing.json';
+import common from '@repo/i18n/locales/es/admin-common.json';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
@@ -30,8 +31,9 @@ vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({
         locale: 'es',
         t: (key: string, params?: Record<string, unknown>) => {
-            let value: unknown = es;
-            for (const part of key.replace('admin-billing.', '').split('.')) {
+            const [namespace, ...path] = key.split('.');
+            let value: unknown = namespace === 'admin-common' ? common : es;
+            for (const part of path) {
                 value =
                     typeof value === 'object' && value !== null
                         ? (value as Record<string, unknown>)[part]
@@ -292,7 +294,11 @@ describe('HOS-2081 estados de la lista', () => {
         };
         renderScreen();
 
-        expect(screen.getByText('No se pudieron cargar las suscripciones.')).toBeInTheDocument();
+        // The shared error state (HOS-3946), never the "no results" text.
+        expect(screen.getByRole('alert')).toHaveTextContent('No pudimos cargar la lista.');
+        expect(
+            screen.queryByText('No hay suscripciones para estos filtros.')
+        ).not.toBeInTheDocument();
         expect(screen.getByTestId('subscriptions-search')).toBeInTheDocument();
         expect(screen.getByTestId('subscriptions-filter-vertical')).toBeInTheDocument();
         expect(screen.getByTestId('subscriptions-filter-status')).toBeInTheDocument();

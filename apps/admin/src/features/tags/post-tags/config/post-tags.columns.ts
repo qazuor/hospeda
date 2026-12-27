@@ -7,6 +7,7 @@ import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { useDeletePostTag } from '@/hooks/use-post-tags';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 /**
  * Badge options for PostTag lifecycle state column.
@@ -54,7 +55,7 @@ export const createPostTagsColumns = (t: ColumnTFunction): readonly ColumnConfig
             columnType: ColumnType.ENTITY,
             entityOptions: { entityType: EntityType.TAG },
             linkHandler: (row) => ({
-                to: '/tags/post-tags/$id/edit',
+                to: ADMIN_ROUTES.postTags.edit,
                 params: { id: row.id }
             }),
             startVisibleOnTable: true,
@@ -110,7 +111,7 @@ export const createPostTagsColumns = (t: ColumnTFunction): readonly ColumnConfig
                     createElement(
                         Link,
                         {
-                            to: '/tags/post-tags/$id/edit' as never,
+                            to: ADMIN_ROUTES.postTags.edit as never,
                             params: { id: row.id } as never,
                             className:
                                 'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

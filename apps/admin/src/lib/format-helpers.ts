@@ -39,19 +39,6 @@ export interface FormatCurrencyHelperInput {
     readonly locale?: string;
 }
 
-/**
- * Input for helpers that receive amounts in cents (1/100 of the base unit).
- */
-export interface FormatCentsHelperInput {
-    /** Monetary value in cents (e.g. centavos). Divided by 100 before formatting. */
-    readonly cents: number | null | undefined;
-    /**
-     * BCP 47 locale string used for formatting (e.g. `'es-AR'`, `'en-US'`).
-     * Defaults to `defaultIntlLocale` (`'es-AR'`).
-     */
-    readonly locale?: string;
-}
-
 // ---------------------------------------------------------------------------
 // Date helpers
 // ---------------------------------------------------------------------------
@@ -228,20 +215,59 @@ export function formatArs({
     return formatCurrency({ value: value ?? 0, locale, currency: 'ARS' });
 }
 
+/** Locale of every amount of the panel, which is in Spanish only. */
+const MONEY_LOCALE = 'es-AR';
+
 /**
- * Formats a cents-based ARS amount by dividing by 100 before formatting.
+ * Formats an amount in minor units (cents) for display, always with two decimals.
  *
- * Returns `'$ 0,00'` (or locale equivalent) when `cents` is `null` or `undefined`.
+ * An unknown currency (`null`) shows the number without a symbol: a manual payment
+ * stores none, and guessing pesos would state something false.
+ *
+ * @param input - The amount in minor units and its currency, if known.
+ * @returns The amount in `es-AR` format.
  *
  * @example
  * ```ts
- * formatCentsToArs({ cents: 150000, locale: 'es-AR' })
- * // => "$ 1.500,00"
+ * formatMinorUnits({ amountMinor: 123456, currency: 'ARS' }) // => "$ 1.234,56"
+ * formatMinorUnits({ amountMinor: 123456, currency: null }) // => "1.234,56"
  * ```
  */
-export function formatCentsToArs({
-    cents,
-    locale = defaultIntlLocale
-}: FormatCentsHelperInput): string {
-    return formatCurrency({ value: (cents ?? 0) / 100, locale, currency: 'ARS' });
+export function formatMinorUnits({
+    amountMinor,
+    currency
+}: {
+    readonly amountMinor: number;
+    readonly currency: string | null;
+}): string {
+    return new Intl.NumberFormat(MONEY_LOCALE, {
+        ...(currency === null ? {} : { style: 'currency', currency }),
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(amountMinor / 100);
+}
+
+/** Digits with no thousands separator, or groups of exactly three; then up to two decimals. */
+const TYPED_AMOUNT = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/;
+
+/**
+ * Reads an amount typed the Argentine way as whole minor units (cents).
+ *
+ * The comma separates the cents and the dot only groups thousands. It works on the
+ * digits of the text and never multiplies a decimal, so nothing is rounded.
+ *
+ * @param input - The typed text.
+ * @returns The minor units, or `null` when the text is not such an amount.
+ *
+ * @example
+ * ```ts
+ * parseMajorToMinor({ text: '1.234,5' }) // => 123450
+ * parseMajorToMinor({ text: '1234.56' }) // => null
+ * ```
+ */
+export function parseMajorToMinor({ text }: { readonly text: string }): number | null {
+    const match = TYPED_AMOUNT.exec(text.trim());
+    if (!match?.[1]) return null;
+    const minor = Number(`${match[1].replaceAll('.', '')}${(match[2] ?? '').padEnd(2, '0')}`);
+    return Number.isSafeInteger(minor) ? minor : null;
 }

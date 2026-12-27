@@ -95,7 +95,7 @@ describe('TEST:1621:6 action 14 from reconciliation marks', () => {
             'REEMBOLSO_FUERA_DEL_FLUJO'
         );
         expect(screen.getByText(`Pago colgado: ${paymentId}`)).toBeInTheDocument();
-        expect(screen.getByLabelText('Monto en pesos')).toHaveValue(125.5);
+        expect(screen.getByLabelText('Monto en pesos')).toHaveValue('125,50');
     });
 
     it('b) hides the action without its route permission', () => {
@@ -131,11 +131,40 @@ describe('TEST:1621:6 action 14 from reconciliation marks', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Revisar asiento' }));
         expect(screen.getByTestId('reconciliation-mark-action14-confirmation')).toHaveTextContent(
-            'Se va a registrar una devolución de 125.50 ya hecha por transferencia bancaria, con el comprobante receipt-1621. Queda a tu nombre y no se devuelve plata.'
+            'Se va a registrar una devolución de $ 125,50 ya hecha por transferencia bancaria, con el comprobante receipt-1621. Queda a tu nombre y no se devuelve plata.'
         );
         expect(state.fetchApi).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: 'Asentar ahora' }));
         await waitFor(() => expect(state.fetchApi).toHaveBeenCalledTimes(1));
+        // AC-F5-7.2: an untouched prefill sends the integer the server gave.
+        expect(state.fetchApi.mock.calls[0]?.[0].body.amount).toBe(12550);
+    });
+
+    it.each([
+        '1234.56',
+        '1.23',
+        '-5',
+        'abc',
+        ''
+    ])('d2) sends nothing for the amount "%s" and says how to write it', (value) => {
+        permit();
+        renderAction(mark('REEMBOLSO_FUERA_DEL_FLUJO'));
+        fireEvent.change(screen.getByLabelText('Comprobante o referencia'), {
+            target: { value: 'receipt-1' }
+        });
+        expect(screen.getByTestId('refund-amount-hint')).toHaveTextContent(
+            'Vas a registrar $ 125,50'
+        );
+
+        fireEvent.change(screen.getByLabelText('Monto en pesos'), { target: { value } });
+
+        expect(screen.getByTestId('refund-amount-hint')).toHaveTextContent(
+            'Escribí el importe con coma para los centavos, por ejemplo 1.234,56.'
+        );
+        const review = screen.getByRole('button', { name: 'Revisar asiento' });
+        expect(review).toBeDisabled();
+        fireEvent.click(review);
+        expect(state.fetchApi).not.toHaveBeenCalled();
     });
 
     it('e) posts exact provider and manual refund bodies in integer cents', async () => {
@@ -145,7 +174,7 @@ describe('TEST:1621:6 action 14 from reconciliation marks', () => {
             status: 200
         });
         const first = renderAction(mark('REEMBOLSO_FUERA_DEL_FLUJO'));
-        fireEvent.change(screen.getByLabelText('Monto en pesos'), { target: { value: '12.34' } });
+        fireEvent.change(screen.getByLabelText('Monto en pesos'), { target: { value: '12,34' } });
         fireEvent.change(screen.getByLabelText('Comprobante o referencia'), {
             target: { value: 'bank-ref' }
         });
@@ -167,7 +196,7 @@ describe('TEST:1621:6 action 14 from reconciliation marks', () => {
         state.fetchApi.mockClear();
 
         renderAction(mark('REEMBOLSO_FUERA_DEL_FLUJO', 'MANUAL_PAYMENT'));
-        fireEvent.change(screen.getByLabelText('Monto en pesos'), { target: { value: '12.34' } });
+        fireEvent.change(screen.getByLabelText('Monto en pesos'), { target: { value: '12,34' } });
         fireEvent.change(screen.getByLabelText('Comprobante o referencia'), {
             target: { value: 'manual-ref' }
         });
