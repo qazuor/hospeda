@@ -391,7 +391,7 @@ async function startCardSubscription(
     // AC-7.6: before any cleanup and before the reuse decision, which would answer COMMITMENT_TAKEN.
     await assertVerticalNotInAgreement({ userId: input.userId, vertical: choice.vertical });
 
-    await closeDeclinedAttempts({ userId: input.userId, vertical: choice.vertical }, ports);
+    await closeDeclinedAttempts({ userId: input.userId, verticals: [choice.vertical] }, ports);
     const promoCode = input.promoCode?.trim() || undefined;
     // HOS-3104: a code that can never be redeemed is refused before any attempt is touched.
     if (promoCode)

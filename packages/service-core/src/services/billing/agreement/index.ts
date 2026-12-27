@@ -17,4 +17,5 @@ export * from './manual-agreement-calendar.ts';
 export * from './map-payer-status.ts';
 export * from './payer-transition.ts';
 export * from './propagate-payer-transition.ts';
+export * from './reject-activation-over-closed-version.ts';
 export * from './resolve-authorization-terms.ts';

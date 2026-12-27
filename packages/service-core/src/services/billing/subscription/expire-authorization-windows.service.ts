@@ -10,6 +10,7 @@ import {
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition.ts';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports';
@@ -329,6 +330,17 @@ export async function expireAuthorizationWindows(
                     tx
                 });
                 if (wrote.wrote) {
+                    // S42. The verticals it returns are not published: a pending child never
+                    // covered anything, so an abandoned attempt changes no coverage.
+                    if (subscription.class === 'ACUERDO')
+                        await propagatePayerTransition({
+                            tx,
+                            payerSubscriptionId: subscription.id,
+                            payerPreviousStatus: 'PENDING_AUTHORIZATION',
+                            transition: { kind: 'ABANDONED' },
+                            now: abandonedAt,
+                            onMismatch: 'MARK'
+                        });
                     await enqueueSignupIncompleteNotice({
                         tx,
                         subscription,

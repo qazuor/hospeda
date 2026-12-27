@@ -302,7 +302,7 @@ async function hasOpenUnresolvedPeriodChargeMark(input: {
 }
 
 /**
- * Sweep check for AC:B7:7 and AC:B7:8 (I-1): a `GRACE_PERIOD` card principal
+ * Sweep check for AC:B7:7 and AC:B7:8 (I-1): a `GRACE_PERIOD` card payer (HOS-3581)
  * whose clock (`grace_ends_at`) ran out by the act start is read with the
  * `B/09` §4 read and nothing else.
  *
@@ -322,7 +322,7 @@ export function createGraceExpiryCheck(ports: GraceExpiryCheckPorts): Reconcilia
     return async (input) => {
         const { subscription } = input;
         if (subscription.status !== 'GRACE_PERIOD') return;
-        if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD') return;
+        if (!isCardPayer(subscription)) return;
         const { graceEndsAt } = subscription;
         if (graceEndsAt === null) return;
         const actStartedAt = actStartInstant({ act: input.act }).at.getTime();

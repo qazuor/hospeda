@@ -232,7 +232,8 @@ describe('cancelPendingAttempt on an agreement payer', () => {
         expect(state.mails.map((mail) => mail.template)).not.toContain(
             'billing.agreement-confirmed'
         );
-        expect(facts).toEqual([]);
+        // HOS-3560: the money came in, so its charge is reported; no activation is.
+        expect(facts.map((fact) => fact.kind)).toEqual(['CHARGE_CREDITED']);
     });
 });
 

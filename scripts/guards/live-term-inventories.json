@@ -330,6 +330,13 @@
             "subject": "subscription"
         },
         {
+            "file": "packages/service-core/src/services/billing/payment/charge-credited-effects.ts",
+            "symbol": "readChargeCreditedEffects",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3560 (AC-5.4, AC-5.9): only the first credited charge of a LIVE agreement payer announces coverage; it only reads."
+        },
+        {
             "file": "packages/service-core/src/services/billing/addon-catalog/addon-version-publication.service.ts",
             "symbol": "countLiveInstances",
             "row": 20,
