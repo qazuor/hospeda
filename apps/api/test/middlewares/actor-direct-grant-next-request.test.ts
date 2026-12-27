@@ -21,7 +21,7 @@ vi.mock('@repo/db', async () => {
         userRole: {},
         getDb: () => ({ select: () => ({ from: () => ({ where: async () => [] }) }) }),
         RUserPermissionModel: class {
-            findAll = async () => ({ items: [...rows], total: rows.length });
+            findAllRows = async () => [...rows];
         }
     };
 });
