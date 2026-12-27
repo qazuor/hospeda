@@ -15,7 +15,7 @@ type Cycle = Extract<BillingFact, { kind: 'CHARGE_CREDITED' }>['cycle'];
 
 /** What a credited charge publishes once its transaction commits. */
 export interface ChargeCreditedEffects {
-    /** The analytics fact; absent for an add-on, a tombstone or a row without its commerce data. */
+    /** The analytics fact; absent for an add-on, a tombstone or a row without its catalog anchors. */
     readonly chargeFact?: BillingFact;
     /**
      * The verticals an agreement covers, only when its payer is live and this is its first
