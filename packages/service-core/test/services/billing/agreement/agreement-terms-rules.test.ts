@@ -217,4 +217,14 @@ describe('checkAgreementTerms (HOS-3341)', () => {
             })
         ).toEqual([]);
     });
+
+    it('AC-1.3: the MANUAL ceiling is the last value a PostgreSQL integer holds', () => {
+        // Literal on purpose: comparing the constant with itself would accept any value.
+        const manual = (amountMinor: number) =>
+            check({ terms: { paymentMethod: 'MANUAL', graceDays: null, amountMinor } });
+        expect(manual(2_147_483_647)).toEqual([]);
+        expect(manual(2_147_483_648)).toEqual([
+            { code: 'AGREEMENT_AMOUNT_OUT_OF_RANGE', vertical: null }
+        ]);
+    });
 });
