@@ -280,7 +280,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                     meetingPointDirections meetingPointLat meetingPointLong name nameI18n openingHours
                     priceFrom priceUnit rating requirements richDescription richDescriptionI18n seo slug
                     socialNetworks summary summaryI18n tags type videos whatToBring
-                    policies seasonEnd seasonStart acceptsReservations
+                    policies seasonEnd seasonStart
                 `)
             },
             {
