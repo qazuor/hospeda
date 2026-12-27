@@ -6,6 +6,7 @@ export * from './agreement-errors.ts';
 export * from './agreement-notice-subject.ts';
 export * from './agreement-scope-lock.ts';
 export * from './agreement-terms-rules.ts';
+export * from './classify-agreement-version-change.ts';
 export * from './emit-agreement-coverage-changes.ts';
 export * from './find-agreement-blockers.ts';
 export * from './live-agreement-child-reads.ts';
