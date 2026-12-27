@@ -17,12 +17,12 @@ import {
     driftChild,
     seedAgreement
 } from '../../../../packages/service-core/test/integration/services/agreement-fixtures';
-import { initApp } from '../../../src/app';
-import { injectClock } from '../../../src/utils/clock';
-import { validateApiEnv } from '../../../src/utils/env';
-import { testDb } from '../../e2e/setup/test-database';
-import { ensurePublicationCatalog } from '../listing-publication/publication-routes.helpers';
+import { initApp } from '../../src/app';
+import { injectClock } from '../../src/utils/clock';
+import { validateApiEnv } from '../../src/utils/env';
+import { testDb } from '../e2e/setup/test-database';
 import { cleanGrantCoverageFixtures } from './billing-subscription/grant-coverage-fixtures';
+import { ensurePublicationCatalog } from './listing-publication/publication-routes.helpers';
 
 const route = '/api/v1/protected/billing-subscription/pricing-situation';
 const now = new Date('2026-10-10T12:00:00.000Z');

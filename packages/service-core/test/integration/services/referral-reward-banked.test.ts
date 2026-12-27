@@ -1,12 +1,7 @@
 import {
-    agreements,
-    agreementVersionItems,
-    agreementVersionLines,
-    agreementVersions,
     billingOptions,
     courtesyGrants,
     eq,
-    inArray,
     isNotNull,
     permanentGrantVerticals,
     providerLinks,
@@ -401,30 +396,8 @@ describe('HOS-3060 target fallback (review M3)', () => {
 });
 
 describe('HOS-3434 agreement-only referrer keeps the month banked (AC-13.11)', () => {
-    /** Removes the rows `seedAgreement` wrote for one customer, in FK order. */
-    async function cleanupAgreement(input: {
-        readonly userId: string;
-        readonly agreementId: string;
-    }) {
-        const { userId, agreementId } = input;
-        const versionIds = (
-            await db
-                .select({ id: agreementVersions.id })
-                .from(agreementVersions)
-                .where(eq(agreementVersions.agreementId, agreementId))
-        ).map((row) => row.id);
-        await db.delete(subscriptions).where(eq(subscriptions.userId, userId));
-        if (versionIds.length > 0) {
-            await db
-                .delete(agreementVersionItems)
-                .where(inArray(agreementVersionItems.agreementVersionId, versionIds));
-            await db
-                .delete(agreementVersionLines)
-                .where(inArray(agreementVersionLines.agreementVersionId, versionIds));
-            await db.delete(agreementVersions).where(inArray(agreementVersions.id, versionIds));
-        }
-        await db.delete(agreements).where(eq(agreements.id, agreementId));
-    }
+    // Agreement terms are immutable (DB trigger) and keyed by a fresh user id,
+    // so they are left to the worker's ephemeral database like every other fixture.
 
     it('banks the month without touching the child, then applies it once an ordinary subscription exists', async () => {
         const agreement = await seedAgreement({
@@ -453,7 +426,5 @@ describe('HOS-3434 agreement-only referrer keeps the month banked (AC-13.11)', (
         expect(applied).toEqual({ outcome: 'APPLIED', kind: 'COURTESY_MONTH' });
         expect(await grantsOf(referrer.subscriptionId)).toHaveLength(1);
         expect(await grantsOf(childId)).toHaveLength(0);
-
-        await cleanupAgreement({ userId: agreement.userId, agreementId: agreement.agreementId });
     });
 });

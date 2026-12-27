@@ -140,12 +140,43 @@ async function insertAgreementChild(
         paymentMethod: 'CARD',
         status: input.status
     });
-    const { versionId: planVersionId } = await insertPlanVersion(tx, input.vertical);
+    // The child must anchor a PRIVATE plan version (enforced by a DB trigger).
+    const [origin] = await tx
+        .insert(plans)
+        .values({
+            vertical: input.vertical,
+            slug: `hos3434-origin-${crypto.randomUUID()}`,
+            name: 'Origin'
+        })
+        .returning({ id: plans.id });
+    const [privatePlan] = await tx
+        .insert(plans)
+        .values({
+            vertical: input.vertical,
+            slug: `hos3434-private-${crypto.randomUUID()}`,
+            name: 'Private',
+            visibility: 'PRIVATE',
+            originPlanId: origin?.id
+        })
+        .returning({ id: plans.id });
+    const [privateVersion] = await tx
+        .insert(planVersions)
+        .values({
+            planId: privatePlan?.id as string,
+            vertical: input.vertical,
+            visibility: 'PRIVATE',
+            rank: 0,
+            current: false,
+            sellable: false,
+            trialDays: 0,
+            allowsPause: false
+        })
+        .returning({ id: planVersions.id });
     await tx.insert(subscriptions).values({
         id: crypto.randomUUID(),
         userId: input.userId,
         vertical: input.vertical,
-        planVersionId,
+        planVersionId: privateVersion?.id as string,
         payerSubscriptionId: payerId,
         paymentMethod: 'AGREEMENT',
         status: input.status,
