@@ -36,42 +36,35 @@ const COMMERCIAL_LIMIT_KEYS = CATALOG_KEY_DEFINITIONS.filter(
     (entry) => entry.keyClass === 'COMMERCIAL' && entry.kind === 'limit'
 ).map((entry) => entry.key);
 
-/** The real catalog names of the features, longest first so bullets wrap. */
-function featureLabels(locale: CommercialProposalLocale): readonly string[] {
+/** The real catalog names of the given feature keys. */
+function featureLabels(
+    locale: CommercialProposalLocale,
+    vertical: VerticalEnum,
+    keys: readonly string[]
+): readonly string[] {
     const resolver = createProposalLabelResolver();
-    const seen = new Set<string>();
-    const labels: string[] = [];
-    for (const key of COMMERCIAL_ENTITLEMENT_KEYS) {
-        const label = resolver.entitlementLabel({
-            vertical: VerticalEnum.ACCOMMODATION,
-            key,
-            locale
-        });
-        if (!seen.has(label)) {
-            seen.add(label);
-            labels.push(label);
-        }
-    }
-    return labels.sort((a, b) => b.length - a.length);
+    return keys.map((key) => resolver.entitlementLabel({ vertical, key, locale }));
 }
 
-function limitLabels(locale: CommercialProposalLocale, count: number): readonly string[] {
+function limitLabels(locale: CommercialProposalLocale, keys: readonly string[]): readonly string[] {
     const resolver = createProposalLabelResolver();
-    return COMMERCIAL_LIMIT_KEYS.slice(0, count).map((key) => resolver.limitLabel({ key, locale }));
+    return keys.map((key) => resolver.limitLabel({ key, locale }));
 }
 
 type Line = ProposalRenderInput['content']['lines'][number];
 
 function line(
     locale: CommercialProposalLocale,
-    features: number
+    vertical: VerticalEnum,
+    featureKeys: readonly string[],
+    limitKeys: readonly string[]
 ): { readonly line: Line; readonly bullets: readonly string[] } {
-    const featureTexts = featureLabels(locale).slice(0, features);
-    const limitTexts = limitLabels(locale, 2);
-    const complementTexts = ['Complemento de publicación destacada', 'Complemento de agenda'];
+    const featureTexts = featureLabels(locale, vertical, featureKeys);
+    const limitTexts = limitLabels(locale, limitKeys);
+    const complementTexts = [`Complemento de ${vertical} uno`, `Complemento de ${vertical} dos`];
     return {
         line: {
-            vertical: VerticalEnum.ACCOMMODATION,
+            vertical,
             planId: UUID(1),
             planVersionId: UUID(2),
             planName: 'Plan interno',
@@ -103,12 +96,26 @@ interface Render {
     readonly bullets: readonly string[];
 }
 
+/** Two long free-text items, so a bullet wraps and can straddle a page break. */
+const LONG_ITEMS = [
+    'Primer ítem libre de la propuesta que envuelve varias líneas para medir el corte, con una descripción larga que obliga a partir en más de un renglón y verifica que la viñeta entera salte completa a la página siguiente sin partirse',
+    'Segundo ítem libre con otra descripción extensa de varias líneas, redactada para que el salto de página pueda caer dentro de la viñeta y así confirmar que se mantiene entera y no se reparte entre dos páginas'
+];
+
 function build(locale: CommercialProposalLocale, features: number): Render {
-    const { line: oneLine, bullets } = line(locale, features);
-    const item =
-        'Ítem libre de la propuesta que envuelve varias líneas para medir el corte, ' +
-        'con una descripción larga que obliga a partir en más de un renglón y verifica ' +
-        'que la viñeta entera salte completa a la página siguiente';
+    // Disjoint key slices per vertical so every bullet is unique across lines.
+    const first = line(
+        locale,
+        VerticalEnum.ACCOMMODATION,
+        COMMERCIAL_ENTITLEMENT_KEYS.slice(0, features),
+        COMMERCIAL_LIMIT_KEYS.slice(0, 2)
+    );
+    const second = line(
+        locale,
+        VerticalEnum.VENUE,
+        COMMERCIAL_ENTITLEMENT_KEYS.slice(features, features + 3),
+        COMMERCIAL_LIMIT_KEYS.slice(2, 4)
+    );
     return {
         input: {
             locale,
@@ -120,8 +127,8 @@ function build(locale: CommercialProposalLocale, features: number): Render {
             recipientCompany: null,
             content: {
                 schemaVersion: 1,
-                lines: [oneLine],
-                items: [item]
+                lines: [first.line, second.line],
+                items: LONG_ITEMS
             },
             amountMinor: 1000,
             cycle: 'monthly',
@@ -129,7 +136,7 @@ function build(locale: CommercialProposalLocale, features: number): Render {
             conditionsText: 'Condiciones generales de contraste 12345',
             isDraft: false
         },
-        bullets: [...bullets, item]
+        bullets: [...first.bullets, ...second.bullets, ...LONG_ITEMS]
     };
 }
 
