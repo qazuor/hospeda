@@ -261,16 +261,19 @@ describe('formatter', () => {
             expect(result).toContain('... [TRUNCATED]');
         });
 
-        // GAP-015: JSON.stringify error catch path
-        it('should return error string when toJSON() throws', () => {
+        // GAP-015 → HOS-4507: the redactor follows an own `toJSON` and, when it
+        // throws, replaces the object with its own entries minus the function
+        // itself. The function no longer survives into the output, so
+        // `JSON.stringify` never sees it and the old `[Object: …]` error path is
+        // unreachable for this case.
+        it('drops a throwing own toJSON instead of handing it to JSON.stringify', () => {
             const badObj = {
                 toJSON(): never {
                     throw new Error('toJSON failed');
                 }
             };
             const result = formatValue(badObj, 2, false);
-            expect(result).toContain('[Object:');
-            expect(result).toContain('toJSON failed');
+            expect(result).toBe('{}');
         });
     });
 
