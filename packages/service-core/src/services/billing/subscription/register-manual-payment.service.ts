@@ -27,6 +27,7 @@ import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
 import { isSystemActor } from '../../../utils/system-actor';
 import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
+import { isAgreementChild } from '../facts/agreement-facts';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { emitBillingFact } from '../facts/billing-fact-sink';
 import { issueReceipt, readReceiptPayer } from '../payment/issue-receipt';
@@ -306,7 +307,7 @@ export async function registerManualPayment(
         committed.subscription.userId
     ) {
         const vertical = VerticalEnumSchema.safeParse(committed.subscription.vertical);
-        if (vertical.success)
+        if (vertical.success && !isAgreementChild(committed.subscription))
             emitBillingFact({
                 sink: ports.billingFacts,
                 fact: {

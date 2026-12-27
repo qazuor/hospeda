@@ -5,6 +5,7 @@
  */
 
 import { type ScannerRule, type SourceTree, scanFloor, workspaceSrcRoots } from './core.js';
+import { agreementChildEmitsNoFact } from './rules-agreement-facts.js';
 
 const SC = 'packages/service-core/src';
 const BILLING = `${SC}/services/billing`;
@@ -380,5 +381,6 @@ export const BILLING_RULES: readonly ScannerRule[] = [
     activationAfterCommit,
     complementHooks,
     coveredPeriodInserts,
-    permanentGrantRejections
+    permanentGrantRejections,
+    agreementChildEmitsNoFact
 ];

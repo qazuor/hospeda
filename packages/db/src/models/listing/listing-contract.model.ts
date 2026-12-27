@@ -60,5 +60,33 @@ export const listingContractModel = {
             ownerId: String(row.ownerId),
             publicationStatus: String(row.publicationStatus)
         }));
+    },
+
+    /**
+     * Which of these ids are non-deleted listings of one vertical: a single query on that
+     * vertical's own table, whatever the number of ids. A plain read, like
+     * {@link listingContractModel.findListingsById}.
+     *
+     * @param args.vertical - The vertical whose table is read
+     * @param args.listingIds - The candidate ids (UUIDs); an empty list reads nothing
+     * @param args.tx - Optional transaction; defaults to the shared client
+     * @returns The ids found in that vertical
+     */
+    async findListingIdsInVertical(args: {
+        readonly vertical: `${ListingVertical}`;
+        readonly listingIds: readonly string[];
+        readonly tx?: DrizzleClient;
+    }): Promise<readonly string[]> {
+        if (args.listingIds.length === 0) return [];
+        const ids = sql.join(
+            args.listingIds.map((id) => sql`${id}::uuid`),
+            sql`, `
+        );
+        const result = await (args.tx ?? getDb()).execute(
+            sql<{ id: string }>`SELECT id::text AS id
+                FROM ${sql.identifier(LISTING_TABLES[args.vertical])}
+                WHERE id IN (${ids}) AND deleted_at IS NULL`
+        );
+        return result.rows.map((row) => String(row.id));
     }
 };
