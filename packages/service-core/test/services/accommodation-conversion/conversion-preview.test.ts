@@ -287,6 +287,7 @@ describe('hash of a plan', () => {
     it.each<[string, Partial<ReturnType<typeof listing>>]>([
         ['owner', { ownerId: uuid(901) }],
         ['publication status', { publicationStatus: 'PAUSED' }],
+        ['first publication', { firstPublishedAt: day(3) }],
         ['deletion', { deletedAt: day(5) }],
         ['family', { family: 'COMPLEX' }],
         ['unit noun', { unitNoun: 'CABIN' }],
@@ -309,6 +310,17 @@ describe('hash of a plan', () => {
         ['areas', { areas: [{ id: uuid(1), updatedAt: day(1) }] }]
     ])('changes with the %s of a listing', (_name, change) => {
         expect(hashWith(change)).not.toBe(hash);
+    });
+
+    it('changes when the first publication swaps which unit is stored', () => {
+        const swapped = sourceOf([listing(1, { firstPublishedAt: day(3) }), listing(2)]);
+        const original = sourceOf([listing(1), listing(2)]);
+        expect(storedListings(original, { maxUnits: 1 })).toEqual([2]);
+        expect(storedListings(swapped, { maxUnits: 1 })).toEqual([1]);
+        const samePlan = planOf(original);
+        expect(computeConversionPlanHash({ plan: samePlan, source: swapped })).not.toBe(
+            computeConversionPlanHash({ plan: samePlan, source: original })
+        );
     });
 
     it('ignores the counters and the repeated reviews', () => {

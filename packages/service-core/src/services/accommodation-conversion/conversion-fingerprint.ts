@@ -2,6 +2,14 @@
  * What the owner accepts when accepting a conversion, as one hash (HOS-55, U13.6, docs/06
  * section 3). It changes when something the plan uses changes, and only then.
  *
+ * What is of a listing and decides something the owner saw is in: also its first publication, which
+ * settles whose unit is covered and whose is stored when they do not all fit. It is the value the
+ * order reads, so a late event and the fallback to the creation count alike.
+ *
+ * What is of the account is out: the cap of the owner's plan and the units their other listings
+ * use. They change without anybody touching the conversion, and applying it reads them again under
+ * lock (docs/06, U13.8), so they do not make the owner accept twice.
+ *
  * The `updated_at` of the listing is left out on purpose: a new review moves it when the average
  * is recomputed, and uploading a photo does not. Averages, counters and the numbers of the preview
  * are out too: reviews, inquiries and bookings are read when the conversion is applied.
@@ -49,6 +57,7 @@ const listingFacts = (listing: ConversionListing) => ({
     id: listing.id,
     ownerId: listing.ownerId,
     publicationStatus: listing.publicationStatus,
+    firstPublishedAt: listing.firstPublishedAt?.toISOString() ?? null,
     deletedAt: listing.deletedAt?.toISOString() ?? null,
     family: listing.family,
     unitNoun: listing.unitNoun,

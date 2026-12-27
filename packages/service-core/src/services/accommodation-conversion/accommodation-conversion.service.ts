@@ -356,11 +356,8 @@ export class AccommodationConversionService {
     ): Promise<SelectAccommodationConversion> {
         return withTransaction(async (txClient) => {
             const current = await this.model.findById(conversionId, txClient);
-            if (!current) {
-                throw conversionNotFound();
-            }
             // Only the owner records the acceptance: a staff member cannot stand in.
-            if (actor.id !== current.ownerId) {
+            if (!current || actor.id !== current.ownerId) {
                 throw conversionNotFound();
             }
             if (!canApplyConversionTransition({ action: 'ACCEPT', status: current.status })) {

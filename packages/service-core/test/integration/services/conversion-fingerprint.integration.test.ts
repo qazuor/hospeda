@@ -12,6 +12,7 @@ import {
     accommodations,
     conversations,
     type DrizzleClient,
+    domainEvent,
     eq,
     features,
     rAccommodationFeature,
@@ -219,6 +220,22 @@ describe('fingerprint of a conversion (AC-18.3, AC-18.21)', () => {
         expect(await hashNow()).not.toBe(before);
         const { preview } = await service.preview({ actor: staffActor(adminId), conversionId });
         expect(preview.lost.featureIds).toEqual([id]);
+    });
+
+    it('changes with the recorded first publication, which orders the units', async () => {
+        const before = await hashNow();
+        await getServiceTestDb()
+            .insert(domainEvent)
+            .values({
+                eventType: 'listing.status_changed',
+                entityType: 'accommodation',
+                entityId: sourceId,
+                actorType: 'job',
+                occurredAt: new Date('2020-01-01T00:00:00Z'),
+                changes: [{ field: 'publicationStatus', old: 'DRAFT', new: 'PUBLISHED' }],
+                correlationId: crypto.randomUUID()
+            });
+        expect(await hashNow()).not.toBe(before);
     });
 
     it('does not change with an inquiry nor with a booked day', async () => {
