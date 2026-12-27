@@ -119,6 +119,7 @@
         "LIMIT_REACHED": "Alcanzaste el límite de tu plan. Actualizalo para continuar.",
         "BAD_REQUEST": "La solicitud no es válida.",
         "CONFLICT": "El recurso está en conflicto con el estado actual.",
+        "CALENDAR_CONNECTION_INACTIVE": "La conexión del calendario está inactiva. Conectá el calendario para volver a sincronizar.",
         "CATEGORY_IN_USE": "Esta categoría la usan proveedores. Desactivala en lugar de eliminarla.",
         "PARTNER_TYPE_IN_USE": "Este tipo lo usan partners. Asigná otro tipo a esos partners antes de desactivarlo o eliminarlo.",
         "LINK_REVIEW_NOT_PENDING": "Este pedido de revisión ya fue resuelto o quedó sin efecto.",
