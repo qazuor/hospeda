@@ -105,6 +105,7 @@ function useFamily(family: 'COMPLEX' | 'HOTEL') {
     vi.mocked(lockUnitListing).mockResolvedValue({
         id: accommodationId,
         ownerId: actor.id,
+        name: 'Complejo',
         family,
         unitNoun: family === 'HOTEL' ? 'ROOM' : 'CABIN',
         publicationStatus: PublicationStatusEnum.DRAFT

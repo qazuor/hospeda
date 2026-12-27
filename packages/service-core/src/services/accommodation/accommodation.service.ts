@@ -137,6 +137,7 @@ import { liveParentOrNull } from '../../utils/live-parent';
 import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction.js';
 import { findAccommodationsWithReadyUnit } from '../accommodation-unit';
+import { lockPhotoListing, readPhotoUnitGroupId } from '../accommodation-unit/photo-owner';
 import { ConversationService } from '../conversation/conversation.service.js';
 import { DestinationService } from '../destination/destination.service';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
@@ -3957,13 +3958,18 @@ export class AccommodationService extends BaseCrudService<
                 });
 
                 // Soft-delete + resequence in a single transaction.
+                const unitGroupId = readPhotoUnitGroupId({ photo: mediaRow });
                 const doRemove = async (tx: DrizzleClient): Promise<void> => {
+                    // The photos of a unit group are added and ordered under this lock (HOS-55).
+                    if (unitGroupId)
+                        await lockPhotoListing({ accommodationId: validated.accommodationId, tx });
                     await mediaModel.softDelete({ id: validated.mediaId }, actor.id, tx);
 
-                    // Reload the remaining visible rows to resequence them.
+                    // Reload the remaining visible rows to resequence them: the ones of the
+                    // same gallery, which is the listing's or the unit group's (HOS-55).
                     const { items: remaining } = await mediaModel.findByAccommodation({
                         accommodationId: validated.accommodationId,
-                        owner: 'listing',
+                        owner: unitGroupId ? { unitGroupId } : 'listing',
                         state: 'visible',
                         pageSize: 200,
                         tx
@@ -4254,8 +4260,7 @@ export class AccommodationService extends BaseCrudService<
 
                 // A photo of a unit group never represents the whole complex or hotel (HOS-55).
                 // The table has a CHECK for it, which would answer 500.
-                // TYPE-WORKAROUND: the row carries `unitGroupId`, which the entity schema does not declare.
-                if ((mediaRow as { readonly unitGroupId?: string | null }).unitGroupId) {
+                if (readPhotoUnitGroupId({ photo: mediaRow })) {
                     throw new ServiceError(
                         ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER,
                         'The photo of a unit cannot be the cover of the listing',
@@ -4616,11 +4621,12 @@ export class AccommodationService extends BaseCrudService<
                         );
                     }
 
-                    // Compute next sortOrder: append at end of current visible gallery.
+                    // Compute next sortOrder: append at end of the visible gallery the photo
+                    // belongs to, the listing's or its unit group's (HOS-55).
                     const existing = await mediaModel.findAll(
                         {
                             accommodationId: validated.accommodationId,
-                            unitGroupId: null,
+                            unitGroupId: readPhotoUnitGroupId({ photo: mediaRow }),
                             state: 'visible',
                             deletedAt: null
                         },

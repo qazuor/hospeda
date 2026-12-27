@@ -35,6 +35,7 @@ export const UNIT_GROUP_ENTITY_NAME = 'accommodationUnitGroup';
 export interface LockedUnitListing {
     readonly id: string;
     readonly ownerId: string;
+    readonly name: string;
     readonly family: Exclude<AccommodationFamily, 'SINGLE'>;
     readonly unitNoun: UnitNoun;
     /** A `PublicationStatusEnum` value; the column is typed as text. */
@@ -111,6 +112,7 @@ export async function lockUnitListing({
         .select({
             id: accommodations.id,
             ownerId: accommodations.ownerId,
+            name: accommodations.name,
             family: accommodations.family,
             unitNoun: accommodations.unitNoun,
             publicationStatus: accommodations.publicationStatus
@@ -129,7 +131,7 @@ export async function lockUnitListing({
             entityName: ACCOMMODATION_ENTITY_NAME
         });
     }
-    const { id, ownerId, family, unitNoun, publicationStatus } = listing;
+    const { id, ownerId, name, family, unitNoun, publicationStatus } = listing;
     // A CHECK of the table ties both: only a common listing has no word for its units.
     if (family === 'SINGLE' || unitNoun === null) {
         throw unitRefusal({
@@ -137,7 +139,7 @@ export async function lockUnitListing({
             message: 'A common listing has no units'
         });
     }
-    return { id, ownerId, family, unitNoun, publicationStatus };
+    return { id, ownerId, name, family, unitNoun, publicationStatus };
 }
 
 /**

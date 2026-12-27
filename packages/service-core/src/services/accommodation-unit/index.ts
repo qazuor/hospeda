@@ -30,6 +30,10 @@ export {
     type UnitDerivedFields
 } from './unit-derived-fields';
 export {
+    AccommodationUnitGroupMediaService,
+    type AccommodationUnitGroupMediaServiceModels
+} from './unit-group-media';
+export {
     type LockedUnitListing,
     MAX_UNIT_GROUPS_PER_LISTING,
     MAX_UNITS_PER_LISTING
