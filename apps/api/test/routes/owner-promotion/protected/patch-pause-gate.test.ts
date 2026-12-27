@@ -9,6 +9,7 @@ import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createErrorHandler } from '../../../../src/middlewares/response';
 import { protectedPatchOwnerPromotionRoute } from '../../../../src/routes/owner-promotion/protected/patch';
+import { protectedUpdateOwnerPromotionRoute } from '../../../../src/routes/owner-promotion/protected/update';
 import type { AppBindings } from '../../../../src/types';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
@@ -78,15 +79,17 @@ function app() {
         return next();
     });
     hono.route('/case', protectedPatchOwnerPromotionRoute);
+    hono.route('/case', protectedUpdateOwnerPromotionRoute);
     return hono;
 }
 
-const patch = (body: Record<string, unknown>) =>
+const send = (method: 'PATCH' | 'PUT', body: Record<string, unknown>) =>
     app().request(`/case/${PROMOTION}`, {
-        method: 'PATCH',
+        method,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body)
     });
+const patch = (body: Record<string, unknown>) => send('PATCH', body);
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -163,6 +166,28 @@ describe('PATCH /owner-promotions/:id, activating at the max_active_promotions c
         mocks.getById.mockResolvedValue({ data: { ...promotion, ...stored } });
 
         const response = await patch({ lifecycleState: 'ACTIVE' });
+
+        expect(response.status).toBe(403);
+        expect((await response.json()).error.code).toBe('LIMIT_REACHED');
+        expect(mocks.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses to renew an expired promotion through PATCH validUntil with LIMIT_REACHED', async () => {
+        mocks.getById.mockResolvedValue({
+            data: { ...promotion, validUntil: '2026-02-01T00:00:00.000Z' }
+        });
+
+        const response = await patch({ validUntil: '2999-01-01T00:00:00.000Z' });
+
+        expect(response.status).toBe(403);
+        expect((await response.json()).error.code).toBe('LIMIT_REACHED');
+        expect(mocks.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses to re-activate a paused promotion through PUT with LIMIT_REACHED', async () => {
+        mocks.getById.mockResolvedValue({ data: { ...promotion, lifecycleState: 'INACTIVE' } });
+
+        const response = await send('PUT', { lifecycleState: 'ACTIVE' });
 
         expect(response.status).toBe(403);
         expect((await response.json()).error.code).toBe('LIMIT_REACHED');
