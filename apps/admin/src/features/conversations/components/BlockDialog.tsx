@@ -26,6 +26,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { translateRefusalReason } from '@/lib/errors';
 import { useUpdateStatusMutation } from '../hooks/useUpdateStatusMutation';
 
 /** Props for BlockDialog */
@@ -70,7 +71,10 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
     return (
         <AlertDialog
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={(next) => {
+                // Closed mid-request, a later failure would have nowhere to show.
+                if (!mutation.isPending) setOpen(next);
+            }}
         >
             <AlertDialogTrigger asChild>
                 <Button
@@ -137,14 +141,20 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
 
                     {mutation.isError && (
                         <p className="text-destructive text-xs">
-                            {(mutation.error as Error)?.message ??
-                                t('conversations.errors.blockFailed')}
+                            {translateRefusalReason({
+                                error: mutation.error,
+                                t,
+                                fallback: t('conversations.errors.blockFailed')
+                            })}
                         </p>
                     )}
                 </form>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel onClick={() => form.reset()}>
+                    <AlertDialogCancel
+                        disabled={mutation.isPending}
+                        onClick={() => form.reset()}
+                    >
                         {t('admin-entities.actions.cancel')}
                     </AlertDialogCancel>
                     <AlertDialogAction

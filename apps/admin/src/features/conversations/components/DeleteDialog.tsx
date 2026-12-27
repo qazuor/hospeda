@@ -22,6 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { translateRefusalReason } from '@/lib/errors';
 import { useDeleteConversationMutation } from '../hooks/useDeleteConversationMutation';
 
 /** Props for DeleteDialog */
@@ -61,7 +62,10 @@ export function DeleteDialog({ conversationId, onSuccess }: DeleteDialogProps) {
     return (
         <AlertDialog
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={(next) => {
+                // Closed mid-request, a later failure would have nowhere to show.
+                if (!mutation.isPending) setOpen(next);
+            }}
         >
             <AlertDialogTrigger asChild>
                 <Button
@@ -84,13 +88,18 @@ export function DeleteDialog({ conversationId, onSuccess }: DeleteDialogProps) {
 
                 {mutation.isError && (
                     <p className="text-destructive text-sm">
-                        {(mutation.error as Error)?.message ??
-                            t('conversations.errors.deleteFailed')}
+                        {translateRefusalReason({
+                            error: mutation.error,
+                            t,
+                            fallback: t('conversations.errors.deleteFailed')
+                        })}
                     </p>
                 )}
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{t('admin-entities.actions.cancel')}</AlertDialogCancel>
+                    <AlertDialogCancel disabled={mutation.isPending}>
+                        {t('admin-entities.actions.cancel')}
+                    </AlertDialogCancel>
                     <AlertDialogAction
                         onClick={(event) => {
                             // The action closes the dialog by default, and would hide the error.
