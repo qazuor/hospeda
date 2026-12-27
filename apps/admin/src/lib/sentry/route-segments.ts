@@ -20,29 +20,29 @@ const SEGMENTS = `
     billing-subscription business business-lines by-beneficiary by-feature by-feature-model
     by-model by-preference by-provider by-user cache calendar callback campaigns cancel
     cancel-wait cancellation categories change-password check-recipients children clients
-    close close-on-request cloudinary cloudinary-usage comments config configuration confirm
+    close close-on-request cloudinary cloudinary-usage comments commercial-proposals config configuration confirm
     contact content content-moderation conversations cost-report courtesy credentials critical
     cron daily daily-series dashboard data deadlines debug declaration-suspension
     declare-unpaid decline deliveries descendants destination-attractions destinations
-    direct-email-suppressions direct-email-templates direct-emails disable download duplicate
+    direct-email-suppressions direct-email-templates direct-emails disable download draft duplicate
     dynamic-sources edit effective-set email-previews emails empty-presence end entities
     entity errors event-locations event-organizers events exchange-rates experiences extend
     external external-charge external-reputation faqs feature-flags featured features
     fetch-now fix-requests footers forbidden forward gallery geocoding gpt-action-schema grant
     grant-preview hard hashtag-sets hashtags health history host-trade-categories
     host-trade-category-groups host-trade-reviews host-trades impact import-stock integrations
-    internal internal-account latest leads lifecycle-state lift link-reviews links
+    internal internal-account issue latest leads lifecycle-state lift link-reviews linked-user links
     listing-fix-requests location-duplicates location-exception location-exception-requests
     locations logs make-webhook-schema manual manual-payments mark-applied mark-handled
     mark-ready marketing marks mcp-activity me media mentions mercadolibre-oauth messages
     metrics moderate moderation moderation-terms moderation-thresholds monthly new newsletter
-    notifications occupancy open-refunds ops options organizers override overview own
+    notifications occupancy open-refunds ops options organizers outcome override overview own
     owner-promotions partner-applications partner-types partners pause pause-preview payments
-    pending-count permanent-grants permissions plan-catalog plan-change plan-change-options
+    pdf pending-count permanent-grants permissions plan-catalog plan-change plan-change-options
     plan-migration plan-migrations plans platform platform-formats platform-settings
     playground poi-categories points-of-interest post-generate post-sponsors post-tags posts
     preferences presence-moderation preview pricing profile program prometheus promo-codes
-    promote-hashtag prompts proposed protected provider-watch provision public public-stats
+    promote-hashtag prompts proposals proposed protected provider-watch provision public public-stats
     publish-logs publish-now publish-state purge qr-code-tags qr-codes quarantined quota
     recent reconciliation recurrence referrals refunds register register-late reject render
     reopen reorder replace-email replies request-changes requeue reset resolve-preview

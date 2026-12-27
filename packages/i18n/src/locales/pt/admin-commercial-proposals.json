@@ -5,7 +5,8 @@
         "confirm": "Confirmar",
         "remove": "Remover",
         "unlimited": "Ilimitado",
-        "changed": "Alterado"
+        "changed": "Alterado",
+        "forbidden": "Você não tem permissão para gerenciar propostas comerciais."
     },
     "status": {
         "CONVERTED": "Convertida",
@@ -143,6 +144,29 @@
     },
     "detail": {},
     "send": {},
-    "settings": {},
+    "settings": {
+        "title": "Configurações de propostas",
+        "help": "As mudanças valem para as propostas novas. As que já existem mantêm a validade e o texto.",
+        "validityTitle": "Validade padrão",
+        "validityLabel": "Validade em dias",
+        "validityHelp": "Entre {{min}} e {{max}} dias.",
+        "conditionsTitle": "Condições gerais",
+        "conditionsHelp": "São impressas no PDF, no idioma da proposta.",
+        "language": {
+            "es": "Espanhol",
+            "en": "Inglês",
+            "pt": "Português"
+        },
+        "conditionsLabel": "Condições em {{language}}",
+        "counter": "{{count}} de {{max}} caracteres",
+        "spanishFallback": "Será usado o texto em espanhol.",
+        "tabError": "(tem um erro)",
+        "save": "Salvar configurações",
+        "saving": "Salvando...",
+        "saved": "Configurações salvas.",
+        "loading": "Carregando as configurações...",
+        "loadError": "Não foi possível carregar as configurações de propostas",
+        "saveError": "Não foi possível salvar as configurações. O que você escreveu continua aqui: tente de novo."
+    },
     "convert": {}
 }

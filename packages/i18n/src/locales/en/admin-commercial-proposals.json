@@ -5,7 +5,8 @@
         "confirm": "Confirm",
         "remove": "Remove",
         "unlimited": "Unlimited",
-        "changed": "Changed"
+        "changed": "Changed",
+        "forbidden": "You don't have permission to manage commercial proposals."
     },
     "status": {
         "CONVERTED": "Converted",
@@ -143,6 +144,29 @@
     },
     "detail": {},
     "send": {},
-    "settings": {},
+    "settings": {
+        "title": "Proposal settings",
+        "help": "Changes apply to new proposals. Existing ones keep their validity and their text.",
+        "validityTitle": "Default validity",
+        "validityLabel": "Validity in days",
+        "validityHelp": "Between {{min}} and {{max}} days.",
+        "conditionsTitle": "General conditions",
+        "conditionsHelp": "Printed on the PDF, in the proposal's language.",
+        "language": {
+            "es": "Spanish",
+            "en": "English",
+            "pt": "Portuguese"
+        },
+        "conditionsLabel": "Conditions in {{language}}",
+        "counter": "{{count}} of {{max}} characters",
+        "spanishFallback": "The Spanish text will be used.",
+        "tabError": "(has an error)",
+        "save": "Save settings",
+        "saving": "Saving...",
+        "saved": "Settings saved.",
+        "loading": "Loading the settings...",
+        "loadError": "We could not load the proposal settings",
+        "saveError": "We could not save the settings. What you typed is still here: try again."
+    },
     "convert": {}
 }

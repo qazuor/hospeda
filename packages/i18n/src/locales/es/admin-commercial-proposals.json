@@ -5,7 +5,8 @@
         "confirm": "Confirmar",
         "remove": "Quitar",
         "unlimited": "Ilimitado",
-        "changed": "Cambiado"
+        "changed": "Cambiado",
+        "forbidden": "No tenés permiso para gestionar propuestas comerciales."
     },
     "status": {
         "CONVERTED": "Convertida",
@@ -143,6 +144,29 @@
     },
     "detail": {},
     "send": {},
-    "settings": {},
+    "settings": {
+        "title": "Ajustes de propuestas",
+        "help": "Los cambios valen para las propuestas nuevas. Las que ya existen conservan su validez y su texto.",
+        "validityTitle": "Validez por defecto",
+        "validityLabel": "Validez en días",
+        "validityHelp": "Entre {{min}} y {{max}} días.",
+        "conditionsTitle": "Condiciones generales",
+        "conditionsHelp": "Se imprimen en el PDF, en el idioma de la propuesta.",
+        "language": {
+            "es": "Español",
+            "en": "Inglés",
+            "pt": "Portugués"
+        },
+        "conditionsLabel": "Condiciones en {{language}}",
+        "counter": "{{count}} de {{max}} caracteres",
+        "spanishFallback": "Se usará el texto en español.",
+        "tabError": "(tiene un error)",
+        "save": "Guardar ajustes",
+        "saving": "Guardando...",
+        "saved": "Ajustes guardados.",
+        "loading": "Cargando los ajustes...",
+        "loadError": "No pudimos cargar los ajustes de propuestas",
+        "saveError": "No pudimos guardar los ajustes. Lo que escribiste sigue acá: intentá de nuevo."
+    },
     "convert": {}
 }
