@@ -273,10 +273,10 @@ describe('what does not bring a disputed agreement back', () => {
             { ...recording.ports, payments: creditedPaymentsFromLedger }
         );
 
-        // Assert
+        // Assert: S7 evaluates the payer, and that month was already paid before the anchor.
         expect(result).toMatchObject({
             outcome: 'CREDITED',
-            reactivation: { outcome: 'NOT_APPLICABLE' }
+            reactivation: { outcome: 'CONDITION_FAILED', failedCondition: 4 }
         });
         expect(await statusesOf(f)).toEqual(all('SUSPENDED'));
         expect(recording.coverage).toEqual([]);

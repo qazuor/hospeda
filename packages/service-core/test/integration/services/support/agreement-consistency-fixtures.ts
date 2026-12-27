@@ -119,6 +119,22 @@ export async function check(input: {
     };
 }
 
+/** The rows of one committed agreement the whole check would act on; none when it is coherent. */
+export async function consistencyFindings(input: {
+    readonly payerId: string;
+    readonly childIds: readonly string[];
+    readonly now: Date;
+}): Promise<readonly string[]> {
+    const { dryRun: _dryRun, ...checks } = await runAgreementConsistencyCheck(
+        { now: input.now, dryRun: true },
+        { listingsInVertical: async () => [] }
+    );
+    const mine = new Set([input.payerId, ...input.childIds]);
+    return Object.values(checks)
+        .flatMap((result) => [...result.subscriptionIds, ...result.failedPayerIds])
+        .filter((id) => mine.has(id));
+}
+
 /** The open marks of the given subscription ids. */
 export async function marksOf(tx: DrizzleClient, subscriptionIds: readonly string[]) {
     return tx

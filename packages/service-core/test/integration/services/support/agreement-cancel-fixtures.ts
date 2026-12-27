@@ -27,6 +27,9 @@ const orphanhood = new Proxy({} as AddonOrphanhoodPorts, {
     }
 });
 
+/** The add-on ports of every ending act: an agreement must never reach them. */
+export const noAddonPorts = { complements, orphanhood };
+
 /** The customer cancelling their own agreement. */
 export const ownerActor = (userId: string): Actor => ({
     id: userId,
@@ -34,7 +37,7 @@ export const ownerActor = (userId: string): Actor => ({
     permissions: [PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]
 });
 
-/** A committed staff member with action 8's permission. */
+/** A committed staff member with action 8's permission and the one an agreement also needs. */
 export async function staffActor(): Promise<Actor> {
     const id = crypto.randomUUID();
     await getServiceTestDb()
@@ -43,7 +46,10 @@ export async function staffActor(): Promise<Actor> {
     return {
         id,
         roles: [RoleEnum.SUPER_ADMIN],
-        permissions: [PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]
+        permissions: [
+            PermissionEnum.BILLING_CANCEL_SUBSCRIPTION,
+            PermissionEnum.BILLING_MANAGE_AGREEMENTS
+        ]
     };
 }
 
@@ -61,7 +67,7 @@ export async function endableAgreement(
         f,
         facts: recording.facts,
         coverage: recording.coverage,
-        ports: { ...recording.ports, complements, orphanhood }
+        ports: { ...recording.ports, ...noAddonPorts }
     };
 }
 
