@@ -67,6 +67,13 @@ describe('MyReferralsResponseSchema', () => {
         expect(MyReferralsResponseSchema.safeParse(withEmail).success).toBe(false);
     });
 
+    it.each([
+        ['the agreement reason', { reason: 'AGREEMENT_ONLY' }],
+        ['an unknown field', { refereeEmail: 'ana@example.com' }]
+    ])('rejects an eligible answer with %s', (_label, extra) => {
+        expect(MyReferralsResponseSchema.safeParse({ ...eligible, ...extra }).success).toBe(false);
+    });
+
     it('requires readAt on an eligible answer (HOS-3144)', () => {
         const { readAt: _readAt, ...withoutReadAt } = eligible;
         expect(MyReferralsResponseSchema.safeParse(withoutReadAt).success).toBe(false);
