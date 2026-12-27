@@ -197,6 +197,8 @@ export class AccommodationConversionModel extends BaseModelImpl<SelectAccommodat
      * @param from - The status the row must still hold.
      * @param to - The new status.
      * @param patch - Extra columns to set in the same statement (e.g. `updatedById`).
+     * @param expectedPlanHash - When set, the row must also still carry this hash;
+     *   guards `accept` against a plan saved and re-sent between the read and the UPDATE.
      * @param tx - The transaction client.
      */
     async transition(
@@ -204,12 +206,14 @@ export class AccommodationConversionModel extends BaseModelImpl<SelectAccommodat
             id,
             from,
             to,
-            patch
+            patch,
+            expectedPlanHash
         }: {
             readonly id: string;
             readonly from: SelectAccommodationConversion['status'];
             readonly to: SelectAccommodationConversion['status'];
             readonly patch?: Record<string, unknown>;
+            readonly expectedPlanHash?: string | null;
         },
         tx: DrizzleClient
     ): Promise<SelectAccommodationConversion | null> {
@@ -220,7 +224,10 @@ export class AccommodationConversionModel extends BaseModelImpl<SelectAccommodat
                 .where(
                     and(
                         eq(accommodationConversions.id, id),
-                        eq(accommodationConversions.status, from)
+                        eq(accommodationConversions.status, from),
+                        ...(expectedPlanHash === undefined
+                            ? []
+                            : [eq(accommodationConversions.planHash, expectedPlanHash)])
                     )
                 )
                 .returning();

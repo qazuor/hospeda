@@ -25,6 +25,7 @@ import {
 } from '@repo/db';
 import {
     type AccommodationFamily,
+    PermissionEnum,
     PublicationStatusEnum,
     RequestConversionInputSchema,
     SaveConversionPlanInputSchema,
@@ -141,81 +142,113 @@ export class AccommodationConversionService {
         }
 
         const allIds = Array.from(new Set([value.targetId, ...value.sourceIds]));
+        // A MERGE needs at least two distinct listings: a request that merges a
+        // listing with itself collapses to one after deduplication.
+        if (value.kind === 'MERGE' && allIds.length < 2) {
+            throw this.invalidSources('SOURCE_COUNT');
+        }
 
-        try {
-            return await withTransaction(async (txClient) => {
-                const listings = await readListings(txClient, allIds);
-                const byId = new Map(listings.map((listing) => [listing.id, listing]));
+        return withTransaction(async (txClient) => {
+            const listings = await readListings(txClient, allIds);
+            const byId = new Map(listings.map((listing) => [listing.id, listing]));
 
-                const target = byId.get(value.targetId);
-                if (!target) {
+            const target = byId.get(value.targetId);
+            if (!target) {
+                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
+            }
+            // The owner path: the actor is converting their own listing, so a
+            // foreign listing is a 404 (never confirm it exists). A third party
+            // without the convert permission is treated the same way.
+            const ownerRequest = actor.id === target.ownerId;
+            if (!ownerRequest && !this.hasConvertPermission(actor)) {
+                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
+            }
+
+            // `CONVERT` turns a common listing into a multi-unit one; a target
+            // that is already a complex or hotel is only valid inside a `MERGE`.
+            if (value.kind === 'CONVERT' && target.family !== 'SINGLE') {
+                throw this.invalidSources('NOT_SINGLE');
+            }
+
+            for (const sourceId of value.sourceIds) {
+                const listing = byId.get(sourceId);
+                if (!listing) {
                     throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
                 }
-                // The owner path: the actor is converting their own listing, so a
-                // foreign listing is a 404 (never confirm it exists).
-                const ownerRequest = actor.id === target.ownerId;
-
-                for (const sourceId of value.sourceIds) {
-                    const listing = byId.get(sourceId);
-                    if (!listing) {
+                if (listing.ownerId !== target.ownerId) {
+                    if (ownerRequest) {
                         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
                     }
-                    if (listing.ownerId !== target.ownerId) {
-                        if (ownerRequest) {
-                            throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
-                        }
-                        throw this.invalidSources('MIXED_OWNERS');
-                    }
-                    this.assertConvertibleState(listing);
-                    if (listing.family !== 'SINGLE') {
-                        throw this.invalidSources('NOT_SINGLE');
-                    }
+                    throw this.invalidSources('MIXED_OWNERS');
                 }
-                this.assertConvertibleState(target);
-
-                const existing = await this.model.findOpenByTarget(value.targetId, txClient);
-                if (existing) {
-                    return { conversion: existing, alreadyExisted: true };
-                }
-
-                const openOrigins = await this.model.findOpenSourcesByAccommodationIds(
-                    value.sourceIds,
-                    txClient
-                );
-                if (openOrigins.length > 0) {
-                    throw this.invalidSources('ALREADY_IN_CONVERSION');
-                }
-
-                const conversion = await this.model.create(
-                    {
-                        kind: value.kind,
-                        status: ownerRequest ? 'REQUESTED' : 'PREPARED',
-                        ownerId: target.ownerId,
-                        targetAccommodationId: value.targetId,
-                        targetFamily: value.targetFamily,
-                        note: value.note ?? null,
-                        createdById: actor.id,
-                        updatedById: actor.id
-                    },
-                    txClient
-                );
-
-                await this.model.insertSources(
-                    allIds.map((id) => ({ conversionId: conversion.id, accommodationId: id })),
-                    txClient
-                );
-
-                return { conversion, alreadyExisted: false };
-            }, tx);
-        } catch (error) {
-            if (extractPostgresErrorCause(error)?.code === '23505') {
-                const existing = await this.model.findOpenByTarget(value.targetId, tx);
-                if (existing) {
-                    return { conversion: existing, alreadyExisted: true };
+                this.assertConvertibleState(listing);
+                if (listing.family !== 'SINGLE') {
+                    throw this.invalidSources('NOT_SINGLE');
                 }
             }
-            throw error;
-        }
+            this.assertConvertibleState(target);
+
+            const existing = await this.model.findOpenByTarget(value.targetId, txClient);
+            if (existing) {
+                // A request is "repeated" only when the same set of listings is
+                // involved; a different set is already busy in another conversion.
+                if (await this.sameSourceSet(existing.id, allIds, txClient)) {
+                    return { conversion: existing, alreadyExisted: true };
+                }
+                throw this.invalidSources('ALREADY_IN_CONVERSION');
+            }
+
+            // The target is a participant too, so it is probed alongside the
+            // origins against the "one open conversion per listing" rule.
+            const openSources = await this.model.findOpenSourcesByAccommodationIds(
+                allIds,
+                txClient
+            );
+            if (openSources.length > 0) {
+                throw this.invalidSources('ALREADY_IN_CONVERSION');
+            }
+
+            // The create and the source rows run in a savepoint: when a concurrent
+            // request wins the unique index, only the savepoint aborts and the open
+            // conversion can still be read back inside the outer transaction.
+            try {
+                return await txClient.transaction(async (savepoint) => {
+                    const conversion = await this.model.create(
+                        {
+                            kind: value.kind,
+                            status: ownerRequest ? 'REQUESTED' : 'PREPARED',
+                            ownerId: target.ownerId,
+                            targetAccommodationId: value.targetId,
+                            targetFamily: value.targetFamily,
+                            note: value.note ?? null,
+                            createdById: actor.id,
+                            updatedById: actor.id
+                        },
+                        savepoint
+                    );
+
+                    await this.model.insertSources(
+                        allIds.map((id) => ({
+                            conversionId: conversion.id,
+                            accommodationId: id
+                        })),
+                        savepoint
+                    );
+
+                    return { conversion, alreadyExisted: false };
+                });
+            } catch (error) {
+                if (extractPostgresErrorCause(error)?.code === '23505') {
+                    const existing = await this.model.findOpenByTarget(value.targetId, txClient);
+                    if (existing && (await this.sameSourceSet(existing.id, allIds, txClient))) {
+                        return { conversion: existing, alreadyExisted: true };
+                    }
+                    // One of the requested listings is already in another open conversion.
+                    throw this.invalidSources('ALREADY_IN_CONVERSION');
+                }
+                throw error;
+            }
+        }, tx);
     }
 
     /**
@@ -242,7 +275,9 @@ export class AccommodationConversionService {
                     plan: value.plan,
                     planHash: value.planHash ?? null,
                     acceptedAt: null,
-                    acceptedById: null
+                    acceptedById: null,
+                    preparedById: actor.id,
+                    preparedAt: this.now()
                 }
             },
             tx
@@ -274,6 +309,10 @@ export class AccommodationConversionService {
             if (!current) {
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
             }
+            // Only the owner records the acceptance: a staff member cannot stand in.
+            if (actor.id !== current.ownerId) {
+                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
+            }
             if (!canApplyConversionTransition({ action: 'ACCEPT', status: current.status })) {
                 throw conversionTransitionRefusal('ACCEPT', current.status);
             }
@@ -290,6 +329,9 @@ export class AccommodationConversionService {
                     id: conversionId,
                     from: current.status,
                     to: 'ACCEPTED',
+                    // Guard the accepted hash too: a plan saved and re-sent between
+                    // the read and this UPDATE must not be accepted under the old hash.
+                    expectedPlanHash: planHash,
                     patch: {
                         updatedById: actor.id,
                         acceptedAt: this.now(),
@@ -363,6 +405,7 @@ export class AccommodationConversionService {
             if (!current) {
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
             }
+            this.assertCanAct(action, actor, current);
             if (!canApplyConversionTransition({ action, status: current.status })) {
                 throw conversionTransitionRefusal(action, current.status);
             }
@@ -403,6 +446,69 @@ export class AccommodationConversionService {
         if (listing.publicationStatus === PublicationStatusEnum.ARCHIVED) {
             throw this.invalidSources('ARCHIVED');
         }
+    }
+
+    /**
+     * Whether the actor carries the staff-only convert permission. The service
+     * is the authority: the owner is granted the owner path by identity, everyone
+     * else must hold {@link PermissionEnum.ACCOMMODATION_CONVERT}.
+     */
+    private hasConvertPermission(actor: Actor): boolean {
+        return actor.permissions.includes(PermissionEnum.ACCOMMODATION_CONVERT);
+    }
+
+    /**
+     * Enforces who may perform a move, by action (HOS-55, DECISIONS.md):
+     * preparing and sending need the convert permission, accepting and declining
+     * are owner-only, and cancelling is open to the owner or a permitted staff
+     * member.
+     */
+    private assertCanAct(
+        action: ConversionTransitionAction,
+        actor: Actor,
+        current: SelectAccommodationConversion
+    ): void {
+        const isOwner = actor.id === current.ownerId;
+        if (action === 'SAVE_PLAN' || action === 'SEND') {
+            if (!this.hasConvertPermission(actor)) {
+                throw new ServiceError(
+                    ServiceErrorCode.FORBIDDEN,
+                    'The accommodation conversion permission is required'
+                );
+            }
+            return;
+        }
+        if (action === 'DECLINE') {
+            if (!isOwner) {
+                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
+            }
+            return;
+        }
+        if (action === 'CANCEL') {
+            if (!isOwner && !this.hasConvertPermission(actor)) {
+                throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
+            }
+        }
+    }
+
+    /**
+     * Tells whether an open conversion already involves exactly the requested
+     * set of listings: the idempotency of a repeated request compares the whole
+     * participant set, so a request that adds or swaps a listing is not reported
+     * as "already existed".
+     */
+    private async sameSourceSet(
+        conversionId: string,
+        requestedIds: readonly string[],
+        tx: DrizzleClient
+    ): Promise<boolean> {
+        const sources = await this.model.listSources(conversionId, tx);
+        const existing = sources.map((source) => source.accommodationId).sort();
+        const requested = [...requestedIds].sort();
+        return (
+            existing.length === requested.length &&
+            existing.every((id, index) => id === requested[index])
+        );
     }
 
     /**
