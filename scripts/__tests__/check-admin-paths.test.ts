@@ -742,6 +742,35 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         };
         expect(rule3Violations({ files: [clean], mapScreens: MAP_SCREENS })).toEqual([]);
     });
+
+    it.each([
+        "env.HOSPEDA_ADMIN_URL! + '/billing/ghost'",
+        "env['HOSPEDA_ADMIN_URL'] + '/billing/ghost'",
+        "(env.HOSPEDA_ADMIN_URL as string) + '/billing/ghost'",
+        "(adminUrl ?? '') + '/billing/ghost'",
+        "(adminUrl) + '/billing/ghost'",
+        "adminUrl.replace(/x$/, '') + '/billing/ghost'",
+        "adminUrl.trim() + '/billing/ghost'",
+        "String(adminUrl) + '/billing/ghost'",
+        "adminUrl\n    + '/billing/ghost'"
+    ])('fails on a sum whose base is wrapped: %s (R2-1)', (sum) => {
+        const file = {
+            path: 'apps/api/src/lib/links.ts',
+            content: stripComments({ source: `send(${sum}, 'x');` })
+        };
+        expect(rule3Violations({ files: [file], mapScreens: MAP_SCREENS })).toHaveLength(1);
+    });
+
+    it.each([
+        "send(adminUrl, webUrl + '/es/precios');",
+        "send(String(adminUrl), webUrl + '/es/precios');",
+        "const url = adminUrl ? webUrl + '/es/precios' : '';",
+        "if (adminUrl) return webUrl + '/es/precios';",
+        "if (adminUrl) link = webUrl + '/es/precios';"
+    ])('leaves a sum that belongs to another name alone: %s (R2-1)', (source) => {
+        const file = { path: 'apps/api/src/lib/links.ts', content: stripComments({ source }) };
+        expect(rule3Violations({ files: [file], mapScreens: MAP_SCREENS })).toEqual([]);
+    });
 });
 
 describe('the CI rejects a retired address outside the panel (F6.1g / HOS-4179)', () => {
@@ -908,6 +937,8 @@ describe('the CI rejects a retired address outside the panel (F6.1g / HOS-4179)'
         // The locale folder is not a real segment either; its children are.
         expect(names.has('newsletter')).toBe(true);
         expect(names.has('partners')).toBe(true);
+        // `alojamientos` lives only in the web, inside `[lang]`: without the descent it is lost (R2-3).
+        expect(names.has('alojamientos')).toBe(true);
         expect(names.has('lang')).toBe(false);
     });
 

@@ -29,7 +29,7 @@
  *    must come from the map, so a move updates them in one place. Where the value sits,
  *    the name already says it is the panel, so ANY origin comes off the quoted address
  *    (`localhost:3000`, `panel.example.com`) and a relative path counts too (review H3).
- *    A sum belongs to the base only when a `+` follows the base name (review M3):
+ *    A sum belongs to the base only when its own `+` follows the name, wrappers closed (review M3):
  *    `{ a: adminUrl, b: webUrl + '/x' }` does not read the neighbour's sum.
  * 4. Outside the panel (F6.1g / HOS-4179), nothing names a retired panel address:
  *    - `apps/e2e` and `apps/web/src` are looked at only where an address is joined to a
@@ -609,6 +609,46 @@ function panelAddressOfValue(
     return undefined;
 }
 
+/** Finds where the quoted text opened at `start` ends (escapes skipped), or the end of `text`. */
+function endOfQuoted(text: string, start: number): number {
+    for (let index = start + 1; index < text.length; index += 1) {
+        if (text[index] === '\\') index += 1;
+        else if (text[index] === text[start]) return index;
+    }
+    return text.length;
+}
+
+/**
+ * The sum an admin base name takes part in: the text from its own `+` to the end of the
+ * operand list, or `undefined` when the name is not summed. What wraps the name is closed
+ * on the way (`env['X']`, `(x as string)`, `(x ?? '')`, `String(x)`, `x.trim()`), and a
+ * separator outside every wrapper ends the search, so `{ a: adminUrl, b: webUrl + '/x' }`
+ * does not read its neighbour's sum (review M3 and R2-1).
+ */
+function sumTailOf(rest: string): string | undefined {
+    const text = rest.slice(0, 240);
+    let depth = 0;
+    let plus = -1;
+    // A name read inside quotes (`env['HOSPEDA_ADMIN_URL']`) starts at its closing quote.
+    for (let index = /^['"]/.test(text) ? 1 : 0; index < text.length; index += 1) {
+        const character = text[index] ?? '';
+        if (character === "'" || character === '"' || character === '`') {
+            index = endOfQuoted(text, index);
+        } else if (character === '(' || character === '[') depth += 1;
+        else if (character === ')' || character === ']') depth = Math.max(0, depth - 1);
+        else if (depth > 0) continue;
+        else if (character === ',' || character === ';') {
+            return plus === -1 ? undefined : text.slice(plus, index);
+        } else if (plus !== -1) continue;
+        else if (character === '+') {
+            if (/\breturn\b/.test(text.slice(0, index))) return undefined;
+            plus = index;
+        } else if (character === '?' && /[?.]/.test(text[index + 1] ?? '')) index += 1;
+        else if (/[{}=:?]/.test(character)) return undefined;
+    }
+    return plus === -1 ? undefined : text.slice(plus);
+}
+
 /** One hand-built panel join: where it is and the address it writes. */
 export interface HandJoinCandidate {
     readonly index: number;
@@ -683,14 +723,8 @@ export function handJoinCandidates(content: string): readonly HandJoinCandidate[
     }
     for (const name of content.matchAll(ADMIN_BASE_NAME)) {
         const rest = content.slice((name.index ?? 0) + name[0].length);
-        // The sum belongs to this base only when a `+` follows it — whitespace
-        // across a split line included (review M3): `{ a: adminUrl,
-        // b: webUrl + '/es/precios' }` must not read the neighbour's sum as
-        // this base's.
-        if (!/^\s*\+/.test(rest)) continue;
-        const statementEnd = rest.indexOf(';');
-        const window =
-            statementEnd === -1 ? rest.slice(0, 240) : rest.slice(0, Math.min(statementEnd, 240));
+        const window = sumTailOf(rest);
+        if (window === undefined) continue;
         const summed = sumAddressOf(window);
         if (summed !== undefined) add({ index: name.index ?? 0, ...summed });
     }
