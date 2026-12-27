@@ -18,6 +18,7 @@ import { nullifyClearedValues } from '../utils/cleared-values.utils';
 export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
     config,
     initialValues = {},
+    values: ownedValues,
     userPermissions,
     mode = FormModeEnum.EDIT,
     autosave = {
@@ -327,7 +328,7 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
         () => ({
             // State
             config,
-            values,
+            values: ownedValues ?? values,
             errors,
             dirtyFields,
             mode: formMode,
@@ -359,6 +360,7 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
             config,
             form,
             values,
+            ownedValues,
             errors,
             dirtyFields,
             formMode,

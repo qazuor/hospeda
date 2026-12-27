@@ -17,7 +17,9 @@
  * 3. `generateObject` with the vertical's extraction prompt and strict schema.
  * 4. Validate every slot; resolve catalog slugs and the city; degrade unknown
  *    terms into `q`; discard features the user did not name (HOS-3256);
- *    validate every param against the vertical's list schema.
+ *    validate every param against the vertical's list schema. A rental type the
+ *    user did not ask for is dropped, and a broader alternative of the params is
+ *    offered for an empty result (HOS-4510). Neither costs a second model call.
  * 5. Stream the reply; the `filters` frame carries the vertical's params.
  *
  * @module apps/api/routes/ai/protected/listing-search/listing-search-chat.handler
@@ -88,7 +90,13 @@ export async function runListingSearchChat(
     const result = await aiService.generateObject(
         {
             feature: 'search',
-            prompt: buildListingSearchPrompt({ catalog, currentFilters, history, message }),
+            prompt: buildListingSearchPrompt({
+                catalog,
+                currentFilters,
+                history,
+                message,
+                extractionRules: definition.extractionRules
+            }),
             systemPrompt: composeSystemPrompt({ content, rules }),
             locale
         },
@@ -112,8 +120,15 @@ export async function runListingSearchChat(
         catalog,
         destinationId,
         userTexts: [...history.filter((m) => m.role === 'user').map((m) => m.content), message],
-        carriedFeatureSlugs: currentFilters?.featureSlugs
+        carriedFeatureSlugs: currentFilters?.featureSlugs,
+        carriedType: currentFilters?.experienceType
     });
+    if (turn.droppedRentalType !== undefined) {
+        apiLogger.warn(
+            { vertical, locale, droppedRentalType: turn.droppedRentalType },
+            'listing-search-chat: dropped a rental type the user did not ask for'
+        );
+    }
     if (turn.inferredFeatureSlugs.length > 0) {
         apiLogger.warn(
             { vertical, locale, inferredFeatureSlugs: turn.inferredFeatureSlugs },
@@ -163,6 +178,9 @@ export async function runListingSearchChat(
         filters: {
             vertical,
             params: turn.params,
+            ...(turn.broadenedParams === undefined
+                ? {}
+                : { broadenedParams: turn.broadenedParams }),
             intent: turn.intent,
             confidence: normalized.confidence,
             ...(turn.unappliedTerms.length === 0

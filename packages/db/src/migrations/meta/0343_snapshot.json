@@ -1,6 +1,6 @@
 {
-  "id": "b1c1ff59-5964-4913-a5f3-37555722b3d9",
-  "prevId": "ae75cb52-94fa-4598-8a45-06508c7200c9",
+  "id": "74e87b34-a711-4b35-9068-8925df9c7d77",
+  "prevId": "63c15743-51ae-4512-8a30-fcafbdfe4696",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -15197,6 +15197,12 @@
         "meeting_point": {
           "name": "meeting_point",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location": {
+          "name": "location",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -49854,7 +49860,6 @@
         "billing.pauseSubscription",
         "billing.changeSubscriptionPlan",
         "billing.manageReferrals",
-        "billing.manageAgreements",
         "commercialProposal.manage",
         "user.update.self",
         "ai.settings.manage",
