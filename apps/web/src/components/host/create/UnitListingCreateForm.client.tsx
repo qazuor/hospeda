@@ -92,6 +92,21 @@ export function UnitListingCreateForm({
 
     const cityNotFoundHref = useMemo(() => buildCityNotFoundHref({ locale, t }), [locale, t]);
 
+    async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+        event.preventDefault();
+        if (submitLockRef.current) return;
+        submitLockRef.current = true;
+        setFormError(null);
+        try {
+            await createDraft();
+        } catch {
+            setFormError(t('accommodation-units.create.form.submitError'));
+        } finally {
+            submitLockRef.current = false;
+            setIsSubmitting(false);
+        }
+    }
+
     async function showApiError(error: ApiError): Promise<void> {
         if (error.status === 0 || error.status === 408) {
             setFormError(t('host.miniForm.errors.network'));
@@ -151,21 +166,6 @@ export function UnitListingCreateForm({
             name: parsed.data.name,
             unitNoun: parsed.data.unitNoun ?? 'ROOM'
         });
-    }
-
-    async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-        event.preventDefault();
-        if (submitLockRef.current) return;
-        submitLockRef.current = true;
-        setFormError(null);
-        try {
-            await createDraft();
-        } catch {
-            setFormError(t('accommodation-units.create.form.submitError'));
-        } finally {
-            submitLockRef.current = false;
-            setIsSubmitting(false);
-        }
     }
 
     const chooseError = t('accommodation-units.create.chooseToContinue');
