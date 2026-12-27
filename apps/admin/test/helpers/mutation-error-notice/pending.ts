@@ -13,20 +13,6 @@ export const PENDING_SILENT_MUTATIONS = {
         'hooks/newsletter/use-newsletter-schedules.ts#useScheduleWrite',
         'hooks/newsletter/use-newsletter-schedules.ts#useSimulateSchedule'
     ],
-    'F1.34g': [
-        'features/exchange-rates/hooks.ts#useCreateManualOverrideMutation',
-        'features/exchange-rates/hooks.ts#useTriggerFetchNowMutation',
-        'features/exchange-rates/hooks.ts#useUpdateConfigMutation',
-        'features/location-duplicates/hooks.ts#useGrantLocationExceptionMutation',
-        'features/sponsorships/hooks/useSponsorshipQueries.ts#useCreateSponsorshipMutation',
-        'features/sponsorships/hooks/useSponsorshipQueries.ts#useCreateSponsorshipPackageMutation',
-        'features/users/hooks/useUserPermissionOverrides.ts#useAssignUserPermission',
-        'features/users/hooks/useUserPermissionOverrides.ts#useRevokeUserPermission',
-        'features/users/hooks/useUserPermissionOverrides.ts#useSetTrustedEditor',
-        'features/users/hooks/useUserRoles.ts#useGrantUserRole',
-        'features/users/hooks/useUserRoles.ts#useRevokeUserRole',
-        'features/whatsapp-link-reviews/hooks.ts#useResolveWhatsAppLinkReviewMutation'
-    ],
     'F1.34h': [
         'features/points-of-interest/hooks/usePointOfInterestCategories.ts#useSetPointOfInterestCategoriesMutation',
         'features/points-of-interest/hooks/usePointOfInterestDestinations.ts#useAddPointOfInterestDestinationMutation',
