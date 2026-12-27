@@ -176,14 +176,12 @@ export async function readBusinessMrr(
     const prices = await priceSubscriptions({ rows, executor: db });
     const counted: PricedRow[] = [];
     const leaving: PricedRow[] = [];
-    let unpricedCount = 0;
-    let unpricedLeaving = 0;
+    const unknown = { charging: 0, leaving: 0 };
     for (const row of rows) {
         const charging = CHARGING.has(row.status);
         const price = prices.get(row.id);
         if (price?.kind === 'PRICED') (charging ? counted : leaving).push({ ...row, price });
-        else if (charging) unpricedCount += 1;
-        else unpricedLeaving += 1;
+        else unknown[charging ? 'charging' : 'leaving'] += 1;
     }
 
     const total = computeMrr(counted.map(lineOf));
@@ -225,10 +223,10 @@ export async function readBusinessMrr(
                 : []
         ),
         customers: new Set(counted.map((row) => row.userId)).size,
-        leaving: { ...groupOf(leaving), unpricedCount: unpricedLeaving },
+        leaving: { ...groupOf(leaving), unpricedCount: unknown.leaving },
         temporaryPromosMinor: withoutTemporaryPromos.mrrMinor - total.mrrMinor,
         free: await readFreeCustomers({ now: ports.clock.now(), db }),
-        unpricedCount,
+        unpricedCount: unknown.charging,
         withoutFirstCharge: await countWithoutFirstCharge({
             subscriptionIds: counted.map((row) => row.id),
             db
