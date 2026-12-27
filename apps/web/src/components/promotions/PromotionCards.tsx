@@ -18,6 +18,7 @@ import type {
 import { formatCalendarDate } from '@repo/utils';
 import { PlanBadge } from '@/components/shared/ui/PlanBadge';
 import { PromotionWindowStatus } from '@/components/venue/PromotionWindowStatus.client';
+import { toDateInputValue } from '@/components/venue/promotion-lifecycle';
 import { useSession } from '@/lib/auth-client';
 import { buildLoginRedirect } from '@/lib/auth-redirect';
 import { formatPrice } from '@/lib/format-utils';
@@ -113,7 +114,7 @@ function VisibleCard({
         !isRedundantText({ a: headline, b: description });
     const validUntil = item.validUntil
         ? formatCalendarDate({
-              value: item.validUntil.toISOString(),
+              value: toDateInputValue(item.validUntil),
               locale,
               options: { dateStyle: 'long' }
           })

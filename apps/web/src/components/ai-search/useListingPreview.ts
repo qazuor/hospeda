@@ -12,6 +12,8 @@ export interface UseListingPreviewResult {
     readonly href: string | null;
     /** Accommodation-only type fallback; `null` otherwise and while loading. */
     readonly typeFallback: readonly string[] | null;
+    /** Venue / experience broader retry produced the rows (HOS-4510). */
+    readonly broadened: boolean;
 }
 
 /**
@@ -22,9 +24,11 @@ export interface UseListingPreviewResult {
 export function useListingPreview({
     href,
     vertical,
-    locale
+    locale,
+    broadenedHref = null
 }: {
     readonly href: string | null;
+    readonly broadenedHref?: string | null;
     readonly vertical: AiSearchVertical;
     readonly locale: SupportedLocale;
 }): UseListingPreviewResult {
@@ -33,6 +37,7 @@ export function useListingPreview({
         readonly href: string;
         readonly state: PreviewState;
         readonly typeFallback: readonly string[] | null;
+        readonly broadened: boolean;
     }>();
 
     useEffect(() => {
@@ -43,12 +48,19 @@ export function useListingPreview({
             let state: PreviewState;
             let effectiveHref = requestHref;
             let typeFallback: readonly string[] | null = null;
+            let broadened = false;
             try {
-                const result = await loadListingPreview({ href: requestHref, vertical, locale });
+                const result = await loadListingPreview({
+                    href: requestHref,
+                    vertical,
+                    locale,
+                    broadenedHref
+                });
                 if (result) {
                     state = { kind: 'ready', items: result.items };
                     effectiveHref = result.href;
                     typeFallback = result.typeFallback;
+                    broadened = result.broadened;
                 } else {
                     state = { kind: 'error' };
                 }
@@ -56,18 +68,20 @@ export function useListingPreview({
                 state = { kind: 'error' };
             }
             if (!cancelled) {
-                setLoaded({ requestHref, href: effectiveHref, state, typeFallback });
+                setLoaded({ requestHref, href: effectiveHref, state, typeFallback, broadened });
             }
         }
         void load({ requestHref: href });
         return () => {
             cancelled = true;
         };
-    }, [href, vertical, locale]);
+    }, [href, vertical, locale, broadenedHref]);
 
-    if (href === null) return { state: { kind: 'idle' }, href: null, typeFallback: null };
+    const pending = { typeFallback: null, broadened: false };
+    if (href === null) return { state: { kind: 'idle' }, href: null, ...pending };
     if (loaded?.requestHref === href) {
-        return { state: loaded.state, href: loaded.href, typeFallback: loaded.typeFallback };
+        const { state, href: effective, typeFallback, broadened } = loaded;
+        return { state, href: effective, typeFallback, broadened };
     }
-    return { state: { kind: 'loading' }, href, typeFallback: null };
+    return { state: { kind: 'loading' }, href, ...pending };
 }

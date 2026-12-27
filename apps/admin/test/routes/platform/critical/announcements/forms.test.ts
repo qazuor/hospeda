@@ -116,3 +116,15 @@ describe('$id_.edit.tsx (T-040)', () => {
         expect(editSrc).toContain("'admin-pages.announcements.form.submitEdit'");
     });
 });
+
+describe('toasts of both forms (HOS-3905)', () => {
+    it.each([
+        ['new.tsx', createSrc],
+        ['$id_.edit.tsx', editSrc]
+    ])('%s uses the common toast', (_file, source) => {
+        expect(source).toContain("from '@/hooks/use-toast'");
+        expect(source).toContain("variant: 'success'");
+        expect(source).toContain("variant: 'error'");
+        expect(source).not.toMatch(/flashy/i);
+    });
+});

@@ -227,6 +227,23 @@ export class FakeReservationModel {
         return map;
     }
 
+    async countPendingByDate({ venueId, fromDate }: { venueId: string; fromDate: string }) {
+        const counts = new Map<string, number>();
+        for (const row of this.rows.values()) {
+            if (
+                row.venueId === venueId &&
+                row.status === 'REQUESTED' &&
+                row.reservationDate >= fromDate &&
+                !row.deletedAt
+            ) {
+                counts.set(row.reservationDate, (counts.get(row.reservationDate) ?? 0) + 1);
+            }
+        }
+        return [...counts]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([date, count]) => ({ date, count }));
+    }
+
     async listForVenueDay({
         venueId,
         reservationDate,

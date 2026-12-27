@@ -27,7 +27,8 @@ export const createRelationsConsolidatedSection = (
             required: false,
             modes: ['view', 'edit', 'create'],
             label: 'Ubicación',
-            description: 'Lugar donde se realiza el evento',
+            description:
+                'Lugar donde se realiza el evento. El destino del evento es el de la ubicación',
             placeholder: 'Selecciona una ubicación',
             permissions: {
                 view: [PermissionEnum.EVENT_VIEW_ALL],
@@ -56,25 +57,6 @@ export const createRelationsConsolidatedSection = (
                 searchMode: 'server',
                 minCharToSearch: 2,
                 searchDebounce: 300,
-                clearable: true
-            }
-        },
-        {
-            id: 'destinationId',
-            type: FieldTypeEnum.DESTINATION_SELECT,
-            required: false,
-            modes: ['view', 'edit', 'create'],
-            label: 'Destino',
-            description: 'Destino turístico asociado al evento',
-            placeholder: 'Selecciona un destino',
-            permissions: {
-                view: [PermissionEnum.EVENT_VIEW_ALL],
-                edit: [PermissionEnum.EVENT_UPDATE]
-            },
-            typeConfig: {
-                searchMode: 'client',
-                minCharToSearch: 1,
-                showAvatar: false,
                 clearable: true
             }
         },

@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
 import { createBooleanQueryParam } from '../../common/boolean-params.js';
-import { EventCategoryEnumSchema } from '../../enums/index.js';
+import { EventCategoryEnumSchema, ModerationStatusEnumSchema } from '../../enums/index.js';
 
 /**
  * Admin search schema for events.
@@ -25,6 +25,7 @@ import { EventCategoryEnumSchema } from '../../enums/index.js';
  * ```
  */
 export const EventAdminSearchSchema = AdminSearchBaseSchema.extend({
+    moderationState: ModerationStatusEnumSchema.optional(),
     /** Filter by event category */
     category: EventCategoryEnumSchema.optional().describe('Filter by event category'),
 
@@ -34,6 +35,13 @@ export const EventAdminSearchSchema = AdminSearchBaseSchema.extend({
         .uuid({ message: 'zodError.admin.search.event.locationId.uuid' })
         .optional()
         .describe('Filter by event location'),
+
+    /** Filter by the destination of the event location. */
+    destinationId: z
+        .string()
+        .uuid()
+        .optional()
+        .describe('Filter by the event location destination'),
 
     /** Filter by event organizer UUID */
     organizerId: z

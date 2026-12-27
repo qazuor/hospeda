@@ -15,6 +15,7 @@
 
 import { createFileRoute } from '@tanstack/react-router';
 import { FaqManager } from '@/components/faqs/FaqManager';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { DestinationSubTabLayout } from '@/features/destinations/components/DestinationSubTabLayout';
 import { useDestinationQuery } from '@/features/destinations/hooks/useDestinationQuery';
 
@@ -24,7 +25,7 @@ export const Route = createFileRoute('/_authed/destinations/$id_/faqs')({
 
 function DestinationFaqsPage() {
     const { id } = Route.useParams();
-    const { data: destination } = useDestinationQuery(id);
+    const { data: destination, error, refetch } = useDestinationQuery(id);
 
     return (
         <DestinationSubTabLayout
@@ -32,10 +33,17 @@ function DestinationFaqsPage() {
             entityName={destination?.name}
         >
             <div className="rounded-lg border bg-card p-6">
-                <FaqManager
-                    entityType="destinations"
-                    parentId={id}
-                />
+                {error && !destination ? (
+                    <DetailErrorState
+                        error={error}
+                        onRetry={() => void refetch()}
+                    />
+                ) : (
+                    <FaqManager
+                        entityType="destinations"
+                        parentId={id}
+                    />
+                )}
             </div>
         </DestinationSubTabLayout>
     );

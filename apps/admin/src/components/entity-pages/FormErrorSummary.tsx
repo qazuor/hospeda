@@ -1,5 +1,6 @@
 import { useTranslations } from '@repo/i18n';
 import { AlertCircleIcon } from '@repo/icons';
+import type { Ref } from 'react';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
 import { buildFormErrorSummaryEntries } from './utils/form-error-summary';
 
@@ -13,6 +14,8 @@ export interface FormErrorSummaryProps {
     readonly sections?: readonly SectionConfig[];
     /** Extra classes for the wrapper. */
     readonly className?: string;
+    /** Optional focus target for failed submissions. */
+    readonly summaryRef?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -28,7 +31,12 @@ export interface FormErrorSummaryProps {
  * path. It is a live region (`role="alert"`) so screen readers announce the
  * failure as soon as the response lands.
  */
-export function FormErrorSummary({ errors, sections = [], className }: FormErrorSummaryProps) {
+export function FormErrorSummary({
+    errors,
+    sections = [],
+    className,
+    summaryRef
+}: FormErrorSummaryProps) {
     const { t } = useTranslations();
     const entries = buildFormErrorSummaryEntries({ errors, sections });
 
@@ -38,6 +46,8 @@ export function FormErrorSummary({ errors, sections = [], className }: FormError
 
     return (
         <div
+            ref={summaryRef}
+            tabIndex={summaryRef ? -1 : undefined}
             role="alert"
             aria-live="assertive"
             data-testid="form-error-summary"
@@ -51,8 +61,12 @@ export function FormErrorSummary({ errors, sections = [], className }: FormError
             <ul className="mt-2 list-disc space-y-1 pl-9 text-destructive text-sm">
                 {entries.map((entry) => (
                     <li key={entry.field}>
-                        <span className="font-medium">{entry.label}</span>
-                        {': '}
+                        {entry.label && (
+                            <>
+                                <span className="font-medium">{entry.label}</span>
+                                {': '}
+                            </>
+                        )}
                         <span>{entry.message}</span>
                     </li>
                 ))}

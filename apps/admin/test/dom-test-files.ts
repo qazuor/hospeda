@@ -20,7 +20,6 @@
  * Paths are relative to the app root, exactly as vitest's `include` expects.
  */
 export const DOM_TEST_FILES: readonly string[] = [
-    'src/components/entity-form/fields/RichTextField.v3-roundtrip.test.ts',
     'src/components/entity-list/filters/__tests__/useFilterState-range.test.ts',
     'src/components/entity-list/filters/__tests__/useFilterState.test.ts',
     'src/components/newsletter/RichTextEditor.v3-roundtrip.test.ts',
@@ -44,15 +43,14 @@ export const DOM_TEST_FILES: readonly string[] = [
     'src/features/listing/hooks/__tests__/usePurgeListingOnRequestMutation.test.ts',
     'src/features/partners/hooks/__tests__/usePartnerEmptyPresenceMutation.test.ts',
     'src/features/partners/hooks/__tests__/usePartnerManualPayments.test.ts',
-    'src/features/social-credentials/__tests__/hooks.test.ts',
     'src/features/users/hooks/__tests__/useAccountClosure.test.ts',
     'src/features/users/hooks/__tests__/useGrantTrialDays.test.ts',
     'src/features/users/hooks/__tests__/useUserTrialSummaries.test.ts',
     'src/features/venue/__tests__/useVenueQuery.test.ts',
     'src/hooks/__tests__/use-entity-view-stats.test.ts',
-    'src/hooks/__tests__/use-social-dashboard.test.ts',
     'src/hooks/__tests__/use-views-batch.test.ts',
     'src/lib/whats-new/render-markdown.test.ts',
+    'test/components/entity-form/fields/RichTextField.v3-roundtrip.test.ts',
     'test/components/entity-list/createEntityApi.test.ts',
     'test/hooks/use-current-role-config.test.ts',
     'test/hooks/use-current-section.test.ts',

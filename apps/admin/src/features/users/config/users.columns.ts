@@ -10,6 +10,7 @@ import {
 import { MailLinkCell } from '@/components/entity-list/MailLinkCell';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, CompoundLayout, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { AuthProviderBadge } from '../components/AuthProviderBadge';
 import { UserRelationsSummaryCell } from '../components/UserRelationsSummaryCell';
 import { useDeleteUserMutation, useUpdateUserMutation } from '../hooks/useUserQuery';
@@ -74,7 +75,7 @@ export const createUsersColumns = (t: ColumnTFunction): readonly ColumnConfig<Us
             color: BadgeColor.PINK
         },
         linkHandler: (row) => ({
-            to: '/access/users/$id',
+            to: ADMIN_ROUTES.users.detail,
             params: { id: row.id }
         })
     },
@@ -258,7 +259,7 @@ export const createUsersColumns = (t: ColumnTFunction): readonly ColumnConfig<Us
                 createElement(
                     Link,
                     {
-                        to: '/access/users/$id/edit' as never,
+                        to: ADMIN_ROUTES.users.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

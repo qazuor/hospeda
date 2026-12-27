@@ -1,7 +1,8 @@
-import type { AccommodationReview } from '@repo/schemas';
+import type { AccommodationReview, ModerationStatusEnum } from '@repo/schemas';
 import type { AnyColumn, SQL } from 'drizzle-orm';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
+import { withTransaction } from '../../client.ts';
 import { accommodationReviews } from '../../schemas/accommodation/accommodation_review.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { buildWhereClause } from '../../utils/drizzle-helpers.ts';
@@ -114,6 +115,90 @@ export class AccommodationReviewModel extends BaseModelImpl<AccommodationReview>
             } catch {}
             throw new DbError(this.entityName, 'findAllWithUser', logContext, err.message);
         }
+    }
+
+    /**
+     * Writes a moderation decision and reports whether THIS call changed the review's
+     * state (HOS-4137).
+     *
+     * With `expectedState` it is ONE conditional write: it only matches while the review
+     * still is in the state the caller saw and differs from the decision. So of N
+     * concurrent decisions taken over the same state exactly one writes; for the others
+     * the review is only READ back.
+     *
+     * Without it the last decision always applies: reason, moderator and date are written
+     * even when the review already was in the decided state (`changed: false`). The row is
+     * locked first, so `changed` compares against the state this write replaces.
+     *
+     * @param input.id - The review.
+     * @param input.decision - The moderation state to move into.
+     * @param input.moderatedById - The moderating admin.
+     * @param input.reason - Optional reason.
+     * @param input.expectedState - Optional state the review must still be in.
+     * @param tx - Optional transaction client.
+     * @returns The review as it is now and whether this call changed its state; `null` for a
+     *   review that does not exist or is soft-deleted.
+     */
+    async applyModeration(
+        input: {
+            readonly id: string;
+            readonly decision: 'APPROVED' | 'REJECTED';
+            readonly moderatedById: string;
+            readonly reason?: string | null;
+            readonly expectedState?: `${ModerationStatusEnum}`;
+        },
+        tx?: DrizzleClient
+    ): Promise<{ row: AccommodationReview; changed: boolean } | null> {
+        const decided = {
+            moderationState: input.decision,
+            moderatedById: input.moderatedById,
+            moderatedAt: new Date(),
+            moderationReason: input.reason ?? null
+        };
+        const live = and(
+            eq(accommodationReviews.id, input.id),
+            isNull(accommodationReviews.deletedAt)
+        );
+
+        if (input.expectedState === undefined) {
+            return withTransaction(async (client) => {
+                const [previous] = await client
+                    .select({ moderationState: accommodationReviews.moderationState })
+                    .from(accommodationReviews)
+                    .where(live)
+                    .for('update');
+                if (!previous) return null;
+                const [row] = await client
+                    .update(accommodationReviews)
+                    .set(decided)
+                    .where(live)
+                    .returning();
+                if (!row) return null;
+                return {
+                    // DRIZZLE-LIMITATION: same row-type gap as below.
+                    row: row as unknown as AccommodationReview,
+                    changed: previous.moderationState !== input.decision
+                };
+            }, tx);
+        }
+
+        const db = this.getClient(tx);
+        const [updated] = await db
+            .update(accommodationReviews)
+            .set(decided)
+            .where(
+                and(
+                    live,
+                    ne(accommodationReviews.moderationState, input.decision),
+                    eq(accommodationReviews.moderationState, input.expectedState)
+                )
+            )
+            .returning();
+        // DRIZZLE-LIMITATION: the inferred select row differs from the Zod AccommodationReview (branded ids, enums).
+        if (updated) return { row: updated as unknown as AccommodationReview, changed: true };
+        const [current] = await db.select().from(accommodationReviews).where(live).limit(1);
+        // DRIZZLE-LIMITATION: same row-type gap as above.
+        return current ? { row: current as unknown as AccommodationReview, changed: false } : null;
     }
 
     /**

@@ -164,6 +164,7 @@ export const createEntityHooks = <
         const queryClient = useQueryClient();
 
         return useMutation({
+            meta: { errorNotice: 'silent' },
             mutationFn: async (data: TCreate) => {
                 const payload = transformCreate ? transformCreate(data) : data;
 
@@ -189,11 +190,14 @@ export const createEntityHooks = <
 
     /**
      * Hook for updating entities
+     *
+     * @param options.errorNotice - Pass `'silent'` only from a screen that shows the error
      */
-    const useUpdate = () => {
+    const useUpdate = ({ errorNotice }: { readonly errorNotice?: 'silent' } = {}) => {
         const queryClient = useQueryClient();
 
         return useMutation({
+            meta: { errorNotice },
             mutationFn: async ({ id, data }: { id: string; data: TUpdate }) => {
                 const payload = transformUpdate ? transformUpdate(data) : data;
 

@@ -26,6 +26,7 @@ const ADMIN_ACCESS = PermissionEnum.ACCESS_PANEL_ADMIN;
 type Row = Record<string, unknown> & {
     id: string;
     listingId: string;
+    createdAt: Date;
     processingState: string;
     moderationState: string;
     deletedAt: Date | null;
@@ -38,19 +39,31 @@ const revalidate = vi.fn();
 
 /** A fake of the listing video model's review and public-read operations. */
 const fakeModel = {
-    listPendingReview: async () =>
-        rows.filter(
-            (r) =>
-                r.moderationState === 'PENDING' &&
-                r.processingState === 'READY' &&
-                r.deletedAt === null
-        ),
+    listPendingReview: async ({ limit, offset }: { limit: number; offset: number }) => {
+        const pending = rows
+            .filter(
+                (r) =>
+                    r.moderationState === 'PENDING' &&
+                    r.processingState === 'READY' &&
+                    r.deletedAt === null
+            )
+            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+        return {
+            total: pending.length,
+            rows: pending.slice(offset, offset + limit).map((asset) => ({
+                asset,
+                listing: { id: asset.listingId, name: 'Listing', slug: 'listing' },
+                owner: { id: OWNER, displayName: 'Owner' }
+            }))
+        };
+    },
     recordModeration: async (input: {
         id: string;
         listingId: string;
         decision: string;
         reviewerId: string;
         rejectionReason: string | null;
+        expectedState?: string;
     }) => {
         const row = rows.find(
             (r) =>
@@ -59,11 +72,14 @@ const fakeModel = {
                 r.processingState === 'READY' &&
                 r.deletedAt === null
         );
-        if (!row) return null;
+        if (!row) return { kind: 'missing' };
+        if (input.expectedState !== undefined && row.moderationState !== input.expectedState) {
+            return { kind: 'conflict', currentState: row.moderationState };
+        }
         row.moderationState = input.decision;
         row.reviewedById = input.reviewerId;
         row.rejectionReason = input.decision === 'REJECTED' ? input.rejectionReason : null;
-        return row;
+        return { kind: 'updated', row };
     },
     findPublicCandidate: async (input: { listingId: string }) =>
         rows.find(
@@ -198,6 +214,29 @@ describe.each(CASES)('admin $vertical video moderation (HOS-3066)', ({
 
         rows = [];
         expect((await patch({ decision: 'APPROVED' })).status).toBe(404);
+        expect(revalidate).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 with the current state when somebody else resolved it, and revalidates nothing', async () => {
+        await patch({ decision: 'REJECTED', rejectionReason: 'Blurry' });
+        revalidate.mockClear();
+
+        const res = await patch({ decision: 'APPROVED', expectedState: 'PENDING' });
+
+        expect(res.status).toBe(409);
+        expect(res.headers.get('cache-control')).toBe('no-store');
+        expect((await res.json()).error).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'MODERATION_ALREADY_RESOLVED',
+            details: { currentState: 'REJECTED' }
+        });
+        expect(rows[0]).toMatchObject({ moderationState: 'REJECTED', rejectionReason: 'Blurry' });
+        expect(revalidate).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 to an unknown expected state', async () => {
+        expect((await patch({ decision: 'APPROVED', expectedState: 'NOPE' })).status).toBe(400);
+        expect(rows[0]?.moderationState).toBe('PENDING');
     });
 
     it('lists the pending queue with the listing id and a private preview', async () => {
@@ -208,5 +247,29 @@ describe.each(CASES)('admin $vertical video moderation (HOS-3066)', ({
         expect(data.items).toHaveLength(1);
         expect(data.items[0]).toMatchObject({ listingId: LISTING, moderationState: 'PENDING' });
         expect(data.items[0].previewUrl).toContain('/video/authenticated/');
+    });
+
+    it('preserves total and oldest-first order across pages', async () => {
+        const oldestId = crypto.randomUUID();
+        rows.push({ ...rows[0]!, id: oldestId, createdAt: new Date(-1000) });
+        for (const [page, id] of [
+            [1, oldestId],
+            [2, ASSET]
+        ] as const) {
+            const response = await app().request(`/videos/review?page=${page}&pageSize=1`);
+            expect(response.status).toBe(200);
+            expect(await response.json()).toMatchObject({
+                data: {
+                    items: [
+                        {
+                            id,
+                            listing: { id: LISTING, name: 'Listing' },
+                            owner: { id: OWNER, displayName: 'Owner' }
+                        }
+                    ],
+                    pagination: { page, pageSize: 1, total: 2, totalPages: 2 }
+                }
+            });
+        }
     });
 });

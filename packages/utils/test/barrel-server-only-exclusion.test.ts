@@ -18,6 +18,7 @@ describe('@repo/utils barrel server-only exclusion', () => {
     it('does not re-export server-only safe-fetch symbols', () => {
         expect((barrel as Record<string, unknown>).safeExternalFetch).toBeUndefined();
         expect((barrel as Record<string, unknown>).safeExternalFetchBuffer).toBeUndefined();
+        expect((barrel as Record<string, unknown>).checkExternalUrl).toBeUndefined();
         expect((barrel as Record<string, unknown>).isBlockedAddress).toBeUndefined();
     });
 

@@ -359,6 +359,9 @@ export const ExperienceOwnerUpdateInputSchema = z
                 meetingPoint: true,
                 meetingPointLat: true,
                 meetingPointLong: true,
+                // HOS-806: the optional postal address, ficha data like the
+                // meeting point and carrying no entitlement either.
+                location: true,
                 // HOS-1049: how to GET there. Accepted by the SHAPE here, and
                 // refused at RUNTIME by the route when the caller's plan does
                 // not grant `manage_experience_directions` — a field gate rather

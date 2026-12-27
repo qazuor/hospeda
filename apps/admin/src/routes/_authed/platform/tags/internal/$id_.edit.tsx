@@ -36,7 +36,7 @@ function InternalTagEditPage() {
 
     async function handleSubmit(values: TagUpdateInput) {
         await updateMutation.mutateAsync(values);
-        navigate({ to: '/platform/tags/internal' });
+        await navigate({ to: '/platform/tags/internal' });
     }
 
     return (

@@ -2172,7 +2172,8 @@ permission value goes in its own migration **0336** (pattern
 transaction with its use). Triggers go in extras **070-072**. The role grant goes in seed
 data-migration **0257** (pattern `0176-hos1612-migrate-plan-permission.ts`). These numbers are
 indicative (the next free ones at 2026-12-26): each is taken at implementation, and whoever of
-this spec and HOS-3250 lands second takes the following ones.
+this spec and HOS-3250 lands second takes the following ones. As landed: structure in **0342** and
+**0343**, the permission in **0344**, triggers in extras **070-073** and the grant in seed **0262**.
 
 | Table | Change | Carril |
 |---|---|---|

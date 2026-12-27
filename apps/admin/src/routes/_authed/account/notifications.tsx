@@ -16,7 +16,7 @@ import { MainPageLayout } from '@/components/layout/MainPageLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { useAuthContext } from '@/hooks/use-auth-context';
-import { useFlashyToast } from '@/hooks/use-flashy-toast';
+import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import {
     type AdminUserSettingsPatch,
@@ -41,7 +41,7 @@ function MyNotificationsPage() {
     const userId = authUser?.id;
     const { data: profile, isLoading, isError, refetch } = useUserProfile({ userId });
     const mutation = useUpdateUserSettings({ userId });
-    const { success: toastSuccess, error: toastError } = useFlashyToast();
+    const { addToast } = useToast();
 
     const settings = profile?.settings as UserSettings | undefined;
 
@@ -53,14 +53,20 @@ function MyNotificationsPage() {
         (partial: Partial<AdminUserSettingsPatch>) => {
             mutation.mutate(partial, {
                 onSuccess: () => {
-                    toastSuccess(t('admin-pages.settings.settingsSaved'));
+                    addToast({
+                        message: t('admin-pages.settings.settingsSaved'),
+                        variant: 'success'
+                    });
                 },
                 onError: () => {
-                    toastError(t('admin-pages.settings.settingsSaveError'));
+                    addToast({
+                        message: t('admin-pages.settings.settingsSaveError'),
+                        variant: 'error'
+                    });
                 }
             });
         },
-        [mutation, toastSuccess, toastError, t]
+        [mutation, addToast, t]
     );
 
     const handleNotificationChange = useCallback(

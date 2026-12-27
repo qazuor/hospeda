@@ -132,9 +132,67 @@ describe('isBlockedAddress', () => {
             expect(isBlockedAddress('2001:4860:4860::8888')).toBe(false);
         });
 
-        it('allows 2001:db8::1 (documentation range, not blocked by policy)', () => {
-            // RFC 3849 documentation range is NOT in our explicit block list.
-            expect(isBlockedAddress('2001:db8::1')).toBe(false);
+        it.each([
+            '[2606:2800::1]',
+            '2800:3f0:4002:800::200e',
+            '2a00:1450:4001::1',
+            '2001:1::1',
+            '::ffff:8.8.8.8',
+            '::ffff:808:808'
+        ])('allows %s', (address) => {
+            expect(isBlockedAddress(address)).toBe(false);
         });
+    });
+
+    describe('IPv6 — everything outside the public space (HOS-4430)', () => {
+        it.each([
+            ['the unspecified address', '::'],
+            ['the unspecified address, in full', '0:0:0:0:0:0:0:0'],
+            ['the loopback, in full', '0:0:0:0:0:0:0:1'],
+            ['an IPv4-compatible loopback', '::127.0.0.1'],
+            ['an IPv4-compatible loopback, hex', '::7f00:1'],
+            ['a mapped loopback, in full', '0:0:0:0:0:ffff:7f00:1'],
+            ['an IPv4-translated loopback', '::ffff:0:127.0.0.1'],
+            ['NAT64 of the metadata address', '64:ff9b::a9fe:a9fe'],
+            ['local-use NAT64', '64:ff9b:1::1'],
+            ['Teredo', '2001::1'],
+            ['documentation', '2001:db8::1'],
+            ['6to4 of a private address', '2002:a00:1::1'],
+            ['the discard prefix', '100::1'],
+            ['site-local', 'fec0::1'],
+            ['multicast', 'ff02::1'],
+            ['unassigned space', '4000::1'],
+            ['a zone id', 'fe80::1%eth0']
+        ])('blocks %s (%s)', (_label, address) => {
+            expect(isBlockedAddress(address)).toBe(true);
+            expect(isBlockedAddress(`[${address}]`)).toBe(true);
+        });
+    });
+
+    describe('IPv4 — edges of every reserved range (HOS-4430)', () => {
+        it.each([
+            ['0.0.0.0', '0.255.255.255', '1.0.0.0'],
+            ['100.64.0.0', '100.127.255.255', '100.128.0.0'],
+            ['192.0.0.0', '192.0.0.255', '192.0.1.0'],
+            ['198.18.0.0', '198.19.255.255', '198.20.0.0'],
+            ['224.0.0.0', '239.255.255.255', '223.255.255.255'],
+            ['240.0.0.0', '255.255.255.255', '223.255.255.254']
+        ])('blocks %s to %s and allows %s', (first, last, outside) => {
+            expect(isBlockedAddress(first)).toBe(true);
+            expect(isBlockedAddress(last)).toBe(true);
+            expect(isBlockedAddress(outside)).toBe(false);
+        });
+    });
+
+    it.each([
+        '',
+        'example.com',
+        '256.1.1.1',
+        '1.2.3',
+        '08.8.8.8',
+        '2606:::1',
+        '[]'
+    ])('blocks %j, which is not an address', (value) => {
+        expect(isBlockedAddress(value)).toBe(true);
     });
 });

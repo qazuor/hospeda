@@ -6,6 +6,7 @@ import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { Badge } from '@/components/ui/badge';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { resolveI18nText } from '@/utils/i18n-text';
 import { useDeleteHostTradeMutation } from '../hooks/useHostTradeQuery';
 import type { HostTradeListItem } from '../schemas/host-trades.schemas';
@@ -59,7 +60,7 @@ export const createHostTradesColumns = (
         linkHandler: (row) =>
             row.id
                 ? {
-                      to: '/platform/host-trades/$id',
+                      to: ADMIN_ROUTES.hostTrades.detail,
                       params: { id: row.id }
                   }
                 : undefined
@@ -113,7 +114,7 @@ export const createHostTradesColumns = (
                 createElement(
                     Link,
                     {
-                        to: '/platform/host-trades/$id/edit' as never,
+                        to: ADMIN_ROUTES.hostTrades.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

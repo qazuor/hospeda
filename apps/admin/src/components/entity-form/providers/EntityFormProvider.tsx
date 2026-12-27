@@ -1,6 +1,7 @@
 import { useTranslations } from '@repo/i18n';
 import { useForm, useStore } from '@tanstack/react-form';
 import * as React from 'react';
+import { reportError } from '@/lib/errors/error-reporter';
 import { adminLogger } from '@/utils/logger';
 import { validateFieldWithZod, validateFormWithZod } from '../../../lib/validation/validate-form';
 import {
@@ -9,6 +10,7 @@ import {
     type EntityFormProviderProps
 } from '../context/EntityFormContext';
 import { AutosaveStrategyEnum, FormModeEnum } from '../enums/form-config.enums';
+import { nullifyClearedValues } from '../utils/cleared-values.utils';
 
 /**
  * Entity form provider component that manages form state and actions
@@ -16,6 +18,7 @@ import { AutosaveStrategyEnum, FormModeEnum } from '../enums/form-config.enums';
 export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
     config,
     initialValues = {},
+    values: ownedValues,
     userPermissions,
     mode = FormModeEnum.EDIT,
     autosave = {
@@ -106,7 +109,11 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
             const values = form.state.values as Record<string, unknown>;
 
             if (zodSchema) {
-                return validateFormWithZod({ schema: zodSchema, data: values, t: tAny });
+                return validateFormWithZod({
+                    schema: zodSchema,
+                    data: nullifyClearedValues({ values, sections: config.sections }),
+                    t: tAny
+                });
             }
 
             // Fallback: required-field check when no Zod schema is provided
@@ -125,8 +132,8 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
             }
             return formErrors;
         } catch (error) {
-            adminLogger.error('Form validation error', error);
-            return {};
+            reportError({ error, context: { action: 'entity-form-validation' } });
+            return { _form: t('admin-common.validationError.internal') };
         }
     }, [form.state.values, config.sections, t, tAny, zodSchema]);
 
@@ -201,7 +208,12 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
             try {
                 const values = form.state.values as Record<string, unknown>;
                 const error = zodSchema
-                    ? validateFieldWithZod({ schema: zodSchema, data: values, fieldId, t: tAny })
+                    ? validateFieldWithZod({
+                          schema: zodSchema,
+                          data: nullifyClearedValues({ values, sections: config.sections }),
+                          fieldId,
+                          t: tAny
+                      })
                     : undefined;
                 setErrors((prev) => ({ ...prev, [fieldId]: error }));
                 return error;
@@ -211,7 +223,7 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
                 return errorMessage;
             }
         },
-        [form.state.values, zodSchema, tAny]
+        [form.state.values, config.sections, zodSchema, tAny]
     );
 
     // `setFieldValue` is the single programmatic write path into the form (used
@@ -316,7 +328,7 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
         () => ({
             // State
             config,
-            values,
+            values: ownedValues ?? values,
             errors,
             dirtyFields,
             mode: formMode,
@@ -348,6 +360,7 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
             config,
             form,
             values,
+            ownedValues,
             errors,
             dirtyFields,
             formMode,

@@ -38,7 +38,7 @@ const mockState = {
     isLoading: false,
     hasSeen: (_input: { tourId: string; version: number }) => false,
     isRunning: false,
-    role: 'HOST' as string | null,
+    role: 'ADMIN' as string | null,
     navigate: vi.fn()
 };
 
@@ -62,7 +62,7 @@ vi.mock('@/hooks/use-auth-context', () => ({
 vi.mock('@/hooks/use-admin-tour-state', () => ({
     useAdminTourState: () => ({
         isLoading: mockState.isLoading,
-        error: null,
+        readError: null,
         hasSeen: mockState.hasSeen,
         markSeen: vi.fn()
     })
@@ -81,7 +81,7 @@ vi.mock('@/contexts/tour-context', () => ({
 const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
     const WELCOME: import('@/config/ia/tour.schema').Tour = {
         id: 'host.welcome',
-        roles: ['HOST'],
+        roles: ['ADMIN'],
         kind: 'welcome',
         version: 1,
         trigger: 'auto-first-visit',
@@ -98,9 +98,9 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
 
     const CONTEXTUAL: import('@/config/ia/tour.schema').Tour = {
         id: 'host.misAlojamientos',
-        roles: ['HOST'],
+        roles: ['ADMIN'],
         kind: 'contextual',
-        route: '/me/accommodations',
+        route: '/accommodations',
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -152,7 +152,7 @@ describe('TourAutoTrigger', () => {
         mockState.isLoading = false;
         mockState.hasSeen = () => false;
         mockState.isRunning = false;
-        mockState.role = 'HOST';
+        mockState.role = 'ADMIN';
         mockState.navigate = vi.fn();
     });
 
@@ -226,7 +226,7 @@ describe('TourAutoTrigger', () => {
 
     describe('welcome-redirect (D13)', () => {
         it('navigates to /dashboard when welcome is unseen and NOT on dashboard', async () => {
-            mockState.pathname = '/me/accommodations';
+            mockState.pathname = '/accommodations';
             mockState.hasSeen = () => false;
 
             render(<TourAutoTrigger />);
@@ -237,7 +237,7 @@ describe('TourAutoTrigger', () => {
         });
 
         it('does NOT call startTour before the redirect', async () => {
-            mockState.pathname = '/me/accommodations';
+            mockState.pathname = '/accommodations';
             mockState.hasSeen = () => false;
 
             render(<TourAutoTrigger />);
@@ -251,7 +251,7 @@ describe('TourAutoTrigger', () => {
         });
 
         it('does NOT redirect when welcome tour has already been seen', async () => {
-            mockState.pathname = '/me/accommodations';
+            mockState.pathname = '/accommodations';
             // Welcome tour seen — only contextual is eligible, not redirect.
             mockState.hasSeen = ({ tourId }) => tourId === 'host.welcome';
 
@@ -268,7 +268,7 @@ describe('TourAutoTrigger', () => {
 
     describe('contextual tour', () => {
         it('fires the contextual tour when welcome is seen and on its route', async () => {
-            mockState.pathname = '/me/accommodations';
+            mockState.pathname = '/accommodations';
             // Welcome seen → only contextual eligible.
             mockState.hasSeen = ({ tourId }) => tourId === 'host.welcome';
 

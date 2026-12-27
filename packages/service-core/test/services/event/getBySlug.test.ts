@@ -2,6 +2,7 @@ import { EventModel } from '@repo/db';
 import {
     DestinationTypeEnum,
     EventPublicSchema,
+    ModerationStatusEnum,
     PermissionEnum,
     VisibilityEnum
 } from '@repo/schemas';
@@ -9,6 +10,7 @@ import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { EventService } from '../../../src/services/event/event.service';
 import { createActor } from '../../factories/actorFactory';
 import { createMockEvent } from '../../factories/eventFactory';
+import { getMockId } from '../../factories/utilsFactory';
 import {
     expectForbiddenError,
     expectInternalError,
@@ -97,10 +99,17 @@ describe('EventService.getBySlug', () => {
     });
 
     it('should return FORBIDDEN if actor lacks permission for private event', async () => {
-        const privateEvent = createMockEvent({ slug, visibility: VisibilityEnum.PRIVATE });
+        const privateEvent = createMockEvent({
+            slug,
+            visibility: VisibilityEnum.PRIVATE,
+            moderationState: ModerationStatusEnum.APPROVED
+        });
         (modelMock.findOne as Mock).mockResolvedValue(privateEvent);
         (modelMock.findOneWithRelations as Mock).mockResolvedValue(privateEvent);
-        const result = await service.getBySlug(actor, slug);
+        const result = await service.getBySlug(
+            createActor({ id: getMockId('user', 'not-the-author') as never }),
+            slug
+        );
         expectForbiddenError(result);
     });
 

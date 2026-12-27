@@ -9,6 +9,7 @@ import { InfoIcon } from '@repo/icons';
 import { createFileRoute } from '@tanstack/react-router';
 import { PageTabs, postTabs } from '@/components/layout/PageTabs';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePostQuery } from '@/features/posts/hooks/usePostQuery';
@@ -21,7 +22,7 @@ export const Route = createFileRoute('/_authed/posts/$id_/sponsorship')({
 function PostSponsorshipPage() {
     const { id } = Route.useParams();
     const { t, locale } = useTranslations();
-    const { data: post, isLoading } = usePostQuery(id);
+    const { data: post, isLoading, error, refetch } = usePostQuery(id);
 
     // API response may include joined relations not in base Post type
     const postWithRelations = post as
@@ -65,7 +66,12 @@ function PostSponsorshipPage() {
                 <div className="rounded-lg border bg-card p-6">
                     <h2 className="mb-4 font-semibold text-lg">{t('admin-tabs.sponsorship')}</h2>
 
-                    {hasSponsor ? (
+                    {error && !post ? (
+                        <DetailErrorState
+                            error={error}
+                            onRetry={() => void refetch()}
+                        />
+                    ) : hasSponsor ? (
                         <div className="space-y-4">
                             <Card>
                                 <CardHeader>

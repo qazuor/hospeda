@@ -200,9 +200,6 @@ export default defineConfig({
                         'import.meta.env.VITE_BETTER_AUTH_URL': JSON.stringify(
                             process.env.VITE_BETTER_AUTH_URL || ''
                         ),
-                        'import.meta.env.VITE_DEBUG_ACTOR_ID': JSON.stringify(
-                            process.env.VITE_DEBUG_ACTOR_ID || ''
-                        ),
                         'import.meta.env.VITE_SUPPORTED_LOCALES': JSON.stringify(
                             process.env.VITE_SUPPORTED_LOCALES || 'es,en,pt'
                         ),

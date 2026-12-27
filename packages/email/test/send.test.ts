@@ -340,7 +340,25 @@ describe('sendEmail', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.error).toBe('API key revoked');
+            expect(result.errorCode).toBe('provider_rejected');
             expect(result.messageId).toBeUndefined();
+        });
+
+        it('should report a refused API key (401) as not_configured', async () => {
+            fetchMock.mockResolvedValue(
+                new Response(JSON.stringify({ message: 'Key not found' }), { status: 401 })
+            );
+
+            const result = await sendEmail({
+                client: TEST_CLIENT,
+                to: 'test@example.com',
+                subject: 'Test',
+                react: mockReact,
+                attribution: TEST_ATTRIBUTION
+            });
+
+            expect(result.success).toBe(false);
+            expect(result.errorCode).toBe('not_configured');
         });
 
         it('should fall back to status text when error body has no message', async () => {
@@ -364,6 +382,7 @@ describe('sendEmail', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.error).toBe('503 Service Unavailable');
+            expect(result.errorCode).toBe('provider_rejected');
         });
 
         it('should handle thrown network errors', async () => {
@@ -382,6 +401,7 @@ describe('sendEmail', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.error).toBe('Network timeout');
+            expect(result.errorCode).toBe('unknown');
         });
 
         it('should handle non-Error exceptions', async () => {
@@ -422,6 +442,7 @@ describe('sendEmail', () => {
             // Assert
             expect(result.success).toBe(false);
             expect(result.error).toBe('Email send timed out after 10000ms');
+            expect(result.errorCode).toBe('provider_timeout');
             expect(result.timedOut).toBe(true);
         });
 
@@ -453,6 +474,8 @@ describe('sendEmail', () => {
             expect(result).toEqual({
                 success: false,
                 error: 'Email send timed out after 30000ms',
+                failure: 'uncertain',
+                errorCode: 'provider_timeout',
                 timedOut: true
             });
         });

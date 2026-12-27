@@ -17,7 +17,7 @@ import { MainPageLayout } from '@/components/layout/MainPageLayout';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuthContext } from '@/hooks/use-auth-context';
-import { useFlashyToast } from '@/hooks/use-flashy-toast';
+import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import {
     type AdminUserSettingsPatch,
@@ -37,7 +37,7 @@ function MyPreferencesPage() {
     const userId = authUser?.id;
     const { data: profile, isLoading, isError, refetch } = useUserProfile({ userId });
     const mutation = useUpdateUserSettings({ userId });
-    const { success: toastSuccess, error: toastError } = useFlashyToast();
+    const { addToast } = useToast();
 
     const settings = profile?.settings as UserSettings | undefined;
 
@@ -48,21 +48,25 @@ function MyPreferencesPage() {
         (settings?.darkMode === true ? 'dark' : settings?.darkMode === false ? 'light' : 'system');
     const currentLanguageWeb: LanguageEnum =
         settings?.languageWeb ?? (settings?.language as LanguageEnum | undefined) ?? 'es';
-    const currentLanguageAdmin: LanguageEnum =
-        settings?.languageAdmin ?? (settings?.language as LanguageEnum | undefined) ?? 'es';
 
     const saveSettings = useCallback(
         (partial: Partial<AdminUserSettingsPatch>) => {
             mutation.mutate(partial, {
                 onSuccess: () => {
-                    toastSuccess(t('admin-pages.settings.settingsSaved'));
+                    addToast({
+                        message: t('admin-pages.settings.settingsSaved'),
+                        variant: 'success'
+                    });
                 },
                 onError: () => {
-                    toastError(t('admin-pages.settings.settingsSaveError'));
+                    addToast({
+                        message: t('admin-pages.settings.settingsSaveError'),
+                        variant: 'error'
+                    });
                 }
             });
         },
-        [mutation, toastSuccess, toastError, t]
+        [mutation, addToast, t]
     );
 
     const handleThemeWeb = useCallback(
@@ -75,10 +79,6 @@ function MyPreferencesPage() {
     );
     const handleLanguageWeb = useCallback(
         (value: LanguageEnum) => saveSettings({ languageWeb: value }),
-        [saveSettings]
-    );
-    const handleLanguageAdmin = useCallback(
-        (value: LanguageEnum) => saveSettings({ languageAdmin: value }),
         [saveSettings]
     );
 
@@ -196,15 +196,6 @@ function MyPreferencesPage() {
                                 idPrefix="admin-theme"
                                 t={t}
                             />
-                            <LanguagePicker
-                                label={t('admin-pages.settings.language.interfaceLanguage')}
-                                value={currentLanguageAdmin}
-                                onChange={handleLanguageAdmin}
-                                disabled={isSaving}
-                                idPrefix="admin-lang"
-                                t={t}
-                            />
-
                             <div>
                                 <span className="mb-2 block font-medium text-muted-foreground text-xs uppercase">
                                     {t('admin-pages.settings.language.timezone')}

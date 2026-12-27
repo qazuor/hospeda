@@ -33,11 +33,22 @@ describe('shared navigation selector', () => {
         );
         expect(host?.items.map((item) => item.id)).toContain(id);
     });
-    it('does not give the owner inbox to a bare CONVERSATION_VIEW_OWN grant (accommodations only)', () => {
+    it('does not create a host group from a bare CONVERSATION_VIEW_OWN grant', () => {
         expect(ids([P.CONVERSATION_VIEW_OWN])).not.toContain('ownerMessages');
         expect(
             nav([P.CONVERSATION_VIEW_OWN, P.VENUE_EDIT_OWN]).map((group) => group.id)
         ).not.toContain('anfitrion');
+    });
+    it.each([
+        [[P.VENUE_EDIT_OWN], 'comercio-venue'],
+        [[P.EXPERIENCE_EDIT_OWN], 'comercio-experience'],
+        [[P.VENUE_EDIT_OWN, P.EXPERIENCE_EDIT_OWN], 'comercio-venue'],
+        [[P.ACCOMMODATION_CREATE, P.VENUE_EDIT_OWN, P.EXPERIENCE_EDIT_OWN], 'anfitrion']
+    ] as const)('lists one owner inbox entry for %j, in %s (P-003)', (grants, groupId) => {
+        const holders = nav([P.CONVERSATION_VIEW_OWN, ...grants]).filter((group) =>
+            group.items.some((item) => item.id === 'ownerMessages')
+        );
+        expect(holders.map((group) => group.id)).toEqual([groupId]);
     });
     it('does not infer inbox/directory/promotions authority from host eligibility', () => {
         expect(

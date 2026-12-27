@@ -244,7 +244,7 @@ curl -X POST "http://localhost:3001/api/v1/admin/cron/trial-machine-expiry?dryRu
 
 ```bash
 # 1. Install node-cron
-pnpm add -D node-cron @types/node-cron
+pnpm add -D node-cron
 
 # 2. Configure environment
 # .env.production
@@ -929,7 +929,6 @@ The authoritative list is `apps/api/src/cron/schedules.manifest.ts` (`CRON_SCHED
 | `venue-reservation-expiry` | content | `*/15 * * * *` | `apps/api/src/cron/jobs/venue-reservation-expiry.job.ts` (HOS-2275) |
 | `poll-apify-reputation-runs` | content | `*/2 * * * *` | `apps/api/src/cron/jobs/poll-apify-reputation-runs.job.ts` |
 | `refresh-external-reputation` | content | `0 2 * * 1` | `apps/api/src/cron/jobs/refresh-external-reputation.job.ts` |
-| `social-publish-dispatch` | content | `*/5 * * * *` | `apps/api/src/cron/jobs/social-publish-dispatch.job.ts` |
 | `cloudinary-e2e-cleanup` | media | `0 2 * * 0` | `apps/api/src/cron/jobs/cloudinary-e2e-cleanup.job.ts` |
 | `cloudinary-usage-watch` | media | `17 * * * *` | `apps/api/src/cron/jobs/cloudinary-usage-watch.job.ts` |
 | `media-orphan-cleanup` | media | `0 0 * * 0` | `apps/api/src/cron/jobs/media-orphan-cleanup.job.ts` |
@@ -1120,13 +1119,13 @@ untouched.
 
 ```
 [CRON] node-cron not installed - in-process scheduling disabled.
-Install with: pnpm add -D node-cron @types/node-cron
+Install with: pnpm add -D node-cron
 ```
 
 **Solution:**
 
 ```bash
-pnpm add -D node-cron @types/node-cron
+pnpm add -D node-cron
 ```
 
 **Why this happens:**

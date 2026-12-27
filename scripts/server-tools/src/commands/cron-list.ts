@@ -2,9 +2,8 @@
  * `hops cron-list` — numbered listing of every node-cron job registered
  * in the running API process.
  *
- * Reads from `GET /api/v1/admin/cron`. The endpoint requires admin auth
- * (Better Auth session cookie); see `lib/api-client.ts` for how that is
- * wired through `HOPS_ADMIN_COOKIE`.
+ * Reads from `GET /api/v1/admin/cron`, authenticated with the ops service
+ * token; see `lib/api-client.ts` for the keys and the cookie fallback.
  *
  * The numbered indices in the output are stable for a single SSH
  * session: `cron-trigger 5` re-fetches the list and uses the same
@@ -43,14 +42,12 @@ Flags:
 
 Notes:
   - Honours --target: prod uses HOSPEDA_API_URL (default
-    https://api.hospeda.com.ar) + HOPS_ADMIN_COOKIE; staging REQUIRES
-    HOPS_STAGING_API_URL + HOPS_STAGING_ADMIN_COOKIE and never falls back
-    to the prod URL or cookie.
-  - Requires HOPS_ADMIN_COOKIE in scripts/server-tools/.env.local. The
-    underlying endpoint (\`/api/v1/admin/cron\`) is gated by Better
-    Auth session cookie + the SYSTEM_MAINTENANCE_MODE permission.
-  - When the cookie expires the API returns 401 — the error message
-    points at where to refresh it.
+    https://api.hospeda.com.ar) + HOPS_OPS_TOKEN; staging REQUIRES
+    HOPS_STAGING_API_URL + HOPS_STAGING_OPS_TOKEN and never falls back
+    to the prod URL or credentials.
+  - The token must equal HOSPEDA_OPS_API_TOKEN on that target's API.
+  - HOPS_ADMIN_COOKIE / HOPS_STAGING_ADMIN_COOKIE still work as a
+    fallback: used when no token is set, or when the API rejects it.
 `.trim();
 
 /**

@@ -1,4 +1,4 @@
-import { PermissionEnum } from '@repo/schemas';
+import { PermissionEnum, PointOfInterestCreateInputSchema } from '@repo/schemas';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
 import type { EntityCreateConfig } from '@/components/entity-pages';
@@ -19,30 +19,25 @@ export const Route = createFileRoute('/_authed/content/points-of-interest/new')(
 function PointOfInterestCreatePage() {
     const navigate = useNavigate();
     const { t } = useTranslations();
-    const rawCreateMutation = useCreatePointOfInterestMutation();
+    const createMutation = useCreatePointOfInterestMutation();
 
     // HOS-144 §6.3: the create form collects the synthetic `coordinates`
     // ({ lat, long } strings from CoordinatesField) and "one keyword per
     // line" `keywords` textarea value — neither matches the API's flat
-    // numeric lat/long columns or `keywords: text[]` shape. Wrap the raw
-    // mutation's `mutateAsync` with the same submit-payload builder
-    // `usePointOfInterestPage` uses for updates, so `EntityCreatePageBase`
-    // can keep passing raw, unflattened form values without knowing about
-    // the transform. Invalid coordinate input throws instead of silently
-    // persisting garbage — `EntityCreatePageBase`'s existing catch already
-    // toasts `error.message` (HOS-144 judgment-day FIX 1/FIX 3).
-    const createMutation = {
-        mutateAsync: (values: Record<string, unknown>) => {
-            const result = buildPointOfInterestSubmitPayload({ values, mode: 'create' });
-            if (!result.ok) {
-                adminLogger.error('[PointOfInterestCreatePage] Invalid coordinates on submit', {
-                    error: result.error
-                });
-                throw new Error(t('error.form.validation-failed'));
-            }
-            return rawCreateMutation.mutateAsync(result.payload);
-        },
-        isPending: rawCreateMutation.isPending
+    // numeric lat/long columns or `keywords: text[]` shape. This is the same
+    // submit-payload builder `usePointOfInterestPage` uses for updates.
+    // Invalid coordinate input throws instead of silently persisting garbage —
+    // `EntityCreatePageBase`'s existing catch already toasts `error.message`
+    // (HOS-144 judgment-day FIX 1/FIX 3).
+    const toPayload = (values: Record<string, unknown>): Record<string, unknown> => {
+        const result = buildPointOfInterestSubmitPayload({ values, mode: 'create' });
+        if (!result.ok) {
+            adminLogger.error('[PointOfInterestCreatePage] Invalid coordinates on submit', {
+                error: result.error
+            });
+            throw new Error(t('error.form.validation-failed'));
+        }
+        return result.payload;
     };
 
     const entityName = t('admin-entities.entities.pointOfInterest.singular');
@@ -71,6 +66,8 @@ function PointOfInterestCreatePage() {
         <RoutePermissionGuard permissions={[PermissionEnum.POINT_OF_INTEREST_CREATE]}>
             <EntityCreatePageBase
                 config={createConfig}
+                zodSchema={PointOfInterestCreateInputSchema}
+                toPayload={toPayload}
                 createConsolidatedConfig={() => createPointOfInterestConsolidatedConfig(t)}
                 configDeps={[t]}
                 createMutation={createMutation}

@@ -12,7 +12,7 @@
 import { EntitlementKeyEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { OWNER_ROWS } from '../../components/billing/plan-comparison-rows';
-import { ANFITRIONES_TABLE_ROWS } from '../features-content';
+import { ANFITRIONES_TABLE_ROWS, SOON_ITEMS } from '../features-content';
 
 // HOS-1352: transitional until V3 (HOS-1357), see PR — removed plan-catalogue entitlement comparison guard.
 function anfitrionesRow(labelKey: string) {
@@ -95,6 +95,11 @@ describe('plan-comparison-rows catalog veracity — comparison table (HOS-213)',
     it('priority support (phantom, no gate) is marked upcoming', () => {
         const row = ownerRow('prioritySupport');
         expect(row.status).toBe('upcoming');
+    });
+
+    it('review replies are shipped (API, account screen and grant), never upcoming (P-020)', () => {
+        expect(ownerRow('respondReviews').status).toBe('available');
+        expect(SOON_ITEMS.map((item) => item.id)).not.toContain('review-replies');
     });
 
     it('custom branding (phantom, no gate) is marked upcoming', () => {

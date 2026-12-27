@@ -38,6 +38,13 @@
  * it. The API refuses the write independently (`manage_experience_directions`),
  * so this control being read-only is an affordance, not the enforcement.
  *
+ * ## The optional address (HOS-806)
+ *
+ * Street, number, floor and apartment sit between the meeting-point text and
+ * the address search. None is required to save or publish, and the address
+ * never replaces the text: the search moves the meeting-point pin and fills
+ * the address, and never writes the text.
+ *
  * ## The pin
  *
  * Since HOS-2496 the section is the shared `ListingLocationSection`: a map pin
@@ -56,13 +63,19 @@ import { TextInput } from '@/components/account/ui/TextInput';
 import { LISTING_FIELD_PREFIX } from '@/components/listing/editor/field-ids';
 import type {
     ListingEditData,
-    ListingFieldChange
+    ListingFieldChange,
+    LocationValues
 } from '@/components/listing/editor/listing-edit-data';
+import {
+    buildAddressMembers,
+    buildFoundAddressPatch
+} from '@/components/listing/editor/location-address-members';
 import {
     checklistItemsToLines,
     linesToChecklistItems
 } from '@/components/listing/editor/PracticalInfoSection.client';
 import { buildFieldId } from '@/lib/forms/build-field-id';
+import type { FieldErrors } from '@/lib/forms/field-errors';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 
@@ -70,13 +83,11 @@ import { createT, type SupportedLocale } from '@/lib/i18n';
 export interface MeetingPointSectionProps {
     readonly locale: SupportedLocale;
     readonly data: ListingEditData;
-    readonly errors: Readonly<{
-        meetingPoint?: string;
-        meetingPointLat?: string;
-        meetingPointLong?: string;
-        meetingPointDirections?: string;
-    }>;
+    /** Field errors keyed by Zod path, the address ones as `location.*`. */
+    readonly errors: FieldErrors;
     readonly onFieldChange: ListingFieldChange;
+    /** Merges a patch into the `location` members against the current state. */
+    readonly onLocationChange: (patch: Partial<LocationValues>) => void;
 }
 
 /**
@@ -122,7 +133,8 @@ export function MeetingPointSection({
     locale,
     data,
     errors,
-    onFieldChange
+    onFieldChange,
+    onLocationChange
 }: MeetingPointSectionProps): JSX.Element {
     const t = createT(locale);
     const directionsEnabled = data.meetingPointDirectionsEnabled;
@@ -134,6 +146,17 @@ export function MeetingPointSection({
             sectionId="editor-meetingPoint"
             title={t('account.editorFields.location.meetingPointTitle')}
             helpId={sectionHelpId({ vertical: 'experience', slug: 'punto-de-encuentro' })}
+            description={t('account.editorFields.location.experienceAddressHint')}
+            address={buildAddressMembers({
+                locale,
+                location: data.location,
+                errors,
+                onLocationChange,
+                allOptional: true
+            })}
+            finder={{
+                onAddressFound: (found) => onLocationChange(buildFoundAddressPatch({ found }))
+            }}
             lead={
                 <Field
                     locale={locale}

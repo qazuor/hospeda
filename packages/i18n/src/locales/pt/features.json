@@ -383,10 +383,6 @@
                 "title": "Perfil público do anfitrião",
                 "description": "Uma página própria para cada anfitrião, com todas as suas hospedagens em um só lugar."
             },
-            "reviewReplies": {
-                "title": "Responder avaliações",
-                "description": "O anfitrião poderá responder publicamente às avaliações dos hóspedes."
-            },
             "reviewPhotos": {
                 "title": "Fotos nas avaliações",
                 "description": "Os hóspedes poderão adicionar suas próprias fotos às avaliações."

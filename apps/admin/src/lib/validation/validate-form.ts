@@ -3,6 +3,12 @@ import type { ZodIssue, ZodSchema } from 'zod';
 import { unflattenValues } from '../../components/entity-form/utils/unflatten-values.utils';
 
 /**
+ * Reserved key for the errors that belong to no field, such as a rule that
+ * crosses several of them. `FormErrorSummary` shows it first, unlabelled.
+ */
+export const FORM_ERROR_KEY = '_form';
+
+/**
  * Extracts interpolation parameters from a ZodIssue for use in translation strings.
  *
  * Maps Zod issue properties to the `{{param}}` placeholders used in validation.json:
@@ -36,6 +42,15 @@ export function extractZodIssueParams({
     return params;
 }
 
+/** Joins messages into one text, with exactly one period between them. */
+function joinSentences(messages: readonly string[]): string {
+    return messages
+        .map((message, index) =>
+            index < messages.length - 1 ? message.replace(/\.\s*$/, '') : message
+        )
+        .join('. ');
+}
+
 /**
  * Validates entire form data against a Zod schema.
  * Returns a map of `fieldId -> translated error message`.
@@ -47,6 +62,11 @@ export function extractZodIssueParams({
  * 4. Return map of `fieldId -> translated error string`
  *
  * Only the first error per field is kept. Fields with no errors are omitted.
+ * Issues with an empty path go under {@link FORM_ERROR_KEY}, joined with a period.
+ *
+ * The one exception is `unrecognized_keys`: the edit form validates the whole
+ * loaded entity (`id`, audit columns) while only the changed fields travel, so
+ * against a strict update schema it is always there and would block every save.
  *
  * @param input - Options object
  * @param input.schema - Zod schema to validate against
@@ -79,16 +99,22 @@ export function validateFormWithZod({
     if (result.success) return {};
 
     const errors: Record<string, string> = {};
+    const formMessages: string[] = [];
     for (const issue of result.error.issues) {
         const fieldId = issue.path.join('.');
-        if (fieldId && !errors[fieldId]) {
-            const params = extractZodIssueParams({ issue });
-            errors[fieldId] = resolveValidationMessage({
-                key: issue.message,
-                t,
-                params
-            });
+        if (!fieldId && issue.code === 'unrecognized_keys') continue;
+        if (fieldId && errors[fieldId]) continue;
+
+        const params = extractZodIssueParams({ issue });
+        const message = resolveValidationMessage({ key: issue.message, t, params });
+        if (fieldId) {
+            errors[fieldId] = message;
+        } else if (message && !formMessages.includes(message)) {
+            formMessages.push(message);
         }
+    }
+    if (formMessages.length > 0) {
+        errors[FORM_ERROR_KEY] = joinSentences(formMessages);
     }
     return errors;
 }

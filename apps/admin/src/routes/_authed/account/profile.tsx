@@ -25,7 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useUserDisplayName, useUserInitials } from '@/hooks/use-auth';
 import { useAuthContext } from '@/hooks/use-auth-context';
-import { useFlashyToast } from '@/hooks/use-flashy-toast';
+import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUpdateUserProfile, useUserProfile } from '@/hooks/use-user-profile';
 
@@ -53,7 +53,7 @@ function MyProfilePage() {
     const { user: authUser } = useAuthContext();
     const displayName = useUserDisplayName();
     const initials = useUserInitials();
-    const { success: toastSuccess, error: toastError } = useFlashyToast();
+    const { addToast } = useToast();
 
     const userId = authUser?.id;
     const { data: profile, isLoading, error, refetch } = useUserProfile({ userId });
@@ -65,14 +65,14 @@ function MyProfilePage() {
         onSubmit: async ({ value }) => {
             const parsed = ProfileEditSchema.safeParse(value);
             if (!parsed.success) {
-                toastError(t('admin-pages.profile.saveError'));
+                addToast({ message: t('admin-pages.profile.saveError'), variant: 'error' });
                 return;
             }
             try {
                 await updateMutation.mutateAsync(parsed.data);
-                toastSuccess(t('admin-pages.profile.saveSuccess'));
+                addToast({ message: t('admin-pages.profile.saveSuccess'), variant: 'success' });
             } catch {
-                toastError(t('admin-pages.profile.saveError'));
+                addToast({ message: t('admin-pages.profile.saveError'), variant: 'error' });
             }
         }
     });

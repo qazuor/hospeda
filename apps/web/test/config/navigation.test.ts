@@ -70,6 +70,8 @@ describe('ACCOUNT_NAV_GROUPS (config shape)', () => {
             ['venue-listings', 'mi-cuenta/comercio?vertical=venue'],
             // HOS-3050: the reviews of all the owner's venues, answered from here.
             ['venueReceivedReviews', 'mi-cuenta/comercio/venue/resenas'],
+            // P-003: one inbox for every listing, shown once across groups.
+            ['ownerMessages', 'mi-cuenta/consultas-propietario'],
             // HOS-2770: the venue's own promos, never the accommodation promos page.
             ['venuePromotions', 'mi-cuenta/comercio/promociones']
         ]);
@@ -78,6 +80,8 @@ describe('ACCOUNT_NAV_GROUPS (config shape)', () => {
             ['experience-listings', 'mi-cuenta/comercio?vertical=experience'],
             // HOS-3050: the reviews of all the owner's experiences.
             ['experienceReceivedReviews', 'mi-cuenta/comercio/experience/resenas'],
+            // P-003: one inbox for every listing, shown once across groups.
+            ['ownerMessages', 'mi-cuenta/consultas-propietario'],
             // HOS-2705: the experience's own promos, through the entry redirect.
             ['experiencePromotions', 'mi-cuenta/comercio/promociones-experiencias']
         ]);

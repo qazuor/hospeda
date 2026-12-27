@@ -7,6 +7,10 @@ import { DestinationIdSchema, UserIdSchema } from '../../common/id.schema.js';
 import { ListingIdentityFields } from '../../common/listing-identity.schema.js';
 import { BaseMediaFields, BaseVideosFields } from '../../common/media.schema.js';
 import { OpeningHoursFields } from '../../common/opening-hours.schema.js';
+import {
+    PostalAddressReadSchema,
+    PostalAddressSchema
+} from '../../common/postal-address.schema.js';
 import { BaseReviewFields } from '../../common/review.schema.js';
 import { BaseSeoFields } from '../../common/seo.schema.js';
 import { SocialNetworkFields } from '../../common/social.schema.js';
@@ -42,6 +46,19 @@ export const MAX_EXPERIENCE_CHECKLIST_ITEM_LENGTH = 160;
 
 /** Maximum number of lines in the `meetingPointDirections` list (HOS-1049). */
 export const MAX_EXPERIENCE_DIRECTION_ITEMS = 12;
+
+/**
+ * Optional postal address of an experience (HOS-806): the shared accommodation
+ * and venue shape WITHOUT `coordinates`. The only pin of an experience lives in
+ * `meetingPointLat`/`meetingPointLong`, so a second copy here cannot drift.
+ */
+export const ExperienceAddressSchema = PostalAddressSchema.omit({ coordinates: true });
+
+/** Lenient read overlay of {@link ExperienceAddressSchema} (HOS-190 read/write split). */
+export const ExperienceAddressReadSchema = PostalAddressReadSchema.omit({ coordinates: true });
+
+/** TypeScript type for {@link ExperienceAddressSchema}. */
+export type ExperienceAddress = z.infer<typeof ExperienceAddressSchema>;
 
 /**
  * Maximum length of a single `meetingPointDirections` line (HOS-1049).
@@ -213,6 +230,13 @@ export const ExperienceSchema = z.object({
      * `priceFrom` is stored as `null` alongside this flag (HOS-1943).
      */
     isPriceOnRequest: z.boolean().default(false),
+
+    /**
+     * HOS-806: optional postal address (street, number, floor, apartment), public
+     * listing data on every tier and never a publishing requirement. It does not
+     * replace {@link meetingPoint}.
+     */
+    location: ExperienceAddressSchema.nullish(),
 
     /**
      * Where the experience starts — the address or the landmark the traveller

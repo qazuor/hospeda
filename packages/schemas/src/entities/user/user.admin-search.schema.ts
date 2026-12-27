@@ -6,7 +6,21 @@
  */
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
+import { EntityOptionsQuerySchema } from '../../common/entity-options.schema.js';
 import { RoleEnumSchema } from '../../enums/index.js';
+
+const userRolesQuery = z
+    .string()
+    .transform((value) => value.split(',').filter(Boolean))
+    .pipe(z.array(RoleEnumSchema))
+    .optional()
+    .describe('Filter by multiple user roles (comma-separated list)');
+
+/** Lightweight user lookup query with the same CSV role filter as admin search. */
+export const UserOptionsQuerySchema = EntityOptionsQuerySchema.extend({ roles: userRolesQuery });
+
+/** Validated query parameters for the lightweight user lookup. */
+export type UserOptionsQuery = z.output<typeof UserOptionsQuerySchema>;
 
 /**
  * Admin search schema for users.
@@ -31,12 +45,7 @@ export const UserAdminSearchSchema = AdminSearchBaseSchema.extend({
      * against `RoleEnumSchema`; an invalid entry rejects the entire request.
      * Coexists with `role`; if both are present, the resolver intersects them.
      */
-    roles: z
-        .string()
-        .transform((val) => val.split(',').filter(Boolean))
-        .pipe(z.array(RoleEnumSchema))
-        .optional()
-        .describe('Filter by multiple user roles (comma-separated list)'),
+    roles: userRolesQuery,
     /** Filter by email (partial match) */
     email: z.string().optional().describe('Filter by email (partial match)'),
     /** Filter by auth provider */

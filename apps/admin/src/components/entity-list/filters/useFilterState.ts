@@ -2,11 +2,11 @@ import { useCallback, useMemo } from 'react';
 import { useTranslations } from '@/hooks/use-translations';
 import type { ActiveFilters, FilterBarConfig, FilterChipData } from './filter-types';
 import {
+    buildClearedFilterParams,
     buildFilterChips,
     buildFilterParamUpdate,
     computeDefaultFilters,
     extractActiveFilters,
-    FILTER_CLEARED_SENTINEL,
     filtersEqual
 } from './filter-utils';
 
@@ -175,26 +175,11 @@ export const useFilterState = ({
     const handleClearAll = useCallback(() => {
         if (!filterBarConfig) return;
 
-        onUpdateSearch((prev) => {
-            const updates: Record<string, string | number | undefined> = { page: 1 };
-
-            for (const filter of filterBarConfig.filters) {
-                if (filter.type === 'number-range') {
-                    // Range bounds have no defaultValue — remove both params
-                    updates[filter.paramKeyMin] = undefined;
-                    updates[filter.paramKeyMax] = undefined;
-                } else if (filter.type === 'date-range') {
-                    updates[filter.paramKeyFrom] = undefined;
-                    updates[filter.paramKeyTo] = undefined;
-                } else if (filter.defaultValue === undefined) {
-                    updates[filter.paramKey] = undefined;
-                } else {
-                    updates[filter.paramKey] = FILTER_CLEARED_SENTINEL;
-                }
-            }
-
-            return { ...prev, ...updates };
-        });
+        onUpdateSearch((prev) => ({
+            ...prev,
+            ...buildClearedFilterParams({ filterBarConfig }),
+            page: 1
+        }));
     }, [filterBarConfig, onUpdateSearch]);
 
     // Reset to default values - restores each filter to its declared defaultValue

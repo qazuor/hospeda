@@ -164,6 +164,99 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5564
+    {
+        id: '2026-12-27-cron-jobs-from-terminal',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'Tareas programadas desde la terminal, sin copiar la sesión',
+            en: 'Scheduled jobs from the terminal, without copying your session',
+            pt: 'Tarefas agendadas pelo terminal, sem copiar a sessão'
+        },
+        body: {
+            es: 'Ya podés listar y ejecutar las tareas programadas desde la terminal sin copiar la sesión del navegador. Cada ejecución queda en el historial con su origen.',
+            en: 'You can now list and run scheduled jobs from the terminal without copying your browser session. Each run is kept in the history with its origin.',
+            pt: 'Agora você pode listar e executar as tarefas agendadas pelo terminal sem copiar a sessão do navegador. Cada execução fica no histórico com sua origem.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5514
+    {
+        id: '2026-12-26-rate-each-aspect-venue-experience-reviews',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Reseñá locales y experiencias puntuando cada aspecto',
+            en: 'Review venues and experiences by rating each aspect',
+            pt: 'Avalie locais e experiências dando nota a cada aspecto'
+        },
+        body: {
+            es: 'Ya podés publicar reseñas de experiencias desde la web. Tanto en experiencias como en locales puntuás con estrellas cada aspecto (los de un local dependen de si es para comer, para salir o ambos), el promedio se calcula solo y la ficha muestra el detalle de cada uno.',
+            en: 'You can now post experience reviews from the website. For both experiences and venues you rate each aspect with stars (a venue’s aspects depend on whether it is for eating, going out or both), the average is calculated for you and the listing shows the breakdown.',
+            pt: 'Agora você pode publicar avaliações de experiências pelo site. Tanto em experiências quanto em locais você dá estrelas a cada aspecto (os de um local dependem de ser para comer, para sair ou ambos), a média é calculada automaticamente e o anúncio mostra o detalhe de cada um.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5340
+    {
+        id: '2026-12-17-who-can-review-venues-and-experiences',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Tu cuenta puede reseñar locales y experiencias',
+            en: 'Your account can review venues and experiences',
+            pt: 'Sua conta pode avaliar locais e experiências'
+        },
+        body: {
+            es: 'Con tu cuenta de usuario podés dejar reseñas en locales y experiencias, también si tenés uno propio y querés opinar sobre los de otros. Publicar una reseña requiere ahora un permiso específico, y una cuenta que no lo tiene no puede hacerlo.',
+            en: 'With your user account you can leave reviews on venues and experiences, also if you own one and want to review other people’s. Posting a review now requires a specific permission, and an account without it cannot do so.',
+            pt: 'Com sua conta de usuário você pode deixar avaliações em locais e experiências, mesmo que tenha um seu e queira opinar sobre os de outros. Publicar uma avaliação agora exige uma permissão específica, e uma conta sem ela não pode fazer isso.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5305
+    {
+        id: '2026-12-16-menu-section-description',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'venue',
+        roles: ['VENUE_OWNER'],
+        title: {
+            es: 'Sumá una descripción a cada sección de tu carta',
+            en: 'Add a description to each section of your menu',
+            pt: 'Adicione uma descrição a cada seção do seu cardápio'
+        },
+        body: {
+            es: 'En el editor de carta, cada sección tiene ahora una «Descripción de la sección (opcional)», de hasta 500 caracteres, que podés traducir al inglés y al portugués con IA. Tu ficha pública la muestra en el idioma que elija quien mira la carta.',
+            en: 'In the menu editor, each section now has an optional section description of up to 500 characters, which you can translate into English and Portuguese with AI. Your public listing shows it in the language the reader picks for the menu.',
+            pt: 'No editor de cardápio, cada seção agora tem uma descrição opcional de até 500 caracteres, que você pode traduzir para inglês e português com IA. Seu anúncio público a mostra no idioma que a pessoa escolher para ver o cardápio.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5261
+    {
+        id: '2026-12-15-venue-experience-gallery-asks-to-sign-in',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'all-owners',
+        roles: ['VENUE_OWNER', 'EXPERIENCE_OWNER'],
+        title: {
+            es: 'La galería de tu local o experiencia avisa si no iniciaste sesión',
+            en: 'Your venue or experience gallery tells you when you are not signed in',
+            pt: 'A galeria do seu local ou experiência avisa se você não entrou na conta'
+        },
+        body: {
+            es: 'Si se intenta abrir la galería de gestión de un local o experiencia sin sesión, la respuesta ahora pide iniciar sesión en lugar de decir que faltan permisos. Con sesión, cada dueño sigue sin poder ver las galerías ajenas.',
+            en: 'Opening the management gallery of a venue or experience without being signed in now asks you to sign in instead of saying you lack permission. When signed in, owners still cannot see other people’s galleries.',
+            pt: 'Ao tentar abrir a galeria de gestão de um local ou experiência sem entrar na conta, a resposta agora pede para você entrar, em vez de dizer que faltam permissões. Com a sessão iniciada, cada proprietário continua sem poder ver as galerias de outros.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5502
     {
         id: '2026-12-26-admin-experience-price-on-request-and-owner-promotions',

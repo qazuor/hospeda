@@ -6,6 +6,7 @@ import type { SectionConfig } from '@/components/entity-form/types/section-confi
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createSponsorConsolidatedConfig } from '../config';
 import { useSponsorQuery, useUpdateSponsorMutation } from './useSponsorQuery';
 
@@ -67,9 +68,9 @@ export const useSponsorPage = (entityId: string) => {
     const switchToEdit = () => setMode('edit');
 
     // Navigation
-    const goToList = () => navigate({ to: '/sponsors' });
-    const goToView = () => navigate({ to: `/sponsors/${entityId}` });
-    const goToEdit = () => navigate({ to: `/sponsors/${entityId}/edit` });
+    const goToList = () => navigate({ to: ADMIN_ROUTES.sponsors.list });
+    const goToView = () => navigate({ to: `${ADMIN_ROUTES.sponsors.list}/${entityId}` });
+    const goToEdit = () => navigate({ to: `${ADMIN_ROUTES.sponsors.list}/${entityId}/edit` });
 
     // Get sections based on current mode
     const getSections = (): SectionConfig[] => {

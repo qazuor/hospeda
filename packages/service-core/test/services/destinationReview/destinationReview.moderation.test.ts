@@ -31,6 +31,7 @@ const mockModel = {
     findOne: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    applyModeration: vi.fn(),
     count: vi.fn(),
     findAll: vi.fn(),
     findAllWithUser: vi.fn(),
@@ -411,8 +412,7 @@ describe('DestinationReviewService.moderateReview (T-015)', () => {
             moderatedById: actor.id as DestinationReview['moderatedById']
         });
 
-        mockModel.findById.mockResolvedValue(review);
-        mockModel.update.mockResolvedValue(approved);
+        mockModel.applyModeration.mockResolvedValue({ row: approved, changed: true });
         // Mock recalculateAndUpdateDestinationStats since it uses raw SQL (getDb())
         const recalcMock = vi
             .spyOn(
@@ -431,15 +431,13 @@ describe('DestinationReviewService.moderateReview (T-015)', () => {
 
         expectSuccess(result);
         expect(result.data?.moderationState).toBe(ModerationStatusEnum.APPROVED);
-        expect(mockModel.findById).toHaveBeenCalledWith(review.id);
-        expect(mockModel.update).toHaveBeenCalledWith(
-            { id: review.id },
-            expect.objectContaining({
-                moderationState: ModerationStatusEnum.APPROVED,
-                moderatedById: actor.id,
-                moderatedAt: expect.any(Date)
-            })
-        );
+        expect(mockModel.applyModeration).toHaveBeenCalledWith({
+            id: review.id,
+            decision: ModerationStatusEnum.APPROVED,
+            moderatedById: actor.id,
+            reason: undefined,
+            expectedState: undefined
+        });
         // Approving must re-aggregate public stats (they only count APPROVED).
         expect(recalcMock).toHaveBeenCalledWith(approved.destinationId);
     });
@@ -451,8 +449,7 @@ describe('DestinationReviewService.moderateReview (T-015)', () => {
             moderationReason: 'Spam content'
         });
 
-        mockModel.findById.mockResolvedValue(review);
-        mockModel.update.mockResolvedValue(rejected);
+        mockModel.applyModeration.mockResolvedValue({ row: rejected, changed: true });
         // Mock recalculateAndUpdateDestinationStats since it uses raw SQL (getDb())
         const recalcMock = vi
             .spyOn(
@@ -472,9 +469,8 @@ describe('DestinationReviewService.moderateReview (T-015)', () => {
 
         expectSuccess(result);
         expect(result.data?.moderationState).toBe(ModerationStatusEnum.REJECTED);
-        expect(mockModel.update).toHaveBeenCalledWith(
-            { id: review.id },
-            expect.objectContaining({ moderationReason: 'Spam content' })
+        expect(mockModel.applyModeration).toHaveBeenCalledWith(
+            expect.objectContaining({ id: review.id, reason: 'Spam content' })
         );
         // Rejecting must also re-aggregate (a previously APPROVED review may drop out).
         expect(recalcMock).toHaveBeenCalledWith(rejected.destinationId);
@@ -490,12 +486,12 @@ describe('DestinationReviewService.moderateReview (T-015)', () => {
         });
 
         expect(result.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
-        expect(mockModel.update).not.toHaveBeenCalled();
+        expect(mockModel.applyModeration).not.toHaveBeenCalled();
     });
 
     it('returns NOT_FOUND when review does not exist', async () => {
         const actor = makeModeratorActor();
-        mockModel.findById.mockResolvedValue(null);
+        mockModel.applyModeration.mockResolvedValue(null);
 
         const result = await service.moderateReview({
             id: getMockId('destinationReview'),
@@ -504,7 +500,6 @@ describe('DestinationReviewService.moderateReview (T-015)', () => {
         });
 
         expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
-        expect(mockModel.update).not.toHaveBeenCalled();
     });
 
     it('does NOT mutate lifecycleState when rejecting a review (spec §3.4)', async () => {
@@ -514,8 +509,7 @@ describe('DestinationReviewService.moderateReview (T-015)', () => {
             lifecycleState: 'ACTIVE' as DestinationReview['lifecycleState']
         });
 
-        mockModel.findById.mockResolvedValue(review);
-        mockModel.update.mockResolvedValue(rejected);
+        mockModel.applyModeration.mockResolvedValue({ row: rejected, changed: true });
 
         await service.moderateReview({
             id: review.id,
@@ -523,8 +517,53 @@ describe('DestinationReviewService.moderateReview (T-015)', () => {
             actor
         });
 
-        const updatePayload = mockModel.update.mock.calls[0]?.[1] ?? {};
-        expect(Object.keys(updatePayload)).not.toContain('lifecycleState');
+        const payload = mockModel.applyModeration.mock.calls[0]?.[0] ?? {};
+        expect(Object.keys(payload)).not.toContain('lifecycleState');
+        expect(mockModel.update).not.toHaveBeenCalled();
+    });
+
+    it('reports a conflict with its state, and no side effect, when expectedState is stale', async () => {
+        const actor = makeModeratorActor();
+        const current = makeReview({ moderationState: ModerationStatusEnum.REJECTED });
+        mockModel.applyModeration.mockResolvedValue({ row: current, changed: false });
+        const recalcMock = vi
+            .spyOn(
+                service as unknown as {
+                    recalculateAndUpdateDestinationStats: (...args: unknown[]) => Promise<void>;
+                },
+                'recalculateAndUpdateDestinationStats'
+            )
+            .mockResolvedValue();
+
+        const result = await service.moderateReview({
+            id: review.id,
+            decision: ModerationStatusEnum.APPROVED,
+            expectedState: ModerationStatusEnum.PENDING,
+            actor
+        });
+
+        expect(result.error).toEqual({
+            code: ServiceErrorCode.ALREADY_EXISTS,
+            message: 'Moderation already resolved',
+            details: { currentState: ModerationStatusEnum.REJECTED },
+            reason: 'MODERATION_ALREADY_RESOLVED'
+        });
+        expect(recalcMock).not.toHaveBeenCalled();
+    });
+
+    it('without expectedState, an already-decided review answers as is with transitioned false', async () => {
+        const actor = makeModeratorActor();
+        const current = makeReview({ moderationState: ModerationStatusEnum.APPROVED });
+        mockModel.applyModeration.mockResolvedValue({ row: current, changed: false });
+
+        const result = await service.moderateReviewWithOutcome({
+            id: review.id,
+            decision: ModerationStatusEnum.APPROVED,
+            actor
+        });
+
+        expectSuccess(result);
+        expect(result.data).toEqual({ review: current, transitioned: false });
     });
 });
 

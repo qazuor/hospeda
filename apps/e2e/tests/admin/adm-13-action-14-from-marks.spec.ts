@@ -137,7 +137,7 @@ test.describe('TEST:B13a:10 admin action 14 on marks 18 and 19 @p0 @admin', () =
         await page.context().clearCookies();
         await useAdminSession({ page, user: superAdmin, adminUrl: ADMIN_URL });
         await page.goto(`${ADMIN_URL}/billing/reconciliation`, { waitUntil: 'domcontentloaded' });
-        await action18.getByLabel('Monto en pesos').fill('50.00');
+        await action18.getByLabel('Monto en pesos').fill('50,00');
         await action18.getByLabel('Canal de devolución').selectOption('BANK_TRANSFER');
         await action18.getByLabel('Comprobante o referencia').fill(`adm13-receipt-${mark18Id}`);
         await action18.getByRole('button', { name: 'Revisar asiento' }).click();

@@ -89,6 +89,8 @@ export interface AppBindings {
          * (`integrationClientAuth`, HOS-2780). Only set on `/api/v1/integrations/*`.
          */
         integrationClient?: SelectIntegrationClient;
+        /** `true` when `opsTokenAuth` authenticated the request (HOS-4504). Cron routes only. */
+        opsToken?: boolean;
         /** Subject and completed authorization steps for route audit records. */
         listingAccess?: {
             subjectId: string | null;

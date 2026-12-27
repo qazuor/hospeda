@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createInternalTagsColumns } from './internal-tags.columns';
 
 /**
@@ -72,7 +73,7 @@ export const internalTagsConfig: EntityConfig<Tag> = {
     },
 
     // Routes
-    basePath: '/platform/tags/internal',
+    basePath: ADMIN_ROUTES.internalTags.list,
 
     // Schemas.
     // TYPE-WORKAROUND: EntityConfig generic narrows the schema to z.ZodSchema<Tag>, but
@@ -111,7 +112,7 @@ export const internalTagsConfig: EntityConfig<Tag> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/platform/tags/internal/new'
+        createButtonPath: ADMIN_ROUTES.internalTags.create
     },
 
     // Peek drawer fields

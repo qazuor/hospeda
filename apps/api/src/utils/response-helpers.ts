@@ -9,6 +9,7 @@ import {
     DUPLICATE_LOCATION_REASON,
     isVenueReservationReason,
     LOCATION_EXCEPTION_REASONS,
+    MODERATION_ALREADY_RESOLVED_REASON,
     ServiceErrorCode
 } from '@repo/schemas';
 import type { ErrorLogLevel } from '@repo/service-core';
@@ -20,6 +21,7 @@ import type { ZodIssue, ZodTypeAny } from 'zod';
 import { PARTNER_APPLICATION_WAIT_ACTIVE } from '../services/partner-application/partner-application-errors';
 import { NO_SOURCE_TEXT_REASON } from '../services/translation/listing-translation-errors';
 import { isAgreementReasonWithDetails } from './agreement-error-reasons';
+import { captureServerError } from './capture-server-error';
 import {
     buildConstraintViolationResponse,
     buildUniqueViolationErrorPayload
@@ -528,7 +530,7 @@ const logRouteError = (
 };
 
 /**
- * Helper function to handle errors in route handlers.
+ * Turns an error thrown by a route handler into its response, and logs it.
  *
  * Provides consistent error handling across all endpoints. `error.details` is
  * debug-only except for the narrow public contract cases: the codes in
@@ -536,6 +538,7 @@ const logRouteError = (
  * `PARTNER_APPLICATION_WAIT_ACTIVE` (the public form shows its `reapplyAfter` date) reasons, the
  * `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE` reason (which add-on and why, HOS-2211), the
  * stable venue reservation reasons (HOS-2275, `details.reason` is what the client branches on), the
+ * `MODERATION_ALREADY_RESOLVED` reason (HOS-4141, `details.currentState` refreshes the card), the
  * `VALIDATION_ERROR` + `NO_SOURCE_TEXT` reason of "Traducir con IA" (HOS-2658 AC-20), and the
  * business-lines invalid reason, whose `{ field, reason }` payload the owner
  * form needs to render the cause of the rejection in production. The
@@ -544,7 +547,7 @@ const logRouteError = (
  * {@link isAgreementReasonWithDetails} (HOS-2211 minor 6) are likewise published by reason,
  * never by code.
  */
-export const handleRouteError = (error: unknown, c: Context) => {
+const buildRouteErrorResponse = (error: unknown, c: Context) => {
     // HOS-607: a cross-field refinement rejection raised by `parseRefinedBody`
     // — the second-line check two routes still run for reasons of their own,
     // now that the factory no longer drops `.refine()` when it rebuilds the
@@ -741,6 +744,7 @@ export const handleRouteError = (error: unknown, c: Context) => {
                         error.reason === LOCATION_EXCEPTION_REASONS.REVOKE_CONFLICT ||
                         error.reason === BUSINESS_LINES_INVALID_REASON ||
                         error.reason === PARTNER_APPLICATION_WAIT_ACTIVE ||
+                        error.reason === MODERATION_ALREADY_RESOLVED_REASON ||
                         isVenueReservationReason(error.reason) ||
                         error.reason === 'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE' ||
                         isAgreementReasonWithDetails(error.reason) ||
@@ -1053,6 +1057,23 @@ export const handleRouteError = (error: unknown, c: Context) => {
         c,
         500
     );
+};
+
+/**
+ * Handles an error thrown by a route handler: builds the response (see
+ * {@link buildRouteErrorResponse}) and reports it to Sentry when it answers a
+ * 5xx (HOS-3617, rule R6 of `apps/api/docs/error-contract.md`).
+ *
+ * @param error - Whatever the handler threw.
+ * @param c - The Hono request context.
+ * @returns The formatted error response.
+ */
+export const handleRouteError = (error: unknown, c: Context) => {
+    const response = buildRouteErrorResponse(error, c);
+    // Some callers stub `c.json` in tests, so the status may be missing.
+    const status = (response as { readonly status?: number } | undefined)?.status;
+    captureServerError({ error, status, c });
+    return response;
 };
 
 /**

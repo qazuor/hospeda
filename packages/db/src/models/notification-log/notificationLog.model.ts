@@ -2,7 +2,7 @@ import { and, count, eq, gte, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { notificationLog } from '../../schemas/notification-log/notification_log.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
-import { DbError } from '../../utils/error.ts';
+import { DbError, toSafeDbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 
 /** Row type inferred from the notification_log table */
@@ -56,6 +56,25 @@ export interface RecordEmailAttemptInput {
     readonly errorMessage?: string | null;
     /** Extra metadata merged into `metadata`. */
     readonly metadata?: Readonly<Record<string, unknown>>;
+    readonly tx?: DrizzleClient;
+}
+
+/** Input of {@link NotificationLogModel.recordAppEmail}. */
+export interface RecordAppEmailInput {
+    /** Addresses the mail went to: one row each. */
+    readonly recipients: readonly string[];
+    /** Catalog key of the template. */
+    readonly templateKey: string;
+    /** Subject as sent. */
+    readonly subject: string;
+    /** What happened. */
+    readonly status: 'sent' | 'failed' | 'skipped';
+    /** Our own code for a failure. Never the provider's text, which can carry links. */
+    readonly errorCode?: string | null;
+    /** Provider message id, when the provider accepted the mail. */
+    readonly providerMessageId?: string | null;
+    /** Instant of the record; also `sent_at` when `status` is `sent`. */
+    readonly at: Date;
     readonly tx?: DrizzleClient;
 }
 
@@ -152,6 +171,49 @@ export class NotificationLogModel extends BaseModelImpl<NotificationLogRow> {
             return row;
         } catch (error) {
             this.fail('recordEmailAttempt', logContext, error);
+        }
+    }
+
+    /**
+     * Writes the record of a mail sent outside the outbox (account verification, password
+     * reset, conversations, newsletter confirmation), one row per recipient (HOS-3773).
+     *
+     * Those mails carry single-use links, so the input has no room for a body, props or
+     * URL, and a failure is logged without the row's values.
+     *
+     * @param input - What was sent, to whom and with what outcome.
+     * @throws DbError if the insert fails.
+     */
+    async recordAppEmail(input: RecordAppEmailInput): Promise<void> {
+        if (input.recipients.length === 0) return;
+        const logContext = { templateKey: input.templateKey, status: input.status };
+        try {
+            await this.getClient(input.tx)
+                .insert(notificationLog)
+                .values(
+                    input.recipients.map((recipient) => ({
+                        type: input.templateKey,
+                        channel: 'email',
+                        recipient,
+                        subject: input.subject,
+                        templateId: input.templateKey,
+                        status: input.status,
+                        sentAt: input.status === 'sent' ? input.at : null,
+                        errorMessage: input.errorCode ?? null,
+                        createdAt: input.at,
+                        metadata: {
+                            source: 'app_email',
+                            messageId: input.providerMessageId ?? null
+                        }
+                    }))
+                );
+            this.logOk('recordAppEmail', logContext, input.recipients.length);
+        } catch (error) {
+            const safe = toSafeDbError(error);
+            try {
+                logError(this.entityName, 'recordAppEmail', logContext, safe);
+            } catch {}
+            throw new DbError(this.entityName, 'recordAppEmail', logContext, safe.message, safe);
         }
     }
 

@@ -75,6 +75,7 @@ keep the order and document it, rather than move the gate after auth.
 | Price alert requested for an accommodation with no price («Precio a consultar», HOS-2671) | **422** | `PRICE_ALERT_NO_PRICE` |
 | Card signup refused by the payment provider (S1, `POST /protected/billing/subscriptions`; HOS-2728): `reason: PROVIDER_REJECTED`, `details.cause` is `PAYER_EMAIL_NOT_ACCEPTED` (RP21 with test credentials, RP22 `User bad request` with production ones) or `PAYER_SITE_MISMATCH` (RP23, HOS-3021) only for a measured refusal, else `CREATION_FAILED` | **422** | `VALIDATION_ERROR` |
 | State conflict | **409** | `ALREADY_EXISTS` |
+| Moderation already resolved (`POST /admin/destinations/reviews/:id/moderate` HOS-4141, `POST /admin/accommodations/reviews/:id/moderate` HOS-4137, `PATCH /admin/{accommodations,venues,experiences}/:id/videos/:assetId/moderation` HOS-4143): the body carries `expectedState` and the item is no longer in that state, or already is in the decided one. `error.reason = MODERATION_ALREADY_RESOLVED`, public `error.details.currentState`. Nothing is written, recalculated, revalidated or notified. Without `expectedState` this never happens | **409** | `ALREADY_EXISTS` |
 | Venue guest list refusal (HOS-3195): `LIST_FULL`, `LIST_CLOSED`, `INVALID_TRANSITION`, `CANCEL_WINDOW_CLOSED`, `EVENT_HAS_ACTIVE_ENTRIES`; `error.reason` is the same identifier. `ALREADY_REGISTERED` keeps `ALREADY_EXISTS` | **409** | the reason itself |
 | Provisioning retry on a lead that is not `approved` (`details.reason = LEAD_NOT_APPROVED`) | **409** | `ALREADY_EXISTS` |
 | New self-service paid signups paused (S1 checkout; first publish that would start a trial: reason FIRST_PUBLISH_PAUSED) | **409** | `NEW_PAID_SIGNUPS_FROZEN` |
@@ -203,7 +204,7 @@ refusal publishes `details`.
 | `PROPOSAL_PLAN_NOT_AVAILABLE`, `PROPOSAL_KEY_NOT_ALLOWED`, `PROPOSAL_COMPLEMENT_NOT_ALLOWED`, `PROPOSAL_PDF_TOO_LARGE` | 422 | `VALIDATION_ERROR` |
 | `PROPOSAL_NO_DRAFT`, `PROPOSAL_DRAFT_CHANGED`, `PROPOSAL_DRAFT_EXISTS`, `PROPOSAL_NOT_ISSUED`, `PROPOSAL_EXPIRED`, `PROPOSAL_NOT_LATEST_VERSION`, `PROPOSAL_SEND_KEY_CONFLICT`, `PROPOSAL_OUTCOME_ALREADY_SET`, `PROPOSAL_NO_OUTCOME`, `PROPOSAL_NOT_ACCEPTED`, `PROPOSAL_ALREADY_CONVERTED`, `PROPOSAL_ERASED` | 409 | `ALREADY_EXISTS` |
 
-## Five rules
+## Six rules
 
 ### Promo code redemption
 
@@ -428,7 +429,8 @@ now emitted by `handleRouteError` too, with `HOSPEDA_API_DEBUG_ERRORS` off.
 There are also narrow exceptions for `ALREADY_EXISTS` when
 `reason: 'SECTION_ABSENT'` (the response publishes its section details so the
 client can identify which section is unavailable) and when
-`reason: 'DUPLICATE_LOCATION'` (it publishes the caller's own `existingListingId`). Other `ALREADY_EXISTS`
+`reason: 'DUPLICATE_LOCATION'` (it publishes the caller's own `existingListingId`), and the other
+exact reasons listed in the table below. Other `ALREADY_EXISTS`
 errors keep the debug-only behavior.
 
 `VALIDATION_ERROR` gets the same narrow treatment for business-line
@@ -449,6 +451,7 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `ALREADY_EXISTS` with `reason: 'AGREEMENT_CHILD_ACT_ON_PAYER'` | `{ payerSubscriptionId }` | The client redirects an authorized child act to its aggregate payer. Services must check ownership before returning this reason. Other agreement refusal reasons keep debug-only details. |
 | `ALREADY_EXISTS` (only `DUPLICATE_REQUEST` and `ALREADY_MEMBER`), the reason itself as code (HOS-3195) or `VALIDATION_ERROR`, with a venue reservation `reason` (`NO_AVAILABILITY`, `INVALID_TRANSITION`, `TOO_LATE_TO_CANCEL`, `KIND_NOT_ALLOWED_FOR_BUSINESS_LINE`, ... see `VENUE_RESERVATION_REASONS`) | `{ reason }` | The booking island and the panel branch on `details.reason` to say why a request or a transition was refused (HOS-2275). The gate is the closed value set (`isVenueReservationReason`), never the shape of `details`. |
 | `ALREADY_EXISTS` with `reason: 'DUPLICATE_LOCATION'` | `{ reason: 'DUPLICATE_LOCATION', existingListingId }` | The owner editor links to the listing that already holds the address. The id is always one of the caller's own listings: a duplicate held by another owner never produces this error. |
+| `ALREADY_EXISTS` with `reason: 'MODERATION_ALREADY_RESOLVED'` | `{ currentState }` | The admin moderation queue says that someone else already decided and shows the state the item is in now (HOS-4141). Admin-only routes; no user data travels. |
 | `ALREADY_EXISTS` with `reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT'` | `{ reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT', existingListingId }` | The admin form links to the owner's other published listing that would share the address once the exception is removed. Admin-only route; the id is the same owner's. |
 | `VALIDATION_ERROR` with `reason: 'BUSINESS_LINES_INVALID'` | `{ field: 'businessLines', reason }` | `apps/web/src/lib/forms/field-errors.ts` maps `details.reason` to the business-line selector's message; without it production falls back to the generic banner instead of naming the rejected rule. |
 | `VALIDATION_ERROR` with `reason: 'SECTION_ABSENT'` | `{ reason: 'SECTION_ABSENT', section }` | The admin create form needs the absent section identifier to explain which section the selected business lines do not offer. |
@@ -488,6 +491,42 @@ every code.
 The server log keeps all of it. The client gets the code and a message. This is
 also what makes the 404-for-foreign-rows rule tolerable: support still sees
 `Ownership denied` with the actor and the id.
+
+### R6 — a thrown 5xx reaches Sentry once (HOS-3617)
+
+Both formatters report the original error through
+[`utils/capture-server-error.ts`](../src/utils/capture-server-error.ts), keyed on
+the FINAL status:
+
+| Final status | Sentry event |
+|---|---|
+| below 500 | no |
+| 501 | no |
+| 503, 504 | yes, `warning` |
+| any other 5xx | yes, `error` |
+
+Always pass the object that was thrown, never a wrapper. Sentry marks an error
+OBJECT when it captures it and skips it afterwards, with two consequences:
+
+- **One cause, one event.** Two responses that throw the same `Error` instance (a
+  cached rejected promise, for example) send one event, not two. This is
+  intended. Distinct instances always send their own.
+- **The first capture decides the level and the tags.** An error captured before
+  its final status is known keeps `error` and has no `http_status`, whatever it
+  ends up answering. So the formatters are the only ones that capture an error
+  thrown on a route: a route that captures by hand must answer by hand too, as
+  the media routes do, and never rethrow what it captured.
+
+The `catch` in `sentryMiddleware` does not compete with them: Hono hands a thrown
+`Error` to `app.onError` before it can get there. It only sees what no formatter
+answers (a thrown non-`Error`, or an error rethrown because response formatting is
+disabled).
+
+ `createErrorResponse` does not capture, so a
+route that answers a 5xx by hand, without throwing, reports nothing unless it
+does so itself. A database error leaves the process without its message: only
+SQLSTATE and schema names travel, as `db_*` tags
+([`lib/sentry-sql-scrub.ts`](../src/lib/sentry-sql-scrub.ts)).
 
 ## Why a foreign resource answers 404
 

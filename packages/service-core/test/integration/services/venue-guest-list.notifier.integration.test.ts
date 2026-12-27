@@ -77,6 +77,19 @@ describe('notifier', () => {
 });
 
 describe('publicStatus', () => {
+    it('answers NOT_FOUND for an event that has no list', async () => {
+        const service = makeService();
+        const fixture = await makeFixture();
+
+        const result = await service.publicStatus({
+            venueId: fixture.venueId,
+            eventId: fixture.eventId,
+            date: DATE
+        });
+
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+    });
+
     it('reports open, then full, and never carries a count', async () => {
         const service = makeService();
         const fixture = await makeFixture();

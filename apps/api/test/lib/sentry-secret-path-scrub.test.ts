@@ -154,7 +154,7 @@ describe('private proposal queries in Sentry telemetry (HOS-3296)', () => {
                 'url.query': `q=${PRIVATE_QUERY}`,
                 'http.query': `q=${PRIVATE_QUERY}`
             }
-        });
+        } as unknown as Parameters<typeof scrubSecretPathsFromSpan>[0]);
 
         expect(JSON.stringify(span)).not.toContain(PRIVATE_QUERY);
         expect(span.name).toBe(`GET ${PROPOSALS}/?q=[redacted]`);

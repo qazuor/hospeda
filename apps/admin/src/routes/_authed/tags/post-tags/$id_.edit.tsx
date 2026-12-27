@@ -32,7 +32,7 @@ function PostTagEditPage() {
 
     async function handleSubmit(values: UpdatePostTagInput) {
         await updateMutation.mutateAsync(values);
-        navigate({ to: '/tags/post-tags' });
+        await navigate({ to: '/tags/post-tags' });
     }
 
     return (

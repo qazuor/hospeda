@@ -22,6 +22,7 @@
 import type { CreateAuditLogEntry } from '@repo/schemas';
 import { AuditLogEntryService } from '@repo/service-core';
 import { registerAuditLogPersister } from '../utils/audit-logger';
+import { describeErrorSafely } from '../utils/describe-error-safely';
 import { apiLogger } from '../utils/logger';
 
 /** Minimum gap between stderr failure reports (throttles the report, NOT the inserts). */
@@ -47,7 +48,9 @@ export const createAuditLogPersister = (
             const now = Date.now();
             if (now - lastReportAt >= AUDIT_SINK_REPORT_THROTTLE_MS) {
                 lastReportAt = now;
-                const detail = err instanceof Error ? err.message : String(err);
+                // Never the message: a failed insert quotes the email and IP it carried.
+                const { name, code } = describeErrorSafely(err);
+                const detail = code ? `${name} (${code})` : name;
                 process.stderr.write(
                     `[audit-log-sink] ${failuresSinceReport} insert failure(s) since last report; latest: ${detail}\n`
                 );

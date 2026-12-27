@@ -7,7 +7,7 @@
  */
 
 import { pickChangedFields } from '@/components/entity-form/utils/changed-fields.utils';
-import { nullifyClearedSocialNetworks } from '@/components/entity-form/utils/social-networks-payload.utils';
+import { nullifyClearedContactBlocks } from '@/components/entity-form/utils/social-networks-payload.utils';
 import { unflattenValues } from '@/components/entity-form/utils/unflatten-values.utils';
 
 /**
@@ -83,8 +83,8 @@ export interface BuildEntityUpdatePayloadInput {
     /** The values the form was seeded with (`prepareFormValues` output). */
     readonly initialValues: Record<string, unknown>;
     /**
-     * Top-level field ids that travel as `null` when cleared (a stored value
-     * that is now empty). See `FieldConfig.sendNullWhenCleared`.
+     * Field ids, dot-notation allowed, that travel as `null` when cleared (a
+     * stored value that is now empty). See `FieldConfig.sendNullWhenCleared`.
      */
     readonly nullWhenClearedFieldIds?: readonly string[];
 }
@@ -106,31 +106,27 @@ export function buildEntityUpdatePayload(input: BuildEntityUpdatePayloadInput): 
 } {
     const { fieldIds, values, initialValues, nullWhenClearedFieldIds = [] } = input;
 
-    const { changed: picked } = pickChangedFields({
-        fieldIds,
-        readCurrent: (id) => readFieldValueForSave(values, id),
-        readInitial: (id) => readFieldValueForSave(initialValues, id)
-    });
+    const readInitial = (id: string) => readFieldValueForSave(initialValues, id);
+    // HOS-3086: a cleared opted-in field must reach the server as `null`, or the
+    // stored value survives the save. It counts as a change of its group, so the
+    // siblings of a dotted id travel with it.
+    const nullWhenCleared = new Set(nullWhenClearedFieldIds);
+    const readCurrent = (id: string) => {
+        const current = readFieldValueForSave(values, id);
+        if (!nullWhenCleared.has(id) || !isEmptyValue(current)) return current;
+        const initial = readInitial(id);
+        return isEmptyValue(initial) ? initial : null;
+    };
 
-    // HOS-3086: a cleared reference must reach the server as `null`, or the
-    // stored link survives the save.
-    const changed: Record<string, unknown> = { ...picked };
-    for (const id of nullWhenClearedFieldIds) {
-        if (
-            isEmptyValue(readFieldValueForSave(values, id)) &&
-            !isEmptyValue(readFieldValueForSave(initialValues, id))
-        ) {
-            changed[id] = null;
-        }
-    }
+    const { changed } = pickChangedFields({ fieldIds, readCurrent, readInitial });
 
     if (Object.keys(changed).length === 0) return { payload: null };
 
-    // A cleared social network must travel as `null`: the column is merged
-    // server-side, so an omitted (or empty-string) key would leave the stored
-    // link in place, or fail URL validation (HOS-1262).
+    // A cleared contact or social entry must travel as `null`: the columns are
+    // merged server-side, so an omitted (or empty-string) key would leave the
+    // stored value in place, or fail validation (HOS-1262, HOS-3874).
     const payload: Record<string, unknown> = {
-        ...nullifyClearedSocialNetworks({ payload: unflattenValues(changed) })
+        ...nullifyClearedContactBlocks({ payload: unflattenValues(changed) })
     };
 
     if (isPlainObject(payload.policies)) {

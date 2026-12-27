@@ -83,6 +83,21 @@
       "howToObtainEs": "La API alcanzable desde el contenedor del web/admin por la red interna de Coolify/docker (nombre de servicio o host privado), ej: http://hospeda-api-prod:3001. NO debe pasar por Cloudflare: el secreto compartido viaja en ese salto y Cloudflare termina TLS. Usar junto con HOSPEDA_INTERNAL_REQUEST_SECRET para que la API exima ese tráfico del rate limit; sin esta URL el secreto deliberadamente NO se manda."
     },
     {
+      "name": "HOSPEDA_OPS_API_TOKEN",
+      "description": "Service token the hops CLI sends as \"Authorization: Bearer\" to list and trigger crons (HOS-4504). Accepted only on /api/v1/admin/cron/*. Min 32 characters. Unset: the token is disabled and those routes accept an admin session only.",
+      "descriptionEs": "Token de servicio que el CLI hops manda como \"Authorization: Bearer\" para listar y disparar crons (HOS-4504). Se acepta solo en /api/v1/admin/cron/*. Mínimo 32 caracteres. Sin setear: el token queda deshabilitado y esas rutas aceptan solo una sesión de admin.",
+      "type": "string",
+      "required": false,
+      "secret": true,
+      "exampleValue": "an-ops-token-for-the-cron-endpoints-min-32-chars",
+      "apps": [
+        "api"
+      ],
+      "category": "cron",
+      "howToObtain": "Generate with:  openssl rand -hex 32  — use a different value per environment. Put the same value in the hops configuration on the VPS: HOPS_OPS_TOKEN for prod, HOPS_STAGING_OPS_TOKEN for staging. Leave unset in local dev.",
+      "howToObtainEs": "Generalo con:  openssl rand -hex 32  — usá un valor distinto por entorno. Poné el mismo valor en la configuración de hops en el VPS: HOPS_OPS_TOKEN para prod, HOPS_STAGING_OPS_TOKEN para staging. Dejalo sin setear en dev local."
+    },
+    {
       "name": "HOSPEDA_INTERNAL_REQUEST_SECRET",
       "description": "Shared secret exempting internal server-to-server SSR traffic from the public rate limit (HOS-103, extended to the admin by HOS-1153). The web sends it as the X-Internal-Request header on SSR fetches and the admin sends it on the two session reads its _authed beforeLoad makes; the API bypasses rate limiting only when it matches. MUST be identical in apps/api, apps/web AND apps/admin for the same environment. Min 32 characters. Fails safe: unset on either side → no bypass.",
       "descriptionEs": "Secreto compartido que exime del rate limit público al tráfico SSR server-to-server interno (HOS-103, extendido al admin por HOS-1153). El web lo manda como header X-Internal-Request en los fetches del SSR y el admin lo manda en las dos lecturas de sesión que hace su beforeLoad de _authed; la API omite el rate limit solo cuando matchea. TIENE que ser idéntico en apps/api, apps/web Y apps/admin para el mismo entorno. Mínimo 32 caracteres. Falla seguro: sin setear en cualquiera de los dos lados → no hay bypass.",
@@ -1372,6 +1387,52 @@
       "howToObtainEs": "El slug del proyecto que aparece en la URL de Sentry: sentry.io/organizations/<org>/projects/<este-valor>/. Lo usa la herramienta de upload de source maps."
     },
     {
+      "name": "HOSPEDA_SENTRY_API_TOKEN",
+      "description": "Sentry API token the API uses to read errors for the admin panel (HOS-3796)",
+      "descriptionEs": "Token de la API de Sentry con el que la API lee errores para el panel (HOS-3796)",
+      "type": "string",
+      "required": false,
+      "secret": true,
+      "exampleValue": "sntryu_xxxxxxxxxxxxxxxxxxxx",
+      "apps": [
+        "api"
+      ],
+      "category": "monitoring",
+      "helpUrl": "https://docs.sentry.io/account/auth-tokens/",
+      "howToObtain": "Sentry → Settings → Custom Integrations → create an internal integration with the single permission `event:read` and copy its token. Do NOT reuse SENTRY_AUTH_TOKEN: that one belongs to the build and carries other permissions. Optional: without it the API starts and the panel says Sentry is not configured.",
+      "howToObtainEs": "Sentry → Settings → Custom Integrations → creá una integración interna con el único permiso `event:read` y copiá su token. NO reutilices SENTRY_AUTH_TOKEN: ese es del build y tiene otros permisos. Opcional: sin él la API arranca y el panel avisa que Sentry no está configurado."
+    },
+    {
+      "name": "HOSPEDA_SENTRY_ORG_SLUG",
+      "description": "Sentry organization slug the admin panel reads errors from (HOS-3796)",
+      "descriptionEs": "Slug de la organización de Sentry de la que el panel lee errores (HOS-3796)",
+      "type": "string",
+      "required": false,
+      "secret": false,
+      "exampleValue": "hospeda",
+      "apps": [
+        "api"
+      ],
+      "category": "monitoring",
+      "howToObtain": "The organization slug shown in your Sentry URL: https://<this-value>.sentry.io/. Optional: used together with HOSPEDA_SENTRY_API_TOKEN.",
+      "howToObtainEs": "El slug de la organización que aparece en la URL de Sentry: https://<este-valor>.sentry.io/. Opcional: se usa junto con HOSPEDA_SENTRY_API_TOKEN."
+    },
+    {
+      "name": "HOSPEDA_SENTRY_PROJECT_SLUGS",
+      "description": "Comma-separated Sentry project slugs the admin panel reads (HOS-3796)",
+      "descriptionEs": "Slugs de los proyectos de Sentry que lee el panel, separados por comas (HOS-3796)",
+      "type": "string",
+      "required": false,
+      "secret": false,
+      "exampleValue": "hospeda-api,hospeda-web,hospeda-admin",
+      "apps": [
+        "api"
+      ],
+      "category": "monitoring",
+      "howToObtain": "The slug of each project to read, as shown in Sentry → Projects, separated by commas. Spaces and empty entries are ignored. Set the projects of the environment the container runs in. Optional.",
+      "howToObtainEs": "El slug de cada proyecto a leer, como figura en Sentry → Projects, separados por comas. Se ignoran los espacios y las entradas vacías. Poné los proyectos del entorno en el que corre el contenedor. Opcional."
+    },
+    {
       "name": "HOSPEDA_HEALTHCHECKS_PING_KEY",
       "description": "Healthchecks.io project ping key for free cron monitors",
       "descriptionEs": "Ping key del proyecto de Healthchecks.io para los monitores de cron gratuitos",
@@ -2114,25 +2175,9 @@
       "howToObtainEs": "Expresión cron estándar de 5 campos para el job de actualización de snippets de reputación externa. Por defecto \"0 2 * * 1\" (semanal, lunes 02:00 UTC). Ajustá la frecuencia según la cuota de Google Places y la cantidad de alojamientos."
     },
     {
-      "name": "HOSPEDA_SOCIAL_VAULT_MASTER_KEY",
-      "description": "AES-256-GCM master key for the social credentials vault (apps/api only). Encrypts/decrypts make_webhook_url, make_api_key, ai_social_key, and operator_pin at rest. Min 32 chars (Zod). Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY — do not reuse. REQUIRED in production (enforced by the env.ts superRefine): without it the API boots but every social credential save/rotate fails with a 500. Optional only in local/test.",
-      "descriptionEs": "Clave maestra AES-256-GCM para el vault de credenciales sociales (solo apps/api). Cifra/descifra make_webhook_url, make_api_key, ai_social_key y operator_pin en reposo. Mínimo 32 caracteres (Zod). Radio de impacto separado de HOSPEDA_AI_VAULT_MASTER_KEY — no reutilizar. REQUERIDA en producción (la impone el superRefine de env.ts): sin ella la API arranca pero todo guardado/rotación de credencial social falla con un 500. Opcional solo en local/test.",
-      "type": "string",
-      "required": false,
-      "requiredScope": "production",
-      "secret": true,
-      "exampleValue": "your-aes-256-gcm-master-key-min-32-chars-yyyyyyyy",
-      "apps": [
-        "api"
-      ],
-      "category": "social-automation",
-      "howToObtain": "Generate a random 32+ char base64 key with:  openssl rand -base64 32  — keep it STABLE across deploys (rotating it invalidates all vault-encrypted credentials). Each environment (dev/staging/prod) MUST have its own value, set in Coolify.",
-      "howToObtainEs": "Generá una clave aleatoria de 32+ chars en base64 con:  openssl rand -base64 32  — mantenela ESTABLE entre deploys (si la rotás, invalidás todas las credenciales cifradas del vault). Cada entorno (dev/staging/prod) DEBE tener la suya, seteada en Coolify."
-    },
-    {
       "name": "HOSPEDA_INTEGRATION_VAULT_MASTER_KEY",
-      "description": "Master key of the outbound integrations vault (apps/api only, HOS-2780). Encrypts the signing secret of each integration client (AES-256-GCM, same helper as the AI and social vaults) and derives the pepper of the client API key hashes. Min 32 chars (Zod). Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY and HOSPEDA_SOCIAL_VAULT_MASTER_KEY: never reuse either. Needed in staging and production as soon as any integration client exists: without it creating or rotating a client fails and the relay cannot sign deliveries. Rotating it invalidates every client key and secret.",
-      "descriptionEs": "Clave maestra del vault de integraciones salientes (solo apps/api, HOS-2780). Cifra el secreto de firma de cada cliente de integración (AES-256-GCM, el mismo helper que los vaults de IA y social) y deriva el pepper de los hashes de las API keys de los clientes. Mínimo 32 caracteres (Zod). Radio de impacto separado de HOSPEDA_AI_VAULT_MASTER_KEY y HOSPEDA_SOCIAL_VAULT_MASTER_KEY: no reutilizar ninguna. Hace falta en staging y producción apenas exista un cliente de integración: sin ella crear o rotar un cliente falla y el relay no puede firmar las entregas. Rotarla invalida la key y el secreto de todos los clientes.",
+      "description": "Master key of the outbound integrations vault (apps/api only, HOS-2780). Encrypts the signing secret of each integration client (AES-256-GCM, same helper as the AI vault) and derives the pepper of the client API key hashes. Min 32 chars (Zod). Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY: never reuse it. Needed in staging and production as soon as any integration client exists: without it creating or rotating a client fails and the relay cannot sign deliveries. Rotating it invalidates every client key and secret.",
+      "descriptionEs": "Clave maestra del vault de integraciones salientes (solo apps/api, HOS-2780). Cifra el secreto de firma de cada cliente de integración (AES-256-GCM, el mismo helper que el vault de IA) y deriva el pepper de los hashes de las API keys de los clientes. Mínimo 32 caracteres (Zod). Radio de impacto separado de HOSPEDA_AI_VAULT_MASTER_KEY: no reutilizarla. Hace falta en staging y producción apenas exista un cliente de integración: sin ella crear o rotar un cliente falla y el relay no puede firmar las entregas. Rotarla invalida la key y el secreto de todos los clientes.",
       "type": "string",
       "required": false,
       "secret": true,
@@ -3588,8 +3633,8 @@
         "api"
       ],
       "category": "api-config",
-      "howToObtain": "Default true. High-throughput bucket for /webhooks/ paths. Also governs the ai-inbound (/api/v1/ai/*) and make-callback (/api/v1/integrations/make/*) tiers, which map to this same bucket — tuning it moves all three.",
-      "howToObtainEs": "Por defecto true. Bucket de alto throughput para rutas /webhooks/. También gobierna los tiers ai-inbound (/api/v1/ai/*) y make-callback (/api/v1/integrations/make/*), que mapean a este mismo bucket: tocarlo mueve los tres."
+      "howToObtain": "Default true. High-throughput bucket for /webhooks/ paths.",
+      "howToObtainEs": "Por defecto true. Bucket de alto throughput para rutas /webhooks/."
     },
     {
       "name": "API_RATE_LIMIT_WEBHOOK_WINDOW_MS",
@@ -4604,21 +4649,6 @@
       "category": "client-admin",
       "howToObtain": "Set \"true\" only when debugging code-split / lazy section loading. Adds noisy console logs. Keep false otherwise.",
       "howToObtainEs": "Poné \"true\" solo cuando estés debuggeando code-split o carga lazy de secciones. Mete logs ruidosos en la consola. En el resto, dejalo en false."
-    },
-    {
-      "name": "VITE_DEBUG_ACTOR_ID",
-      "description": "Hard-coded actor ID injected for local development and testing",
-      "descriptionEs": "ID de actor hardcodeado que se inyecta en dev local y testing",
-      "type": "string",
-      "required": false,
-      "secret": false,
-      "exampleValue": "dev-actor-uuid",
-      "apps": [
-        "admin"
-      ],
-      "category": "client-admin",
-      "howToObtain": "A real user UUID from your DB to impersonate while developing. Get it from db:studio → users table. Leave blank in preview/prod.",
-      "howToObtainEs": "Un UUID real de usuario de tu DB para impersonar mientras desarrollás. Sacalo de db:studio → tabla users. En preview/prod dejalo vacío."
     },
     {
       "name": "VITE_ENABLE_LOGGING",

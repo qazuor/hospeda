@@ -11,6 +11,7 @@ const ASSET = '44444444-4444-4444-8444-444444444444';
 const ADMIN_ACCESS = PermissionEnum.ACCESS_PANEL_ADMIN;
 let permissions: string[] = [ADMIN_ACCESS, PermissionEnum.LISTING_MODERATE];
 let row: Record<string, unknown> | null = null;
+let conflictState: string | null = null;
 const recordModeration = vi.fn();
 const revalidate = vi.fn();
 
@@ -25,9 +26,21 @@ vi.mock('@repo/db', async (importOriginal) => ({
     accommodationVideoAssetModel: {
         recordModeration: (input: unknown) => {
             recordModeration(input);
-            return row;
+            if (conflictState) return { kind: 'conflict', currentState: conflictState };
+            return row ? { kind: 'updated', row } : { kind: 'missing' };
         },
-        listPendingReview: async () => (row ? [row] : [])
+        listPendingReview: async () => ({
+            total: row ? 1 : 0,
+            rows: row
+                ? [
+                      {
+                          asset: row,
+                          listing: { id: row.accommodationId, name: 'Listing', slug: 'listing' },
+                          owner: { id: row.accommodationId, displayName: 'Owner' }
+                      }
+                  ]
+                : []
+        })
     }
 }));
 
@@ -71,6 +84,7 @@ const patch = (body: unknown) =>
 beforeEach(() => {
     permissions = [ADMIN_ACCESS, PermissionEnum.LISTING_MODERATE];
     row = baseRow();
+    conflictState = null;
     recordModeration.mockClear();
     revalidate.mockClear();
 });
@@ -107,6 +121,22 @@ describe('admin video moderation (HOS-2033)', () => {
         row = null;
         const res = await patch({ decision: 'APPROVED' });
         expect(res.status).toBe(404);
+        expect(revalidate).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 with the current state and revalidates nothing (HOS-4143)', async () => {
+        conflictState = 'REJECTED';
+        const res = await patch({ decision: 'APPROVED', expectedState: 'PENDING' });
+        expect(res.status).toBe(409);
+        expect(res.headers.get('cache-control')).toBe('no-store');
+        expect((await res.json()).error).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'MODERATION_ALREADY_RESOLVED',
+            details: { currentState: 'REJECTED' }
+        });
+        expect(recordModeration).toHaveBeenCalledWith(
+            expect.objectContaining({ expectedState: 'PENDING' })
+        );
         expect(revalidate).not.toHaveBeenCalled();
     });
 

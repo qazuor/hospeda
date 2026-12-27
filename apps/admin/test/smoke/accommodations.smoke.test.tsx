@@ -33,6 +33,7 @@ vi.mock('@tanstack/react-router', () => ({
         navigate: vi.fn(),
         history: { push: vi.fn(), replace: vi.fn() }
     }),
+    useBlocker: () => ({ status: 'idle' }),
     useNavigate: () => vi.fn(),
     useSearch: () => ({ page: 1, pageSize: 20 }),
     useParams: () => ({ id: 'acc-test-001' }),

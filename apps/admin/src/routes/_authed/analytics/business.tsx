@@ -2,6 +2,7 @@ import type { TranslationKey } from '@repo/i18n';
 import { useQueries } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
 import { fetchApi } from '@/lib/api/client';
@@ -43,8 +44,6 @@ function AnalyticsBusinessPage() {
         }))
     });
 
-    const isLoading = queries.some((q) => q.isLoading);
-
     return (
         <SidebarPageLayout titleKey="admin-pages.titles.analyticsBusiness">
             <div className="space-y-6">
@@ -72,12 +71,24 @@ function AnalyticsBusinessPage() {
                                     </CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="font-bold text-2xl">
-                                        {isLoading ? '...' : count}
-                                    </div>
-                                    <p className="mt-1 text-muted-foreground text-xs">
-                                        {t('admin-pages.analytics.business.totalCount')}
-                                    </p>
+                                    {/* Each card owns its load: a failed card says
+                                        so and offers to try again, while the cards
+                                        that did load keep showing their number. */}
+                                    {query.isError ? (
+                                        <QueryErrorState
+                                            error={query.error}
+                                            onRetry={() => void query.refetch()}
+                                        />
+                                    ) : (
+                                        <>
+                                            <div className="font-bold text-2xl">
+                                                {query.isLoading ? '...' : count}
+                                            </div>
+                                            <p className="mt-1 text-muted-foreground text-xs">
+                                                {t('admin-pages.analytics.business.totalCount')}
+                                            </p>
+                                        </>
+                                    )}
                                 </CardContent>
                             </Card>
                         );

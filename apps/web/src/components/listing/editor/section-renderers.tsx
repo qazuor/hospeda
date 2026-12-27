@@ -48,6 +48,7 @@ import { createT, createTranslations } from '@/lib/i18n';
 import { LISTING_BASE_POLICY_KEYS, type ListingPolicyKey } from '@/lib/listing/listing-policies';
 import type { VenueOrExperience } from '@/lib/listing/owner-listings';
 import { LISTING_FIELD_ID_SUFFIXES, LISTING_FIELD_PREFIX } from './field-ids';
+import { buildAddressMembers, buildFoundAddressPatch } from './location-address-members';
 
 /** Resolved names of the editor sections holding each translatable Spanish source. */
 function translationSourceLabels({
@@ -83,7 +84,7 @@ export interface ListingSectionRenderContext {
     /** Sets or removes one house-rule key (HOS-2060). */
     readonly onPolicyChange: ListingPolicyChange;
     readonly onContactChange: (patch: Partial<ContactValues>) => void;
-    /** Merges a patch into the venue `location` members against the current state. */
+    /** Merges a patch into the `location` members against the current state. */
     readonly onLocationChange: (patch: Partial<LocationValues>) => void;
     readonly onSocialChange: (key: keyof SocialValues, value: string) => void;
     readonly onToggleAmenity: (id: string) => void;
@@ -118,11 +119,11 @@ const RENDERS_EXPERIENCE_ONLY_FORM: Readonly<Record<VenueOrExperience, boolean>>
 };
 
 /**
- * Whether the postal-address form renders for each vertical (HOS-2189).
+ * Whether the standalone postal-address form renders for each vertical
+ * (HOS-2189).
  *
- * `location` is a venue section: the experience update schema has no such key
- * (an experience carries a `meetingPoint`), so the form stays out of an
- * experience's way even if its route were ever reached.
+ * An experience also stores a `location` (HOS-806), but edits it on its
+ * meeting-point page, so this page stays out of its way.
  */
 const RENDERS_LOCATION_FORM: Readonly<Record<VenueOrExperience, boolean>> = {
     venue: true,
@@ -149,34 +150,6 @@ const POLICIES_PANEL_KEYS: Readonly<Record<VenueOrExperience, readonly ListingPo
     venue: [...LISTING_BASE_POLICY_KEYS, 'reservations'],
     experience: [...LISTING_BASE_POLICY_KEYS, 'privateGroups', 'cancellation']
 };
-
-/** One venue address input: its member, its i18n label, its cap and whether it is optional. */
-const VENUE_ADDRESS_FIELDS = [
-    {
-        key: 'street',
-        label: 'account.editorFields.location.street',
-        maxLength: 50,
-        optional: false
-    },
-    {
-        key: 'number',
-        label: 'account.editorFields.location.number',
-        maxLength: 10,
-        optional: false
-    },
-    { key: 'floor', label: 'account.editorFields.location.floor', maxLength: 10, optional: true },
-    {
-        key: 'apartment',
-        label: 'account.editorFields.location.apartment',
-        maxLength: 10,
-        optional: true
-    }
-] as const satisfies ReadonlyArray<{
-    readonly key: keyof LocationValues;
-    readonly label: string;
-    readonly maxLength: number;
-    readonly optional: boolean;
-}>;
 
 /**
  * The venue postal address and its map pin, through the shared location
@@ -205,15 +178,15 @@ function renderVenueLocation(context: ListingSectionRenderContext): JSX.Element 
             title={t('account.editorFields.location.title')}
             description={t('account.editorFields.location.addressHint')}
             helpId={sectionHelpId({ vertical: 'venue', slug: 'ubicacion' })}
-            address={VENUE_ADDRESS_FIELDS.map((field) => ({
-                name: `location.${field.key}`,
-                label: t(field.label),
-                value: location[field.key],
-                onChange: (value: string) => setMembers({ [field.key]: value }),
-                error: context.errors[`location.${field.key}`],
-                maxLength: field.maxLength,
-                optional: field.optional
-            }))}
+            address={buildAddressMembers({
+                locale: context.locale,
+                location,
+                errors: context.errors,
+                onLocationChange: setMembers
+            })}
+            finder={{
+                onAddressFound: (found) => setMembers(buildFoundAddressPatch({ found }))
+            }}
             pin={{
                 mapLabel: t('account.editorFields.location.venueMapLabel'),
                 lat: {
@@ -263,6 +236,7 @@ export const LISTING_SECTION_RENDERERS: Readonly<
                 data={context.data}
                 errors={context.errors}
                 onFieldChange={context.onFieldChange}
+                onLocationChange={context.onLocationChange}
             />
         ) : (
             <></>

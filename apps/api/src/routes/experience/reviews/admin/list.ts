@@ -32,18 +32,23 @@ const experienceReviewService = new ExperienceReviewService({ logger: apiLogger 
  * forwards it to `adminList` unmodified, where
  * `ExperienceReviewAdminSearchSchema` applies the filter. It is a filter, not
  * a requirement — without it the list keeps returning every listing.
+ *
+ * `sort` (HOS-4156) orders by age before paginating (`createdAt:asc` is the
+ * moderation queue, oldest first) and reaches `adminList` as is; without it the
+ * default stays `createdAt:desc`.
  */
 export const adminListExperienceReviewsRoute = createAdminListRoute({
     method: 'get',
     path: '/',
     summary: 'List all experience reviews (admin)',
     description:
-        'Returns a paginated list of all experience reviews with full admin details, including pending and rejected reviews. Accepts an optional `experienceId` filter to narrow the list to one experience listing.',
+        'Returns a paginated list of all experience reviews with full admin details, including pending and rejected reviews. Accepts an optional `experienceId` filter to narrow the list to one experience listing and an optional `sort` by `createdAt`.',
     tags: ['Experience Reviews', 'Admin'],
     anyOfPermissions: [[PermissionEnum.EXPERIENCE_MODERATE_REVIEW]],
     requestQuery: {
         status: z.nativeEnum(ModerationStatusEnum).optional(),
-        experienceId: z.string().uuid().optional()
+        experienceId: z.string().uuid().optional(),
+        sort: z.enum(['createdAt:asc', 'createdAt:desc']).optional()
     },
     responseSchema: ExperienceReviewSchema,
     handler: async (ctx, _params, _body, query) => {

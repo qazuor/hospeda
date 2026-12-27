@@ -1,5 +1,6 @@
 import type { useTranslations } from '@repo/i18n';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     createAddressConsolidatedSection,
     createBasicInfoConsolidatedSection,
@@ -37,6 +38,6 @@ export const createEventLocationConsolidatedConfig = (
         entityType: 'event-location',
         entityName: t('admin-entities.entities.eventLocation.singular'),
         entityNamePlural: t('admin-entities.entities.eventLocation.plural'),
-        baseRoute: '/events/locations'
+        baseRoute: ADMIN_ROUTES.eventLocations.list
     }
 });

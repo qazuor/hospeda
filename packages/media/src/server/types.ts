@@ -14,7 +14,6 @@ export interface UploadResult {
     readonly height: number;
     /**
      * Duration in seconds for video assets. Undefined for images.
-     * Added for SPEC-254 social media pipeline (T-025).
      */
     readonly durationSeconds?: number;
 }
@@ -52,7 +51,7 @@ export interface UploadOptions {
      *
      * Defaults to `'image'` when omitted, preserving the historical behavior
      * for every existing image caller (backward compatible). Video callers
-     * (e.g. the social pipeline's `processVideo`) MUST pass `'video'` so that
+     * MUST pass `'video'` so that
      * Cloudinary processes the file as a video and reports video-only metadata
      * such as `duration` (HOS-65 — video upload fix).
      */

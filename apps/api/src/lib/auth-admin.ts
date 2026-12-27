@@ -23,6 +23,7 @@ import { adminPluginRoles } from './auth-admin-access';
 import { buildBaseAuthOptions } from './auth-base-options';
 import { createIsolatedRateLimitStorage } from './auth-rate-limit-storage';
 import { createSandboxAccountAuthGuard } from './auth-sandbox-guard';
+import { ADMIN_SESSION_POLICY } from './auth-session-policy';
 import { createSessionSurfaceGuard } from './auth-session-surface-guard';
 import { readSandboxAccountFlag } from './sandbox-account';
 
@@ -154,7 +155,8 @@ export function buildAdminAuth({ rateLimitEnabled }: BuildAdminAuthInput = {}) {
             deployEnv: env.HOSPEDA_DEPLOY_ENV,
             surface: 'admin'
         }),
-        accountLifecycle: false
+        accountLifecycle: false,
+        sessionPolicy: ADMIN_SESSION_POLICY
     });
 
     return betterAuth({

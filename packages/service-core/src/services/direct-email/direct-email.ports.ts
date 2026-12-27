@@ -46,7 +46,12 @@ export interface DirectEmailMailOutcome {
     readonly messageId?: string;
     /** Provider error on failure. */
     readonly error?: string;
-    /** `true` when the recipient allowlist handled the message without sending it. */
+    /**
+     * On failure, what is known about the message (HOS-3834): `rejected` and `rate_limited`
+     * prove it was not sent; `uncertain` proves nothing, so it must not be retried blindly.
+     */
+    readonly failure?: 'rejected' | 'rate_limited' | 'uncertain';
+    /** `true` when the recipient allowlist dropped the message: `success` is `true`, nothing was sent. */
     readonly skipped?: boolean;
     /** `true` when the provider request exceeded its effective timeout. */
     readonly timedOut?: true;

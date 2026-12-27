@@ -28,5 +28,7 @@ export * from './accommodation.publish-requirements.js';
 export * from './accommodation.query.schema.js'; // List, Search, Summary, Stats, Filters schemas
 // Relations
 export * from './accommodation.relations.schema.js'; // Schemas with related entities
+// Calendar connections across owners, for the admin panel (HOS-3809)
+export * from './calendar-connection-admin.schema.js';
 // Subtypes - all subtypes are now exported
 export * from './subtypes/index.js';

@@ -35,7 +35,7 @@ vi.mock('@repo/db', async () => {
     return {
         ...createDbMock(),
         RUserPermissionModel: class {
-            findAll = findAllMock;
+            findAllRows = findAllMock;
         }
     };
 });
@@ -102,7 +102,7 @@ describe('actor middleware when the per-user overrides cannot be read (HOS-1674)
 
     it('control: a readable deny override strips the role permission (200 without it)', async () => {
         // Arrange
-        findAllMock.mockResolvedValue({ items: [{ permission: DENIED, effect: 'deny' }] });
+        findAllMock.mockResolvedValue([{ permission: DENIED, effect: 'deny' }]);
         const { app, handlerRuns } = buildApp({ path: '/test' });
 
         // Act

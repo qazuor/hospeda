@@ -104,7 +104,8 @@ describe('claiming the account', () => {
             'href',
             '/es/alojamientos/cabanas-del-rio/'
         );
-        expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+        // An effect moves the focus, and it can run after the text is painted.
+        await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
     });
 
     it('AC-31 a listing that was not published links to what is missing', async () => {
