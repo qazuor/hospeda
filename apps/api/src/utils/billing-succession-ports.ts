@@ -6,6 +6,7 @@ import {
     createScheduledChangeApplier,
     createSuccessionCloser,
     finishAppliedScheduledChange,
+    providerLinkCancellationSeen,
     reissueDeferredCourtesy
 } from '@repo/service-core';
 import { z } from 'zod';
@@ -84,6 +85,7 @@ export async function settleSuccessionAfterActivation(input: {
                 clock,
                 beforeCancelNotice,
                 successionCloser: getSuccessionCloser(),
+                cancellationSeen: providerLinkCancellationSeen,
                 coverageNotices
             }
         );

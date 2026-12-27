@@ -14,7 +14,11 @@ import {
     writeSuccessionPredecessorCancellation
 } from './cancel-succession-predecessor-support.js';
 import type { BeforeCancelNotice } from './start-subscription.service.js';
-import type { SuccessionCloser } from './subscription-billing-ports.js';
+import {
+    type CancellationSeenAnnotator,
+    recordCancellationSeen,
+    type SuccessionCloser
+} from './subscription-billing-ports.js';
 import { closeSuccessionIfPredecessor } from './succession-end.js';
 
 const logger = createLogger('cancel-succession-predecessor');
@@ -32,6 +36,8 @@ export interface CancelSuccessionPredecessorPorts {
     readonly clock: Clock;
     readonly beforeCancelNotice: BeforeCancelNotice;
     readonly successionCloser: SuccessionCloser;
+    /** Required: no sweep re-reads an S17 row, so a lost webhook would leave it unconfirmed. */
+    readonly cancellationSeen: CancellationSeenAnnotator;
     readonly coverageNotices?: CoverageNotices;
 }
 
@@ -136,6 +142,11 @@ export async function cancelSuccessionPredecessor(
             )
                 return { outcome: 'DEFERRED', reason: outcome };
             providerCall = outcome;
+            await recordCancellationSeen({
+                annotator: ports.cancellationSeen,
+                subscriptionId: predecessor.id,
+                seenAt: ports.clock.now()
+            });
         }
     }
 
