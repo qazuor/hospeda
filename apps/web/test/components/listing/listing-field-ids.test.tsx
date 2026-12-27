@@ -217,9 +217,10 @@ const NO_SINGLE_CONTROL: Readonly<Record<string, string>> = {
     // the service normalizes every write to LOGGED_IN_ONLY and no control exists.
     whatsappVisibility: 'legacy column, no longer edited (HOS-2709)',
     // HOS-1040: the API accepts the season; its editor control ships with the UI run,
-    // which has to drop these two entries (the suite asserts they render nothing).
+    // which has to drop these entries (the suite asserts they render nothing).
     seasonStart: 'season editor not built yet (HOS-1040 UI)',
-    seasonEnd: 'season editor not built yet (HOS-1040 UI)'
+    seasonEnd: 'season editor not built yet (HOS-1040 UI)',
+    acceptsReservations: 'reservation switch not built yet (HOS-1040 UI)'
 };
 
 /**
