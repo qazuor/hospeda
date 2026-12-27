@@ -762,7 +762,19 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
     });
 
     it.each([
+        "send({ adminUrl: base + '/billing/ghost' });",
+        "let adminUrl = base + '/billing/ghost';",
+        "mail.adminUrl = base + '/billing/ghost';",
+        "function f(adminUrl = base + '/billing/ghost') {}"
+    ])('fails on a sum handed to an admin name: %s (R3-1)', (source) => {
+        const file = { path: 'apps/api/src/lib/links.ts', content: stripComments({ source }) };
+        expect(rule3Violations({ files: [file], mapScreens: MAP_SCREENS })).toHaveLength(1);
+    });
+
+    it.each([
         "send(adminUrl, webUrl + '/es/precios');",
+        "send({ adminUrl: base, webUrl: site + '/es/precios' });",
+        "f(adminUrl === base ? site + '/es/precios' : '');",
         "send(String(adminUrl), webUrl + '/es/precios');",
         "const url = adminUrl ? webUrl + '/es/precios' : '';",
         "if (adminUrl) return webUrl + '/es/precios';",

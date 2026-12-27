@@ -649,6 +649,28 @@ function sumTailOf(rest: string): string | undefined {
     return plus === -1 ? undefined : text.slice(plus);
 }
 
+/**
+ * The value an admin name receives (`adminUrl: value`, `adminUrl = value`), up to the
+ * separator that ends it, or `undefined` when nothing is assigned. A sum in it writes the
+ * panel address by hand whatever its base is called (review R3-1).
+ */
+function assignedValueOf(rest: string): string | undefined {
+    const assignment = /^\s*(?::|=(?![=>]))/.exec(rest);
+    if (assignment === null) return undefined;
+    const text = rest.slice(assignment[0].length, assignment[0].length + 240);
+    let depth = 0;
+    for (let index = 0; index < text.length; index += 1) {
+        const character = text[index] ?? '';
+        if (/['"`]/.test(character)) index = endOfQuoted(text, index);
+        else if (/[([{]/.test(character)) depth += 1;
+        else if (/[)\]}]/.test(character)) {
+            if (depth === 0) return text.slice(0, index);
+            depth -= 1;
+        } else if (depth === 0 && /[,;]/.test(character)) return text.slice(0, index);
+    }
+    return text;
+}
+
 /** One hand-built panel join: where it is and the address it writes. */
 export interface HandJoinCandidate {
     readonly index: number;
@@ -723,7 +745,7 @@ export function handJoinCandidates(content: string): readonly HandJoinCandidate[
     }
     for (const name of content.matchAll(ADMIN_BASE_NAME)) {
         const rest = content.slice((name.index ?? 0) + name[0].length);
-        const window = sumTailOf(rest);
+        const window = sumTailOf(rest) ?? assignedValueOf(rest);
         if (window === undefined) continue;
         const summed = sumAddressOf(window);
         if (summed !== undefined) add({ index: name.index ?? 0, ...summed });
