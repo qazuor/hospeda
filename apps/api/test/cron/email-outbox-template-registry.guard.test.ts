@@ -145,6 +145,10 @@ const ENQUEUE_SITES: Readonly<
         'verticals.listing-retention-before-archive',
         'verticals.listing-retention-before-deletion'
     ],
+    // HOS-3497 (AC-17.9): a customer notice with a renderer of its own, one per agreement and launch.
+    'packages/service-core/src/services/plan-catalog/agreement-additions-notice.ts': [
+        'billing.agreement-features-added'
+    ],
     'packages/service-core/src/services/billing/agreement/activate-agreement-payer.ts': [
         'billing.agreement-confirmed'
     ],
