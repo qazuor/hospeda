@@ -1,4 +1,5 @@
 import { agreementModel, type DrizzleClient, eq, subscriptions } from '@repo/db';
+import { agreementNotFound } from './agreement-errors.ts';
 
 const agreementScopeLockBrand: unique symbol = Symbol('AgreementScopeLock');
 
@@ -8,13 +9,17 @@ export type AgreementScopeLock = {
     readonly agreementId: string;
 };
 
-/** Lock an aggregate before its payer, using the single global lock order. */
+/**
+ * Lock an aggregate before its payer, using the single global lock order.
+ *
+ * @throws ServiceError 404 `NOT_FOUND` when no agreement has that id
+ */
 export async function lockAgreementScope(input: {
     readonly tx: DrizzleClient;
     readonly agreementId: string;
 }): Promise<AgreementScopeLock> {
     const agreement = await agreementModel.lockAgreement(input);
-    if (!agreement) throw new Error('Agreement scope does not exist');
+    if (!agreement) throw agreementNotFound();
     await agreementModel.lockVersions(input);
     return { [agreementScopeLockBrand]: true, agreementId: agreement.id };
 }

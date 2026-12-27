@@ -93,7 +93,7 @@ function realignTarget(
  *
  * @param input.actor - The staff member performing the realign (the mark's `liftedBy`)
  * @param input.agreementId - The agreement whose children are realigned
- * @throws ServiceError 409 `AGREEMENT_NO_PAYER` when the agreement never had a payer, or
+ * @throws ServiceError 404 `NOT_FOUND` for an unknown agreement; 409 `AGREEMENT_NO_PAYER` when the agreement never had a payer, or
  *   `AGREEMENT_PAYER_STATE_UNSUPPORTED` when the payer's status has no mapping (PAUSED)
  */
 export async function realignAgreementChildren(

@@ -55,6 +55,10 @@ export const agreementTouristVipRedundant = (): ServiceError =>
         'AGREEMENT_TOURIST_VIP_REDUNDANT'
     );
 
+/** No agreement has that id: an unknown `:id` answers 404. */
+export const agreementNotFound = (): ServiceError =>
+    new ServiceError(ServiceErrorCode.NOT_FOUND, 'Agreement does not exist');
+
 /** The realign act ran on an agreement that never had a payer (AC-6.12). */
 export const agreementNoPayer = (): ServiceError => conflict('AGREEMENT_NO_PAYER');
 
