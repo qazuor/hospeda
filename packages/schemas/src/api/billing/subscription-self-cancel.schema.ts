@@ -3,9 +3,25 @@ import { BillingCycleSchema } from '../../catalog/plan-publication.schema.js';
 import { CancellationReasonSchema } from '../../enums/cancellation-reason.schema.js';
 import { SignupRejectionCauseSchema } from './subscription-start.schema.js';
 
-/** Optional closed-list reason given by the owner when cancelling. */
+/** Principal statuses with a self-service surface (cancel, pause, change plan). */
+export const SETTLED_OWN_SUBSCRIPTION_STATUSES = [
+    'ACTIVE',
+    'GRACE_PERIOD',
+    'SUSPENDED',
+    'CANCEL_SCHEDULED',
+    'PAUSED'
+] as const;
+
+/** The status an owner confirmed a cancellation over. */
+export const SelfCancellationExpectedStatusSchema = z.enum(SETTLED_OWN_SUBSCRIPTION_STATUSES);
+export type SelfCancellationExpectedStatus = z.infer<typeof SelfCancellationExpectedStatusSchema>;
+
+/** Self-service cancellation request; both fields are optional. */
 export const SubscriptionCancellationRequestSchema = z.strictObject({
-    reason: CancellationReasonSchema.optional()
+    /** Closed-list reason given by the owner when cancelling. */
+    reason: CancellationReasonSchema.optional(),
+    /** When sent, the cancellation is refused with 409 if the subscription has another status. */
+    expectedStatus: SelfCancellationExpectedStatusSchema.optional()
 });
 export type SubscriptionCancellationRequest = z.infer<typeof SubscriptionCancellationRequestSchema>;
 
@@ -26,15 +42,6 @@ export const OwnSubscriptionNextChargeSchema = z
         currency: z.literal('ARS')
     })
     .nullable();
-
-/** Principal statuses with a self-service surface (cancel, pause, change plan). */
-export const SETTLED_OWN_SUBSCRIPTION_STATUSES = [
-    'ACTIVE',
-    'GRACE_PERIOD',
-    'SUSPENDED',
-    'CANCEL_SCHEDULED',
-    'PAUSED'
-] as const;
 
 /**
  * The two statuses Mi suscripcion shows but offers no action on (HOS-2553): a checkout
@@ -110,7 +117,7 @@ export const OwnSubscriptionsResponseSchema = z.object({
                     effectiveAt: z.string().datetime(),
                     /** The plan, list price and cycle that start on that date. */
                     target: OwnSubscriptionPlanSchema.optional(),
-                    /** The owner queued it and can take it back (false for a plan migration). */
+                    /** The owner can still take it back: false for a plan migration or once its date arrived. */
                     undoable: z.boolean().optional()
                 })
                 .nullable()

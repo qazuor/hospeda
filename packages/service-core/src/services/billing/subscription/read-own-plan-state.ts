@@ -175,7 +175,7 @@ export async function readOwnSubscriptions(input: {
                   );
     const pausesById = new Map(openPauses.map((pause) => [pause.subscriptionId, pause]));
     // HOS-2381: the queued change is read back, so its notice survives a page reload.
-    const scheduledChangesById = await readScheduledChanges({ subscriptionIds: ids });
+    const scheduledChangesById = await readScheduledChanges({ subscriptionIds: ids, now });
     const openSuccessorsByPredecessor = await readOpenSuccessors({ predecessorIds: ids });
     // HOS-2714: what a checkout waiting for authorization offers on Mi suscripción, resolved
     // here with the injected clock (`now`) so the page never re-derives it.

@@ -59,6 +59,19 @@ describe('P-131 ScheduledChangeUndo', () => {
         expect(mocks.refresh).toHaveBeenCalledTimes(1);
     });
 
+    it('says a change already under way cannot be cancelled, and refreshes the card', async () => {
+        mocks.requestPlanChange.mockResolvedValue({
+            ok: false,
+            error: { status: 409, reason: 'SCHEDULED_CHANGE_DUE' }
+        });
+        open();
+        fireEvent.click(screen.getByRole('button', { name: 'Sí, cancelar el cambio' }));
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Este cambio ya está en marcha y no se puede cancelar.'
+        );
+        expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    });
+
     it.each([
         ['a refusal', { ok: false, error: { status: 422 } }],
         ['any other outcome', { ok: true, data: { outcome: 'SUCCESSION' } }]

@@ -442,7 +442,16 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
             )
         );
     });
-    it('shows the pending next charge date copy for a 409 rejection', async () => {
+    it.each([
+        [
+            'CYCLE_END_PENDING',
+            'La fecha del próximo cobro todavía se está confirmando. Intentá cambiar de plan más tarde.'
+        ],
+        [
+            'SCHEDULED_CHANGE_DUE',
+            'Tu cambio de plan programado ya está en marcha. Cuando termine vas a poder elegir otro.'
+        ]
+    ])('shows the %s copy for a 409 rejection', async (reason, copy) => {
         fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
             if (url.includes('/api/v1/public/plan-catalog'))
                 return response({ success: true, data: catalog });
@@ -457,7 +466,7 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
                     error: {
                         code: 'CONFLICT',
                         message: 'Plan change rejected',
-                        details: { reason: 'CYCLE_END_PENDING' }
+                        details: { reason }
                     }
                 },
                 409
@@ -465,9 +474,7 @@ describe('TEST:B8b:14 PlanChangeOffer', () => {
         });
         await choose(higherId);
         await waitFor(() =>
-            expect(screen.getByTestId('plan-change-result')).toHaveTextContent(
-                'La fecha del próximo cobro todavía se está confirmando. Intentá cambiar de plan más tarde.'
-            )
+            expect(screen.getByTestId('plan-change-result')).toHaveTextContent(copy)
         );
     });
     it('shows the localized provider rejection when creation was not applied', async () => {

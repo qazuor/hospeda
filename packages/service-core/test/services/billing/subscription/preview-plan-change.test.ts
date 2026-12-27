@@ -84,6 +84,18 @@ describe('previewPlanChange (P-133, P-134)', () => {
         });
     });
 
+    it.each([
+        ['is already due', { effectiveAt: NOW, planMigrationSubscriptionId: null }],
+        [
+            'is a plan migration',
+            { effectiveAt: NEXT_CHARGE, planMigrationSubscriptionId: 'migration' }
+        ]
+    ])('offers no replacement of a queued change that %s', async (_label, queued) => {
+        mocks.queued.mockResolvedValue(queued);
+
+        expect(await preview()).toEqual({ outcome: 'UNAVAILABLE' });
+    });
+
     it('sends an upgrade through authorization, first charged after the unused credit', async () => {
         changeDirection.mockResolvedValue({ direction: 'UP' });
 

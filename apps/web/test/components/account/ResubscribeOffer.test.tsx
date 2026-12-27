@@ -86,7 +86,10 @@ describe('P-017 ResubscribeOffer', () => {
         open();
         confirm();
         await vi.waitFor(() => expect(assign).toHaveBeenCalledWith(PLANS));
-        expect(api.cancel).toHaveBeenCalledTimes(1);
+        expect(api.cancel).toHaveBeenCalledExactlyOnceWith({
+            subscriptionId: SUBSCRIPTION_ID,
+            expectedStatus: 'SUSPENDED'
+        });
         expect(api.pricingSituation).toHaveBeenCalledWith({ vertical: 'accommodation' });
     });
 
@@ -133,6 +136,19 @@ describe('P-017 ResubscribeOffer', () => {
             'Tu suscripción cambió'
         ],
         [
+            'a late payment reactivated it after the preview',
+            () =>
+                api.cancel.mockResolvedValue({
+                    ok: false,
+                    error: {
+                        status: 409,
+                        reason: 'CANCELLATION_STATUS_CHANGED',
+                        details: { currentStatus: 'ACTIVE' }
+                    }
+                }),
+            'Tu suscripción volvió a estar activa'
+        ],
+        [
             'the owner list cannot be read',
             () => api.listMine.mockResolvedValue({ ok: false, error: { status: 500 } }),
             'no pudimos confirmar que puedas'
@@ -174,7 +190,7 @@ describe('P-017 ResubscribeOffer', () => {
         open();
         confirm();
         expect(await screen.findByTestId('resubscribe-stopped')).toHaveTextContent(
-            'Tu suscripción cambió'
+            'Tu suscripción volvió a estar activa'
         );
         expect(api.cancel).not.toHaveBeenCalled();
         expect(assign).not.toHaveBeenCalled();

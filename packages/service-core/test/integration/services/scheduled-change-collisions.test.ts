@@ -1,4 +1,10 @@
-import { eq, planMigrationSubscriptions, promoRedemptions, subscriptions } from '@repo/db';
+import {
+    eq,
+    planMigrationSubscriptions,
+    promoRedemptions,
+    subscriptionScheduledChanges,
+    subscriptions
+} from '@repo/db';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { PUBLICATION_LIMIT_KEYS } from '@repo/verticals';
 import { sql } from 'drizzle-orm';
@@ -31,6 +37,59 @@ import {
 } from './support/scheduled-change-fixtures.js';
 
 const pausedQueueIds: string[] = [];
+type SeededChange = Awaited<ReturnType<typeof seedPlanChange>>;
+
+/** A provider that runs `during` right after it applies the first amount change. */
+function providerInterruptedBy(input: {
+    readonly seeded: SeededChange;
+    readonly during: () => Promise<unknown>;
+    readonly failLater?: boolean;
+}): SeededChange['ports']['provider'] {
+    let calls = 0;
+    return new Proxy(input.seeded.ports.provider, {
+        get(target, property, receiver) {
+            if (property === 'changeAmount')
+                return async (args: Parameters<typeof target.changeAmount>[0]) => {
+                    calls += 1;
+                    if (calls > 1 && input.failLater) throw new Error('provider down');
+                    const result = await target.changeAmount(args);
+                    if (calls === 1) await input.during();
+                    return result;
+                };
+            const method = Reflect.get(target, property, receiver);
+            return typeof method === 'function' ? method.bind(target) : method;
+        }
+    });
+}
+
+const applyQueuedChange = (seeded: SeededChange) => () =>
+    getServiceTestDb().transaction((tx) =>
+        applyScheduledChangeInTx({
+            subscriptionId: seeded.predecessor.id,
+            now: new Date(seeded.nextChargeAt.getTime() + 1),
+            tx
+        })
+    );
+
+const providerAmount = async (seeded: SeededChange) =>
+    (await seeded.fake.readAuthorization({ authorizationId: seeded.started.authorizationId }))
+        .snapshot.amount.amountMinor;
+
+/** An ACTIVE subscription with a customer downgrade queued for its next charge. */
+async function seedQueuedDowngrade() {
+    const seeded = await seedPlanChange({ rankRelation: 'HIGHER' });
+    const queued = await seedScheduledChange({
+        subscriptionId: seeded.predecessor.id,
+        effectiveAt: seeded.nextChargeAt,
+        targetPlanVersionId: seeded.targetPlanVersionId,
+        targetBillingOptionId: seeded.targetBillingOptionId
+    });
+    return {
+        seeded,
+        queued,
+        regretInput: { ...seeded.input, billingOptionId: seeded.predecessorBillingOptionId }
+    };
+}
 
 async function waitForRegretLock(blockerPid: number): Promise<void> {
     const deadline = Date.now() + 5000;
@@ -292,29 +351,127 @@ describe('TEST:B8b:16 scheduled change collisions', () => {
             targetPlanVersionId: seeded.targetPlanVersionId,
             targetBillingOptionId: seeded.targetBillingOptionId
         });
-        const provider = new Proxy(seeded.ports.provider, {
-            get(target, property, receiver) {
-                if (property === 'changeAmount')
-                    return async (input: Parameters<typeof target.changeAmount>[0]) => {
-                        const result = await target.changeAmount(input);
-                        await getServiceTestDb().transaction((tx) =>
-                            applyScheduledChangeInTx({
-                                subscriptionId: seeded.predecessor.id,
-                                now: new Date(seeded.nextChargeAt.getTime() + 1),
-                                tx
-                            })
-                        );
-                        return result;
-                    };
-                const method = Reflect.get(target, property, receiver);
-                return typeof method === 'function' ? method.bind(target) : method;
-            }
-        });
+        const provider = providerInterruptedBy({ seeded, during: applyQueuedChange(seeded) });
         await expect(
             requestPlanChange(
                 { ...seeded.input, billingOptionId: second.billingOptionId },
                 { ...seeded.ports, provider }
             )
+        ).rejects.toMatchObject({ reason: 'PLAN_CHANGE_STATE_CHANGED' });
+        expect(await providerAmount(seeded)).toBe(500000);
+    });
+
+    it.each([
+        ['at its date', 0],
+        ['after its date, before the cron applies it', 60_000]
+    ])('rejects undoing a queued downgrade %s, without touching the provider', async (_label, late) => {
+        const { seeded, queued, regretInput } = await seedQueuedDowngrade();
+        const mutate = vi.spyOn(seeded.fake, 'changeAmount');
+        const now = new Date(seeded.nextChargeAt.getTime() + late);
+
+        const result = await requestPlanChange(regretInput, {
+            ...seeded.ports,
+            clock: { now: () => now }
+        });
+
+        expect(result).toEqual({ path: 'REJECTED', reason: 'SCHEDULED_CHANGE_DUE' });
+        expect(mutate).not.toHaveBeenCalled();
+        expect(await scheduledChangesOf(seeded.predecessor.id)).toEqual([queued]);
+    });
+
+    it('rejects replacing a due downgrade with another one', async () => {
+        const { seeded, queued } = await seedQueuedDowngrade();
+        const second = await seedAdditionalPlanChangeTarget({
+            planVersionId: seeded.planVersionId
+        });
+        seeded.verticals.setChangeDirection({
+            fromPlanVersionId: seeded.planVersionId,
+            toPlanVersionId: second.planVersionId,
+            direction: 'DOWN'
+        });
+        const mutate = vi.spyOn(seeded.fake, 'changeAmount');
+
+        const result = await requestPlanChange(
+            { ...seeded.input, billingOptionId: second.billingOptionId },
+            { ...seeded.ports, clock: { now: () => seeded.nextChargeAt } }
+        );
+
+        expect(result).toEqual({ path: 'REJECTED', reason: 'SCHEDULED_CHANGE_DUE' });
+        expect(mutate).not.toHaveBeenCalled();
+        expect(await scheduledChangesOf(seeded.predecessor.id)).toEqual([queued]);
+    });
+
+    it('restores the amount of the applied plan when S38 wins against a regret', async () => {
+        const { seeded, regretInput } = await seedQueuedDowngrade();
+        const provider = providerInterruptedBy({ seeded, during: applyQueuedChange(seeded) });
+
+        await expect(
+            requestPlanChange(regretInput, { ...seeded.ports, provider })
+        ).rejects.toMatchObject({ reason: 'PLAN_CHANGE_STATE_CHANGED' });
+
+        expect(await providerAmount(seeded)).toBe(500000);
+    });
+
+    it('restores the amount with the live promo of the plan in force', async () => {
+        const { seeded, regretInput } = await seedQueuedDowngrade();
+        await seedPlanChangePromo({
+            subscriptionId: seeded.predecessor.id,
+            userId: seeded.user.id
+        });
+        const provider = providerInterruptedBy({ seeded, during: applyQueuedChange(seeded) });
+
+        await expect(
+            requestPlanChange(regretInput, { ...seeded.ports, provider })
+        ).rejects.toMatchObject({ reason: 'PLAN_CHANGE_STATE_CHANGED' });
+
+        expect(await providerAmount(seeded)).toBe(499000);
+    });
+
+    it.each([
+        'REGRET',
+        'REPLACE'
+    ] as const)('refuses a %s whose queue becomes due before the lock, and restores the amount', async (act) => {
+        const { seeded, regretInput } = await seedQueuedDowngrade();
+        const second = await seedAdditionalPlanChangeTarget({
+            planVersionId: seeded.planVersionId
+        });
+        seeded.verticals.setChangeDirection({
+            fromPlanVersionId: seeded.planVersionId,
+            toPlanVersionId: second.planVersionId,
+            direction: 'DOWN'
+        });
+        const provider = providerInterruptedBy({
+            seeded,
+            during: () =>
+                getServiceTestDb()
+                    .update(subscriptionScheduledChanges)
+                    .set({ effectiveAt: seeded.ports.clock.now() })
+                    .where(eq(subscriptionScheduledChanges.subscriptionId, seeded.predecessor.id))
+        });
+
+        await expect(
+            requestPlanChange(
+                act === 'REGRET'
+                    ? regretInput
+                    : { ...seeded.input, billingOptionId: second.billingOptionId },
+                { ...seeded.ports, provider }
+            )
+        ).rejects.toMatchObject({ reason: 'SCHEDULED_CHANGE_DUE' });
+
+        expect(await scheduledChangesOf(seeded.predecessor.id)).toHaveLength(1);
+        expect(await providerAmount(seeded)).toBe(500000);
+    });
+
+    it('keeps the original refusal when the amount cannot be restored', async () => {
+        const { seeded, regretInput } = await seedQueuedDowngrade();
+        const provider = providerInterruptedBy({
+            seeded,
+            during: applyQueuedChange(seeded),
+            failLater: true
+        });
+
+        await expect(
+            requestPlanChange(regretInput, { ...seeded.ports, provider })
         ).rejects.toMatchObject({ reason: 'PLAN_CHANGE_STATE_CHANGED' });
     });
 
@@ -396,7 +553,8 @@ describe('TEST:B8b:16 scheduled change collisions', () => {
             subscriptionId: seeded.predecessor.id,
             expectedQueueId: queued.id,
             sourcePlanVersionId: seeded.planVersionId,
-            sourceBillingOptionId: seeded.predecessorBillingOptionId
+            sourceBillingOptionId: seeded.predecessorBillingOptionId,
+            clock: seeded.ports.clock
         }).then(
             () => ({ completed: true }),
             (error: unknown) => ({ error })

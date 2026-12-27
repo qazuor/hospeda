@@ -9,7 +9,8 @@ import type { billingSubscriptionApi } from '@/lib/api/endpoints-protected';
  * @param input.subscriptionId - The subscription with the queued change.
  * @param input.accountEmail - Payer email to send when the subscription declared none; the
  *   server requires the field and does not use it on this path.
- * @returns Whether the server confirmed that the change was dropped.
+ * @returns Whether the server confirmed that the change was dropped, and whether it was refused
+ *   because its date has already arrived.
  */
 export async function undoScheduledPlanChange({
     api,
@@ -19,7 +20,7 @@ export async function undoScheduledPlanChange({
     readonly api: Pick<typeof billingSubscriptionApi, 'read' | 'requestPlanChange'>;
     readonly subscriptionId: string;
     readonly accountEmail: string;
-}): Promise<{ readonly undone: boolean }> {
+}): Promise<{ readonly undone: boolean; readonly tooLate?: true }> {
     try {
         const current = await api.read({ subscriptionId });
         if (!current.ok || current.data.status !== 'ACTIVE' || !current.data.billingOptionId)
@@ -29,6 +30,8 @@ export async function undoScheduledPlanChange({
             billingOptionId: current.data.billingOptionId,
             payerEmail: current.data.declaredPayerEmail || accountEmail
         });
+        if (!result.ok && result.error.reason === 'SCHEDULED_CHANGE_DUE')
+            return { undone: false, tooLate: true };
         return { undone: result.ok && result.data.outcome === 'REGRET' };
     } catch {
         return { undone: false };

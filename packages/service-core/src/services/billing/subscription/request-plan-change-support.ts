@@ -30,6 +30,7 @@ import { addCalendarMonths } from '@repo/utils';
 import { ServiceError } from '../../../types/index.js';
 import { exitPlanMigration } from '../plan-migration/plan-migration-exit.js';
 import { endPromoRedemptions } from '../promo/end-promo-redemptions.js';
+import { resolveScheduledChangeHold } from './scheduled-change-hold.js';
 import { computeSuccessorCreditDays } from './successor-credit.js';
 
 /** Reads only the caller's subscription and its provider link. */
@@ -189,6 +190,32 @@ export async function queueDowngrade(input: {
     });
 }
 
+/** The refusal of a local write whose queue or anchor moved since it was read. */
+function planChangeStateChanged(): ServiceError {
+    return new ServiceError(
+        ServiceErrorCode.ALREADY_EXISTS,
+        'Plan change state changed',
+        undefined,
+        'PLAN_CHANGE_STATE_CHANGED'
+    );
+}
+
+/** Repeats the hold rule under the lock, with the instant the lock was obtained. */
+function assertQueuedChangeNotHeld(input: {
+    readonly change: Parameters<typeof resolveScheduledChangeHold>[0]['change'];
+    readonly clock: Clock;
+}): void {
+    const hold = resolveScheduledChangeHold({ change: input.change, now: input.clock.now() });
+    if (hold === 'SCHEDULED_CHANGE_DUE')
+        throw new ServiceError(
+            ServiceErrorCode.ALREADY_EXISTS,
+            'Scheduled plan change is already due',
+            undefined,
+            'SCHEDULED_CHANGE_DUE'
+        );
+    if (hold) throw planChangeStateChanged();
+}
+
 /** Mutates a provider authorization to a persisted list price and confirms the result. */
 export async function mutatePlanChangeAmount(input: {
     readonly authorizationId: string;
@@ -229,6 +256,7 @@ export async function replaceQueuedDowngrade(input: {
     readonly keepSelection?: Record<string, string[]>;
     /** The instant the downgrade was decided; it ends the promos (HOS-2352). */
     readonly now: Date;
+    readonly clock: Clock;
 }): Promise<void> {
     await getDb().transaction(async (tx) => {
         const [subscription] = await tx
@@ -244,6 +272,7 @@ export async function replaceQueuedDowngrade(input: {
         const [queued] = await tx
             .select({
                 id: subscriptionScheduledChanges.id,
+                effectiveAt: subscriptionScheduledChanges.effectiveAt,
                 planMigrationSubscriptionId:
                     subscriptionScheduledChanges.planMigrationSubscriptionId
             })
@@ -254,15 +283,10 @@ export async function replaceQueuedDowngrade(input: {
             subscription?.status !== 'ACTIVE' ||
             subscription.planVersionId !== input.sourcePlanVersionId ||
             subscription.billingOptionId !== input.sourceBillingOptionId ||
-            queued?.id !== input.expectedQueueId ||
-            queued.planMigrationSubscriptionId
+            queued?.id !== input.expectedQueueId
         )
-            throw new ServiceError(
-                ServiceErrorCode.ALREADY_EXISTS,
-                'Plan change state changed',
-                undefined,
-                'PLAN_CHANGE_STATE_CHANGED'
-            );
+            throw planChangeStateChanged();
+        assertQueuedChangeNotHeld({ change: queued, clock: input.clock });
         await tx
             .delete(subscriptionScheduledChanges)
             .where(eq(subscriptionScheduledChanges.id, queued.id));
@@ -293,6 +317,7 @@ export async function removeQueuedDowngrade(input: {
     readonly expectedQueueId: string;
     readonly sourcePlanVersionId: string;
     readonly sourceBillingOptionId: string;
+    readonly clock: Clock;
 }): Promise<void> {
     await getDb().transaction(async (tx) => {
         const [subscription] = await tx
@@ -306,7 +331,12 @@ export async function removeQueuedDowngrade(input: {
             .limit(1)
             .for('update');
         const [queued] = await tx
-            .select({ id: subscriptionScheduledChanges.id })
+            .select({
+                id: subscriptionScheduledChanges.id,
+                effectiveAt: subscriptionScheduledChanges.effectiveAt,
+                planMigrationSubscriptionId:
+                    subscriptionScheduledChanges.planMigrationSubscriptionId
+            })
             .from(subscriptionScheduledChanges)
             .where(eq(subscriptionScheduledChanges.subscriptionId, input.subscriptionId))
             .limit(1);
@@ -316,22 +346,12 @@ export async function removeQueuedDowngrade(input: {
             subscription.billingOptionId !== input.sourceBillingOptionId ||
             queued?.id !== input.expectedQueueId
         )
-            throw new ServiceError(
-                ServiceErrorCode.ALREADY_EXISTS,
-                'Plan change state changed',
-                undefined,
-                'PLAN_CHANGE_STATE_CHANGED'
-            );
+            throw planChangeStateChanged();
+        assertQueuedChangeNotHeld({ change: queued, clock: input.clock });
         const deleted = await tx
             .delete(subscriptionScheduledChanges)
             .where(eq(subscriptionScheduledChanges.id, queued.id))
             .returning({ id: subscriptionScheduledChanges.id });
-        if (deleted.length === 0)
-            throw new ServiceError(
-                ServiceErrorCode.ALREADY_EXISTS,
-                'Plan change state changed',
-                undefined,
-                'PLAN_CHANGE_STATE_CHANGED'
-            );
+        if (deleted.length === 0) throw planChangeStateChanged();
     });
 }

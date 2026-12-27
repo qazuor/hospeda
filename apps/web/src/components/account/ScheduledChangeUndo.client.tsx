@@ -30,17 +30,19 @@ export function ScheduledChangeUndo({
     locale
 }: ScheduledChangeUndoProps) {
     const { t } = createTranslations(locale);
-    const [state, setState] = useState<'idle' | 'confirm' | 'pending' | 'done' | 'error'>('idle');
+    const [state, setState] = useState<
+        'idle' | 'confirm' | 'pending' | 'done' | 'tooLate' | 'error'
+    >('idle');
 
     async function undo() {
         setState('pending');
-        const { undone } = await undoScheduledPlanChange({
+        const { undone, tooLate } = await undoScheduledPlanChange({
             api: billingSubscriptionApi,
             subscriptionId,
             accountEmail
         });
-        setState(undone ? 'done' : 'error');
-        if (undone) scheduleSubscriptionRefresh({});
+        setState(undone ? 'done' : tooLate ? 'tooLate' : 'error');
+        if (undone || tooLate) scheduleSubscriptionRefresh({});
     }
 
     return (
@@ -93,6 +95,9 @@ export function ScheduledChangeUndo({
             )}
             {state === 'error' && (
                 <p role="alert">{t('account.subscription.mine.planChange.cancelCheckoutError')}</p>
+            )}
+            {state === 'tooLate' && (
+                <p role="alert">{t('account.subscription.mine.planChange.undo.tooLate')}</p>
             )}
             {state === 'done' && (
                 <p role="status">{t('account.subscription.mine.planChange.regret')}</p>

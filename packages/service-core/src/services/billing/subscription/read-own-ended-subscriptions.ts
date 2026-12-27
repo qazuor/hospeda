@@ -1,7 +1,5 @@
 import {
-    addonInstances,
     and,
-    count,
     desc,
     eq,
     getDb,
@@ -11,10 +9,9 @@ import {
     LIVE_SUBSCRIPTION_STATUSES,
     plans,
     planVersions,
-    providerLinks,
     subscriptions
 } from '@repo/db';
-import { resolveChargesStopped } from './charges-stopped.js';
+import { readUnstoppedChargeVerticals } from './charges-stopped.js';
 
 /** One subscription that already ended, as its owner sees it on Mi suscripción. */
 export interface OwnEndedSubscription {
@@ -23,8 +20,8 @@ export interface OwnEndedSubscription {
     readonly endedAt: Date;
     readonly plan: { readonly slug: string; readonly name: string };
     /**
-     * Whether the provider confirmed that neither this subscription nor the recurring add-ons of
-     * its vertical can charge again. Unknown counts as `false`.
+     * Whether the provider confirmed that nothing the owner cancelled in this vertical, add-ons
+     * included, can charge again. Unknown counts as `false`.
      */
     readonly chargesStopped: boolean;
 }
@@ -53,11 +50,7 @@ export function selectEndedSubscriptions<Row extends { readonly vertical: string
  * Reads the subscriptions the owner had and no longer has: the last one per vertical without a
  * live commitment. A row replaced by a plan change is not an ended subscription.
  *
- * `chargesStopped` comes from what the provider answered to our own reads
- * (`provider_link.cancelled_seen_at`); this read never calls the provider. The add-ons are
- * grouped by the vertical of their own subscription, because an instance does not name the
- * principal it ended with. One without a provider link had no authorization to cancel, as in the
- * cancellation act.
+ * `chargesStopped` follows {@link readUnstoppedChargeVerticals}, the rule of the cancellation act.
  *
  * @param input.userId - The owner; only their own rows are read.
  * @returns At most one row per vertical, most recently ended first.
@@ -67,7 +60,7 @@ export async function readOwnEndedSubscriptions(input: {
 }): Promise<readonly OwnEndedSubscription[]> {
     const db = getDb();
     const own = and(eq(subscriptions.userId, input.userId), eq(subscriptions.class, 'PRINCIPAL'));
-    const [live, cancelled, addonCharges] = await Promise.all([
+    const [live, cancelled, unstopped] = await Promise.all([
         db
             .select({ vertical: subscriptions.vertical })
             .from(subscriptions)
@@ -78,12 +71,9 @@ export async function readOwnEndedSubscriptions(input: {
                 vertical: subscriptions.vertical,
                 endedAt: subscriptions.serviceEndsAt,
                 planSlug: plans.slug,
-                planName: plans.name,
-                paymentMethod: subscriptions.paymentMethod,
-                cancelledSeenAt: providerLinks.cancelledSeenAt
+                planName: plans.name
             })
             .from(subscriptions)
-            .leftJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
             .innerJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
             .innerJoin(plans, eq(plans.id, planVersions.planId))
             .where(
@@ -95,49 +85,19 @@ export async function readOwnEndedSubscriptions(input: {
                 )
             )
             .orderBy(desc(subscriptions.serviceEndsAt), desc(subscriptions.id)),
-        db
-            .select({
-                vertical: subscriptions.vertical,
-                total: count(),
-                confirmed: count(providerLinks.cancelledSeenAt)
-            })
-            .from(subscriptions)
-            .innerJoin(
-                addonInstances,
-                eq(addonInstances.complementSubscriptionId, subscriptions.id)
-            )
-            .innerJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
-            .where(
-                and(
-                    eq(subscriptions.userId, input.userId),
-                    eq(subscriptions.class, 'COMPLEMENTO'),
-                    eq(subscriptions.paymentMethod, 'CARD'),
-                    eq(addonInstances.status, 'CANCELLED')
-                )
-            )
-            .groupBy(subscriptions.vertical)
+        readUnstoppedChargeVerticals({ userId: input.userId })
     ]);
-    const addonsByVertical = new Map(addonCharges.map((row) => [row.vertical, row]));
     return selectEndedSubscriptions({
         ended: cancelled.flatMap((row) => {
             const { subscriptionId, vertical, endedAt } = row;
             if (!vertical || !endedAt) return [];
-            const addons = addonsByVertical.get(vertical);
             return [
                 {
                     subscriptionId,
                     vertical,
                     endedAt,
                     plan: { slug: row.planSlug, name: row.planName },
-                    chargesStopped: resolveChargesStopped({
-                        cardPayer: row.paymentMethod !== 'MANUAL',
-                        principalOutcome: row.cancelledSeenAt ? 'ALREADY_CANCELLED' : undefined,
-                        addonTargets: addons?.total ?? 0,
-                        addonCalls: Array.from(
-                            { length: addons?.confirmed ?? 0 },
-                            () => 'NOT_NEEDED' as const
-                        )
-                    })
+                    chargesStopped: !unstopped.has(vertical)
                 }
             ];
         }),

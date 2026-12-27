@@ -25,8 +25,6 @@ import {
     selectEndedSubscriptions
 } from '../../../../src/services/billing/subscription/read-own-ended-subscriptions';
 
-const SEEN = new Date('2026-11-20T12:00:00.000Z');
-
 const row = (subscriptionId: string, vertical: string, day: string) => ({
     subscriptionId,
     vertical,
@@ -48,23 +46,17 @@ describe('selectEndedSubscriptions (P-124)', () => {
 });
 
 describe('readOwnEndedSubscriptions chargesStopped (P-017)', () => {
-    const read = async (
-        principal: { paymentMethod?: string; cancelledSeenAt?: Date | null },
-        addons: { vertical: string; total: number; confirmed: number }[] = []
-    ) => {
+    const read = async (unstoppedVerticals: readonly string[]) => {
         mocks.results = [
             [],
             [
                 {
                     ...row('ended', 'accommodation', '20'),
                     planSlug: 'owner-pro',
-                    planName: 'Pro',
-                    paymentMethod: 'CARD',
-                    cancelledSeenAt: SEEN,
-                    ...principal
+                    planName: 'Pro'
                 }
             ],
-            addons
+            unstoppedVerticals.map((vertical) => ({ vertical }))
         ];
         const [ended] = await readOwnEndedSubscriptions({ userId: 'user' });
         return ended?.chargesStopped;
@@ -72,24 +64,12 @@ describe('readOwnEndedSubscriptions chargesStopped (P-017)', () => {
 
     beforeEach(() => vi.clearAllMocks());
 
-    it('is true when the provider was read as cancelled, add-ons included', async () => {
-        expect(await read({}, [{ vertical: 'accommodation', total: 2, confirmed: 2 }])).toBe(true);
+    it.each([
+        ['nothing is unconfirmed', [], true],
+        ['its vertical has an unconfirmed charge', ['accommodation'], false],
+        ['only another vertical has one', ['venue'], true]
+    ])('when %s', async (_label, verticals, expected) => {
+        expect(await read(verticals)).toBe(expected);
         expect(mocks.select).toHaveBeenCalledTimes(3);
-    });
-
-    it('is false when no read saw the authorization cancelled, or it has no provider link', async () => {
-        expect(await read({ cancelledSeenAt: null })).toBe(false);
-    });
-
-    it('is false while one add-on of the vertical is unconfirmed', async () => {
-        expect(await read({}, [{ vertical: 'accommodation', total: 2, confirmed: 1 }])).toBe(false);
-    });
-
-    it('ignores the add-ons of another vertical', async () => {
-        expect(await read({}, [{ vertical: 'venue', total: 1, confirmed: 0 }])).toBe(true);
-    });
-
-    it('is true for a manual payer, whom the provider never charges', async () => {
-        expect(await read({ paymentMethod: 'MANUAL', cancelledSeenAt: null })).toBe(true);
     });
 });

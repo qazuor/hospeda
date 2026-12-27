@@ -991,7 +991,8 @@
                 "undo": {
                     "open": "Cancelar el cambio programado",
                     "confirmation": "Seguís con {{plan}} ({{amount}} {{cycle}}) y no pasás a {{target}}. Si después querés cambiar, vas a poder pedirlo de nuevo.",
-                    "confirm": "Sí, cancelar el cambio"
+                    "confirm": "Sí, cancelar el cambio",
+                    "tooLate": "Este cambio ya está en marcha y no se puede cancelar."
                 },
                 "pendingAuthorization": "Falta que autorices en Mercado Pago el cambio al plan {{plan}}, de {{amount}} {{cycle}}. Tenés tiempo hasta el {{date}}; mientras tanto seguís con tu plan actual.",
                 "pendingSuspended": "Falta que autorices en Mercado Pago el cambio al plan {{plan}}, de {{amount}} {{cycle}}. Tenés tiempo hasta el {{date}}; tu suscripción anterior ya no da servicio y lo recuperás cuando autorices.",
@@ -1061,6 +1062,7 @@
                     "windowDate": "Podés cambiar de plan desde el {{date}}.",
                     "same": "Ya tenés esa opción de facturación.",
                     "scheduled": "Ya tenés un cambio de plan programado.",
+                    "scheduledDue": "Tu cambio de plan programado ya está en marcha. Cuando termine vas a poder elegir otro.",
                     "providerNotApplied": "Mercado Pago no pudo aplicar el cambio. Tu plan actual sigue vigente. Intentá de nuevo más tarde.",
                     "payerEmail": "Falta el correo con el que entrás a Mercado Pago. Ingresalo y volvé a intentar.",
                     "other": "No se puede hacer este cambio ahora. Revisá tu suscripción e intentá de nuevo."
@@ -1155,6 +1157,7 @@
                 "confirm": "Dar de baja y elegir un plan",
                 "reload": "Recargar la página",
                 "stopped": {
+                    "REACTIVATED": "Tu suscripción volvió a estar activa, así que no dimos de baja nada. Recargá la página para verla.",
                     "NOT_CANCELLED": "No pudimos confirmar la baja, así que no seguimos con el paso 2. Probá de nuevo.",
                     "SERVICE_CONTINUES": "Tu suscripción se había reactivado: quedó programada la baja y seguís con el servicio hasta el {{date}}. Cuando termine vas a poder elegir un plan de nuevo.",
                     "CHARGE_UNCONFIRMED": "Dimos de baja tu suscripción, pero Mercado Pago todavía no nos confirmó que cortó el cobro anterior. Lo vamos a volver a intentar. Para no arriesgarte a pagar dos veces, antes de elegir un plan fijate en Mercado Pago que la suscripción figure cancelada.",

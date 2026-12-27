@@ -48,6 +48,7 @@ import type {
     PublicationStatusEnum,
     RedeemPromoCodeResponseSchema,
     ReportFixedResponse,
+    SelfCancellationExpectedStatus,
     SignupNoticeResponse,
     StartSubscriptionResponseSchema,
     SubscribeDestinationResponseSchema,
@@ -6378,17 +6379,22 @@ export const billingSubscriptionApi = {
             path: `${PROTECTED}/billing-subscription/${subscriptionId}/cancellation-preview`
         });
     },
-    /** Request cancellation with an optional reason. */
+    /** Request cancellation; with `expectedStatus` it is refused (409) over any other status. */
     cancel({
         subscriptionId,
-        reason
+        reason,
+        expectedStatus
     }: {
         readonly subscriptionId: string;
         readonly reason?: CancellationReasonEnum;
+        readonly expectedStatus?: SelfCancellationExpectedStatus;
     }): Promise<ApiResult<z.infer<typeof SubscriptionCancellationResponseSchema>>> {
         const path = `${PROTECTED}/billing-subscription/${subscriptionId}/cancellation`;
-        return reason
-            ? apiClient.postProtected({ path, body: { reason } })
+        return reason || expectedStatus
+            ? apiClient.postProtected({
+                  path,
+                  body: { ...(reason && { reason }), ...(expectedStatus && { expectedStatus }) }
+              })
             : apiClient.postProtected({ path });
     },
     /**

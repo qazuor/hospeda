@@ -116,6 +116,22 @@ describe('HOS-2381 own subscriptions read back a queued downgrade', () => {
                 target: expect.objectContaining({ currency: 'ARS', cycle: expect.any(String) }),
                 undoable: true
             });
+
+            // The date arrives and the cron has not applied the change yet.
+            clock.set({ at: new Date(outcome.data.effectiveAt) });
+            const undo = await app.request(planChangePath(row.subscriptionId), {
+                method: 'POST',
+                headers: actorHeaders({ id: row.userId, role: 'USER', permissions: [] }),
+                body: JSON.stringify({
+                    billingOptionId: row.sourceOptionId,
+                    payerEmail: row.declaredPayerEmail
+                })
+            });
+            expect(undo.status, await undo.clone().text()).toBe(409);
+            expect(await undo.json()).toMatchObject({
+                error: { code: 'CONFLICT', reason: 'SCHEDULED_CHANGE_DUE' }
+            });
+            expect((await readOwnRow(row)).scheduledChange).toMatchObject({ undoable: false });
         });
     });
 });

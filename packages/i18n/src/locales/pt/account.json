@@ -991,7 +991,8 @@
                 "undo": {
                     "open": "Cancelar a mudança programada",
                     "confirmation": "Você continua com {{plan}} ({{amount}} {{cycle}}) e não passa para {{target}}. Se quiser mudar depois, pode pedir de novo.",
-                    "confirm": "Sim, cancelar a mudança"
+                    "confirm": "Sim, cancelar a mudança",
+                    "tooLate": "Esta mudança já está em andamento e não pode ser cancelada."
                 },
                 "pendingAuthorization": "Falta você autorizar no Mercado Pago a mudança para o plano {{plan}}, de {{amount}} {{cycle}}. Você tem até {{date}}; enquanto isso, continua com seu plano atual.",
                 "pendingSuspended": "Falta você autorizar no Mercado Pago a mudança para o plano {{plan}}, de {{amount}} {{cycle}}. Você tem até {{date}}; sua assinatura anterior já não dá serviço e você o recupera quando autorizar.",
@@ -1061,6 +1062,7 @@
                     "windowDate": "Você pode mudar de plano a partir de {{date}}.",
                     "same": "Você já tem essa opção de cobrança.",
                     "scheduled": "Você já tem uma mudança de plano agendada.",
+                    "scheduledDue": "Sua mudança de plano agendada já está em andamento. Quando terminar, você vai poder escolher outra.",
                     "providerNotApplied": "O Mercado Pago não conseguiu aplicar a mudança. Seu plano atual continua ativo. Tente novamente mais tarde.",
                     "payerEmail": "Falta o e-mail com que você entra no Mercado Pago. Informe-o e tente novamente.",
                     "other": "Esta mudança não está disponível agora. Verifique sua assinatura e tente novamente."
@@ -1155,6 +1157,7 @@
                 "confirm": "Cancelar e escolher um plano",
                 "reload": "Recarregar a página",
                 "stopped": {
+                    "REACTIVATED": "Sua assinatura voltou a ficar ativa, então não cancelamos nada. Recarregue a página para ver.",
                     "NOT_CANCELLED": "Não conseguimos confirmar o cancelamento, então não seguimos para o passo 2. Tente de novo.",
                     "SERVICE_CONTINUES": "Sua assinatura tinha sido reativada: o cancelamento ficou programado e você continua com o serviço até {{date}}. Quando terminar, vai poder escolher um plano de novo.",
                     "CHARGE_UNCONFIRMED": "Cancelamos sua assinatura, mas o Mercado Pago ainda não nos confirmou que interrompeu a cobrança anterior. Vamos tentar de novo. Para não correr o risco de pagar duas vezes, antes de escolher um plano confira no Mercado Pago se a assinatura aparece como cancelada.",

@@ -991,7 +991,8 @@
                 "undo": {
                     "open": "Cancel the scheduled change",
                     "confirmation": "You stay on {{plan}} ({{amount}} {{cycle}}) and do not move to {{target}}. If you want to change later, you can ask for it again.",
-                    "confirm": "Yes, cancel the change"
+                    "confirm": "Yes, cancel the change",
+                    "tooLate": "This change is already under way and can't be cancelled."
                 },
                 "pendingAuthorization": "You still need to authorize the change to the {{plan}} plan, {{amount}} {{cycle}}, on Mercado Pago. You have until {{date}}; meanwhile you keep your current plan.",
                 "pendingSuspended": "You still need to authorize the change to the {{plan}} plan, {{amount}} {{cycle}}, on Mercado Pago. You have until {{date}}; your previous subscription no longer provides service, and you get it back when you authorize.",
@@ -1061,6 +1062,7 @@
                     "windowDate": "You can change plans from {{date}}.",
                     "same": "You already have that billing option.",
                     "scheduled": "You already have a scheduled plan change.",
+                    "scheduledDue": "Your scheduled plan change is already under way. Once it finishes you can choose another one.",
                     "providerNotApplied": "Mercado Pago couldn't apply the change. Your current plan remains active. Please try again later.",
                     "payerEmail": "The email you use to log in to Mercado Pago is missing. Enter it and try again.",
                     "other": "This change isn't available now. Check your subscription and try again."
@@ -1155,6 +1157,7 @@
                 "confirm": "Cancel and choose a plan",
                 "reload": "Reload the page",
                 "stopped": {
+                    "REACTIVATED": "Your subscription is active again, so we did not cancel anything. Reload the page to see it.",
                     "NOT_CANCELLED": "We could not confirm the cancellation, so we did not go on to step 2. Try again.",
                     "SERVICE_CONTINUES": "Your subscription had been reactivated: its cancellation is now scheduled and you keep the service until {{date}}. When it ends you can choose a plan again.",
                     "CHARGE_UNCONFIRMED": "We cancelled your subscription, but Mercado Pago has not confirmed yet that the previous charge is stopped. We will try again. To avoid the risk of paying twice, check that the subscription shows as cancelled on Mercado Pago before choosing a plan.",

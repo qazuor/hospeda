@@ -3,7 +3,13 @@ import type { DrizzleClient } from '@repo/db';
 import { and, eq, getDb, providerLinks, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
-import { CancellationReasonSchema, PermissionEnum, VerticalEnumSchema } from '@repo/schemas';
+import {
+    CancellationReasonSchema,
+    PermissionEnum,
+    type SelfCancellationExpectedStatus,
+    SelfCancellationExpectedStatusSchema,
+    VerticalEnumSchema
+} from '@repo/schemas';
 import { z } from 'zod';
 import type { Actor } from '../../../types/index.js';
 import {
@@ -27,6 +33,7 @@ import {
     cancelActiveRejection
 } from './cancel-active-subscription.service.js';
 import { resolveCancellationAuthority } from './cancellation-authorization.js';
+import { assertExpectedCancellationStatus } from './cancellation-expected-status.js';
 import { resolveChargesStopped } from './charges-stopped.js';
 import { closeAwaitingManualInstallmentsInTx } from './manual-installment-close.js';
 import { discardScheduledChange } from './scheduled-change-discard.js';
@@ -53,7 +60,8 @@ const actorSchema = z.custom<Actor>((value) => {
 const inputSchema = z.strictObject({
     actor: actorSchema,
     subscriptionId: z.string(),
-    reason: CancellationReasonSchema.optional()
+    reason: CancellationReasonSchema.optional(),
+    expectedStatus: SelfCancellationExpectedStatusSchema.optional()
 });
 
 /** Origins handled by the direct subscription cancellation act. */
@@ -91,7 +99,7 @@ export type CancelDirectSubscriptionResult =
           readonly successionClosed: boolean;
           readonly orphanedAddonIds: readonly string[];
           readonly addonCancelCalls: readonly AddonProviderCancellationResult[];
-          /** Whether the provider confirmed that nothing of this subscription can charge again. */
+          /** Whether the provider confirmed that nothing cancelled in this vertical can charge. */
           readonly chargesStopped: boolean;
       }
     | {
@@ -197,6 +205,8 @@ export async function cancelDirectSubscription(
         readonly actor: Actor;
         readonly subscriptionId: string;
         readonly reason?: z.infer<typeof CancellationReasonSchema>;
+        /** The status the person confirmed over; any other one under the lock is refused. */
+        readonly expectedStatus?: SelfCancellationExpectedStatus;
     },
     ports: CancelDirectSubscriptionPorts
 ): Promise<CancelDirectSubscriptionResult> {
@@ -226,6 +236,10 @@ export async function cancelDirectSubscription(
                 'CANCELLATION_NOT_PRINCIPAL',
                 'Only principal subscriptions can be cancelled'
             );
+        assertExpectedCancellationStatus({
+            expected: parsed.expectedStatus,
+            current: row.status
+        });
         if (row.status === 'CANCELLED')
             return {
                 already: true as const,
@@ -405,11 +419,9 @@ export async function cancelDirectSubscription(
         successionClosed: committed.successionClosed,
         orphanedAddonIds: cancelled.map(({ instanceId }) => instanceId),
         addonCancelCalls,
-        chargesStopped: resolveChargesStopped({
-            cardPayer: reading.cardPayer,
-            principalOutcome: provider.providerOutcome,
-            addonTargets: cancelled.filter((addon) => addon.providerCancellation).length,
-            addonCalls: addonCancelCalls.map(({ cancelCall }) => cancelCall)
+        chargesStopped: await resolveChargesStopped({
+            userId: reading.userId,
+            vertical: reading.vertical
         }),
         ...(provider.escalated ? { escalated: provider.escalated } : {})
     };
@@ -420,8 +432,6 @@ async function cancelAtProvider(input: {
     ports: CancelDirectSubscriptionPorts;
 }): Promise<{
     readonly cancelCall: CancelActiveCall;
-    /** What the provider answered; absent when it was not reached. */
-    readonly providerOutcome?: CancelOurAuthorizationOutcome;
     readonly escalated?: 'NO_RECIPIENT' | 'DELIVERY_EXHAUSTED';
 }> {
     const { reading, ports } = input;
@@ -475,7 +485,7 @@ async function cancelAtProvider(input: {
             (notice === 'NO_RECIPIENT' || notice === 'DELIVERY_EXHAUSTED')
                 ? notice
                 : undefined;
-        return { cancelCall, providerOutcome: outcome, ...(escalated ? { escalated } : {}) };
+        return { cancelCall, ...(escalated ? { escalated } : {}) };
     } catch (error) {
         logger.error(
             {

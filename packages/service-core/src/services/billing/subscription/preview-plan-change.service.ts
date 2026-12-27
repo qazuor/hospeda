@@ -14,6 +14,7 @@ import {
     readScheduledPlanChange,
     readSuccessorCredit
 } from './request-plan-change-support.js';
+import { resolveScheduledChangeHold } from './scheduled-change-hold.js';
 import { scheduleSuccessorFirstChargeWithCredit } from './successor-credit.js';
 import { resolveSuccessorWindow } from './successor-window.js';
 import { readHasCreditedCharge } from './successor-window-credit.js';
@@ -106,7 +107,10 @@ export async function previewPlanChange(
 
     if (isQueuedDowngrade) {
         const queued = await readScheduledPlanChange({ subscriptionId: value.subscriptionId });
-        if (queued?.planMigrationSubscriptionId || !subscription.nextChargeAt) return UNAVAILABLE;
+        const isHeld =
+            queued !== null &&
+            resolveScheduledChangeHold({ change: queued, now: ports.clock.now() }) !== null;
+        if (isHeld || !subscription.nextChargeAt) return UNAVAILABLE;
         const surplus = await previewDowngradeSurplus(
             {
                 userId: value.userId,

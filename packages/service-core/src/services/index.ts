@@ -317,6 +317,7 @@ export * from './billing/subscription/cancel-succession-predecessor.service.js';
 export * from './billing/subscription/cancellation-authorization.js';
 export * from './billing/subscription/cancellation-crossing-charge.js';
 export * from './billing/subscription/cancellation-crossing-rule.js';
+export * from './billing/subscription/cancellation-expected-status.js';
 export * from './billing/subscription/cancellation-preview.js';
 export * from './billing/subscription/chargeback-suspension-notice.js';
 export * from './billing/subscription/complement-pause-s32.js';

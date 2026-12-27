@@ -8,6 +8,7 @@ import {
 } from '../../../src/services/billing/reconciliation/sweep/our-cancellation-retry.js';
 import { cancelActiveSubscription } from '../../../src/services/billing/subscription/cancel-active-subscription.service.js';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
+import { providerLinkCancellationSeen } from '../../../src/services/billing/subscription/provider-link-cancellation-seen.js';
 import type { Actor } from '../../../src/types/index.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
@@ -79,7 +80,8 @@ async function invokeAct(
             clock,
             beforeCancelNotice,
             coverageNotices: { emitCoverageChanged: async () => undefined },
-            orphanhood
+            orphanhood,
+            cancellationSeen: providerLinkCancellationSeen
         }
     );
 }

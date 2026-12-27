@@ -6,6 +6,8 @@ import { parseCancellationPreview, parseOwnSubscriptions } from './self-cancel';
 /** What the guided cancellation ended in. Only `READY` may lead to a new subscription. */
 export type ResubscribeOutcome =
     | { readonly kind: 'READY' }
+    /** A late payment made it active again, so nothing was cancelled from here. */
+    | { readonly kind: 'REACTIVATED' }
     /** The subscription was no longer suspended, so nothing was cancelled from here. */
     | { readonly kind: 'STATE_CHANGED' }
     | { readonly kind: 'NOT_CANCELLED' }
@@ -46,6 +48,16 @@ export function resolveResubscribeVertical({
     return vertical.success ? vertical.data : null;
 }
 
+/** The status the server found instead of the confirmed one, when it says so. */
+function readCurrentStatus({ details }: { readonly details: unknown }): string | null {
+    return details &&
+        typeof details === 'object' &&
+        'currentStatus' in details &&
+        typeof details.currentStatus === 'string'
+        ? details.currentStatus
+        : null;
+}
+
 /**
  * Cancels a suspended subscription with the existing act and tells whether a new one may start.
  *
@@ -81,16 +93,20 @@ export async function cancelToResubscribe({
         return { kind: 'NOT_CANCELLED' };
     }
     if (origin === undefined) return { kind: 'NOT_CANCELLED' };
+    if (origin === 'ACTIVE') return { kind: 'REACTIVATED' };
     if (origin !== 'SUSPENDED') return { kind: 'STATE_CHANGED' };
 
     let cancelled: Awaited<ReturnType<typeof api.cancel>>;
     try {
-        cancelled = await api.cancel({ subscriptionId });
+        cancelled = await api.cancel({ subscriptionId, expectedStatus: 'SUSPENDED' });
     } catch {
         return { kind: 'NOT_CANCELLED' };
     }
-    if (!cancelled.ok)
-        return { kind: cancelled.error.status === 409 ? 'STATE_CHANGED' : 'NOT_CANCELLED' };
+    if (!cancelled.ok) {
+        if (cancelled.error.status !== 409) return { kind: 'NOT_CANCELLED' };
+        const isActive = readCurrentStatus({ details: cancelled.error.details }) === 'ACTIVE';
+        return { kind: isActive ? 'REACTIVATED' : 'STATE_CHANGED' };
+    }
     const { outcome, serviceEndsAt, chargesStopped } = cancelled.data;
     if (outcome === 'SCHEDULED' || outcome === 'ALREADY_SCHEDULED')
         return { kind: 'SERVICE_CONTINUES', endsAt: serviceEndsAt };

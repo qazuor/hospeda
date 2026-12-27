@@ -8,6 +8,7 @@ import {
     SubscriptionCancellationResponseSchema
 } from '@repo/schemas';
 import {
+    assertExpectedCancellationStatus,
     CANCEL_ACTIVE_REJECTIONS,
     type CancelActiveSubscriptionResult,
     type CancelDirectSubscriptionResult,
@@ -43,6 +44,17 @@ function isSubscriptionStatus(status: string): status is (typeof SUBSCRIPTION_ST
     return (SUBSCRIPTION_STATUSES as readonly string[]).includes(status);
 }
 function answer(error: unknown, ctx: Context): never | Response {
+    if (error instanceof ServiceError && error.reason === 'CANCELLATION_STATUS_CHANGED')
+        return createErrorResponse(
+            {
+                code: ServiceErrorCode.ALREADY_EXISTS,
+                message: error.message,
+                reason: error.reason,
+                details: error.details
+            },
+            ctx,
+            409
+        );
     if (error instanceof ServiceError && isRejection(error.reason)) {
         const mapped = rejectionAnswer[error.reason];
         return createErrorResponse(
@@ -112,12 +124,13 @@ export const protectedCancelSubscriptionRoute = createProtectedRoute({
     responseSchema: SubscriptionCancellationResponseSchema,
     successStatusCode: 200,
     handler: async (ctx, params, body) => {
-        const { reason } = SubscriptionCancellationRequestSchema.parse(body ?? {});
+        const { reason, expectedStatus } = SubscriptionCancellationRequestSchema.parse(body ?? {});
         const actor = getActorFromContext(ctx);
         const id = params.subscriptionId as string;
         const current = await owned(id, actor.id);
         const ports = buildSelfCancellationPorts();
         try {
+            assertExpectedCancellationStatus({ expected: expectedStatus, current: current.status });
             const rejectState = () => {
                 throw new ServiceError(
                     ServiceErrorCode.ALREADY_EXISTS,
@@ -137,17 +150,35 @@ export const protectedCancelSubscriptionRoute = createProtectedRoute({
                 PENDING_AUTHORIZATION: rejectState,
                 ABANDONED: rejectState,
                 ACTIVE: () =>
-                    cancelActiveSubscription({ actor, subscriptionId: id, reason }, ports),
+                    cancelActiveSubscription(
+                        { actor, subscriptionId: id, reason, expectedStatus },
+                        ports
+                    ),
                 CANCEL_SCHEDULED: () =>
-                    cancelActiveSubscription({ actor, subscriptionId: id, reason }, ports),
+                    cancelActiveSubscription(
+                        { actor, subscriptionId: id, reason, expectedStatus },
+                        ports
+                    ),
                 SUSPENDED: () =>
-                    cancelDirectSubscription({ actor, subscriptionId: id, reason }, ports),
+                    cancelDirectSubscription(
+                        { actor, subscriptionId: id, reason, expectedStatus },
+                        ports
+                    ),
                 GRACE_PERIOD: () =>
-                    cancelDirectSubscription({ actor, subscriptionId: id, reason }, ports),
+                    cancelDirectSubscription(
+                        { actor, subscriptionId: id, reason, expectedStatus },
+                        ports
+                    ),
                 CANCELLED: () =>
-                    cancelDirectSubscription({ actor, subscriptionId: id, reason }, ports),
+                    cancelDirectSubscription(
+                        { actor, subscriptionId: id, reason, expectedStatus },
+                        ports
+                    ),
                 PAUSED: () =>
-                    cancelPausedSubscription({ actor, subscriptionId: id, reason }, ports),
+                    cancelPausedSubscription(
+                        { actor, subscriptionId: id, reason, expectedStatus },
+                        ports
+                    ),
                 CHARGE_DECLINED: rejectState
             };
             if (!isSubscriptionStatus(current.status)) {

@@ -30,7 +30,7 @@ vi.mock('../../../src/routes/billing-subscription/cancellation-ports', () => ({
     buildSelfCancellationPorts: () => ({})
 }));
 
-const cancel = async () => {
+const cancel = async (body?: object) => {
     const app = new Hono<AppBindings>();
     app.use('*', (c, next) => {
         c.set('actor', {
@@ -44,9 +44,13 @@ const cancel = async () => {
     app.route('/', protectedCancelSubscriptionRoute);
     const response = await app.request(`/${SUBSCRIPTION_ID}/cancellation`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'user-agent': 'vitest' }
+        headers: { 'Content-Type': 'application/json', 'user-agent': 'vitest' },
+        ...(body && { body: JSON.stringify(body) })
     });
-    return { status: response.status, body: (await response.json()) as { data: unknown } };
+    return {
+        status: response.status,
+        body: (await response.json()) as { data: unknown; error?: unknown }
+    };
 };
 
 describe('POST /protected/billing-subscription/:id/cancellation', () => {
@@ -77,6 +81,48 @@ describe('POST /protected/billing-subscription/:id/cancellation', () => {
             serviceEndsAt: ENDED.toISOString(),
             chargesStopped: value
         });
+    });
+
+    it('passes the confirmed status to the act, which repeats the check under its lock', async () => {
+        mocks.cancelDirectSubscription.mockResolvedValue({
+            outcome: 'CANCELLED',
+            serviceEndedAt: ENDED,
+            chargesStopped: true
+        });
+
+        expect((await cancel({ expectedStatus: 'SUSPENDED' })).status).toBe(200);
+        expect(mocks.cancelDirectSubscription.mock.calls[0]?.[0]).toMatchObject({
+            expectedStatus: 'SUSPENDED'
+        });
+    });
+
+    it('answers 409 with the current status when a late payment reactivated it', async () => {
+        mocks.readSubscription.mockResolvedValue({
+            subjectId: OWNER_ID,
+            row: { status: 'ACTIVE' }
+        });
+
+        const { status, body } = await cancel({ expectedStatus: 'SUSPENDED' });
+
+        expect(status).toBe(409);
+        expect(body.error).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'CANCELLATION_STATUS_CHANGED',
+            details: { currentStatus: 'ACTIVE' }
+        });
+        expect(mocks.cancelDirectSubscription).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 when the status changed under the lock', async () => {
+        const { assertExpectedCancellationStatus } = await import('@repo/service-core');
+        mocks.cancelDirectSubscription.mockImplementation(async () =>
+            assertExpectedCancellationStatus({ expected: 'SUSPENDED', current: 'ACTIVE' })
+        );
+
+        const { status, body } = await cancel({ expectedStatus: 'SUSPENDED' });
+
+        expect(status).toBe(409);
+        expect(body.error).toMatchObject({ details: { currentStatus: 'ACTIVE' } });
     });
 
     it('claims nothing about the charge when it was already cancelled', async () => {
