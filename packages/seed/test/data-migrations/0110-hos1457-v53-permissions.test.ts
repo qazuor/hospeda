@@ -47,7 +47,7 @@ function buildCtx(insertedRows: unknown[]): {
 }
 
 describe('TEST:V5:9 support — HOS-1457 permission data migration', () => {
-    it('grants exactly the same new permission pairs as the seed baseline', () => {
+    it('grants the seed baseline pairs, plus the inspection HOS-4498 later took from ADMIN', () => {
         const newPermissions = new Set([
             PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT,
             PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
@@ -58,6 +58,11 @@ describe('TEST:V5:9 support — HOS-1457 permission data migration', () => {
                 .filter((permission) => newPermissions.has(permission))
                 .map((permission) => ({ role, permission }))
         );
+        // 0261 revokes this one afterwards, so a live database ends at the baseline.
+        baseline.push({
+            role: RoleEnum.ADMIN,
+            permission: PermissionEnum.BILLING_SUBSCRIPTION_INSPECT
+        });
         expect(migration.GRANTS.length).toBeGreaterThan(0);
         expect(
             [...migration.GRANTS].sort((a, b) =>

@@ -5,6 +5,84 @@ import { logger } from '../utils/logger.js';
 import { summaryTracker } from '../utils/summaryTracker.js';
 
 /**
+ * The permissions only `SUPER_ADMIN` holds by role: charging, critical platform
+ * configuration and access control (HOS-4498, owner decision 2026-12-26). This is
+ * the ONLY definition of the split. The ADMIN baseline below is every other
+ * `PermissionEnum` value, and data-migration 0261 revokes exactly this list.
+ *
+ * A new permission lands on the ADMIN side unless it is added here. Either way it
+ * is a decision: `test/required/admin-permission-split.test.ts` fails until the
+ * permission is in this list or a data-migration grants it to ADMIN.
+ *
+ * Wider than `SUPER_ADMIN_EXCLUSIVE_PERMISSIONS` (`@repo/schemas`) on purpose: a
+ * permission that is only in this list may still be granted to one person through
+ * `user_permission`; an exclusive one may not.
+ */
+export const SUPER_ADMIN_ONLY_PERMISSIONS = [
+    // Charging. BILLING_VIEW_OWN is absent on purpose: it is one's own subscription.
+    PermissionEnum.EXCHANGE_RATE_VIEW,
+    PermissionEnum.EXCHANGE_RATE_CREATE,
+    PermissionEnum.EXCHANGE_RATE_UPDATE,
+    PermissionEnum.EXCHANGE_RATE_DELETE,
+    PermissionEnum.EXCHANGE_RATE_CONFIG_UPDATE,
+    PermissionEnum.EXCHANGE_RATE_FETCH,
+    PermissionEnum.BILLING_SETTINGS_VIEW,
+    PermissionEnum.BILLING_SETTINGS_WRITE,
+    PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
+    PermissionEnum.BILLING_SETTLE_EXTERNAL,
+    PermissionEnum.BILLING_PROVIDER_WATCH_MANAGE,
+    PermissionEnum.BILLING_CANCEL_SUBSCRIPTION,
+    PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK,
+    PermissionEnum.BILLING_REFUND,
+    PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT,
+    PermissionEnum.BILLING_DECLARE_MANUAL_UNPAID,
+    PermissionEnum.TRIAL_EXTEND,
+    PermissionEnum.BILLING_GRANT_COMPLIMENTARY,
+    PermissionEnum.BILLING_MANAGE_PROMO_CODES,
+    PermissionEnum.BILLING_SET_CYCLE_PRICE,
+    PermissionEnum.BILLING_PUBLISH_ADDON_VERSION,
+    PermissionEnum.BILLING_MIGRATE_PLAN,
+    PermissionEnum.BILLING_PAUSE_SUBSCRIPTION,
+    PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN,
+    PermissionEnum.BILLING_MANAGE_REFERRALS,
+    PermissionEnum.PARTNER_CONFIGURE_BILLING,
+
+    // Critical platform configuration.
+    PermissionEnum.METRICS_RESET,
+    PermissionEnum.SYSTEM_MAINTENANCE_MODE,
+    PermissionEnum.SETTINGS_MANAGE,
+    PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE,
+    PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE,
+    PermissionEnum.REVALIDATION_CONFIG_EDIT,
+    PermissionEnum.SETTINGS_GENERAL_VIEW,
+    PermissionEnum.SETTINGS_GENERAL_WRITE,
+    PermissionEnum.MAINTENANCE_MODE_WRITE,
+    PermissionEnum.AI_SETTINGS_MANAGE,
+    PermissionEnum.FEATURE_FLAG_MANAGE,
+    PermissionEnum.INTEGRATION_MERCADOLIBRE_MANAGE,
+    PermissionEnum.INTEGRATION_CLIENT_MANAGE,
+
+    // Access control.
+    PermissionEnum.USER_UPDATE_ROLES,
+    PermissionEnum.USER_BLOCK_PRIVILEGED,
+    PermissionEnum.ACCOUNT_ACT_AS,
+    PermissionEnum.ACCOUNT_ACT_AS_CREATE,
+    PermissionEnum.ACCOUNT_ACT_AS_MANAGE,
+    PermissionEnum.ACCESS_PERMISSIONS_MANAGE,
+    PermissionEnum.PERMISSION_CREATE,
+    PermissionEnum.PERMISSION_UPDATE,
+    PermissionEnum.PERMISSION_DELETE,
+    PermissionEnum.PERMISSION_VIEW,
+    PermissionEnum.PERMISSION_RESTORE,
+    PermissionEnum.PERMISSION_HARD_DELETE,
+    PermissionEnum.PERMISSION_ASSIGN,
+    PermissionEnum.PERMISSION_REVOKE,
+    PermissionEnum.USER_MANAGE_SUPER_ADMIN_ROLE
+] as const satisfies readonly PermissionEnum[];
+
+const superAdminOnly: ReadonlySet<PermissionEnum> = new Set(SUPER_ADMIN_ONLY_PERMISSIONS);
+
+/**
  * Type-safe role permission assignments
  * Each role is mapped to an array of permissions it should have
  */
@@ -505,395 +583,11 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.FEATURE_FLAG_MANAGE
     ],
 
-    [RoleEnum.ADMIN]: [
-        // ACCOMMODATION: Most permissions (no hard delete)
-        PermissionEnum.ACCOMMODATION_CREATE,
-        PermissionEnum.ACCOMMODATION_UPDATE_ANY,
-        PermissionEnum.ACCOMMODATION_DELETE_ANY,
-        PermissionEnum.ACCOMMODATION_RESTORE_ANY,
-        PermissionEnum.ACCOMMODATION_SOFT_DELETE_VIEW,
-        PermissionEnum.ACCOMMODATION_PUBLISH,
-        PermissionEnum.ACCOMMODATION_REVIEW_MODERATE,
-        PermissionEnum.ACCOMMODATION_VIEW_ALL,
-        PermissionEnum.ACCOMMODATION_VIEW_PRIVATE,
-        PermissionEnum.ACCOMMODATION_VIEW_DRAFT,
-        PermissionEnum.ACCOMMODATION_LOCATION_EXACT_VIEW,
-        PermissionEnum.ACCOMMODATION_TAGS_MANAGE,
-        PermissionEnum.ACCOMMODATION_FEATURES_EDIT,
-        PermissionEnum.ACCOMMODATION_AMENITIES_EDIT,
-        PermissionEnum.ACCOMMODATION_GALLERY_MANAGE,
-        PermissionEnum.ACCOMMODATION_CONTACT_UPDATE,
-        PermissionEnum.ACCOMMODATION_IA_SUGGESTIONS_VIEW,
-        PermissionEnum.ACCOMMODATION_IA_CONTENT_APPROVE,
-        PermissionEnum.ACCOMMODATION_SLUG_MANAGE,
-        PermissionEnum.ACCOMMODATION_OCCUPANCY_VIEW, // HOS-43
-
-        // ACCOMMODATION: Granular section permissions
-        PermissionEnum.ACCOMMODATION_BASIC_INFO_EDIT,
-        PermissionEnum.ACCOMMODATION_CONTACT_INFO_EDIT,
-        PermissionEnum.ACCOMMODATION_LOCATION_EDIT,
-        PermissionEnum.ACCOMMODATION_SERVICES_EDIT,
-        PermissionEnum.ACCOMMODATION_PRICE_EDIT,
-        PermissionEnum.ACCOMMODATION_SCHEDULE_EDIT,
-        PermissionEnum.ACCOMMODATION_MEDIA_EDIT,
-        PermissionEnum.ACCOMMODATION_FAQS_EDIT,
-        PermissionEnum.ACCOMMODATION_STATES_EDIT,
-        PermissionEnum.ACCOMMODATION_SEO_EDIT,
-        PermissionEnum.ACCOMMODATION_ADMIN_INFO_EDIT,
-
-        // ACCOMMODATION: Specific field permissions
-        PermissionEnum.ACCOMMODATION_OWNER_CHANGE,
-        PermissionEnum.ACCOMMODATION_FEATURED_TOGGLE,
-        PermissionEnum.ACCOMMODATION_VERIFY,
-        PermissionEnum.ACCOMMODATION_VISIBILITY_CHANGE,
-        PermissionEnum.ACCOMMODATION_LIFECYCLE_CHANGE,
-        PermissionEnum.ACCOMMODATION_MODERATION_CHANGE,
-        PermissionEnum.LISTING_LOCATION_EXCEPTION_MANAGE,
-        PermissionEnum.LISTING_MODERATE,
-        PermissionEnum.LISTING_PURGE_ON_REQUEST,
-        PermissionEnum.USER_CLOSE_ON_REQUEST,
-        // Catalog management (amenities/features)
-        // HOS-4495: the admin lists of the six remaining panels gate on their
-        // own _VIEW permission, which ADMIN did not hold. Live envs get them
-        // from data-migration 0260.
-        PermissionEnum.AMENITY_VIEW,
-        PermissionEnum.AMENITY_CREATE,
-        PermissionEnum.AMENITY_UPDATE,
-        PermissionEnum.AMENITY_DELETE,
-        PermissionEnum.AMENITY_FEATURED_TOGGLE,
-        PermissionEnum.AMENITY_LIFECYCLE_CHANGE,
-        PermissionEnum.FEATURE_VIEW,
-        PermissionEnum.FEATURE_CREATE,
-        PermissionEnum.FEATURE_UPDATE,
-        PermissionEnum.FEATURE_DELETE,
-        PermissionEnum.FEATURE_FEATURED_TOGGLE,
-        PermissionEnum.FEATURE_LIFECYCLE_CHANGE,
-
-        // DESTINATION: Most permissions (no hard delete)
-        PermissionEnum.DESTINATION_CREATE,
-        PermissionEnum.DESTINATION_UPDATE,
-        PermissionEnum.DESTINATION_DELETE,
-        PermissionEnum.DESTINATION_RESTORE,
-        PermissionEnum.DESTINATION_SOFT_DELETE_VIEW,
-        PermissionEnum.DESTINATION_FEATURED_TOGGLE,
-        PermissionEnum.DESTINATION_VISIBILITY_TOGGLE,
-        PermissionEnum.DESTINATION_LIFECYCLE_CHANGE,
-        PermissionEnum.DESTINATION_MODERATION_CHANGE,
-        PermissionEnum.DESTINATION_REVIEW_MODERATE,
-        PermissionEnum.DESTINATION_TAGS_MANAGE,
-        PermissionEnum.DESTINATION_GALLERY_MANAGE,
-        PermissionEnum.DESTINATION_IA_SUGGESTIONS_VIEW,
-        PermissionEnum.DESTINATION_IA_CONTENT_APPROVE,
-        PermissionEnum.DESTINATION_SLUG_MANAGE,
-        PermissionEnum.DESTINATION_VIEW_PRIVATE,
-        PermissionEnum.DESTINATION_VIEW_DRAFT,
-        PermissionEnum.DESTINATION_VIEW_ALL,
-        PermissionEnum.DESTINATION_ATTRACTION_MANAGE,
-        PermissionEnum.ATTRACTION_VIEW,
-        PermissionEnum.ATTRACTION_LIFECYCLE_CHANGE,
-        PermissionEnum.POINT_OF_INTEREST_VIEW,
-
-        // EVENT: Most permissions (no hard delete)
-        PermissionEnum.EVENT_CREATE,
-        PermissionEnum.EVENT_UPDATE,
-        PermissionEnum.EVENT_DELETE,
-        PermissionEnum.EVENT_RESTORE,
-        PermissionEnum.EVENT_SOFT_DELETE_VIEW,
-        PermissionEnum.EVENT_PUBLISH_TOGGLE,
-        PermissionEnum.EVENT_FEATURED_TOGGLE,
-        PermissionEnum.EVENT_VISIBILITY_CHANGE,
-        PermissionEnum.EVENT_LIFECYCLE_CHANGE,
-        PermissionEnum.EVENT_MODERATION_CHANGE,
-        PermissionEnum.EVENT_LOCATION_UPDATE,
-        PermissionEnum.EVENT_ORGANIZER_MANAGE,
-        // EVENT_ORGANIZER granular family (NOSPEC:event-organizer-permissions):
-        // see the identical comment on the SUPER_ADMIN block above — the routes
-        // gate on `eventOrganizer.*`, this family was orphaned (granted to no
-        // role) until this fix, and EVENT_ORGANIZER_MANAGE stays as legacy.
-        PermissionEnum.EVENT_ORGANIZER_CREATE,
-        PermissionEnum.EVENT_ORGANIZER_VIEW,
-        PermissionEnum.EVENT_ORGANIZER_UPDATE,
-        PermissionEnum.EVENT_ORGANIZER_DELETE,
-        PermissionEnum.EVENT_ORGANIZER_RESTORE,
-        PermissionEnum.EVENT_ORGANIZER_HARD_DELETE,
-        PermissionEnum.EVENT_SLUG_MANAGE,
-        PermissionEnum.EVENT_COMMENT_CREATE,
-        PermissionEnum.EVENT_COMMENT_VIEW,
-        PermissionEnum.EVENT_COMMENT_MODERATE,
-        PermissionEnum.EVENT_VIEW_PRIVATE,
-        PermissionEnum.EVENT_VIEW_DRAFT,
-        PermissionEnum.EVENT_VIEW_ALL,
-        PermissionEnum.EVENT_LOCATION_MANAGE,
-        PermissionEnum.EVENT_LOCATION_VIEW,
-        PermissionEnum.EVENT_LOCATION_LIFECYCLE_CHANGE,
-        PermissionEnum.EVENT_ORGANIZER_LIFECYCLE_CHANGE,
-
-        // POST: Most permissions (no hard delete)
-        PermissionEnum.POST_CREATE,
-        PermissionEnum.POST_UPDATE,
-        PermissionEnum.POST_DELETE,
-        PermissionEnum.POST_RESTORE,
-        PermissionEnum.POST_SOFT_DELETE_VIEW,
-        PermissionEnum.POST_PUBLISH_TOGGLE,
-        PermissionEnum.POST_SPONSOR_MANAGE,
-        PermissionEnum.POST_SPONSOR_VIEW,
-        PermissionEnum.POST_SPONSOR_LIFECYCLE_CHANGE,
-        PermissionEnum.POST_TAGS_MANAGE,
-        PermissionEnum.POST_FEATURED_TOGGLE,
-        PermissionEnum.POST_VISIBILITY_CHANGE,
-        PermissionEnum.POST_LIFECYCLE_CHANGE,
-        PermissionEnum.POST_MODERATION_CHANGE,
-        PermissionEnum.POST_SLUG_MANAGE,
-        PermissionEnum.POST_COMMENT_CREATE,
-        PermissionEnum.POST_COMMENT_VIEW,
-        PermissionEnum.POST_COMMENT_MODERATE,
-        PermissionEnum.POST_VIEW_PRIVATE,
-        PermissionEnum.POST_VIEW_DRAFT,
-        PermissionEnum.POST_VIEW_ALL,
-
-        // USER: Most permissions (no hard delete)
-        PermissionEnum.USER_READ_ALL,
-        PermissionEnum.USER_CREATE,
-        PermissionEnum.USER_UPDATE_ROLES,
-        PermissionEnum.USER_VISIBILITY_CHANGE,
-        PermissionEnum.USER_LIFECYCLE_CHANGE,
-        PermissionEnum.USER_DELETE,
-        PermissionEnum.USER_BOOKMARK_MANAGE,
-        PermissionEnum.USER_VIEW_PROFILE,
-        PermissionEnum.USER_BLOCK,
-        PermissionEnum.USER_RESTORE,
-        PermissionEnum.USER_SOFT_DELETE_VIEW,
-        PermissionEnum.USER_ACTIVITY_LOG_VIEW,
-        PermissionEnum.USER_PASSWORD_RESET,
-        PermissionEnum.USER_UPDATE_PROFILE,
-        PermissionEnum.USER_SETTINGS_UPDATE,
-        PermissionEnum.USER_BOOKMARK_VIEW_ANY,
-
-        // USER_BOOKMARK: Full management (own + any, no hard delete)
-        PermissionEnum.USER_BOOKMARK_CREATE,
-        PermissionEnum.USER_BOOKMARK_UPDATE,
-        PermissionEnum.USER_BOOKMARK_DELETE,
-        PermissionEnum.USER_BOOKMARK_VIEW,
-        PermissionEnum.USER_BOOKMARK_RESTORE,
-
-        // USER_BOOKMARK_COLLECTION: Full management including view any
-        PermissionEnum.USER_BOOKMARK_COLLECTION_CREATE,
-        PermissionEnum.USER_BOOKMARK_COLLECTION_UPDATE,
-        PermissionEnum.USER_BOOKMARK_COLLECTION_DELETE,
-        PermissionEnum.USER_BOOKMARK_COLLECTION_VIEW,
-        PermissionEnum.USER_BOOKMARK_COLLECTION_VIEW_ANY,
-
-        // PUBLIC USER ACTIONS: All permissions
-        PermissionEnum.ACCOMMODATION_REVIEW_CREATE,
-        PermissionEnum.VENUE_REVIEW_CREATE,
-        PermissionEnum.EXPERIENCE_REVIEW_CREATE,
-        PermissionEnum.ACCOMMODATION_REVIEW_UPDATE,
-        PermissionEnum.DESTINATION_REVIEW_CREATE,
-        PermissionEnum.DESTINATION_REVIEW_UPDATE,
-
-        PermissionEnum.HOST_CONTACT_VIEW,
-        PermissionEnum.HOST_MESSAGE_SEND,
-
-        // RECOMMENDATION: Personalized recommendations feed (SPEC-284, always own-scoped)
-        PermissionEnum.RECOMMENDATION_VIEW,
-
-        // SYSTEM: Most permissions (no maintenance mode)
-        // NOTE: AUDIT_LOG_VIEW / SECURITY_LOG_VIEW are SUPER_ADMIN-only (SPEC-162)
-        // and are intentionally NOT granted to ADMIN.
-        PermissionEnum.TRANSLATIONS_MANAGE,
-        PermissionEnum.MULTILANGUAGE_CONTENT_EDIT,
-        PermissionEnum.DASHBOARD_BASE_VIEW,
-        PermissionEnum.DASHBOARD_FULL_VIEW,
-        PermissionEnum.SETTINGS_MANAGE,
-
-        // QR CODES (HOS-981): granted to exactly the roles that already hold
-        // SETTINGS_MANAGE, which is what the routes used to be gated on. The
-        // point of the split is that this set can now be delegated on its own —
-        // nobody gains or loses access on the day it ships.
-        PermissionEnum.QR_CODE_VIEW,
-        PermissionEnum.QR_CODE_CREATE,
-        PermissionEnum.QR_CODE_UPDATE,
-        PermissionEnum.QR_CODE_DELETE,
-
-        PermissionEnum.STATS_VIEW,
-        PermissionEnum.NOTIFICATION_SEND,
-        PermissionEnum.NOTIFICATION_CONFIGURE,
-        // EMAIL PREVIEWER (HOS-2519 OQ-3): read-only, fictional sample data.
-        PermissionEnum.NOTIFICATION_TEMPLATE_PREVIEW,
-
-        // NEWSLETTER: All permissions (SPEC-101)
-        PermissionEnum.NEWSLETTER_CAMPAIGN_VIEW,
-        PermissionEnum.NEWSLETTER_CAMPAIGN_WRITE,
-        PermissionEnum.NEWSLETTER_CAMPAIGN_SEND,
-        PermissionEnum.NEWSLETTER_SCHEDULE_VIEW,
-        PermissionEnum.NEWSLETTER_SCHEDULE_WRITE,
-        PermissionEnum.NEWSLETTER_SCHEDULE_MANAGE,
-        PermissionEnum.NEWSLETTER_SUBSCRIBER_VIEW,
-
-        // DIRECT EMAIL: one-to-one admin emails (HOS-2685). SUPER_ADMIN and ADMIN only.
-        PermissionEnum.DIRECT_EMAIL_VIEW,
-        PermissionEnum.DIRECT_EMAIL_SEND,
-        PermissionEnum.DIRECT_EMAIL_TEMPLATE_WRITE,
-
-        // INTEGRATION CLIENTS: outbound integrations such as the CRM (HOS-2780).
-        // SUPER_ADMIN and ADMIN only. Live envs get them from data-migration 0203.
-        PermissionEnum.INTEGRATION_CLIENT_VIEW,
-        PermissionEnum.INTEGRATION_CLIENT_MANAGE,
-
-        PermissionEnum.SEO_MANAGE,
-
-        // ACCESS: All permissions
-        PermissionEnum.ACCESS_PANEL_ADMIN,
-        PermissionEnum.ACCESS_API_ADMIN,
-        PermissionEnum.ACCESS_API_PUBLIC,
-
-        // LOGGING & ERROR TRACKING: All permissions
-        PermissionEnum.LOGS_VIEW_ALL,
-        PermissionEnum.ERRORS_VIEW,
-        PermissionEnum.ANALYTICS_VIEW,
-
-        // DEBUG & DEPLOY: Bulk operations only
-        PermissionEnum.ENTITIES_BULK_IMPORT,
-        PermissionEnum.ENTITIES_BULK_EXPORT,
-
-        // UI / CUSTOMIZATION: All permissions
-        PermissionEnum.THEME_EDIT,
-        PermissionEnum.HOMEPAGE_LAYOUT_CONFIGURE,
-
-        // TAG: Granular permissions per SPEC-086 (D-017) — admin manages SYSTEM/INTERNAL,
-        // moderates user tags but cannot hard-delete arbitrary user tags by default.
-        PermissionEnum.TAG_INTERNAL_UPDATE,
-        PermissionEnum.TAG_INTERNAL_DELETE,
-        PermissionEnum.TAG_INTERNAL_VIEW,
-        PermissionEnum.TAG_INTERNAL_ASSIGN,
-        PermissionEnum.TAG_SYSTEM_CREATE,
-        PermissionEnum.TAG_SYSTEM_UPDATE,
-        PermissionEnum.TAG_SYSTEM_DELETE,
-        PermissionEnum.TAG_SYSTEM_VIEW,
-        PermissionEnum.TAG_VIEW_ALL_USER_TAGS,
-        PermissionEnum.TAG_VIEW_ALL_ASSIGNMENTS,
-        PermissionEnum.TAG_ASSIGN_VIEW,
-        PermissionEnum.TAG_ASSIGN_ADD,
-        PermissionEnum.TAG_ASSIGN_REMOVE,
-
-        // POST_TAG: SEO blog taxonomy permissions (SPEC-086)
-        PermissionEnum.POST_TAG_VIEW,
-        PermissionEnum.POST_TAG_CREATE,
-        PermissionEnum.POST_TAG_UPDATE,
-        PermissionEnum.POST_TAG_DELETE,
-        PermissionEnum.POST_TAG_ASSIGN,
-
-        // METRICS: All permissions
-        PermissionEnum.METRICS_RESET,
-
-        // SPEC-164: POST_SPONSORSHIP_MANAGE, all SPONSORSHIP _ANY and all OWNER_PROMOTION _ANY
-        // have been revoked from ADMIN. These are now SUPER_ADMIN-only. (The old billing
-        // admin family revoked alongside them was retired entirely by HOS-1419.)
-
-        // REVALIDATION: All permissions
-        PermissionEnum.REVALIDATION_TRIGGER,
-        PermissionEnum.REVALIDATION_CONFIG_VIEW,
-        PermissionEnum.REVALIDATION_CONFIG_EDIT,
-        PermissionEnum.REVALIDATION_LOG_VIEW,
-
-        // MEDIA: Cross-entity media management
-        PermissionEnum.MEDIA_UPLOAD,
-        PermissionEnum.MEDIA_DELETE,
-
-        // CONVERSATION: All except CONVERSATION_DELETE_ANY
-        PermissionEnum.CONVERSATION_VIEW_OWN,
-        PermissionEnum.CONVERSATION_VIEW_ANY,
-        PermissionEnum.CONVERSATION_VIEW_ALL,
-        PermissionEnum.CONVERSATION_REPLY_OWN,
-        PermissionEnum.CONVERSATION_REPLY_ANY,
-        PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN,
-        PermissionEnum.CONVERSATION_UPDATE_STATUS_ANY,
-        PermissionEnum.CONVERSATION_BLOCK_OWN,
-        PermissionEnum.CONVERSATION_BLOCK_ANY,
-
-        // PLATFORM SETTINGS V1 (SPEC-156): ADMIN gets all gates except MAINTENANCE_MODE_WRITE (SUPER_ADMIN-only).
-        PermissionEnum.SETTINGS_GENERAL_VIEW,
-        PermissionEnum.SETTINGS_GENERAL_WRITE,
-        PermissionEnum.BILLING_SETTINGS_VIEW,
-        PermissionEnum.BILLING_SETTINGS_WRITE,
-        PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT,
-        PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
-        PermissionEnum.BILLING_VIEW_OWN,
-        PermissionEnum.USER_UPDATE_SELF,
-
-        // MODERATION: Content auto-moderation management (SPEC-195)
-        PermissionEnum.MODERATION_TERM_VIEW,
-        PermissionEnum.MODERATION_TERM_CREATE,
-        PermissionEnum.MODERATION_TERM_UPDATE,
-        PermissionEnum.MODERATION_TERM_DELETE,
-        PermissionEnum.MODERATION_TERM_RESTORE,
-        PermissionEnum.MODERATION_TERM_HARD_DELETE,
-        PermissionEnum.MODERATION_THRESHOLD_VIEW,
-        PermissionEnum.MODERATION_THRESHOLD_UPDATE,
-        PermissionEnum.MODERATION_THRESHOLD_RESTORE,
-        PermissionEnum.MODERATION_THRESHOLD_HARD_DELETE,
-
-        // HOS-1077: per-vertical staff permissions for venue and experiences.
-        PermissionEnum.VENUE_CREATE,
-        PermissionEnum.VENUE_VIEW_ALL,
-        PermissionEnum.VENUE_EDIT_ALL,
-        PermissionEnum.VENUE_DELETE,
-        PermissionEnum.VENUE_MODERATE_REVIEW,
-        PermissionEnum.VENUE_MODERATION_CHANGE,
-        PermissionEnum.VENUE_VERIFY, // HOS-3048
-        PermissionEnum.EXPERIENCE_CREATE,
-        PermissionEnum.EXPERIENCE_VIEW_ALL,
-        PermissionEnum.EXPERIENCE_EDIT_ALL,
-        PermissionEnum.EXPERIENCE_DELETE,
-        PermissionEnum.EXPERIENCE_MODERATE_REVIEW,
-        PermissionEnum.EXPERIENCE_MODERATION_CHANGE,
-        PermissionEnum.EXPERIENCE_VERIFY, // HOS-3048
-
-        // PARTNER: Partner directory billing + admin management (SPEC-271).
-        PermissionEnum.PARTNER_VIEW_ALL,
-        PermissionEnum.PARTNER_MANAGE,
-        PermissionEnum.PARTNER_RESOLVE_APPLICATION,
-        PermissionEnum.PARTNER_EMPTY_PRESENCE,
-
-        // PARTNER_TYPE (HOS-2336): admin-managed partner type catalog.
-        // Staff-only; the public catalog read needs no permission.
-        PermissionEnum.PARTNER_TYPE_VIEW,
-        PermissionEnum.PARTNER_TYPE_CREATE,
-        PermissionEnum.PARTNER_TYPE_UPDATE,
-        PermissionEnum.PARTNER_TYPE_DELETE,
-        PermissionEnum.PARTNER_TYPE_RESTORE,
-
-        // ALLIANCE_LEAD: Alliance leads admin inbox — partner/sponsor/editor/service_provider (HOS-277).
-        PermissionEnum.ALLIANCE_LEAD_VIEW_ALL,
-        PermissionEnum.ALLIANCE_LEAD_MANAGE,
-
-        // HOST_TRADE: Admin-curated host trades directory (SPEC-241) — full CRUD.
-        PermissionEnum.HOST_TRADE_VIEW,
-        PermissionEnum.HOST_TRADE_VIEW_ALL,
-        PermissionEnum.HOST_TRADE_CREATE,
-        PermissionEnum.HOST_TRADE_UPDATE,
-        PermissionEnum.HOST_TRADE_DELETE,
-        PermissionEnum.HOST_TRADE_RESTORE,
-        PermissionEnum.HOST_TRADE_HARD_DELETE,
-
-        // HOST_TRADE usage + reviews (HOS-376). Staff-only: reading the
-        // moderation queue, deciding on it, and lifting a provider's
-        // declaration suspension are all separate authorities.
-        PermissionEnum.HOST_TRADE_REVIEW_CREATE,
-        PermissionEnum.HOST_TRADE_REVIEW_VIEW_ALL,
-        PermissionEnum.HOST_TRADE_REVIEW_MODERATE,
-        PermissionEnum.HOST_TRADE_USAGE_VIEW_ALL,
-        PermissionEnum.HOST_TRADE_USAGE_MANAGE,
-
-        // HOST_TRADE_CATEGORY (HOS-919): admin-managed provider trade category
-        // catalog. Staff-only, mirroring who writes HOST_TRADE today; the
-        // public catalog read needs no permission.
-        PermissionEnum.HOST_TRADE_CATEGORY_VIEW,
-        PermissionEnum.HOST_TRADE_CATEGORY_CREATE,
-        PermissionEnum.HOST_TRADE_CATEGORY_UPDATE,
-        PermissionEnum.HOST_TRADE_CATEGORY_DELETE,
-        PermissionEnum.HOST_TRADE_CATEGORY_RESTORE
-    ],
+    // Everything except SUPER_ADMIN_ONLY_PERMISSIONS (HOS-4498): hard deletes, `*_OWN`
+    // and permissions no code reads yet follow the same rule, with no special cases.
+    [RoleEnum.ADMIN]: Object.values(PermissionEnum).filter(
+        (permission) => !superAdminOnly.has(permission)
+    ),
 
     // KNOWN DEBT (SPEC-169): CLIENT_MANAGER broad grants (USER_READ_ALL, ACCOMMODATION_VIEW_ALL,
     // ACCOMMODATION_VIEW_PRIVATE, DESTINATION_VIEW_ALL, DESTINATION_VIEW_PRIVATE) are intentionally
