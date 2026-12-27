@@ -29,7 +29,8 @@ const row: AdminSubscriptionListItemHttp = {
     cycle: 'monthly',
     paymentMethod: 'CARD',
     nextChargeAt: DATE,
-    createdAt: DATE
+    createdAt: DATE,
+    agreementId: null
 };
 const emptyRow: AdminSubscriptionListItemHttp = {
     ...row,
