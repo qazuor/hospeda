@@ -120,6 +120,55 @@ describe('agreement-staff-gate-declared', () => {
         expect(check(new Map([[file, without]]))).toHaveLength(1);
     });
 
+    it('fails when a billing admin folder is new, whatever its routes do', () => {
+        const file = 'apps/api/src/routes/billing-brand-new/admin/act.ts';
+
+        const violations = check(new Map([[file, route('adminBrandNewRoute')]]));
+
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toContain('routes/billing-brand-new/admin: new billing admin folder');
+    });
+
+    it('fails when a folder declared without agreement subject is gone', () => {
+        const removed = new Map([['apps/api/src/routes/billing-referral/admin', null]]);
+
+        expect(check(removed)).toEqual([
+            'billing-referral: declared without agreement subject but has no admin'
+        ]);
+    });
+
+    it.each([
+        ['if (false) ', ''],
+        ['if (enabled) { ', ' }'],
+        ['enabled && (', ')'],
+        ['enabled ? undefined : ', ''],
+        ['for (const _ of []) { ', ' }']
+    ])('does not take a gate behind a condition for a gate: %s', (before, after) => {
+        const file = `${ADMIN}/courtesy.ts`;
+        const skipped = source(file).replace(CALL, `${before}${CALL.slice(0, -1)}${after};`);
+
+        expect(check(new Map([[file, skipped]]))).toEqual([
+            `${file}: adminRevokeCourtesyRoute must call assertAgreementStaffAccess(...)`
+        ]);
+    });
+
+    it.each([0, 1])('fails when the remainder settlement loses its gate number %i', (lost) => {
+        const file =
+            'packages/service-core/src/services/billing/refund/settle-refund-remainder.service.ts';
+        const call = 'await assertAgreementStaffAccessForSubscription(';
+        const parts = source(file).split(call);
+        expect(parts).toHaveLength(3);
+        const without =
+            lost === 0
+                ? `${parts[0]}await skip(${parts[1]}${call}${parts[2]}`
+                : `${parts[0]}${call}${parts[1]}await skip(${parts[2]}`;
+
+        const violations = check(new Map([[file, without]]));
+
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toContain('for adminSettleRefundRemainderRoute');
+    });
+
     it.each([
         [
             'packages/service-core/src/services/billing/grant/permanent-grant-s13.ts',

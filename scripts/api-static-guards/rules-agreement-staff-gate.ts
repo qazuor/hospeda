@@ -3,6 +3,7 @@
  * @description api static guard of the agreement staff gate (HOS-2211 D25, AC-10.3).
  */
 
+import ts from 'typescript';
 import { API_SRC, type ApiStaticRule, stripCommentsKeepUrls } from './core.js';
 
 /**
@@ -17,12 +18,64 @@ const FOLDERS = [
     'billing-permanent-grant',
     'billing-plan-migration'
 ] as const;
-const GATE = 'assertAgreementStaffAccess(';
-const GATE_BY_SUBSCRIPTION = 'assertAgreementStaffAccessForSubscription(';
 
-/** Whether a source slice reaches the gate, directly or through the subscription helper. */
-function callsGate(source: string): boolean {
-    return source.includes(GATE) || source.includes(GATE_BY_SUBSCRIPTION);
+/**
+ * The other `billing*` folders with admin routes, and why none of their acts names a row of an
+ * agreement. A new `billing*` folder fails until it is added to {@link FOLDERS} or here.
+ */
+export const FOLDERS_WITHOUT_AGREEMENT_SUBJECT: Readonly<Record<string, string>> = {
+    'billing-addon-product': 'add-on catalog: publishes, prices and retires products',
+    'billing-agreement': 'every route requires BILLING_MANAGE_AGREEMENTS itself (AC-1.2)',
+    'billing-deadlines': 'platform deadlines, no customer row',
+    'billing-insights': 'aggregated reads',
+    'billing-price': 'cycle price of a plan version with no customers',
+    'billing-promo': 'promo code catalog',
+    'billing-referral': 'voids a referral or its reward; it does not act on an agreement'
+};
+
+const GATE = 'assertAgreementStaffAccess(';
+const GATE_NAMES: ReadonlySet<string> = new Set([
+    'assertAgreementStaffAccess',
+    'assertAgreementStaffAccessForSubscription'
+]);
+
+/**
+ * Whether something between the node and its enclosing function can skip it: a branch, a loop, a
+ * `catch` or a short-circuit. A gate behind a condition is not a gate.
+ */
+function isConditional(node: ts.Node): boolean {
+    let child: ts.Node = node;
+    for (let parent = node.parent; parent; child = parent, parent = parent.parent) {
+        if (ts.isFunctionLike(parent)) return false;
+        const skipped =
+            ((ts.isIfStatement(parent) || ts.isSwitchStatement(parent)) &&
+                child !== parent.expression) ||
+            (ts.isConditionalExpression(parent) && child !== parent.condition) ||
+            (ts.isBinaryExpression(parent) && child === parent.right) ||
+            ts.isIterationStatement(parent, false) ||
+            ts.isCatchClause(parent);
+        if (skipped) return true;
+    }
+    return false;
+}
+
+/** The positions of the gate calls of a source that nothing around them can skip. */
+function gateCalls(source: string): readonly number[] {
+    if (!source.includes('assertAgreementStaffAccess')) return [];
+    const positions: number[] = [];
+    const file = ts.createSourceFile('gate.ts', source, ts.ScriptTarget.Latest, true);
+    const visit = (node: ts.Node): void => {
+        if (
+            ts.isCallExpression(node) &&
+            ts.isIdentifier(node.expression) &&
+            GATE_NAMES.has(node.expression.text) &&
+            !isConditional(node)
+        )
+            positions.push(node.getStart(file));
+        ts.forEachChild(node, visit);
+    };
+    visit(file);
+    return positions;
 }
 const REVOCATION_SERVICE =
     'packages/service-core/src/services/billing/subscription/revocation-reading.ts';
@@ -32,7 +85,12 @@ export type StaffGateDecision =
     /** The handler itself calls the gate. */
     | { readonly gate: 'HANDLER' }
     /** The service or helper the handler calls runs the gate at its first lookup. */
-    | { readonly gate: 'SERVICE'; readonly file: string }
+    | {
+          readonly gate: 'SERVICE';
+          readonly file: string;
+          /** How many gate calls the file must keep, when its act needs more than one. */
+          readonly calls?: number;
+      }
     /** A read that shows data and offers no act: not gated, only allowed for a GET. */
     | { readonly gate: 'READ'; readonly why: string }
     /**
@@ -120,7 +178,12 @@ export const AGREEMENT_STAFF_GATE_DECISIONS: Readonly<Record<string, StaffGateDe
     adminLaunchPlanMigrationRoute: PLAN_MIGRATION,
     adminCancelPlanMigrationRoute: PLAN_MIGRATION,
 
-    adminSettleRefundRemainderRoute: refundService('settle-refund-remainder'),
+    // One call before the provider is read, another under the locks of the write.
+    adminSettleRefundRemainderRoute: {
+        gate: 'SERVICE',
+        file: `${REFUND}/settle-refund-remainder.service.ts`,
+        calls: 2
+    },
     adminSettleExternalChargeRoute: {
         gate: 'SERVICE',
         file: 'packages/service-core/src/services/billing/payment/settle-external-charge.service.ts'
@@ -157,11 +220,18 @@ export const AGREEMENT_STAFF_GATE_DECISIONS: Readonly<Record<string, StaffGateDe
  * agreement staff gate, and the gated ones call `assertAgreementStaffAccess`. A new route fails
  * until it is gated or inventoried with a reason.
  *
+ * A gate call inside a branch, a loop, a `catch` or a short-circuit (`if (false)`, `x && gate()`)
+ * does not count, and neither does a file that keeps fewer calls than its decision asks for.
+ *
  * What it does NOT see:
- * - that the gate runs before the other refusals: `staff-gate-subscriptions.test.ts` (API) does;
- * - for `SERVICE`, that the handler still calls that service;
- * - whether a `READ` or a `NOT_REACHED` reason is true;
- * - a new route folder outside {@link FOLDERS}.
+ * - that the gate runs before the other refusals, or after an early `return`: the
+ *   `staff-gate-*.test.ts` suites of the API do;
+ * - that it receives the right actor and subscription, or that its promise is awaited;
+ * - for `SERVICE`, that the handler still calls that service, nor which of its functions calls
+ *   the gate;
+ * - whether a `READ`, a `NOT_REACHED` or a {@link FOLDERS_WITHOUT_AGREEMENT_SUBJECT} reason is
+ *   true, nor a new act added to one of those folders;
+ * - an admin route outside `routes/billing-<name>/admin`.
  */
 export const agreementStaffGateDeclared: ApiStaticRule = {
     id: 'agreement-staff-gate-declared',
@@ -169,6 +239,22 @@ export const agreementStaffGateDeclared: ApiStaticRule = {
     check: ({ tree }) => {
         const violations: string[] = [];
         const seen = new Set<string>();
+        const adminFolders = new Set(
+            tree
+                .walk({ dir: `${API_SRC}/routes` })
+                .flatMap((file) => /\/routes\/(billing[^/]*)\/admin\//.exec(file)?.[1] ?? [])
+        );
+        for (const folder of adminFolders)
+            if (
+                !(FOLDERS as readonly string[]).includes(folder) &&
+                !(folder in FOLDERS_WITHOUT_AGREEMENT_SUBJECT)
+            )
+                violations.push(
+                    `${API_SRC}/routes/${folder}/admin: new billing admin folder: add it to FOLDERS, or to FOLDERS_WITHOUT_AGREEMENT_SUBJECT with a reason`
+                );
+        for (const folder of Object.keys(FOLDERS_WITHOUT_AGREEMENT_SUBJECT))
+            if (!adminFolders.has(folder))
+                violations.push(`${folder}: declared without agreement subject but has no admin`);
         for (const folder of FOLDERS) {
             for (const file of tree.walk({ dir: `${API_SRC}/routes/${folder}/admin` })) {
                 if (!file.endsWith('.ts')) continue;
@@ -176,14 +262,16 @@ export const agreementStaffGateDeclared: ApiStaticRule = {
                 const starts = [
                     ...source.matchAll(/export const (\w+) = createAdmin(?:List)?Route\(/g)
                 ];
+                const gates = gateCalls(source);
                 const calls = source.match(/\bcreateAdmin\w*Route\(/g)?.length ?? 0;
                 if (calls !== starts.length)
                     violations.push(`${file}: an admin route is not declared as an export const`);
                 starts.forEach((match, index) => {
                     const name = match[1] ?? '';
                     seen.add(name);
-                    const slice = source.slice(match.index, starts[index + 1]?.index);
-                    const gated = callsGate(slice);
+                    const end = starts[index + 1]?.index ?? source.length;
+                    const slice = source.slice(match.index, end);
+                    const gated = gates.some((at) => at > match.index && at < end);
                     const decision = AGREEMENT_STAFF_GATE_DECISIONS[name];
                     if (!decision) {
                         violations.push(
@@ -192,8 +280,11 @@ export const agreementStaffGateDeclared: ApiStaticRule = {
                     } else if (decision.gate === 'HANDLER') {
                         if (!gated) violations.push(`${file}: ${name} must call ${GATE}...)`);
                     } else if (decision.gate === 'SERVICE') {
-                        if (!callsGate(stripCommentsKeepUrls(tree.read(decision.file))))
-                            violations.push(`${decision.file}: must call ${GATE}...) for ${name}`);
+                        const needed = decision.calls ?? 1;
+                        if (gateCalls(tree.read(decision.file)).length < needed)
+                            violations.push(
+                                `${decision.file}: must call ${GATE}...) for ${name}, unconditionally, ${needed} time(s)`
+                            );
                     } else if (gated) {
                         violations.push(
                             `${file}: ${name} is gated but declared ${decision.gate}: update its decision`
