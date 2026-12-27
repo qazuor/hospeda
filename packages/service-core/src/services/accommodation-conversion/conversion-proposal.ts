@@ -99,7 +99,7 @@ export interface BuildConversionProposalInput {
  * Builds the first plan: one group and one unit per listing, the target first and the others from
  * the oldest. An amenity in every listing is of the whole place. The photos of the target stay in
  * the general gallery and those of the origins go to their group; the only cover is the one of the
- * target.
+ * target. The target keeps its features, and none of an origin is added.
  *
  * A listing without a price, or without a value a group needs, leaves its group incomplete. The
  * number of beds of a listing does not say of which kind they are, so the beds start empty.
@@ -171,6 +171,7 @@ export function buildConversionProposal({
             sourceListingId: listing.id
         })),
         amenities,
+        addedFeatureIds: [],
         photos,
         coverPhotoId:
             target.photos.find(({ isFeatured, state }) => isFeatured && state === 'visible')?.id ??

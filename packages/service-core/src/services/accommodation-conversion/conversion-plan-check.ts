@@ -22,7 +22,8 @@ export interface ConversionPlanProblem {
         | 'PHOTO_WITHOUT_DESTINATION'
         | 'PHOTO_ALREADY_ARCHIVED'
         | 'UNKNOWN_AMENITY'
-        | 'AMENITY_WITHOUT_SCOPE';
+        | 'AMENITY_WITHOUT_SCOPE'
+        | 'UNKNOWN_FEATURE';
     readonly ids: readonly string[];
 }
 
@@ -33,7 +34,8 @@ const missingFrom = (items: Iterable<string>, known: ReadonlySet<string>): strin
 /**
  * Lists every way in which a plan does not fit its conversion. Each listing, photo and amenity it
  * names must be of the conversion, and none of the conversion may be left without a place: what the
- * plan does not name would be lost without anybody having seen it.
+ * plan does not name would be lost without anybody having seen it. A feature is the exception: the
+ * preview lists the ones that are not added.
  *
  * @param input.plan - The plan, already validated by its schema
  * @param input.source - What was read of the conversion
@@ -109,6 +111,13 @@ export function findConversionPlanProblems({
         {
             reason: 'AMENITY_WITHOUT_SCOPE',
             ids: missingFrom(amenityIds, new Set(plan.amenities.map(({ amenityId }) => amenityId)))
+        },
+        {
+            reason: 'UNKNOWN_FEATURE',
+            ids: missingFrom(
+                plan.addedFeatureIds,
+                new Set(source.listings.flatMap((listing) => listing.featureIds))
+            )
         }
     ];
     return problems.filter(({ ids }) => ids.length > 0);

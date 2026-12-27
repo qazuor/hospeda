@@ -93,6 +93,19 @@ describe('conversion proposal', () => {
         ]);
     });
 
+    it('never adds a feature of an origin by itself', () => {
+        const source = sourceOf([listing(1), listing(2, { featureIds: [uuid(750)] })]);
+        const plan = propose(source);
+        expect(plan.addedFeatureIds).toEqual([]);
+        expect(findConversionPlanProblems({ plan, source })).toEqual([]);
+        expect(
+            findConversionPlanProblems({
+                plan: { ...plan, addedFeatureIds: [uuid(750)] },
+                source
+            })
+        ).toEqual([]);
+    });
+
     it('sends the photos of the origins to their group and keeps one cover, the target one', () => {
         const plan = propose(sourceOf([listing(1), listing(2)]));
         const originGroup = plan.groups[1]?.id;
@@ -245,6 +258,7 @@ describe('a plan that does not fit its conversion', () => {
             { amenities: [...base.amenities, { scope: 'ALL', amenityId: foreign }] },
             'UNKNOWN_AMENITY'
         ],
+        ['adds a feature no listing has', { addedFeatureIds: [foreign] }, 'UNKNOWN_FEATURE'],
         ['forgets an amenity', { amenities: [] }, 'AMENITY_WITHOUT_SCOPE']
     ])('is refused when it %s', (_case, change, reason) => {
         expect(reasons({ ...base, ...change })).toEqual([reason]);

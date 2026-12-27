@@ -65,6 +65,7 @@ const listingFacts = (listing: ConversionListing) => ({
     photos: rows(listing.photos),
     faqs: rows(listing.faqs),
     amenityIds: [...listing.amenityIds].sort(compare),
+    featureIds: [...listing.featureIds].sort(compare),
     groups: rows(listing.groups),
     units: rows(listing.units),
     areas: rows(listing.areas)
@@ -111,6 +112,7 @@ export function computeConversionPlanHash({
                     ? { ...amenity, groupIds: [...amenity.groupIds].sort(compare) }
                     : amenity
             ),
+            addedFeatureIds: [...plan.addedFeatureIds].sort(compare),
             photos: sortedBy(plan.photos, ({ photoId }) => photoId),
             verifiedAddresses: sortedBy(plan.verifiedAddresses, ({ listingId }) => listingId),
             priceCorrections: sortedBy(plan.priceCorrections, ({ listingId }) => listingId)

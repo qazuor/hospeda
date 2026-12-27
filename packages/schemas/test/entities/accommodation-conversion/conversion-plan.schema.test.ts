@@ -42,6 +42,7 @@ const plan = {
     groups: [group(groupA, target), group(groupB, origin)],
     units: [unit(unitA, groupA, 'One', target), unit(unitB, groupB, 'Two', origin)],
     amenities: [{ scope: 'UNIT', amenityId: amenity, groupIds: [groupA] }],
+    addedFeatureIds: [uuid(60)],
     photos: [
         { destination: 'GENERAL', photoId: cover },
         { destination: 'GROUP', photoId: other, groupId: groupB }
@@ -104,6 +105,7 @@ describe('ConversionPlanSchema', () => {
             { amenities: [...plan.amenities, { scope: 'ALL', amenityId: amenity }] },
             'amenities.1.amenityId'
         ],
+        ['a feature added twice', { addedFeatureIds: [uuid(60), uuid(60)] }, 'addedFeatureIds.1'],
         [
             'a photo in two places',
             { photos: [...plan.photos, { destination: 'ARCHIVED', photoId: other }] },

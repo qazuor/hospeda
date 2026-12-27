@@ -17,7 +17,11 @@ import {
     resolveUnitGroupMissing,
     type UnitGroupMissing
 } from '../accommodation-unit/unit-readiness';
-import type { ConversionListing, ConversionSource } from './conversion-source-reader';
+import {
+    type ConversionListing,
+    type ConversionSource,
+    isPublishedByOwner
+} from './conversion-source-reader';
 
 /** What the origins of a merge have and the resulting listing does not take (docs/06 section 6). */
 export const CONVERSION_LOST_ITEMS = [
@@ -107,13 +111,15 @@ export interface ConversionPreview {
             readonly slug: string;
         }[];
         readonly items: readonly ConversionLostItem[];
+        /** Features of the origins that the target does not have and the plan does not add. */
+        readonly featureIds: readonly string[];
     };
     readonly plan: {
         /** The cap of units of the family. `null` means unlimited. */
         readonly maxUnits: number | null;
         /** Units of other listings that already use that cap. */
         readonly unitsInUse: number;
-        /** Whether some listing is published and the plan covers no unit at all. */
+        /** Whether the owner has some listing published and the plan covers no unit at all. */
         readonly planRequired: boolean;
         readonly units: readonly ConversionPreviewUnit[];
         /** Ids of the units that would be stored, in the order they would come back. */
@@ -136,17 +142,16 @@ export interface BuildConversionPreviewInput {
 }
 
 /**
- * Decides the status of each unit. Only the one of a published listing, with a complete group, is
- * published, and only while it fits: the rest of those are stored, in the order the publication
- * uses. Every other unit is a draft.
+ * Decides the status of each unit. Only the one of a listing the owner has published, with a
+ * complete group, is published, and only while it fits: the rest of those are stored, in the order
+ * the publication uses. Every other unit is a draft.
  */
 function settleUnits(input: BuildConversionPreviewInput, incomplete: ReadonlySet<string>) {
     const { source, plan, maxUnits, unitsInUse } = input;
     const listings = new Map(source.listings.map((listing) => [listing.id, listing]));
     const candidates = plan.units.flatMap(({ id, groupId, sourceListingId }) => {
         const listing = sourceListingId === null ? undefined : listings.get(sourceListingId);
-        return listing?.publicationStatus === PublicationStatusEnum.PUBLISHED &&
-            !incomplete.has(groupId)
+        return listing && isPublishedByOwner(listing) && !incomplete.has(groupId)
             ? [{ id, status: 'PUBLISHED' as const, firstPublishedAt: listing.firstPublishedAt }]
             : [];
     });
@@ -229,8 +234,10 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
         key: keyof ConversionListing['counts']
     ): number => listings.reduce((total, { counts }) => total + counts[key], 0);
     const promotionsEnding = sum(origins, 'promotions');
-    const isPublished = ({ publicationStatus }: ConversionListing) =>
-        publicationStatus === PublicationStatusEnum.PUBLISHED;
+    const kept = new Set([...target.featureIds, ...plan.addedFeatureIds]);
+    const lostFeatures = new Set(
+        origins.flatMap(({ featureIds }) => featureIds).filter((id) => !kept.has(id))
+    );
 
     const notices: readonly ConversionNotice[] = [
         ...plan.verifiedAddresses.map(({ listingId }) => ({
@@ -288,12 +295,13 @@ export function buildConversionPreview(input: BuildConversionPreviewInput): Conv
         lost: {
             listings: origins.map(({ id, name, slug }) => ({ id, name, slug })),
             // A `CONVERT` has no origins: everything of the listing stays where it is.
-            items: origins.length > 0 ? CONVERSION_LOST_ITEMS : []
+            items: origins.length > 0 ? CONVERSION_LOST_ITEMS : [],
+            featureIds: [...lostFeatures].sort()
         },
         plan: {
             maxUnits: maxUnits === UNLIMITED_LIMIT_VALUE ? null : maxUnits,
             unitsInUse,
-            planRequired: maxUnits < 1 && source.listings.some(isPublished),
+            planRequired: maxUnits < 1 && source.listings.some(isPublishedByOwner),
             units,
             storedUnitIds
         },

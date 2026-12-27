@@ -14,6 +14,7 @@ import {
     AccommodationMediaIdSchema,
     AmenityIdSchema,
     DestinationIdSchema,
+    FeatureIdSchema,
     IdSchema
 } from '../../common/id.schema.js';
 import { ACCOMMODATION_CONVERSION_TARGET_FAMILIES } from '../../enums/accommodation-conversion.enum.js';
@@ -164,6 +165,11 @@ export const ConversionPlanSchema = z
         groups: z.array(ConversionPlanGroupSchema).min(1),
         units: z.array(ConversionPlanUnitSchema).min(1),
         amenities: z.array(ConversionPlanAmenitySchema),
+        /**
+         * Features of the origins the admin adds to the listing that stays, which always keeps its
+         * own. A feature is a promise about the whole place, so none is added by itself.
+         */
+        addedFeatureIds: z.array(FeatureIdSchema),
         photos: z.array(ConversionPlanPhotoSchema),
         /** The only cover, one of the general photos. `null` when there is none to choose. */
         coverPhotoId: AccommodationMediaIdSchema.nullable(),
@@ -205,6 +211,7 @@ export const ConversionPlanSchema = z
             plan.amenities.map(({ amenityId }) => amenityId),
             (index) => ['amenities', index, 'amenityId']
         );
+        rejectRepeated(ctx, plan.addedFeatureIds, (index) => ['addedFeatureIds', index]);
         rejectRepeated(
             ctx,
             plan.photos.map(({ photoId }) => photoId),

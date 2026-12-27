@@ -91,7 +91,41 @@ describe('conversion preview', () => {
             { id: uuid(3), name: 'Cabin 3', slug: 'cabin-3' }
         ]);
         expect(merged.items).toEqual(CONVERSION_LOST_ITEMS);
-        expect(preview(sourceOf([listing(1)])).lost).toEqual({ listings: [], items: [] });
+        expect(preview(sourceOf([listing(1)])).lost).toEqual({
+            listings: [],
+            items: [],
+            featureIds: []
+        });
+    });
+
+    it('names the features of the origins that are lost, without the ones the plan adds', () => {
+        const source = sourceOf([
+            listing(1, { featureIds: [uuid(750)] }),
+            listing(2, { featureIds: [uuid(753), uuid(750), uuid(751)] }),
+            listing(3, { featureIds: [uuid(751), uuid(752)] })
+        ]);
+        const plan = planOf(source);
+        expect(preview(source).lost.featureIds).toEqual([751, 752, 753].map(uuid));
+        expect(
+            preview(source, { plan: { ...plan, addedFeatureIds: [uuid(752)] } }).lost.featureIds
+        ).toEqual([751, 753].map(uuid));
+    });
+
+    it('a listing taken down for lack of coverage competes for the cap as a published one', () => {
+        const source = sourceOf([
+            listing(1, { firstPublishedAt: day(30) }),
+            listing(2, { publicationStatus: 'UNPUBLISHED_BY_BILLING' }),
+            listing(3, { publicationStatus: 'UNPUBLISHED_BY_BILLING', firstPublishedAt: day(40) }),
+            listing(4, { publicationStatus: 'UNPUBLISHED_BY_BILLING', price: null })
+        ]);
+        // The fourth is a draft only because its group is incomplete.
+        expect(preview(source, { maxUnits: 2 }).plan.units.map(({ status }) => status)).toEqual([
+            'PUBLISHED',
+            'PUBLISHED',
+            'STORED',
+            'DRAFT'
+        ]);
+        expect(storedListings(source, { maxUnits: 1 })).toEqual([1, 3]);
     });
 
     it('AC-18.11: stores the newest units over the cap, and names them', () => {
@@ -126,6 +160,8 @@ describe('conversion preview', () => {
     it('asks for a plan when it covers no unit and some listing is published', () => {
         const published = sourceOf([listing(1), listing(2, { publicationStatus: 'DRAFT' })]);
         expect(preview(published, { maxUnits: 0 }).plan.planRequired).toBe(true);
+        const uncovered = sourceOf([listing(1, { publicationStatus: 'UNPUBLISHED_BY_BILLING' })]);
+        expect(preview(uncovered, { maxUnits: 0 }).plan.planRequired).toBe(true);
         const drafts = sourceOf([listing(1, { publicationStatus: 'DRAFT' })]);
         expect(preview(drafts, { maxUnits: 0 }).plan.planRequired).toBe(false);
     });
@@ -210,6 +246,7 @@ describe('hash of a plan', () => {
     const source = sourceOf([
         listing(1, {
             amenityIds: [uuid(701), uuid(700)],
+            featureIds: [uuid(751), uuid(750)],
             faqs: [
                 { id: uuid(600), updatedAt: day(1) },
                 { id: uuid(601), updatedAt: day(1) }
@@ -234,6 +271,7 @@ describe('hash of a plan', () => {
                 photos: [...item.photos].reverse(),
                 faqs: [...item.faqs].reverse(),
                 amenityIds: [...item.amenityIds].reverse(),
+                featureIds: [...item.featureIds].reverse(),
                 price: Object.fromEntries(Object.entries(item.price ?? {}).reverse()) as never
             }))
         };
@@ -265,6 +303,7 @@ describe('hash of a plan', () => {
         ['a photo', { photos: [photo(uuid(101), { updatedAt: day(2) }), photo(uuid(102))] }],
         ['questions', { faqs: [] }],
         ['amenities', { amenityIds: [uuid(700)] }],
+        ['features', { featureIds: [uuid(750)] }],
         ['groups', { groups: [{ id: uuid(1), updatedAt: day(1) }] }],
         ['units', { units: [{ id: uuid(1), updatedAt: day(1) }] }],
         ['areas', { areas: [{ id: uuid(1), updatedAt: day(1) }] }]
@@ -282,6 +321,7 @@ describe('hash of a plan', () => {
     it('changes with the plan, also with the order of its groups', () => {
         for (const change of [
             { coverPhotoId: null },
+            { addedFeatureIds: [uuid(750)] },
             { groups: [...plan.groups].reverse() }
         ] satisfies Partial<ConversionPlan>[]) {
             expect(computeConversionPlanHash({ plan: { ...plan, ...change }, source })).not.toBe(

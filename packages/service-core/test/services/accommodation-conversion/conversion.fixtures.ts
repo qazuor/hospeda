@@ -52,6 +52,7 @@ export function listing(
         ],
         faqs: [],
         amenityIds: [],
+        featureIds: [],
         groups: [],
         units: [],
         areas: [],

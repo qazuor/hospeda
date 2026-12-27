@@ -13,6 +13,8 @@ import {
     conversations,
     type DrizzleClient,
     eq,
+    features,
+    rAccommodationFeature,
     sql
 } from '@repo/db';
 import {
@@ -206,6 +208,19 @@ describe('fingerprint of a conversion (AC-18.3, AC-18.21)', () => {
         expect(preview.moves.reviews).toBe(1);
     });
 
+    it('changes when an origin gets a feature, which the preview names as lost', async () => {
+        const db = getServiceTestDb();
+        const before = await hashNow();
+        const id = crypto.randomUUID();
+        await db
+            .insert(features)
+            .values({ id, slug: `feature-${id.slice(0, 8)}`, category: 'LOCATION' });
+        await db.insert(rAccommodationFeature).values({ accommodationId: sourceId, featureId: id });
+        expect(await hashNow()).not.toBe(before);
+        const { preview } = await service.preview({ actor: staffActor(adminId), conversionId });
+        expect(preview.lost.featureIds).toEqual([id]);
+    });
+
     it('does not change with an inquiry nor with a booked day', async () => {
         const db = getServiceTestDb();
         const before = await hashNow();
@@ -316,6 +331,18 @@ describe('proposal and preview (AC-18.1, AC-18.11)', () => {
         expect(await dump()).toEqual(before);
     });
 
+    it('leaves a photo that already was archived out of every gallery', async () => {
+        const db = getServiceTestDb();
+        const photoId = await addPhoto(sourceId);
+        await db
+            .update(accommodationMedia)
+            .set({ state: 'archived' })
+            .where(eq(accommodationMedia.id, photoId));
+        const { photos } = await service.propose({ actor: staffActor(adminId), conversionId });
+        expect(photos).toHaveLength(3);
+        expect(photos).toContainEqual({ destination: 'ARCHIVED', photoId });
+    });
+
     it('names the unit that would be stored under the cap of the owner', async () => {
         const db = getServiceTestDb();
         await db
@@ -345,6 +372,20 @@ describe('proposal and preview (AC-18.1, AC-18.11)', () => {
             'PUBLISHED',
             'STORED'
         ]);
+    });
+
+    it('dates a listing taken down for lack of coverage, with no recorded publication, by its creation', async () => {
+        const db = getServiceTestDb();
+        await db
+            .update(accommodations)
+            .set({ publicationStatus: 'UNPUBLISHED_BY_BILLING' })
+            .where(eq(accommodations.id, sourceId));
+        const source = await readConversionSource({
+            conversion: await readConversion(db, conversionId),
+            tx: db
+        });
+        const listing = source.listings.find(({ id }) => id === sourceId);
+        expect(listing?.firstPublishedAt).toEqual(listing?.createdAt);
     });
 
     it('answers 404 to an outsider, and to the owner until it is sent', async () => {

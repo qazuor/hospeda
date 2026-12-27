@@ -25,6 +25,7 @@ import {
     isNull,
     ownerPromotions,
     rAccommodationAmenity,
+    rAccommodationFeature,
     type SelectAccommodationConversion,
     sql,
     userBookmarks
@@ -87,6 +88,7 @@ export interface ConversionListing extends ListingColumns {
     readonly photos: readonly ConversionPhoto[];
     readonly faqs: readonly ConversionRow[];
     readonly amenityIds: readonly string[];
+    readonly featureIds: readonly string[];
     readonly groups: readonly ConversionRow[];
     readonly units: readonly ConversionRow[];
     readonly areas: readonly ConversionRow[];
@@ -100,6 +102,21 @@ export interface ConversionSource {
     readonly listings: readonly ConversionListing[];
     /** Reviews that repeat an author among the listings: only the latest of each stays. */
     readonly repeatedReviews: number;
+}
+
+/**
+ * Whether the owner has the listing published. One the system took down for lack of coverage
+ * counts: the owner never unpublished it, and it comes back by itself with the coverage.
+ *
+ * @param listing - The listing
+ */
+export function isPublishedByOwner({
+    publicationStatus
+}: Pick<ConversionListing, 'publicationStatus'>): boolean {
+    return (
+        publicationStatus === PublicationStatusEnum.PUBLISHED ||
+        publicationStatus === PublicationStatusEnum.UNPUBLISHED_BY_BILLING
+    );
 }
 
 /** Groups rows by listing. */
@@ -259,6 +276,14 @@ export async function readConversionSource({
         .from(rAccommodationAmenity)
         .where(inArray(rAccommodationAmenity.accommodationId, ids));
 
+    const features = await tx
+        .select({
+            accommodationId: rAccommodationFeature.accommodationId,
+            featureId: rAccommodationFeature.featureId
+        })
+        .from(rAccommodationFeature)
+        .where(inArray(rAccommodationFeature.accommodationId, ids));
+
     // Only a target that already was a complex or hotel has rows in these three.
     const readRows = (
         table:
@@ -295,6 +320,7 @@ export async function readConversionSource({
 
     const faqsOf = byListing(faqs);
     const amenitiesOf = byListing(amenities);
+    const featuresOf = byListing(features);
     const groupsOf = byListing(groups);
     const unitsOf = byListing(units);
     const areasOf = byListing(areas);
@@ -305,9 +331,7 @@ export async function readConversionSource({
             ...listing,
             firstPublishedAt:
                 firstPublications.get(listing.id) ??
-                (listing.publicationStatus === PublicationStatusEnum.PUBLISHED
-                    ? listing.createdAt
-                    : null),
+                (isPublishedByOwner(listing) ? listing.createdAt : null),
             photos: (photos.get(listing.id) ?? []).map(
                 ({ id, updatedAt, state, isFeatured, sortOrder }) => ({
                     id,
@@ -319,6 +343,7 @@ export async function readConversionSource({
             ),
             faqs: faqsOf(listing.id),
             amenityIds: amenitiesOf(listing.id).map(({ amenityId }) => amenityId),
+            featureIds: featuresOf(listing.id).map(({ featureId }) => featureId),
             groups: groupsOf(listing.id),
             units: unitsOf(listing.id),
             areas: areasOf(listing.id),
