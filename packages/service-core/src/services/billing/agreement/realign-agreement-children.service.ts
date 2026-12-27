@@ -16,7 +16,8 @@ import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { liftReconciliationMark } from '../reconciliation/lift-reconciliation-mark.service';
 import { agreementNoPayer, agreementPayerStateUnsupported } from './agreement-errors';
-import { lockAgreementScope } from './agreement-scope-lock';
+import { lockAgreementScopeWithCustomer } from './agreement-scope-lock';
+import { assertAgreementChildrenCanReturn } from './assert-agreement-children-can-return';
 import { emitAgreementCoverageChanges } from './emit-agreement-coverage-changes';
 import {
     type AgreementSubscriptionState,
@@ -91,10 +92,14 @@ function realignTarget(
  * payer), its open MOT:25 is lifted with `liftedBy` = the actor, and a child that lost coverage
  * records it. It never writes the payer, never calls the provider and emits no billing fact.
  *
+ * A closed child that would come back is first checked against what the customer bought meanwhile,
+ * under the customer's row lock: one conflict refuses the whole act and writes nothing.
+ *
  * @param input.actor - The staff member performing the realign (the mark's `liftedBy`)
  * @param input.agreementId - The agreement whose children are realigned
  * @throws ServiceError 404 `NOT_FOUND` for an unknown agreement; 409 `AGREEMENT_NO_PAYER` when the agreement never had a payer, or
- *   `AGREEMENT_PAYER_STATE_UNSUPPORTED` when the payer's status has no mapping (PAUSED)
+ *   `AGREEMENT_PAYER_STATE_UNSUPPORTED` when the payer's status has no mapping (PAUSED); and, for
+ *   a child that would come back, the refusals of {@link assertAgreementChildrenCanReturn}
  */
 export async function realignAgreementChildren(
     input: RealignAgreementChildrenInput,
@@ -107,7 +112,10 @@ export async function realignAgreementChildren(
     let userId: string | null = null;
     const realigned: RealignedChild[] = [];
     await db.transaction(async (tx) => {
-        await lockAgreementScope({ tx, agreementId: input.agreementId });
+        const { customerUserId } = await lockAgreementScopeWithCustomer({
+            tx,
+            agreementId: input.agreementId
+        });
         const payer = await resolveAgreementPayer({ agreementId: input.agreementId, tx });
         if (!payer) throw agreementNoPayer();
         const [lockedPayer] = await tx
@@ -127,6 +135,17 @@ export async function realignAgreementChildren(
             .where(eq(subscriptions.payerSubscriptionId, payer.id))
             .orderBy(asc(subscriptions.id))
             .for('update');
+        if (!isTerminalAgreementStatus(payerState.status)) {
+            if (!lockedPayer.agreementVersionId) throw new Error('Agreement payer has no version');
+            await assertAgreementChildrenCanReturn({
+                tx,
+                userId: customerUserId,
+                versionId: lockedPayer.agreementVersionId,
+                children: children.filter((child) =>
+                    isTerminalAgreementStatus(stateOf(child).status)
+                )
+            });
+        }
         for (const child of children) {
             const childState = stateOf(child);
             if (!childDisagrees({ payer: payerState, child: childState })) continue;

@@ -1,5 +1,6 @@
 import { ServiceErrorCode } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import type { AgreementBlockingRow } from './find-agreement-blockers.ts';
 
 /** Closed refusal vocabulary for agreement-managed commercial acts. */
 export type AgreementRefusalReason =
@@ -12,12 +13,16 @@ export type AgreementRefusalReason =
     | 'VERTICAL_IN_AGREEMENT'
     | 'PERMANENT_GRANT_VERTICAL_IN_AGREEMENT'
     | 'AGREEMENT_TOURIST_VIP_REDUNDANT'
+    | 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
+    | 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT'
     | 'AGREEMENT_NO_PAYER'
     | 'AGREEMENT_PAYER_STATE_UNSUPPORTED';
 
 function conflict(
     reason: AgreementRefusalReason,
-    details?: { readonly payerSubscriptionId: string }
+    details?:
+        | { readonly payerSubscriptionId: string }
+        | { readonly blocking: readonly AgreementBlockingRow[] }
 ): ServiceError {
     return new ServiceError(ServiceErrorCode.ALREADY_EXISTS, reason, details, reason);
 }
@@ -46,13 +51,30 @@ export const verticalInAgreement = (): ServiceError => conflict('VERTICAL_IN_AGR
 /** Permanent grants cannot overlap an agreement vertical (D8). */
 export const permanentGrantVerticalInAgreement = (): ServiceError =>
     conflict('PERMANENT_GRANT_VERTICAL_IN_AGREEMENT');
-/** An explicit tourist line cannot duplicate inherited VIP benefits. */
-export const agreementTouristVipRedundant = (): ServiceError =>
+/**
+ * An explicit tourist line cannot duplicate inherited VIP benefits. `details` names the plan the
+ * customer already holds when it is that plan that makes the line redundant (AC-1.9).
+ */
+export const agreementTouristVipRedundant = (details?: {
+    readonly inheritingSubscriptionId: string;
+}): ServiceError =>
     new ServiceError(
         ServiceErrorCode.VALIDATION_ERROR,
         'AGREEMENT_TOURIST_VIP_REDUNDANT',
-        undefined,
+        details,
         'AGREEMENT_TOURIST_VIP_REDUNDANT'
+    );
+
+/**
+ * The customer already covers a vertical of the agreement by other means (AC-1.7). The rows name
+ * what blocks; a permanent grant names the reason only when nothing else blocks.
+ */
+export const agreementVerticalBlocked = (blocking: readonly AgreementBlockingRow[]): ServiceError =>
+    conflict(
+        blocking.some((row) => row.kind === 'SUBSCRIPTION')
+            ? 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION'
+            : 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+        { blocking }
     );
 
 /** No agreement has that id: an unknown `:id` answers 404. */

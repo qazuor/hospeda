@@ -1,5 +1,6 @@
-import { agreementModel, type DrizzleClient, eq, subscriptions } from '@repo/db';
+import { agreementModel, agreements, type DrizzleClient, eq, subscriptions } from '@repo/db';
 import { agreementNotFound } from './agreement-errors.ts';
+import { lockCustomerRow } from './lock-customer-row.ts';
 
 const agreementScopeLockBrand: unique symbol = Symbol('AgreementScopeLock');
 
@@ -22,6 +23,26 @@ export async function lockAgreementScope(input: {
     if (!agreement) throw agreementNotFound();
     await agreementModel.lockVersions(input);
     return { [agreementScopeLockBrand]: true, agreementId: agreement.id };
+}
+
+/**
+ * Lock the customer's `users` row and then the aggregate: the entry point of an act that may turn
+ * a child live, because every purchase that could collide with it takes the same first lock.
+ *
+ * @throws ServiceError 404 `NOT_FOUND` when no agreement has that id
+ */
+export async function lockAgreementScopeWithCustomer(input: {
+    readonly tx: DrizzleClient;
+    readonly agreementId: string;
+}): Promise<{ readonly customerUserId: string }> {
+    const [agreement] = await input.tx
+        .select({ customerUserId: agreements.customerUserId })
+        .from(agreements)
+        .where(eq(agreements.id, input.agreementId));
+    if (!agreement) throw agreementNotFound();
+    await lockCustomerRow({ tx: input.tx, userId: agreement.customerUserId });
+    await lockAgreementScope(input);
+    return agreement;
 }
 
 /** Discover the aggregate without locking the payer; non-payers take no locks. */

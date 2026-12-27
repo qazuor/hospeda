@@ -45,6 +45,33 @@ describe('agreement refusals', () => {
         }
         expect(errors.isAgreementChildRow({ paymentMethod: 'AGREEMENT' })).toBe(true);
     });
+    it('names the vertical blocker by its strongest row and carries every row', () => {
+        const grant = {
+            kind: 'PERMANENT_GRANT',
+            id: 'grant',
+            vertical: 'venue',
+            status: 'ACTIVE',
+            paymentMethod: null
+        } as const;
+        const subscription = {
+            kind: 'SUBSCRIPTION',
+            id: 'subscription',
+            vertical: 'venue',
+            status: 'ACTIVE',
+            paymentMethod: 'CARD'
+        } as const;
+
+        expect(errors.agreementVerticalBlocked([grant])).toMatchObject({
+            code: ServiceErrorCode.ALREADY_EXISTS,
+            reason: 'AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT',
+            details: { blocking: [grant] }
+        });
+        expect(errors.agreementVerticalBlocked([grant, subscription])).toMatchObject({
+            code: ServiceErrorCode.ALREADY_EXISTS,
+            reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+            details: { blocking: [grant, subscription] }
+        });
+    });
     it('uses validation semantics only for redundant tourist VIP', () => {
         expect(errors.agreementTouristVipRedundant()).toMatchObject({
             code: ServiceErrorCode.VALIDATION_ERROR,

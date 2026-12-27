@@ -15,6 +15,13 @@
             "why": "AC-7.3: the 'this vertical has a live AGREEMENT child' predicate reads LIVE_SUBSCRIPTION_STATUSES once; reused by A2.48-A2.52."
         },
         {
+            "file": "packages/service-core/src/services/billing/agreement/assert-agreement-children-can-return.ts",
+            "symbol": "findOwnVipInheritingSubscription",
+            "row": null,
+            "subject": "subscription",
+            "why": "AC-1.9 applied to the realign: a live own plan that inherits Tourist VIP, checkout included, refuses to bring a closed tourist child back."
+        },
+        {
             "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-cohort.ts",
             "symbol": "readPlanMigrationCohort",
             "row": null,
