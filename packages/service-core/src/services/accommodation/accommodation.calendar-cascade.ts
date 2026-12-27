@@ -223,7 +223,13 @@ export function getCalendarConnectionRevocationPort():
 export interface CascadeCalendarConnectionsInput {
     /** The accommodation that was just soft-deleted. */
     readonly accommodationId: string;
-    /** Transaction to participate in, when the caller opened one. */
+    /**
+     * The caller's transaction, if any. It covers our rows only: a rollback does NOT undo a
+     * revocation the provider confirmed (that needs an outbox, out of scope). The connection
+     * comes back active, its next sync marks it `ERROR` and the owner is asked to reconnect.
+     * Only `AccommodationService._afterSoftDelete` and `_beforeHardDelete` call this, with
+     * their caller's `ctx.tx`. Today no route, job or service gives them one.
+     */
     readonly tx?: DrizzleClient;
     /** Service logger, so failures land in the same stream as the delete. */
     readonly logger: ServiceLogger;
@@ -338,21 +344,13 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
 
     // ---- 3. Revocation, in parallel. ----
     //
-    // The caller's `tx` IS forwarded, for our own reads and writes only
-    // (HOS-4082). Skipping it does not shorten the transaction, because this
-    // function is awaited inside it either way, and it breaks two things:
-    // another client still sees the connections deactivated in step 1 as active,
-    // so none of them would be the last one of its account; and a write to one
-    // of those rows from another client waits for the lock this transaction
-    // holds, which it only releases after this function returns.
+    // The caller's `tx` IS forwarded, for our own rows only (HOS-4082). From another client the
+    // connections deactivated in step 1 would still look active, so none would be its account's
+    // last one, and writing to them would wait forever for the lock this transaction holds.
+    // A rollback restores a local close and a failure stamp, but not a confirmed revocation.
     //
-    // A rollback undoes a local close and a failure stamp together with the
-    // deactivation, which is right: the connection is in use again. The ERROR
-    // log of a failed revocation does not depend on the transaction.
-    //
-    // Parallel rather than serial: each revocation is independently bounded by
-    // its own timeout, so N connections cost one timeout, not N. This is on the
-    // synchronous path of the user's DELETE.
+    // Parallel because this is on the synchronous path of the user's DELETE: each revocation
+    // has its own timeout, so N connections cost one timeout, not N.
     const port = getCalendarConnectionRevocationPort();
     const closingConnectionIds = connections.flatMap((connection) =>
         connection?.id ? [connection.id] : []

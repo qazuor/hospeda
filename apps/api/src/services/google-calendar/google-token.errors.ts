@@ -22,6 +22,7 @@
  * @module services/google-calendar/google-token.errors
  */
 
+import { type AccommodationCalendarSync, CalendarSyncStatusEnum } from '@repo/schemas';
 import { hideQueryValues } from '../../utils/hide-query-values.js';
 
 /** Discriminates whether a token refresh failure requires host re-authorization. */
@@ -43,6 +44,23 @@ const TERMINAL_OAUTH_ERROR_CODES: ReadonlySet<string> = new Set([
     REVOKED_GRANT_CODE,
     'invalid_client'
 ]);
+
+/**
+ * Whether a connection's last sync failed because Google no longer accepts its grant.
+ *
+ * It reads the stored message of {@link classifyGoogleRefreshFailure}, which a reconnect clears.
+ * Other terminal failures do not count: `invalid_client` is fixed on our side, and a 401 or 403
+ * of the calendar API may be temporary.
+ *
+ * @param connection - The stored sync state.
+ * @returns `true` when asking Google again with the same credential is pointless.
+ */
+export const isGrantRejected = ({
+    lastSyncStatus,
+    lastErrorMessage
+}: Pick<AccommodationCalendarSync, 'lastSyncStatus' | 'lastErrorMessage'>): boolean =>
+    lastSyncStatus === CalendarSyncStatusEnum.ERROR &&
+    (lastErrorMessage?.startsWith(`${REJECTED_TOKEN_PREFIX} (${REVOKED_GRANT_CODE})`) ?? false);
 
 /** HTTP status codes from the Google token endpoint that are never worth retrying as-is. */
 const TERMINAL_HTTP_STATUS_CODES: ReadonlySet<number> = new Set([400, 401, 403, 404]);

@@ -71,6 +71,30 @@ describe('calendar-sync-google job', () => {
         expect(result.details?.dryRun).toBe(true);
     });
 
+    it('only skips a connection whose refresh token Google rejected (HOS-4082)', async () => {
+        const inError = (accommodationId: string, lastErrorMessage: string) => ({
+            accommodationId,
+            unitId: null,
+            lastSyncStatus: 'ERROR',
+            lastErrorMessage
+        });
+        mockFindAllActiveByProvider.mockResolvedValue([
+            inError('acc-dead', 'Google rejected the refresh token (invalid_grant) — reconnect'),
+            // Our own misconfiguration: it works again without the host doing anything.
+            inError('acc-client', 'Google rejected the refresh token (invalid_client) — reconnect'),
+            inError('acc-api', 'Google Calendar API request failed with status 403')
+        ]);
+        mockSyncAccommodationCalendar.mockResolvedValue({ status: 'skipped', reason: 'inactive' });
+
+        const result = await calendarSyncGoogleJob.handler(buildCtx());
+
+        expect(mockSyncAccommodationCalendar.mock.calls.map(([scope]) => scope)).toEqual([
+            { accommodationId: 'acc-client', unitId: null },
+            { accommodationId: 'acc-api', unitId: null }
+        ]);
+        expect(result).toMatchObject({ success: true, details: { needsReconnect: 1 } });
+    });
+
     it('aggregates mixed ok / error / skipped outcomes and flags failure', async () => {
         mockFindAllActiveByProvider.mockResolvedValue([
             { accommodationId: 'acc-ok', unitId: 'unit-ok' },
