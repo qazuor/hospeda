@@ -138,6 +138,26 @@ describe('AccommodationService.getByDestination', () => {
         );
     });
 
+    it.each([
+        ['SINGLE', { family: 'SINGLE' }],
+        ['MULTI', { family: 'MULTI' }],
+        ['no family', {}]
+    ] as const)('asks the model for %s (HOS-55 U6.4)', async (_label, filter) => {
+        vi.spyOn(permissionHelpers, 'checkCanList').mockReturnValue();
+        modelMock.searchWithRelations.mockResolvedValue({ items: [], total: 0 });
+
+        await service.getByDestination(actor, { page: 1, pageSize: 10, destinationId, ...filter });
+
+        // Strict: an absent filter must not travel as `family: undefined`.
+        expect(modelMock.searchWithRelations.mock.calls[0]?.[0]).toStrictEqual({
+            destinationId,
+            page: 1,
+            pageSize: 10,
+            publishedOnly: true,
+            ...filter
+        });
+    });
+
     // =========================================================================
     // EXISTING TESTS (updated to match searchWithRelations instead of findAll)
     // =========================================================================

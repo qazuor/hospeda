@@ -3,6 +3,8 @@
  * the same way the list does — same `family`/`unitNoun`, the same unit summary, and the same
  * "Desde" (`price`). A complex needs at least one operative unit to appear.
  */
+import { type SQL, sql } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SimilarDbState } from '../route-db-stubs';
 
@@ -18,6 +20,18 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@repo/db', async () => ({
     ...(await import('../../../helpers/mocks/db-mock')).createDbMock(),
     ...(await import('../route-db-stubs')).createSimilarDbStub(dbState),
+    // Columns that render, so a test can read the WHERE the route builds.
+    accommodations: Object.fromEntries(
+        [
+            'id',
+            'type',
+            'family',
+            'destinationId',
+            'publicationStatus',
+            'averageRating',
+            'deletedAt'
+        ].map((column) => [column, sql.raw(column)])
+    ),
     findUnitSummariesForPage: mocks.summaries,
     buildUnitGroupMatchClause: mocks.unitMatch
 }));
@@ -67,6 +81,12 @@ const COMPLEX_ROW = {
     updatedAt: new Date('2026-01-01T00:00:00.000Z')
 };
 
+/** The WHERE of the last similarity query, with its values in place of the parameters. */
+function lastWhere(): string {
+    const query = new PgDialect().sqlToQuery(dbState.lastFindManyArgs?.where as SQL);
+    return query.sql.replace(/\$(\d+)/g, (_match, index) => String(query.params[index - 1]));
+}
+
 describe('similar and by-destination unit fields (HOS-55 U6.4)', () => {
     let app: AppOpenAPI;
 
@@ -80,7 +100,7 @@ describe('similar and by-destination unit fields (HOS-55 U6.4)', () => {
         dbState.source = { type: 'CABIN', destinationId: DESTINATION_ID };
         dbState.rows = [];
         dbState.lastFindManyArgs = null;
-        mocks.unitMatch.mockReturnValue({ __unitGroupMatch: true });
+        mocks.unitMatch.mockReturnValue(sql.raw('unit_match'));
         mocks.summaries.mockResolvedValue(new Map([[COMPLEX_ID, SUMMARY]]));
     });
 
@@ -115,6 +135,20 @@ describe('similar and by-destination unit fields (HOS-55 U6.4)', () => {
             await app.request(`${BASE}/${SOURCE_ID}/similar`, { method: 'GET', headers: HEADERS });
 
             expect(mocks.unitMatch).toHaveBeenCalledWith({ params: {} });
+            expect(lastWhere()).toContain('(family = SINGLE or unit_match)');
+        });
+
+        it.each([
+            ['?family=SINGLE', ' and family = SINGLE)'],
+            ['?family=MULTI', ' and family <> SINGLE)'],
+            ['', ' and (family = SINGLE or unit_match))']
+        ])('asks the database for the family of "%s"', async (query, ending) => {
+            await app.request(`${BASE}/${SOURCE_ID}/similar${query}`, {
+                method: 'GET',
+                headers: HEADERS
+            });
+
+            expect(lastWhere().endsWith(ending)).toBe(true);
         });
 
         it('accepts the family filter and rejects an unknown value', async () => {
