@@ -201,8 +201,38 @@ describe('createDirectEmailMailer', () => {
             replyTo: 'r@y.com'
         });
 
-        // Assert
-        expect(outcome.success).toBe(false);
+        // Assert — before any network call, so it is a proven rejection (failed),
+        // never `unknown` (HOS-3315, AC-3.9).
+        expect(outcome).toEqual({
+            success: false,
+            error: 'HOSPEDA_EMAIL_API_KEY is not configured',
+            rejected: true
+        });
         expect(mockSendDirectAppEmail).not.toHaveBeenCalled();
+    });
+
+    it('forwards a proven rejection from the provider', async () => {
+        // Arrange
+        mockSendDirectAppEmail.mockResolvedValue({
+            success: false,
+            error: 'sender rejected',
+            rejected: true
+        });
+        const mailer = createDirectEmailMailer();
+
+        // Act
+        const outcome = await mailer.send({
+            to: 'a@example.com',
+            subject: 's',
+            bodyJson: body('Hola'),
+            optOutUrl: OPT_OUT_URL,
+            isTest: false,
+            fromEmail: 'x@y.com',
+            fromName: 'n',
+            replyTo: 'r@y.com'
+        });
+
+        // Assert
+        expect(outcome).toEqual({ success: false, error: 'sender rejected', rejected: true });
     });
 });

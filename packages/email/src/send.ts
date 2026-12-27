@@ -131,6 +131,14 @@ export interface SendEmailResult {
      * elapsed. Present only for `TimeoutError` and `AbortError` failures.
      */
     readonly timedOut?: true;
+
+    /**
+     * `true` when the provider answered with a definitive refusal (HTTP 4xx):
+     * the email did not leave. Absent for a 5xx, a connection cut, an
+     * unreadable or truncated success body and a timeout, where the email may
+     * have left (HOS-3315, AC-3.9).
+     */
+    readonly rejected?: true;
 }
 
 /**
@@ -249,7 +257,10 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
                 detail = `${response.status} ${response.statusText || 'error'}`;
             }
             logger.error('Failed to send:', detail);
-            return { success: false, error: detail };
+            // A 4xx is a proven rejection (the email did not leave); a 5xx is
+            // not (HOS-3315, AC-3.9).
+            const rejected = response.status >= 400 && response.status < 500;
+            return { success: false, error: detail, ...(rejected ? { rejected: true } : {}) };
         }
 
         const data = (await response.json()) as BrevoSendResponse;

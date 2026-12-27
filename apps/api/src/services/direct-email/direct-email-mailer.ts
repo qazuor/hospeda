@@ -62,7 +62,14 @@ export function createDirectEmailMailer(
 
         async send(input) {
             if (!apiKey) {
-                return { success: false, error: 'HOSPEDA_EMAIL_API_KEY is not configured' };
+                // Before any network call: the email provably did not leave, so
+                // a proposal send reports this as `failed`, never `unknown`
+                // (HOS-3315, AC-3.9).
+                return {
+                    success: false,
+                    error: 'HOSPEDA_EMAIL_API_KEY is not configured',
+                    rejected: true
+                };
             }
             const result = await sendDirectAppEmail({
                 client: createEmailClient({ apiKey }),
@@ -87,7 +94,8 @@ export function createDirectEmailMailer(
                 ...(result.messageId ? { messageId: result.messageId } : {}),
                 ...(result.error ? { error: result.error } : {}),
                 ...(result.skipped ? { skipped: result.skipped } : {}),
-                ...(result.timedOut ? { timedOut: result.timedOut } : {})
+                ...(result.timedOut ? { timedOut: result.timedOut } : {}),
+                ...(result.rejected ? { rejected: true } : {})
             };
         }
     };

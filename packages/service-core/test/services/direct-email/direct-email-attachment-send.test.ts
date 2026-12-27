@@ -1,11 +1,13 @@
 import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DirectEmailMailerPort } from '../../../src/services/direct-email/direct-email.ports.js';
 import {
     DirectEmailMessageService,
     findProposalSendReplay
 } from '../../../src/services/direct-email/index.js';
 import type { Actor } from '../../../src/types/index.js';
+import { setLogger } from '../../../src/utils/logging.js';
+import { serviceLogger } from '../../../src/utils/service-logger.js';
 
 const VERSION_ID = '22222222-2222-4222-8222-222222222222';
 const KEY = '33333333-3333-4333-8333-333333333333';
@@ -99,6 +101,10 @@ const storedMessage = (overrides: Record<string, unknown> = {}) => ({
     ...overrides
 });
 
+afterEach(() => {
+    setLogger(serviceLogger);
+});
+
 describe('DirectEmailMessageService.sendWithAttachment', () => {
     it('sends one email with the attachment, From, Reply-To and locale', async () => {
         const { mailer, sendFn } = buildMailer(async () => ({ success: true, messageId: '<id>' }));
@@ -177,6 +183,7 @@ describe('DirectEmailMessageService.sendWithAttachment', () => {
             storedMessage({ commercialProposalVersionId: '44444444-4444-4444-8444-444444444444' })
         ],
         ['another subject', storedMessage({ subject: 'Otra' })],
+        ['another message', storedMessage({ bodyJson: { type: 'doc', content: [] } })],
         ['another recipient', storedMessage()],
         ['a direct email message', storedMessage({ commercialProposalVersionId: null })]
     ])('refuses the same key with %s as PROPOSAL_SEND_KEY_CONFLICT', async (_label, existing) => {
@@ -198,7 +205,8 @@ describe('DirectEmailMessageService.sendWithAttachment', () => {
     it('reports a provider rejection as failed with its text', async () => {
         const { mailer, sendFn } = buildMailer(async () => ({
             success: false,
-            error: 'mailbox rejected'
+            error: 'mailbox rejected',
+            rejected: true
         }));
         const { service, recipientModel } = buildService({ mailer });
 
@@ -211,6 +219,21 @@ describe('DirectEmailMessageService.sendWithAttachment', () => {
             expect.objectContaining({ status: 'failed', errorMessage: 'mailbox rejected' }),
             undefined
         );
+    });
+
+    it('reports a 5xx or connection failure as unknown, leaving the pending row', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({
+            success: false,
+            error: '504 Gateway Timeout'
+        }));
+        const { service, recipientModel } = buildService({ mailer });
+
+        const result = await service.sendWithAttachment(PROPOSER, request);
+
+        expect(result.data).toEqual({ status: 'unknown', error: null });
+        expect(sendFn).toHaveBeenCalledTimes(1);
+        // The reserved pending row stays: never recorded as failed (AC-3.9).
+        expect(recipientModel.update).not.toHaveBeenCalled();
     });
 
     it('does not call the mailer for a suppressed address and reports suppressed', async () => {
@@ -255,6 +278,138 @@ describe('DirectEmailMessageService.sendWithAttachment', () => {
         expect(sendFn).toHaveBeenCalledTimes(1);
         // The reserved pending row stays: never recorded as failed.
         expect(recipientModel.update).not.toHaveBeenCalled();
+    });
+
+    it('replays a key whose message has no recipient row yet as unknown', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
+        const { service, messageModel, recipientModel } = buildService({ mailer });
+        messageModel.findByIdempotencyKey.mockResolvedValue(storedMessage());
+        recipientModel.findByMessageId.mockResolvedValue([]);
+
+        const result = await service.sendWithAttachment(PROPOSER, request);
+
+        expect(result.data).toEqual({ status: 'unknown', error: null });
+        expect(sendFn).not.toHaveBeenCalled();
+    });
+
+    it('records sentAt when the provider accepted', async () => {
+        const { mailer } = buildMailer(async () => ({ success: true, messageId: '<id>' }));
+        const { service, recipientModel } = buildService({ mailer });
+
+        await service.sendWithAttachment(PROPOSER, request);
+
+        expect(recipientModel.update).toHaveBeenCalledWith(
+            expect.any(Object),
+            expect.objectContaining({ status: 'sent', sentAt: expect.any(Date) }),
+            undefined
+        );
+    });
+
+    it('still reports sent when recording the recipient fails (the mail left)', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true, messageId: '<id>' }));
+        const { service, recipientModel } = buildService({ mailer });
+        recipientModel.update.mockRejectedValue(new Error('db gone'));
+
+        const result = await service.sendWithAttachment(PROPOSER, request);
+
+        expect(result.data).toEqual({ status: 'sent', error: null });
+        expect(sendFn).toHaveBeenCalledTimes(1);
+    });
+
+    it('never calls the mailer when the recipient row could not be reserved', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
+        const { service, recipientModel } = buildService({ mailer });
+        recipientModel.create.mockRejectedValue(new Error('reserve failed'));
+
+        const result = await service.sendWithAttachment(PROPOSER, request);
+
+        expect(result.data).toEqual({ status: 'failed', error: 'record_failed' });
+        expect(sendFn).not.toHaveBeenCalled();
+    });
+
+    it('replays a delivered, opened or bounced recipient as sent', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
+        const { service, messageModel, recipientModel } = buildService({ mailer });
+        messageModel.findByIdempotencyKey.mockResolvedValue(storedMessage());
+        for (const status of ['delivered', 'opened', 'bounced']) {
+            recipientModel.findByMessageId.mockResolvedValue([
+                { email: 'a@example.com', status, errorMessage: null }
+            ]);
+
+            const result = await service.sendWithAttachment(PROPOSER, request);
+
+            expect(result.data).toEqual({ status: 'sent', error: null });
+        }
+        expect(sendFn).not.toHaveBeenCalled();
+    });
+
+    it('replays a failed recipient keeping its provider text', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
+        const { service, messageModel, recipientModel } = buildService({ mailer });
+        messageModel.findByIdempotencyKey.mockResolvedValue(storedMessage());
+        recipientModel.findByMessageId.mockResolvedValue([
+            { email: 'a@example.com', status: 'failed', errorMessage: 'mailbox rejected' }
+        ]);
+
+        const result = await service.sendWithAttachment(PROPOSER, request);
+
+        expect(result.data).toEqual({ status: 'failed', error: 'mailbox rejected' });
+        expect(sendFn).not.toHaveBeenCalled();
+    });
+
+    it('replays a suppressed recipient as suppressed', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
+        const { service, messageModel, recipientModel } = buildService({ mailer });
+        messageModel.findByIdempotencyKey.mockResolvedValue(storedMessage());
+        recipientModel.findByMessageId.mockResolvedValue([
+            { email: 'a@example.com', status: 'suppressed', errorMessage: null }
+        ]);
+
+        const result = await service.sendWithAttachment(PROPOSER, request);
+
+        expect(result.data).toEqual({ status: 'suppressed', error: null });
+        expect(sendFn).not.toHaveBeenCalled();
+    });
+
+    it('replays a skipped recipient (allowlist marker) as skipped', async () => {
+        const { mailer, sendFn } = buildMailer(async () => ({ success: true }));
+        const { service, messageModel, recipientModel } = buildService({ mailer });
+        messageModel.findByIdempotencyKey.mockResolvedValue(storedMessage());
+        recipientModel.findByMessageId.mockResolvedValue([
+            {
+                email: 'a@example.com',
+                status: 'failed',
+                errorMessage: 'recipient_not_allowlisted'
+            }
+        ]);
+
+        const result = await service.sendWithAttachment(PROPOSER, request);
+
+        expect(result.data).toEqual({ status: 'skipped', error: null });
+        expect(sendFn).not.toHaveBeenCalled();
+    });
+
+    it('logs only ids, never the subject, body or recipient (A28)', async () => {
+        const logged: unknown[] = [];
+        setLogger(
+            new Proxy(serviceLogger, {
+                get:
+                    () =>
+                    (...args: unknown[]) =>
+                        logged.push(args)
+            })
+        );
+        const { mailer } = buildMailer(async () => ({ success: true }));
+        const { service } = buildService({ mailer });
+
+        await service.sendWithAttachment(PROPOSER, request);
+
+        const text = JSON.stringify(logged);
+        expect(text).toContain(VERSION_ID);
+        expect(text).toContain(KEY);
+        expect(text).not.toContain('Propuesta');
+        expect(text).not.toContain('a@example.com');
+        expect(text).not.toMatch(/Hola/);
     });
 
     it('is forbidden without COMMERCIAL_PROPOSAL_MANAGE', async () => {

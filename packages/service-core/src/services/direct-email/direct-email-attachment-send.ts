@@ -371,6 +371,12 @@ export async function sendProposalEmail(
         });
         return { status: 'skipped', error: null };
     }
+    if (!outcome.success && !outcome.rejected) {
+        // A 5xx, a connection cut, an unreadable or truncated success body: the
+        // provider may have accepted the email, so it is `unknown`, never
+        // `failed`, and the reserved `pending` marker stays (AC-3.9).
+        return { status: 'unknown', error: null };
+    }
     if (!outcome.success) {
         const error = outcome.error ?? 'Unknown provider error';
         await recordProposalRecipient({

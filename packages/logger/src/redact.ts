@@ -39,6 +39,8 @@ const SENSITIVE_KEYS = new Set([
     'id_token',
     'sessionToken',
     'session_token',
+    'optouttoken',
+    'opt_out_token',
     'jwt',
     'cookie',
     'session',

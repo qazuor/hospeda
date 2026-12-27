@@ -50,6 +50,12 @@ export interface DirectEmailMailOutcome {
     readonly skipped?: boolean;
     /** `true` when the provider request exceeded its effective timeout. */
     readonly timedOut?: true;
+    /**
+     * `true` when the provider answered with a definitive refusal (HTTP 4xx):
+     * the email did not leave. Absent for a 5xx, a connection cut, an
+     * unreadable or truncated success body and a timeout (HOS-3315, AC-3.9).
+     */
+    readonly rejected?: true;
 }
 
 /** Renders and sends direct emails. In production: the Brevo sender of `apps/api`. */

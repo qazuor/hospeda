@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import {
     commercialProposals,
     commercialProposalVersions,
+    DirectEmailMessageModel,
     type DrizzleClient,
     directEmailMessages,
     eq,
@@ -40,13 +41,16 @@ async function seedProposalVersion(
     db: DrizzleClient
 ): Promise<{ userId: string; versionId: string }> {
     const userId = ACTOR.id;
-    await db.insert(users).values({
-        id: userId,
-        email: 'laura@hospeda.com.ar',
-        displayName: 'Laura Vega',
-        emailVerified: true,
-        lifecycleState: 'ACTIVE'
-    } as typeof users.$inferInsert);
+    await db
+        .insert(users)
+        .values({
+            id: userId,
+            email: 'laura@hospeda.com.ar',
+            displayName: 'Laura Vega',
+            emailVerified: true,
+            lifecycleState: 'ACTIVE'
+        } as typeof users.$inferInsert)
+        .onConflictDoNothing();
     const [proposal] = await db
         .insert(commercialProposals)
         .values({ createdBy: userId, lastActivityAt: AT })
@@ -156,5 +160,58 @@ describe('commercial proposal send key', () => {
             .from(directEmailMessages)
             .where(eq(directEmailMessages.idempotencyKey, key));
         expect(message).toBeTruthy();
+    });
+
+    it('sends one email when both requests pass the first lookup and race the insert (A19/A20/A30)', async () => {
+        const db = getServiceTestDb();
+        const { versionId } = await seedProposalVersion(db);
+
+        let waiting = 0;
+        let release: () => void = () => {};
+        const bothEntered = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        let mailerCalls = 0;
+
+        // The loser of the race must read the winner's `pending` row (`unknown`),
+        // not throw (A19), not send (A20), and the `ON CONFLICT DO NOTHING` (A30)
+        // is what lets the second insert return null instead of aborting.
+        const makeService = () => {
+            const messageModel = new DirectEmailMessageModel();
+            const read = messageModel.findByIdempotencyKey.bind(messageModel);
+            let first = true;
+            messageModel.findByIdempotencyKey = async (...args) => {
+                const result = await read(...args);
+                if (first) {
+                    first = false;
+                    waiting += 1;
+                    if (waiting === 2) release();
+                    await bothEntered;
+                }
+                return result;
+            };
+            const mailer: DirectEmailMailerPort = {
+                send: async () => {
+                    mailerCalls += 1;
+                    await new Promise((resolve) => setTimeout(resolve, 200));
+                    return { success: true, messageId: '<id>' };
+                },
+                renderHtml: async () => '<html></html>'
+            };
+            return new DirectEmailMessageService(
+                {},
+                { mailer, messageModel, siteUrl: 'https://hospeda.com.ar' }
+            );
+        };
+
+        const key = randomUUID();
+        const request = buildRequest(versionId, key);
+        const [a, b] = await Promise.all([
+            makeService().sendWithAttachment(ACTOR, request),
+            makeService().sendWithAttachment(ACTOR, request)
+        ]);
+
+        expect(mailerCalls).toBe(1);
+        expect([a.data?.status, b.data?.status].sort()).toEqual(['sent', 'unknown']);
     });
 });

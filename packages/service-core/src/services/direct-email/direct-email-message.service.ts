@@ -335,27 +335,27 @@ export class DirectEmailMessageService extends BaseService {
      *
      * @param actor - The admin actor (its email becomes Reply-To, its name the From name)
      * @param input - Recipient, subject, body, language, attachment and the key
-     * @param ctx - Optional service context
      * @returns The send result: `sent`, `failed`, `suppressed`, `skipped` or `unknown`
      */
     public async sendWithAttachment(
         actor: Actor,
-        input: z.input<typeof SendProposalEmailSchema>,
-        ctx?: ServiceContext
+        input: z.input<typeof SendProposalEmailSchema>
     ): Promise<ServiceOutput<CommercialProposalSendResult>> {
         return this.runWithLoggingAndValidation({
             methodName: 'sendWithAttachment',
             input: { actor, ...input },
             schema: SendProposalEmailSchema,
-            ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: {
                 versionId: input.commercialProposalVersionId,
                 idempotencyKey: input.idempotencyKey
             },
-            execute: async (validated, _actor, resolved) => {
+            execute: async (validated) => {
                 const mailer = this.requireMailer();
                 const replyTo = this.requireSenderEmail(actor);
+                // No external transaction: the provider is called during the
+                // send, and it must never run inside a caller's transaction
+                // (HOS-3315, spec section 11).
                 return sendProposalEmail(
                     {
                         messageModel: this.messageModel,
@@ -367,7 +367,7 @@ export class DirectEmailMessageService extends BaseService {
                         resolveFromEmail: this.resolveFromEmail,
                         buildOptOutUrl: (token) => this.optOutUrlFor(token)
                     },
-                    { actor, input: validated, replyTo, tx: resolved.tx }
+                    { actor, input: validated, replyTo, tx: undefined }
                 );
             }
         });
