@@ -1,0 +1,142 @@
+/**
+ * Reads the groups and units of a complex or hotel for the screens of its owner (HOS-55).
+ *
+ * @module services/accommodation-unit/accommodation-unit-read.service
+ */
+import {
+    accommodations,
+    accommodationUnitGroupModel,
+    accommodationUnitModel,
+    and,
+    eq,
+    isNull,
+    type SelectAccommodationUnit,
+    withTransaction
+} from '@repo/db';
+import {
+    type AccommodationFamily,
+    PermissionEnum,
+    ServiceErrorCode,
+    type UnitNoun
+} from '@repo/schemas';
+import { z } from 'zod';
+import { BaseService } from '../../base/base.service';
+import type { Actor, ServiceConfig, ServiceOutput } from '../../types';
+import { hasPermission } from '../../utils';
+import { entityNotFoundError } from '../../utils/not-found';
+import { checkCanEditContent } from '../accommodation/accommodation.content-permission';
+import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
+import type { CreatedUnitGroup } from './accommodation-unit-group.service';
+import { readAmenityIdsByUnitGroup } from './unit-group-amenities';
+import { unitRefusal } from './unit-listing-lock';
+
+/** The units of a listing, and how many units the owner publishes among all of the same family. */
+export interface OwnedUnits {
+    readonly ownerId: string;
+    readonly family: Exclude<AccommodationFamily, 'SINGLE'>;
+    readonly unitNoun: UnitNoun;
+    readonly plannedUnitCount: number | null;
+    /** The live groups, in order, each with its live units in any status. */
+    readonly groups: readonly CreatedUnitGroup[];
+    /** What the owner's cap counts, this listing included. */
+    readonly publishedUnits: number;
+}
+
+/** Whether the actor may see the units: the owner, an inspector, or whoever may edit them. */
+function canReadUnits({
+    actor,
+    listing
+}: {
+    readonly actor: Actor;
+    readonly listing: { readonly ownerId: string };
+}): boolean {
+    if (listing.ownerId === actor.id) return true;
+    if (hasPermission(actor, PermissionEnum.ACCOMMODATION_VIEW_ALL)) return true;
+    try {
+        checkCanEditContent(actor, listing);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** The owner's read of the units. It takes no lock: every change takes its own. */
+export class AccommodationUnitReadService extends BaseService {
+    constructor(config: ServiceConfig) {
+        super(config, 'accommodationUnit');
+    }
+
+    /**
+     * Lists the groups and units of a complex or hotel.
+     *
+     * @param input.accommodationId - The complex or hotel
+     * @returns Its units; `NOT_FOUND` when it is missing, deleted or of somebody else, and
+     *   `FAMILY_HAS_NO_UNITS` when it is a common listing
+     */
+    list(input: {
+        readonly actor: Actor;
+        readonly accommodationId: string;
+    }): Promise<ServiceOutput<OwnedUnits>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'list',
+            input,
+            schema: z.object({ accommodationId: z.uuid() }),
+            execute: ({ accommodationId }, actor) =>
+                withTransaction(async (tx) => {
+                    const [listing] = await tx
+                        .select({
+                            ownerId: accommodations.ownerId,
+                            family: accommodations.family,
+                            unitNoun: accommodations.unitNoun,
+                            plannedUnitCount: accommodations.plannedUnitCount
+                        })
+                        .from(accommodations)
+                        .where(
+                            and(
+                                eq(accommodations.id, accommodationId),
+                                isNull(accommodations.deletedAt)
+                            )
+                        );
+                    if (!listing || !canReadUnits({ actor, listing }))
+                        throw entityNotFoundError({ entityName: ACCOMMODATION_ENTITY_NAME });
+                    const { ownerId, family, unitNoun, plannedUnitCount } = listing;
+                    if (family === 'SINGLE' || unitNoun === null) {
+                        throw unitRefusal({
+                            code: ServiceErrorCode.FAMILY_HAS_NO_UNITS,
+                            message: 'A common listing has no units'
+                        });
+                    }
+                    const groups = await accommodationUnitGroupModel.findByAccommodation({
+                        accommodationId,
+                        tx
+                    });
+                    const units = await accommodationUnitModel.findByAccommodation({
+                        accommodationId,
+                        tx
+                    });
+                    const amenityIds = await readAmenityIdsByUnitGroup({
+                        unitGroupIds: groups.map(({ id }) => id),
+                        tx
+                    });
+                    const unitsOf = (groupId: string): readonly SelectAccommodationUnit[] =>
+                        units.filter(({ unitGroupId }) => unitGroupId === groupId);
+                    return {
+                        ownerId,
+                        family,
+                        unitNoun,
+                        plannedUnitCount,
+                        groups: groups.map((group) => ({
+                            group,
+                            units: unitsOf(group.id),
+                            amenityIds: amenityIds.get(group.id) ?? []
+                        })),
+                        publishedUnits: await accommodationUnitModel.countUsingCap({
+                            ownerId,
+                            family,
+                            tx
+                        })
+                    };
+                })
+        });
+    }
+}

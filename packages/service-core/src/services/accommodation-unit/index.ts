@@ -13,6 +13,7 @@ export {
     type CreatedUnitGroup,
     type UnitGroupWithAmenities
 } from './accommodation-unit-group.service';
+export { AccommodationUnitReadService, type OwnedUnits } from './accommodation-unit-read.service';
 export { findAccommodationsWithReadyUnit } from './ready-unit.loader';
 export {
     type RecomputeUnitDerivedFieldsInput,

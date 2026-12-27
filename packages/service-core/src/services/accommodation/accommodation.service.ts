@@ -4252,6 +4252,18 @@ export class AccommodationService extends BaseCrudService<
                     );
                 }
 
+                // A photo of a unit group never represents the whole complex or hotel (HOS-55).
+                // The table has a CHECK for it, which would answer 500.
+                // TYPE-WORKAROUND: the row carries `unitGroupId`, which the entity schema does not declare.
+                if ((mediaRow as { readonly unitGroupId?: string | null }).unitGroupId) {
+                    throw new ServiceError(
+                        ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER,
+                        'The photo of a unit cannot be the cover of the listing',
+                        undefined,
+                        ServiceErrorCode.UNIT_PHOTO_CANNOT_BE_COVER
+                    );
+                }
+
                 // Transaction: clear-then-set to avoid briefly having two featured rows
                 // which would violate the partial unique index on
                 // (accommodation_id) WHERE is_featured = true AND deleted_at IS NULL.
