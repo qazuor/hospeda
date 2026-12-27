@@ -13,7 +13,7 @@
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
 import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
-import { DirectEmailAddressSchema, DirectEmailBodySchema } from '../direct-email/index.js';
+import { DirectEmailAddressSchema, hasTiptapContent } from '../direct-email/index.js';
 import { TiptapDocumentSchema } from '../newsletter/newsletter-campaign.schema.js';
 import { NewsletterDocumentSchema } from '../newsletter/newsletter-resolved-content.schema.js';
 import {
@@ -170,7 +170,10 @@ export type CommercialProposalOutcomeInput = z.infer<typeof CommercialProposalOu
 
 const singleLineMessage = { message: 'zodError.entity.commercialProposal.subject.singleLine' };
 
-/** Body of `POST /{id}/versions/{number}/send`. */
+/**
+ * Body of `POST /{id}/versions/{number}/send`. The message is validated node by
+ * node, as in the preview: a malformed one is a 400, not a failed send.
+ */
 export const CommercialProposalSendInputSchema = z
     .object({
         to: DirectEmailAddressSchema,
@@ -180,7 +183,9 @@ export const CommercialProposalSendInputSchema = z
             .trim()
             .min(1)
             .max(SUBJECT_MAX_LENGTH),
-        bodyJson: DirectEmailBodySchema,
+        bodyJson: NewsletterDocumentSchema.refine(hasTiptapContent, {
+            message: 'zodError.entity.directEmail.body.empty'
+        }),
         idempotencyKey: z.string().uuid()
     })
     .strict();
