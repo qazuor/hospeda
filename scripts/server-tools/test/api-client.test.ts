@@ -212,22 +212,25 @@ describe('ops token (HOS-4504)', () => {
         expect(sent[0]?.get('authorization')).toBe('Bearer staging-token');
     });
 
-    it('retries once with the cookie after a 401', async () => {
-        process.env.HOPS_OPS_TOKEN = 'prod-token';
+    it('retries a GET with the cookie after a 401, and the next POST skips the token', async () => {
+        process.env.HOPS_OPS_TOKEN = 'rejected-token';
         process.env.HOPS_ADMIN_COOKIE = 'prod-cookie';
-        stubApi(401, 200);
+        stubApi(401, 200, 200);
 
         await createHospedaApiClient({ target: 'prod' }).get('/api/v1/admin/cron');
+        await createHospedaApiClient({ target: 'prod' }).post('/api/v1/admin/cron/demo');
 
-        expect(sent).toHaveLength(2);
-        expect(sent[1]?.get('cookie')).toBe('prod-cookie');
-        expect(sent[1]?.has('authorization')).toBe(false);
+        expect(sent).toHaveLength(3);
+        for (const headers of sent.slice(1)) {
+            expect(headers.get('cookie')).toBe('prod-cookie');
+            expect(headers.has('authorization')).toBe(false);
+        }
     });
 
-    it('does not retry a failure other than 401, which may have run the job', async () => {
-        process.env.HOPS_OPS_TOKEN = 'prod-token';
+    it.each([401, 500])('never retries a POST answered %d: it may have run', async (status) => {
+        process.env.HOPS_OPS_TOKEN = `post-token-${status}`;
         process.env.HOPS_ADMIN_COOKIE = 'prod-cookie';
-        stubApi(500, 200);
+        stubApi(status, 200);
 
         const call = createHospedaApiClient({ target: 'prod' }).post('/api/v1/admin/cron/demo');
 
@@ -235,8 +238,22 @@ describe('ops token (HOS-4504)', () => {
         expect(sent).toHaveLength(1);
     });
 
+    it('refuses a token with a line break without printing it', () => {
+        process.env.HOPS_OPS_TOKEN = 'secret-part\nrest';
+
+        let message = '';
+        try {
+            resolveApiEndpoint({ target: 'prod' });
+        } catch (error) {
+            message = (error as Error).message;
+        }
+
+        expect(message).toMatch(/HOPS_OPS_TOKEN contains whitespace/);
+        expect(message).not.toContain('secret-part');
+    });
+
     it('names the key to fix when the token is rejected', async () => {
-        process.env.HOPS_OPS_TOKEN = 'prod-token';
+        process.env.HOPS_OPS_TOKEN = 'lonely-token';
         stubApi(401);
 
         const call = createHospedaApiClient({ target: 'prod' }).get('/api/v1/admin/cron');

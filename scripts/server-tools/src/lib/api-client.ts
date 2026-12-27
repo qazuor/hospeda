@@ -7,9 +7,10 @@
  * target's API and does not expire.
  *
  * An admin session cookie is still supported as a fallback: when both are
- * configured, the token goes first and the cookie is tried only after a 401.
- * The API decides a 401 before running the handler, so that second attempt
- * can never trigger a job twice.
+ * configured, the token goes first and a GET answered 401 is retried with the
+ * cookie. A POST is NEVER retried, because it may have run a job; it uses the
+ * cookie only when an earlier GET already saw the token rejected
+ * (`cron-trigger` always lists the jobs before triggering one).
  *
  * Response shape (mirrors `apps/api/src/schemas/response-schemas.ts`):
  *   success: { success: true, data: T, metadata?: {...} }
@@ -65,6 +66,9 @@ const CREDENTIAL_KEYS = {
     staging: { token: 'HOPS_STAGING_OPS_TOKEN', cookie: 'HOPS_STAGING_ADMIN_COOKIE' }
 } as const satisfies Record<Target, { readonly token: string; readonly cookie: string }>;
 
+/** Tokens the API answered 401 to during this process; later requests skip them. */
+const rejectedTokens = new Set<string>();
+
 /**
  * Where the admin API of one target lives and the credentials that
  * authenticate against it. At least one of `token` / `cookie` is set.
@@ -83,7 +87,8 @@ export interface ApiEndpoint {
  * Read the credentials of a target. Only that target's keys are read, so a
  * staging run can never carry a prod credential, nor the reverse.
  *
- * @throws when neither the token nor the cookie is configured.
+ * @throws when neither the token nor the cookie is configured, or when one could
+ * not travel in a header. `fetch` would print the whole value in its own error.
  */
 function resolveCredentials(target: Target): Pick<ApiEndpoint, 'token' | 'cookie'> {
     const keys = CREDENTIAL_KEYS[target];
@@ -94,6 +99,12 @@ function resolveCredentials(target: Target): Pick<ApiEndpoint, 'token' | 'cookie
             `${keys.token} is not set in scripts/server-tools/.env.local. Set it to the HOSPEDA_OPS_API_TOKEN of the ${target} API ` +
                 `(${keys.cookie} still works as a fallback). Credentials of another target are never used.`
         );
+    }
+    if (token && /\s/.test(token)) {
+        throw new Error(`${keys.token} contains whitespace. Paste the token on a single line.`);
+    }
+    if (cookie && /[\r\n]/.test(cookie)) {
+        throw new Error(`${keys.cookie} contains a line break. Paste the cookie on a single line.`);
     }
     return { ...(token ? { token } : {}), ...(cookie ? { cookie } : {}) };
 }
@@ -237,12 +248,16 @@ class HospedaApiClient {
         const send = (credential: Readonly<Record<string, string>>): Promise<Response> =>
             this.send(method, url, init.body, credential);
 
+        const useToken = token !== undefined && !(cookie && rejectedTokens.has(token));
         let response = await send(
-            token ? { Authorization: `Bearer ${token}` } : { Cookie: cookie ?? '' }
+            useToken ? { Authorization: `Bearer ${token}` } : { Cookie: cookie ?? '' }
         );
-        if (response.status === 401 && token && cookie) {
-            log.warn(`The API rejected ${keys.token}; retrying with ${keys.cookie}.`);
-            response = await send({ Cookie: cookie });
+        if (response.status === 401 && useToken) {
+            rejectedTokens.add(token);
+            if (method === 'GET' && cookie) {
+                log.warn(`The API rejected ${keys.token}; retrying with ${keys.cookie}.`);
+                response = await send({ Cookie: cookie });
+            }
         }
 
         const text = await response.text();
