@@ -54,7 +54,9 @@ export const ExperienceDepartureSchema = ExperienceDepartureFieldsSchema.require
 export const PublicExperienceDepartureSchema = ExperienceDepartureSchema.omit({
     notes: true
 }).extend({
-    status: z.enum(['SCHEDULED', 'FULL'])
+    status: z.enum(['SCHEDULED', 'FULL']),
+    /** Free seats; `null` when the departure declares no capacity. */
+    remaining: z.int().nonnegative().nullable()
 });
 /** Public collection. */
 export const PublicExperienceDeparturesSchema = z.object({

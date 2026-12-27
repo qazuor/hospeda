@@ -130,7 +130,7 @@ describe('Experience departure service', () => {
             now: expect.any(Date)
         });
         expect(result.data?.items).toEqual([
-            { id: departureId, startsAt: future, capacity: null, status: 'FULL' }
+            { id: departureId, startsAt: future, capacity: null, status: 'FULL', remaining: null }
         ]);
     });
 });

@@ -23,6 +23,7 @@ import type { Actor, ServiceConfig, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
+import { remainingSeats } from './experience-departure.capacity';
 
 /** Commercial authorization adapter, composed at the API boundary. */
 export interface ExperienceDepartureGate {
@@ -298,7 +299,15 @@ export class ExperienceDepartureService extends BaseCrudService<
                     items: rows.flatMap(({ id, startsAt, capacity, status }) =>
                         status === 'CANCELLED'
                             ? []
-                            : [{ id, startsAt: startsAt.toISOString(), capacity, status }]
+                            : [
+                                  {
+                                      id,
+                                      startsAt: startsAt.toISOString(),
+                                      capacity,
+                                      status,
+                                      ...remainingSeats({ capacity, confirmed: 0, status })
+                                  }
+                              ]
                     )
                 };
             }
