@@ -14,10 +14,12 @@ import type {
     CommercialProposalDefaults,
     CommercialProposalLocale,
     CommercialProposalPaymentMethod,
+    CommercialProposalSendInput,
     CommercialProposalSendResult,
     TiptapDocument,
     VerticalEnum
 } from '@repo/schemas';
+import type { Actor } from '../../types/index.js';
 
 /** An entitlement a plan version or an add-on version grants. `quota: null` means no quota. */
 export interface ProposalCatalogEntitlement {
@@ -151,19 +153,19 @@ export interface ProposalMailerReplayInput {
     readonly versionId: string;
     readonly to: string;
     readonly subject: string;
-    readonly bodyJson: TiptapDocument;
+    readonly bodyJson: CommercialProposalSendInput['bodyJson'];
 }
 
 /** Everything the mailer needs to send one proposal email with its PDF attached. */
 export interface ProposalMailerSendInput {
-    readonly actorId: string;
-    /** The From display name: `<first name> de Hospeda`. */
-    readonly actorName: string | undefined;
-    /** Reply-To: the sending admin's own address, never the client's. */
-    readonly replyTo: string;
+    /**
+     * The sending admin. Its name builds the From name (`<first name> de Hospeda`)
+     * and its email is the Reply-To: neither ever comes from the client.
+     */
+    readonly actor: Actor;
     readonly to: string;
     readonly subject: string;
-    readonly bodyJson: TiptapDocument;
+    readonly bodyJson: CommercialProposalSendInput['bodyJson'];
     readonly locale: CommercialProposalLocale;
     readonly attachment: ProposalMailerAttachment;
     readonly idempotencyKey: string;
@@ -173,7 +175,8 @@ export interface ProposalMailerSendInput {
 /**
  * Sends proposal emails idempotently per key, without sharing the direct email
  * replay. The service never touches the direct email tables: the host app wires
- * this port to the direct email message service (spec section 13.1).
+ * this port to `findProposalSendReplay` and to
+ * `DirectEmailMessageService.sendWithAttachment` (spec section 13.1).
  */
 export interface ProposalMailerPort {
     /**
@@ -183,7 +186,11 @@ export interface ProposalMailerPort {
      */
     findReplay(input: ProposalMailerReplayInput): Promise<CommercialProposalSendResult | null>;
 
-    /** Sends one email with the stored PDF attached and records its outcome. */
+    /**
+     * Sends one email with the stored PDF attached and records its outcome. A
+     * doubtful outcome answers `unknown` and is never retried here. Two calls
+     * with the same key send one email.
+     */
     send(input: ProposalMailerSendInput): Promise<CommercialProposalSendResult>;
 }
 

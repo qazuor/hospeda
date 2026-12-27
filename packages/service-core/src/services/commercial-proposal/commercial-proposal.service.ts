@@ -4,8 +4,8 @@
  * CommercialProposalService (HOS-3250): drafts, issues, sends and tracks the
  * commercial proposals staff quotes to a customer.
  *
- * Each operation lives in its own file of this folder and the class only
- * delegates to it, after {@link assertCanManageProposals}.
+ * Each operation lives in its own file of this folder; the class only checks
+ * {@link assertCanManageProposals} and delegates.
  *
  * ## Logging rule, for every operation (spec section 17)
  *
@@ -79,6 +79,13 @@ import { sendProposal } from './proposal-send.js';
 import { createVersion, type OpenedProposalVersion } from './proposal-versions.js';
 
 export type { CommercialProposalServiceDeps, CommercialProposalServiceOptions };
+
+/** The version an operation works on, and who asks. */
+interface ProposalVersionTarget {
+    readonly actor: Actor;
+    readonly id: string;
+    readonly versionNumber: number;
+}
 
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
@@ -273,14 +280,8 @@ export class CommercialProposalService extends BaseService {
             ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { id: input.id },
-            execute: ({ id, expectedUpdatedAt }, actor, context) =>
-                issueProposal({
-                    deps: this.deps,
-                    actorId: actor.id,
-                    id,
-                    expectedUpdatedAt,
-                    tx: context.tx
-                })
+            execute: (data, actor, context) =>
+                issueProposal({ deps: this.deps, actorId: actor.id, ...data, tx: context.tx })
         });
     }
 
@@ -304,12 +305,7 @@ export class CommercialProposalService extends BaseService {
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { id: input.id },
             execute: ({ id }, actor, context) =>
-                createVersion({
-                    deps: this.deps,
-                    actorId: actor.id,
-                    id,
-                    tx: context.tx
-                })
+                createVersion({ deps: this.deps, actorId: actor.id, id, tx: context.tx })
         });
     }
 
@@ -331,22 +327,13 @@ export class CommercialProposalService extends BaseService {
             ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { id: input.id, versionNumber: input.versionNumber },
-            execute: ({ id, versionNumber, outcome, note }, actor, context) =>
-                setProposalOutcome({
-                    deps: this.deps,
-                    actorId: actor.id,
-                    id,
-                    versionNumber,
-                    outcome,
-                    note,
-                    tx: context.tx
-                })
+            execute: (data, actor, context) =>
+                setProposalOutcome({ deps: this.deps, actorId: actor.id, ...data, tx: context.tx })
         });
     }
 
     /**
-     * Undoes the recorded answer (HOS-3289). The status that results is derived
-     * by `resolveProposalStatus`.
+     * Undoes the recorded answer (HOS-3289).
      *
      * @param input - The actor and the proposal
      * @param ctx - Optional service context
@@ -374,43 +361,33 @@ export class CommercialProposalService extends BaseService {
      * `suppressed`, `skipped` or `unknown`. The send is synchronous and holds no
      * transaction while the provider is called.
      *
-     * The subject, message and address never reach the log: only the ids do.
+     * The subject, message and address never reach the log, nor does the text of
+     * the provider, which may quote them: only the ids and the status do.
      *
      * @param input - The actor, the proposal, the version and the email
-     * @param ctx - Optional service context
+     * @param ctx - Optional service context; its transaction is never joined
      * @returns The send result, or a refusal
      */
     async send(
-        input: {
-            readonly actor: Actor;
-            readonly id: string;
-            readonly versionNumber: number;
-        } & CommercialProposalSendInput,
+        input: ProposalVersionTarget & CommercialProposalSendInput,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<CommercialProposalSendResult>> {
-        return this.runWithLoggingAndValidation({
+        let sent: CommercialProposalSendResult | undefined;
+        const { id, versionNumber, idempotencyKey } = input;
+        const result = await this.runWithLoggingAndValidation({
             methodName: 'send',
             input: { ...input },
             schema: sendSchema,
             ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
-            privateLogInput: {
-                id: input.id,
-                versionNumber: input.versionNumber,
-                idempotencyKey: input.idempotencyKey
-            },
-            execute: ({ id, versionNumber, to, subject, bodyJson, idempotencyKey }, actor) =>
-                sendProposal({
-                    deps: this.deps,
-                    actor,
-                    id,
-                    versionNumber,
-                    to,
-                    subject,
-                    bodyJson,
-                    idempotencyKey
-                })
+            privateLogInput: { id, versionNumber, idempotencyKey },
+            execute: async (data, actor) => {
+                sent = await sendProposal({ deps: this.deps, actor, ...data });
+                return { id, versionNumber, status: sent.status };
+            }
         });
+        if (result.error) return { error: result.error };
+        return { data: sent as CommercialProposalSendResult };
     }
 
     /**
@@ -424,7 +401,7 @@ export class CommercialProposalService extends BaseService {
      * @returns The PDF and the fields its file name is built from
      */
     async getVersionPdf(
-        input: { readonly actor: Actor; readonly id: string; readonly versionNumber: number },
+        input: ProposalVersionTarget,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<ProposalPdf>> {
         let pdf: ProposalPdf | undefined;
@@ -435,14 +412,9 @@ export class CommercialProposalService extends BaseService {
             ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { id: input.id, versionNumber: input.versionNumber },
-            execute: async ({ id, versionNumber }, _actor, context) => {
-                pdf = await readProposalPdf({
-                    deps: this.deps,
-                    id,
-                    versionNumber,
-                    tx: context.tx
-                });
-                return { id, versionNumber };
+            execute: async (target, _actor, context) => {
+                pdf = await readProposalPdf({ deps: this.deps, ...target, tx: context.tx });
+                return target;
             }
         });
         if (result.error) return { error: result.error };
@@ -459,11 +431,7 @@ export class CommercialProposalService extends BaseService {
      * @returns The subject and the full HTML, or a refusal
      */
     async previewEmail(
-        input: {
-            readonly actor: Actor;
-            readonly id: string;
-            readonly versionNumber: number;
-        } & CommercialProposalEmailPreviewInput,
+        input: ProposalVersionTarget & CommercialProposalEmailPreviewInput,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<ProposalEmailPreview>> {
         let preview: ProposalEmailPreview | undefined;
@@ -474,16 +442,9 @@ export class CommercialProposalService extends BaseService {
             ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { id: input.id, versionNumber: input.versionNumber },
-            execute: async ({ id, versionNumber, subject, bodyJson }, _actor, context) => {
-                preview = await previewProposalEmail({
-                    deps: this.deps,
-                    id,
-                    versionNumber,
-                    subject,
-                    bodyJson,
-                    tx: context.tx
-                });
-                return { id, versionNumber };
+            execute: async (data, _actor, context) => {
+                preview = await previewProposalEmail({ deps: this.deps, ...data, tx: context.tx });
+                return { id: data.id, versionNumber: data.versionNumber };
             }
         });
         if (result.error) return { error: result.error };

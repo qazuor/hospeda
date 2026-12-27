@@ -8,9 +8,10 @@
  * bytes are used, never re-rendered, and their SHA-256 is verified.
  */
 
-import type { CommercialProposalSendResult, TiptapDocument } from '@repo/schemas';
+import type { DrizzleClient, SelectCommercialProposalVersion } from '@repo/db';
+import type { CommercialProposalSendInput, CommercialProposalSendResult } from '@repo/schemas';
 import { COMMERCIAL_PROPOSAL_REASONS, ServiceErrorCode } from '@repo/schemas';
-import { ServiceError } from '../../types/index.js';
+import { type Actor, ServiceError } from '../../types/index.js';
 import { assertNotErased, proposalError } from './commercial-proposal.errors.js';
 import type { CommercialProposalServiceDeps } from './commercial-proposal.service.js';
 import { sha256Hex } from './proposal-pdf-hash.js';
@@ -29,10 +30,37 @@ function corruptedDocument(id: string, versionNumber: number): ServiceError {
     );
 }
 
-/** The sender email of the actor, lowercased, or `null` when the admin has none. */
-function senderEmail(actor: { readonly email?: string | null }): string | null {
-    const email = actor.email?.trim().toLowerCase();
-    return email ? email : null;
+/**
+ * Refuses a version that cannot be sent: not issued, not the latest issued one
+ * (an open draft does not count) or past its validity, in that order.
+ */
+async function assertSendable({
+    deps,
+    version,
+    now,
+    tx
+}: {
+    readonly deps: CommercialProposalServiceDeps;
+    readonly version: SelectCommercialProposalVersion;
+    readonly now: Date;
+    readonly tx?: DrizzleClient;
+}): Promise<void> {
+    if (version.status !== 'ISSUED') {
+        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_ISSUED });
+    }
+    const latest = await deps.versionModel.findLatestIssued({
+        proposalId: version.proposalId,
+        tx
+    });
+    if (latest?.versionNumber !== version.versionNumber) {
+        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_LATEST_VERSION });
+    }
+    if (
+        version.validUntil !== null &&
+        isProposalPastValidity({ validUntil: version.validUntil, now })
+    ) {
+        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_EXPIRED });
+    }
 }
 
 /**
@@ -62,12 +90,12 @@ function senderEmail(actor: { readonly email?: string | null }): string | null {
  */
 export async function sendProposal(input: {
     readonly deps: CommercialProposalServiceDeps;
-    readonly actor: { readonly id: string; readonly name?: string; readonly email?: string | null };
+    readonly actor: Actor;
     readonly id: string;
     readonly versionNumber: number;
     readonly to: string;
     readonly subject: string;
-    readonly bodyJson: TiptapDocument;
+    readonly bodyJson: CommercialProposalSendInput['bodyJson'];
     readonly idempotencyKey: string;
 }): Promise<CommercialProposalSendResult> {
     const { deps, actor, id, versionNumber, to, subject, bodyJson, idempotencyKey } = input;
@@ -113,8 +141,7 @@ export async function sendProposal(input: {
     if (replayed) return replayed;
 
     // The sender's own address is the reply-to; the client cannot send it.
-    const replyTo = senderEmail(actor);
-    if (replyTo === null) {
+    if (!actor.email?.trim()) {
         throw new ServiceError(
             ServiceErrorCode.VALIDATION_ERROR,
             'The sending admin has no email on file.',
@@ -122,80 +149,46 @@ export async function sendProposal(input: {
             'DIRECT_EMAIL_SENDER_EMAIL_MISSING'
         );
     }
+    await assertSendable({ deps, version, now: deps.clock() });
 
-    if (version.status !== 'ISSUED') {
-        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_ISSUED });
-    }
-    const latest = await deps.versionModel.findLatestIssued({ proposalId: id });
-    if (!latest || latest.versionNumber !== versionNumber) {
-        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_LATEST_VERSION });
-    }
-    const now = deps.clock();
-    if (
-        version.validUntil !== null &&
-        isProposalPastValidity({ validUntil: version.validUntil, now })
-    ) {
-        throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_EXPIRED });
-    }
-
-    // The stored bytes, verified, never re-rendered.
-    const document = await deps.documentModel.findByVersionId({ versionId: version.id });
-    if (!document || sha256Hex(document.pdf) !== document.sha256) {
-        throw corruptedDocument(id, versionNumber);
-    }
-    const attachment = {
-        filename: fileName.buildFileName({
-            locale: version.locale,
-            number: proposal.number,
-            versionNumber
-        }),
-        content: document.pdf,
-        contentType: PDF_CONTENT_TYPE
-    };
-
-    // The short transaction: lock the proposal, re-check the state and write the
-    // activity, then close it BEFORE the provider is called. No outer
-    // transaction is ever joined here (spec section 11).
-    await withLockedProposal({
+    // The short transaction: lock the proposal, check again, read the stored
+    // bytes and write the activity. It closes BEFORE the provider is called and
+    // never joins an outer one (spec section 11). An issued version is immutable,
+    // so only what decides "latest" and "valid" has to be read again. The bytes
+    // are read under the lock because an erasure deletes them.
+    const pdf = await withLockedProposal({
         deps,
         id,
-        run: async ({ tx: client }) => {
-            const current = await deps.versionModel.findByNumber({
-                proposalId: id,
-                versionNumber,
-                tx: client
+        run: async ({ tx }) => {
+            const now = deps.clock();
+            await assertSendable({ deps, version, now, tx });
+            const document = await deps.documentModel.findByVersionId({
+                versionId: version.id,
+                tx
             });
-            if (!current || current.status !== 'ISSUED') {
-                throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_ISSUED });
+            if (!document || sha256Hex(document.pdf) !== document.sha256) {
+                throw corruptedDocument(id, versionNumber);
             }
-            const currentLatest = await deps.versionModel.findLatestIssued({
-                proposalId: id,
-                tx: client
-            });
-            if (!currentLatest || currentLatest.versionNumber !== versionNumber) {
-                throw proposalError({
-                    reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_LATEST_VERSION
-                });
-            }
-            if (
-                current.validUntil !== null &&
-                isProposalPastValidity({ validUntil: current.validUntil, now })
-            ) {
-                throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_EXPIRED });
-            }
-            await deps.proposalModel.touchActivity({ id, at: now, tx: client });
+            await deps.proposalModel.touchActivity({ id, at: now, tx });
+            return document.pdf;
         }
     });
 
     return mailer.send({
-        actorId: actor.id,
-        actorName: actor.name,
-        replyTo,
+        actor,
         to,
         subject,
         bodyJson,
         locale: version.locale,
-        attachment,
+        attachment: {
+            filename: fileName.buildFileName({
+                locale: version.locale,
+                number: proposal.number,
+                versionNumber
+            }),
+            content: pdf,
+            contentType: PDF_CONTENT_TYPE
+        },
         idempotencyKey,
         versionId: version.id
     });
