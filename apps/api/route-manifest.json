@@ -3538,6 +3538,30 @@
             "path": "/api/v1/protected/events/:id/publish-state"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/protected/experience-guides"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experience-guides"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experience-guides/:guideId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/api/v1/protected/experience-guides/:guideId"
+        },
+        {
+            "method": "DELETE",
+            "path": "/api/v1/protected/experience-guides/:guideId/photo"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/protected/experience-guides/:guideId/photo"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/protected/experiences"
         },

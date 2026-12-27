@@ -1,6 +1,7 @@
 import { getLocalDateString } from '@repo/utils';
 import { z } from 'zod';
 import { ExperienceIdSchema } from './experience.schema.js';
+import { PublicExperienceGuideSchema } from './experience-guide.schema.js';
 
 /** States shared by storage and the owner editor. */
 export const EXPERIENCE_DEPARTURE_STATUSES = ['SCHEDULED', 'FULL', 'CANCELLED'] as const;
@@ -17,7 +18,9 @@ const ExperienceDepartureFieldsSchema = z.strictObject({
     startsAt: z.iso.datetime({ offset: true }),
     capacity: z.int32().positive().nullable().optional(),
     status: z.enum(EXPERIENCE_DEPARTURE_STATUSES).optional(),
-    notes: z.string().trim().max(300).nullable().optional()
+    notes: z.string().trim().max(300).nullable().optional(),
+    /** A guide of the owner's own team, or none. */
+    guideId: z.uuid().nullable().optional()
 });
 
 /**
@@ -52,8 +55,10 @@ export const ExperienceDepartureSchema = ExperienceDepartureFieldsSchema.require
 });
 /** Public projection; owner notes stay private. */
 export const PublicExperienceDepartureSchema = ExperienceDepartureSchema.omit({
-    notes: true
+    notes: true,
+    guideId: true
 }).extend({
+    guide: PublicExperienceGuideSchema.nullable(),
     status: z.enum(['SCHEDULED', 'FULL']),
     /** Free seats; `null` when the departure declares no capacity. */
     remaining: z.int().nonnegative().nullable()

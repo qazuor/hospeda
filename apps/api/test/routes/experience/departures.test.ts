@@ -32,7 +32,14 @@ const row = {
     id: departureId,
     startsAt: '2099-01-01T12:00:00.000Z',
     status: 'FULL' as const,
-    capacity: null
+    capacity: null,
+    guideId: null
+};
+const publicRow = {
+    id: row.id,
+    startsAt: row.startsAt,
+    status: row.status,
+    capacity: row.capacity
 };
 
 it('purges the parent experience tag on every successful write, but not on reads or errors', async () => {
@@ -93,7 +100,7 @@ it('purges the parent experience tag on every successful write, but not on reads
 it('serves a full departure on the guest route and rejects an invalid listing UUID', async () => {
     const upcoming = vi
         .spyOn(departureService, 'listUpcoming')
-        .mockResolvedValue({ data: { items: [{ ...row, remaining: null }] } });
+        .mockResolvedValue({ data: { items: [{ ...publicRow, guide: null, remaining: null }] } });
     const app = new Hono<AppBindings>();
     app.use(async (ctx, next) => {
         ctx.set('actor', createGuestActor());
@@ -104,5 +111,7 @@ it('serves a full departure on the guest route and rejects an invalid listing UU
     expect(upcoming).not.toHaveBeenCalled();
     const response = await app.request(base);
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ data: { items: [{ ...row, remaining: null }] } });
+    expect(await response.json()).toMatchObject({
+        data: { items: [{ ...publicRow, guide: null, remaining: null }] }
+    });
 });

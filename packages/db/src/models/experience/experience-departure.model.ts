@@ -61,7 +61,8 @@ export class ExperienceDepartureModel extends BaseModelImpl<ExperienceDepartureR
                 experienceId: this.table.experienceId,
                 startsAt: this.table.startsAt,
                 status: this.table.status,
-                capacity: this.table.capacity
+                capacity: this.table.capacity,
+                guideId: this.table.guideId
             })
             .from(this.table)
             .innerJoin(experiences, eq(experiences.id, this.table.experienceId))

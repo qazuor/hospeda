@@ -123,6 +123,7 @@ import {
     protectedExperienceRoutes,
     publicExperienceRoutes
 } from './experience';
+import { protectedExperienceGuideRoutes } from './experience-guide/protected';
 import { adminFeatureRoutes, protectedFeatureRoutes, publicFeatureRoutes } from './feature';
 import {
     adminFeatureFlagRoutes,
@@ -621,6 +622,8 @@ export const setupRoutes = (app: AppOpenAPI) => {
         );
         // Experience listings (SPEC-240 T-020)
         app.route('/api/v1/protected/experiences', protectedExperienceRoutes);
+        // HOS-1040: the owner's guide team
+        app.route('/api/v1/protected/experience-guides', protectedExperienceGuideRoutes);
         // Alliance applicant self-service: my own applications (HOS-278 AC-5)
         app.route('/api/v1/protected/alliance', protectedAllianceRoutes);
         app.route('/api/v1/protected/host', protectedHostRoutes);

@@ -23,6 +23,7 @@ import { getRequestCorrelationId } from '../../lib/request-context';
 import { getClock } from '../../utils/clock';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { apiLogger } from '../../utils/logger';
+import { getMediaProvider } from '../media';
 import {
     ACCOUNT_CLOSURE_REJECTION_MESSAGES,
     type AccountClosurePreconditions,
@@ -246,6 +247,8 @@ export class AccountClosureService {
             return closed;
         });
 
+        await this.deleteGuidePhotos({ publicIds: written.guidePhotoPublicIds ?? [], userId });
+
         apiLogger.info(
             {
                 userId,
@@ -258,6 +261,23 @@ export class AccountClosureService {
             'Account closed on request (ACC:24)'
         );
         return { closed: true };
+    }
+
+    /** Best-effort, after the commit: a provider failure never reopens a closed account. */
+    private async deleteGuidePhotos(input: {
+        readonly publicIds: readonly string[];
+        readonly userId: string;
+    }): Promise<void> {
+        for (const publicId of input.publicIds) {
+            try {
+                await getMediaProvider()?.delete({ publicId });
+            } catch (error) {
+                apiLogger.warn(
+                    { error, userId: input.userId, publicId },
+                    'Closed account guide photo could not be deleted'
+                );
+            }
+        }
     }
 
     /**

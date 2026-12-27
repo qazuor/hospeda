@@ -1,4 +1,4 @@
-import { ExperienceDepartureModel, experienceModel } from '@repo/db';
+import { ExperienceDepartureModel, ExperienceGuideModel, experienceModel } from '@repo/db';
 import { ServiceErrorCode, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExperienceDepartureService } from '../../../src/services/experience/experience-departure.service';
@@ -17,7 +17,8 @@ const future = '2099-10-01T18:00:00.000Z';
 const past = '2000-10-01T18:00:00.000Z';
 const model = new ExperienceDepartureModel();
 const gate = { enforce: vi.fn(), allowance: vi.fn() };
-const service = new ExperienceDepartureService({ logger: serviceLogger }, gate, model);
+const guideModel = new ExperienceGuideModel();
+const service = new ExperienceDepartureService({ logger: serviceLogger }, gate, model, guideModel);
 
 function row(startsAt: string, status: 'SCHEDULED' | 'FULL' | 'CANCELLED') {
     return {
@@ -27,6 +28,7 @@ function row(startsAt: string, status: 'SCHEDULED' | 'FULL' | 'CANCELLED') {
         status,
         capacity: null,
         notes: 'Private',
+        guideId: null,
         adminInfo: null,
         createdAt: new Date(past),
         updatedAt: new Date(past),
@@ -130,7 +132,55 @@ describe('Experience departure service', () => {
             now: expect.any(Date)
         });
         expect(result.data?.items).toEqual([
-            { id: departureId, startsAt: future, capacity: null, status: 'FULL', remaining: null }
+            {
+                id: departureId,
+                startsAt: future,
+                capacity: null,
+                status: 'FULL',
+                guide: null,
+                remaining: null
+            }
         ]);
+    });
+
+    it('answers 404 and writes nothing when the guide belongs to somebody else', async () => {
+        // Arrange
+        const find = vi.spyOn(guideModel, 'findOne').mockResolvedValue(null);
+
+        // Act
+        const result = await service.createOwn({
+            actor,
+            experienceId,
+            data: { startsAt: future, guideId: departureId }
+        });
+
+        // Assert
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+        expect(find).toHaveBeenCalledWith(
+            { id: departureId, ownerId: actor.id, deletedAt: null },
+            expect.anything()
+        );
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it('publishes the guide without its id', async () => {
+        // Arrange
+        gate.allowance.mockResolvedValue({ enabled: true, limit: null });
+        vi.spyOn(model, 'listUpcoming').mockResolvedValue([
+            { ...row(future, 'SCHEDULED'), guideId: departureId }
+        ]);
+        vi.spyOn(guideModel, 'listByIds').mockResolvedValue([
+            { id: departureId, name: 'Ana', photoUrl: null, languages: ['es', 'en'] } as never
+        ]);
+
+        // Act
+        const result = await service.listUpcoming({ actor, experienceId });
+
+        // Assert
+        expect(result.data?.items[0]?.guide).toEqual({
+            name: 'Ana',
+            photoUrl: null,
+            languages: ['es', 'en']
+        });
     });
 });

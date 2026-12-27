@@ -163,6 +163,9 @@ describe('TEST:V8a:13 the account closure writes (model)', () => {
         await withTestTransaction(async (tx) => {
             // Arrange
             const seed = await seedJuan(tx);
+            await tx.execute(sql`INSERT INTO experience_guide (owner_id, name, photo_url,
+                photo_public_id, languages) VALUES (${seed.juan.id}, 'Ana', 'https://x.test/a.jpg',
+                'guide/a', '{es}')`);
             const before = await snapshot(tx, seed.juan.id, seed.receiptId);
             const at = new Date('2026-10-12T12:00:00.000Z');
 
@@ -192,7 +195,19 @@ describe('TEST:V8a:13 the account closure writes (model)', () => {
                 replacedApplicationIds: [seed.pendingId, seed.rejectedId].sort(),
                 deletedAccounts: 2,
                 deletedSessions: 2,
-                deletedVerifications: 1
+                deletedVerifications: 1,
+                guidePhotoPublicIds: ['guide/a']
+            });
+            const [guide] = await rows(
+                tx,
+                sql`SELECT name, photo_url, photo_public_id, deleted_at IS NOT NULL AS deleted
+                    FROM experience_guide WHERE owner_id = ${seed.juan.id}`
+            );
+            expect(guide).toEqual({
+                name: '-',
+                photo_url: null,
+                photo_public_id: null,
+                deleted: true
             });
 
             const [user] = await rows(

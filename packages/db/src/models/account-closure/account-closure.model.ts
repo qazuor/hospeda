@@ -49,6 +49,8 @@ export interface CloseAccountResult {
     readonly deletedAccounts: number;
     readonly deletedSessions: number;
     readonly deletedVerifications: number;
+    /** Provider assets of the owner's guides, to delete after the commit. */
+    readonly guidePhotoPublicIds: readonly string[];
 }
 
 /** Thrown when the closure write does not find exactly one live account row to pseudonymise. */
@@ -295,6 +297,21 @@ export const accountClosureModel = {
             SET deleted_at = ${at}, deleted_by_id = ${actorId}, updated_at = ${at}
             WHERE user_id = ${userId} AND deleted_at IS NULL`);
 
+        // HOS-1040: the guide team is personal data of third parties held by the owner. The
+        // photo ids are returned so the assets can be deleted once this commits.
+        const guidePhotos = await tx.execute(sql`
+            SELECT photo_public_id FROM experience_guide
+            WHERE owner_id = ${userId} AND photo_public_id IS NOT NULL`);
+        await tx.execute(sql`
+            UPDATE experience_departures SET guide_id = NULL
+            WHERE guide_id IN (SELECT id FROM experience_guide WHERE owner_id = ${userId})`);
+        await tx.execute(sql`
+            UPDATE experience_guide
+            SET name = '-', photo_url = NULL, photo_public_id = NULL, languages = '{}',
+                deleted_at = COALESCE(deleted_at, ${at}), deleted_by_id = ${actorId},
+                updated_at = ${at}
+            WHERE owner_id = ${userId}`);
+
         const nulledContactKeys = sql.join(
             ACCOUNT_CLOSURE_CONTACT_KEYS.map((key) => sql`${key}::text, NULL`),
             sql`, `
@@ -328,7 +345,8 @@ export const accountClosureModel = {
             replacedApplicationIds: applications.rows.map((row) => String(row.id)),
             deletedAccounts: accounts.rows.length,
             deletedSessions: sessions.rows.length,
-            deletedVerifications: verifications.rows.length
+            deletedVerifications: verifications.rows.length,
+            guidePhotoPublicIds: guidePhotos.rows.map((row) => String(row.photo_public_id))
         };
     },
 

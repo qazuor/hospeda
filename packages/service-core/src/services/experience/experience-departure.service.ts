@@ -2,6 +2,7 @@ import {
     type DrizzleClient,
     ExperienceDepartureModel,
     type ExperienceDepartureRow,
+    ExperienceGuideModel,
     experienceModel,
     withTransaction
 } from '@repo/db';
@@ -24,6 +25,7 @@ import { ServiceError } from '../../types';
 import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
 import { remainingSeats } from './experience-departure.capacity';
+import { guideProjection } from './experience-guide.service';
 
 /** Commercial authorization adapter, composed at the API boundary. */
 export interface ExperienceDepartureGate {
@@ -40,13 +42,15 @@ const ownerProjection = ({
     startsAt,
     status,
     capacity,
-    notes
+    notes,
+    guideId
 }: ExperienceDepartureRow): OwnerDeparture => ({
     id,
     startsAt: startsAt.toISOString(),
     status,
     capacity,
-    notes
+    notes,
+    guideId
 });
 
 const counts = (row: { startsAt: Date; status: OwnerDeparture['status'] }, now: Date) =>
@@ -71,7 +75,8 @@ export class ExperienceDepartureService extends BaseCrudService<
     constructor(
         config: ServiceConfig,
         private readonly gate: ExperienceDepartureGate,
-        protected readonly model = new ExperienceDepartureModel()
+        protected readonly model = new ExperienceDepartureModel(),
+        private readonly guides = new ExperienceGuideModel()
     ) {
         super(config, 'experienceDeparture');
     }
@@ -146,6 +151,24 @@ export class ExperienceDepartureService extends BaseCrudService<
         if (!listing) notFound('experience');
     }
 
+    /** A guide of somebody else (or deleted) does not exist for this owner. */
+    private async assertOwnGuide({
+        actor,
+        guideId,
+        tx
+    }: {
+        actor: Actor;
+        guideId: string | null | undefined;
+        tx: DrizzleClient;
+    }) {
+        if (!guideId) return;
+        const guide = await this.guides.findOne(
+            { id: guideId, ownerId: actor.id, deletedAt: null },
+            tx
+        );
+        if (!guide) notFound('experienceGuide');
+    }
+
     /** Lists non-deleted owner records and the live owner-wide quota. */
     listOwn(input: ListingInput): Promise<ServiceOutput<OwnerExperienceDepartures>> {
         return this.runWithLoggingAndValidation({
@@ -177,6 +200,7 @@ export class ExperienceDepartureService extends BaseCrudService<
                 withTransaction(async (tx) => {
                     await this.assertOwner({ actor, experienceId, tx });
                     await this.model.lockOwner({ ownerId: actor.id, tx });
+                    await this.assertOwnGuide({ actor, guideId: data.guideId, tx });
                     const row = {
                         ...data,
                         startsAt: new Date(data.startsAt),
@@ -217,6 +241,7 @@ export class ExperienceDepartureService extends BaseCrudService<
                     const where = { id: departureId, experienceId, deletedAt: null };
                     const existing = await this.model.findOne(where, tx);
                     if (!existing) notFound('experienceDeparture');
+                    await this.assertOwnGuide({ actor, guideId: data.guideId, tx });
                     const { startsAt, ...rest } = data;
                     const patch = {
                         ...rest,
@@ -295,8 +320,19 @@ export class ExperienceDepartureService extends BaseCrudService<
                     now: new Date(),
                     limit
                 });
+                const guides = new Map(
+                    (
+                        await this.guides.listByIds({
+                            ids: rows.flatMap((row) => (row.guideId ? [row.guideId] : [])),
+                            ownerId: listing.ownerId
+                        })
+                    ).map((guide) => {
+                        const { id, ...shown } = guideProjection(guide);
+                        return [id, shown] as const;
+                    })
+                );
                 return {
-                    items: rows.flatMap(({ id, startsAt, capacity, status }) =>
+                    items: rows.flatMap(({ id, startsAt, capacity, status, guideId }) =>
                         status === 'CANCELLED'
                             ? []
                             : [
@@ -305,6 +341,7 @@ export class ExperienceDepartureService extends BaseCrudService<
                                       startsAt: startsAt.toISOString(),
                                       capacity,
                                       status,
+                                      guide: (guideId && guides.get(guideId)) || null,
                                       ...remainingSeats({ capacity, confirmed: 0, status })
                                   }
                               ]

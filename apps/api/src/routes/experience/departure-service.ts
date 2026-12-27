@@ -1,6 +1,7 @@
 import { EntitlementKeyEnum, isUnlimitedLimit, LimitKeyEnum, VerticalEnum } from '@repo/schemas';
 import {
     ExperienceDepartureService,
+    ExperienceGuideService,
     getRevalidationService,
     ServiceError,
     type ServiceOutput
@@ -38,6 +39,12 @@ export const departureService = new ExperienceDepartureService(
             };
         }
     }
+);
+
+/** Guide team service: adding or editing a guide needs the departures capability. */
+export const guideService = new ExperienceGuideService(
+    { logger: apiLogger },
+    { enforce: ({ userId }) => enforceUserGate({ userId, vertical, keys: [key] }) }
 );
 
 /** Keeps public gate error details intact when adapting service results to HTTP. */
