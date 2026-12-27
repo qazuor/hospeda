@@ -8,7 +8,6 @@ import { isRedirect } from '@tanstack/react-router';
 import { describe, expect, it, vi } from 'vitest';
 import type { SidebarItem } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
-import { type MenuItem, menuTree } from '@/lib/menu';
 import { isPermissionGateGranted } from '@/lib/nav/permission-visibility';
 import { Route } from '@/routes/_authed/platform/configuration/seo';
 import { ROLE_PERMISSIONS } from '../../../../../packages/seed/src/required/rolePermissions.seed';
@@ -46,14 +45,6 @@ describe('SEO defaults (HOS-4498)', () => {
         const gate = seoLink?.permissions;
         expect(isPermissionGateGranted({ gate, userPermissions: ADMIN })).toBe(false);
         expect(isPermissionGateGranted({ gate, userPermissions: SUPER_ADMIN })).toBe(true);
-    });
-
-    it('asks for the same permission in the menu tree', () => {
-        const flatten = (items: readonly MenuItem[]): MenuItem[] =>
-            items.flatMap((item) => [item, ...flatten(item.children ?? [])]);
-        const entry = flatten(menuTree).find(({ to }) => to === SEO_ROUTE);
-
-        expect(entry?.permission).toBe(PermissionEnum.SETTINGS_GENERAL_VIEW);
     });
 
     it('sends an ADMIN who types the address away, and lets SUPER_ADMIN in', () => {

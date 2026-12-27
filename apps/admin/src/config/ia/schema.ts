@@ -143,7 +143,13 @@ const ItemBaseFields = {
      */
     onMissing: OnMissingSchema.default('disable'),
     /** Badge source ID (e.g. `'unread-conversations'`). Optional. */
-    badge: z.string().optional()
+    badge: z.string().optional(),
+    /**
+     * Old or alternative names the search palette also finds this entry by
+     * (HOS-4208): the menu renders the label, the search matches the aliases
+     * too. The rename leaves (F6.2x) add here the names they retire.
+     */
+    aliases: z.array(z.string().min(1)).readonly().optional()
 } as const;
 
 /**

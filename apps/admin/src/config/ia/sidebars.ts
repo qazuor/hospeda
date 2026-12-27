@@ -231,7 +231,9 @@ const catalogoSidebar: SidebarInput = {
             label: 'Leads de aliados',
             icon: 'MailIcon',
             route: '/platform/alliance-leads',
-            permissions: ['ALLIANCE_LEAD_VIEW_ALL']
+            permissions: ['ALLIANCE_LEAD_VIEW_ALL'],
+            // The old and alternative names the search answers to (HOS-4208).
+            aliases: ['Contactos de aliados', 'leads']
         },
         {
             type: 'link',
@@ -383,7 +385,8 @@ const editorialSidebar: SidebarInput = {
                     label: 'Locaciones',
                     icon: 'EventLocationIcon',
                     route: '/events/locations',
-                    permissions: ['EVENT_LOCATION_VIEW', 'EVENT_LOCATION_CREATE']
+                    permissions: ['EVENT_LOCATION_VIEW', 'EVENT_LOCATION_CREATE'],
+                    aliases: ['Lugares']
                 },
                 {
                     type: 'link',
@@ -561,7 +564,8 @@ const comercialSidebar: SidebarInput = {
                     icon: 'UsersManagementIcon',
                     route: '/partners',
                     permissions: ['PARTNER_MANAGE'],
-                    onMissing: 'hide'
+                    onMissing: 'hide',
+                    aliases: ['Aliados']
                 }
             ]
         },
@@ -675,7 +679,8 @@ const comercialSidebar: SidebarInput = {
             icon: 'DollarSignIcon',
             route: '/billing/permanent-grants',
             permissions: ['BILLING_GRANT_COMPLIMENTARY'],
-            onMissing: 'hide'
+            onMissing: 'hide',
+            aliases: ['Accesos permanentes', 'grants']
         }
     ]
 };
@@ -812,7 +817,8 @@ const plataformaSidebar: SidebarInput = {
                         'REVALIDATION_CONFIG_VIEW',
                         'REVALIDATION_CONFIG_EDIT',
                         'REVALIDATION_LOG_VIEW'
-                    ]
+                    ],
+                    aliases: ['ISR', 'cache']
                 }
             ]
         },

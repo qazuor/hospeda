@@ -1,0 +1,28 @@
+{
+    "entries": [
+        {
+            "file": "apps/admin/docs/route-audit.md",
+            "address": "/destinations/$id/accommodations",
+            "motive": "Historic audit report (HOS-14) describing the panel as it was; it lists the retired destination sub-tabs as rows. Rewritten by the F6.14 reachability pass.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "apps/admin/docs/route-audit.md",
+            "address": "/destinations/$id/events",
+            "motive": "Historic audit report (HOS-14) describing the panel as it was; it lists the retired destination sub-tabs as rows. Rewritten by the F6.14 reachability pass.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "apps/admin/docs/route-audit.md",
+            "address": "/destinations/$id/attractions",
+            "motive": "Historic audit report (HOS-14) describing the panel as it was; it lists the retired destination sub-tabs as rows. Rewritten by the F6.14 reachability pass.",
+            "expiresAt": "2027-06-30"
+        },
+        {
+            "file": "apps/admin/docs/route-audit.md",
+            "address": "/access/users/$id/activity",
+            "motive": "Historic audit report (HOS-14) describing the panel as it was; it lists the retired user-activity tab as rows. Rewritten by the F6.14 reachability pass.",
+            "expiresAt": "2027-06-30"
+        }
+    ]
+}
