@@ -2950,6 +2950,7 @@
             "required": "El inverse rate es obligatorio"
         },
         "isManualOverride": {
+            "invalid": "O valor de cotação manual deve ser verdadeiro ou falso",
             "required": "El is manual override es obligatorio"
         },
         "rate": {

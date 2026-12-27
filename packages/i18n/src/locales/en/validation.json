@@ -2950,6 +2950,7 @@
             "required": "El inverse rate es obligatorio"
         },
         "isManualOverride": {
+            "invalid": "The manual rate flag must be true or false",
             "required": "El is manual override es obligatorio"
         },
         "rate": {
