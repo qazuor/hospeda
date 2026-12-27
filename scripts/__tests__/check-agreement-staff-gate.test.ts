@@ -11,6 +11,7 @@ import {
 const ROOT = resolve(import.meta.dirname, '../..');
 const ADMIN = 'apps/api/src/routes/billing-subscription/admin';
 const REVOCATION = 'packages/service-core/src/services/billing/subscription/revocation-reading.ts';
+const SERVICES = 'packages/service-core/src/services/billing/subscription';
 const CALL = 'assertAgreementStaffAccess({ actor, subject: found.row });';
 
 const check = (overrides: ReadonlyMap<string, string | null> = new Map()) =>
@@ -27,7 +28,9 @@ describe('agreement-staff-gate-declared', () => {
     it.each([
         'billing-subscription',
         'billing-refund',
-        'billing-reconciliation'
+        'billing-reconciliation',
+        'billing-permanent-grant',
+        'billing-plan-migration'
     ])('fails when a new admin write is added to %s without a decision', (folder) => {
         const file = `apps/api/src/routes/${folder}/admin/new.ts`;
 
@@ -76,10 +79,53 @@ describe('agreement-staff-gate-declared', () => {
         expect(check(new Map([[REVOCATION, without]]))).toHaveLength(2);
     });
 
-    it('fails when a pending route is gated without updating its decision', () => {
-        const file = `${ADMIN}/courtesy.ts`;
+    it.each([
+        ['courtesy.ts', 'adminRevokeCourtesyRoute'],
+        ['courtesy-revoke-preview.ts', 'adminCourtesyRevokePreviewRoute']
+    ])('fails when %s loses its only gate', (name, routeName) => {
+        const file = `${ADMIN}/${name}`;
 
-        const violations = check(new Map([[file, route('adminRevokeCourtesyRoute', CALL)]]));
+        expect(check(new Map([[file, source(file).replace(CALL, '')]]))).toEqual([
+            `${file}: ${routeName} must call assertAgreementStaffAccess(...)`
+        ]);
+    });
+
+    it.each([
+        [`${ADMIN}/courtesy-grant.ts`, 2],
+        [`${ADMIN}/pause.ts`, 3],
+        [`${SERVICES}/register-manual-payment.service.ts`, 2],
+        [`${SERVICES}/declare-manual-unpaid.service.ts`, 2],
+        [`${SERVICES}/register-late-manual-payment.service.ts`, 2],
+        [`${SERVICES}/register-unallocated-manual-payment.service.ts`, 2]
+    ])('fails for every route that relies on %s when it loses the gate', (file, routes) => {
+        const without = source(file).replace(/assertAgreementStaffAccess\(/g, 'skip(');
+
+        expect(check(new Map([[file, without]]))).toHaveLength(routes);
+    });
+
+    it.each([
+        [
+            'packages/service-core/src/services/billing/grant/permanent-grant-s13.ts',
+            'throw permanentGrantVerticalInAgreement()',
+            4
+        ],
+        [
+            'packages/service-core/src/services/billing/plan-migration/plan-migration-cohort.ts',
+            "ne(subscriptions.paymentMethod, 'AGREEMENT')",
+            3
+        ]
+    ])('fails when %s no longer keeps agreement rows out', (file, code, routes) => {
+        const violations = check(new Map([[file, source(file).replace(code, '')]]));
+
+        expect(violations).toHaveLength(routes);
+        expect(violations[0]).toContain('which is gone');
+    });
+
+    it('fails when a pending route is gated without updating its decision', () => {
+        const name = 'adminLiftReconciliationMarkRoute';
+        const file = 'apps/api/src/routes/billing-reconciliation/admin/lift-mark.ts';
+
+        const violations = check(new Map([[file, route(name, CALL)]]));
 
         expect(violations).toHaveLength(1);
         expect(violations[0]).toContain('is gated but declared PENDING');
@@ -99,18 +145,33 @@ describe('agreement-staff-gate-declared', () => {
         ]);
     });
 
-    it('declares as gated exactly the six acts and previews of this phase', () => {
+    it('declares as gated every act and preview of the subscription routes', () => {
         const gated = Object.entries(AGREEMENT_STAFF_GATE_DECISIONS)
             .filter(([, decision]) => decision.gate === 'HANDLER' || decision.gate === 'SERVICE')
             .map(([name]) => name);
 
         expect(gated.sort()).toEqual([
             'adminCancelSubscriptionRoute',
+            'adminCourtesyGrantPreviewRoute',
+            'adminCourtesyRevokePreviewRoute',
+            'adminDeclareManualUnpaidRoute',
+            'adminGrantCourtesyRoute',
+            'adminLateManualPaymentPreviewRoute',
+            'adminManualPaymentRegistrationPreviewRoute',
+            'adminManualUnpaidPreviewRoute',
+            'adminPauseSubscriptionRoute',
             'adminPlanChangeOptionsRoute',
             'adminPlanChangeRoute',
+            'adminRegisterLateManualPaymentRoute',
+            'adminRegisterManualPaymentRoute',
+            'adminRegisterUnallocatedManualPaymentRoute',
+            'adminResumeSubscriptionRoute',
+            'adminRevokeCourtesyRoute',
             'adminRevokeSubscriptionRoute',
             'adminSubscriptionCancellationPreviewRoute',
-            'adminSubscriptionRevocationPreviewRoute'
+            'adminSubscriptionPausePreviewRoute',
+            'adminSubscriptionRevocationPreviewRoute',
+            'adminUnallocatedManualPaymentPreviewRoute'
         ]);
     });
 });

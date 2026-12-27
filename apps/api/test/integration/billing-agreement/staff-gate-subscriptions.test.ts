@@ -2,21 +2,9 @@
  * HOS-3586 (HOS-2211 D25, AC-10.3): cancelling, revoking and changing the plan of an agreement
  * row, previews included, also needs `BILLING_MANAGE_AGREEMENTS`.
  */
-import {
-    billingOptions,
-    type DrizzleClient,
-    domainEvent,
-    emailOutbox,
-    eq,
-    inArray,
-    plans,
-    planVersions,
-    subscriptions
-} from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedAgreement } from '../../../../../packages/service-core/test/integration/services/agreement-fixtures';
-import { nextPlanVersionRank } from '../../../../../packages/service-core/test/integration/services/support/plan-version-rank';
 import { initApp } from '../../../src/app';
 import { injectClock } from '../../../src/utils/clock';
 import { validateApiEnv } from '../../../src/utils/env';
@@ -29,6 +17,7 @@ import {
     spyingProvider
 } from '../billing-subscription/revocation-route-fixtures';
 import { withCompositionRollback } from '../billing-subscription/succession-wiring-fixtures';
+import { FORBIDDEN, makeOrdinary, snapshot } from './staff-gate-fixtures';
 
 const BASE = '/api/v1/admin/billing-subscription';
 const STAFF_ID = '00000000-0000-4000-8000-000000000093';
@@ -113,67 +102,6 @@ async function call(input: {
         }
     };
 }
-
-/** Everything the acts could write for this agreement. */
-async function snapshot(input: {
-    readonly tx: DrizzleClient;
-    readonly agreement: Awaited<ReturnType<typeof seedAgreement>>;
-}) {
-    const { tx, agreement } = input;
-    const ids = [agreement.payerId, ...agreement.childIds];
-    return {
-        rows: await tx
-            .select()
-            .from(subscriptions)
-            .where(inArray(subscriptions.id, ids))
-            .orderBy(subscriptions.id),
-        events: await tx.select().from(domainEvent).where(inArray(domainEvent.entityId, ids)),
-        mails: await tx
-            .select()
-            .from(emailOutbox)
-            .where(eq(emailOutbox.recipientUserId, agreement.userId))
-    };
-}
-
-/** Turn a seeded child into a plain manual principal on a public plan, no agreement around it. */
-async function makeOrdinary(input: { readonly tx: DrizzleClient; readonly childId: string }) {
-    const { tx, childId } = input;
-    const planId = crypto.randomUUID();
-    const planVersionId = crypto.randomUUID();
-    await tx
-        .insert(plans)
-        .values({ id: planId, vertical: 'venue', slug: `gate-${planId}`, name: 'Public' });
-    await tx.insert(planVersions).values({
-        id: planVersionId,
-        planId,
-        vertical: 'venue',
-        rank: nextPlanVersionRank(),
-        current: true,
-        sellable: false,
-        trialDays: 0,
-        allowsPause: false
-    });
-    const [option] = await tx
-        .insert(billingOptions)
-        .values({ planVersionId, cycle: 'monthly', amount: 1000, currency: 'ARS' })
-        .returning({ id: billingOptions.id });
-    if (!option) throw new Error('Expected option');
-    await tx
-        .update(subscriptions)
-        .set({
-            planVersionId,
-            paymentMethod: 'MANUAL',
-            payerSubscriptionId: null,
-            billingOptionId: option.id
-        })
-        .where(eq(subscriptions.id, childId));
-}
-
-const FORBIDDEN = {
-    status: 403,
-    code: 'FORBIDDEN',
-    reason: 'ADMINISTRATIVE_ACTION_FORBIDDEN'
-} as const;
 
 beforeAll(async () => {
     vi.stubEnv('HOSPEDA_ALLOW_MOCK_ACTOR', 'true');

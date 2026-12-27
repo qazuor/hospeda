@@ -14,6 +14,7 @@ import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
 import { readArrearsSuspensionNoticeContent } from './arrears-suspension-notice';
 import {
@@ -81,6 +82,7 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean) {
         .limit(1);
     const [subscription] = lock ? await query.for('update') : await query;
     if (!subscription) reject(ServiceErrorCode.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND');
+    assertAgreementStaffAccess({ actor: input.actor, subject: subscription });
     const [installment] = lock
         ? [await manualPaymentModel.lockInstallment({ manualPaymentId: input.manualPaymentId, tx })]
         : await tx
