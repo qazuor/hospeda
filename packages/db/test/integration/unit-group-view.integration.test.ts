@@ -314,6 +314,32 @@ describe('monthly rollup per group', () => {
         });
     });
 
+    it('a finalized month of a venue does not grow when its event is deleted afterwards', async () => {
+        await withTestTransaction(async (tx) => {
+            const entityId = crypto.randomUUID();
+            // The rollup keeps the event; the raw row lost it (`ON DELETE SET NULL`).
+            await tx.insert(entityInteractionMonthlyRollups).values({
+                entityType: 'VENUE',
+                entityId,
+                kind: 'TICKET_CLICK',
+                eventId: crypto.randomUUID(),
+                month: '2026-08-01',
+                total: 1,
+                uniqueVisitors: 1,
+                finalizedAt: SEP_2
+            });
+            await tx
+                .insert(entityInteractions)
+                .values(
+                    row({ entityType: 'VENUE', entityId, kind: 'TICKET_CLICK', visitorHash: 'a' })
+                );
+
+            await model.rollUpMonth({ month: AUG_10, now: SEP_2 }, tx);
+
+            expect(await readRollups({ db: tx, entityId })).toEqual({ 'TICKET_CLICK/listing': 1 });
+        });
+    });
+
     it('with the old key still in place, the views of a group do not collide with the listing', async () => {
         await withTestTransaction(async (tx) => {
             const { accommodationId: entityId, groupA } = await seedComplex(tx);
