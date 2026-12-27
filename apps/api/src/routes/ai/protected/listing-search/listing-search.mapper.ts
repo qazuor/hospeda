@@ -11,8 +11,9 @@
  * 2. **Unknown terms degrade, never error.** A term that maps to no filter (an
  *    invented slug, an unresolvable city, an invalid enum value) becomes the
  *    free-text `q` when the turn has none, so the user's word still searches.
- * 3. **No inferred features** (HOS-3256). A feature the user did not name is
- *    discarded: it neither filters nor degrades into `q`.
+ * 3. **No inferred features** (HOS-3256). A feature the user did not name, or
+ *    that only repeats the applied type, is discarded: it neither filters nor
+ *    degrades into `q`.
  *
  * @module apps/api/routes/ai/protected/listing-search/listing-search.mapper
  */
@@ -51,7 +52,7 @@ export interface ResolveListingTurnOutput {
     readonly intent: AiListingSearchIntent;
     /** URL-ready params, every one valid for the vertical's list schema. */
     readonly params: ListingSearchParams;
-    /** Feature slugs the model inferred; discarded (HOS-3256). */
+    /** Feature slugs inferred or repeating the type; discarded (HOS-3256). */
     readonly inferredFeatureSlugs: readonly string[];
     /** Terms that matched no filter, in the order they were found. */
     readonly degradedTerms: readonly string[];
@@ -155,7 +156,8 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
     const namedFeatures = splitNamedFeatureSlugs({
         slugs: input.intent.featureSlugs ?? [],
         userTexts: input.userTexts,
-        carriedSlugs: input.carriedFeatureSlugs
+        carriedSlugs: input.carriedFeatureSlugs,
+        appliedType: input.intent.venueType ?? input.intent.experienceType
     });
     const features = resolveCatalogSlugs({
         slugs: namedFeatures.named,

@@ -117,7 +117,7 @@ export async function runListingSearchChat(
     if (turn.inferredFeatureSlugs.length > 0) {
         apiLogger.warn(
             { vertical, locale, inferredFeatureSlugs: turn.inferredFeatureSlugs },
-            'listing-search-chat: dropped features the user did not name'
+            'listing-search-chat: dropped features the user did not ask for'
         );
     }
     if (turn.degradedTerms.length > 0 || turn.rejectedParams.length > 0) {

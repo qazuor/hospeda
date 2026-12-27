@@ -147,6 +147,79 @@ describe('splitNamedFeatureSlugs', () => {
     });
 
     it.each([
+        ['island_setting', 'kayak hasta la Isla del Puerto'],
+        ['thermal_waters', 'un paseo cerca de las termas'],
+        ['couple_suitable', 'kayak con mi pareja'],
+        ['family_suitable', 'un paseo, somos una familia'],
+        ['family_suitable', 'un bar familiar']
+    ])('a context word does not name %s: "%s"', (slug, query) => {
+        // Arrange / Act
+        const out = splitNamedFeatureSlugs({ slugs: [slug], userTexts: [query] });
+
+        // Assert
+        expect(out).toEqual({ named: [], inferred: [slug] });
+    });
+
+    it.each([
+        ['island_setting', 'un paseo en las islas'],
+        ['thermal_waters', 'un día de aguas termales'],
+        ['couple_suitable', 'algo apto para parejas'],
+        ['family_suitable', 'un lugar apto para familias'],
+        ['family_suitable', 'algo para ir en familia'],
+        ['gluten_free_options', 'un bar libre de gluten'],
+        ['lactose_free_options', 'soy intolerante a la lactosa'],
+        ['lactose_free_options', 'helado sin lactosa']
+    ])('an explicit phrase names %s: "%s"', (slug, query) => {
+        // Arrange / Act
+        const out = splitNamedFeatureSlugs({ slugs: [slug], userTexts: [query] });
+
+        // Assert
+        expect(out).toEqual({ named: [slug], inferred: [] });
+    });
+
+    it.each([
+        [VenueTypeEnum.PARRILLA, 'parrilla_cuisine', 'una parrilla en Colón'],
+        [VenueTypeEnum.CERVECERIA, 'craft_beer', 'un lugar de cerveza artesanal'],
+        [ExperienceTypeEnum.BIRD_WATCHING, 'birdwatching', 'avistaje de aves'],
+        [ExperienceTypeEnum.OUTDOOR_ADVENTURE, 'outdoor_activity', 'aventura al aire libre']
+    ])('drops the feature that repeats type %s (%s)', (appliedType, slug, query) => {
+        // Arrange / Act: also when an earlier turn had applied it.
+        const out = splitNamedFeatureSlugs({
+            slugs: [slug],
+            userTexts: [query],
+            carriedSlugs: [slug],
+            appliedType
+        });
+
+        // Assert
+        expect(out).toEqual({ named: [], inferred: [slug] });
+    });
+
+    it('keeps that feature under another type', () => {
+        // Arrange / Act
+        const out = splitNamedFeatureSlugs({
+            slugs: ['craft_beer'],
+            userTexts: ['un bar con cerveza artesanal'],
+            appliedType: VenueTypeEnum.BAR
+        });
+
+        // Assert
+        expect(out).toEqual({ named: ['craft_beer'], inferred: [] });
+    });
+
+    it('the pipeline passes the applied type to the guard', () => {
+        // Arrange / Act
+        const turn = run({
+            definition: venue,
+            query: 'un lugar de cerveza artesanal',
+            intent: { venueType: VenueTypeEnum.CERVECERIA, featureSlugs: ['craft_beer'] }
+        });
+
+        // Assert
+        expect(turn.params).toEqual({ type: VenueTypeEnum.CERVECERIA });
+    });
+
+    it.each([
         'constructor',
         'toString',
         '__proto__'
