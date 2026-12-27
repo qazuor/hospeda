@@ -8,12 +8,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { CoordinatesField } from '@/components/entity-form/fields/CoordinatesField';
+import { loadDestinationsByIds } from '@/components/entity-form/fields/entity-selects/utils/destination-api.utils';
+import { geocodeForward } from '@/components/entity-form/fields/nominatim-geocoding';
 import type { FieldConfig } from '@/components/entity-form/types/field-config.types';
+import { getFieldValueIds } from '@/components/entity-form/utils/field-value-ids.utils';
 import { buildEntityUpdatePayload } from '@/components/entity-pages/utils/build-update-payload';
-import { getFieldValueIds } from '../../utils/field-value-ids.utils';
-import { CoordinatesField } from '../CoordinatesField';
-import { loadDestinationsByIds } from '../entity-selects/utils/destination-api.utils';
-import { geocodeForward } from '../nominatim-geocoding';
 
 const form = vi.hoisted(() => ({
     values: {} as Record<string, unknown>,
@@ -26,12 +26,14 @@ vi.mock('@/components/entity-form/context/EntityFormContext', () => ({
 vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (key: string) => key })
 }));
-vi.mock('../CoordinatesMapView', () => ({ CoordinatesMapView: () => null }));
-vi.mock('../nominatim-geocoding', () => ({
+vi.mock('@/components/entity-form/fields/CoordinatesMapView', () => ({
+    CoordinatesMapView: () => null
+}));
+vi.mock('@/components/entity-form/fields/nominatim-geocoding', () => ({
     geocodeForward: vi.fn(),
     geocodeReverse: vi.fn()
 }));
-vi.mock('../entity-selects/utils/destination-api.utils', () => ({
+vi.mock('@/components/entity-form/fields/entity-selects/utils/destination-api.utils', () => ({
     loadDestinationsByIds: vi.fn()
 }));
 
