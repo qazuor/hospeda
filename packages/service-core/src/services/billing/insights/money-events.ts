@@ -4,14 +4,16 @@ import {
     asc,
     coveredPeriods,
     type DrizzleClient,
+    domainEvent,
     eq,
     getDb,
     gte,
     inArray,
     isNotNull,
+    isNull,
     lt,
-    lte,
     manualPayments,
+    or,
     payments,
     receipts,
     reconciliationMarkPayments,
@@ -21,10 +23,9 @@ import {
     subscriptions,
     users
 } from '@repo/db';
-import { min, type SQL } from 'drizzle-orm';
-import { unionAll } from 'drizzle-orm/pg-core';
+import { exists, min, not, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { type AnyPgColumn, alias, unionAll } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { readMarkOpenedEventPaymentId } from '../../integration/translators/integration-billing-read-helpers.js';
 import { heldByPageChargeMark } from '../addon/one-time-page-charge-marks.js';
 
 /** Where a payment comes from: `payment` or `manual_payment`. */
@@ -215,16 +216,41 @@ const adjustmentsInputSchema = z.strictObject({
     executor: z.custom<DrizzleClient>().optional()
 });
 
-/** The payments of each mark lost to a chargeback, first mark of a payment first. */
-async function readLostMarks(
-    db: DrizzleClient
-): Promise<readonly { readonly markId: string; readonly paymentId: string; readonly at: Date }[]> {
-    const rows = await db
+/**
+ * The payment named by the event that opened a mark, for one that hangs no payment: the chargeback
+ * of a one-time add-on. Same rule as `readMarkOpenedEventPaymentId`, inside the query.
+ */
+const paymentNamedByOpening = (markId: SQLWrapper): SQL => sql`(
+    SELECT (change ->> 'new')::uuid
+    FROM ${domainEvent}, jsonb_array_elements(${domainEvent.changes}) AS change
+    WHERE ${domainEvent.eventType} = 'reconciliation.mark_opened'
+        AND ${domainEvent.changes} @> jsonb_build_array(jsonb_build_object('field', 'reconciliation_mark.id', 'new', ${markId}::text))
+        AND change ->> 'field' = 'payment.id'
+        AND change ->> 'new' ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+    ORDER BY ${domainEvent.occurredAt}, ${domainEvent.seq}
+    LIMIT 1
+)`;
+
+/** The payments lost to a chargeback within the bounds, with the mark that lost each one. */
+function lostPaymentsQuery(input: {
+    readonly from?: Date;
+    readonly to?: Date;
+    readonly db: DrizzleClient;
+}) {
+    const { from, to, db } = input;
+    const isLost = (mark: {
+        readonly reason: AnyPgColumn;
+        readonly chargebackOutcome: AnyPgColumn;
+    }) => and(eq(mark.reason, 'CONTRACARGO'), eq(mark.chargebackOutcome, 'UPHELD'));
+    const lost = db
         .select({
             markId: reconciliationMarks.id,
             at: reconciliationMarks.liftedAt,
             addonInstanceId: reconciliationMarks.addonInstanceId,
-            paymentId: reconciliationMarkPayments.paymentId
+            paymentId:
+                sql<string>`coalesce(${reconciliationMarkPayments.paymentId}, ${paymentNamedByOpening(reconciliationMarks.id)})`.as(
+                    'lost_payment_id'
+                )
         })
         .from(reconciliationMarks)
         .leftJoin(
@@ -233,21 +259,36 @@ async function readLostMarks(
         )
         .where(
             and(
-                eq(reconciliationMarks.reason, 'CONTRACARGO'),
-                eq(reconciliationMarks.chargebackOutcome, 'UPHELD'),
-                isNotNull(reconciliationMarks.liftedAt)
+                isLost(reconciliationMarks),
+                isNotNull(reconciliationMarks.liftedAt),
+                from ? gte(reconciliationMarks.liftedAt, from) : undefined,
+                to ? lt(reconciliationMarks.liftedAt, to) : undefined
             )
         )
-        .orderBy(asc(reconciliationMarks.liftedAt), asc(reconciliationMarks.id));
-    const lost = new Map<string, { markId: string; paymentId: string; at: Date }>();
-    for (const { markId, at, addonInstanceId, paymentId } of rows) {
-        // The chargeback of a one-time add-on hangs no payment: only its opening event names it.
-        const id =
-            paymentId ??
-            (addonInstanceId ? await readMarkOpenedEventPaymentId({ tx: db, markId }) : null);
-        if (id && at && !lost.has(id)) lost.set(id, { markId, paymentId: id, at });
-    }
-    return [...lost.values()];
+        .as('lost');
+    const earlierMark = alias(reconciliationMarks, 'earlier_mark');
+    const earlierPayment = alias(reconciliationMarkPayments, 'earlier_payment');
+    const lostBefore = exists(
+        db
+            .select({ one: sql`1` })
+            .from(earlierMark)
+            .leftJoin(earlierPayment, eq(earlierPayment.markId, earlierMark.id))
+            .where(
+                and(
+                    isLost(earlierMark),
+                    sql`(${earlierMark.liftedAt}, ${earlierMark.id}) < (${lost.at}, ${lost.markId})`,
+                    or(
+                        eq(earlierPayment.paymentId, lost.paymentId),
+                        and(
+                            isNull(earlierPayment.paymentId),
+                            eq(earlierMark.addonInstanceId, lost.addonInstanceId),
+                            sql`${paymentNamedByOpening(earlierMark.id)} = ${lost.paymentId}`
+                        )
+                    )
+                )
+            )
+    );
+    return { lost, lostBefore };
 }
 
 /**
@@ -304,37 +345,32 @@ export async function readMoneyEventAdjustments(
         )
         .orderBy(asc(refunds.executedAt), asc(refunds.id));
 
-    const lost = (await readLostMarks(db)).filter(
-        ({ at }) => (!from || at >= from) && (!to || at < to)
-    );
-    const lostChargebacks: MoneyLostChargeback[] = [];
-    for (const { markId, paymentId, at } of lost) {
-        const [event] = await db
-            .select({ ...adjusted, amountMinor: events.amountMinor })
-            .from(events)
-            .where(and(eq(events.id, paymentId), eq(events.bucket, 'CREDITED')));
-        if (!event || event.amountMinor === null) continue;
-        const [refunded] = await db
-            .select({ total: sql<number>`coalesce(sum(${refunds.amount}), 0)`.mapWith(Number) })
-            .from(refunds)
-            .where(
-                and(
-                    eq(refunds.paymentId, paymentId),
-                    eq(refunds.status, 'EXECUTED'),
-                    lte(refunds.executedAt, at)
-                )
-            );
-        lostChargebacks.push({
-            ...event,
-            amountMinor: event.amountMinor - (refunded?.total ?? 0),
-            markId,
-            lostAt: at
-        });
-    }
+    const { lost, lostBefore } = lostPaymentsQuery({ from, to, db });
+    const refundedByThen = sql`(SELECT coalesce(sum(${refunds.amount}), 0) FROM ${refunds} WHERE ${refunds.paymentId} = ${lost.paymentId} AND ${refunds.status} = 'EXECUTED' AND ${refunds.executedAt} <= ${lost.at})`;
+    const lostRows = await db
+        .select({
+            ...adjusted,
+            markId: lost.markId,
+            lostAt: lost.at,
+            amountMinor: sql<number>`${events.amountMinor} - ${refundedByThen}`.mapWith(Number)
+        })
+        .from(lost)
+        .innerJoin(
+            events,
+            and(
+                eq(events.id, lost.paymentId),
+                eq(events.source, 'PROVIDER'),
+                eq(events.bucket, 'CREDITED')
+            )
+        )
+        .where(not(lostBefore))
+        .orderBy(asc(lost.at), asc(lost.markId));
     return {
         refunds: refundRows.flatMap((row) =>
             row.executedAt ? [{ ...row, executedAt: row.executedAt }] : []
         ),
-        lostChargebacks
+        lostChargebacks: lostRows.flatMap((row) =>
+            row.lostAt ? [{ ...row, lostAt: row.lostAt }] : []
+        )
     };
 }

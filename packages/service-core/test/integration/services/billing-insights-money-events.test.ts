@@ -1,25 +1,10 @@
-import {
-    and,
-    type DrizzleClient,
-    eq,
-    gte,
-    inArray,
-    lt,
-    payments,
-    reconciliationMarks,
-    setDb,
-    subscriptions
-} from '@repo/db';
+import { and, type DrizzleClient, eq, gte, inArray, lt, setDb, subscriptions } from '@repo/db';
 import { afterAll, describe, expect, it } from 'vitest';
-import {
-    moneyEventsQuery,
-    parseInsightsMonth,
-    readMoneyEventAdjustments
-} from '../../../src/index.js';
+import { moneyEventsQuery, parseInsightsMonth } from '../../../src/index.js';
 import { creditPayment } from '../../../src/services/billing/payment/credit-payment.service.js';
-import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service.js';
 import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers.js';
 import { seedInsightsPrincipal } from './support/insights-fixtures.js';
+import { adjustmentsIn, adjustmentsOf } from './support/insights-money-adjustments.js';
 import {
     makeInternal,
     seedMoneyManualPayment,
@@ -57,24 +42,6 @@ async function creditedIn(tx: DrizzleClient, month: string, ids: readonly string
             )
         );
     return rows.map((row) => row.id);
-}
-
-/** The adjustments of the given payments only: files of one worker share their database. */
-async function adjustmentsOf(
-    tx: DrizzleClient,
-    ids: readonly string[],
-    query: { readonly from?: Date; readonly to?: Date; readonly includeInternal?: boolean } = {}
-) {
-    const all = await readMoneyEventAdjustments({ ...query, executor: tx });
-    return {
-        refunds: all.refunds.filter((row) => ids.includes(row.eventId)),
-        lostChargebacks: all.lostChargebacks.filter((row) => ids.includes(row.eventId))
-    };
-}
-
-async function adjustmentsIn(tx: DrizzleClient, month: string, ids: readonly string[]) {
-    const { monthStart, nextMonthStart } = parseInsightsMonth({ month, now: APRIL_20 });
-    return adjustmentsOf(tx, ids, { from: monthStart, to: nextMonthStart });
 }
 
 describe('AC-F7a-1.8: a payment belongs to the month it came in', () => {
@@ -136,6 +103,11 @@ describe('AC-F7a-1.8: a payment belongs to the month it came in', () => {
             const undated = await seedMoneyPayment(tx, { subscriptionId });
             const pending = await seedMoneyPayment(tx, { subscriptionId, status: 'PENDING' });
             const failed = await seedMoneyPayment(tx, { subscriptionId, status: 'FAILED' });
+            const returned = [];
+            for (const status of ['PARTIALLY_REFUNDED', 'REFUNDED', 'CHARGED_BACK'])
+                returned.push(
+                    await seedMoneyPayment(tx, { subscriptionId, status, receiptAt: APRIL_20 })
+                );
 
             const shown = async (id: string) => {
                 const event = await readEvent(tx, id);
@@ -145,6 +117,8 @@ describe('AC-F7a-1.8: a payment belongs to the month it came in', () => {
             expect(await shown(undated)).toEqual(['UNDATED', null]);
             expect(await shown(pending)).toEqual(['NOT_CREDITED', null]);
             expect(await shown(failed)).toEqual(['NOT_CREDITED', null]);
+            // The money came in, whatever happened to it later.
+            for (const id of returned) expect(await shown(id)).toEqual(['CREDITED', APRIL_20]);
         });
     });
 
@@ -388,82 +362,6 @@ describe('AC-F7a-1.5: whose money it is', () => {
                     bucket: 'CREDITED'
                 });
             }
-        });
-    });
-});
-
-describe('a lost chargeback', () => {
-    it('counts once, by its first mark, for what was not refunded until then', async () => {
-        await withServiceTestTransaction(async (tx) => {
-            const { id: subscriptionId, userId } = await seedInsightsPrincipal(tx);
-            const paymentId = await seedMoneyPayment(tx, { subscriptionId, receiptAt: APRIL_20 });
-            const won = await seedMoneyPayment(tx, { subscriptionId, receiptAt: APRIL_20 });
-            const lostAt = at('2026-06-10T15:00:00.000Z');
-            const mark = (id: string, liftedAt: Date, outcome: 'UPHELD' | 'REVERSED') =>
-                seedMoneyMark(tx, {
-                    subscriptionId,
-                    reason: 'CONTRACARGO',
-                    paymentId: id,
-                    hungAt: APRIL_20,
-                    lifted: { at: liftedAt, by: userId, outcome }
-                });
-            const markId = await mark(paymentId, lostAt, 'UPHELD');
-            await mark(paymentId, at('2026-07-10T15:00:00.000Z'), 'UPHELD');
-            await mark(won, lostAt, 'REVERSED');
-            const refund = { paymentId, amount: 300_000 };
-            await seedMoneyRefund(tx, { ...refund, executedAt: lostAt });
-            await seedMoneyRefund(tx, {
-                ...refund,
-                executedAt: at('2026-06-11T15:00:00.000Z')
-            });
-            await tx
-                .update(payments)
-                .set({ refundedAmount: 600_000 })
-                .where(eq(payments.id, paymentId));
-
-            expect((await adjustmentsIn(tx, '2026-06', [paymentId, won])).lostChargebacks).toEqual([
-                {
-                    markId,
-                    lostAt,
-                    eventId: paymentId,
-                    source: 'PROVIDER',
-                    subscriptionId,
-                    addonInstanceId: null,
-                    userId,
-                    internal: false,
-                    amountMinor: 700_000
-                }
-            ]);
-            expect((await adjustmentsIn(tx, '2026-07', [paymentId, won])).lostChargebacks).toEqual(
-                []
-            );
-        });
-    });
-
-    it('finds the payment of a one-time add-on in the event that opened the mark', async () => {
-        await withServiceTestTransaction(async (tx) => {
-            const { instanceId, userId } = await seedOneTimeInstance(tx);
-            const paymentId = await seedMoneyPayment(tx, {
-                addonInstanceId: instanceId,
-                receiptAt: APRIL_20
-            });
-            const { mark } = await openReconciliationMark({
-                subject: { kind: 'ADDON_INSTANCE', addonInstanceId: instanceId },
-                reason: 'CONTRACARGO',
-                actor: { type: 'provider' },
-                correlationId: crypto.randomUUID(),
-                detail: [{ field: 'payment.id', new: paymentId }],
-                tx
-            });
-            await tx
-                .update(reconciliationMarks)
-                .set({ liftedAt: APRIL_20, liftedBy: userId, chargebackOutcome: 'UPHELD' })
-                .where(eq(reconciliationMarks.id, mark.id));
-
-            const { lostChargebacks } = await adjustmentsOf(tx, [paymentId]);
-            expect(lostChargebacks).toMatchObject([
-                { eventId: paymentId, amountMinor: 1_000_000, lostAt: APRIL_20 }
-            ]);
         });
     });
 });
