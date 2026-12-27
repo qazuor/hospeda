@@ -3131,8 +3131,8 @@ a new payer is inserted only after the previous one is no longer live), else the
 payer of any version, ordered by `subscription.created_at DESC, id DESC`; none -> 409
 `AGREEMENT_NO_PAYER` (the agreement never had a payer). So an `ENDED` agreement resolves its
 terminal payer and its stuck live children are repairable. In ONE transaction, locked in the
-global order ("Lock order": agreement, payer, then children `FOR UPDATE` in id order): each
-disagreeing child is written to `mapPayerStatus(payer)` (or `terminalTargetFor`, above) with a
+global order ("Lock order": customer `users` row, agreement, payer, then children `FOR UPDATE` in
+id order): each disagreeing child is written to `mapPayerStatus(payer)` (or `terminalTargetFor`, above) with a
 guarded UPDATE on its read status; a child that loses coverage gets
 `recordCoverageLossIfUncovered` for its vertical; its open MOT:25 (if any) is lifted through
 S15 with `liftedBy` = the actor. After commit, one `CoverageChangedEvent` per changed vertical;
@@ -3410,13 +3410,24 @@ What the MANUAL writers need besides the propagation call:
 
 Every transaction that touches agreement rows takes its row locks (`FOR UPDATE`) in ONE order
 and skips the levels it does not need: **customer `users` row -> agreement -> its versions (id
-order) -> payer -> open installment -> children (id order) -> links (id order)**. Three acts take the
-`users` row: authorize (first explicit lock of its transaction), every offer, CARD or MANUAL, plus
-the MANUAL replacement (whose children are born there), and S13 (first explicit lock of
-`runS13InTransaction`, `permanent-grant-s13.ts:179`, before its subscription locks at `:107`). It
-serializes the D8 check of each against
-the other's write (seventh review minor 3, AC-9.4). They take it `SELECT ... FOR NO KEY UPDATE`,
-never `FOR UPDATE`: two `NO KEY UPDATE` locks conflict, so the acts serialize, while the `KEY
+order) -> payer -> open installment -> children (id order) -> links (id order)**. These acts take the
+`users` row, always as their first explicit lock:
+
+- authorize;
+- every offer, CARD or MANUAL, plus the MANUAL replacement (whose children are born there);
+- S13 (first explicit lock of `runS13InTransaction`, `permanent-grant-s13.ts`, before its
+  subscription locks);
+- the realign act (`lockAgreementScopeWithCustomer`), because it may turn a closed child live again;
+- the purchase (CARD or MANUAL) of, or the plan change to, a version that inherits Tourist VIP
+  (`lockCustomerForVipPlanPurchase`), before the predecessor subscription. A purchase of any other
+  version does not take it;
+- the credit of a subscription's charge (`lockCreditedSubscription`), before the subscription and
+  its payment. It writes the last payer email on that row while it holds the subscription, so the opposite order
+  would deadlock with the plan change above.
+
+The first four and the VIP purchase serialize their checks (D8, D18, AC-1.7, AC-1.9) against each
+other's write (seventh review minor 3, AC-9.4); the credit takes it only for the order. They take
+it `SELECT ... FOR NO KEY UPDATE`, never `FOR UPDATE`: two `NO KEY UPDATE` locks conflict, so the acts serialize, while the `KEY
 SHARE` lock an FK insert takes on the referenced user (for example
 `permanent_grant.beneficiary_user_id`, `permanent-grant.dbschema.ts:27-29`) does not conflict
 with it. "Explicit" matters for S13: the grant insert (`permanent-grant.service.ts:93-120`)
@@ -3430,12 +3441,12 @@ account is already closed and the offer, which checks its availability after the
 `AGREEMENT_CUSTOMER_UNAVAILABLE` (AC-18.6). An account created by the offer itself is a row of its
 own transaction and needs no lock. Users of the rest: activation (both methods), AG4 (inside the
 propagation its payer writer calls, rule 8), DECREASE publish, `apply`, `abandon`, withdraw,
-replace, `endAgreement` (S51), realign, the consistency job's (c) and (d), link `issue`/`revoke`
-(agreement -> version -> links, "Agreement link") and authorize (steps 1 to 5, "Authorization flow").
+replace, `endAgreement` (S51), realign (after the `users` row), the consistency job's (c) and (d),
+link `issue`/`revoke` (agreement -> version -> links, "Agreement link") and authorize (steps 1 to 5, "Authorization flow").
 
 The installment level (`manual_payment`) exists for MANUAL payers only and keeps today's order
 "subscription, then installment" (`register-manual-payment.service.ts:102`). The full order for a
-MANUAL act is: customer `users` row (offer and replacement only) -> agreement -> versions -> payer
+MANUAL act is: customer `users` row (offer, replacement and realign only) -> agreement -> versions -> payer
 -> open installment -> children -> links -> referral. Every act on an installment calls
 `lockAgreementScopeForPayer` before it locks the payer: register (first or recurring), late,
 unallocated, declare unpaid and the grace expiry job. Only a first registration needs the agreement
