@@ -113,7 +113,15 @@ export class AccommodationConversionService {
      *
      * A repeated request returns the still-open conversion with
      * `alreadyExisted: true`; two simultaneous requests race on the unique
-     * index and the loser reads the winner's row back.
+     * index and the loser reads the winner's row back. The open conversion is
+     * looked up before the state of the listings is validated, so repeating a
+     * request still returns it after a listing stopped being convertible; it is
+     * never returned to an actor who neither owns the target nor holds the
+     * permission (404).
+     *
+     * Swapping the target and a source is a different request, because the
+     * target's web address is the one that survives: it is refused with 422
+     * `CONVERSION_SOURCES_INVALID` (`ALREADY_IN_CONVERSION`).
      *
      * @param actor - The owner, or a staff member with `ACCOMMODATION_CONVERT`.
      * @param input - The request.
@@ -164,6 +172,11 @@ export class AccommodationConversionService {
                 throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
             }
 
+            const existing = await this.model.findOpenByTarget(value.targetId, txClient);
+            if (existing && (await this.sameSourceSet(existing.id, allIds, txClient))) {
+                return { conversion: existing, alreadyExisted: true };
+            }
+
             // `CONVERT` turns a common listing into a multi-unit one; a target
             // that is already a complex or hotel is only valid inside a `MERGE`.
             if (value.kind === 'CONVERT' && target.family !== 'SINGLE') {
@@ -188,13 +201,7 @@ export class AccommodationConversionService {
             }
             this.assertConvertibleState(target);
 
-            const existing = await this.model.findOpenByTarget(value.targetId, txClient);
             if (existing) {
-                // A request is "repeated" only when the same set of listings is
-                // involved; a different set is already busy in another conversion.
-                if (await this.sameSourceSet(existing.id, allIds, txClient)) {
-                    return { conversion: existing, alreadyExisted: true };
-                }
                 throw this.invalidSources('ALREADY_IN_CONVERSION');
             }
 
@@ -462,7 +469,8 @@ export class AccommodationConversionService {
      * Enforces who may perform a move, by action (HOS-55, DECISIONS.md):
      * preparing and sending need the convert permission, accepting and declining
      * are owner-only, and cancelling is open to the owner or a permitted staff
-     * member.
+     * member. An actor who is neither gets 404, so the conversion's existence is
+     * never confirmed; only the owner gets 403 for preparing or sending.
      */
     private assertCanAct(
         action: ConversionTransitionAction,
@@ -472,6 +480,9 @@ export class AccommodationConversionService {
         const isOwner = actor.id === current.ownerId;
         if (action === 'SAVE_PLAN' || action === 'SEND') {
             if (!this.hasConvertPermission(actor)) {
+                if (!isOwner) {
+                    throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Conversion not found');
+                }
                 throw new ServiceError(
                     ServiceErrorCode.FORBIDDEN,
                     'The accommodation conversion permission is required'

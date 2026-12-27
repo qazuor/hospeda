@@ -771,6 +771,36 @@ describe('accommodation conversion lifecycle', () => {
 // ---------------------------------------------------------------------------
 
 describe('accommodation conversion source validation', () => {
+    it('returns the existing request after a source is archived, but rejects a reversed target', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const service = newService();
+            const actor = ownerActor(ownerId);
+            const input = {
+                kind: 'MERGE',
+                targetId,
+                sourceIds: [sourceId],
+                targetFamily: 'COMPLEX'
+            };
+            const first = await service.requestConversion({ actor, input }, tx);
+            await expectError(
+                service.requestConversion(
+                    { actor, input: { ...input, targetId: sourceId, sourceIds: [targetId] } },
+                    tx
+                ),
+                ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+                'ALREADY_IN_CONVERSION'
+            );
+            await tx
+                .update(accommodations)
+                .set({ publicationStatus: PublicationStatusEnum.ARCHIVED })
+                .where(eq(accommodations.id, sourceId));
+            const repeated = await service.requestConversion({ actor, input }, tx);
+            expect(repeated.alreadyExisted).toBe(true);
+            expect(repeated.conversion.id).toBe(first.conversion.id);
+        });
+    });
     it('refuses listings of different owners with MIXED_OWNERS', async () => {
         await withServiceTestTransaction(async (tx) => {
             const first = await seedListings(tx, 1);
@@ -1069,6 +1099,58 @@ describe('accommodation conversion source validation', () => {
 // ---------------------------------------------------------------------------
 
 describe('accommodation conversion permission and ownership', () => {
+    it('refuses owner preparation and sending, and hides cancellation from strangers', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { ownerId, listingIds } = await seedListings(tx, 2);
+            const [targetId, sourceId] = listingIds as [string, string];
+            const service = newService();
+            const { conversion } = await service.requestConversion(
+                {
+                    actor: ownerActor(ownerId),
+                    input: {
+                        kind: 'MERGE',
+                        targetId,
+                        sourceIds: [sourceId],
+                        targetFamily: 'COMPLEX'
+                    }
+                },
+                tx
+            );
+            await expectError(
+                service.savePlan(
+                    {
+                        actor: ownerActor(ownerId),
+                        conversionId: conversion.id,
+                        input: { plan: {}, planHash: 'hash-a' }
+                    },
+                    tx
+                ),
+                ServiceErrorCode.FORBIDDEN
+            );
+            await expectError(
+                service.send({ actor: ownerActor(ownerId), conversionId: conversion.id }, tx),
+                ServiceErrorCode.FORBIDDEN
+            );
+            await expectError(
+                service.cancel(
+                    { actor: ownerActor(crypto.randomUUID()), conversionId: conversion.id },
+                    tx
+                ),
+                ServiceErrorCode.NOT_FOUND
+            );
+            const [current] = await tx
+                .select()
+                .from(accommodationConversions)
+                .where(eq(accommodationConversions.id, conversion.id));
+            expect(current?.status).toBe('REQUESTED');
+            const sources = await tx
+                .select()
+                .from(accommodationConversionSources)
+                .where(eq(accommodationConversionSources.conversionId, conversion.id));
+            expect(sources).toHaveLength(2);
+            expect(sources.every((source) => source.isOpen)).toBe(true);
+        });
+    });
     it('hides a foreign listing from a third party with no convert permission (404)', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { listingIds } = await seedListings(tx, 2);
@@ -1092,7 +1174,7 @@ describe('accommodation conversion permission and ownership', () => {
         });
     });
 
-    it('refuses a user without the convert permission to prepare the plan (FORBIDDEN)', async () => {
+    it('hides the conversion from a stranger preparing the plan', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { ownerId, listingIds } = await seedListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
@@ -1118,12 +1200,12 @@ describe('accommodation conversion permission and ownership', () => {
                     },
                     tx
                 ),
-                ServiceErrorCode.FORBIDDEN
+                ServiceErrorCode.NOT_FOUND
             );
         });
     });
 
-    it('refuses a user without the convert permission to send (FORBIDDEN)', async () => {
+    it('hides the conversion from a stranger sending it', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { ownerId, listingIds } = await seedListings(tx, 2);
             const [targetId, sourceId] = listingIds as [string, string];
@@ -1145,7 +1227,7 @@ describe('accommodation conversion permission and ownership', () => {
                     { actor: ownerActor(crypto.randomUUID()), conversionId: conversion.id },
                     tx
                 ),
-                ServiceErrorCode.FORBIDDEN
+                ServiceErrorCode.NOT_FOUND
             );
         });
     });
@@ -1256,6 +1338,64 @@ describe('accommodation conversion permission and ownership', () => {
 // ---------------------------------------------------------------------------
 
 describe('accommodation conversion under real concurrency', () => {
+    it('reports a conflict when concurrent merges share a source but have different targets', async () => {
+        const db = getServiceTestDb();
+        const service = newService();
+        const { ownerId, listingIds } = await seedListings(db, 3);
+        const [targetA, targetB, shared] = listingIds as [string, string, string];
+        const actor = ownerActor(ownerId);
+        let release!: () => void;
+        let locked!: () => void;
+        let holderPid = 0;
+        const hasLock = new Promise<void>((resolve) => {
+            locked = resolve;
+        });
+        const hold = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const holder = db.transaction(async (tx) => {
+            const [backend] = (await tx.execute(sql`select pg_backend_pid() as pid`)).rows as {
+                pid: number;
+            }[];
+            holderPid = backend!.pid;
+            await service.requestConversion(
+                {
+                    actor,
+                    input: {
+                        kind: 'MERGE',
+                        targetId: targetA,
+                        sourceIds: [shared],
+                        targetFamily: 'COMPLEX'
+                    }
+                },
+                tx
+            );
+            locked();
+            await hold;
+        });
+        await hasLock;
+        const loser = service.requestConversion({
+            actor,
+            input: {
+                kind: 'MERGE',
+                targetId: targetB,
+                sourceIds: [shared],
+                targetFamily: 'COMPLEX'
+            }
+        });
+        const assertion = expectError(
+            loser,
+            ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+            'ALREADY_IN_CONVERSION'
+        );
+        try {
+            await waitForRowLock(holderPid);
+        } finally {
+            release();
+        }
+        await holder;
+        await assertion;
+    });
     it('recovers the open conversion when two requests race for the same target', async () => {
         const db = getServiceTestDb();
         const service = newService();
