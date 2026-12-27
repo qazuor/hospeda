@@ -802,6 +802,10 @@
             "path": "/api/v1/admin/commercial-proposals/:id"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/commercial-proposals/:id/conversion"
+        },
+        {
             "method": "DELETE",
             "path": "/api/v1/admin/commercial-proposals/:id/draft"
         },

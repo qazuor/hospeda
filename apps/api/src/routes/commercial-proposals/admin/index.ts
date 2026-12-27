@@ -7,6 +7,7 @@
  */
 
 import { createRouter } from '../../../utils/create-app';
+import { adminGetProposalConversionRoute } from './conversion';
 import { adminProposalDetailRoute } from './detail';
 import {
     adminCreateProposalRoute,
@@ -38,4 +39,5 @@ export const commercialProposalAdminRoutes = createRouter()
     .route('/', adminGetProposalPdfRoute)
     .route('/', adminPreviewProposalEmailRoute)
     .route('/', adminSendProposalRoute)
+    .route('/', adminGetProposalConversionRoute)
     .route('/', adminProposalDetailRoute);

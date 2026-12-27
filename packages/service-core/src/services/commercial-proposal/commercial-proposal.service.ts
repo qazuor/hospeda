@@ -9,20 +9,16 @@
  *
  * ## Logging rule, for every operation (spec section 17)
  *
- * The logger redacts emails but not names, amounts or messages, and
- * `runWithLoggingAndValidation` serializes both the input and the result. So
- * every operation MUST:
- *
- * - pass `privateLogInput` (ids only) to `runWithLoggingAndValidation`, which
- *   also hides raw error text;
- * - return ids from the callback and hand the detail or the PDF bytes out
- *   through a closure variable, as `PublicStatsAccessLinkService.create` does
- *   with its token.
+ * The logger redacts emails but not names, amounts or messages. So every
+ * operation MUST pass `privateLogInput` (ids only, which also hides raw error
+ * text), return ids from its callback and hand anything else out through
+ * {@link createPrivateResult}.
  */
 
 import {
     type CommercialProposalAdminSearch,
     CommercialProposalAdminSearchSchema,
+    type CommercialProposalConversion,
     type CommercialProposalCreateInput,
     CommercialProposalCreateInputSchema,
     type CommercialProposalDetail,
@@ -44,7 +40,10 @@ import {
     type CommercialProposalServiceOptions,
     resolveProposalServiceDeps
 } from './commercial-proposal.deps.js';
-import { assertCanManageProposals } from './commercial-proposal.permissions.js';
+import {
+    assertCanConvertProposals,
+    assertCanManageProposals
+} from './commercial-proposal.permissions.js';
 import {
     emailPreviewSchema,
     issueSchema,
@@ -55,6 +54,8 @@ import {
     sendSchema,
     versionPdfSchema
 } from './commercial-proposal.schemas.js';
+import { createPrivateResult } from './private-result.js';
+import { readProposalConversion } from './proposal-conversion.js';
 import { readProposalDetail } from './proposal-detail.js';
 import { type ProposalPdf, readProposalPdf } from './proposal-documents.js';
 import {
@@ -102,8 +103,6 @@ export class CommercialProposalService extends BaseService {
     /**
      * Lists proposals, newest first (HOS-3291).
      *
-     * The search text and the rows hold personal data, so neither is logged.
-     *
      * @param input - The actor, the page and the optional filters
      * @param ctx - Optional service context
      * @returns The page, or FORBIDDEN without `COMMERCIAL_PROPOSAL_MANAGE`
@@ -112,7 +111,7 @@ export class CommercialProposalService extends BaseService {
         input: { readonly actor: Actor } & Partial<CommercialProposalAdminSearch>,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<CommercialProposalListPage>> {
-        let found: CommercialProposalListPage | undefined;
+        const kept = createPrivateResult<CommercialProposalListPage>();
         const result = await this.runWithLoggingAndValidation({
             methodName: 'list',
             input: { ...input },
@@ -121,13 +120,11 @@ export class CommercialProposalService extends BaseService {
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { page: input.page, pageSize: input.pageSize, status: input.status },
             execute: async (query, _actor, context) => {
-                found = await readProposalPage({ deps: this.deps, query, tx: context.tx });
-                return { total: found.total };
+                const page = await readProposalPage({ deps: this.deps, query, tx: context.tx });
+                return kept.keep(page, { total: page.total });
             }
         });
-        if (result.error) return { error: result.error };
-        // A successful run always went through `execute`, which assigns it.
-        return { data: found as CommercialProposalListPage };
+        return kept.output(result);
     }
 
     /**
@@ -142,7 +139,7 @@ export class CommercialProposalService extends BaseService {
         input: { readonly actor: Actor } & CommercialProposalOptionsQuery,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<CommercialProposalOptions>> {
-        let found: CommercialProposalOptions | undefined;
+        const kept = createPrivateResult<CommercialProposalOptions>();
         const result = await this.runWithLoggingAndValidation({
             methodName: 'getOptions',
             input: { ...input },
@@ -151,12 +148,11 @@ export class CommercialProposalService extends BaseService {
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { locale: input.locale },
             execute: async ({ locale }) => {
-                found = await readProposalOptions({ deps: this.deps, locale });
-                return { verticals: found.verticals.length };
+                const options = await readProposalOptions({ deps: this.deps, locale });
+                return kept.keep(options, { verticals: options.verticals.length });
             }
         });
-        if (result.error) return { error: result.error };
-        return { data: found as CommercialProposalOptions };
+        return kept.output(result);
     }
 
     /**
@@ -234,9 +230,6 @@ export class CommercialProposalService extends BaseService {
      * One proposal with its versions, emails and catalog warnings (HOS-3290).
      * The only operation that also answers for an erased proposal.
      *
-     * The detail holds personal data: it leaves through a closure, so the log
-     * only sees the id.
-     *
      * @param input - The actor and the proposal
      * @param ctx - Optional service context
      * @returns The detail, or `PROPOSAL_NOT_FOUND`
@@ -245,7 +238,7 @@ export class CommercialProposalService extends BaseService {
         input: { readonly actor: Actor; readonly id: string },
         ctx?: ServiceContext
     ): Promise<ServiceOutput<CommercialProposalDetail>> {
-        let found: CommercialProposalDetail | undefined;
+        const kept = createPrivateResult<CommercialProposalDetail>();
         const result = await this.runWithLoggingAndValidation({
             methodName: 'getDetail',
             input: { ...input },
@@ -253,13 +246,10 @@ export class CommercialProposalService extends BaseService {
             ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { id: input.id },
-            execute: async ({ id }, _actor, context) => {
-                found = await readProposalDetail({ deps: this.deps, id, tx: context.tx });
-                return { id };
-            }
+            execute: async ({ id }, _actor, { tx }) =>
+                kept.keep(await readProposalDetail({ deps: this.deps, id, tx }), { id })
         });
-        if (result.error) return { error: result.error };
-        return { data: found as CommercialProposalDetail };
+        return kept.output(result);
     }
 
     /**
@@ -372,7 +362,7 @@ export class CommercialProposalService extends BaseService {
         input: ProposalVersionTarget & CommercialProposalSendInput,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<CommercialProposalSendResult>> {
-        let sent: CommercialProposalSendResult | undefined;
+        const kept = createPrivateResult<CommercialProposalSendResult>();
         const { id, versionNumber, idempotencyKey } = input;
         const result = await this.runWithLoggingAndValidation({
             methodName: 'send',
@@ -382,19 +372,16 @@ export class CommercialProposalService extends BaseService {
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { id, versionNumber, idempotencyKey },
             execute: async (data, actor) => {
-                sent = await sendProposal({ deps: this.deps, actor, ...data });
-                return { id, versionNumber, status: sent.status };
+                const sent = await sendProposal({ deps: this.deps, actor, ...data });
+                return kept.keep(sent, { id, versionNumber, status: sent.status });
             }
         });
-        if (result.error) return { error: result.error };
-        return { data: sent as CommercialProposalSendResult };
+        return kept.output(result);
     }
 
     /**
      * Reads the PDF of a version: stored and hash-checked for an issued one, a
      * watermarked render for a draft (HOS-3293). Nothing is stored.
-     *
-     * The bytes leave through a closure, so the log only sees the ids.
      *
      * @param input - The actor, the proposal and the version
      * @param ctx - Optional service context
@@ -404,7 +391,7 @@ export class CommercialProposalService extends BaseService {
         input: ProposalVersionTarget,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<ProposalPdf>> {
-        let pdf: ProposalPdf | undefined;
+        const kept = createPrivateResult<ProposalPdf>();
         const result = await this.runWithLoggingAndValidation({
             methodName: 'getVersionPdf',
             input: { ...input },
@@ -412,19 +399,15 @@ export class CommercialProposalService extends BaseService {
             ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
             privateLogInput: { id: input.id, versionNumber: input.versionNumber },
-            execute: async (target, _actor, context) => {
-                pdf = await readProposalPdf({ deps: this.deps, ...target, tx: context.tx });
-                return target;
-            }
+            execute: async (target, _actor, { tx }) =>
+                kept.keep(await readProposalPdf({ deps: this.deps, ...target, tx }), target)
         });
-        if (result.error) return { error: result.error };
-        return { data: pdf as ProposalPdf };
+        return kept.output(result);
     }
 
     /**
      * Renders the HTML a proposal email would show (HOS-3317). It only reads and
-     * never counts as activity. The subject and body may still be empty while the
-     * staff is composing, so the log only sees the ids.
+     * never counts as activity. The subject and body may still be empty.
      *
      * @param input - The actor, the proposal, the version and the email
      * @param ctx - Optional service context
@@ -434,21 +417,45 @@ export class CommercialProposalService extends BaseService {
         input: ProposalVersionTarget & CommercialProposalEmailPreviewInput,
         ctx?: ServiceContext
     ): Promise<ServiceOutput<ProposalEmailPreview>> {
-        let preview: ProposalEmailPreview | undefined;
+        const kept = createPrivateResult<ProposalEmailPreview>();
+        const target = { id: input.id, versionNumber: input.versionNumber };
         const result = await this.runWithLoggingAndValidation({
             methodName: 'previewEmail',
             input: { ...input },
             schema: emailPreviewSchema,
             ctx,
             authorize: ({ actor }) => assertCanManageProposals(actor),
-            privateLogInput: { id: input.id, versionNumber: input.versionNumber },
-            execute: async (data, _actor, context) => {
-                preview = await previewProposalEmail({ deps: this.deps, ...data, tx: context.tx });
-                return { id: data.id, versionNumber: data.versionNumber };
-            }
+            privateLogInput: target,
+            execute: async (data, _actor, { tx }) =>
+                kept.keep(await previewProposalEmail({ deps: this.deps, ...data, tx }), target)
         });
-        if (result.error) return { error: result.error };
-        return { data: preview as ProposalEmailPreview };
+        return kept.output(result);
+    }
+
+    /**
+     * What an accepted proposal hands to the agreement wizard (HOS-3328). It only
+     * reads: no plan, account or agreement is created.
+     *
+     * @param input - The actor, with both permissions, and the proposal
+     * @param ctx - Optional service context
+     * @returns The accepted version and its customer, or a refusal
+     */
+    async getConversion(
+        input: { readonly actor: Actor; readonly id: string },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<CommercialProposalConversion>> {
+        const kept = createPrivateResult<CommercialProposalConversion>();
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'getConversion',
+            input: { ...input },
+            schema: proposalIdSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanConvertProposals(actor),
+            privateLogInput: { id: input.id },
+            execute: async ({ id }, _actor, { tx }) =>
+                kept.keep(await readProposalConversion({ deps: this.deps, id, tx }), { id })
+        });
+        return kept.output(result);
     }
 
     /**
@@ -484,17 +491,9 @@ export class CommercialProposalService extends BaseService {
      * @param input - The clock instant, the batch size and the mode
      * @returns The candidate, erased and error counts
      */
-    async eraseOverdue(input: {
-        readonly now: Date;
-        readonly limit?: number;
-        readonly dryRun?: boolean;
-    }): Promise<EraseOverdueResult> {
-        return eraseOverdue({
-            deps: this.deps,
-            logger: this.logger,
-            now: input.now,
-            limit: input.limit,
-            dryRun: input.dryRun
-        });
+    async eraseOverdue(
+        input: Omit<Parameters<typeof eraseOverdue>[0], 'deps' | 'logger'>
+    ): Promise<EraseOverdueResult> {
+        return eraseOverdue({ ...input, deps: this.deps, logger: this.logger });
     }
 }
