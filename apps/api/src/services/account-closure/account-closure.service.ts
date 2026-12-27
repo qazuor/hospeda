@@ -48,6 +48,12 @@ const LISTING_LOCK_VERTICALS = [
     VerticalEnum.EXPERIENCE
 ] as const;
 
+/**
+ * The account id as the database writes it. The rules, the locks and the audit event use it
+ * as text, where an upper-case uuid would be another account.
+ */
+const canonicalUserId = ({ userId }: { readonly userId: string }): string => userId.toLowerCase();
+
 /** The account, as action 24 sees it once it holds every lock. */
 interface LockedPreconditions extends AccountClosurePreconditions {
     readonly email: string;
@@ -150,16 +156,18 @@ export class AccountClosureService {
         readonly actor: Actor;
         readonly userId: string;
     }): Promise<AccountClosurePreview> {
-        this.assertStep3(input);
+        const { actor } = input;
+        const userId = canonicalUserId(input);
+        this.assertStep3({ actor, userId });
         const read = await getDb().transaction(async (rawTx) =>
             this.readLockedPreconditions({
                 tx: rawTx as DrizzleClient,
-                actor: input.actor,
-                userId: input.userId
+                actor,
+                userId
             })
         );
         return {
-            userId: input.userId,
+            userId,
             displayName: read.displayName,
             email: read.email,
             canCharge: read.canCharge,
@@ -186,12 +194,13 @@ export class AccountClosureService {
         readonly userId: string;
         readonly reason: string;
     }): Promise<{ closed: true }> {
-        this.assertStep3(input);
+        const { actor } = input;
+        const userId = canonicalUserId(input);
+        this.assertStep3({ actor, userId });
         const reason = input.reason.trim();
         if (reason.length === 0) {
             throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Reason required');
         }
-        const { actor, userId } = input;
         const at = getClock().clock.now();
         const correlationId = getRequestCorrelationId() ?? randomUUID();
 

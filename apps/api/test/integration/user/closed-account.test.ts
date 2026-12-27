@@ -2,7 +2,7 @@
  * A closed account is not restored nor given a new email (HOS-4501), against a real
  * PostgreSQL and through the routes of the panel.
  */
-import { accountClosureModel, getDb, sql, withTransaction } from '@repo/db';
+import { accountClosureModel, domainEventModel, getDb, sql, withTransaction } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
@@ -91,15 +91,42 @@ describe.each(
     });
 });
 
-it('an account closed before the rule is recognised by its event, whatever its email', async () => {
+const same = (id: string) => id;
+const upper = (id: string) => id.toUpperCase();
+
+it.each([
+    { label: 'plain', eventId: same, requestId: same },
+    { label: 'upper case in the request', eventId: same, requestId: upper },
+    { label: 'upper case in the event', eventId: upper, requestId: same }
+])('recognised by its event once its email was replaced: $label', async ({
+    eventId,
+    requestId
+}) => {
     const { id } = await createOwner();
-    await CLOSURES['at the request of its owner'](id);
+    await CLOSURES['because nobody claimed it'](id);
+    await domainEventModel.insert({
+        eventType: 'account.closed_on_request',
+        entityType: 'user',
+        entityId: eventId(id),
+        actorId,
+        actorType: 'admin',
+        reason: 'HOS-4501',
+        correlationId: crypto.randomUUID()
+    });
     const email = newEmail();
     await getDb().execute(sql`UPDATE users SET email = ${email} WHERE id = ${id}::uuid`);
 
-    expect(await request(`${id}/restore`, 'POST')).toEqual(REFUSED);
-    expect(await request(id, 'PATCH', { email: newEmail() })).toEqual(REFUSED);
+    expect(await request(`${requestId(id)}/restore`, 'POST')).toEqual(REFUSED);
+    expect(await request(requestId(id), 'PATCH', { email: newEmail() })).toEqual(REFUSED);
     expect(await readUser(id)).toEqual({ email, deleted: true });
+});
+
+it('closing it with the id in upper case leaves the event with the id of the account', async () => {
+    const { id } = await createOwner();
+    await CLOSURES['at the request of its owner'](upper(id));
+
+    const events = await domainEventModel.findByEntity({ entityType: 'user', entityId: id });
+    expect(events.map((event) => event.eventType)).toContain('account.closed_on_request');
 });
 
 it('an email change waiting for a closure in flight does not overwrite the pseudonym', async () => {

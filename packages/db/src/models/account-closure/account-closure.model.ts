@@ -130,7 +130,8 @@ export const accountClosureModel = {
      * Tells whether the account was closed, by what the closure itself wrote: the append-only
      * `account.closed_on_request` event of action 24, or the pseudonym of THIS account (derived
      * from its id) in the mailbox. The second covers the removal of an account nobody claimed,
-     * which writes no event; the first one still answers if the mailbox was replaced later.
+     * which writes no event; the first one still answers if the mailbox was replaced later. The
+     * event keeps the id as text, so it is compared with the row's own id, in any case.
      */
     async isClosed(args: {
         readonly userId: string;
@@ -143,7 +144,7 @@ export const accountClosureModel = {
                 OR EXISTS (
                     SELECT 1 FROM domain_event
                     WHERE event_type = 'account.closed_on_request'
-                      AND entity_type = 'user' AND entity_id = ${args.userId}))`);
+                      AND entity_type = 'user' AND lower(entity_id) = users.id::text))`);
         return result.rows.length > 0;
     },
 
