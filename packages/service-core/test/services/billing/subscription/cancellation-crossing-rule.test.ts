@@ -73,6 +73,70 @@ describe('HOS-3571 a charge on a closed agreement payer', () => {
         ).toBe('MARK');
     });
 
+    describe('when the payment was credited before the agreement ended', () => {
+        const close = (creditedAt: Date | null, endedAt: Date | null) => ({ creditedAt, endedAt });
+        const classify = (input: {
+            readonly status?: string;
+            readonly transition?: string | null;
+            readonly factAt?: Date;
+            readonly agreementClose: ReturnType<typeof close>;
+        }) =>
+            classifyCancellationCrossing({
+                status: input.status ?? 'CANCELLED',
+                class: 'ACUERDO',
+                decision: input.transition ? decision(input.transition) : null,
+                factAt: input.factAt ?? t0,
+                agreementClose: input.agreementClose
+            });
+
+        it.each([
+            null,
+            'S12',
+            'S24',
+            'S36',
+            'S51'
+        ])('a cancelled payer with decision %s has nothing to return', (transition) => {
+            for (const factAt of [t0, t2])
+                expect(classify({ transition, factAt, agreementClose: close(t0, t1) })).toBe(
+                    'NONE'
+                );
+        });
+
+        it('a scheduled end still returns what was charged after it was decided', () => {
+            const agreementClose = close(t1, t2);
+            expect(classify({ transition: 'S11', factAt: t0, agreementClose })).toBe('NONE');
+            expect(classify({ transition: 'S11', factAt: t1, agreementClose })).toBe('MARK');
+        });
+
+        it.each([
+            ['credited at the instant it ended', close(t1, t1)],
+            ['credited after it ended', close(t2, t1)],
+            ['with no recorded credit', close(null, t1)],
+            ['with no recorded end', close(t0, null)]
+        ])('a payment %s is still returned', (_case, agreementClose) => {
+            expect(classify({ transition: 'S36', agreementClose })).toBe('MARK');
+        });
+
+        it.each([
+            'ABANDONED',
+            'CHARGE_DECLINED'
+        ])('%s never gave service, so it is always returned', (status) => {
+            expect(classify({ status, agreementClose: close(t0, t1) })).toBe('MARK');
+        });
+
+        it('any other class ignores it', () => {
+            expect(
+                classifyCancellationCrossing({
+                    status: 'CANCELLED',
+                    class: 'PRINCIPAL',
+                    decision: decision('S51'),
+                    factAt: t2,
+                    agreementClose: close(t0, t1)
+                })
+            ).toBe('MARK');
+        });
+    });
+
     it('while it is not closed it answers as any other class', () => {
         for (const row of cases.filter((item) => item.status !== 'CANCELLED'))
             expect(classifyCancellationCrossing({ ...row, class: 'ACUERDO' })).toBe(row.expected);

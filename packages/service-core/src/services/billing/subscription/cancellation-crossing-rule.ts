@@ -29,25 +29,59 @@ export function crossingMarkReason(input: {
 /** Statuses in which an agreement payer gives no service and never will (HOS-3571). */
 const CLOSED_AGREEMENT_STATUSES = ['ABANDONED', 'CHARGE_DECLINED', 'CANCELLED'] as const;
 
+/** Whether the row is an agreement payer that ended or never started. */
+export function isClosedAgreementPayer(input: {
+    readonly status: string;
+    readonly class: string;
+}): boolean {
+    return (
+        input.class === 'ACUERDO' &&
+        (CLOSED_AGREEMENT_STATUSES as readonly string[]).includes(input.status)
+    );
+}
+
 /** Action for a credited payment relative to its subscription cancellation. */
 export type CrossingAction = 'EXTEND' | 'MARK' | 'NONE';
 
+/** When a payment was credited and when its agreement ended; `null` when either is not recorded. */
+export interface AgreementCloseFacts {
+    readonly creditedAt: Date | null;
+    readonly endedAt: Date | null;
+}
+
+/** Whether the payment was already credited while its agreement was still alive. */
+function wasCreditedWhileAlive(input: {
+    readonly status: string;
+    readonly agreementClose: AgreementCloseFacts | null;
+}): boolean {
+    // Only a cancelled payer was ever alive: the other two closed without giving service.
+    if (input.status !== 'CANCELLED' || !input.agreementClose) return false;
+    const { creditedAt, endedAt } = input.agreementClose;
+    return creditedAt !== null && endedAt !== null && creditedAt < endedAt;
+}
+
 /**
  * Classifies C2/C3 against the cancellation decision; arrival time has no bearing.
- * A closed agreement payer (`ACUERDO`) always answers `MARK`, whatever its decision and also
- * with none: its charge covers nothing, so somebody has to return it.
+ * A closed agreement payer (`ACUERDO`) answers `MARK`, whatever its decision and also with none:
+ * its charge covers nothing, so somebody has to return it. The exception is a payment credited
+ * while the agreement was alive, whose notice the provider repeats after the close: it paid for
+ * service that was given, so it is `NONE`. Even then, a charge made after a scheduled end was
+ * decided (S11) goes back, as it does before that end arrives.
+ *
+ * @param input.agreementClose - Read for a closed agreement payer; `null` for any other row
  */
 export function classifyCancellationCrossing(input: {
     readonly status: string;
     readonly class: string;
     readonly decision: { readonly transition: string; readonly decidedAt: Date } | null;
     readonly factAt: Date;
+    readonly agreementClose?: AgreementCloseFacts | null;
 }): CrossingAction {
-    if (
-        input.class === 'ACUERDO' &&
-        (CLOSED_AGREEMENT_STATUSES as readonly string[]).includes(input.status)
-    )
-        return 'MARK';
+    if (isClosedAgreementPayer(input)) {
+        const { status, decision, factAt, agreementClose = null } = input;
+        if (!wasCreditedWhileAlive({ status, agreementClose })) return 'MARK';
+        return decision?.transition === 'S11' && factAt >= decision.decidedAt ? 'MARK' : 'NONE';
+    }
     switch (input.status) {
         case 'LAPIDA':
             return 'NONE';

@@ -3,12 +3,16 @@ import type { DrizzleClient, ReconciliationMarkReason } from '@repo/db';
 import {
     addonInstances,
     addonProducts,
+    agreements,
+    agreementVersions,
     and,
+    asc,
     coveredPeriods,
     eq,
     getDb,
     isNull,
     payments,
+    receipts,
     reconciliationInventoryModel,
     reconciliationMarkPayments,
     reconciliationMarks,
@@ -25,12 +29,13 @@ import type { CoverageNotices } from '../payment/payment-ports';
 import { unwiredCoverageNotices } from '../payment/payment-ports';
 import { openReconciliationMark } from '../reconciliation/open-reconciliation-mark.service';
 import type { ReconciliationMarkPayments } from '../reconciliation/reconciliation-mark-payments.port';
-import type { CrossingMarkTransition } from './cancellation-crossing-rule';
+import type { AgreementCloseFacts, CrossingMarkTransition } from './cancellation-crossing-rule';
 import {
     classifyCancellationCrossing,
     crossingExtensionEnd,
     crossingMarkDetail,
-    crossingMarkReason
+    crossingMarkReason,
+    isClosedAgreementPayer
 } from './cancellation-crossing-rule';
 import { complementChargePeriodEnd } from './complement-s21-charge';
 import { isLiveSuccessionPredecessor } from './late-payment-conditions';
@@ -85,8 +90,9 @@ const MARK_PAYMENT_ALREADY_HUNG = 'MARK_PAYMENT_ALREADY_HUNG';
  * cancelled the row is hung on COBRO_POSTERIOR_AL_GRANT; the grant never waits for it,
  * and no refund is requested. B5.9 and Coord-8 also call this exported rule for action 14.
  * On an agreement payer the extension moves the children to the same date (S50, HOS-3577). A charge
- * on a CLOSED agreement payer is always hung on COBRO_POSTERIOR_A_LA_BAJA, with or without a
- * decision (HOS-3571): the credit stays on the payer, its children gain nothing.
+ * on a CLOSED agreement payer is hung on COBRO_POSTERIOR_A_LA_BAJA, with or without a decision
+ * (HOS-3571): the credit stays on the payer, its children gain nothing. A repeated notice of a
+ * payment credited before the agreement ended hangs nothing.
  */
 export async function settleChargeAcrossCancellation(
     input: { readonly paymentId: string },
@@ -124,7 +130,14 @@ export async function settleChargeAcrossCancellation(
             status: subscription.status,
             class: subscription.class,
             decision,
-            factAt: payment.factAt
+            factAt: payment.factAt,
+            agreementClose: isClosedAgreementPayer(subscription)
+                ? await readAgreementCloseFacts({
+                      tx,
+                      paymentId: payment.id,
+                      agreementVersionId: subscription.agreementVersionId
+                  })
+                : null
         });
         if (action === 'NONE') {
             logger.info(
@@ -307,6 +320,34 @@ export async function settleChargeAcrossCancellation(
 }
 
 const logger = createLogger('cancellation-crossing-charge');
+
+/**
+ * Reads when a payment was credited and when the agreement of its payer ended. The receipt dates
+ * the credit: every credit issues one in its own transaction, also a duplicate that covers no
+ * period. The caller holds the payer's lock, which both the credit and the ending take first.
+ */
+async function readAgreementCloseFacts(input: {
+    readonly tx: DrizzleClient;
+    readonly paymentId: string;
+    readonly agreementVersionId: string | null;
+}): Promise<AgreementCloseFacts> {
+    const { tx, paymentId, agreementVersionId } = input;
+    const [receipt] = await tx
+        .select({ creditedAt: receipts.issuedAt })
+        .from(receipts)
+        .where(eq(receipts.paymentId, paymentId))
+        .orderBy(asc(receipts.issuedAt))
+        .limit(1);
+    const [agreement] = agreementVersionId
+        ? await tx
+              .select({ endedAt: agreements.endedAt })
+              .from(agreementVersions)
+              .innerJoin(agreements, eq(agreements.id, agreementVersions.agreementId))
+              .where(eq(agreementVersions.id, agreementVersionId))
+              .limit(1)
+        : [];
+    return { creditedAt: receipt?.creditedAt ?? null, endedAt: agreement?.endedAt ?? null };
+}
 
 /** Moves the scheduled end of the locked row; the class pins the row the date was computed for. */
 async function writeCrossingExtension(input: {
