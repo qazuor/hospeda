@@ -12,6 +12,7 @@
  */
 
 import { OccupancySourceEnum } from '@repo/schemas';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { findByAccommodationAndProvider, deactivate, markRevocationFailed } = vi.hoisted(() => ({
@@ -162,6 +163,31 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         expect(markRevocationFailed).toHaveBeenCalledWith(
             expect.objectContaining({
                 errorMessage: `${REVOCATION_FAILURE_PREFIX}: adapter threw: socket hang up`
+            })
+        );
+    });
+
+    it('stores no value of a query that failed inside the adapter (HOS-4082)', async () => {
+        const digest = 'c3'.repeat(32);
+        deactivate.mockResolvedValue(inactiveRow(OccupancySourceEnum.GOOGLE_CALENDAR));
+        revoke.mockRejectedValue(
+            new DrizzleQueryError(
+                'select $1',
+                [digest],
+                Object.assign(new Error('terminated'), { code: '57P01' })
+            )
+        );
+
+        await disconnectCalendarConnection({
+            accommodationId: ACCOMMODATION_ID,
+            unitId: null,
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+            logger
+        });
+
+        expect(markRevocationFailed).toHaveBeenCalledWith(
+            expect.objectContaining({
+                errorMessage: `${REVOCATION_FAILURE_PREFIX}: adapter threw: database error 57P01`
             })
         );
     });

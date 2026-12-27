@@ -99,17 +99,22 @@ export class TransactionRollbackError extends Error {
  * its `cause`).
  *
  * @param error - Whatever the driver or Drizzle threw.
- * @returns An Error carrying a value-free message plus the SQLSTATE when known.
+ * @returns An Error carrying a value-free message plus, when known, the SQLSTATE and the
+ *   constraint name (`code`, `constraint`), so it can stand in for the original as a `cause`.
  */
 export function toSafeDbError(error: unknown): Error {
     const candidates = [error, (error as { cause?: unknown } | null)?.cause];
     let code: string | undefined;
+    let constraint: string | undefined;
     for (const candidate of candidates) {
         const value = (candidate as { code?: unknown } | null | undefined)?.code;
         if (typeof value === 'string' && /^[0-9A-Z]{5}$/.test(value)) {
             code = value;
+            const name = (candidate as { constraint?: unknown }).constraint;
+            constraint = typeof name === 'string' ? name : undefined;
             break;
         }
     }
-    return new Error(`database operation failed${code ? ` (SQLSTATE ${code})` : ''}`);
+    const safe = new Error(`database operation failed${code ? ` (SQLSTATE ${code})` : ''}`);
+    return code === undefined ? safe : Object.assign(safe, { code, constraint });
 }

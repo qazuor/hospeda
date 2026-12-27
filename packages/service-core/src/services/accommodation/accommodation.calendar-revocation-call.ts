@@ -15,10 +15,19 @@
 
 import type { DrizzleClient } from '@repo/db';
 import type { OccupancySourceEnum } from '@repo/schemas';
+import { extractPostgresErrorCause } from '../../utils/postgres-error-cause';
 import type {
     CalendarConnectionRevocationPort,
     CalendarConnectionRevocationResult
 } from './accommodation.calendar-cascade';
+
+/** What was thrown, without the values of a failed query: the text is stored and logged. */
+function describeThrown(error: unknown): string {
+    const code = extractPostgresErrorCause(error)?.code;
+    if (code !== undefined) return `database error ${code}`;
+    const message = error instanceof Error ? error.message : String(error);
+    return message.includes('Failed query:') ? 'database error' : message;
+}
 
 /** Input for {@link askPortToRevoke}. */
 export interface AskPortToRevokeInput {
@@ -73,7 +82,7 @@ export async function askPortToRevoke(
     } catch (error) {
         return {
             revoked: false,
-            reason: `adapter threw: ${error instanceof Error ? error.message : String(error)}`
+            reason: `adapter threw: ${describeThrown(error)}`
         };
     }
 

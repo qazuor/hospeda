@@ -22,6 +22,7 @@ import {
 } from '@repo/db';
 import { type OccupancySourceEnum, ServiceErrorCode } from '@repo/schemas';
 import { extractPostgresErrorCause, ServiceError } from '@repo/service-core';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 
 /** The refusal, naming where the calendar already is. It never carries the feed URL. */
@@ -79,8 +80,16 @@ export async function saveUnlessConnected<T>({
     } catch (error) {
         // A sync completing an old digest does not take the lock, so the index can still
         // refuse the row. The transaction is gone: look for the other unit outside it.
-        if (ownerId === null || !isDigestClash(error)) throw error;
-        const connected = await findConnectedFeed({ db: getDb(), ownerId, scope, feedDigest });
+        // Whoever catches this logs it, and a failed query carries the digest and the tokens.
+        if (ownerId === null || !isDigestClash(error)) throw hideQueryValues({ error });
+        const connected = await findConnectedFeed({
+            db: getDb(),
+            ownerId,
+            scope,
+            feedDigest
+        }).catch((lookupError: unknown) => {
+            throw hideQueryValues({ error: lookupError });
+        });
         throw alreadyConnected(connected);
     }
 }

@@ -54,6 +54,7 @@
 import { accommodationCalendarSyncModel } from '@repo/db';
 import { OccupancySourceEnum } from '@repo/schemas';
 import { syncAccommodationCalendar } from '../../services/google-calendar/google-calendar-sync.service.js';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import type { CronJobDefinition } from '../types.js';
 
 /**
@@ -132,7 +133,7 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
                     // for operational failures, but a programmer error on one row
                     // must not abort the whole sweep.
                     errors += 1;
-                    const message = perError instanceof Error ? perError.message : String(perError);
+                    const message = hideQueryValues({ error: perError }).message;
                     failures.push(`${connection.accommodationId}: [threw] ${message}`);
                 }
             }

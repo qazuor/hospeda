@@ -72,6 +72,7 @@ import {
 } from '@repo/db';
 import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { addCalendarMonths } from '@repo/utils';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 import { completeFeedDigest } from '../calendar-sync/calendar-duplicate-check.js';
 import { buildGoogleFeedDigest } from '../calendar-sync/calendar-feed-digest.js';
@@ -275,7 +276,7 @@ const recordFailure = async (
         apiLogger.error(
             {
                 ...connection,
-                error: persistError instanceof Error ? persistError.message : String(persistError)
+                error: hideQueryValues({ error: persistError }).message
             },
             'google-calendar-sync: failed to persist ERROR sync state'
         );
@@ -330,7 +331,7 @@ const completeProviderAccountDigest = async (input: {
         apiLogger.warn(
             {
                 ...input.connection,
-                error: error instanceof Error ? error.message : String(error)
+                error: hideQueryValues({ error }).message
             },
             'google-calendar-sync: could not complete the account digest; next sync retries'
         );
@@ -381,11 +382,7 @@ export const syncAccommodationCalendar = async (params: {
         if (error instanceof GoogleTokenRefreshError) {
             return recordFailure(connection, error.kind, error.message);
         }
-        return recordFailure(
-            connection,
-            'unknown',
-            error instanceof Error ? error.message : String(error)
-        );
+        return recordFailure(connection, 'unknown', hideQueryValues({ error }).message);
     }
 
     // 1b. Complete the account digest (HOS-4082). The account is identified by its main
@@ -437,11 +434,7 @@ export const syncAccommodationCalendar = async (params: {
             const kind = error.status === 401 || error.status === 403 ? 'terminal' : 'api';
             return recordFailure(connection, kind, error.message);
         }
-        return recordFailure(
-            connection,
-            'unknown',
-            error instanceof Error ? error.message : String(error)
-        );
+        return recordFailure(connection, 'unknown', hideQueryValues({ error }).message);
     }
 
     // 4. Build the DESIRED blocked-date set: one entry per date, first live
@@ -533,11 +526,7 @@ export const syncAccommodationCalendar = async (params: {
         }
         ({ removed, inserted } = written);
     } catch (error) {
-        return recordFailure(
-            connection,
-            'unknown',
-            error instanceof Error ? error.message : String(error)
-        );
+        return recordFailure(connection, 'unknown', hideQueryValues({ error }).message);
     }
 
     // 6. Persist success. No syncToken — incremental sync is intentionally

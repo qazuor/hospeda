@@ -56,6 +56,7 @@ import type {
     CalendarConnectionRevocationPort,
     CalendarConnectionRevocationResult
 } from '@repo/service-core';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import {
     type GoogleCredential,
     getGoogleCredentialByConnection
@@ -117,7 +118,7 @@ async function closeLocally({
     } catch (error) {
         return {
             revoked: false,
-            reason: `could not delete the stored credential: ${error instanceof Error ? error.message : String(error)}`
+            reason: `could not delete the stored credential: ${hideQueryValues({ error }).message}`
         };
     }
 }
@@ -150,7 +151,7 @@ async function revokeGoogleConnection({
     } catch (error) {
         return {
             revoked: false,
-            reason: `could not read the stored credential: ${error instanceof Error ? error.message : String(error)}`
+            reason: `could not read the stored credential: ${hideQueryValues({ error }).message}`
         };
     }
 
@@ -176,7 +177,7 @@ async function revokeGoogleConnection({
     } catch (error) {
         return {
             revoked: false,
-            reason: `could not check for other connections of the account: ${error instanceof Error ? error.message : String(error)}`
+            reason: `could not check for other connections of the account: ${hideQueryValues({ error }).message}`
         };
     }
     if (context === null) {
@@ -203,9 +204,7 @@ async function revokeGoogleConnection({
         const detail =
             error instanceof GoogleOAuthClientError
                 ? `google responded ${error.status}`
-                : error instanceof Error
-                  ? error.message
-                  : String(error);
+                : hideQueryValues({ error }).message;
         return { revoked: false, reason: `google revocation failed (${detail})` };
     }
 }

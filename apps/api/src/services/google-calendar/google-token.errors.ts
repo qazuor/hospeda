@@ -22,8 +22,16 @@
  * @module services/google-calendar/google-token.errors
  */
 
+import { hideQueryValues } from '../../utils/hide-query-values.js';
+
 /** Discriminates whether a token refresh failure requires host re-authorization. */
 export type GoogleTokenRefreshErrorKind = 'terminal' | 'transient';
+
+/** The OAuth code of a grant that was revoked or expired. Only a new consent fixes it. */
+const REVOKED_GRANT_CODE = 'invalid_grant';
+
+/** How the stored message of a rejected refresh token starts. */
+const REJECTED_TOKEN_PREFIX = 'Google rejected the refresh token';
 
 /**
  * Known Google OAuth error codes that indicate the refresh token itself is
@@ -32,7 +40,7 @@ export type GoogleTokenRefreshErrorKind = 'terminal' | 'transient';
  * @see https://developers.google.com/identity/protocols/oauth2/web-server
  */
 const TERMINAL_OAUTH_ERROR_CODES: ReadonlySet<string> = new Set([
-    'invalid_grant',
+    REVOKED_GRANT_CODE,
     'invalid_client'
 ]);
 
@@ -169,16 +177,18 @@ export const classifyGoogleRefreshFailure = (error: unknown): GoogleTokenRefresh
     if (isTerminal) {
         const reason = oauthErrorCode ?? `HTTP ${String(status)}`;
         return new GoogleTokenRefreshError(
-            `Google rejected the refresh token (${reason}) — the host must reconnect the calendar`,
+            `${REJECTED_TOKEN_PREFIX} (${reason}) — the host must reconnect the calendar`,
             'terminal',
             { cause: error }
         );
     }
 
-    const baseMessage = error instanceof Error ? error.message : 'unknown error';
+    // A failure to SAVE the new tokens also ends here, and its query carries them.
+    const cause = hideQueryValues({ error });
+    const baseMessage = error instanceof Error ? cause.message : 'unknown error';
     return new GoogleTokenRefreshError(
         `Google token refresh failed transiently: ${baseMessage}`,
         'transient',
-        { cause: error }
+        { cause }
     );
 };

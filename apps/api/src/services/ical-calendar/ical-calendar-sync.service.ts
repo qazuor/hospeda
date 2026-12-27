@@ -76,6 +76,7 @@ import {
 import { NotificationType } from '@repo/notifications';
 import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { env } from '../../utils/env.js';
+import { hideQueryValues } from '../../utils/hide-query-values.js';
 import { apiLogger } from '../../utils/logger.js';
 import { sendNotification } from '../../utils/notification-helper.js';
 import { completeFeedDigest } from '../calendar-sync/calendar-duplicate-check.js';
@@ -244,7 +245,7 @@ const recordFailure = async (
         apiLogger.error(
             {
                 ...connection,
-                error: persistError instanceof Error ? persistError.message : String(persistError)
+                error: hideQueryValues({ error: persistError }).message
             },
             'ical-calendar-sync: failed to persist ERROR sync state'
         );
@@ -344,11 +345,7 @@ export const syncAccommodationIcalCalendar = async (params: {
         }
         ({ removed, inserted } = written);
     } catch (error) {
-        return recordFailure(
-            connection,
-            'unknown',
-            error instanceof Error ? error.message : String(error)
-        );
+        return recordFailure(connection, 'unknown', hideQueryValues({ error }).message);
     }
 
     await accommodationCalendarSyncModel.updateSyncState({
