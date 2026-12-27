@@ -851,6 +851,38 @@ describe('accommodation conversion source validation', () => {
         });
     });
 
+    it.each<[string, SeedOverrides]>([
+        ['DELETED', { deletedAt: new Date() }],
+        ['MODERATED', { publicationStatus: PublicationStatusEnum.MODERATED }],
+        ['ARCHIVED', { publicationStatus: PublicationStatusEnum.ARCHIVED }]
+    ])('refuses a target listing that is %s', async (reason, overrides) => {
+        await withServiceTestTransaction(async (tx) => {
+            const base = await seedListings(tx, 1);
+            const badTarget = await seedListing(tx, {
+                ownerId: base.ownerId,
+                destinationId: base.destinationId,
+                ...overrides
+            });
+            const service = newService();
+            await expectError(
+                service.requestConversion(
+                    {
+                        actor: staffActor(crypto.randomUUID()),
+                        input: {
+                            kind: 'MERGE',
+                            targetId: badTarget,
+                            sourceIds: [base.listingIds[0]],
+                            targetFamily: 'COMPLEX'
+                        }
+                    },
+                    tx
+                ),
+                ServiceErrorCode.CONVERSION_SOURCES_INVALID,
+                reason
+            );
+        });
+    });
+
     it('refuses a listing already in another open conversion with ALREADY_IN_CONVERSION', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { ownerId, listingIds } = await seedListings(tx, 3);
