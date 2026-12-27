@@ -18,10 +18,7 @@ import { describe, expect, it } from 'vitest';
 import { buildProposalContent } from '../../../src/services/commercial-proposal/proposal-content';
 import { createProposalLabelResolver } from '../../../src/services/commercial-proposal/proposal-labels';
 import { renderProposalPdf } from '../../../src/services/commercial-proposal/proposal-render';
-import {
-    CONDITIONS_COLOR,
-    FOOTER_RESERVE
-} from '../../../src/services/commercial-proposal/proposal-render.sections';
+import { FOOTER_RESERVE } from '../../../src/services/commercial-proposal/proposal-render.sections';
 
 const ISSUED_AT = new Date('2026-03-02T01:30:00.000Z');
 const WIN_ANSI = new TextDecoder('windows-1252');
@@ -62,6 +59,11 @@ function line(
     const featureTexts = featureLabels(locale, vertical, featureKeys);
     const limitTexts = limitLabels(locale, limitKeys);
     const complementTexts = [`Complemento de ${vertical} uno`, `Complemento de ${vertical} dos`];
+    // A long complement name so removing `keepTogether` from the vertical list
+    // splits this bullet across pages and turns this suite red.
+    if (vertical === VerticalEnum.ACCOMMODATION) {
+        complementTexts.push(LONG_COMPLEMENT);
+    }
     return {
         line: {
             vertical,
@@ -101,6 +103,10 @@ const LONG_ITEMS = [
     'Primer ítem libre de la propuesta que envuelve varias líneas para medir el corte, con una descripción larga que obliga a partir en más de un renglón y verifica que la viñeta entera salte completa a la página siguiente sin partirse',
     'Segundo ítem libre con otra descripción extensa de varias líneas, redactada para que el salto de página pueda caer dentro de la viñeta y así confirmar que se mantiene entera y no se reparte entre dos páginas'
 ];
+
+/** A long complement name, so the vertical's list keeps it together on one page. */
+const LONG_COMPLEMENT =
+    'Complemento de larga duración que envuelve varias líneas para medir el corte de página dentro de la lista de complementos y confirmar que la viñeta entera salta completa sin partirse entre dos páginas';
 
 function build(locale: CommercialProposalLocale, features: number): Render {
     // Disjoint key slices per vertical so every bullet is unique across lines.
@@ -249,13 +255,15 @@ async function render({ input, bullets }: Render): Promise<void> {
         expect(whole, `bullet split across pages: "${bullet}"`).toHaveLength(1);
     }
 
-    // The conditions keep the darker gray, not the muted one.
+    // The conditions keep the darker gray (`#4d4d4d`, neutral[600]), compared
+    // against its literal value, never against the exported constant.
     const conditions = pages.flat().filter((entry) => entry.text.includes('12345'));
     expect(conditions.length).toBeGreaterThan(0);
+    const conditionsGray = 77 / 255;
     for (const entry of conditions) {
-        expect(entry.color.r).toBeCloseTo(CONDITIONS_COLOR.red, 4);
-        expect(entry.color.g).toBeCloseTo(CONDITIONS_COLOR.green, 4);
-        expect(entry.color.b).toBeCloseTo(CONDITIONS_COLOR.blue, 4);
+        expect(entry.color.r).toBeCloseTo(conditionsGray, 4);
+        expect(entry.color.g).toBeCloseTo(conditionsGray, 4);
+        expect(entry.color.b).toBeCloseTo(conditionsGray, 4);
     }
 }
 
