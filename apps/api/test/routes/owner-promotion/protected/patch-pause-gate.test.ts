@@ -162,6 +162,28 @@ describe('PATCH /owner-promotions/:id, activating at the max_active_promotions c
         expect(mocks.update).not.toHaveBeenCalled();
     });
 
+    it('refuses to start today a scheduled promotion at the cap', async () => {
+        mocks.getById.mockResolvedValue({
+            data: { ...promotion, validFrom: '2999-01-01T00:00:00.000Z' }
+        });
+
+        const response = await patch({ validFrom: '2026-01-01T00:00:00.000Z' });
+
+        expect(response.status).toBe(403);
+        expect((await response.json()).error.code).toBe('LIMIT_REACHED');
+        expect(mocks.update).not.toHaveBeenCalled();
+    });
+
+    it('still renames a scheduled promotion at the cap', async () => {
+        mocks.getById.mockResolvedValue({
+            data: { ...promotion, validFrom: '2999-01-01T00:00:00.000Z' }
+        });
+
+        const response = await patch({ title: 'Renamed offer' });
+
+        expect(response.status).toBe(200);
+    });
+
     it('still edits a promotion that already holds its slot', async () => {
         const response = await patch({ title: 'Otra' });
 

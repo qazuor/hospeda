@@ -25,8 +25,8 @@ vi.mock('../../../../src/services/billing/subscription/request-plan-change-suppo
 vi.mock('../../../../src/services/billing/subscription/downgrade-surplus-preview.js', () => ({
     previewDowngradeSurplus: mocks.surplus
 }));
-vi.mock('../../../../src/services/billing/deadlines/billing-deadlines.service.js', () => ({
-    getCurrentBillingDeadlines: mocks.deadlines
+vi.mock('../../../../src/services/billing/subscription/plan-change-cycle-deadlines.js', () => ({
+    peekCycleDeadlines: mocks.deadlines
 }));
 vi.mock('../../../../src/services/billing/subscription/successor-window-credit.js', () => ({
     readHasCreditedCharge: mocks.hasCreditedCharge

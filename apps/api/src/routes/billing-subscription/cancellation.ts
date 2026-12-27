@@ -182,7 +182,8 @@ export const protectedCancelSubscriptionRoute = createProtectedRoute({
             return {
                 subscriptionId: id,
                 outcome: result.outcome,
-                serviceEndsAt: serviceEndsAt?.toISOString() ?? null
+                serviceEndsAt: serviceEndsAt?.toISOString() ?? null,
+                ...('chargesStopped' in result && { chargesStopped: result.chargesStopped })
             };
         } catch (error) {
             return answer(error, ctx);

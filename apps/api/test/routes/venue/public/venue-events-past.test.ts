@@ -368,6 +368,29 @@ describe('GET /public/venues/slug/:slug: agenda order (next occurrence)', () => 
 
         expect(await getTitles()).toEqual(['Martes semanal', 'Miercoles']);
     });
+
+    it('keeps a weekly event running past midnight first, until it ends', async () => {
+        const agenda = () => [
+            event({ title: 'Sabado', date: '2026-11-21', startTime: '20:00' }),
+            event({
+                title: 'Viernes trasnoche',
+                recurrence: 'weekly',
+                date: null,
+                weekday: 5,
+                startTime: '23:00',
+                endTime: '04:00'
+            })
+        ];
+        serve(agenda());
+        vi.setSystemTime(new Date('2026-11-21T04:00:00Z')); // Saturday 01:00 AR
+
+        expect(await getTitles()).toEqual(['Viernes trasnoche', 'Sabado']);
+
+        serve(agenda());
+        vi.setSystemTime(new Date('2026-11-21T07:30:00Z')); // Saturday 04:30 AR, over
+
+        expect(await getTitles()).toEqual(['Sabado', 'Viernes trasnoche']);
+    });
 });
 
 describe('GET /public/venues/slug/:slug: past one-off events (HOS-2254)', () => {

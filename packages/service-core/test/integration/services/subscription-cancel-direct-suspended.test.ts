@@ -163,7 +163,11 @@ describe('TEST:B8a:8 S23 from SUSPENDED', () => {
             { actor: owner(seeded.userId), subscriptionId: seeded.subscriptionId },
             ports(fake)
         );
-        expect(result).toMatchObject({ outcome: 'CANCELLED', cancelCall: 'NOT_NEEDED' });
+        expect(result).toMatchObject({
+            outcome: 'CANCELLED',
+            cancelCall: 'NOT_NEEDED',
+            chargesStopped: true
+        });
         expect(cancel).not.toHaveBeenCalled();
         expect(
             (

@@ -96,7 +96,17 @@ function readerRows() {
             pause: { reason: 'COURTESY', expectedEndAt: '2027-01-01T03:00:00.000Z' },
             promo: { endsAt: null },
             liveCourtesyMonths: 2,
-            scheduledChange: { effectiveAt: '2026-12-15T03:00:00.000Z' },
+            scheduledChange: {
+                effectiveAt: '2026-12-15T03:00:00.000Z',
+                target: {
+                    slug: 'owner-basico',
+                    name: 'Básico',
+                    amount: 1800000,
+                    currency: 'ARS',
+                    cycle: 'monthly'
+                },
+                undoable: true
+            },
             succession: {
                 checkoutOpen: true,
                 checkoutDeadline: '2026-11-30T03:00:00.000Z',
@@ -157,7 +167,17 @@ const FROZEN_BODY = JSON.stringify({
                 successorId: SUCCESSOR_ID,
                 checkoutUrl: null
             },
-            scheduledChange: { effectiveAt: '2026-12-15T03:00:00.000Z' },
+            scheduledChange: {
+                effectiveAt: '2026-12-15T03:00:00.000Z',
+                target: {
+                    slug: 'owner-basico',
+                    name: 'Básico',
+                    amount: 1800000,
+                    currency: 'ARS',
+                    cycle: 'monthly'
+                },
+                undoable: true
+            },
             plan: {
                 slug: 'venue-basico',
                 name: 'venue-basico',

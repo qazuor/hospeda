@@ -51,6 +51,8 @@ export const withPublicEventIsFeatured = <T extends object>(input: {
     return input.events.map((event) => ({ ...event, isFeatured }));
 };
 
+const MS_PER_DAY = 86_400_000;
+
 /** The timing fields an agenda entry is ordered by. */
 type OrderableEvent = VenueEventTiming & {
     readonly weekday?: number | null;
@@ -60,8 +62,8 @@ type OrderableEvent = VenueEventTiming & {
 /**
  * When the event happens next, as a sort key (market zone, calendar day first):
  * an occurrence dated today counts for the whole day, even once it has started.
- * A one-off still live from the day before (it crosses midnight) sorts by its own
- * start, ahead of today. Without a usable date it sorts last.
+ * An occurrence of the day before that crosses midnight and has not ended yet
+ * (weekly or one-off) sorts by its own start, ahead of today. Without a usable date it sorts last.
  */
 const nextOccurrenceKey = ({
     event,
@@ -75,6 +77,21 @@ const nextOccurrenceKey = ({
         date: today,
         timeZone: MARKET_TIMEZONE
     });
+    if (
+        event.endTime &&
+        event.endTime < event.startTime &&
+        now < occurrenceStartInstant({ date: today, startTime: event.endTime })
+    ) {
+        // Yesterday's occurrence: the first one after the day before started.
+        const running = computeNextOccurrence({
+            recurrence: event.recurrence,
+            date: event.date ?? null,
+            weekday: event.weekday ?? null,
+            startTime: event.startTime,
+            from: new Date(startOfToday.getTime() - MS_PER_DAY - 1)
+        });
+        if (running && running.startsAt < startOfToday) return running.startsAt.getTime();
+    }
     const next = computeNextOccurrence({
         recurrence: event.recurrence,
         date: event.date ?? null,

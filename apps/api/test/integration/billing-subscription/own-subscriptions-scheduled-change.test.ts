@@ -111,7 +111,11 @@ describe('HOS-2381 own subscriptions read back a queued downgrade', () => {
             const listed = await readOwnRow(row);
 
             // Assert
-            expect(listed.scheduledChange).toEqual({ effectiveAt: outcome.data.effectiveAt });
+            expect(listed.scheduledChange).toEqual({
+                effectiveAt: outcome.data.effectiveAt,
+                target: expect.objectContaining({ currency: 'ARS', cycle: expect.any(String) }),
+                undoable: true
+            });
         });
     });
 });

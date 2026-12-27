@@ -9,6 +9,7 @@ import { entityNotFoundError, previewPlanChange } from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
 import { getActorFromContext } from '../../utils/actor';
 import { getClock } from '../../utils/clock';
+import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { createProtectedRoute } from '../../utils/route-factory';
 import { readSubscription } from './read-subscription';
 
@@ -39,7 +40,8 @@ export const protectedPlanChangePreviewRoute = createProtectedRoute({
             {
                 clock: getClock().clock,
                 changeDirection: createPlanCatalogInverse({ reader: planCatalogModel })
-                    .changeDirection
+                    .changeDirection,
+                limitAfterPlanChange: getListingAccessPorts().limitAfterPlanChange
             }
         );
         if (preview.outcome === 'SUCCESSION')

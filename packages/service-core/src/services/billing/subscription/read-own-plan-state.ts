@@ -33,7 +33,6 @@ import {
     SUBSCRIPTION_STATUSES,
     sql,
     subscriptionPauses,
-    subscriptionScheduledChanges,
     subscriptions
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
@@ -47,6 +46,7 @@ import { readOwnDeclinedSignupNotices } from './declined-signup-notices';
 import { PAID_AFTER_CANCELLATION_TEMPLATE } from './paid-after-cancellation-notice';
 import { buildPendingAuthorization } from './pending-authorization-block';
 import { readOpenSuccessors } from './read-open-successors';
+import { readScheduledChanges } from './read-scheduled-changes';
 
 const logger = createLogger('read-own-subscriptions');
 const arsCurrencySchema = z.literal('ARS');
@@ -174,21 +174,8 @@ export async function readOwnSubscriptions(input: {
                       )
                   );
     const pausesById = new Map(openPauses.map((pause) => [pause.subscriptionId, pause]));
-    // HOS-2381: the queued change is read back, so its notice survives a page reload. The
-    // unique subscription FK allows at most one queued row per subscription.
-    const queuedChanges =
-        ids.length === 0
-            ? []
-            : await getDb()
-                  .select({
-                      subscriptionId: subscriptionScheduledChanges.subscriptionId,
-                      effectiveAt: subscriptionScheduledChanges.effectiveAt
-                  })
-                  .from(subscriptionScheduledChanges)
-                  .where(inArray(subscriptionScheduledChanges.subscriptionId, ids));
-    const queuedEffectiveAtById = new Map(
-        queuedChanges.map((queued) => [queued.subscriptionId, queued.effectiveAt])
-    );
+    // HOS-2381: the queued change is read back, so its notice survives a page reload.
+    const scheduledChangesById = await readScheduledChanges({ subscriptionIds: ids });
     const openSuccessorsByPredecessor = await readOpenSuccessors({ predecessorIds: ids });
     // HOS-2714: what a checkout waiting for authorization offers on Mi suscripción, resolved
     // here with the injected clock (`now`) so the page never re-derives it.
@@ -288,7 +275,6 @@ export async function readOwnSubscriptions(input: {
             let nextCharge: { at: Date; amount: number; currency: 'ARS' } | null = null;
             const openPause = pausesById.get(row.id);
             const livePromos = await readLivePromos({ subscriptionId: row.id, at: now });
-            const queuedEffectiveAt = queuedEffectiveAtById.get(row.id);
             if (
                 row.subscription.nextChargeAt !== null &&
                 isNextChargeShown({
@@ -351,9 +337,7 @@ export async function readOwnSubscriptions(input: {
                         : null,
                 promo: livePromos.length > 0 ? { endsAt: null } : null,
                 liveCourtesyMonths: liveCourtesyBySubscription.get(row.id) ?? 0,
-                scheduledChange: queuedEffectiveAt
-                    ? { effectiveAt: queuedEffectiveAt.toISOString() }
-                    : null,
+                scheduledChange: scheduledChangesById.get(row.id) ?? null,
                 pendingAuthorization: pendingAuthorizationById.get(row.id) ?? null,
                 succession: openSuccessorsByPredecessor.get(row.id) ?? null
             };

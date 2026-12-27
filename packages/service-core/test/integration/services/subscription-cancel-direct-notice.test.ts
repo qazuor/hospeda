@@ -126,7 +126,8 @@ describe('TEST:B8a:2 correo antes de cancelar', () => {
             const pending = await invokeAct(act, seeded, fake, outboxBeforeCancelNotice());
             expect(pending).toMatchObject({
                 outcome: act.transition === 'S11' ? 'SCHEDULED' : 'CANCELLED',
-                cancelCall: 'NOTICE_PENDING'
+                cancelCall: 'NOTICE_PENDING',
+                chargesStopped: false
             });
             const [row] = await getServiceTestDb()
                 .select({ status: subscriptions.status })

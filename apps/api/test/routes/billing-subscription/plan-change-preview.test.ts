@@ -88,7 +88,11 @@ describe('GET /protected/billing-subscription/:id/plan-change-preview', () => {
         expect(body.data).toEqual(expected);
         expect(mocks.previewPlanChange).toHaveBeenCalledWith(
             { userId: OWNER_ID, subscriptionId: SUBSCRIPTION_ID, billingOptionId: OPTION_ID },
-            { clock: expect.anything(), changeDirection: expect.any(Function) }
+            {
+                clock: expect.anything(),
+                changeDirection: expect.any(Function),
+                limitAfterPlanChange: expect.any(Function)
+            }
         );
     });
 

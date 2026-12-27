@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { ServiceError } from '../../../types/index.js';
 import { extractPostgresErrorCause } from '../../../utils/index.js';
 import {
+    type DowngradeSurplusPorts,
     type DowngradeSurplusPreview,
     previewDowngradeSurplus
 } from './downgrade-surplus-preview.js';
@@ -79,9 +80,10 @@ export type RequestPlanChangeResult =
       };
 
 /** Ports for AC:B8b:7 and the contract's DEC-ARCH-008 direction verdict. */
-export type RequestPlanChangePorts = StartSuccessionPorts & {
-    readonly changeDirection: VerticalsForBilling['changeDirection'];
-};
+export type RequestPlanChangePorts = StartSuccessionPorts &
+    DowngradeSurplusPorts & {
+        readonly changeDirection: VerticalsForBilling['changeDirection'];
+    };
 
 /**
  * Requests AC:B8b:7 under DEP:5, DEC-ARCH-008, DEC-SUB-006, DEC-SUB-007,
@@ -158,11 +160,13 @@ export async function requestPlanChange(
         if (existingQueue?.planMigrationSubscriptionId)
             return { path: 'REJECTED', reason: 'MIGRATION_CHANGE_QUEUED' };
         const targetVertical = VerticalEnumSchema.parse(target.vertical);
-        const surplus = await previewDowngradeSurplus({
+        const surplusInput = {
             userId: value.actor.id,
             vertical: targetVertical,
-            targetPlanVersionId: target.planVersionId
-        });
+            targetPlanVersionId: target.planVersionId,
+            effectiveAt: origin.subscription.nextChargeAt ?? ports.clock.now()
+        };
+        const surplus = await previewDowngradeSurplus(surplusInput, ports);
         const selection = value.keepSelection ?? {};
         const selectionKeys = Object.keys(selection);
         const expectedKey = isPublicationVertical(targetVertical)
@@ -198,12 +202,7 @@ export async function requestPlanChange(
         const keepListingIds = new Set(selectedIds);
         const selectedSurplus =
             selectedIds.length > 0
-                ? await previewDowngradeSurplus({
-                      userId: value.actor.id,
-                      vertical: targetVertical,
-                      targetPlanVersionId: target.planVersionId,
-                      keepListingIds
-                  })
+                ? await previewDowngradeSurplus({ ...surplusInput, keepListingIds }, ports)
                 : surplus;
         const effectiveAt = origin.subscription.nextChargeAt;
         if (!effectiveAt) return { path: 'REJECTED', reason: 'CYCLE_END_PENDING' };

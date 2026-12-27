@@ -105,7 +105,16 @@ export const OwnSubscriptionsResponseSchema = z.object({
              * HOS-2381: the change queued on this subscription (`subscription_scheduled_change`),
              * with the instant it takes effect; null when nothing is queued.
              */
-            scheduledChange: z.object({ effectiveAt: z.string().datetime() }).nullable().optional(),
+            scheduledChange: z
+                .object({
+                    effectiveAt: z.string().datetime(),
+                    /** The plan, list price and cycle that start on that date. */
+                    target: OwnSubscriptionPlanSchema.optional(),
+                    /** The owner queued it and can take it back (false for a plan migration). */
+                    undoable: z.boolean().optional()
+                })
+                .nullable()
+                .optional(),
             /**
              * HOS-2714: what the owner can do with a `PENDING_AUTHORIZATION` row, resolved by the
              * server with its own clock so the page never re-derives it.
@@ -254,7 +263,12 @@ export const SubscriptionCancellationPreviewResponseSchema = z.discriminatedUnio
 export const SubscriptionCancellationResponseSchema = z.object({
     subscriptionId: z.string().uuid(),
     outcome: z.enum(['SCHEDULED', 'ALREADY_SCHEDULED', 'CANCELLED', 'ALREADY_CANCELLED']),
-    serviceEndsAt: z.string().datetime().nullable()
+    serviceEndsAt: z.string().datetime().nullable(),
+    /**
+     * Whether the provider confirmed that nothing of this subscription can charge again. Present
+     * only when this request ended it; absent means unknown, never `true`.
+     */
+    chargesStopped: z.boolean().optional()
 });
 
 /** Path parameters for a self-service cancellation route. */

@@ -2,8 +2,11 @@ import type { Clock, VerticalsForBilling } from '@repo/billing-verticals-contrac
 import { getDb } from '@repo/db';
 import { BillingCycleSchema, VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
-import { getCurrentBillingDeadlines } from '../deadlines/billing-deadlines.service.js';
-import { previewDowngradeSurplus } from './downgrade-surplus-preview.js';
+import {
+    type DowngradeSurplusPorts,
+    previewDowngradeSurplus
+} from './downgrade-surplus-preview.js';
+import { peekCycleDeadlines } from './plan-change-cycle-deadlines.js';
 import {
     readPlanChangeOrigin,
     readPlanChangeOriginCycle,
@@ -41,7 +44,7 @@ export type PlanChangePreview =
     | { readonly outcome: 'UNAVAILABLE' };
 
 /** Read-only ports of the preview: no provider among them. */
-export interface PreviewPlanChangePorts {
+export interface PreviewPlanChangePorts extends DowngradeSurplusPorts {
     readonly clock: Clock;
     readonly changeDirection: VerticalsForBilling['changeDirection'];
 }
@@ -54,12 +57,13 @@ const UNAVAILABLE = { outcome: 'UNAVAILABLE' } as const;
  * the same readers and the same pure rules, so a change to its routing must be mirrored here.
  *
  * The first charge of a succession is computed as if the change were confirmed now. The billing
- * deadlines are only read: unlike the act, a preview never stamps the cycle's version.
+ * deadlines are the ones the act would use (the version frozen for the cycle, else the current
+ * one), only read: a preview never stamps the cycle's version.
  *
  * @param input.userId - The owner; another person's subscription answers NOT_FOUND.
  * @param input.subscriptionId - The subscription being changed.
  * @param input.billingOptionId - The chosen destination.
- * @param ports - Clock and direction verdict.
+ * @param ports - Clock, direction verdict and the limit held after the change.
  * @returns The path with its amount and date, or `UNAVAILABLE`.
  * @throws ServiceError `NOT_FOUND` when the subscription or the option does not exist.
  */
@@ -103,11 +107,15 @@ export async function previewPlanChange(
     if (isQueuedDowngrade) {
         const queued = await readScheduledPlanChange({ subscriptionId: value.subscriptionId });
         if (queued?.planMigrationSubscriptionId || !subscription.nextChargeAt) return UNAVAILABLE;
-        const surplus = await previewDowngradeSurplus({
-            userId: value.userId,
-            vertical: VerticalEnumSchema.parse(target.vertical),
-            targetPlanVersionId: target.planVersionId
-        });
+        const surplus = await previewDowngradeSurplus(
+            {
+                userId: value.userId,
+                vertical: VerticalEnumSchema.parse(target.vertical),
+                targetPlanVersionId: target.planVersionId,
+                effectiveAt: subscription.nextChargeAt
+            },
+            ports
+        );
         return {
             outcome: 'DOWNGRADE',
             amountMinor: target.amount,
@@ -117,7 +125,7 @@ export async function previewPlanChange(
     }
 
     const now = ports.clock.now();
-    const deadlines = await getCurrentBillingDeadlines();
+    const deadlines = await peekCycleDeadlines({ subscriptionId: value.subscriptionId });
     const { hasCreditedCharge } = await readHasCreditedCharge({
         tx: getDb(),
         subscriptionId: value.subscriptionId

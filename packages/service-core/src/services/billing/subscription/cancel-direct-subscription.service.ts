@@ -27,6 +27,7 @@ import {
     cancelActiveRejection
 } from './cancel-active-subscription.service.js';
 import { resolveCancellationAuthority } from './cancellation-authorization.js';
+import { resolveChargesStopped } from './charges-stopped.js';
 import { closeAwaitingManualInstallmentsInTx } from './manual-installment-close.js';
 import { discardScheduledChange } from './scheduled-change-discard.js';
 import type { BeforeCancelNotice, BeforeCancelNoticeStatus } from './start-subscription.service.js';
@@ -90,6 +91,8 @@ export type CancelDirectSubscriptionResult =
           readonly successionClosed: boolean;
           readonly orphanedAddonIds: readonly string[];
           readonly addonCancelCalls: readonly AddonProviderCancellationResult[];
+          /** Whether the provider confirmed that nothing of this subscription can charge again. */
+          readonly chargesStopped: boolean;
       }
     | {
           readonly outcome: 'ALREADY_CANCELLED';
@@ -402,6 +405,12 @@ export async function cancelDirectSubscription(
         successionClosed: committed.successionClosed,
         orphanedAddonIds: cancelled.map(({ instanceId }) => instanceId),
         addonCancelCalls,
+        chargesStopped: resolveChargesStopped({
+            cardPayer: reading.cardPayer,
+            principalOutcome: provider.providerOutcome,
+            addonTargets: cancelled.filter((addon) => addon.providerCancellation).length,
+            addonCalls: addonCancelCalls.map(({ cancelCall }) => cancelCall)
+        }),
         ...(provider.escalated ? { escalated: provider.escalated } : {})
     };
 }
@@ -411,6 +420,8 @@ async function cancelAtProvider(input: {
     ports: CancelDirectSubscriptionPorts;
 }): Promise<{
     readonly cancelCall: CancelActiveCall;
+    /** What the provider answered; absent when it was not reached. */
+    readonly providerOutcome?: CancelOurAuthorizationOutcome;
     readonly escalated?: 'NO_RECIPIENT' | 'DELIVERY_EXHAUSTED';
 }> {
     const { reading, ports } = input;
@@ -464,7 +475,7 @@ async function cancelAtProvider(input: {
             (notice === 'NO_RECIPIENT' || notice === 'DELIVERY_EXHAUSTED')
                 ? notice
                 : undefined;
-        return { cancelCall, ...(escalated ? { escalated } : {}) };
+        return { cancelCall, providerOutcome: outcome, ...(escalated ? { escalated } : {}) };
     } catch (error) {
         logger.error(
             {
