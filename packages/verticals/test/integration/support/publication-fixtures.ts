@@ -4,7 +4,10 @@ import { AccommodationModel, destinations, ExperienceModel, users, VenueModel } 
 import type { Accommodation, Experience, Venue } from '@repo/schemas';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { sql } from 'drizzle-orm';
-import type { PublicationVertical } from '../../../src/publication/publication-types';
+import type {
+    PublicationListing,
+    PublicationVertical
+} from '../../../src/publication/publication-types';
 
 /** Seeds an owner and a destination for publication integration tests. */
 export async function seedPublicationOwner(args: { readonly db: DrizzleClient }) {
@@ -40,6 +43,8 @@ export async function seedPublicationListing(args: {
     readonly userId: string;
     readonly destinationId: string;
     readonly status?: PublicationStatusEnum;
+    /** Accommodation family; the default is a common listing (HOS-55). */
+    readonly family?: PublicationListing['family'];
 }) {
     const status = args.status ?? PublicationStatusEnum.DRAFT;
     const base = {
@@ -53,7 +58,7 @@ export async function seedPublicationListing(args: {
     };
     if (args.vertical === 'accommodation')
         return new AccommodationModel().create(
-            { ...base, type: 'CABIN' } as Partial<Accommodation>,
+            { ...base, type: 'CABIN', family: args.family ?? 'SINGLE' } as Partial<Accommodation>,
             args.db
         );
     if (args.vertical === 'venue')

@@ -60,6 +60,7 @@ describe('listing reconciler production ports', () => {
     it('TEST:V6:10 passes archivedReturnable through the production summary port', async () => {
         mocks.summarizeOwnerListings.mockResolvedValue({
             published: 0,
+            publishedAnyFamily: 1,
             unpublishedByBilling: 0,
             archived: 2,
             archivedReturnable: 1
@@ -67,6 +68,6 @@ describe('listing reconciler production ports', () => {
         const ports = getListingReconcilerPorts();
         await expect(
             ports.reader.summarize({ userId: 'owner', vertical: VerticalEnum.ACCOMMODATION })
-        ).resolves.toMatchObject({ archivedReturnable: 1 });
+        ).resolves.toMatchObject({ archivedReturnable: 1, publishedAnyFamily: 1 });
     });
 });

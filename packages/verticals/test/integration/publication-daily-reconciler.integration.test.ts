@@ -97,4 +97,45 @@ describe('TEST:V6:7 daily coverage reconciler with DB', () => {
             )?.publicationStatus
         ).toBe(PublicationStatusEnum.MODERATED);
     });
+
+    it.each([
+        { label: 'only a COMPLEX', families: ['COMPLEX'] },
+        { label: 'only a HOTEL', families: ['HOTEL'] },
+        { label: 'one listing of each family', families: ['SINGLE', 'COMPLEX', 'HOTEL'] }
+    ] as const)('HOS-55: lowers an uncovered owner with $label', async ({ families }) => {
+        const owner = await seedPublicationOwner({ db });
+        const ids: string[] = [];
+        for (const family of families) {
+            const listing = await seedPublicationListing({
+                db,
+                vertical: VerticalEnum.ACCOMMODATION,
+                ...owner,
+                family,
+                status: PublicationStatusEnum.PUBLISHED
+            });
+            ids.push(listing.id);
+        }
+        const ports = createReconcilerTestPorts({
+            db,
+            coveredByUser: new Map([[owner.userId, false]]),
+            limitByUser: new Map(),
+            invalidated: [],
+            monitorCalls: [],
+            cachedPresenceByUser: new Map(),
+            livePresenceByUser: new Map()
+        });
+
+        const result = await runDailyCoverageReconciler({ ports });
+
+        expect(result.complete).toBe(true);
+        const rows = await listingPublicationModel.listByOwner({
+            tx: db,
+            vertical: VerticalEnum.ACCOMMODATION,
+            ownerId: owner.userId
+        });
+        expect(rows.map((row) => row.family).sort()).toEqual([...families].sort());
+        expect(rows.map((row) => row.publicationStatus)).toEqual(
+            ids.map(() => PublicationStatusEnum.UNPUBLISHED_BY_BILLING)
+        );
+    });
 });

@@ -6,9 +6,14 @@ import type {
     PublicationVertical
 } from './publication-types';
 
-/** A read-only count snapshot for one owner and vertical. */
+/**
+ * A read-only count snapshot for one owner and vertical. Every counter covers common
+ * (`SINGLE`) listings, the ones the listing cap counts, except `publishedAnyFamily`.
+ */
 export interface ReconcilerOwnerSummary {
     readonly published: number;
+    /** Published listings of every family: losing coverage lowers them all (HOS-55). */
+    readonly publishedAnyFamily: number;
     readonly unpublishedByBilling: number;
     readonly archived: number;
     readonly archivedReturnable: number;
