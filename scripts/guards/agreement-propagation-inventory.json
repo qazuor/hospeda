@@ -1104,11 +1104,11 @@
             "file": "packages/service-core/src/services/billing/coverage/can-charge.ts",
             "symbol": "readAccountSubscriptions",
             "sites": 1,
-            "decision": "ADMITS_PAYER",
-            "reason": "Reads every row of the account but the tombstones: the payer, and its children too.",
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Only the payer can charge the account; a child never does, so it is left out.",
             "evidence": [
                 {
-                    "code": "ne(subscriptions.class, 'LAPIDA')"
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
                 }
             ]
         },
