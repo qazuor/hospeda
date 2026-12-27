@@ -1375,4 +1375,74 @@ describe('accommodation conversion under real concurrency', () => {
 
         await expect(decline).rejects.toMatchObject({ code: ServiceErrorCode.CONVERSION_STALE });
     });
+
+    it('refuses an accept whose plan was re-sent between the read and the update (I1)', async () => {
+        const db = getServiceTestDb();
+        const service = newService();
+
+        const { ownerId, listingIds } = await seedListings(db, 2);
+        const [targetId, sourceId] = listingIds as [string, string];
+        const adminId = crypto.randomUUID();
+        await seedUser(db, adminId, 'Staff');
+
+        const { conversion } = await service.requestConversion({
+            actor: ownerActor(ownerId),
+            input: { kind: 'MERGE', targetId, sourceIds: [sourceId], targetFamily: 'COMPLEX' }
+        });
+        await service.savePlan({
+            actor: staffActor(adminId),
+            conversionId: conversion.id,
+            input: { plan: {}, planHash: 'hash-a' }
+        });
+        await service.send({ actor: staffActor(adminId), conversionId: conversion.id });
+
+        let release!: () => void;
+        let locked!: () => void;
+        let holderPid = 0;
+        const hasLock = new Promise<void>((resolve) => {
+            locked = resolve;
+        });
+        const hold = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+
+        // The admin holds the row and re-saves the plan under a new hash, staying in SENT.
+        const holder = db.transaction(async (tx) => {
+            const [backend] = (await tx.execute(sql`select pg_backend_pid() as pid`)).rows as {
+                pid: number;
+            }[];
+            holderPid = backend!.pid;
+            await tx
+                .select()
+                .from(accommodationConversions)
+                .where(eq(accommodationConversions.id, conversion.id))
+                .for('update');
+            await tx
+                .update(accommodationConversions)
+                .set({ planHash: 'hash-b' })
+                .where(eq(accommodationConversions.id, conversion.id));
+            locked();
+            await hold;
+        });
+        await hasLock;
+
+        // The owner accepts the OLD hash; the guarded UPDATE must not land on hash-b.
+        const accept = service.accept({
+            actor: ownerActor(ownerId),
+            conversionId: conversion.id,
+            planHash: 'hash-a'
+        });
+        let lockObservationError: unknown;
+        try {
+            await waitForRowLock(holderPid);
+        } catch (error) {
+            lockObservationError = error;
+        } finally {
+            release();
+        }
+        await holder;
+        if (lockObservationError) throw lockObservationError;
+
+        await expect(accept).rejects.toMatchObject({ code: ServiceErrorCode.CONVERSION_STALE });
+    });
 });
