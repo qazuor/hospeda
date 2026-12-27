@@ -334,5 +334,11 @@
     },
     "destinationId": {
         "label": "Destino"
+    },
+    "locationId": {
+        "label": "Ubicación"
+    },
+    "organizerId": {
+        "label": "Organizador"
     }
 }
