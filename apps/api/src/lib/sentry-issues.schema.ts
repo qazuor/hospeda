@@ -9,7 +9,8 @@ export const SentryIssueSchema = z.object({
     id: z.string().min(1),
     shortId: z.string().min(1),
     title: z.string().min(1),
-    culprit: z.string(),
+    /** The API sends it nullable for issues without a location; null keeps the issue. */
+    culprit: z.string().nullish(),
     level: z.string(),
     /** The API sends counts as text; they become numbers here, or the shape fails. */
     count: z

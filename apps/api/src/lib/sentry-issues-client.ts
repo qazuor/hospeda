@@ -95,6 +95,11 @@ export async function fetchOpenSentryIssues(
         try {
             body = await response.json();
         } catch {
+            // The budget can fire while the body is still being read: that is a
+            // timeout, not a malformed body (same check `umami-http.ts` makes).
+            if (controller.signal.aborted) {
+                return { state: 'unavailable', reason: 'timeout' };
+            }
             return { state: 'unavailable', reason: 'invalid_response' };
         }
         const parsed = SentryIssuesResponseSchema.safeParse(body);
@@ -102,10 +107,17 @@ export async function fetchOpenSentryIssues(
             return { state: 'unavailable', reason: 'invalid_response' };
         }
         const link = response.headers.get('link') ?? '';
+        // Sentry keeps `rel="next"` on every page; the pagination truth is the
+        // `results` parameter of the same entry (`results="true"|"false"`). One
+        // header can carry several entries, and a cursor value never starts an
+        // entry, so the entries split on a comma right before a `<`.
+        const hasMore = link
+            .split(/,(?=\s*<)/)
+            .some((entry) => entry.includes('rel="next"') && entry.includes('results="true"'));
         return {
             state: 'ok',
             issues: parsed.data,
-            hasMore: /rel="next"/.test(link)
+            hasMore
         };
     } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') {

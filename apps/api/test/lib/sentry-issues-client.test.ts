@@ -116,6 +116,50 @@ describe('fetchOpenSentryIssues, AC-F7b-6.1: the happy path', () => {
         if (outcome.state !== 'ok') return;
         expect(outcome.hasMore).toBe(true);
     });
+
+    it('the last page answers hasMore false: Sentry keeps rel="next" and the truth is in results', async () => {
+        // Arrange: the header of a real last page — `rel="next"` is always there;
+        // the pagination truth is the `results` parameter of the same entry.
+        const lastPageFetch = (async (): Promise<Response> =>
+            jsonRes([issueBody()], {
+                link: '<https://sentry.io/api/0/organizations/hospeda/issues/?cursor=100:0:1>; rel="next"; results="false"'
+            })) as unknown as typeof fetch;
+
+        // Act
+        const outcome = await fetchOpenSentryIssues({ fetchImpl: lastPageFetch });
+
+        // Assert
+        expect(outcome.state).toBe('ok');
+        if (outcome.state !== 'ok') return;
+        expect(outcome.hasMore).toBe(false);
+    });
+
+    it('several entries in one Link header: only an entry with rel="next" AND results="true" means more', async () => {
+        // Arrange
+        const mixedFetch = (async (): Promise<Response> =>
+            jsonRes([issueBody()], {
+                link:
+                    '<https://sentry.io/api/0/organizations/hospeda/issues/?cursor=1:0:0>; rel="previous"; results="true", ' +
+                    '<https://sentry.io/api/0/organizations/hospeda/issues/?cursor=2:0:1>; rel="next"; results="true"'
+            })) as unknown as typeof fetch;
+        const noNextFetch = (async (): Promise<Response> =>
+            jsonRes([issueBody()], {
+                link:
+                    '<https://sentry.io/api/0/organizations/hospeda/issues/?cursor=1:0:0>; rel="previous"; results="true", ' +
+                    '<https://sentry.io/api/0/organizations/hospeda/issues/?cursor=2:0:1>; rel="next"; results="false"'
+            })) as unknown as typeof fetch;
+
+        // Act
+        const withNext = await fetchOpenSentryIssues({ fetchImpl: mixedFetch });
+        const withoutNext = await fetchOpenSentryIssues({ fetchImpl: noNextFetch });
+
+        // Assert
+        expect(withNext.state).toBe('ok');
+        expect(withoutNext.state).toBe('ok');
+        if (withNext.state !== 'ok' || withoutNext.state !== 'ok') return;
+        expect(withNext.hasMore).toBe(true);
+        expect(withoutNext.hasMore).toBe(false);
+    });
 });
 
 describe('AC-F7b-6.3: every failure is a typed unavailable reason', () => {
@@ -207,6 +251,47 @@ describe('AC-F7b-6.3: every failure is a typed unavailable reason', () => {
         expect(notAnArray).toEqual({ state: 'unavailable', reason: 'invalid_response' });
         expect(badPermalink).toEqual({ state: 'unavailable', reason: 'invalid_response' });
         expect(badCount).toEqual({ state: 'unavailable', reason: 'invalid_response' });
+    });
+
+    it('an abort while the body is being read answers timeout, not invalid_response', async () => {
+        // Arrange: the headers arrive, but the read of the body is still pending
+        // when the budget fires — the way a stalled Sentry response times out.
+        const stalledBodyFetch = ((_url: string | URL, init?: RequestInit): Promise<Response> =>
+            Promise.resolve(
+                new Response(
+                    new ReadableStream<Uint8Array>({
+                        start(controller) {
+                            init?.signal?.addEventListener('abort', () => {
+                                const error = new Error('This operation was aborted');
+                                error.name = 'AbortError';
+                                controller.error(error);
+                            });
+                        }
+                    }),
+                    { status: 200, headers: { 'content-type': 'application/json' } }
+                )
+            )) as unknown as typeof fetch;
+
+        // Act
+        const outcome = await fetchOpenSentryIssues({ fetchImpl: stalledBodyFetch });
+
+        // Assert
+        expect(outcome).toEqual({ state: 'unavailable', reason: 'timeout' });
+    });
+
+    it('a null culprit drops nothing: the issue survives with its culprit null', async () => {
+        // Act: the API documents culprit as nullable; a list where one issue
+        // carries a null must not lose the whole page (revision 1, M5).
+        const outcome = await fetchOpenSentryIssues({
+            fetchImpl: (async () =>
+                jsonRes([issueBody({ culprit: null })])) as unknown as typeof fetch
+        });
+
+        // Assert
+        expect(outcome.state).toBe('ok');
+        if (outcome.state !== 'ok') return;
+        expect(outcome.issues).toHaveLength(1);
+        expect(outcome.issues[0]?.culprit).toBeNull();
     });
 
     it('a network failure answers error', async () => {
