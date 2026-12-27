@@ -84,6 +84,13 @@ describe('agreement-child-emits-no-fact reports each bypass at its line', () => 
             ]
         ],
         [
+            'a built fact shadowed by another one in an inner block',
+            [
+                'function a(child) { const fact = buildSuspendedFact({});',
+                '{ const fact = { id: child.id }; emitBillingFact({ fact }); } }'
+            ]
+        ],
+        [
             'a parameter named like a built fact',
             [
                 'const fact = buildSuspendedFact({});',
