@@ -1864,6 +1864,9 @@ export function createDbMock() {
             countUsingCap: vi.fn().mockResolvedValue(0)
         },
 
+        // HOS-4046: its service is a singleton built when service-core loads.
+        accommodationConversionModel: {},
+
         // HOS-390: relational content media singletons (post_media / event_media).
         postMediaModel: {
             findByPost: vi.fn().mockResolvedValue({ items: [], total: 0 }),
