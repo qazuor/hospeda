@@ -15,17 +15,15 @@ interface Props {
     readonly hostReply?: boolean;
     readonly action: PriceCardAction;
     readonly stacked?: boolean;
-    /** Draw «Precio a consultar» when there is no price (experience). */
-    readonly showOnRequest?: boolean;
     /** Lay the card's button and the slotted actions out as one row (venue). */
     readonly grouped?: boolean;
     /** Another control of that row is primary: draw the card's button outlined. */
     readonly secondary?: boolean;
 }
 
-const { listingId, vertical, locale, price, rangeLabel, hostReply, action, stacked, showOnRequest, grouped, secondary } = Astro.props;
+const { listingId, vertical, locale, price, rangeLabel, hostReply, action, stacked, grouped, secondary } = Astro.props;
 const { t } = createTranslations(locale);
-const view = resolvePriceCardView({ price, locale, rangeLabel, actionKind: action.kind, hostReply, showOnRequest });
+const view = resolvePriceCardView({ price, locale, rangeLabel, actionKind: action.kind, hostReply });
 const direct = 'href' in action ? action : undefined;
 /** The venue's own carta is a section of this page. */
 const inPage = direct?.href.startsWith('#') ?? false;

@@ -134,8 +134,8 @@ export interface PriceCardView {
 
 /**
  * The price card's content (HOS-2964). With a price (or a venue range) it is the
- * price. Without one, unless `showOnRequest` is set, the card never draws
- * «Precio a consultar» next to the action, whatever the action is: the button (Pedir precio, Escribir un email,
+ * price. Without one the card never draws «Precio a consultar» next to the
+ * action, whatever the action is: the button (Pedir precio, Escribir un email,
  * Llamar) is the single invitation, and no note repeats it (the accommodation reply expectation is not a repeat). Only a card with no
  * channel at all keeps that text, so it is not empty.
  */
@@ -144,8 +144,7 @@ export function resolvePriceCardView({
     locale,
     rangeLabel,
     actionKind,
-    hostReply = false,
-    showOnRequest = false
+    hostReply = false
 }: {
     readonly price?: ListingContactPrice;
     readonly locale: SupportedLocale;
@@ -153,11 +152,6 @@ export function resolvePriceCardView({
     readonly actionKind: string;
     /** Accommodation: the host answers an inquiry with the price (CARD-026). */
     readonly hostReply?: boolean;
-    /**
-     * Experience (P-028): a listing without a price says «Precio a consultar»
-     * above its button, as its card and the comparison table already do.
-     */
-    readonly showOnRequest?: boolean;
 }): PriceCardView {
     if (hasPriceCardPrice({ price, rangeLabel })) {
         const { title, unit } = getListingPriceCardDisplay({ price, locale, rangeLabel });
@@ -167,6 +161,6 @@ export function resolvePriceCardView({
         const { t } = createTranslations(locale);
         return { title: null, note: t('accommodations.detail.listingContact.summary.hostReply') };
     }
-    if (actionKind !== 'none' && !showOnRequest) return { title: null };
+    if (actionKind !== 'none') return { title: null };
     return { title: getListingPriceCardDisplay({ price, locale }).title };
 }

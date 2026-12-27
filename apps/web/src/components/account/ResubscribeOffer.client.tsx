@@ -34,7 +34,7 @@ export function ResubscribeOffer({
     const [step, setStep] = useState<'idle' | 'confirm' | 'pending'>('idle');
     const [stopped, setStopped] = useState<Stopped | null>(null);
 
-    async function confirm() {
+    async function confirmResubscribe() {
         setStep('pending');
         setStopped(null);
         const outcome = await cancelToResubscribe({
@@ -104,7 +104,7 @@ export function ResubscribeOffer({
                                 size="md"
                                 disabled={step === 'pending'}
                                 data-testid="resubscribe-confirm"
-                                onClick={() => void confirm()}
+                                onClick={() => void confirmResubscribe()}
                             >
                                 {t(
                                     step === 'pending'

@@ -345,8 +345,8 @@ describe('ListingContactBar', () => {
     });
 });
 
-describe('P-028: experience without a price', () => {
-    it('says «Precio a consultar» in the bar', () => {
+describe('HOS-2964: experience without a price', () => {
+    it('draws no price line in the bar: the button is the only invitation', () => {
         const { container } = render(
             <ListingContactBar
                 {...props}
@@ -355,9 +355,8 @@ describe('P-028: experience without a price', () => {
             />
         );
 
-        expect(
-            container.ownerDocument.querySelector('[data-price-state="on-request"]')
-        ).not.toBeNull();
-        expect(screen.getByText('Precio a consultar')).toBeInTheDocument();
+        expect(container.ownerDocument.querySelector('[data-price-state="on-request"]')).toBeNull();
+        expect(screen.queryByText('Precio a consultar')).toBeNull();
+        expect(container).not.toBeEmptyDOMElement();
     });
 });

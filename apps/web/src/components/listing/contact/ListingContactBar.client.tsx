@@ -104,19 +104,6 @@ export function ListingContactBar(props: ListingContactBarProps) {
                 {/* HOS-2964: with no price there is no price line. «Consultar precio»
                     next to a «Consultar» button said the same thing twice, so the
                     button is the single invitation to ask. */}
-                {/* P-028: an experience says it has no published price. */}
-                {display?.onRequest && actions.vertical === 'experience' && (
-                    <p
-                        className={styles.price}
-                        data-price-state="on-request"
-                    >
-                        <strong className={styles.unit}>
-                            {createTranslations(actions.locale).t(
-                                'accommodations.detail.listingContact.summary.priceOnRequest'
-                            )}
-                        </strong>
-                    </p>
-                )}
                 {display && !display.onRequest && (
                     <p
                         className={styles.price}

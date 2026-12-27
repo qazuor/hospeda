@@ -70,7 +70,7 @@ const durationLabel = formatDurationMinutes({
     class="exp-summary"
     aria-label={t('accommodations.detail.listingContact.summary.title')}
 >
-    <ListingPriceCard listingId={listingId} vertical="experience" locale={locale} price={price} action={primary} showOnRequest>
+    <ListingPriceCard listingId={listingId} vertical="experience" locale={locale} price={price} action={primary}>
         <Fragment slot="facts">
             {durationLabel && (
                 <span class="exp-summary__duration">
