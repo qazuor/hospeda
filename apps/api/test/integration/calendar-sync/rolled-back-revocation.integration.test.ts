@@ -80,7 +80,7 @@ const readRow = () =>
 async function sweep() {
     asked = [];
     const { success, details } = await calendarSyncGoogleJob.handler({
-        logger: apiLogger,
+        logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
         startedAt: new Date(),
         runId: 'run-hos-4082',
         correlationId: crypto.randomUUID(),
