@@ -56,6 +56,22 @@ const inventorySchema = z.strictObject({
         z.strictObject({
             ...siteShape,
             decision: z.enum(WRITER_DECISIONS),
+            /** A `REFUSES` writer whose own function turns the row away, whoever calls it. */
+            refusesItself: z.literal(true).optional(),
+            /**
+             * The closed list of callers a writer relies on when the condition is theirs, each with
+             * the code that proves it. A new caller fails until somebody looks at it.
+             */
+            callers: z
+                .array(
+                    z.strictObject({
+                        file: z.string().min(1),
+                        symbol: z.string().min(1),
+                        code: z.string().min(1)
+                    })
+                )
+                .min(1)
+                .optional(),
             /** Callers of a writer that leaves the propagation to them, and do not propagate. */
             callersWithoutPayer: z
                 .array(
@@ -101,6 +117,19 @@ export function parseInventory({ value }: { readonly value: unknown }): {
         };
     const errors: string[] = [];
     const inventory = parsed.data;
+    for (const entry of inventory.writers) {
+        const key = `${entry.file}@${entry.symbol}`;
+        if (entry.decision === 'REFUSES' && !entry.refusesItself === !entry.callers)
+            errors.push(
+                `${INVENTORY_PATH}: writers ${key}: REFUSES says who refuses, refusesItself or callers`
+            );
+        if (entry.decision !== 'REFUSES' && entry.refusesItself)
+            errors.push(`${INVENTORY_PATH}: writers ${key}: only REFUSES has refusesItself`);
+        if (entry.decision === 'PROPAGATES' && entry.callers)
+            errors.push(
+                `${INVENTORY_PATH}: writers ${key}: PROPAGATES checks every caller, not a list`
+            );
+    }
     for (const kind of ['writers', 'selectors'] as const) {
         const seen = new Set<string>();
         for (const entry of inventory[kind]) {

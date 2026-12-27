@@ -102,6 +102,36 @@ describe('check-agreement-children-never-call-provider', () => {
             'cancel'
         ],
         [
+            'a second id that is not of the provider',
+            'export async function f(child: Row, link: Link, ports: Ports) { await ports.provider.cancel({ authorizationId: link.providerId, chargeId: child.id }); }',
+            'cancel'
+        ],
+        [
+            'a ternary with one good branch, the first',
+            'export async function f(child: Row, link: Link, ports: Ports) { await ports.provider.cancel({ authorizationId: link ? link.providerId : child.id }); }',
+            'cancel'
+        ],
+        [
+            'a ternary with one good branch, the second',
+            'export async function f(child: Row, link: Link, ports: Ports) { await ports.provider.cancel({ authorizationId: child ? child.id : link.providerId }); }',
+            'cancel'
+        ],
+        [
+            'a private field',
+            'export class C { #provider; async f(child: Row) { await this.#provider.pause(child); } }',
+            'pause'
+        ],
+        [
+            'a class field typed as the provider',
+            'export class C { private readonly gateway: PaymentProvider; async f(child: Row) { await this.gateway.pause(child); } }',
+            'pause'
+        ],
+        [
+            'a private class field typed as the provider',
+            'export class C { readonly #gateway: PaymentProvider; async f(child: Row) { await this.#gateway.pause(child); } }',
+            'pause'
+        ],
+        [
             'an input with no provider id',
             'export async function f(child: Row, ports: Ports) { await ports.provider.authorize({ reference: child.id }); }',
             'authorize'
@@ -161,6 +191,28 @@ describe('check-agreement-children-never-call-provider', () => {
     });
 
     it.each([
+        'apps/api/src/utils/zz.ts',
+        'apps/api/src/routes/agreements/zz.ts',
+        'apps/api/src/routes/admin/zz.ts',
+        'apps/api/src/services/account-closure/zz.ts',
+        'packages/service-core/src/services/partner/zz.ts',
+        'packages/db/src/models/provider-link/zz.ts'
+    ])('checks what fills a provider id in %s', (file) => {
+        const result = check(
+            'export async function f(child: Row, ports: Ports) { await cancelOurAuthorization({ authorizationId: child.id }, ports); }',
+            [],
+            file
+        );
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain(`${file}:1 f fills authorizationId with child.id`);
+    });
+
+    it.each([
+        [
+            'a fixed word that names a login provider',
+            'export const f = () => db.insert(accounts).values({ providerId: "credential" });'
+        ],
+        ['a named schema', 'export const shape = z.object({ providerId: AiProviderIdSchema });'],
         [
             'the link of a row',
             'export async function f(row: Row, ports: Ports) { await ports.provider.cancel({ authorizationId: row.providerLink.providerId }); }'

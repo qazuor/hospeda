@@ -87,6 +87,26 @@ describe('check-agreement-propagation-coverage', () => {
             "export async function f(tx: Tx) { await tx.execute(sql`UPDATE subscription SET status = 'ENDED' WHERE id = ${id}`); }"
         ],
         [
+            'raw SQL that names the schema',
+            "export async function f(tx: Tx) { await tx.execute(sql`UPDATE public.subscription SET status = 'ENDED'`); }"
+        ],
+        [
+            'a table assigned after its declaration',
+            'export async function f(tx: Tx) { let rows; rows = subscriptions; await tx.update(rows).set({ status: "ENDED" }); }'
+        ],
+        [
+            'a table kept in an object',
+            'const tables = { rows: subscriptions };\nexport async function f(tx: Tx) { await tx.update(tables.rows).set({ status: "ENDED" }); }'
+        ],
+        [
+            'a table picked by a ternary',
+            'export async function f(tx: Tx) { await tx.update(old ? archive : subscriptions).set({ status: "ENDED" }); }'
+        ],
+        [
+            'a table picked by a ternary into a const',
+            'export async function f(tx: Tx) { const rows = old ? subscriptions : archive; await tx.update(rows).set({ status: "ENDED" }); }'
+        ],
+        [
             'raw SQL on the table object',
             'export async function f(tx: Tx) { await tx.execute(sql`update ${subscriptions} set service_ends_at = now()`); }'
         ]
@@ -116,6 +136,26 @@ describe('check-agreement-propagation-coverage', () => {
         [
             'the class as a selected field',
             'export const f = () => db.select({ class: subscriptions.class }).from(subscriptions);'
+        ],
+        [
+            'another column destructured from the table',
+            'export const f = () => { const { status: kind } = subscriptions; return eq(kind, "ACTIVE"); };'
+        ],
+        [
+            'a relational query that only picks the class',
+            'export const f = () => db.query.subscriptions.findMany({ columns: { class: true } });'
+        ],
+        [
+            'a relational query of another table',
+            'export const f = () => db.query.rooms.findMany({ where: (row, { eq }) => eq(row.class, "PRINCIPAL") });'
+        ],
+        [
+            'another column read by its name',
+            'export const f = (row: Row) => { const kind = read({ row, column: "role" }); return kind === "PRINCIPAL"; };'
+        ],
+        [
+            'a field that another function fills with the class',
+            'export const g = (row: Row) => ({ kind: row.class });\nexport const f = (row: Row) => row.kind === "PRINCIPAL";'
         ]
     ])('accepts %s', (_shape, source) => {
         expect(check(source).output).toContain('OK: 0 writer(s) and 0 selector(s)');
@@ -144,11 +184,52 @@ describe('check-agreement-propagation-coverage', () => {
         [
             'raw SQL',
             "export const f = () => sql`select 1 from subscription s where s.class = 'PRINCIPAL'`;"
+        ],
+        [
+            'raw SQL with a cast',
+            "export const f = () => sql`select 1 from subscription s where s.class::text = 'PRINCIPAL'`;"
+        ],
+        [
+            'raw SQL with the value first',
+            "export const f = () => sql`select 1 from subscription s where 'PRINCIPAL' = s.class`;"
+        ],
+        [
+            'raw SQL with is distinct from',
+            "export const f = () => sql`select 1 from subscription s where s.class is not distinct from 'PRINCIPAL'`;"
+        ],
+        [
+            'raw SQL with like',
+            "export const f = () => sql`select 1 from subscription s where s.class like 'PRIN%'`;"
+        ],
+        [
+            'the column destructured from the table',
+            'export const f = () => { const { class: kind } = subscriptions; return db.select().from(subscriptions).where(eq(kind, "PRINCIPAL")); };'
+        ],
+        [
+            'a field renamed in the same function',
+            'export const f = async () => { const [row] = await db.select({ kind: subscriptions.class }).from(subscriptions); return row.kind === "PRINCIPAL"; };'
+        ],
+        [
+            'a class read by the name of its column',
+            'export const f = (row: Row) => { const kind = read({ row, column: "class" }); return kind === "PRINCIPAL"; };'
+        ],
+        [
+            'a class read by name and compared at once',
+            'export const f = (row: Row) => read(row, "class") === "PRINCIPAL";'
+        ],
+        ['a lookup table', 'export const f = (row: Row) => rules[row.class];'],
+        [
+            'a relational query with a function',
+            'export const f = () => db.query.subscriptions.findMany({ where: (row, { eq }) => eq(row.class, "PRINCIPAL") });'
+        ],
+        [
+            'a relational query with an object',
+            'export const f = () => db.query.subscriptions.findFirst({ where: { class: "PRINCIPAL" } });'
         ]
     ])('rejects %s by class without a decision', (_shape, source) => {
         const result = check(source);
         expect(result.exitCode).toBe(1);
-        expect(result.output).toContain(' f selects by class without a decision');
+        expect(result.output).toMatch(/ f(\.where)? selects by class without a decision/);
     });
 
     it('rejects a second site in a decided function, and a new file that repeats it', () => {
@@ -217,6 +298,23 @@ describe('check-agreement-propagation-coverage', () => {
                 );
         });
 
+        it('sees a caller that takes the method out of its model', () => {
+            const model = `export class Model { ${WRITES.replace('export async function ', 'async ')} }`;
+            for (const taken of [
+                'const { f } = model; await f(tx);',
+                'const { f: w } = model; await w(tx);'
+            ])
+                expect(
+                    check(
+                        {
+                            [FILE]: model,
+                            [CALLER]: `export async function act(tx: Tx) { ${taken} }`
+                        },
+                        { writers }
+                    ).output
+                ).toContain(`${CALLER}:1 act calls f, which writes a payer's state`);
+        });
+
         it('takes an excused caller, and rejects the excuse once it is stale or needless', () => {
             const excused = [
                 at('f', 'PROPAGATES', {
@@ -252,12 +350,55 @@ describe('check-agreement-propagation-coverage', () => {
         });
     });
 
+    describe('REFUSES', () => {
+        const REFUSAL = 'if (isAgreementChildRow(row)) throw refused();';
+        const evidence = [{ code: 'tx.update(subscriptions)' }];
+        const caller = { file: CALLER, symbol: 'act', code: REFUSAL };
+        const relies = { writers: [at('f', 'REFUSES', { evidence, callers: [caller] })] };
+        const act = (body: string) =>
+            `import { f } from "./zz-planted.js";\nexport async function act(tx: Tx) { ${body} }`;
+
+        it('accepts the listed callers, and rejects a new one', () => {
+            const files = { [FILE]: WRITES, [CALLER]: act(`${REFUSAL} await f(tx);`) };
+            expect(check(files, relies).exitCode).toBe(0);
+            const other = `${DIR}/zz-other.ts`;
+            const result = check({ ...files, [other]: act('await f(tx);') }, relies);
+            expect(result.exitCode).toBe(1);
+            expect(result.output).toContain(
+                `${other}:2 act calls f, which relies on its callers to keep an agreement out`
+            );
+        });
+
+        it('rejects a listed caller that lost its refusal, or that no longer calls', () => {
+            const lost = check({ [FILE]: WRITES, [CALLER]: act('await f(tx);') }, relies);
+            expect(lost.output).toContain('caller of f lost the code that keeps an agreement out');
+            const gone = check({ [FILE]: WRITES, [CALLER]: act(REFUSAL) }, relies);
+            expect(gone.output).toContain(`${CALLER}@act: stale caller of f`);
+        });
+
+        it('asks who refuses, and only of the decision it belongs to', () => {
+            const writer = (decision: string, extra: object) =>
+                check(WRITES, { writers: [at('f', decision, { evidence, ...extra })] });
+            expect(writer('REFUSES', { refusesItself: true }).exitCode).toBe(0);
+            expect(writer('REFUSES', {}).output).toContain('REFUSES says who refuses');
+            expect(writer('REFUSES', { refusesItself: true, callers: [caller] }).output).toContain(
+                'REFUSES says who refuses'
+            );
+            expect(writer('INVENTORIED', { refusesItself: true }).output).toContain(
+                'only REFUSES has refusesItself'
+            );
+            expect(writer('PROPAGATES', { callers: [caller] }).output).toContain(
+                'PROPAGATES checks every caller, not a list'
+            );
+        });
+    });
+
     describe('evidence', () => {
         const source = (condition: string) =>
             `export function f(row: Row) {\n if (${condition}) return;\n tx.update(subscriptions).set({ status: "ENDED" });\n}`;
         const guard = 'row.paymentMethod === "AGREEMENT"';
         const refuses = (evidence: object) => ({
-            writers: [at('f', 'REFUSES', { evidence: [evidence] })]
+            writers: [at('f', 'REFUSES', { refusesItself: true, evidence: [evidence] })]
         });
 
         it('holds while the condition is in the function, however it is formatted', () => {

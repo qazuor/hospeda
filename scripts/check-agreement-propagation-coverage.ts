@@ -12,13 +12,17 @@
  *
  * - **Write**: `.update(subscriptions).set(…)` (or an upsert) that sets `status` or
  *   `serviceEndsAt`, a `.set()` whose keys cannot be read, an `update(subscriptions)` with no
- *   `.set()` in the same chain, and raw SQL `UPDATE subscription SET status|service_ends_at`.
- * - **Selector**: any use of the `subscriptions.class` column except as a selected field; a JS
- *   comparison, `switch` or `.includes()` / `.has()` of a `class` against `'PRINCIPAL'`; and
- *   raw SQL that compares `class`.
+ *   `.set()` in the same chain, and raw SQL `UPDATE [public.]subscription SET … status = …`.
+ * - **Selector**: any use of the `subscriptions.class` column except as a selected field, also
+ *   when it is destructured out of the table; a `class` inside `db.query.subscriptions.findMany()`
+ *   or `findFirst()`; a JS comparison, `switch` or `.includes()` / `.has()` of a `class` against
+ *   `'PRINCIPAL'`, and a lookup `rules[row.class]`; and raw SQL that compares `class`.
  *
- * The table and the propagation are followed through import aliases, destructuring, local copies,
- * drizzle's `alias()` and renaming re-exports. Line breaks do not matter.
+ * The table is followed, inside a file, through import aliases, destructuring, copies, later
+ * assignments, ternaries, object fields and drizzle's `alias()`, and across files through a
+ * renaming re-export. A class value is followed inside its file through copies, destructuring and
+ * a read by column name (`read({ row, column: 'class' })`), and, inside one outermost function,
+ * through a renamed field (`select({ kind: subscriptions.class })`). Line breaks do not matter.
  *
  * Every site must be in `scripts/guards/agreement-propagation-inventory.json`, keyed by file and
  * enclosing function, with the exact number of sites. On top of that:
@@ -26,9 +30,13 @@
  * - `PROPAGATES`: the writing function, or a function around it, calls
  *   `propagatePayerTransition` or a declared propagator. If it does not, EVERY caller of the
  *   writer in the tree must, or be listed with its reason in `callersWithoutPayer`.
+ * - `REFUSES`: the entry says who turns the row away. With `refusesItself`, a person read that the
+ *   writer does. With `callers`, the list is closed: a new caller fails, and so does one that lost
+ *   the code written next to it. Any other writer but `PROPAGATES` may have `callers` too.
  * - `evidence`: that exact code is still in that function. Removing the condition a reason rests
- *   on fails the guard. Every decision needs it, except `PROPAGATES`, `REALIGNS_CHILDREN`,
- *   `PER_USER_VERTICAL_READ` and the entries that name the phase they await.
+ *   on fails the guard, and the refusal after it too when the entry quotes both. Every decision
+ *   needs it, except `PROPAGATES`, `REALIGNS_CHILDREN`, `PER_USER_VERTICAL_READ` and the entries
+ *   that name the phase they await.
  * - An entry, a caller or a propagator that no longer matches the tree fails.
  *
  * ## What it does NOT see
@@ -37,11 +45,19 @@
  *   only that the function calls it. The integration tests of each act prove that.
  * - Whether a decision is right, or its evidence sufficient. A person decided that.
  * - A selector with no class at all (`WHERE status = 'GRACE_PERIOD'` returns payer and children).
- * - A class that reached the comparison under another name through a parameter or another file, or
- *   compared with something other than the literal `'PRINCIPAL'` (an imported constant, a helper
- *   such as `isPrincipal(row)`), or only with `'COMPLEMENTO'`, `'ACUERDO'` or `'LAPIDA'` in JS.
- * - A table received as a parameter, a write through a dynamic method (`db[op](subscriptions)`),
- *   SQL built by concatenation, `INSERT`s (a creation is not a transition) and database triggers.
+ * - A class that crosses a file or a parameter under another name, or that is compared through a
+ *   helper (`isPrincipal(row)`), an imported constant, or only with `'COMPLEMENTO'`, `'ACUERDO'`
+ *   or `'LAPIDA'` in JS. Known today: `billing-credit.ts` and `translate-covered-period-fact.ts`
+ *   of the CRM feed, and `read-signup-window.ts`, compared in another file.
+ * - A table received as a parameter, or picked by a computed name; a write through a dynamic
+ *   method (`db[op](subscriptions)`); `INSERT`s (a creation is not a transition); triggers.
+ * - SQL built by concatenation or with `sql.identifier` / `sql.raw`; `merge into`; a tuple
+ *   (`set (status, x) = (…)`); `insert … on conflict do update`; a state column set after a
+ *   subquery with its own `from` or `where`; a comment between `update` and the table; a table
+ *   in another schema than `public`; a class compared with a column or a bare `$1`.
+ * - Callers are looked at one level up: the caller of a listed caller is not. A caller is found by
+ *   the writer's name, so one that takes it by a computed name (`model[method]`) is not seen, and
+ *   neither is a new caller of a `refusesItself` writer or of an `INVENTORIED` one with no list.
  * - `packages/db/src/{schemas,migrations}`, tests, and anything outside `apps/api/src` and
  *   `packages/<name>/src`.
  */
@@ -57,12 +73,9 @@ import {
     lineOf,
     localNames,
     nodesOf,
-    ownerOf,
     parseSource,
-    propertyName,
     reExportedNames,
-    symbolOf,
-    unwrap
+    symbolOf
 } from './agreement-guard-scan.js';
 import {
     type Evidence,
@@ -71,175 +84,18 @@ import {
     loadInventory,
     parseInventory
 } from './agreement-propagation-inventory.js';
+import { inspectSource, type Site, TABLE } from './agreement-propagation-sites.js';
 import { listProductionFiles } from './succession-writers-scan.js';
 
 /** Fewer files than this means the scan is broken, not that the tree is clean. */
 export const MIN_SCANNED_FILES = 3000;
 
-const TABLE = new Set(['subscriptions']);
 const PROPAGATION = new Set(['propagatePayerTransition']);
-const STATE_COLUMNS = new Set(['status', 'serviceEndsAt', 'service_ends_at']);
-const EQUALITY = new Set([
-    ts.SyntaxKind.EqualsEqualsToken,
-    ts.SyntaxKind.EqualsEqualsEqualsToken,
-    ts.SyntaxKind.ExclamationEqualsToken,
-    ts.SyntaxKind.ExclamationEqualsEqualsToken
-]);
-const SQL_CLASS = /\bclass"?\s*(?:(?:=|<>|!=)\s*(?:'|\$\{|any\b)|(?:not\s+)?in\s*\()/i;
-const SQL_WORDS = /\b(?:select|from|where|and|or|join|case)\b/i;
-const SQL_UPDATE = /\bupdate\s+(?:only\s+)?(?:"?subscription"?|\$\{([^}]*)\})\s[\s\S]*?\bset\b/gi;
-const SQL_SET_END = /\b(?:where|returning|from)\b/i;
-const SQL_STATE = /"?\b(?:status|service_ends_at)\b"?\s*=/i;
-
-/** One place that writes or selects. */
-export interface Site {
-    readonly file: string;
-    readonly line: number;
-    readonly symbol: string;
-}
 
 /** The names a file must be read with. */
 interface Vocabulary {
     readonly tables: ReadonlySet<string>;
     readonly propagations: ReadonlySet<string>;
-}
-
-/** Literal text of a string or template, with each `${expression}` kept as written. */
-function sqlText(node: ts.Node): string | undefined {
-    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
-    return ts.isTemplateExpression(node) ? node.getText() : undefined;
-}
-
-/** Whether an object literal may set a state column; anything unreadable counts as yes. */
-function touchesState(node: ts.Expression): boolean {
-    const value = unwrap(node);
-    if (ts.isConditionalExpression(value))
-        return touchesState(value.whenTrue) || touchesState(value.whenFalse);
-    if (!ts.isObjectLiteralExpression(value)) return true;
-    return value.properties.some((property) => {
-        if (ts.isSpreadAssignment(property)) return touchesState(property.expression);
-        const name = propertyName(property.name);
-        return name === undefined || STATE_COLUMNS.has(name);
-    });
-}
-
-/** Whether `node` is `.<method>(table)` on the subscription table. */
-function isTableCall(node: ts.Node, method: string, tables: ReadonlySet<string>): boolean {
-    if (!ts.isCallExpression(node) || lastName(node.expression) !== method) return false;
-    const table = node.arguments[0] && lastName(node.arguments[0]);
-    return table !== undefined && tables.has(table);
-}
-
-/** Whether a call starts, further down its chain, with `.insert(subscriptions)`. */
-function chainInserts(node: ts.CallExpression, tables: ReadonlySet<string>): boolean {
-    let current: ts.Expression | undefined = node;
-    while (current) {
-        if (isTableCall(current, 'insert', tables)) return true;
-        current = ts.isCallExpression(current) ? ownerOf(current.expression) : undefined;
-    }
-    return false;
-}
-
-/** Whether a node writes `status` or `service_ends_at` of a subscription. */
-function isWrite(node: ts.Node, tables: ReadonlySet<string>): boolean {
-    if (isTableCall(node, 'update', tables)) {
-        const access = node.parent;
-        const call = access?.parent;
-        const isSet =
-            ts.isPropertyAccessExpression(access) &&
-            access.name.text === 'set' &&
-            ts.isCallExpression(call) &&
-            call.expression === access;
-        return !isSet || !call.arguments[0] || touchesState(call.arguments[0]);
-    }
-    if (
-        ts.isCallExpression(node) &&
-        lastName(node.expression) === 'onConflictDoUpdate' &&
-        chainInserts(node, tables)
-    ) {
-        const config = node.arguments[0] && unwrap(node.arguments[0]);
-        if (!config || !ts.isObjectLiteralExpression(config)) return true;
-        const set = config.properties.find((p) => propertyName(p.name) === 'set');
-        return !set || !ts.isPropertyAssignment(set) || touchesState(set.initializer);
-    }
-    const text = sqlText(node);
-    if (text === undefined) return false;
-    return [...text.matchAll(SQL_UPDATE)].some((match) => {
-        const table = match[1]?.split('.').at(-1)?.trim();
-        if (table !== undefined && !tables.has(table)) return false;
-        const rest = text.slice((match.index ?? 0) + match[0].length);
-        return SQL_STATE.test(rest.slice(0, rest.search(SQL_SET_END) >>> 0));
-    });
-}
-
-/** Names bound in a file to the literal `'PRINCIPAL'`. */
-function principalConstants(sf: ts.SourceFile): ReadonlySet<string> {
-    const names = new Set<string>();
-    for (const node of nodesOf(sf))
-        if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
-            const value = unwrap(node.initializer);
-            if (ts.isStringLiteralLike(value) && value.text === 'PRINCIPAL')
-                names.add(node.name.text);
-        }
-    return names;
-}
-
-/** Whether a node decides something by class. */
-function selectorTest(sf: ts.SourceFile, tables: ReadonlySet<string>): (n: ts.Node) => boolean {
-    const constants = principalConstants(sf);
-    const classes = localNames({ sf, names: new Set(['class']) });
-    const isPrincipal = (node: ts.Expression): boolean => {
-        const value = unwrap(node);
-        return ts.isStringLiteralLike(value)
-            ? value.text === 'PRINCIPAL'
-            : ts.isIdentifier(value) && constants.has(value.text);
-    };
-    const isClass = (node: ts.Expression): boolean => classes.has(lastName(node) ?? '');
-    return (node) => {
-        if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-            const owner = ownerOf(node);
-            if (lastName(node) !== 'class' || !owner || !tables.has(lastName(owner) ?? ''))
-                return false;
-            return !(ts.isPropertyAssignment(node.parent) && node.parent.initializer === node);
-        }
-        if (ts.isBinaryExpression(node) && EQUALITY.has(node.operatorToken.kind))
-            return (
-                (isClass(node.left) && isPrincipal(node.right)) ||
-                (isClass(node.right) && isPrincipal(node.left))
-            );
-        if (ts.isSwitchStatement(node))
-            return (
-                isClass(node.expression) &&
-                node.caseBlock.clauses.some((c) => ts.isCaseClause(c) && isPrincipal(c.expression))
-            );
-        if (ts.isCallExpression(node)) {
-            const method = lastName(node.expression);
-            const [value] = node.arguments;
-            return (method === 'includes' || method === 'has') && !!value && isClass(value);
-        }
-        const text = sqlText(node);
-        return text !== undefined && SQL_CLASS.test(text) && SQL_WORDS.test(text);
-    };
-}
-
-/** Every write and every class selector of a parsed file. */
-export function inspectSource({
-    sf,
-    tables = TABLE
-}: {
-    readonly sf: ts.SourceFile;
-    readonly tables?: ReadonlySet<string>;
-}): { readonly writers: readonly Site[]; readonly selectors: readonly Site[] } {
-    const local = localNames({ sf, names: tables, wrappers: ['alias', 'aliasedTable'] });
-    const isSelector = selectorTest(sf, local);
-    const writers: Site[] = [];
-    const selectors: Site[] = [];
-    for (const node of nodesOf(sf)) {
-        const site = () => ({ file: sf.fileName, line: lineOf(node), symbol: symbolOf(node) });
-        if (isWrite(node, local)) writers.push(site());
-        if (isSelector(node)) selectors.push(site());
-    }
-    return { writers, selectors };
 }
 
 /** Whether a function, or one around it, calls one of `names`. */
@@ -259,6 +115,10 @@ function functionCalls(input: {
     );
 }
 
+/** Whether a name in a destructuring is the property it reads, not what it is renamed to. */
+const takesProperty = (element: ts.BindingElement, name: ts.Identifier): boolean =>
+    (element.propertyName ?? element.name) === name && ts.isObjectBindingPattern(element.parent);
+
 /** Every use of a writer outside its own declaration: a call, or the function passed on. */
 function usesOf(input: {
     readonly sources: ReadonlyMap<string, ts.SourceFile>;
@@ -275,6 +135,11 @@ function usesOf(input: {
         for (const node of nodesOf(sf)) {
             if (!ts.isIdentifier(node) || !local.has(node.text)) continue;
             const { parent } = node;
+            // `const { write } = model` takes the method out: from there nobody can follow it.
+            if (isMethod && ts.isBindingElement(parent) && takesProperty(parent, node)) {
+                uses.push({ file: path, line: lineOf(node), symbol: symbolOf(node) });
+                continue;
+            }
             const isMember = ts.isPropertyAccessExpression(parent) && parent.name === node;
             const isName =
                 'name' in parent && parent.name === node && !ts.isPropertyAccessExpression(parent);
@@ -393,6 +258,38 @@ function checkPropagation(input: {
     return errors;
 }
 
+/** Checks the writers that rely on their callers: none new, none gone, each with its condition. */
+function checkCallers(input: {
+    readonly root: string;
+    readonly sources: ReadonlyMap<string, ts.SourceFile>;
+    readonly writers: Inventory['writers'];
+}): readonly string[] {
+    const { root, sources, writers } = input;
+    const errors: string[] = [];
+    for (const entry of writers) {
+        if (!entry.callers || !sources.has(entry.file)) continue;
+        const name = entry.symbol.split('.')[0] ?? entry.symbol;
+        const uses = usesOf({ sources, file: entry.file, name });
+        const known = new Set(entry.callers.map(keyOf));
+        for (const use of uses)
+            if (!known.has(keyOf(use)))
+                errors.push(
+                    `${use.file}:${use.line} ${use.symbol} calls ${name}, which relies on its callers to keep an agreement out, and is not one of them`
+                );
+        for (const caller of entry.callers) {
+            if (!uses.some((use) => keyOf(use) === keyOf(caller)))
+                errors.push(`${keyOf(caller)}: stale caller of ${entry.symbol}`);
+            else if (
+                !hasEvidence({ root, sources, entry: caller, evidence: { code: caller.code } })
+            )
+                errors.push(
+                    `${keyOf(caller)}: caller of ${entry.symbol} lost the code that keeps an agreement out: ${caller.code}`
+                );
+        }
+    }
+    return errors;
+}
+
 /**
  * Runs the guard over a tree.
  *
@@ -451,7 +348,8 @@ export function run(
             declared: inventory.selectors,
             what: 'selects by class'
         }),
-        ...checkPropagation({ sources, inventory, vocabulary })
+        ...checkPropagation({ sources, inventory, vocabulary }),
+        ...checkCallers({ root, sources, writers: inventory.writers })
     ];
     for (const entry of [...inventory.writers, ...inventory.selectors])
         for (const evidence of entry.evidence ?? [])

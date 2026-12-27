@@ -42,11 +42,11 @@ export function unwrap(node: ts.Expression): ts.Expression {
     return current;
 }
 
-/** The name an expression ends in: `x`, `a.x`, `a?.x` or `a['x']`. */
+/** The name an expression ends in: `x`, `a.x`, `a?.x`, `a['x']` or, without its `#`, `a.#x`. */
 export function lastName(node: ts.Expression): string | undefined {
     const expression = unwrap(node);
     if (ts.isIdentifier(expression)) return expression.text;
-    if (ts.isPropertyAccessExpression(expression)) return expression.name.text;
+    if (ts.isPropertyAccessExpression(expression)) return expression.name.text.replace(/^#/, '');
     if (
         ts.isElementAccessExpression(expression) &&
         ts.isStringLiteralLike(expression.argumentExpression)
@@ -145,7 +145,7 @@ export function lineOf(node: ts.Node): number {
 /**
  * The local names a file gives to an exported name: the name itself, an import alias
  * (`import { a as b }`), a destructuring alias (`const { a: b } = pkg`) and a plain copy
- * (`const b = a`, `const b = pkg.a`). `wrappers` are calls whose first argument is still the
+ * (`const b = a`, `const b = pkg.a`, `b = a`, or one branch of a ternary). `wrappers` are calls whose first argument is still the
  * same thing, such as drizzle's `alias(table, 'name')`.
  */
 export function localNames({
@@ -160,6 +160,8 @@ export function localNames({
     const found = new Set(names);
     const refers = (node: ts.Expression): boolean => {
         const expression = unwrap(node);
+        if (ts.isConditionalExpression(expression))
+            return refers(expression.whenTrue) || refers(expression.whenFalse);
         if (ts.isCallExpression(expression)) {
             const callee = lastName(expression.expression);
             const [first] = expression.arguments;
@@ -184,6 +186,13 @@ export function localNames({
                 refers(node.initializer)
             )
                 found.add(node.name.text);
+            else if (
+                ts.isBinaryExpression(node) &&
+                node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+                ts.isIdentifier(node.left) &&
+                refers(node.right)
+            )
+                found.add(node.left.text);
         }
     }
     return found;

@@ -13,17 +13,20 @@
  *    `authorizationId`, `chargeId` or `paymentPageId` that comes from a PROVIDER-SIDE NAME
  *    ({@link PROVIDER_ID_NAMES}): a property or parameter with that name. A `const` is followed
  *    to its initializer inside its file.
- * 2. In the billing code, every object that FILLS one of those names (`authorizationId: x`) takes
- *    `x` from another of them. This is what keeps a wrapper honest: `cancelOurAuthorization({
- *    authorizationId: child.id })` fails at the caller, whatever the wrapper is called.
+ * 2. In all of `apps/api/src` and `packages/<name>/src` but `packages/payments`, every object that
+ *    FILLS one of those names (`authorizationId: x`) takes `x` from another of them. This is what
+ *    keeps a wrapper honest: `cancelOurAuthorization({ authorizationId: child.id })` fails at the
+ *    caller, whatever the wrapper is called. `providerId` also names a login, an AI or a photo
+ *    provider: those few functions are inventoried as such. A fixed string, a boolean and a schema
+ *    (`z.…`, `SomethingSchema`) fill no id.
  * 3. Whatever is neither is in `scripts/guards/agreement-provider-call-inventory.json`, with how
  *    many sites its function holds and why no child reaches it. An entry that no longer matches
  *    the code fails, and so does one more site in the same function.
  *
  * A use is found by what it does, not by one spelling: `x.provider.cancel(…)`, a copy of the
- * provider under another name, a parameter typed `PaymentProvider`, a destructured or uncalled
- * method, `provider['cancel']`, `provider[method]`, and, on a receiver of any name, a method name
- * only the provider has or a call that carries one of the three keys.
+ * provider under another name, a parameter or class field typed `PaymentProvider`, private or not,
+ * a destructured or uncalled method, `provider['cancel']`, `provider[method]`, and, on a receiver
+ * of any name, a method name only the provider has or a call that carries one of the three keys.
  *
  * ## What it does NOT see, so a green run is not read as more
  *
@@ -31,6 +34,10 @@
  *   does not type it, and used there as `gateway.pause(input)`, is not seen.
  * - A value that LIES about its name: a parameter called `authorizationId` filled by position
  *   (`cancelIt(child.id)`), a spread, a computed key, or an assignment after the declaration.
+ * - A direct HTTP call to Mercado Pago (`fetch('https://api.mercadopago.com/…')`). No guard covers
+ *   it: `check-sdk-outside-adapter` (G12) only forbids importing the SDK outside the adapter. There
+ *   is none today outside `packages/payments`.
+ * - `packages/payments` itself, tests, and `packages/db/src/{schemas,migrations}`.
  * - That the provider id belongs to the subscription the act is about: a payer's id used in an
  *   act on another row passes.
  * - Searches by reference and creations carry no provider id. They are inventoried, and it is the
@@ -64,14 +71,6 @@ export const INVENTORY_PATH = 'scripts/guards/agreement-provider-call-inventory.
 
 /** The provider's own package: its adapter and its fake implement the interface. */
 const PROVIDER_PACKAGE = 'packages/payments/';
-
-/** Where rule 2 applies; elsewhere `providerId` names other things (login, AI, photos). */
-const BILLING_CODE = [
-    /^packages\/service-core\/src\/services\/billing\//,
-    /^packages\/db\/src\/models\/(?:billing|subscription|reconciliation|creation|agreement|payment)/,
-    /^apps\/api\/src\/(?:routes|services)\/(?:billing|webhooks|vertical|plan)/,
-    /^apps\/api\/src\/cron\//
-];
 
 /** Every method of `PaymentProvider` that names a resource; `decodeNotice` only parses a body. */
 export const PROVIDER_METHODS: ReadonlySet<string> = new Set([
@@ -206,7 +205,8 @@ function providerNames(sf: ts.SourceFile): ReadonlySet<string> {
         if (
             !ts.isParameter(node) &&
             !ts.isVariableDeclaration(node) &&
-            !ts.isPropertySignature(node)
+            !ts.isPropertySignature(node) &&
+            !ts.isPropertyDeclaration(node)
         )
             continue;
         const holds =
@@ -219,8 +219,8 @@ function providerNames(sf: ts.SourceFile): ReadonlySet<string> {
             );
         // A bag that merely contains a provider is not one: only a direct type counts.
         if (!holds || (node.type && ts.isTypeLiteralNode(node.type))) continue;
-        const name = ts.isIdentifier(node.name) ? node.name.text : undefined;
-        if (name !== undefined) typed.add(name);
+        if (ts.isIdentifier(node.name) || ts.isPrivateIdentifier(node.name))
+            typed.add(node.name.text.replace(/^#/, ''));
     }
     return localNames({ sf, names: typed });
 }
@@ -296,7 +296,6 @@ export function inspectSource({ sf }: { readonly sf: ts.SourceFile }): {
     readonly unproven: readonly Site[];
 } {
     const providers = providerNames(sf);
-    const billing = BILLING_CODE.some((pattern) => pattern.test(sf.fileName));
     const unproven: Site[] = [];
     let uses = 0;
     const report = (node: ts.Node, what: string) =>
@@ -330,7 +329,7 @@ export function inspectSource({ sf }: { readonly sf: ts.SourceFile }): {
                 continue;
             uses++;
             report(node, `takes the provider's ${source} without calling it`);
-        } else if (billing && ts.isObjectLiteralExpression(node)) {
+        } else if (ts.isObjectLiteralExpression(node)) {
             for (const property of node.properties) {
                 const id = filledId(property, PROVIDER_ID_NAMES);
                 if (id && !isProviderId(id) && !isDeclaration(id))
@@ -341,10 +340,14 @@ export function inspectSource({ sf }: { readonly sf: ts.SourceFile }): {
     return { uses, unproven };
 }
 
-/** `{ providerId: true }` picks a column and `z.string()` declares a shape: neither fills one. */
+/**
+ * Values that fill no id of a row: `{ providerId: true }` picks a column, `z.string()` and
+ * `AiProviderIdSchema` declare a shape, and `'credential'` is a fixed word.
+ */
 function isDeclaration(node: ts.Expression): boolean {
     if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword)
         return true;
+    if (ts.isStringLiteralLike(unwrap(node)) || lastName(node)?.endsWith('Schema')) return true;
     let root = unwrap(node);
     while (ts.isCallExpression(root) || ts.isPropertyAccessExpression(root))
         root = unwrap(root.expression);

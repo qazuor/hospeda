@@ -29,19 +29,26 @@
             "symbol": "abandonReplacedPendingAuthorization",
             "sites": 1,
             "decision": "REFUSES",
-            "reason": "S39/S40 of a PRINCIPAL attempt; both callers name the row of an attempt with a creation key or an explicit cancel, which refuses a child.",
+            "reason": "S39/S40 of a PRINCIPAL attempt. The writer does not look at the child: its two callers do, one by asking for a provider link, which a child cannot have, and the other by refusing the child.",
             "evidence": [
                 {
                     "code": "eq(subscriptions.class, 'PRINCIPAL')"
                 },
                 {
+                    "file": "packages/db/src/migrations/extras/073-subscription-agreement-shape.trigger.sql",
+                    "code": "agreement child and MANUAL payer cannot have a provider link"
+                }
+            ],
+            "callers": [
+                {
                     "file": "packages/service-core/src/services/billing/subscription/cancel-pending-attempt.service.ts",
                     "symbol": "cancelPendingAttempt",
-                    "code": "assertNotAgreementChild(candidate.subscription)"
+                    "code": "assertNotAgreementChild(candidate.subscription);"
                 },
                 {
-                    "file": "packages/service-core/src/services/billing/subscription/resolve-live-commitment.ts",
-                    "code": "if (isAgreementChildRow(subscription)) throw verticalInAgreement()"
+                    "file": "packages/service-core/src/services/billing/subscription/replace-pending-attempt.service.ts",
+                    "symbol": "replacePendingAttempt",
+                    "code": "const link = input.commitment.providerLink; if (!link) throw previousAttemptInProgress();"
                 }
             ]
         },
@@ -74,7 +81,8 @@
                 {
                     "code": "isNull(subscriptions.payerSubscriptionId)"
                 }
-            ]
+            ],
+            "refusesItself": true
         },
         {
             "file": "packages/service-core/src/services/billing/addon/addon-instance-a2.ts",
@@ -169,7 +177,14 @@
             "evidence": [
                 {
                     "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
-                    "code": "findLiveAgreementVerticals({"
+                    "code": "if (input.verticals.some((vertical) => agreementVerticals.includes(vertical))) throw permanentGrantVerticalInAgreement();"
+                }
+            ],
+            "callers": [
+                {
+                    "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
+                    "symbol": "runS13InTransaction",
+                    "code": "if (input.verticals.some((vertical) => agreementVerticals.includes(vertical))) throw permanentGrantVerticalInAgreement();"
                 }
             ]
         },
@@ -184,6 +199,13 @@
                     "file": "packages/service-core/src/services/billing/grant/permanent-grant-s20.ts",
                     "symbol": "readS20ComplementRows",
                     "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ],
+            "callers": [
+                {
+                    "file": "packages/service-core/src/services/billing/grant/permanent-grant-s20.ts",
+                    "symbol": "runS20InTransaction",
+                    "code": "readS20ComplementRows("
                 }
             ]
         },
@@ -254,12 +276,12 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
                     "symbol": "canPause",
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -276,12 +298,12 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
                     "symbol": "canPause",
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -345,6 +367,13 @@
                     "symbol": "selectComplementTargets",
                     "code": "eq(subscriptions.class, 'COMPLEMENTO')"
                 }
+            ],
+            "callers": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/complement-s11-rule.ts",
+                    "symbol": "cancelComplementsByS11Rule",
+                    "code": "selectComplementTargets("
+                }
             ]
         },
         {
@@ -388,14 +417,15 @@
             "reason": "S9: the shared preflight refuses payer and child.",
             "evidence": [
                 {
-                    "code": "preflightTemporaryCourtesy({"
+                    "code": "const preflight = await preflightTemporaryCourtesy({ db, subscriptionId: value.subscriptionId, now }); if (!preflight.ok) return { outcome: 'REFUSED', reason: preflight.reason };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
-            ]
+            ],
+            "refusesItself": true
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/manual-grace-entry.ts",
@@ -413,14 +443,15 @@
             "reason": "canPause refuses payer and child, before the provider call and again under the lock.",
             "evidence": [
                 {
-                    "code": "canPause({ ...value, tx }, ports)"
+                    "code": "const eligible = await canPause({ ...value, tx }, ports); if (!eligible.allowed) return null;"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
                     "symbol": "canPause",
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 }
-            ]
+            ],
+            "refusesItself": true
         },
         {
             "file": "packages/service-core/src/services/billing/subscription/reactivate-suspended.service.ts",
@@ -450,7 +481,7 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
@@ -475,12 +506,12 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
                     "symbol": "canPause",
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -547,6 +578,13 @@
                     "file": "packages/service-core/src/services/billing/subscription/end-scheduled-services.service.ts",
                     "symbol": "duePrincipals",
                     "code": "isNull(subscriptions.payerSubscriptionId)"
+                }
+            ],
+            "callers": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/end-scheduled-services.service.ts",
+                    "symbol": "endScheduledServices",
+                    "code": "duePrincipals("
                 }
             ]
         },
@@ -721,7 +759,7 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
                     "symbol": "canPause",
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -750,12 +788,12 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
                     "symbol": "canPause",
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -973,7 +1011,7 @@
                 },
                 {
                     "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
-                    "code": "findLiveAgreementVerticals({"
+                    "code": "if (input.verticals.some((vertical) => agreementVerticals.includes(vertical))) throw permanentGrantVerticalInAgreement();"
                 }
             ]
         },
@@ -1025,12 +1063,12 @@
                 {
                     "file": "packages/service-core/src/services/billing/addon/purchase-addon-eligibility.ts",
                     "symbol": "<module>",
-                    "code": "agreementVerticals.includes(target.vertical)"
+                    "code": "if (target.vertical !== null && agreementVerticals.includes(target.vertical)) return { reason: 'AGREEMENT_ADDONS_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/addon/purchase-addon-eligibility.ts",
                     "symbol": "<module>",
-                    "code": "if (agreementVerticals.includes(candidate))"
+                    "code": "if (agreementVerticals.includes(candidate)) { skippedAgreement = true; continue; }"
                 }
             ]
         },
@@ -1039,12 +1077,12 @@
             "symbol": "resolvePurchaseTarget",
             "sites": 1,
             "decision": "EXCLUDES_CHILDREN",
-            "reason": "Accepts the id of a child as target. The purchase then refuses its vertical with AGREEMENT_ADDONS_NOT_AVAILABLE; the free choice needs a live permanent grant on that vertical, which S13 refuses over an agreement.",
+            "reason": "Accepts the id of a child as target. While the child is alive the purchase then refuses its vertical with AGREEMENT_ADDONS_NOT_AVAILABLE; the id of an ended child passes, as the id of an ended standalone subscription does, and names no more than its vertical. The free choice needs a live permanent grant on that vertical, which S13 refuses over a live child.",
             "evidence": [
                 {
                     "file": "packages/service-core/src/services/billing/addon/purchase-addon-eligibility.ts",
                     "symbol": "<module>",
-                    "code": "agreementVerticals.includes(target.vertical)"
+                    "code": "if (target.vertical !== null && agreementVerticals.includes(target.vertical)) return { reason: 'AGREEMENT_ADDONS_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/addon/includes-addons-anchor.ts",
@@ -1053,7 +1091,7 @@
                 },
                 {
                     "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
-                    "code": "findLiveAgreementVerticals({"
+                    "code": "if (input.verticals.some((vertical) => agreementVerticals.includes(vertical))) throw permanentGrantVerticalInAgreement();"
                 }
             ]
         },
@@ -1077,7 +1115,7 @@
             "reason": "A child has no scheduled plan change.",
             "evidence": [
                 {
-                    "code": "subscription?.paymentMethod === 'AGREEMENT'"
+                    "code": "subscription?.paymentMethod === 'AGREEMENT' || !subscription?.planVersionId) throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Subscription not found');"
                 }
             ]
         },
@@ -1096,7 +1134,7 @@
             "reason": "The payer takes its terms from the agreement version; a child is refused.",
             "evidence": [
                 {
-                    "code": "!row || isAgreementChildRow(row)"
+                    "code": "if (!row || isAgreementChildRow(row)) throw new Error('Authorization terms require a payer, not a child');"
                 }
             ]
         },
@@ -1147,7 +1185,7 @@
             "evidence": [
                 {
                     "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
-                    "code": "findLiveAgreementVerticals({"
+                    "code": "if (input.verticals.some((vertical) => agreementVerticals.includes(vertical))) throw permanentGrantVerticalInAgreement();"
                 }
             ]
         },
@@ -1160,7 +1198,7 @@
             "evidence": [
                 {
                     "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
-                    "code": "findLiveAgreementVerticals({"
+                    "code": "if (input.verticals.some((vertical) => agreementVerticals.includes(vertical))) throw permanentGrantVerticalInAgreement();"
                 }
             ]
         },
@@ -1362,7 +1400,7 @@
             "reason": "A child does not migrate.",
             "evidence": [
                 {
-                    "code": "input.subscription.paymentMethod === 'AGREEMENT'"
+                    "code": "input.subscription.paymentMethod === 'AGREEMENT') return { verdict: 'SKIPPED', reason: 'NOT_PRINCIPAL' };"
                 }
             ]
         },
@@ -1374,7 +1412,7 @@
             "reason": "A child does not migrate.",
             "evidence": [
                 {
-                    "code": "row.paymentMethod === 'AGREEMENT'"
+                    "code": "row.paymentMethod === 'AGREEMENT' || row.status !== 'ACTIVE') return { outcome: 'WAITING', milestone: null, recalculated: false };"
                 }
             ]
         },
@@ -1388,7 +1426,7 @@
                 {
                     "file": "packages/service-core/src/services/billing/promo/redeem-discount-eligibility.ts",
                     "symbol": "readEligibleSubscription",
-                    "code": "await findLiveAgreementChild({"
+                    "code": "if (await findLiveAgreementChild({ userId: input.userId, vertical: input.vertical, tx: input.tx })) throw agreementManaged();"
                 }
             ]
         },
@@ -1402,7 +1440,7 @@
                 {
                     "file": "packages/service-core/src/services/billing/promo/redeem-discount-eligibility.ts",
                     "symbol": "readEligibleSubscription",
-                    "code": "await findLiveAgreementChild({"
+                    "code": "if (await findLiveAgreementChild({ userId: input.userId, vertical: input.vertical, tx: input.tx })) throw agreementManaged();"
                 }
             ]
         },
@@ -1414,7 +1452,7 @@
             "reason": "A child has no promo.",
             "evidence": [
                 {
-                    "code": "row.paymentMethod === 'AGREEMENT'"
+                    "code": "row.paymentMethod === 'AGREEMENT' || row.paymentMethod !== 'CARD' || !row.nextChargeAt || row.nextChargeAt <= input.now || !row.subscriptionId) return { outcome: 'SKIPPED' };"
                 }
             ]
         },
@@ -1426,7 +1464,7 @@
             "reason": "Refuses the vertical with AGREEMENT_MANAGED before reading.",
             "evidence": [
                 {
-                    "code": "await findLiveAgreementChild({"
+                    "code": "if (await findLiveAgreementChild({ userId: input.userId, vertical: input.vertical, tx: input.tx })) throw agreementManaged();"
                 }
             ]
         },
@@ -1558,7 +1596,7 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ],
             "awaits": "phase 4c (referrals and CRM translators)"
@@ -1675,7 +1713,7 @@
             "reason": "A child has no scheduled plan change.",
             "evidence": [
                 {
-                    "code": "subscription.paymentMethod === 'AGREEMENT'"
+                    "code": "subscription.paymentMethod === 'AGREEMENT') return { outcome: 'NOT_APPLICABLE', reason: 'NOT_PRINCIPAL' };"
                 },
                 {
                     "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
@@ -1722,12 +1760,12 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
                     "symbol": "canPause",
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -1908,12 +1946,12 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
                     "symbol": "canPause",
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -2010,7 +2048,7 @@
             "reason": "Refuses payer and child with AGREEMENT_PAUSE_NOT_AVAILABLE.",
             "evidence": [
                 {
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { outcome: 'REFUSED', reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -2022,7 +2060,7 @@
             "reason": "One reminder per agreement, from its payer (AC-16.3, AC-16.4): the payer is not admitted yet, so an agreement in grace gets no reminder. Children are left out here.",
             "evidence": [
                 {
-                    "code": "row.paymentMethod === 'AGREEMENT'"
+                    "code": "row.paymentMethod === 'AGREEMENT' || !row.startedAt || !row.endsAt || row.endsAt <= input.now) return { outcome: 'SKIPPED', milestone: null };"
                 }
             ],
             "awaits": "the agreement grace reminder (AC-16.3 CARD, AC-16.4 MANUAL)"
@@ -2035,12 +2073,12 @@
             "reason": "The shared preflight refuses payer and child before the lock.",
             "evidence": [
                 {
-                    "code": "preflightTemporaryCourtesy({"
+                    "code": "const preflight = await preflightTemporaryCourtesy({ db, subscriptionId: value.subscriptionId, now }); if (!preflight.ok) return { outcome: 'REFUSED', reason: preflight.reason };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -2087,7 +2125,7 @@
             "reason": "Refuses payer and child with AGREEMENT_PAUSE_NOT_AVAILABLE.",
             "evidence": [
                 {
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -2216,7 +2254,7 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
@@ -2270,12 +2308,12 @@
                 {
                     "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
                     "symbol": "canPause",
-                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                    "code": "if (row && (row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT')) return { allowed: false, reason: 'AGREEMENT_PAUSE_NOT_AVAILABLE' };"
                 },
                 {
                     "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
                     "symbol": "preflightTemporaryCourtesy",
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -2432,7 +2470,7 @@
             "reason": "Refuses payer and child with AGREEMENT_COURTESY_NOT_AVAILABLE.",
             "evidence": [
                 {
-                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                    "code": "if (initial && (initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT')) return { ok: false, reason: 'AGREEMENT_COURTESY_NOT_AVAILABLE' };"
                 }
             ]
         },
@@ -2462,6 +2500,27 @@
             "sites": 1,
             "decision": "ADMITS_PAYER",
             "reason": "The CRM feed must carry the payer and skip children (D41).",
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/service-core/src/services/integration/translators/translate-subscription-fact.ts",
+            "symbol": "createdDraft",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The CRM feed must carry the payer and skip children (D41, AC-15.1). A child already emits no subscription.created, by its payment method; the payer is not admitted yet.",
+            "evidence": [
+                {
+                    "code": "paymentMethod !== 'CARD' && paymentMethod !== 'MANUAL'"
+                }
+            ],
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/service-core/src/services/integration/translators/translate-subscription-fact.ts",
+            "symbol": "translateSubscriptionFact",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The CRM feed must carry the payer and skip children (D41, US-15). Today it is the other way round for a status change: each child emits its own subscription.status_changed and the payer emits none. AC-15.2 fixes it together with billing-credit.ts and translate-covered-period-fact.ts, which take the class without comparing it with PRINCIPAL and are not seen by this guard.",
             "awaits": "phase 4c (referrals and CRM translators)"
         },
         {
