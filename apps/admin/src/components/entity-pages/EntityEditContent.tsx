@@ -338,6 +338,13 @@ export const EntityEditContent = ({
      * section that owns the field through the accordion's event bus — which
      * also scrolls it into view once the panel mounts — then waits a frame
      * and moves focus to the field control.
+     *
+     * HOS-3904 H4: the accordion's listener (registered synchronously during
+     * the event dispatch) scrolls the section at the SECOND frame. Scheduling
+     * the focus at the same two-frame depth keeps the rAF queue's FIFO order:
+     * the section scroll runs first, then the field takes focus and re-centers
+     * itself. Focusing at a single frame raced the section scroll and left a
+     * field at the end of a tall section focused but scrolled out of view.
      */
     const handleGoToField = React.useCallback(
         (fieldId: string) => {
@@ -345,7 +352,15 @@ export const EntityEditContent = ({
                 const ownerSection = orderedSections.find((section) =>
                     section.fields?.some((field) => field.id === fieldId)
                 );
-                if (ownerSection) openSection(ownerSection.id);
+                if (ownerSection) {
+                    openSection(ownerSection.id);
+                    scheduleAfterFrame(() => {
+                        scheduleAfterFrame(() => {
+                            focusFieldElement(fieldId);
+                        });
+                    });
+                    return;
+                }
             }
             scheduleAfterFrame(() => {
                 focusFieldElement(fieldId);

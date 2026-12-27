@@ -108,6 +108,27 @@ export interface EntityFormSectionProps {
     fieldAddons?: Readonly<Record<string, React.ReactNode>>;
 }
 
+// ---------------------------------------------------------------------------
+// Field anchor ids (HOS-3900 / HOS-3904 H3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Field types whose component never puts `field-<id>` on any element:
+ * coordinates render `-lat`/`-long` inputs, i18n text renders `-es`/`-en`/`-pt`
+ * inputs, and the image/gallery uploaders only use the id for `htmlFor`. Their
+ * grid cell carries the id instead, so the error summary's «Ir a {campo}»
+ * (`focusFieldElement`) can reach them. Field types that already render
+ * `field-<id>` themselves are excluded on purpose — adding it here too would
+ * duplicate the id in the DOM.
+ */
+const FIELD_TYPES_WITHOUT_FIELD_ID_ELEMENT = new Set<FieldTypeEnum>([
+    FieldTypeEnum.COORDINATES,
+    FieldTypeEnum.I18N_TEXT,
+    FieldTypeEnum.I18N_TEXTAREA,
+    FieldTypeEnum.IMAGE,
+    FieldTypeEnum.GALLERY
+]);
+
 /**
  * EntityFormSection component for rendering form sections
  * Handles section layout, permissions, and field rendering
@@ -651,6 +672,14 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
 
             const fieldContent = renderFieldComponent();
 
+            // HOS-3900 / HOS-3904 H3: fields whose component does not render
+            // `field-<id>` anywhere get the id on this grid cell, so «Ir a
+            // {campo}» can look them up. Types that render their own keep DOM
+            // ids unique by NOT receiving one here.
+            const anchorId = FIELD_TYPES_WITHOUT_FIELD_ID_ELEMENT.has(field.type)
+                ? `field-${field.id}`
+                : undefined;
+
             // Derive the col-span CSS class automatically from field type.
             // Per spec §4.2: span comes from TYPE, not per-field micro-config.
             const colSpanClass = getFieldColSpanClass(field.type);
@@ -680,6 +709,7 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
                 return (
                     <div
                         key={field.id}
+                        id={anchorId}
                         className={cn(colSpanClass, 'space-y-2')}
                     >
                         <LimitProgressIndicator
@@ -696,6 +726,7 @@ const EntityFormSectionComponent = React.forwardRef<HTMLDivElement, EntityFormSe
             return (
                 <div
                     key={field.id}
+                    id={anchorId}
                     className={cn(colSpanClass, fieldAddons?.[field.id] ? 'space-y-2' : '')}
                 >
                     {fieldContent}

@@ -278,4 +278,80 @@ describe('EntityCreatePageBase — API errors are never technical (HOS-3904)', (
         );
         expect(toast.message).not.toContain('Database');
     });
+
+    it('a mutation TypeError never shows its raw message (AC-F1-5.7, H5)', async () => {
+        // Not an ApiError: a programming failure mid-save. Its message is
+        // technical and must never reach the toast.
+        const mutateAsync = vi
+            .fn()
+            .mockRejectedValue(new TypeError('Cannot read properties of undefined (reading id)'));
+        render(
+            <EntityCreatePageBase
+                config={{
+                    entityType: 'post',
+                    title: 'Nuevo post',
+                    description: 'Crear un post',
+                    entityName: 'post',
+                    entityNamePlural: 'posts',
+                    basePath: '/posts',
+                    successToastTitle: 'ok',
+                    successToastMessage: 'ok',
+                    errorToastTitle: 'error',
+                    errorMessage: 'error',
+                    submitLabel: 'Crear',
+                    savingLabel: 'Creando…'
+                }}
+                createConsolidatedConfig={() => ({ sections: [basicSection] })}
+                createMutation={{ mutateAsync, isPending: false }}
+                onNavigate={() => undefined}
+            />
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
+
+        await waitFor(() => {
+            expect(addToastMock).toHaveBeenCalled();
+        });
+        const toast = addToastMock.mock.calls.at(-1)?.[0] as { title: string; message: string };
+        expect(toast.message).toBe('Ocurrió un error inesperado.');
+        expect(toast.message).not.toContain('reading id');
+    });
+});
+
+describe('EntityCreatePageBase — a rejected field reaches the focus and the field (AC-F1-5.5)', () => {
+    beforeEach(() => {
+        addToastMock.mockClear();
+    });
+
+    it('an API field rejection moves the focus to the error summary (H7)', async () => {
+        // Arrange + Act — the mutation rejects with a 400 carrying field
+        // errors: they land in the summary, and the summary takes the focus.
+        renderCreatePage();
+        await userEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
+
+        // Assert
+        await waitFor(() => {
+            expect(screen.getByTestId('form-error-summary')).toBeInTheDocument();
+        });
+        await waitFor(() => {
+            expect(screen.getByTestId('form-error-summary')).toHaveFocus();
+        });
+    });
+
+    it('clicking "Ir a {campo}" focuses the rejected field', async () => {
+        // Arrange + Act — the failure paints the summary; the entry is a real
+        // button wired to the page's go-to handler (no fake handler here).
+        renderCreatePage();
+        await userEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
+        await waitFor(() => {
+            expect(screen.getByTestId('go-to-field-title')).toBeInTheDocument();
+        });
+
+        await userEvent.click(screen.getByTestId('go-to-field-title'));
+
+        // Assert — the title input (id `field-title`) ends focused.
+        await waitFor(() => {
+            expect(screen.getByLabelText('Título')).toHaveFocus();
+        });
+    });
 });

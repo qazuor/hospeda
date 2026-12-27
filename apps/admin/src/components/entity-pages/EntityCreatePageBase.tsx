@@ -229,6 +229,10 @@ export function EntityCreatePageBase({
             }
 
             if (Object.keys(fieldErrors).length > 0) {
+                // HOS-3904 H7: the same rule as the client-validation branch —
+                // the summary carries every rejected field after a failed
+                // save, so it takes the focus when the errors land.
+                focusSummary.current = true;
                 setErrors(fieldErrors);
             }
 
