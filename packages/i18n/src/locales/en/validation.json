@@ -1412,6 +1412,11 @@
                 "paymentMethodMismatch": "Grace days apply only to card payments, and card payments require them"
             }
         },
+        "planPublication": {
+            "excludePrivatePlansReason": {
+                "required": "Give a reason for leaving private plans out (10 to 300 characters)"
+            }
+        },
         "privatePlan": {
             "entitlements": {
                 "duplicate": "Entitlements must not repeat"

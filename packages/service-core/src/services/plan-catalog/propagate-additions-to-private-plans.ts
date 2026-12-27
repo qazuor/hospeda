@@ -19,6 +19,7 @@ import { ServiceErrorCode } from '@repo/schemas';
 import { deriveOwnValues } from '@repo/verticals';
 import { ServiceError } from '../../types';
 import {
+    type PrivatePlanAddition,
     type PrivatePlanAdditions,
     type PublicPlanChange,
     resolvePrivatePlanAdditions
@@ -96,17 +97,20 @@ async function lockPlans({
         .for('update');
 }
 
-/** Resolves, without writing, what every version of the locked plans gains. */
+/** Resolves, without writing, what every version of the given plans gains. */
 async function resolveVersions({
     tx,
     privatePlans,
     changeOf
 }: {
     readonly tx: DrizzleClient;
-    readonly privatePlans: Awaited<ReturnType<typeof lockPlans>>;
+    readonly privatePlans: readonly {
+        readonly id: string;
+        readonly originPlanId: string | null;
+    }[];
     readonly changeOf: (originPlanId: string) => PublicPlanChange;
 }) {
-    // Read AFTER the locks: a version published while this waited is here too.
+    // A launch reads this AFTER its locks: a version published while it waited is here too.
     const versions = await tx
         .select({ id: planVersions.id, planId: planVersions.planId })
         .from(planVersions)
@@ -249,5 +253,59 @@ export async function propagateAdditionsToPrivatePlans(
     return {
         affectedPlanIds,
         affectedAgreementIds: await readAgreementsUsingPlans({ tx, planIds: affectedPlanIds })
+    };
+}
+
+/** What a launch would reach, for the confirmation shown before it. */
+export interface PrivatePlansLaunchPreview {
+    /** Private plans where at least one version would gain something, in id order. */
+    readonly affectedPlans: readonly { readonly planId: string; readonly name: string }[];
+    /** Every key at least one of them would gain, with the value the public plan gives it. */
+    readonly additions: readonly PrivatePlanAddition[];
+    /** Agreements in force that use those plans. */
+    readonly agreementsToNotify: number;
+}
+
+/**
+ * What {@link propagateAdditionsToPrivatePlans} would do for one public plan, read without locks
+ * and without writing. The launch resolves it again under its own locks.
+ *
+ * @param input.db - Any client; nothing is written through it
+ * @param input.change - What the launch adds to or raises in the public plan
+ */
+export async function previewAdditionsToPrivatePlans(input: {
+    readonly db: DrizzleClient;
+    readonly change: PublicPlanLaunchChange;
+}): Promise<PrivatePlansLaunchPreview> {
+    const { db, change } = input;
+    const privatePlans = await db
+        .select({ id: plans.id, name: plans.name, originPlanId: plans.originPlanId })
+        .from(plans)
+        .where(and(eq(plans.visibility, 'PRIVATE'), eq(plans.originPlanId, change.originPlanId)))
+        .orderBy(asc(plans.id));
+    const versions = await resolveVersions({ tx: db, privatePlans, changeOf: () => change });
+    const gained = versions.filter(({ additions }) => additions.additions.length > 0);
+    const planIds = new Set(gained.map(({ planId }) => planId));
+    // One row per key: the stored value of each plan also carries its own complements.
+    const reached = new Set(
+        gained.flatMap(({ additions }) =>
+            additions.additions.map(({ kind, key }) => `${kind}:${key}`)
+        )
+    );
+    const launched: readonly PrivatePlanAddition[] = [
+        ...change.entitlements.map(({ key, planQuota }) => ({
+            kind: 'FEATURE' as const,
+            key,
+            value: planQuota
+        })),
+        ...change.limits.map(({ key, value }) => ({ kind: 'LIMIT' as const, key, value }))
+    ];
+    return {
+        affectedPlans: privatePlans
+            .filter(({ id }) => planIds.has(id))
+            .map(({ id, name }) => ({ planId: id, name })),
+        additions: launched.filter(({ kind, key }) => reached.has(`${kind}:${key}`)),
+        agreementsToNotify: (await readAgreementsUsingPlans({ tx: db, planIds: [...planIds] }))
+            .length
     };
 }

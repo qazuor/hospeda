@@ -1412,6 +1412,11 @@
                 "paymentMethodMismatch": "Os dias de carência se aplicam só ao pagamento com cartão, que os exige"
             }
         },
+        "planPublication": {
+            "excludePrivatePlansReason": {
+                "required": "Informe o motivo para não incluir os planos privados (entre 10 e 300 caracteres)"
+            }
+        },
         "privatePlan": {
             "entitlements": {
                 "duplicate": "Os recursos não podem se repetir"

@@ -48,6 +48,51 @@ describe('HOS-1436 V2.3 — action 18 request contracts (AC:V2:6)', () => {
         ).toBe(true);
     });
 
+    describe('HOS-3492 — the private plans based on the plan (AC-17.3)', () => {
+        const publish = (extra: Record<string, unknown>) =>
+            PublishPlanVersionRequestSchema.safeParse({ ...content, confirmed: true, ...extra });
+
+        it('includes them unless told otherwise', () => {
+            expect(publish({}).data?.includePrivatePlans).toBe(true);
+        });
+
+        it('needs a reason to leave them out', () => {
+            const refused = publish({ includePrivatePlans: false });
+
+            expect(refused.success).toBe(false);
+            expect(refused.error?.issues).toEqual([
+                expect.objectContaining({
+                    path: ['excludePrivatePlansReason'],
+                    message: 'zodError.billing.planPublication.excludePrivatePlansReason.required'
+                })
+            ]);
+        });
+
+        it.each([
+            [9, false],
+            [10, true],
+            [300, true],
+            [301, false]
+        ])('a reason of %i characters is valid: %s', (length, valid) => {
+            const excludePrivatePlansReason = ` ${'x'.repeat(length)} `;
+
+            const result = publish({ includePrivatePlans: false, excludePrivatePlansReason });
+
+            expect(result.success).toBe(valid);
+        });
+
+        it('keeps both fields out of the content of a version', () => {
+            const parsed = PreviewPlanVersionRequestSchema.parse({
+                ...content,
+                includePrivatePlans: false,
+                excludePrivatePlansReason: 'x'.repeat(20)
+            });
+
+            expect(parsed).not.toHaveProperty('includePrivatePlans');
+            expect(parsed).not.toHaveProperty('excludePrivatePlansReason');
+        });
+    });
+
     it('accepts only the closed billing cycles, as an optional subset', () => {
         expect([...BILLING_CYCLES]).toEqual(['monthly', 'quarterly', 'semiannual', 'annual']);
         expect(PreviewPlanVersionRequestSchema.safeParse({ ...content, cycles: [] }).success).toBe(
@@ -115,9 +160,19 @@ describe('HOS-1436 V2.3 — confirmation and published result shapes', () => {
             currentVersionId: '22222222-2222-4222-8222-222222222222',
             anchoredCustomers: 0,
             changes: [{ key: 'max_photos_per_accommodation', kind: 'limit', from: 20, to: 30 }],
+            privatePlans: {
+                affectedPlans: [{ planId: '33333333-3333-4333-8333-333333333333', name: 'P' }],
+                additions: [
+                    { kind: 'FEATURE', key: 'respond_reviews', value: null },
+                    { kind: 'LIMIT', key: 'max_photos_per_accommodation', value: 30 }
+                ],
+                agreementsToNotify: 1
+            },
             message: 'Publicar no mueve a los clientes anclados.'
         };
         expect(PlanPublicationConfirmationSchema.safeParse(confirmation).success).toBe(true);
+        const { privatePlans: _omitted, ...withoutReach } = confirmation;
+        expect(PlanPublicationConfirmationSchema.safeParse(withoutReach).success).toBe(false);
     });
 
     it('the published version is a plan_version snapshot', () => {

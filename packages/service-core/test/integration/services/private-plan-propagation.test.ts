@@ -156,8 +156,8 @@ describe('propagateAdditionsToPrivatePlans — every version', () => {
         expect(await limitOf(created.planVersionId)).toBe(UNLIMITED_LIMIT_VALUE);
     });
 
-    // Open question for the owner (HOS-3494): a stored 5 that comes only from a `SUM` add-on
-    // derives an own value of 0, which reads the same as a 0 staff typed. It is respected.
+    // Owner decision (2026-12-26): an own limit of 0 is respected and does not rise, also when it
+    // is only what a stored `SUM` add-on leaves after deriving the own value.
     it('keeps an own limit of 0 when the key is new in the public plan', async () => {
         const addon = await seedAddon({ limits: [{ key: PHOTOS, value: 5 }] });
         const base = await seedBasePlan({ limits: [] });

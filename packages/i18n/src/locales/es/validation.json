@@ -1412,6 +1412,11 @@
                 "paymentMethodMismatch": "Los días de gracia van sólo con pago con tarjeta, que los requiere"
             }
         },
+        "planPublication": {
+            "excludePrivatePlansReason": {
+                "required": "Indicá el motivo para no incluir los planes privados (entre 10 y 300 caracteres)"
+            }
+        },
         "privatePlan": {
             "entitlements": {
                 "duplicate": "Las capacidades no se pueden repetir"

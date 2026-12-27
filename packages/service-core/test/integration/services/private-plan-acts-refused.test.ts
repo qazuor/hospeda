@@ -69,7 +69,7 @@ describe('private plan acts refuse before writes', () => {
             previewPlanVersion({ actor, planId: f.planId, content })
         ).rejects.toMatchObject(refusal);
         await expect(
-            publishPlanVersion({ actor, planId: f.planId, content })
+            publishPlanVersion({ actor, planId: f.planId, content, now: new Date() })
         ).rejects.toMatchObject(refusal);
         expect(
             await getServiceTestDb()
