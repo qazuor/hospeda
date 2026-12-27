@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { resolveAdditionLabel } from '../../../src/services/plan-catalog/agreement-addition-labels.js';
 
 describe('agreement addition labels', () => {
-    it('names every catalog key in es, en and pt', () => {
+    it('names every catalog key in es, en and pt', async () => {
         for (const definition of CATALOG_KEY_DEFINITIONS) {
             const kind = definition.kind === 'entitlement' ? 'FEATURE' : 'LIMIT';
             for (const locale of locales) {
-                const label = resolveAdditionLabel({
+                const label = await resolveAdditionLabel({
                     kind,
                     key: definition.key,
                     vertical: 'venue',

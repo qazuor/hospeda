@@ -147,25 +147,29 @@ export async function enqueueAgreementAdditionsNotices(input: {
             tx: input.tx,
             userId: recipient.customerUserId
         });
-        const lines = recipient.lines.map((line) => ({
-            vertical: line.vertical,
-            additions: line.additions.map((addition) => {
-                const label = resolveAdditionLabel({
-                    kind: addition.kind,
-                    key: addition.key,
-                    vertical: line.vertical,
-                    locale
-                });
-                if (label === null)
-                    throw new ServiceError(
-                        ServiceErrorCode.CONFIGURATION_ERROR,
-                        `The catalog cannot name the ${addition.kind.toLowerCase()} key "${
-                            addition.key
-                        }" of vertical "${line.vertical}"`
-                    );
-                return { kind: addition.kind, label, value: addition.value };
-            })
-        }));
+        const lines = await Promise.all(
+            recipient.lines.map(async (line) => ({
+                vertical: line.vertical,
+                additions: await Promise.all(
+                    line.additions.map(async (addition) => {
+                        const label = await resolveAdditionLabel({
+                            kind: addition.kind,
+                            key: addition.key,
+                            vertical: line.vertical,
+                            locale
+                        });
+                        if (label === null)
+                            throw new ServiceError(
+                                ServiceErrorCode.CONFIGURATION_ERROR,
+                                `The catalog cannot name the ${addition.kind.toLowerCase()} key "${
+                                    addition.key
+                                }" of vertical "${line.vertical}"`
+                            );
+                        return { kind: addition.kind, label, value: addition.value };
+                    })
+                )
+            }))
+        );
         await emailOutboxModel.enqueue(
             {
                 recipientUserId: recipient.customerUserId,

@@ -1,4 +1,41 @@
-import { type Locale, trans } from '@repo/i18n';
+/** Locales an account's `languageWeb` can resolve to for the notice labels. */
+export type AgreementNoticeLocale = 'es' | 'en' | 'pt';
+
+/** The `billing` namespace shipped under `@repo/i18n/locales`. */
+type BillingCopy = {
+    readonly entitlement?: Readonly<Record<string, string>>;
+    readonly entitlementByAudience?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    readonly comparison?: { readonly limitLabel?: Readonly<Record<string, string>> };
+};
+
+/**
+ * Literal `import()` paths, one per locale. `@repo/i18n` is loaded lazily and by subpath: a static
+ * import pulls the whole locale index (every JSON without an import attribute) into the module
+ * graph, and the Playwright e2e runner strips those attributes, crashing native Node ESM before
+ * the first test. The paths stay literal because the API is bundled with tsup/esbuild, which cannot
+ * resolve a computed specifier.
+ */
+const BILLING_LOADERS = {
+    es: () => import('@repo/i18n/locales/es/billing.json', { with: { type: 'json' } }),
+    en: () => import('@repo/i18n/locales/en/billing.json', { with: { type: 'json' } }),
+    pt: () => import('@repo/i18n/locales/pt/billing.json', { with: { type: 'json' } })
+} as const;
+
+const billingCache = new Map<string, Promise<BillingCopy>>();
+
+/** Loads one locale's billing copy once. A failed load is evicted and returns an empty copy. */
+function loadBilling(locale: AgreementNoticeLocale): Promise<BillingCopy> {
+    const cached = billingCache.get(locale);
+    if (cached) return cached;
+    const loading = BILLING_LOADERS[locale]()
+        .then((module) => module.default as BillingCopy)
+        .catch(() => {
+            billingCache.delete(locale);
+            return {} as BillingCopy;
+        });
+    billingCache.set(locale, loading);
+    return loading;
+}
 
 /**
  * Resolves the customer-facing name of one addition (D45, US-17). FEATURE keys fall back from the
@@ -10,19 +47,19 @@ import { type Locale, trans } from '@repo/i18n';
  * @param input.locale - The account's language
  * @returns The label, or `null` when no translation names the key (a launch must stop)
  */
-export function resolveAdditionLabel(input: {
+export async function resolveAdditionLabel(input: {
     readonly kind: 'FEATURE' | 'LIMIT';
     readonly key: string;
     readonly vertical: string;
-    readonly locale: Locale;
-}): string | null {
-    const dictionary = trans[input.locale];
+    readonly locale: AgreementNoticeLocale;
+}): Promise<string | null> {
+    const copy = await loadBilling(input.locale);
     if (input.kind === 'FEATURE') {
         return (
-            dictionary[`billing.entitlementByAudience.${input.vertical}.${input.key}`] ??
-            dictionary[`billing.entitlement.${input.key}`] ??
+            copy.entitlementByAudience?.[input.vertical]?.[input.key] ??
+            copy.entitlement?.[input.key] ??
             null
         );
     }
-    return dictionary[`billing.comparison.limitLabel.${input.key}`] ?? null;
+    return copy.comparison?.limitLabel?.[input.key] ?? null;
 }
