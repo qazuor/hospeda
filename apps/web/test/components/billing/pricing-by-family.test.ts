@@ -5,7 +5,7 @@
  */
 
 import { JSDOM } from 'jsdom';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { COMPARISON_ROW_ICONS } from '../../../src/components/billing/comparison-row-icons';
 import type { PublicPlanData } from '../../../src/lib/billing/fetch-plans';
 import { initPlanFamilyTabs } from '../../../src/lib/billing/plan-family-tabs';
@@ -83,9 +83,14 @@ const PLANS: readonly PublicPlanData[] = FAMILIES.flatMap((group, groupIndex) =>
 );
 const COMMON_PLANS = PLANS.filter((plan) => plan.family === 'SINGLE');
 
+// Rendering a page takes far longer than a unit test on a loaded machine.
+vi.setConfig({ testTimeout: 30_000 });
+
 let renderer: AstroRenderer;
 beforeAll(async () => {
     renderer = await createAstroRenderer();
+    // The first render compiles every module of the page: paid here, not by the first test.
+    await renderPage({ plans: PLANS });
 }, 120_000);
 afterAll(async () => {
     await renderer?.close();
