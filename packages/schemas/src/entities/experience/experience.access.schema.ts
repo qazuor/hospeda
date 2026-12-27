@@ -12,7 +12,7 @@ import { ListingHostedVideoPublicFields } from '../accommodation/accommodation-v
 import { AmenityRelationAttributesSchema } from '../amenity/amenity.schema.js';
 import { ExperiencePromoBadgeSchema } from '../ownerPromotion/owner-promotion.experience.schema.js';
 import { ExperienceAdditionalDestinationSchema } from './experience.destinations.schema.js';
-import { ExperienceSchema } from './experience.schema.js';
+import { ExperienceAddressReadSchema, ExperienceSchema } from './experience.schema.js';
 
 /**
  * Experience business-line values in catalog order, as the non-empty tuple
@@ -152,6 +152,8 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
     meetingPoint: true,
     meetingPointLat: true,
     meetingPointLong: true,
+    // HOS-806: the address is public on every tier, like the meeting point.
+    location: true,
 
     // Practical ficha data (HOS-898 / HOS-1046 / HOS-1047 / HOS-1056). All four
     // are PUBLIC and none is entitlement-gated — owner decision (2026-09-01):
@@ -207,6 +209,8 @@ export const ExperiencePublicSchema = ExperienceSchema.pick({
     ...ListingHostedVideoPublicFields,
     /** HOS-3255: applicable review dimension ids, in display order. See the venue schema. */
     reviewDimensions: z.array(z.string()).optional(),
+    /** HOS-806: read⊇write lenient address (legacy bounds must never 500 a read). */
+    location: ExperienceAddressReadSchema.nullish(),
     /**
      * Rich-text (markdown) variant of the description for entitled owners.
      * Must survive serialization so the web client can switch between rich
@@ -383,6 +387,8 @@ export const ExperienceProtectedSchema = ExperienceSchema.pick({
     meetingPoint: true,
     meetingPointLat: true,
     meetingPointLong: true,
+    // HOS-806: owner-editable, so it must round-trip to the owner editor.
+    location: true,
     // HOS-1049: owner-editable too, and picked here UNCONDITIONALLY — the
     // protected tier is the owner reading their own row, so it round-trips even
     // for a provider whose plan no longer grants the entitlement. Withholding it
@@ -435,6 +441,8 @@ export const ExperienceProtectedSchema = ExperienceSchema.pick({
      * HOS-190: read⊇write — a persisted contactInfo (legacy phone format, missing
      * mobilePhone) must never 500 the response. Format stays strict on write.
      */
+    /** HOS-806: read⊇write lenient address. */
+    location: ExperienceAddressReadSchema.nullish(),
     contactInfo: ContactInfoReadSchema.nullish(),
     /** Override picked `media` to exclude server-managed internal fields. */
     media: BaseMediaObjectSchema.nullish(),
@@ -521,6 +529,8 @@ export const ExperienceAdminSchema = ExperienceSchema.extend({
      * input and in `resolveListingCompleteness`.
      */
     summary: z.string().max(300, { message: 'zodError.listing.summary.max' }),
+    /** HOS-806: read⊇write lenient address. */
+    location: ExperienceAddressReadSchema.nullish(),
     /** HOS-190: read⊇write lenient contactInfo (see ExperienceProtectedSchema). */
     contactInfo: ContactInfoReadSchema.nullish(),
     /** HOS-2640: the additional (non-primary) destinations, read back for the admin form. */

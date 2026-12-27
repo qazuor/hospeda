@@ -349,6 +349,12 @@ function buildExperiencePatchFields({
     if (current.meetingPointLong !== baseline.meetingPointLong) {
         payload.meetingPointLong = current.meetingPointLong;
     }
+    // HOS-806: the optional postal address, diffed per member like a venue's.
+    // Its coordinates never change here (the pin is `meetingPointLat/Long`).
+    const location = buildLocationPatch({ current: current.location, baseline: baseline.location });
+    if (location) {
+        payload.location = location;
+    }
     // HOS-1049: `[]` is a meaningful value, not an absence — it is how the
     // owner removes every instruction, exactly as with `whatToBring`. The
     // key ships whenever the list differs, empty or not.

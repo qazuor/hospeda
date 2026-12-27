@@ -104,6 +104,8 @@ export class ExperienceModel extends BaseModelImpl<Experience> {
     protected override readonly mergeableJsonbColumns = [
         'contactInfo',
         'socialNetworks',
+        // HOS-806: a PATCH that sends only `number` must keep `street`.
+        'location',
         'seo'
     ] as const;
 
