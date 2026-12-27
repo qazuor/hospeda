@@ -1,16 +1,17 @@
 /**
- * HOS-3884 (F1.12): the admin panel saves amenities and features of a venue as
- * the junction write keys (`amenityIds` / `featureIds`) — an exact replacement
- * of the set. Three consequences are driven end to end against the real app:
+ * HOS-3884 (F1.12): the admin panel saves amenities and features of venues AND
+ * experiences as the junction write keys (`amenityIds` / `featureIds`) — an
+ * exact replacement of the set. Every case below is driven end to end against
+ * the real app, acting as an ADMIN OPERATOR on a listing the actor does NOT
+ * own (the support edit of somebody else's card, action 15):
  *
  *  1. adding ids persists them and they come back on the admin read (F1.11
  *     read-back);
  *  2. removing one id persists the smaller set;
- *  3. saving ANOTHER field without `amenityIds` leaves the stored set intact —
- *     an omitted key must never be read as "replace with nothing".
- *
- * A final case clears the set explicitly with `[]`, and a sibling case proves
- * the feature set follows the same contract.
+ *  3. saving ANOTHER field without `amenityIds` / `featureIds` leaves the
+ *     stored set intact — an omitted key must never be read as "replace with
+ *     nothing";
+ *  4. clearing is explicit: an empty array empties the set.
  */
 import { amenities, features, getDb, sql } from '@repo/db';
 import {
@@ -42,21 +43,62 @@ import {
 
 const app = initApp();
 
-/** Owner whose venue carries the relations; cleaned up after each test. */
-const owners: string[] = [];
+/** The listing verticals with an amenities/features catalog (HOS-3884). */
+type RoundtripVertical = typeof VerticalEnum.VENUE | typeof VerticalEnum.EXPERIENCE;
+
+/** The two verticals the listing operational section drives (HOS-3884). */
+const VERTICALS: ReadonlyArray<{
+    readonly vertical: RoundtripVertical;
+    readonly viewAll: PermissionEnum;
+    readonly editAll: PermissionEnum;
+    readonly label: string;
+}> = [
+    {
+        vertical: VerticalEnum.VENUE,
+        viewAll: PermissionEnum.VENUE_VIEW_ALL,
+        editAll: PermissionEnum.VENUE_EDIT_ALL,
+        label: 'venue'
+    },
+    {
+        vertical: VerticalEnum.EXPERIENCE,
+        viewAll: PermissionEnum.EXPERIENCE_VIEW_ALL,
+        editAll: PermissionEnum.EXPERIENCE_EDIT_ALL,
+        label: 'experience'
+    }
+];
+
+/** Users whose fixtures this file created (owners and operators); cleaned up after each test. */
+const createdUserIds: string[] = [];
 /** Catalog rows this file inserted (amenities + features). */
 const insertedCatalogIds: string[] = [];
 
 let scheduleSpy: MockInstance<(event: unknown, reason?: string) => void>;
 
-function adminHeaders(ownerId: string): Record<string, string> {
+function adminBasePath(vertical: RoundtripVertical): string {
+    return vertical === VerticalEnum.VENUE ? '/api/v1/admin/venues' : '/api/v1/admin/experiences';
+}
+
+/**
+ * Headers of an ADMIN OPERATOR editing a listing the actor does not own: the
+ * actor id is the operator's, never the listing owner's. The operator carries
+ * the same gates a seeded ADMIN has, including `LISTING_FOREIGN_CONTENT_EDIT`
+ * (the ACC_15 foreign-edit permission the listing-access chain checks before
+ * touching somebody else's card).
+ */
+function adminOperatorHeaders(
+    operatorId: string,
+    vertical: RoundtripVertical
+): Record<string, string> {
+    const gate = VERTICALS.find((entry) => entry.vertical === vertical);
+    if (!gate) throw new Error(`No permission gates configured for vertical ${vertical}`);
     return actorHeaders({
-        id: ownerId,
+        id: operatorId,
         role: RoleEnum.ADMIN,
         permissions: [
             PermissionEnum.ACCESS_PANEL_ADMIN,
-            PermissionEnum.VENUE_VIEW_ALL,
-            PermissionEnum.VENUE_EDIT_ALL
+            PermissionEnum.LISTING_FOREIGN_CONTENT_EDIT,
+            gate.viewAll,
+            gate.editAll
         ]
     });
 }
@@ -89,33 +131,41 @@ async function seedFeature(slug: string): Promise<string> {
     return row.id;
 }
 
-async function seedVenueWithRelations(): Promise<{ venueId: string; ownerId: string }> {
+/**
+ * A listing of the given vertical owned by one user, edited by another: the
+ * owner holds the relations, the operator holds only the admin gates.
+ */
+async function seedListingWithRelations(
+    vertical: RoundtripVertical
+): Promise<{ listingId: string; ownerId: string; operatorId: string }> {
     const owner = await createOwner();
-    owners.push(owner.id);
+    const operator = await createOwner();
+    createdUserIds.push(owner.id, operator.id);
     const destinationId = await createVerticalDestination();
-    const venueId = await createVerticalListing({
-        vertical: VerticalEnum.VENUE,
+    const listingId = await createVerticalListing({
+        vertical,
         ownerId: owner.id,
         destinationId,
         status: PublicationStatusEnum.DRAFT,
         complete: false
     });
-    await createTrial({ userId: owner.id, vertical: VerticalEnum.VENUE, status: 'TRIAL_ACTIVE' });
-    return { venueId, ownerId: owner.id };
+    await createTrial({ userId: owner.id, vertical, status: 'TRIAL_ACTIVE' });
+    return { listingId, ownerId: owner.id, operatorId: operator.id };
 }
 
-/** Re-reads the venue through the admin detail route (the F1.11 read-back). */
-async function readVenue(
-    venueId: string,
-    ownerId: string
+/** Re-reads the listing through the admin detail route (the F1.11 read-back). */
+async function readListing(
+    vertical: RoundtripVertical,
+    listingId: string,
+    operatorId: string
 ): Promise<{
     readonly status: number;
     readonly amenityIds: readonly string[];
     readonly featureIds: readonly string[];
 }> {
     const response = await readResponse(
-        await app.request(`/api/v1/admin/venues/${venueId}`, {
-            headers: adminHeaders(ownerId)
+        await app.request(`${adminBasePath(vertical)}/${listingId}`, {
+            headers: adminOperatorHeaders(operatorId, vertical)
         })
     );
     return {
@@ -125,15 +175,16 @@ async function readVenue(
     };
 }
 
-async function putVenue(
-    venueId: string,
-    ownerId: string,
+async function putListing(
+    vertical: RoundtripVertical,
+    listingId: string,
+    operatorId: string,
     body: Record<string, unknown>
 ): Promise<number> {
     const response = await readResponse(
-        await app.request(`/api/v1/admin/venues/${venueId}`, {
+        await app.request(`${adminBasePath(vertical)}/${listingId}`, {
             method: 'PUT',
-            headers: adminHeaders(ownerId),
+            headers: adminOperatorHeaders(operatorId, vertical),
             body: JSON.stringify(body)
         })
     );
@@ -155,11 +206,12 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-    for (const ownerId of owners.splice(0)) {
+    for (const userId of createdUserIds.splice(0)) {
         await getDb().execute(
-            sql`DELETE FROM email_outbox WHERE recipient_user_id = ${ownerId}::uuid`
+            sql`DELETE FROM email_outbox WHERE recipient_user_id = ${userId}::uuid`
         );
-        await getDb().execute(sql`DELETE FROM venues WHERE owner_id = ${ownerId}::uuid`);
+        await getDb().execute(sql`DELETE FROM venues WHERE owner_id = ${userId}::uuid`);
+        await getDb().execute(sql`DELETE FROM experiences WHERE owner_id = ${userId}::uuid`);
     }
 });
 
@@ -181,49 +233,74 @@ afterAll(async () => {
     await testDb.teardown();
 });
 
-describe('HOS-3884 admin venue amenity round trip', () => {
+describe.each(
+    VERTICALS
+)("HOS-3884 admin $label amenity round trip (operator on somebody else's card)", ({ vertical }) => {
     it('adds, removes, keeps on an unrelated save and clears the amenity set', async () => {
-        // Arrange — three amenities in the catalog and a venue without any.
+        // Arrange — three amenities in the catalog and a listing without any.
         const idA = await seedAmenity(`hos3884-a-${crypto.randomUUID().slice(0, 8)}`);
         const idB = await seedAmenity(`hos3884-b-${crypto.randomUUID().slice(0, 8)}`);
         const idC = await seedAmenity(`hos3884-c-${crypto.randomUUID().slice(0, 8)}`);
-        const { venueId, ownerId } = await seedVenueWithRelations();
+        const { listingId, operatorId } = await seedListingWithRelations(vertical);
 
         // 1. Adding the three persists them and the read-back returns them.
-        expect(await putVenue(venueId, ownerId, { amenityIds: [idA, idB, idC] })).toBe(200);
-        const afterAdd = await readVenue(venueId, ownerId);
+        expect(
+            await putListing(vertical, listingId, operatorId, { amenityIds: [idA, idB, idC] })
+        ).toBe(200);
+        const afterAdd = await readListing(vertical, listingId, operatorId);
         expect(afterAdd.status).toBe(200);
         expect(afterAdd.amenityIds).toEqual([...[idA, idB, idC]].sort());
 
         // 2. Removing one replaces the set with the remaining two.
-        expect(await putVenue(venueId, ownerId, { amenityIds: [idA, idC] })).toBe(200);
-        const afterRemove = await readVenue(venueId, ownerId);
+        expect(await putListing(vertical, listingId, operatorId, { amenityIds: [idA, idC] })).toBe(
+            200
+        );
+        const afterRemove = await readListing(vertical, listingId, operatorId);
         expect(afterRemove.status).toBe(200);
         expect(afterRemove.amenityIds).toEqual([...[idA, idC]].sort());
 
-        // 3. THE HOS-3884 TRAP: saving another field WITHOUT amenityIds must
-        //    not touch the stored set. The editor card preloads the ids
-        //    (F1.11), so the diff omits the key; an omission is not "clear".
-        expect(await putVenue(venueId, ownerId, { name: 'Nuevo nombre del local' })).toBe(200);
-        const afterRename = await readVenue(venueId, ownerId);
+        // 3. THE HOS-3884 TRAP: saving another field WITHOUT amenityIds
+        //    must not touch the stored set. The editor card preloads the
+        //    ids (F1.11), so the diff omits the key; an omission is not
+        //    "clear".
+        expect(
+            await putListing(vertical, listingId, operatorId, { name: 'Nuevo nombre de la ficha' })
+        ).toBe(200);
+        const afterRename = await readListing(vertical, listingId, operatorId);
         expect(afterRename.status).toBe(200);
         expect(afterRename.amenityIds).toEqual([...[idA, idC]].sort());
 
         // 4. Clearing is explicit: an empty array empties the set.
-        expect(await putVenue(venueId, ownerId, { amenityIds: [] })).toBe(200);
-        const afterClear = await readVenue(venueId, ownerId);
+        expect(await putListing(vertical, listingId, operatorId, { amenityIds: [] })).toBe(200);
+        const afterClear = await readListing(vertical, listingId, operatorId);
         expect(afterClear.status).toBe(200);
         expect(afterClear.amenityIds).toEqual([]);
     });
 
-    it('replaces the feature set the same way it replaces amenities', async () => {
+    it('adds, keeps on an unrelated save and clears the feature set', async () => {
         const idA = await seedFeature(`hos3884-f1-${crypto.randomUUID().slice(0, 8)}`);
         const idB = await seedFeature(`hos3884-f2-${crypto.randomUUID().slice(0, 8)}`);
-        const { venueId, ownerId } = await seedVenueWithRelations();
+        const { listingId, operatorId } = await seedListingWithRelations(vertical);
 
-        expect(await putVenue(venueId, ownerId, { featureIds: [idA, idB] })).toBe(200);
-        const read = await readVenue(venueId, ownerId);
-        expect(read.status).toBe(200);
-        expect(read.featureIds).toEqual([...[idA, idB]].sort());
+        expect(await putListing(vertical, listingId, operatorId, { featureIds: [idA, idB] })).toBe(
+            200
+        );
+        const afterAdd = await readListing(vertical, listingId, operatorId);
+        expect(afterAdd.status).toBe(200);
+        expect(afterAdd.featureIds).toEqual([...[idA, idB]].sort());
+
+        // Omitting featureIds on an unrelated save keeps the stored set.
+        expect(
+            await putListing(vertical, listingId, operatorId, { name: 'Nuevo nombre de la ficha' })
+        ).toBe(200);
+        const afterRename = await readListing(vertical, listingId, operatorId);
+        expect(afterRename.status).toBe(200);
+        expect(afterRename.featureIds).toEqual([...[idA, idB]].sort());
+
+        // Clearing is explicit here too.
+        expect(await putListing(vertical, listingId, operatorId, { featureIds: [] })).toBe(200);
+        const afterClear = await readListing(vertical, listingId, operatorId);
+        expect(afterClear.status).toBe(200);
+        expect(afterClear.featureIds).toEqual([]);
     });
 });
