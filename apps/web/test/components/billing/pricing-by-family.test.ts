@@ -6,6 +6,7 @@
 
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { COMPARISON_ROW_ICONS } from '../../../src/components/billing/comparison-row-icons';
 import type { PublicPlanData } from '../../../src/lib/billing/fetch-plans';
 import { initPlanFamilyTabs } from '../../../src/lib/billing/plan-family-tabs';
 import { createTranslations, type SupportedLocale } from '../../../src/lib/i18n';
@@ -232,6 +233,124 @@ describe('amounts come from the catalog (AC-14.3)', () => {
     });
 });
 
+describe('one comparison table per group (HOS-4111)', () => {
+    const UNIT_ROWS = [
+        'hotelRooms',
+        'complexUnits',
+        'hotelComplexUnits',
+        'photosPerUnit',
+        'unitStats'
+    ] as const;
+    const comparison = (document: Document, key: string): HTMLElement => {
+        const panel = document.getElementById(`plan-family-comparison-${key}`);
+        if (panel === null) throw new Error(`no comparison for ${key}`);
+        return panel;
+    };
+    /** Rows by label: what each of the three columns says. */
+    const readRows = (root: ParentNode): Map<string, string[]> =>
+        new Map(
+            [...root.querySelectorAll('tbody tr:not(.comparison-table__group-header)')].map(
+                (row) => [
+                    text(row.querySelector('.comparison-table__row-label')),
+                    [...row.querySelectorAll('td')].map(
+                        (cell) =>
+                            cell.querySelector('[role="img"]')?.getAttribute('aria-label') ??
+                            text(cell)
+                    )
+                ]
+            )
+        );
+
+    it('compares the three plans of each group, under a visible title', async () => {
+        const { document } = await renderPage({ plans: PLANS });
+
+        expect(document.querySelectorAll('table')).toHaveLength(3);
+        for (const [key, title] of [
+            ['single', 'Alojamientos'],
+            ['complex', 'Complejos'],
+            ['hotel', 'Hoteles y hostels']
+        ] as const) {
+            const panel = comparison(document, key);
+            expect(texts(panel, 'h3')).toEqual([title]);
+            expect(panel.querySelector('[role="region"]')?.getAttribute('aria-label')).toBe(title);
+            expect(texts(panel, '.comparison-table__plan-name')).toEqual([
+                'Básico',
+                'Profesional',
+                'Premium'
+            ]);
+        }
+    });
+
+    it('gives each group its own unit rows, with the caps of the catalog', async () => {
+        const { document } = await renderPage({ plans: PLANS });
+        const rows = {
+            single: readRows(comparison(document, 'single')),
+            complex: readRows(comparison(document, 'complex')),
+            hotel: readRows(comparison(document, 'hotel'))
+        };
+
+        expect(rows.complex.has('Habitaciones')).toBe(false);
+        expect(rows.complex.get('Unidades')).toEqual(['3', '9', 'Ilimitado']);
+        expect(rows.complex.get('Fotos por unidad')).toEqual(['4', '7', '12']);
+        expect(rows.complex.get('Estadísticas por unidad')).toEqual([
+            'No incluido',
+            'Incluido',
+            'Incluido'
+        ]);
+        expect(rows.complex.has('Unidades de complejo')).toBe(false);
+
+        expect(rows.hotel.get('Habitaciones')).toEqual(['6', '14', 'Ilimitado']);
+        expect(rows.hotel.get('Unidades de complejo')).toEqual(['3', '9', 'Ilimitado']);
+        expect(rows.hotel.has('Unidades')).toBe(false);
+
+        const { t } = createTranslations('es');
+        for (const id of UNIT_ROWS) {
+            expect(rows.single.has(t(`billing.comparison.row.${id}`))).toBe(false);
+        }
+    });
+
+    it.each(LOCALES)('names, explains and draws every unit row in %s', async (locale) => {
+        const { document } = await renderPage({ plans: PLANS, locale });
+        const { t } = createTranslations(locale);
+        const page = ['complex', 'hotel'].map((key) => text(comparison(document, key))).join(' ');
+
+        for (const id of UNIT_ROWS) {
+            expect(COMPARISON_ROW_ICONS[id], id).toBeTypeOf('function');
+            expect(page).toContain(t(`billing.comparison.row.${id}`));
+            expect(page).toContain(t(`billing.comparison.rowDesc.${id}`));
+        }
+        expect(page).not.toMatch(/billing\.comparison/);
+    });
+
+    it('announces the complex plans only until they exist', async () => {
+        const grouped = await renderPage({ plans: PLANS });
+        const common = await renderPage({ plans: COMMON_PLANS });
+
+        expect(grouped.document.querySelector('.comparison-table__complex-teaser')).toBeNull();
+        expect(common.document.querySelector('.comparison-table__complex-teaser')).not.toBeNull();
+        expect(common.document.querySelectorAll('table')).toHaveLength(1);
+        for (const id of UNIT_ROWS) {
+            const label = createTranslations('es').t(`billing.comparison.row.${id}`);
+            expect(readRows(common.document).has(label)).toBe(false);
+        }
+    });
+
+    it('switches the comparison together with the cards', async () => {
+        const { document } = await renderPage({ plans: PLANS });
+        initPlanFamilyTabs({ root: document });
+
+        document.querySelector<HTMLButtonElement>('[data-plan-family="hotel"]')?.click();
+
+        const shown = [...document.querySelectorAll<HTMLElement>('[data-plan-family-panel]')]
+            .filter((panel) => !panel.hidden)
+            .map((panel) => panel.id);
+        expect(shown).toEqual(['plan-family-cards-hotel', 'plan-family-comparison-hotel']);
+        expect(
+            document.querySelector('[data-plan-family="hotel"]')?.getAttribute('aria-controls')
+        ).toBe(shown.join(' '));
+    });
+});
+
 describe('while the unit plans are hidden', () => {
     it('renders one plain grid, the same with common plans as with an API without families', async () => {
         const common = await renderPage({ plans: COMMON_PLANS });
@@ -242,6 +361,7 @@ describe('while the unit plans are hidden', () => {
         expect(common.html).toBe(older.html);
         expect(common.html).not.toContain('plan-family');
         expect(common.html).not.toContain('pricing-cards__family');
+        expect(common.html).not.toContain('pricing-comparison__family');
         expect(common.document.querySelectorAll('#pricing-cards-grid h3')).toHaveLength(3);
         expect(common.document.querySelector<HTMLInputElement>('[data-pricing-select]')?.name).toBe(
             'pricing-select-owner'

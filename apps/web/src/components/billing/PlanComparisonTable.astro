@@ -7,15 +7,14 @@
  * own inline copy, which drifted from the module and left the catalog-veracity
  * guard validating data the site never rendered.
  *
- * Owner audience filters out complex plans and renders a teaser note below.
+ * One plan family per table (HOS-55); `AudiencePricingSections` splits them.
  * Tourist audience shows experience + AI groups.
  *
  * Keeps table semantics while using stacked benefit rows for up to two plans
  * on mobile and horizontal scrolling for wider comparisons.
  *
  * @prop locale - Active locale.
- * @prop plans - Plans from the API (may include complex plans for owners —
- *   they are filtered out inside this component).
+ * @prop plans - Plans from the API, of one family.
  * @prop audience - `'owner'` or `'tourist'`.
  * @prop intlLocale - BCP-47 locale string for Intl.NumberFormat.
  * @prop touristVipPlan - The sellable Tourist VIP plan; the `asTourist` group
@@ -38,7 +37,7 @@ import {
 import type { PricingAudience } from '@/lib/billing-i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
-import { getComparisonGroupLabel, getPlanName } from '@/lib/billing-i18n';
+import { getComparisonGroupLabel, getPlanTierName } from '@/lib/billing-i18n';
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
 import type { TouristVipPlanCells } from '@/lib/billing/tourist-vip-benefits';
 
@@ -67,9 +66,11 @@ interface Props {
 	 * has no inherited group.
 	 */
 	readonly touristVipPlan?: TouristVipPlanCells | null;
+	/** Family this table compares, when the page shows several: names its region (HOS-55). */
+	readonly familyTitle?: string;
 }
 
-const { locale, plans, audience, intlLocale, ctaHref, touristVipPlan = null } = Astro.props;
+const { locale, plans, audience, intlLocale, ctaHref, touristVipPlan = null, familyTitle } = Astro.props;
 const { t } = createTranslations(locale);
 
 const unlimitedLabel = t('billing.comparison.unlimited', 'Ilimitado');
@@ -79,16 +80,14 @@ const upcomingLabel = t('billing.comparison.upcoming', 'Próximamente');
 
 const isAccommodationAudience = audience === 'owner' || audience === 'tourist';
 
-// Complex plans are included by the /planes/comparar/ page but must NOT appear
-// as columns here; the helper re-filters so columns are always active-only and
-// sortOrder-sorted, and the teaser below covers the complex plans (HOS-1032).
+// The helper re-filters: columns are always active-only and sortOrder-sorted (HOS-1032).
 const activePlans = getActivePlans({ plans, audience });
 const scrollsOnMobile = comparisonScrollsOnMobile({ planCount: activePlans.length });
 const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({ group, plans: activePlans, touristVipPlan }));
 ---
 
 <div class="comparison-scroll" data-comparison-scroll>
-<div class="comparison-table__wrapper" data-comparison-viewport role="region" aria-label={t('pricing.comparison.link', 'Comparativa')} tabindex="0">
+<div class="comparison-table__wrapper" data-comparison-viewport role="region" aria-label={familyTitle ?? t('pricing.comparison.link', 'Comparativa')} tabindex="0">
 	<table class:list={['comparison-table', { 'comparison-table--fits-mobile': !scrollsOnMobile }]} role="table">
 		<thead>
 			<tr>
@@ -97,7 +96,7 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 				</th>
 				{activePlans.map((plan) => (
 					<th scope="col" class="comparison-table__plan-col">
-						<span class="comparison-table__plan-name">{getPlanName({ plan, t })}</span>
+						<span class="comparison-table__plan-name">{getPlanTierName({ plan, t })}</span>
 						<PlanComparisonHeaderActions plan={plan} locale={locale} intlLocale={intlLocale}
 							touristPlans={audience === 'tourist' ? activePlans : undefined}
 							ctaHref={isAccommodationAudience ? undefined : ctaHref} />
@@ -180,7 +179,7 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 	<span class="comparison-table__scroll-hint-arrow">→</span>
 </p>}
 
-{audience === 'owner' && (
+{audience === 'owner' && !familyTitle && (
 	<p class="comparison-table__complex-teaser">
 		{t('billing.comparison.complexTeaser', 'Planes especiales para complejos y hoteles — próximamente')}
 	</p>
