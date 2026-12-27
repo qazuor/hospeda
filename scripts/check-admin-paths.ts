@@ -68,7 +68,7 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { ADMIN_PANEL_PATHS } from '@repo/config';
+import { ADMIN_PANEL_PATHS } from '../packages/config/src/admin-panel-paths.js';
 import { stripComments } from './check-permissive-status-asserts.js';
 import { invokedDirectly } from './lib/invoked-directly.js';
 
