@@ -65,7 +65,7 @@ describe('TEST:4.3:4 GUARD:G-FAC-10 - the purge covers every content column', ()
         expect(result.output).toMatch(/^OK GUARD:G-FAC-10: /);
         expect(result.output).toContain('accommodations 50 columns / 16 SET');
         expect(result.output).toContain('venues 58 columns / 24 SET');
-        expect(result.output).toContain('experiences 53 columns / 25 SET');
+        expect(result.output).toContain('experiences 55 columns / 27 SET');
         expect(result.output).toContain('96 system rows and 6 action-15 exceptions');
     });
 
@@ -112,7 +112,7 @@ describe('TEST:4.3:4 GUARD:G-FAC-10 - the purge covers every content column', ()
         expect(scan.assignments.venue).toContain('entry_price_updated_at');
         expect(scan.assignments.venue).toContain('policies');
         expect(scan.assignments.accommodation).toHaveLength(16);
-        expect(scan.assignments.experience).toHaveLength(25);
+        expect(scan.assignments.experience).toHaveLength(27);
     });
 
     it('converts between the purge snake_case and the action-15 camelCase', () => {
