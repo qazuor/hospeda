@@ -292,6 +292,20 @@ describe('AC-F7a-2.3: a trial past its end', () => {
     });
 });
 
+it('does not cover anyone with a revoked permanent grant', async () => {
+    await alone(async (tx) => {
+        const { userId } = await seedCoverageUser(tx);
+        await seedPermanentGrant(tx, {
+            beneficiaryUserId: userId,
+            grantedBy: userId,
+            anchors: [{ vertical: 'accommodation' }],
+            revoked: true
+        });
+
+        expect((await read(tx)).rows).toEqual([]);
+    });
+});
+
 describe('AC-F7a-1.5: team accounts', () => {
     it('come in only on request and marked, whatever puts them there', async () => {
         await alone(async (tx) => {
