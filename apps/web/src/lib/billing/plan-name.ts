@@ -21,6 +21,20 @@ export function getPlanName(input: { plan: PlanLike; t: Translator }): string {
     return t(`billing.plan.${plan.slug}.name`, plan.name);
 }
 
+/**
+ * Short name of a plan inside its own group on the pricing page (HOS-55): "Básico" under
+ * "Complejos", where the full "Complejo Básico" would only repeat the group. Plans whose name is
+ * already the tier (every one but complexes and hotels) read the same as {@link getPlanName}.
+ *
+ * @param input.plan - Plan slug and stored name.
+ * @param input.t - Translator.
+ * @returns The tier name.
+ */
+export function getPlanTierName(input: { plan: PlanLike; t: Translator }): string {
+    const { plan, t } = input;
+    return t(`billing.plan.${plan.slug}.tierName`, getPlanName({ plan, t }));
+}
+
 /** Vertical whose single plan reads as the vertical label ("Turista VIP"). */
 const TOURIST_VERTICAL = 'tourist';
 

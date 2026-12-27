@@ -643,6 +643,36 @@
             "name": "Premium",
             "description": "Featured listing, everything in Professional, plus custom branding (coming soon), a verification badge, and unlimited promotions."
         },
+        "complejo-basico": {
+            "name": "Basic Complex",
+            "tierName": "Basic",
+            "description": "For a small complex, with what it needs to look its best."
+        },
+        "complejo-pro": {
+            "name": "Professional Complex",
+            "tierName": "Professional",
+            "description": "Connected calendars, statistics per unit and more AI queries."
+        },
+        "complejo-premium": {
+            "name": "Premium Complex",
+            "tierName": "Premium",
+            "description": "Everything in Professional, with the highest unit limit and more AI queries."
+        },
+        "hotel-basico": {
+            "name": "Basic Hotel",
+            "tierName": "Basic",
+            "description": "For a small hotel or hostel, with what it needs to look its best."
+        },
+        "hotel-pro": {
+            "name": "Professional Hotel",
+            "tierName": "Professional",
+            "description": "Connected calendars, statistics per room and more AI queries."
+        },
+        "hotel-premium": {
+            "name": "Premium Hotel",
+            "tierName": "Premium",
+            "description": "Everything in Professional, with the highest room limit and more AI queries."
+        },
         "tourist-free": {
             "name": "Free",
             "description": "Save favorites, read reviews, and plan your next trip at no cost."
@@ -1022,7 +1052,7 @@
     "addon": {
         "extra-accommodations-5": {
             "name": "Extra Accommodations Pack (+5)",
-            "description": "Adds 5 additional accommodations to your plan. Renews monthly."
+            "description": "Adds 5 additional accommodations to your plan. Renews monthly. It does not add units in complexes or rooms in hotels."
         },
         "extra-photos-venue-20": {
             "name": "Extra venue photos (+20)",
@@ -1034,7 +1064,7 @@
         },
         "extra-photos-20": {
             "name": "Extra Photos Pack (+20 photos)",
-            "description": "Adds 20 additional photos to each accommodation. Renews monthly."
+            "description": "Adds 20 additional photos to each accommodation. Renews monthly. It does not add photos per unit in complexes or hotels."
         },
         "extra-venues-1": {
             "name": "Extra Comer y salir Listing (+1)",
@@ -1098,7 +1128,7 @@
         },
         "extra-accommodations-1": {
             "name": "Extra accommodation (+1)",
-            "description": "Adds 1 more accommodation to your plan. Renews monthly."
+            "description": "Adds 1 more accommodation to your plan. Renews monthly. It does not add units in complexes or rooms in hotels."
         },
         "extra-experiences-2": {
             "name": "Extra experience listings (+2)",
@@ -1110,7 +1140,7 @@
         },
         "extra-photos-50": {
             "name": "Extra photos pack (+50 photos)",
-            "description": "Adds 50 more photos to each accommodation. Renews monthly."
+            "description": "Adds 50 more photos to each accommodation. Renews monthly. It does not add photos per unit in complexes or hotels."
         },
         "extra-photos-venue-50": {
             "name": "Extra venue photos (+50)",

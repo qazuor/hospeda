@@ -60,6 +60,12 @@
             "owner-basico": "quien alquila una sola propiedad y recién empieza a publicarla",
             "owner-pro": "quien maneja varias propiedades y ya recibe reservas seguido",
             "owner-premium": "quien vive de alquilar y necesita todas las herramientas y el mayor alcance",
+            "complejo-basico": "quien tiene pocas cabañas o departamentos en el mismo lugar",
+            "complejo-pro": "quien maneja varias unidades y también publica en Airbnb o Booking",
+            "complejo-premium": "complejos grandes o que siguen creciendo",
+            "hotel-basico": "hostels y hoteles familiares",
+            "hotel-pro": "quien también publica en Airbnb o Booking",
+            "hotel-premium": "hoteles grandes o que siguen creciendo",
             "tourist-free": "quien está empezando a mirar alojamientos y quiere guardar algunos favoritos",
             "tourist-vip": "quien viaja seguido y quiere todos los beneficios",
             "venue-basico": "quien recién publica su local y quiere estar en el mapa",
@@ -176,6 +182,21 @@
         "pageTitle": "Precios de los planes para publicar tu alojamiento",
         "pageDescription": "Mirá cuánto sale cada plan para publicar tu alojamiento en Hospeda y elegí el tuyo.",
         "ctaLabel": "Empezar"
+    },
+    "families": {
+        "tabsLabel": "Qué querés publicar",
+        "single": {
+            "title": "Alojamientos",
+            "description": "Una o varias propiedades que se alquilan por separado, aunque estén en lugares distintos."
+        },
+        "complex": {
+            "title": "Complejos",
+            "description": "Varias cabañas, departamentos o bungalows en el mismo lugar, dentro de una sola ficha."
+        },
+        "hotel": {
+            "title": "Hoteles y hostels",
+            "description": "Habitaciones o camas en un mismo establecimiento, dentro de una sola ficha."
+        }
     },
     "tourist": {
         "title": "Planes para turistas",

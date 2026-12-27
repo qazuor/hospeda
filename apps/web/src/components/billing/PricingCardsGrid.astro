@@ -22,6 +22,8 @@
  * thin.
  */
 
+import PlanFamilyHeading from '@/components/billing/PlanFamilyHeading.astro';
+import PlanFamilyTabs from '@/components/billing/PlanFamilyTabs.astro';
 import PricingCardItemLine from '@/components/billing/PricingCardItem.astro';
 import { PlanCardCta } from '@/components/billing/PlanCardCta.client';
 import { RefereeDiscountNotice } from '@/components/billing/RefereeDiscountNotice.client';
@@ -29,7 +31,7 @@ import { TouristPlanAction } from '@/components/billing/TouristPlanAction.client
 import { selectInheritedTouristPlan } from '@/lib/billing/plan-badge';
 import { PlanCardTrialGate } from '@/components/billing/PlanCardTrialGate.client';
 import { SubscribeButton } from '@/components/billing/SubscribeButton.client';
-import { buildPricingCardViews } from '@/components/billing/pricing-card-view';
+import { buildPricingCardGroups } from '@/components/billing/pricing-card-view';
 import { resolvePlanWatermarkIcon } from '@/components/billing/plan-watermark-icon';
 import type { PricingPlan } from '@/components/billing/pricing-card-view';
 import type { TouristVipBenefitKeys } from '@/lib/billing/tourist-vip-benefits';
@@ -202,7 +204,7 @@ const showsTrialConsumesNote = TRIAL_CONSUMES_NOTE_BY_AUDIENCE[audience];
 const trialConsumesNote = t('pricing.startConsumesTrialNote');
 
 /** Every card's copy, prices and item split — see `pricing-card-view.ts`. */
-const { cards, maxAnnualSavingPercent } = buildPricingCardViews({
+const { groups, maxAnnualSavingPercent } = buildPricingCardGroups({
 	plans,
 	audience,
 	intlLocale,
@@ -222,6 +224,14 @@ const annualBadgeLabel =
 
 /** One radio group per audience, so the two pricing pages never share a name. */
 const selectGroupName = `pricing-select-${audience}`;
+
+/**
+ * Plan families (HOS-55): with plans of more than one, each gets its own grid, panel, ids and
+ * radio group, and the cards' names go one heading level down, under the group's. With one (every
+ * audience today) the grid is the only thing rendered.
+ */
+const isGrouped = groups.length > 1;
+const CardName = isGrouped ? 'h4' : 'h3';
 ---
 
 <div
@@ -230,6 +240,7 @@ const selectGroupName = `pricing-select-${audience}`;
 	data-audience={audience}
 >
 	<h2 class="sr-only">{sectionHeading}</h2>
+	{isGrouped && <PlanFamilyTabs locale={locale} familyKeys={groups.map((group) => group.key)} />}
 
 	{/*
 		The billing-interval toggle. It used to be a bare pill pair that read as
@@ -292,9 +303,10 @@ const selectGroupName = `pricing-select-${audience}`;
 			actionUrl={emptyActionUrl}
 			actionLabel={emptyActionLabel}
 		/>
-	) : (
+	) : groups.map(({ key, cards }) => {
+		const cardsGrid = (
 		<div
-			id="pricing-cards-grid"
+			id={isGrouped ? `pricing-cards-grid-${key}` : 'pricing-cards-grid'}
 			class="pricing-cards__grid"
 			data-count={Math.min(cards.length, 3)}
 		>
@@ -339,7 +351,7 @@ const selectGroupName = `pricing-select-${audience}`;
 						type="radio"
 						class="sr-only pricing-card__select"
 						id={card.selectId}
-						name={selectGroupName}
+						name={isGrouped ? `${selectGroupName}-${key}` : selectGroupName}
 						aria-label={card.selectAriaLabel}
 						data-pricing-select
 					/>
@@ -354,7 +366,7 @@ const selectGroupName = `pricing-select-${audience}`;
 						row list further down is SIX entries, not seven.
 					*/}
 					<div class="pricing-card__header">
-						<h3 class="pricing-card__name">{card.name}</h3>
+						<CardName class="pricing-card__name">{card.name}</CardName>
 						<p class="pricing-card__desc">{card.description}</p>
 					</div>
 					{/*
@@ -572,7 +584,7 @@ const selectGroupName = `pricing-select-${audience}`;
 						</div>
 					)}
 					{ctaMode === 'checkout' && pricingVertical !== null && card.plan.planVersionId && card.plan.billingOptions && (
-						<PlanCardCta client:idle locale={locale} vertical={pricingVertical} planId={card.plan.id} planVersionId={card.plan.planVersionId} billingOptions={card.plan.billingOptions} planName={card.name} inheritedPlanVersionId={inheritedPlanVersionId} />
+						<PlanCardCta client:idle locale={locale} vertical={pricingVertical} planId={card.plan.id} planVersionId={card.plan.planVersionId} billingOptions={card.plan.billingOptions} planName={card.fullName} inheritedPlanVersionId={inheritedPlanVersionId} />
 					)}
 					{ctaMode === 'checkout' && pricingVertical === 'tourist' && card.plan.monthlyPriceArs === 0 && (
 						<TouristPlanAction client:idle locale={locale} plans={[card.plan]} mode="freeCard" href="#pricing-comparison-heading" label={t('pricing.comparison.link')} />
@@ -581,7 +593,19 @@ const selectGroupName = `pricing-select-${audience}`;
 				);
 			})}
 		</div>
-	)}
+		);
+		return isGrouped ? (
+			<section
+				class="pricing-cards__family"
+				id={`plan-family-cards-${key}`}
+				aria-labelledby={`plan-family-heading-${key}`}
+				data-plan-family-panel={key}
+			>
+				<PlanFamilyHeading locale={locale} familyKey={key} headingId={`plan-family-heading-${key}`} />
+				{cardsGrid}
+			</section>
+		) : cardsGrid;
+	})}
 {ctaMode === 'checkout' && subscribeVertical !== null && (
 	<div class="pricing-cards__subscribe">
 		<SubscribeButton client:idle locale={locale} vertical={subscribeVertical} />
@@ -597,6 +621,15 @@ const selectGroupName = `pricing-select-${audience}`;
 		max-width: var(--container-max);
 		margin: 0 auto;
 		padding: 0 var(--space-container-x);
+	}
+
+	/* One plan family (HOS-55): stacked without JavaScript, one at a time once the tabs are live. */
+	.pricing-cards__family + .pricing-cards__family {
+		margin-top: var(--space-12);
+	}
+
+	.pricing-cards__family[hidden] {
+		display: none;
 	}
 
 	.pricing-cards__subscribe {

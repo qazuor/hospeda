@@ -1,0 +1,94 @@
+---
+/**
+ * @file PlanFamilyTabs.astro
+ * @description Tab list of the pricing page's plan groups (HOS-55). Served hidden: without
+ * JavaScript the groups are already readable one below the other, and `initPlanFamilyTabs` shows
+ * the list and links each tab to its panels.
+ */
+
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	/** Keys of the rendered groups (`PlanFamilyGroup.key`), in display order. */
+	readonly familyKeys: readonly string[];
+}
+
+const { locale, familyKeys } = Astro.props;
+const { t } = createTranslations(locale);
+---
+
+<div class="plan-family-tabs" role="tablist" aria-label={t('pricing.families.tabsLabel')} data-plan-family-tabs hidden>
+	{familyKeys.map((key, index) => (
+		<button
+			type="button"
+			class="plan-family-tabs__tab"
+			role="tab"
+			id={`plan-family-tab-${key}`}
+			aria-selected={index === 0 ? 'true' : 'false'}
+			tabindex={index === 0 ? 0 : -1}
+			data-plan-family={key}
+		>
+			{t(`pricing.families.${key}.title`)}
+		</button>
+	))}
+</div>
+
+<style>
+	.plan-family-tabs {
+		display: flex;
+		gap: var(--space-1);
+		width: fit-content;
+		max-width: 100%;
+		margin: 0 auto var(--space-4);
+		padding: var(--space-1);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+		border: 1px solid var(--core-foreground-a10);
+		border-radius: var(--radius-pill, 999px);
+		background-color: var(--core-card);
+	}
+
+	.plan-family-tabs[hidden] {
+		display: none;
+	}
+
+	.plan-family-tabs__tab {
+		flex: 0 0 auto;
+		min-height: 44px;
+		padding: var(--space-2) var(--space-5);
+		border: 0;
+		border-radius: var(--radius-pill, 999px);
+		background: none;
+		color: var(--core-foreground);
+		font-family: var(--font-sans);
+		font-size: var(--text-body-sm);
+		font-weight: 600;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.plan-family-tabs__tab[aria-selected='true'] {
+		background-color: var(--brand-primary-a15);
+		color: var(--brand-primary-text);
+	}
+
+	/* Inset: the scrolling list would clip an outside outline. */
+	.plan-family-tabs__tab:focus-visible {
+		outline: 2px solid var(--brand-accent);
+		outline-offset: -2px;
+	}
+
+	@media (max-width: 480px) {
+		.plan-family-tabs__tab {
+			padding-inline: var(--space-3);
+		}
+	}
+</style>
+
+<script>
+	import { initPlanFamilyTabs } from '@/lib/billing/plan-family-tabs';
+	// Fires on the first load and after every client-side navigation.
+	document.addEventListener('astro:page-load', () => initPlanFamilyTabs());
+</script>
