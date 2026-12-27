@@ -2893,7 +2893,9 @@ export class AccommodationService extends BaseCrudService<
                         page: validated.page ?? 1,
                         pageSize: validated.pageSize ?? 10,
                         // SPEC-167 T-026: destination list is always a public view.
-                        publishedOnly: true
+                        publishedOnly: true,
+                        // HOS-55: same family filter the public list accepts.
+                        ...(validated.family === undefined ? {} : { family: validated.family })
                     },
                     ctx?.tx
                 );

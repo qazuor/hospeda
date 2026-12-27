@@ -44,7 +44,11 @@ export const createSimilarDbStub = (state: SimilarDbState) => ({
     }),
     accommodationMediaModel: {
         findByAccommodations: async () => new Map<string, unknown[]>()
-    }
+    },
+    // HOS-55 U6.4: the similar query now asks for the unit match clause and the page's
+    // summaries. Shape-only here: the real SQL is pinned by the db package's tests.
+    buildUnitGroupMatchClause: () => ({ __unitGroupMatch: true }),
+    findUnitSummariesForPage: async () => new Map()
 });
 
 /**

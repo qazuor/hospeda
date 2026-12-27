@@ -19,6 +19,7 @@
  * the operand of that `IS NULL` can be identified unambiguously.
  */
 
+import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../../src/types';
@@ -47,6 +48,9 @@ vi.mock('@repo/db', () => ({
     accommodationMediaModel: {
         findByAccommodations: mockFindByAccommodations
     },
+    // HOS-55 U6.4: the similarity query now also requires a complex to have an operative unit.
+    buildUnitGroupMatchClause: () => sql`(unit group match)`,
+    findUnitSummariesForPage: vi.fn().mockResolvedValue(new Map()),
     accommodations: {
         id: 'acc.id',
         slug: 'acc.slug',
@@ -257,8 +261,8 @@ describe('publicGetSimilarRoute — HOS-288 soft-deleted rows must be excluded',
 
         const where = (mockFindMany.mock.calls[0]?.[0] as { where?: unknown } | undefined)?.where;
         const conditions = flattenAndConditions(where);
-        // or(type, destination) + ne(id) + eq(publicationStatus) + isNull(deletedAt)
-        expect(conditions).toHaveLength(4);
+        // or(type, destination) + ne(id) + eq(publicationStatus) + isNull(deletedAt) + or(family, unit match)
+        expect(conditions).toHaveLength(5);
         expect(hasDeletedAtIsNull(where)).toBe(true);
         expect(hasPublishedOnly(where)).toBe(true);
         expect(hasPublishedOnly(sourceLookupWhere)).toBe(true);
