@@ -781,7 +781,7 @@
             "street": {
                 "label": "Rua",
                 "description": "Nome da rua",
-                "placeholder": "Av. Costanera"
+                "placeholder": "Ex.: Av. Costanera"
             },
             "number": {
                 "label": "Número",
@@ -796,7 +796,7 @@
             "apartment": {
                 "label": "Apartamento ou loja",
                 "description": "Unidade (opcional)",
-                "placeholder": "B"
+                "placeholder": "Ex.: B"
             }
         },
         "listingCoordinates": {
