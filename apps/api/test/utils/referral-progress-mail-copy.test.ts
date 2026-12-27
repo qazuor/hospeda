@@ -219,10 +219,61 @@ describe('HOS-3103 referral progress mail copy', () => {
     });
 
     it.each([
+        ['es', 'Por qué: tu acuerdo comercial no usa los meses gratis por recomendaciones.'],
+        ['en', 'Why: your commercial agreement does not use free months from referrals.'],
+        ['pt', 'Por quê: seu acordo comercial não usa os meses grátis por indicações.']
+    ] as const)('tells an agreement-only customer why, in %s, through the production sender (HOS-2211)', async (locale, reason) => {
+        const render = buildOutboxSenderRender({ siteUrl: 'https://hospeda.test' });
+        const mail = (bankReason: string) =>
+            render(
+                row({
+                    referralId: 'referral-1',
+                    locale,
+                    refereeDisplayName: 'Mariana',
+                    kind: 'MONTH_BANKED',
+                    months: 1,
+                    bankReason
+                })
+            );
+
+        const agreementOnly = renderToStaticMarkup((await mail('AGREEMENT_ONLY')).react);
+        const nothing = renderToStaticMarkup((await mail('NO_SUBSCRIPTION')).react);
+
+        expect(agreementOnly).toContain(escapeHtml(reason));
+        expect(agreementOnly).not.toContain(escapeHtml(locales[locale].bankReasonNoSubscription));
+        expect(nothing).toContain(escapeHtml(locales[locale].bankReasonNoSubscription));
+        expect(nothing).not.toContain(escapeHtml(reason));
+    });
+
+    it('still renders the reasons already stored in the outbox', () => {
+        // Literal on purpose: dropping a reason would leave its queued rows undeliverable.
+        for (const bankReason of [
+            'ANNUAL_PLAN',
+            'SUBSCRIPTION_PAUSED',
+            'PERMANENT_GRANT',
+            'MANUAL_PAYMENT',
+            'NO_SUBSCRIPTION',
+            'TRIAL_NOT_EXTENDABLE',
+            'OTHER'
+        ])
+            expect(
+                ReferralProgressPayloadSchema.safeParse({
+                    referralId: 'referral-1',
+                    locale: 'es',
+                    refereeDisplayName: 'Mariana',
+                    kind: 'MONTH_BANKED',
+                    months: 1,
+                    bankReason
+                }).success
+            ).toBe(true);
+    });
+
+    it.each([
         { kind: 'SIGNED_UP' },
         { kind: 'FIRST_PAYMENT', holdDays: 30 },
         { kind: 'CAP_REACHED', annualCapMonths: 6 },
-        { kind: 'MONTH_BANKED', months: 1, bankReason: 'NO_SUBSCRIPTION' }
+        { kind: 'MONTH_BANKED', months: 1, bankReason: 'NO_SUBSCRIPTION' },
+        { kind: 'MONTH_BANKED', months: 1, bankReason: 'AGREEMENT_ONLY' }
     ] as const)('parses a service-core payload of kind $kind with the renderer schema', (extra) => {
         // Arrange
         const payload: ReferralProgressPayload = {

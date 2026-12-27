@@ -137,7 +137,9 @@ export type ReferralRewardTarget =
  * 2. the running trial;
  * 3. nothing: the month stays banked. When the referrer has PRINCIPALs but the
  *    preflight refused them all, the reason is the first one's refusal
- *    (`COURTESY_REFUSED:<reason>`), else `NO_SUBSCRIPTION`.
+ *    (`COURTESY_REFUSED:<reason>`); else `AGREEMENT_ONLY` when a commercial
+ *    agreement is their only title (HOS-2211), else `NO_SUBSCRIPTION`. The two
+ *    behave the same (durable, retried on every run): only the mail text differs.
  *
  * So an annual PRINCIPAL never hides a monthly one in another vertical, and a
  * PRINCIPAL in grace never hides a running trial.
@@ -146,6 +148,7 @@ export type ReferralRewardTarget =
  * @param input.courtesy - The first PRINCIPAL the preflight accepted, or `null`
  * @param input.courtesyRefusal - The preflight's refusal of the first PRINCIPAL, when none was accepted
  * @param input.trialVertical - The vertical of the referrer's running trial
+ * @param input.agreementOnly - Whether an agreement is the referrer's only title (`isAgreementOnlyReferrer`)
  * @returns The target
  */
 export function pickReferralRewardTarget(input: {
@@ -153,13 +156,14 @@ export function pickReferralRewardTarget(input: {
     readonly courtesy: ReferralCourtesyCandidate | null;
     readonly courtesyRefusal: string | null;
     readonly trialVertical: string | null;
+    readonly agreementOnly: boolean;
 }): ReferralRewardTarget {
     if (!input.active) return { kind: 'NONE', reason: 'REFERRER_INACTIVE' };
     if (input.courtesy) return { kind: 'COURTESY', ...input.courtesy };
     if (input.trialVertical) return { kind: 'TRIAL', vertical: input.trialVertical };
     if (input.courtesyRefusal)
         return { kind: 'NONE', reason: `COURTESY_REFUSED:${input.courtesyRefusal}` };
-    return { kind: 'NONE', reason: 'NO_SUBSCRIPTION' };
+    return { kind: 'NONE', reason: input.agreementOnly ? 'AGREEMENT_ONLY' : 'NO_SUBSCRIPTION' };
 }
 
 /** Bank reasons that a later run may well clear on its own; the banked mail waits for them. */
