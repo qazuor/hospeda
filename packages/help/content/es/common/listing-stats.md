@@ -58,10 +58,10 @@ También podés pedirle las visitas de una ficha a un asistente de IA conectado 
 
 ## Cómo se hace
 
-1. Si tenés un comercio o una experiencia, entrá a «Mis locales» o «Mis experiencias»: el bloque «Vistas» muestra las visitas de cada ficha, con personas únicas y visitas en total. Elegí el período con los botones del bloque. Debajo de la lista hay un gráfico día por día con las visitas de todas tus fichas de ese tipo en el período elegido. En «Tráfico» ves de dónde vienen, países y dispositivos de una ficha publicada por vez: si tenés varias, elegís cuál.
+1. Si tenés un comercio o una experiencia, entrá a «Mis locales» o «Mis experiencias»: el bloque «Vistas» muestra las visitas de cada ficha, con personas únicas y visitas en total. Elegí el período con los botones del bloque. Debajo de la lista, en «Ver detalle por día», hay un gráfico con las visitas de todas tus fichas de ese tipo en el período elegido. En «Tráfico» ves de dónde vienen, países y dispositivos de una ficha publicada por vez: si tenés varias, elegís cuál, y tocás «Ver detalle del tráfico».
 2. También podés abrir «Tablero de locales» o «Tablero de experiencias» desde el menú de tu cuenta: la tarjeta «Visitas» muestra las visitas de los últimos días y cuántas personas fueron.
 3. Si tenés alojamientos, entrá a «Panel del anfitrión» y bajá hasta «Estadísticas»: ahí están las vistas y tus consultas.
-4. En «Mis locales», «Mis experiencias» y «Mis alojamientos», el bloque «Contactos y favoritos» cuenta los toques en los canales de contacto de tus fichas publicadas y cuántas personas las guardaron. El día por día está en «Ver detalle por día».
+4. En «Mis locales», «Mis experiencias» y «Mis alojamientos», el bloque «Contactos y favoritos» cuenta los toques en los canales de contacto de tus fichas publicadas y cuántas personas las guardaron. Arranca cerrado: ves el resumen y, al tocarlo, se abre. Adentro, el día por día está en «Ver detalle por día».
 5. Para pedírselo a un asistente, preguntale por ejemplo «¿cuántas visitas tuvo mi ficha este mes?». Mirá {{article:ai-assistants|cómo conectar un asistente}}.
 
 ## Qué esperar
