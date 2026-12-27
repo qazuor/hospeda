@@ -12,6 +12,7 @@ export * from './assert-vertical-not-in-agreement.ts';
 export * from './cancel-agreement-payer.ts';
 export * from './classify-agreement-version-change.ts';
 export * from './emit-agreement-coverage-changes.ts';
+export * from './evaluate-agreement-authorize.ts';
 export * from './find-agreement-blockers.ts';
 export * from './live-agreement-child-reads.ts';
 export * from './lock-customer-row.ts';

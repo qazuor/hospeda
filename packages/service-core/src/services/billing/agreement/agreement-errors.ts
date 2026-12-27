@@ -9,6 +9,8 @@ export type AgreementRefusalReason =
     | 'AGREEMENT_MANAGED'
     | 'AGREEMENT_ADDONS_NOT_AVAILABLE'
     | 'AGREEMENT_NOT_CARD'
+    | 'AGREEMENT_NOT_LIVE'
+    | 'AGREEMENT_VERSION_NOT_OFFERED'
     | 'AGREEMENT_ALREADY_OFFERED'
     | 'AGREEMENT_ALREADY_LIVE'
     | 'VERTICAL_IN_AGREEMENT'
@@ -41,6 +43,11 @@ export const agreementAddonsNotAvailable = (): ServiceError =>
     conflict('AGREEMENT_ADDONS_NOT_AVAILABLE');
 /** Provider authorization is unavailable for a manual agreement. */
 export const agreementNotCard = (): ServiceError => conflict('AGREEMENT_NOT_CARD');
+/** The agreement is no longer an open offer. */
+export const agreementNotLive = (): ServiceError => conflict('AGREEMENT_NOT_LIVE');
+/** The version is not the first terms of an open offer. */
+export const agreementVersionNotOffered = (): ServiceError =>
+    conflict('AGREEMENT_VERSION_NOT_OFFERED');
 /** The customer already has an agreement waiting to be accepted (AC-1.4). */
 export const agreementAlreadyOffered = (input: {
     readonly existingAgreementId: string;

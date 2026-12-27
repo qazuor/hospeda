@@ -87,7 +87,8 @@ async function findOutsideVipPrincipal(input: {
 
 /**
  * The single terms validator shared by `POST /`, `POST /preview`,
- * `POST /:id/versions/preview` and the offer replacement (M4, AC-8.15): reads
+ * `POST /:id/versions/preview`, the offer replacement (M4, AC-8.15) and the
+ * authorize checks (AC-3.12): reads
  * the agreement defaults, resolves each line's plan-version facts, finds the
  * outside VIP principal, runs {@link checkAgreementTerms} and then
  * {@link findAgreementBlockers}. It writes nothing.
@@ -95,13 +96,17 @@ async function findOutsideVipPrincipal(input: {
  * @param input.tx - Optional caller transaction
  * @param input.customerUserId - `null` for a NEW customer (D47): nothing to block
  * @param input.terms - The terms being offered
+ * @param input.at - `AUTHORIZE` keeps a plan version that stopped being current valid, and skips the
+ *   children of the version's own live payer (AC-3.10)
+ * @param input.versionId - The version being authorized, required with `AUTHORIZE`
  * @param input.replacingVersionId - The version being replaced, when any
  */
 export async function validateAgreementTerms(input: {
     readonly tx?: DrizzleClient;
     readonly customerUserId: string | null;
     readonly terms: AgreementVersionTerms;
-    readonly at: 'OFFER';
+    readonly at: 'OFFER' | 'AUTHORIZE';
+    readonly versionId?: string;
     readonly replacingVersionId?: string;
 }): Promise<AgreementValidationResult> {
     const db = input.tx ?? getDb();
@@ -132,6 +137,7 @@ export async function validateAgreementTerms(input: {
                   includeTouristIfVip: lines.some((line) => line.inheritsTouristVip),
                   at: input.at,
                   paymentMethod: input.terms.paymentMethod,
+                  versionId: input.versionId,
                   replacingVersionId: input.replacingVersionId
               });
 
