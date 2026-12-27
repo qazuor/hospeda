@@ -81,6 +81,7 @@ export async function applyGraceReminder(input: {
     if (
         row?.status !== 'GRACE_PERIOD' ||
         row.class !== 'PRINCIPAL' ||
+        row.paymentMethod === 'AGREEMENT' ||
         !row.startedAt ||
         !row.endsAt ||
         row.endsAt <= input.now

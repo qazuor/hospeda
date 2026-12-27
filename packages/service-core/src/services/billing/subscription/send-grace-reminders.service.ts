@@ -50,6 +50,8 @@ export async function sendGraceReminders(
         .where(
             dbPkg.and(
                 dbPkg.eq(dbPkg.subscriptions.class, 'PRINCIPAL'),
+                // An agreement child is in grace because its payer is: never one reminder each.
+                dbPkg.ne(dbPkg.subscriptions.paymentMethod, 'AGREEMENT'),
                 dbPkg.eq(dbPkg.subscriptions.status, 'GRACE_PERIOD'),
                 dbPkg.gt(dbPkg.subscriptions.graceEndsAt, now)
             )

@@ -1,0 +1,2475 @@
+{
+    "propagators": [
+        {
+            "file": "packages/service-core/src/services/billing/agreement/cancel-agreement-payer.ts",
+            "symbol": "cancelAgreementPayerInTx"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/arrears-suspension-write.ts",
+            "symbol": "propagateArrearsSuspension"
+        }
+    ],
+    "writers": [
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "abandonPendingAgreementPayer",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S42: the act that calls it propagates."
+        },
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "abandonPendingAuthorization.write",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S3/S42: the expiry of windows abandons the payer through it and propagates."
+        },
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "abandonReplacedPendingAuthorization",
+            "sites": 1,
+            "decision": "REFUSES",
+            "reason": "S39/S40 of a PRINCIPAL attempt; both callers name the row of an attempt with a creation key or an explicit cancel, which refuses a child.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'PRINCIPAL')"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/cancel-pending-attempt.service.ts",
+                    "symbol": "cancelPendingAttempt",
+                    "code": "assertNotAgreementChild(candidate.subscription)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/resolve-live-commitment.ts",
+                    "code": "if (isAgreementChildRow(subscription)) throw verticalInAgreement()"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "activatePendingAuthorization",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S2/S41: the payer is activated by activateAgreementPayer, which propagates.",
+            "callersWithoutPayer": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/activate-pending-with-signup-notice.ts",
+                    "symbol": "activatePendingWithSignupNotice",
+                    "reason": "activatePending calls it only for a PRINCIPAL, after refusing a child; the payer takes activateAgreementPayer."
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/register-manual-payment.service.ts",
+                    "symbol": "registerManualPayment",
+                    "reason": "Its check() admits only a PRINCIPAL MANUAL row; the MANUAL payer arrives in phase 4b and must propagate then."
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/tourist-vip.model.ts",
+            "symbol": "closeCancelledVip",
+            "sites": 1,
+            "decision": "REFUSES",
+            "reason": "S38 closes a standalone tourist VIP; a child row is left out and a payer has no vertical.",
+            "evidence": [
+                {
+                    "code": "isNull(subscriptions.payerSubscriptionId)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/addon-instance-a2.ts",
+            "symbol": "applyA2Recurring",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes a COMPLEMENTO.",
+            "evidence": [
+                {
+                    "code": "complement?.class !== 'COMPLEMENTO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/expire-addon-authorization-windows.service.ts",
+            "symbol": "abandonRecurring",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes a COMPLEMENTO.",
+            "evidence": [
+                {
+                    "code": "complement?.class !== 'COMPLEMENTO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/listing-addon-end-schedule.ts",
+            "symbol": "scheduleListingAddonEnd",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes the COMPLEMENTO that lockListingAddon checked.",
+            "evidence": [
+                {
+                    "code": "lockListingAddon({ tx, instanceId })"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/addon/listing-addon-end-schedule.ts",
+                    "symbol": "lockListingAddon",
+                    "code": "complement.class !== 'COMPLEMENTO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/listing-addon-end-schedule.ts",
+            "symbol": "unscheduleListingAddonEnd",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes the COMPLEMENTO that lockListingAddon checked.",
+            "evidence": [
+                {
+                    "code": "lockListingAddon({ tx, instanceId })"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/addon/listing-addon-end-schedule.ts",
+                    "symbol": "lockListingAddon",
+                    "code": "complement.class !== 'COMPLEMENTO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/release-pending-complement.ts",
+            "symbol": "abandonPairInTransaction",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes a COMPLEMENTO.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/agreement-consistency-check.ts",
+            "symbol": "closeOrphanedChild",
+            "sites": 1,
+            "decision": "REALIGNS_CHILDREN",
+            "reason": "Check (d), AC-6.14: closes a live child of a payer that already ended."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/propagate-payer-transition.ts",
+            "symbol": "propagatePayerTransition",
+            "sites": 2,
+            "decision": "REALIGNS_CHILDREN",
+            "reason": "The propagation itself: both writes are on the children of a payer already written."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
+            "symbol": "writeS13Cancellation",
+            "sites": 1,
+            "decision": "REFUSES",
+            "reason": "S13 throws before writing when a beneficiary vertical has a live agreement child.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
+                    "code": "findLiveAgreementVerticals({"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/grant/permanent-grant-s20.ts",
+            "symbol": "writeS20ComplementCancellation",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes rows of readS20ComplementRows, all COMPLEMENTO.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/grant/permanent-grant-s20.ts",
+                    "symbol": "readS20ComplementRows",
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/notice/mirror-cancelled-on-active.ts",
+            "symbol": "mirrorProviderCancellationOnActive",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "The provider cancelled an ACTIVE payer."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/notice/mirror-cancelled-on-grace.ts",
+            "symbol": "mirrorProviderCancellationOnGrace",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "The provider cancelled a payer in grace."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/notice/mirror-our-cancellation-on-active.ts",
+            "symbol": "mirrorOurCancellationOnActive",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "Our own cancellation read back on an ACTIVE payer."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/arrears-suspension-write.ts",
+            "symbol": "writeArrearsSuspensionInTx",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S6/S46: arrears suspension.",
+            "callersWithoutPayer": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/declare-manual-unpaid.service.ts",
+                    "symbol": "declareManualPaymentUnpaid",
+                    "reason": "Its check() admits only a PRINCIPAL MANUAL row; the MANUAL payer arrives in phase 4b and must propagate then."
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/expire-manual-grace.service.ts",
+                    "symbol": "expireManualGraces",
+                    "reason": "It admits only a PRINCIPAL MANUAL row; the MANUAL payer arrives in phase 4b and must propagate then."
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancel-active-subscription.service.ts",
+            "symbol": "writeS11Cancellation",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S11/S48: scheduled cancellation; the calling act propagates."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancel-direct-subscription.service.ts",
+            "symbol": "writeDirectCancellation",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S23/S24/S49: direct cancellation; the calling act propagates."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancel-paused-subscription-support.ts",
+            "symbol": "writePausedCancellation",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "S22 moves only a PAUSED row. Needs a PAUSED row: customer pause and courtesy, the only ways into it, both refuse an agreement.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.status, 'PAUSED')"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+                    "symbol": "canPause",
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancel-paused-subscription-support.ts",
+            "symbol": "writePausedScheduledCancellation",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "S22 moves only a PAUSED row. Needs a PAUSED row: customer pause and courtesy, the only ways into it, both refuse an agreement.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.status, 'PAUSED')"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+                    "symbol": "canPause",
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancel-succession-predecessor-support.ts",
+            "symbol": "writeSuccessionPredecessorCancellation",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "S17/S18 write the predecessor of a succession. Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancellation-crossing-charge.ts",
+            "symbol": "writeCrossingExtension",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S50: a crossing charge moves the end of service; the calling act propagates."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-pause-s32.ts",
+            "symbol": "writeComplementPause",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes a COMPLEMENTO.",
+            "evidence": [
+                {
+                    "code": "complement.class !== 'COMPLEMENTO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-resume-s33.ts",
+            "symbol": "writeComplementResume",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes a COMPLEMENTO.",
+            "evidence": [
+                {
+                    "code": "complement?.class !== 'COMPLEMENTO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-s11-rule.ts",
+            "symbol": "writeComplementCancelScheduled",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes a target of selectComplementTargets, always a COMPLEMENTO.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/complement-selection.ts",
+                    "symbol": "selectComplementTargets",
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-s21.ts",
+            "symbol": "applyS21",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes a COMPLEMENTO.",
+            "evidence": [
+                {
+                    "code": "row.class !== 'COMPLEMENTO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/decline-first-charge.service.ts",
+            "symbol": "declineFirstCharge",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S16/S43: first charge declined."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/enter-grace.service.ts",
+            "symbol": "enterGraceOnRejectedCharge",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S4/S44: grace entry."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/exit-grace.service.ts",
+            "symbol": "reactivateFromGrace.write",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S5/S45: grace exit."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/grant-temporary-courtesy.service.ts",
+            "symbol": "grantTemporaryCourtesy",
+            "sites": 1,
+            "decision": "REFUSES",
+            "reason": "S9: the shared preflight refuses payer and child.",
+            "evidence": [
+                {
+                    "code": "preflightTemporaryCourtesy({"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/manual-grace-entry.ts",
+            "symbol": "enterManualGraceInTx",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "MANUAL grace: its caller still admits only a PRINCIPAL MANUAL row; the MANUAL payer must be admitted and propagated.",
+            "awaits": "phase 4b (MANUAL agreements)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/pause-subscription.service.ts",
+            "symbol": "pauseSubscription",
+            "sites": 1,
+            "decision": "REFUSES",
+            "reason": "canPause refuses payer and child, before the provider call and again under the lock.",
+            "evidence": [
+                {
+                    "code": "canPause({ ...value, tx }, ports)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+                    "symbol": "canPause",
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/reactivate-suspended.service.ts",
+            "symbol": "reactivateSuspendedOnCreditedPayment",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S7/S47: reactivation."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/register-late-manual-payment.service.ts",
+            "symbol": "registerLateManualPayment",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Late MANUAL payment: check() still admits only a PRINCIPAL MANUAL row; the MANUAL payer must be admitted and propagated.",
+            "awaits": "phase 4b (MANUAL agreements)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/reissue-deferred-courtesy.service.ts",
+            "symbol": "reissueDeferredCourtesy",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Moves a banked courtesy to the successor of a succession; it only writes when the user has one banked, and a courtesy is refused on an agreement. Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "isNotNull(courtesyGrants.balanceMonths)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/resume-subscription.service.ts",
+            "symbol": "resumeSubscription",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Needs a PAUSED row: customer pause and courtesy, the only ways into it, both refuse an agreement.",
+            "evidence": [
+                {
+                    "code": "principal.status !== 'PAUSED'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+                    "symbol": "canPause",
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/revoke-subscription.service.ts",
+            "symbol": "writeRevocation",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S36: revocation; the calling act propagates."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/service-end-s12-agreement.ts",
+            "symbol": "serviceEndS12ForPayer",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S12: scheduled end of the payer."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/service-end-s12-chargeback.ts",
+            "symbol": "applyS12ByChargeback",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "The payer branch returns first (applyS12ByChargebackOnPayer). A chargeback names the subscription of a payment, and only a row with a provider link has one, so a child never arrives.",
+            "evidence": [
+                {
+                    "code": "if (payer) return payer"
+                },
+                {
+                    "file": "packages/db/src/migrations/extras/073-subscription-agreement-shape.trigger.sql",
+                    "code": "agreement child and MANUAL payer cannot have a provider link"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/service-end-s12-chargeback.ts",
+            "symbol": "applyS12ByChargebackOnPayer",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S12 by chargeback of the payer."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/service-end-s12.ts",
+            "symbol": "applyS12ToComplement",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "Writes a COMPLEMENTO.",
+            "evidence": [
+                {
+                    "code": "lockDueRow({ ...input, expectedClass: 'COMPLEMENTO' })"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/service-end-s12.ts",
+            "symbol": "applyS12ToPrincipal",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "S12 of a standalone PRINCIPAL: the run leaves children out and sends the payer to serviceEndS12ForPayer.",
+            "evidence": [
+                {
+                    "code": "lockDueRow({ ...input, expectedClass: 'PRINCIPAL' })"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/end-scheduled-services.service.ts",
+                    "symbol": "duePrincipals",
+                    "code": "isNull(subscriptions.payerSubscriptionId)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/successor-cut-writes.ts",
+            "symbol": "writeSuccessorCutStatus",
+            "sites": 1,
+            "decision": "INVENTORIED",
+            "reason": "S31 cuts the successor of a succession. Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/suspend-for-chargeback-write.ts",
+            "symbol": "writeChargebackSuspension",
+            "sites": 1,
+            "decision": "PROPAGATES",
+            "reason": "S8/S46: chargeback suspension."
+        }
+    ],
+    "selectors": [
+        {
+            "file": "apps/api/src/routes/billing-subscription/read-own-manual-installments.ts",
+            "symbol": "readOwnManualInstallments",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Installments of standalone MANUAL rows: a child's method is AGREEMENT. The payer's installment is shown on the agreed plan card.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.paymentMethod, 'MANUAL')"
+                }
+            ]
+        },
+        {
+            "file": "apps/api/src/routes/billing-subscription/tourist-vip-inheritance.ts",
+            "symbol": "touristVipCancelledOnReturn",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "A line may inherit the tourist VIP, so a child counts; the payer has no vertical."
+        },
+        {
+            "file": "apps/api/src/routes/user/protected/stats-plan-summary.ts",
+            "symbol": "readAccountPlanSummary",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "Counts the account's plans per vertical, children included; the payer is not a plan."
+        },
+        {
+            "file": "apps/api/src/services/billing-addon/redundant-addons.ports.ts",
+            "symbol": "readPlanContext",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "The plan a pack is compared with is the vertical's title, a child included. No plan change is ever found for a child: that part reads succeeds_id."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findCancelScheduledPayerIds",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Finds the payers that are ending.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findLiveComplementAddons",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "COMPLEMENTO rows only.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findLivePayerIdForVersion",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Finds the payer by its agreement version.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findLiveSubscriptions",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "Whatever holds the vertical blocks a new agreement, a child of another agreement included."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "findDuplicatedTouristVipPrincipals",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Finds standalone titles that duplicate an agreement VIP.",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "readPayersWithChildren",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Payers joined with their children, for the consistency job.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/creation-sweep/creation-sweep.model.ts",
+            "symbol": "listPendingCreationPage",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Children are left out by the CARD method. The payer's own creations are not swept yet.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.paymentMethod, 'CARD')"
+                }
+            ],
+            "awaits": "phase 3 (creations sweep)"
+        },
+        {
+            "file": "packages/db/src/models/direct-email/directEmailSegment.queries.ts",
+            "symbol": "trial_expired_not_subscribed",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "An owner whose vertical is covered by an agreement line is subscribed."
+        },
+        {
+            "file": "packages/db/src/models/reconciliation-inventory/reconciliation-inventory.model.ts",
+            "symbol": "listSweepInventoryPage",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits ACUERDO; the inner join on provider_link leaves every child out.",
+            "evidence": [
+                {
+                    "code": "inArray(subscriptions.class, ['PRINCIPAL', 'COMPLEMENTO', 'ACUERDO'])"
+                },
+                {
+                    "code": "innerJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/reconciliation-inventory/reconciliation-pause-gift.model.ts",
+            "symbol": "listEndedPausePage",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Reads ended customer pauses, which an agreement never has.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+                    "symbol": "canPause",
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/reconciliation-inventory/reconciliation-zero-call.model.ts",
+            "symbol": "listLiveRowsUnderLiveGrantAnchorsPage",
+            "sites": 3,
+            "decision": "EXCLUDES_PAYER_BY_VERTICAL",
+            "reason": "The payer has no vertical. A live child under a live grant is selected on purpose: it is the safety net of AC-9.4.",
+            "evidence": [
+                {
+                    "code": "isNotNull(subscriptions.vertical)"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/referral/referral-eligibility.reads.ts",
+            "symbol": "readCourtesyPauseFact",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Needs a PAUSED row: customer pause and courtesy, the only ways into it, both refuse an agreement.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.status, 'PAUSED')"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+                    "symbol": "canPause",
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/referral/referral-eligibility.reads.ts",
+            "symbol": "readFacts",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child must not count as a title for referrals; today it does.",
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/db/src/models/subscription/credited-pending.reads.ts",
+            "symbol": "findCreditedPendingAuthorizations",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits ACUERDO; the inner join on provider_link leaves every child and MANUAL payer out.",
+            "evidence": [
+                {
+                    "code": "inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
+                },
+                {
+                    "code": "innerJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/manual-payment.model.ts",
+            "symbol": "findDueManualSubscriptions",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A child is AGREEMENT, never MANUAL. The payer must be admitted; today the class filter leaves it out.",
+            "awaits": "phase 4b (MANUAL agreements)"
+        },
+        {
+            "file": "packages/db/src/models/subscription/manual-payment.model.ts",
+            "symbol": "findManualGracesDue",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A child is AGREEMENT, never MANUAL. The payer must be admitted; today the class filter leaves it out.",
+            "awaits": "phase 4b (MANUAL agreements)"
+        },
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "abandonPendingAgreementPayer",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Writes the ACUERDO row alone; its act propagates S42.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "abandonReplacedPendingAuthorization",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Replaces a PRINCIPAL attempt; both ways in refuse a child first.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/cancel-pending-attempt.service.ts",
+                    "symbol": "cancelPendingAttempt",
+                    "code": "assertNotAgreementChild(candidate.subscription)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/resolve-live-commitment.ts",
+                    "code": "if (isAgreementChildRow(subscription)) throw verticalInAgreement()"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "countGracePeriodForUser",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "One overdue agreement is one item: the CARD payer counts, children and MANUAL payers do not.",
+            "evidence": [
+                {
+                    "code": "sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'AGREEMENT'`"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "findDeclinedWithProviderLinks",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the declined payer whatever the verticals asked, and leaves children out by method (AC-6.10, AC-6.15).",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                },
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "findExpiredAuthorizationWindows",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits ACUERDO and leaves children out by method.",
+            "evidence": [
+                {
+                    "code": "inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
+                },
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/subscription.model.ts",
+            "symbol": "findLiveCommitment",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "Returns the child as the vertical's commitment; S1 and the manual start then refuse with VERTICAL_IN_AGREEMENT."
+        },
+        {
+            "file": "packages/db/src/models/subscription/tourist-vip.model.ts",
+            "symbol": "closeCancelledVip",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "S38 never ends a child: its payer pays for it.",
+            "evidence": [
+                {
+                    "code": "isNull(subscriptions.payerSubscriptionId)"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/tourist-vip.model.ts",
+            "symbol": "findCancellableRows",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "S38 never ends a child: its payer pays for it.",
+            "evidence": [
+                {
+                    "code": "isNull(subscriptions.payerSubscriptionId)"
+                }
+            ]
+        },
+        {
+            "file": "packages/db/src/models/subscription/tourist-vip.model.ts",
+            "symbol": "findTitleRows",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "A line may inherit the tourist VIP, so a child counts; the payer has no vertical."
+        },
+        {
+            "file": "packages/db/src/models/subscription/tourist-vip.model.ts",
+            "symbol": "findUserIdsWithCancellableVip",
+            "sites": 2,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "The VIP to cancel is never a child. The title that gives the inheritance (raw SQL) may be one.",
+            "evidence": [
+                {
+                    "code": "isNull(subscriptions.payerSubscriptionId)"
+                }
+            ]
+        },
+        {
+            "file": "packages/seed/src/data-migrations/helpers/reanchorSubscriptionsToVersion.ts",
+            "symbol": "reanchorOlderVersions",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Only counts; the move is reanchorSubscriptionsToVersion, which aborts on a child.",
+            "evidence": [
+                {
+                    "code": "reanchorSubscriptionsToVersion({"
+                },
+                {
+                    "file": "packages/seed/src/data-migrations/helpers/reanchorSubscriptionsToVersion.ts",
+                    "symbol": "reanchorSubscriptionsToVersion",
+                    "code": "if (!row.billingOptionId) throw new Error(`Live subscription ${row.id} has no billing option`)"
+                }
+            ]
+        },
+        {
+            "file": "packages/seed/src/data-migrations/helpers/reanchorSubscriptionsToVersion.ts",
+            "symbol": "reanchorSubscriptionsToVersion",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Data migrations move public plan versions and a line is always a PRIVATE one; if a child were there, the migration aborts instead of moving it.",
+            "evidence": [
+                {
+                    "code": "if (!row.billingOptionId) throw new Error(`Live subscription ${row.id} has no billing option`)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/addon-instance-a5.ts",
+            "symbol": "runOrphanhood",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Runs on the row an act just ended: each act refuses a child, or never selects one.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/cancel-direct-subscription.service.ts",
+                    "symbol": "cancelDirectSubscription",
+                    "code": "assertNotAgreementChild(row)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/revocation-reading.ts",
+                    "symbol": "readRevocation",
+                    "code": "assertNotAgreementChild(subscription)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/end-scheduled-services.service.ts",
+                    "symbol": "duePrincipals",
+                    "code": "isNull(subscriptions.payerSubscriptionId)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
+                    "code": "findLiveAgreementVerticals({"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/addon-orphanhood.ts",
+            "symbol": "livePrincipals",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "D20: a child does not hold an add-on.",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/cancel-packs-on-trial-lapse.service.ts",
+            "symbol": "findLapsedTrialsWithLivePacks",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "A child counts as its vertical's principal: the lapsed trial was replaced by a title."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/listing-addon-end-schedule.ts",
+            "symbol": "principalActive",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "A child counts as its vertical's principal."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/listing-addon-end-schedule.ts",
+            "symbol": "reconcileListingAddonEnds",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "COMPLEMENTO rows only.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/purchase-addon-eligibility.ts",
+            "symbol": "hasPurchaseTitle",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "D20: the caller discards every agreement vertical before asking for its title.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/addon/purchase-addon-eligibility.ts",
+                    "symbol": "<module>",
+                    "code": "agreementVerticals.includes(target.vertical)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/addon/purchase-addon-eligibility.ts",
+                    "symbol": "<module>",
+                    "code": "if (agreementVerticals.includes(candidate))"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/purchase-addon-eligibility.ts",
+            "symbol": "resolvePurchaseTarget",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Accepts the id of a child as target. The purchase then refuses its vertical with AGREEMENT_ADDONS_NOT_AVAILABLE; the free choice needs a live permanent grant on that vertical, which S13 refuses over an agreement.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/addon/purchase-addon-eligibility.ts",
+                    "symbol": "<module>",
+                    "code": "agreementVerticals.includes(target.vertical)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/addon/includes-addons-anchor.ts",
+                    "symbol": "findIncludesAddonsAnchor",
+                    "code": "isNull(permanentGrants.revokedAt)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
+                    "code": "findLiveAgreementVerticals({"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/release-pending-complement.ts",
+            "symbol": "abandonPairInTransaction",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "COMPLEMENTO rows only.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/scheduled-downgrade-addon-notice.ts",
+            "symbol": "previewAddonPurchaseUnderScheduledDowngrade",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child has no scheduled plan change.",
+            "evidence": [
+                {
+                    "code": "subscription?.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/addon/trial-lapse-pack-candidates.ts",
+            "symbol": "findTrialLapseCover",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "A child counts as its vertical's principal."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/resolve-authorization-terms.ts",
+            "symbol": "resolveAuthorizationTerms",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The payer takes its terms from the agreement version; a child is refused.",
+            "evidence": [
+                {
+                    "code": "!row || isAgreementChildRow(row)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/coverage/can-charge.ts",
+            "symbol": "readAccountSubscriptions",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Reads every row of the account but the tombstones: the payer, and its children too.",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.class, 'LAPIDA')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/coverage/courtesy-sources.ts",
+            "symbol": "resolveCourtesySources",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child is never in courtesy.",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/coverage/retention-stopped.ts",
+            "symbol": "principalRowsOf",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "A child counts as its vertical's principal."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/coverage/subscription-sources.ts",
+            "symbol": "resolveSubscriptionSources",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "A child is the source of coverage of its vertical; whether it was charged is read on its payer."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/grant/permanent-grant-resume.ts",
+            "symbol": "resumePermanentGrant",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Filters rows of an S13 already committed, which refuses an agreement vertical.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
+                    "code": "findLiveAgreementVerticals({"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
+            "symbol": "readS13Rows",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "S13 throws before reading when a beneficiary vertical has a live child.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/grant/permanent-grant-s13.ts",
+                    "code": "findLiveAgreementVerticals({"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/grant/permanent-grant-s20.ts",
+            "symbol": "readS20ComplementRows",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "COMPLEMENTO rows only.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/insights/price-subscriptions.ts",
+            "symbol": "priceSubscriptions",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child is dropped before the class is read: its money is on the payer.",
+            "evidence": [
+                {
+                    "code": "!PRICED_PAYMENT_METHODS.has(row.paymentMethod)"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/insights/price-subscriptions.ts",
+                    "symbol": "<module>",
+                    "code": "new Set(['CARD', 'MANUAL'])"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/notice/mirror-cancelled-on-active.ts",
+            "symbol": "mirrorProviderCancellationOnActive",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Looks for the successor of the row. Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.succeedsId, subscriptionId)"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/notice/mirror-our-cancellation-on-active.ts",
+            "symbol": "mirrorOurCancellationOnActive",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Runs the add-on rule only for a PRINCIPAL; the row comes from a provider notice, which a child never gets.",
+            "evidence": [
+                {
+                    "file": "packages/db/src/migrations/extras/073-subscription-agreement-shape.trigger.sql",
+                    "code": "agreement child and MANUAL payer cannot have a provider link"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/payment/card-next-charge-advance.ts",
+            "symbol": "advanceCardNextChargeAt",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the CARD payer; the method leaves children out.",
+            "evidence": [
+                {
+                    "code": "subscription.class !== 'ACUERDO'"
+                },
+                {
+                    "code": "subscription.paymentMethod !== 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/payment/card-next-charge-advance.ts",
+            "symbol": "cycleMonths",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The payer's cycle comes from its agreement version.",
+            "evidence": [
+                {
+                    "code": "subscription.class === 'ACUERDO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/payment/charge-credited-effects.ts",
+            "symbol": "readChargeCreditedEffects",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The payer branch returns first, with class ACUERDO and its lines (D23).",
+            "evidence": [
+                {
+                    "code": "subscriptionClass: 'ACUERDO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/payment/credit-payment.service.ts",
+            "symbol": "creditPayment",
+            "sites": 2,
+            "decision": "ADMITS_PAYER",
+            "reason": "The first payment admits the payer; the per-vertical event is a PRINCIPAL's, and the payer's is agreementCoverage.",
+            "evidence": [
+                {
+                    "code": "subscription?.class === 'ACUERDO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/payment/receipt-snapshot.ts",
+            "symbol": "readPlanAt",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child has no billing option, so it answers null.",
+            "evidence": [
+                {
+                    "code": "!subscription.planVersionId || !subscription.billingOptionId"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/payment/record-charge-fact.service.ts",
+            "symbol": "recordChargeFact",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The rejected charge of a payer is recorded with class ACUERDO.",
+            "evidence": [
+                {
+                    "code": "subscriptionClass: 'ACUERDO' as const"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/payment/remember-payer-email.ts",
+            "symbol": "resolvePayerEmailToRemember",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Remembers the email declared at checkout: a child has none, and a payer is not remembered.",
+            "evidence": [
+                {
+                    "code": "!subscription.userId || !email"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-cohort.ts",
+            "symbol": "readPlanMigrationCohort",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child does not migrate.",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-launch.service.ts",
+            "symbol": "launchPlanMigration",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Only locks the rows; who migrates is readPlanMigrationCohort, which leaves children out.",
+            "evidence": [
+                {
+                    "code": "readPlanMigrationCohort({ sourcePlanVersionId, tx })"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-cohort.ts",
+                    "symbol": "readPlanMigrationCohort",
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-options.service.ts",
+            "symbol": "listPlanMigrationOptions",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A line is always a PRIVATE version.",
+            "evidence": [
+                {
+                    "code": "eq(planVersions.visibility, 'PUBLIC')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-s37-guards.ts",
+            "symbol": "evaluateS37Guards",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child does not migrate.",
+            "evidence": [
+                {
+                    "code": "input.subscription.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-upcoming-notice.ts",
+            "symbol": "applyPlanMigrationUpcomingNotice",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child does not migrate.",
+            "evidence": [
+                {
+                    "code": "row.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/promo/carriable-redemptions.ts",
+            "symbol": "readCarriableRedemptions",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Joins promo_redemption: a redemption is refused on an agreement vertical, so no child holds one.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/promo/redeem-discount-eligibility.ts",
+                    "symbol": "readEligibleSubscription",
+                    "code": "await findLiveAgreementChild({"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/promo/checkout-promo-code.ts",
+            "symbol": "holdsUnusedRedemption",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Joins promo_redemption: a redemption is refused on an agreement vertical, so no child holds one.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/promo/redeem-discount-eligibility.ts",
+                    "symbol": "readEligibleSubscription",
+                    "code": "await findLiveAgreementChild({"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/promo/promo-ending-notice.ts",
+            "symbol": "applyPromoEndingNotice",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child has no promo.",
+            "evidence": [
+                {
+                    "code": "row.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/promo/redeem-discount-eligibility.ts",
+            "symbol": "readEligibleSubscription",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Refuses the vertical with AGREEMENT_MANAGED before reading.",
+            "evidence": [
+                {
+                    "code": "await findLiveAgreementChild({"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/promo/send-promo-ending-notices.service.ts",
+            "symbol": "sendPromoEndingNotices",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child has no promo.",
+            "evidence": [
+                {
+                    "code": "ne(dbPackage.subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/reconciliation/sweep/comparisons/expected-amount.ts",
+            "symbol": "createCutExpectedAmountPolicy.expectedAmountDetail",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child has no billing option and answers NOT_COMPARABLE. So does the payer: this policy does not price an agreement.",
+            "evidence": [
+                {
+                    "code": "!subscription.planVersionId || !subscription.billingOptionId"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/reconciliation/sweep/grace-expiry-check.ts",
+            "symbol": "isCardPayer",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "CARD PRINCIPAL or payer; the method leaves children out.",
+            "evidence": [
+                {
+                    "code": "(row.class === 'PRINCIPAL' || row.class === 'ACUERDO') && row.paymentMethod === 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/reconciliation/sweep/grant-fan-out-check.ts",
+            "symbol": "runGrantFanOutCheck",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "A live child under a live grant is a divergence to raise (AC-9.4); the payer has no vertical and is not read."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/reconciliation/sweep/next-charge-sync.ts",
+            "symbol": "decideNextChargeWrite",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the CARD payer; the method leaves children out.",
+            "evidence": [
+                {
+                    "code": "subscription.class !== 'ACUERDO'"
+                },
+                {
+                    "code": "subscription.paymentMethod !== 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/reconciliation/sweep/pending-first-charge-check.ts",
+            "symbol": "createPendingFirstChargeDeclineCheck",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the CARD payer; the method leaves children out.",
+            "evidence": [
+                {
+                    "code": "input.subscription.class !== 'ACUERDO'"
+                },
+                {
+                    "code": "input.subscription.paymentMethod !== 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/reconciliation/sweep/successor-grace-check.ts",
+            "symbol": "createSuccessorGraceCheck",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "A paying successor in grace; the CARD method leaves children out too. Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "subscription.paymentMethod !== 'CARD'"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/referral/referral-first-charge.ts",
+            "symbol": "countsForReferral",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A MANUAL payer's registered installment counts as a charge; children hold no covered period.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/referral/referral-qualification.service.ts",
+            "symbol": "qualifyReferralOnCredit",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The payer's charges must count for the referral; today only a PRINCIPAL's do. A child has no charges.",
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/referral/referral-reward-store.ts",
+            "symbol": "listCourtesyCandidates",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child is listed today and then refused one by one by the courtesy preflight.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/referral/referral-reward-resume.ts",
+                    "symbol": "selectReferralRewardTarget",
+                    "code": "preflightTemporaryCourtesy({ db: tx, subscriptionId, now })"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ],
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/referral/referral-reward-store.ts",
+            "symbol": "readRefereeFirstCharge",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The payer's charges must count for the referral; today only a PRINCIPAL's do. A child has no charges.",
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/referral/referral-sweep-work.ts",
+            "symbol": "listReferralWork",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The payer's charges must count for the referral; today only a PRINCIPAL's do. A child has no charges.",
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/referral/referral-void.service.ts",
+            "symbol": "readHasSecondCharge",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The payer's charges must count for the referral; today only a PRINCIPAL's do. A child has no charges.",
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/access-ending-notice.ts",
+            "symbol": "sendAccessEndingNotices",
+            "sites": 3,
+            "decision": "ADMITS_PAYER",
+            "reason": "One mail for the agreement, from its payer; children are left out by method and the successor subquery never matches one.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                },
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/activate-pending-funnel.ts",
+            "symbol": "activatePending",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Refuses a child, then sends the payer to activateAgreementPayer.",
+            "evidence": [
+                {
+                    "code": "assertNotAgreementChild(row)"
+                },
+                {
+                    "code": "activateAgreementPayer("
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/admin-subscription-list.service.ts",
+            "symbol": "listAdminSubscriptions",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Staff sees every row but the tombstones: the payer and, next to it, each child (AC-10.1).",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.class, 'LAPIDA')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/admit-succession-predecessor.ts",
+            "symbol": "admitSuccessionPredecessor",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Refuses a child with VERTICAL_IN_AGREEMENT.",
+            "evidence": [
+                {
+                    "code": "if (isAgreementChildRow(predecessor)) throw verticalInAgreement()"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/after-activation-commit.ts",
+            "symbol": "afterSubscriptionActivated",
+            "sites": 2,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "The funnel refuses a child before; the payer goes to afterAgreementActivated.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/activate-pending-funnel.ts",
+                    "symbol": "activatePending",
+                    "code": "assertNotAgreementChild(row)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/apply-due-scheduled-changes.service.ts",
+            "symbol": "applyDueScheduledChanges",
+            "sites": 3,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child has no scheduled plan change.",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/apply-scheduled-change.service.ts",
+            "symbol": "applyScheduledChangeInTx",
+            "sites": 2,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child has no scheduled plan change.",
+            "evidence": [
+                {
+                    "code": "subscription.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancel-active-subscription.service.ts",
+            "symbol": "cancelActiveSubscription",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Refuses a child and cancels the payer.",
+            "evidence": [
+                {
+                    "code": "assertNotAgreementChild(subscription)"
+                },
+                {
+                    "code": "subscription.class === 'ACUERDO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancel-direct-subscription.service.ts",
+            "symbol": "cancelDirectSubscription",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Refuses a child and cancels the payer, known by its agreement lock.",
+            "evidence": [
+                {
+                    "code": "assertNotAgreementChild(row)"
+                },
+                {
+                    "code": "row.class !== 'PRINCIPAL' && !scopeLock"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancel-paused-subscription.service.ts",
+            "symbol": "cancelPausedSubscription",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Needs a PAUSED row: customer pause and courtesy, the only ways into it, both refuse an agreement.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+                    "symbol": "canPause",
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancel-pending-attempt.service.ts",
+            "symbol": "cancelPendingAttempt",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Refuses a child before; this gate only publishes the per-vertical fact of a PRINCIPAL.",
+            "evidence": [
+                {
+                    "code": "assertNotAgreementChild(candidate.subscription)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancellation-crossing-charge.ts",
+            "symbol": "settleChargeAcrossCancellation",
+            "sites": 2,
+            "decision": "ADMITS_PAYER",
+            "reason": "Extends the end of a payer; a child has no charge that crosses.",
+            "evidence": [
+                {
+                    "code": "subscription.class === 'ACUERDO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancellation-crossing-charge.ts",
+            "symbol": "writeCrossingExtension",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Writes one row by id and by the class the caller read, payer included.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, input.subscriptionClass)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/cancellation-preview.ts",
+            "symbol": "previewSubscriptionCancellation",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Refuses a child and previews the payer.",
+            "evidence": [
+                {
+                    "code": "assertNotAgreementChild(row)"
+                },
+                {
+                    "code": "row.class === 'ACUERDO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-pause-s32.ts",
+            "symbol": "pauseComplementsS32",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Runs after an act on a principal; none of them pauses, suspends or ends a child through here, and the targets leave agreement anchors out.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/complement-selection.ts",
+                    "symbol": "selectComplementTargets",
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-resume-s33.ts",
+            "symbol": "resumeComplementsS33",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Runs after an act on a principal; the targets leave agreement anchors out.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/complement-selection.ts",
+                    "symbol": "selectComplementTargets",
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-s11-rule.ts",
+            "symbol": "cancelComplementsByS11Rule",
+            "sites": 2,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "The trigger is the principal S11 just cancelled, never a child. The anchors of a USER add-on do include a CANCEL_SCHEDULED child: only the date written is later, since the orphanhood that ends the add-on leaves children out."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-s21.ts",
+            "symbol": "findComplementsAwaitingS21",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "COMPLEMENTO rows only.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-selection.ts",
+            "symbol": "pauseEndForUserWide",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "D20: a child does not anchor an add-on.",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/complement-selection.ts",
+            "symbol": "selectComplementTargets",
+            "sites": 4,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "D20: a child does not anchor an add-on; the rest are COMPLEMENTO rows.",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                },
+                {
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/declare-manual-unpaid.service.ts",
+            "symbol": "check",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
+            "awaits": "phase 4b (MANUAL agreements)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/decline-first-charge.service.ts",
+            "symbol": "declineFirstCharge",
+            "sites": 2,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the payer. A child has no first charge. The second gate looks for a successor.",
+            "evidence": [
+                {
+                    "code": "subscription.class === 'ACUERDO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/declined-signup-notices.ts",
+            "symbol": "readDeclinedOfferedAgreement",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The declined agreement, named by its trade name.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'ACUERDO')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/declined-signup-notices.ts",
+            "symbol": "readOwnPrincipalCandidates",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "An ended child is left out. A live one stays in: it is the vertical's title and silences an older declined signup."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/end-due-pauses.service.ts",
+            "symbol": "endDuePauses",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Needs a PAUSED row: customer pause and courtesy, the only ways into it, both refuse an agreement.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.status, 'PAUSED')"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+                    "symbol": "canPause",
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/end-scheduled-services.service.ts",
+            "symbol": "dueComplements",
+            "sites": 2,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "COMPLEMENTO rows, held back by a due principal that is never a child.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.class, 'COMPLEMENTO')"
+                },
+                {
+                    "code": "isNull(principal.payerSubscriptionId)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/end-scheduled-services.service.ts",
+            "symbol": "duePrincipals",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits ACUERDO; children are left out by their payer.",
+            "evidence": [
+                {
+                    "code": "inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO'])"
+                },
+                {
+                    "code": "isNull(subscriptions.payerSubscriptionId)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/enter-grace.service.ts",
+            "symbol": "enterGraceOnRejectedCharge",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the CARD payer; the method leaves children out.",
+            "evidence": [
+                {
+                    "code": "subscription.class === 'ACUERDO'"
+                },
+                {
+                    "code": "subscription.paymentMethod !== 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/exit-grace.service.ts",
+            "symbol": "exitGraceOnCreditedPayment",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the CARD payer; the method leaves children out.",
+            "evidence": [
+                {
+                    "code": "subscription.class === 'ACUERDO'"
+                },
+                {
+                    "code": "subscription.paymentMethod !== 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/expire-authorization-windows.service.ts",
+            "symbol": "expireAuthorizationWindows",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "This gate only publishes the per-vertical fact of a PRINCIPAL; the rows come from findExpiredAuthorizationWindows.",
+            "evidence": [
+                {
+                    "code": "!isAgreementChild(subscription)"
+                },
+                {
+                    "file": "packages/db/src/models/subscription/subscription.model.ts",
+                    "symbol": "findExpiredAuthorizationWindows",
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/expire-manual-grace.service.ts",
+            "symbol": "expireManualGraces",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
+            "awaits": "phase 4b (MANUAL agreements)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/forfeit-courtesy-pause.service.ts",
+            "symbol": "forfeitCourtesyAndPause",
+            "sites": 2,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Refuses payer and child with AGREEMENT_PAUSE_NOT_AVAILABLE.",
+            "evidence": [
+                {
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/grace-reminder-notice.ts",
+            "symbol": "applyGraceReminder",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "One reminder per agreement, from its payer (AC-16.3, AC-16.4): the payer is not admitted yet, so an agreement in grace gets no reminder. Children are left out here.",
+            "evidence": [
+                {
+                    "code": "row.paymentMethod === 'AGREEMENT'"
+                }
+            ],
+            "awaits": "the agreement grace reminder (AC-16.3 CARD, AC-16.4 MANUAL)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/grant-temporary-courtesy.service.ts",
+            "symbol": "grantTemporaryCourtesy",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "The shared preflight refuses payer and child before the lock.",
+            "evidence": [
+                {
+                    "code": "preflightTemporaryCourtesy({"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/late-payment-conditions.ts",
+            "symbol": "hasOtherLivePrincipal",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "A child is a live principal of its vertical; a payer has none and answers false."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/late-payment-conditions.ts",
+            "symbol": "isLiveSuccessionPredecessor",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.succeedsId, input.subscriptionId)"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/open-manual-installment.service.ts",
+            "symbol": "openDueManualInstallments",
+            "sites": 2,
+            "decision": "ADMITS_PAYER",
+            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
+            "awaits": "phase 4b (MANUAL agreements)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+            "symbol": "canPause",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Refuses payer and child with AGREEMENT_PAUSE_NOT_AVAILABLE.",
+            "evidence": [
+                {
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/pause-quota.ts",
+            "symbol": "readPauseQuota",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "A child is never paused.",
+            "evidence": [
+                {
+                    "code": "ne(subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/paying-predecessor-successor.ts",
+            "symbol": "payingSuccessorShape",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "The predecessor of a succession. Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "predecessor.paymentMethod === 'CARD'"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/paying-predecessor-successor.ts",
+            "symbol": "successorDeclaredFromPayingBase",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "The successor of a succession. Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "successor.paymentMethod !== 'CARD'"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/reactivate-suspended.service.ts",
+            "symbol": "reactivateSuspendedOnCreditedPayment",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the CARD payer; the method leaves children out.",
+            "evidence": [
+                {
+                    "code": "subscription.class === 'ACUERDO'"
+                },
+                {
+                    "code": "subscription.paymentMethod !== 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/read-own-plan-state.ts",
+            "symbol": "readOwnSubscriptions",
+            "sites": 2,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "The inner join on billing_option leaves children and payer out; the second read is of successors.",
+            "evidence": [
+                {
+                    "code": "innerJoin(billingOptions"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/reevaluate-succession-predecessors.service.ts",
+            "symbol": "reevaluateSuccessionPredecessors",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.succeedsId, predecessor.id)"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/register-late-manual-payment.service.ts",
+            "symbol": "check",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
+            "awaits": "phase 4b (MANUAL agreements)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/register-manual-payment.service.ts",
+            "symbol": "check",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "A child is AGREEMENT, never MANUAL. The MANUAL payer must be admitted; today the class gate turns it away.",
+            "awaits": "phase 4b (MANUAL agreements)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/reissue-deferred-courtesy.service.ts",
+            "symbol": "reissueDeferredCourtesy",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "The successor that takes over a banked courtesy. Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/renewal-notice.ts",
+            "symbol": "hasRenewalNotice",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The CARD payer's renewal; a child's method is neither CARD nor MANUAL. The MANUAL payer arrives with its installments (4b).",
+            "evidence": [
+                {
+                    "code": "row.class === 'ACUERDO') return row.paymentMethod === 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/resolve-live-commitment.ts",
+            "symbol": "resolvePendingAttemptCancellability",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the payer; the act that asks refuses a child first.",
+            "evidence": [
+                {
+                    "code": "subscription.class !== 'ACUERDO'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/cancel-pending-attempt.service.ts",
+                    "symbol": "cancelPendingAttempt",
+                    "code": "assertNotAgreementChild(candidate.subscription)"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/resume-subscription.service.ts",
+            "symbol": "resumeSubscription",
+            "sites": 2,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Needs a PAUSED row: customer pause and courtesy, the only ways into it, both refuse an agreement.",
+            "evidence": [
+                {
+                    "code": "principal.status !== 'PAUSED'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/pause-policy.ts",
+                    "symbol": "canPause",
+                    "code": "row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT'"
+                },
+                {
+                    "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+                    "symbol": "preflightTemporaryCourtesy",
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/revocation-reading.ts",
+            "symbol": "readRevocation",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Refuses a child and revokes the payer.",
+            "evidence": [
+                {
+                    "code": "assertNotAgreementChild(subscription)"
+                },
+                {
+                    "code": "subscription.class !== 'ACUERDO'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/send-grace-reminders.service.ts",
+            "symbol": "sendGraceReminders",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "One reminder per agreement, from its payer (AC-16.3, AC-16.4): the payer is not admitted yet, so an agreement in grace gets no reminder. Children are left out here.",
+            "evidence": [
+                {
+                    "code": "dbPkg.ne(dbPkg.subscriptions.paymentMethod, 'AGREEMENT')"
+                }
+            ],
+            "awaits": "the agreement grace reminder (AC-16.3 CARD, AC-16.4 MANUAL)"
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/send-renewal-notices.service.ts",
+            "symbol": "sendRenewalNotices",
+            "sites": 2,
+            "decision": "ADMITS_PAYER",
+            "reason": "The CARD payer's renewal; a child's method is neither CARD nor MANUAL. The MANUAL payer arrives with its installments (4b).",
+            "evidence": [
+                {
+                    "code": "dbEq(subscriptions.class, 'ACUERDO')"
+                },
+                {
+                    "code": "dbInArray(subscriptions.paymentMethod, ['CARD', 'MANUAL'])"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/service-end-s12-chargeback.ts",
+            "symbol": "applyS12ByChargeback",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "The payer branch returned before. A chargeback names the subscription of a payment and a child has none.",
+            "evidence": [
+                {
+                    "code": "if (payer) return payer"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/succession-closer.service.ts",
+            "symbol": "closeSuccessionWrites",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.succeedsId, predecessorSubscriptionId)"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/succession-replace-unapplied.ts",
+            "symbol": "replaceUnappliedSuccessor",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.succeedsId, input.predecessorId)"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/successor-cut-writes.ts",
+            "symbol": "cutSuccessorWrites",
+            "sites": 1,
+            "decision": "UNREACHABLE_IN_V1",
+            "reason": "Follows succeeds_id, which a CHECK keeps NULL on payers and children.",
+            "evidence": [
+                {
+                    "code": "eq(subscriptions.succeedsId, predecessorSubscriptionId)"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.billingOptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                },
+                {
+                    "file": "packages/db/src/schemas/vertical/subscription.dbschema.ts",
+                    "code": "${t.payerSubscriptionId} IS NULL AND ${t.succeedsId} IS NULL AND ${t.succeededById} IS NULL"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/suspend-for-arrears.service.ts",
+            "symbol": "suspendForArrears",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the CARD payer; the method leaves children out.",
+            "evidence": [
+                {
+                    "code": "subscription.class === 'ACUERDO'"
+                },
+                {
+                    "code": "subscription.paymentMethod !== 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/suspend-for-chargeback.service.ts",
+            "symbol": "suspendForChargeback",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "Admits the CARD payer; the method leaves children out.",
+            "evidence": [
+                {
+                    "code": "subscription.class === 'ACUERDO'"
+                },
+                {
+                    "code": "subscription.paymentMethod !== 'CARD'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preflight.ts",
+            "symbol": "preflightTemporaryCourtesy",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Refuses payer and child with AGREEMENT_COURTESY_NOT_AVAILABLE.",
+            "evidence": [
+                {
+                    "code": "initial.class === 'ACUERDO' || initial.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/billing/subscription/temporary-courtesy-preview.ts",
+            "symbol": "previewTemporaryCourtesyGrant",
+            "sites": 1,
+            "decision": "EXCLUDES_CHILDREN",
+            "reason": "Answers AGREEMENT_COURTESY_NOT_AVAILABLE for payer and child.",
+            "evidence": [
+                {
+                    "code": "subscription.class === 'ACUERDO' || subscription.paymentMethod === 'AGREEMENT'"
+                }
+            ]
+        },
+        {
+            "file": "packages/service-core/src/services/integration/translators/billing-values.ts",
+            "symbol": "resolveSubscriptionChain",
+            "sites": 2,
+            "decision": "ADMITS_PAYER",
+            "reason": "The CRM feed must carry the payer and skip children (D41).",
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/service-core/src/services/integration/translators/billing-values.ts",
+            "symbol": "resolveSubscriptionChain.predecessorOf",
+            "sites": 1,
+            "decision": "ADMITS_PAYER",
+            "reason": "The CRM feed must carry the payer and skip children (D41).",
+            "awaits": "phase 4c (referrals and CRM translators)"
+        },
+        {
+            "file": "packages/service-core/src/services/plan-catalog/plan-publication.anchored-customers.ts",
+            "symbol": "countAnchoredCustomersFromSubscriptions",
+            "sites": 1,
+            "decision": "PER_USER_VERTICAL_READ",
+            "reason": "Whoever holds the version is anchored to it, a child included; the payer has no plan version."
+        }
+    ]
+}
