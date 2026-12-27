@@ -5,6 +5,7 @@ import type { PaymentProvider } from '@repo/payments';
 import { ServiceErrorCode, type SettleRefundRemainderRejection } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
+import { assertAgreementStaffAccessForSubscription } from '../agreement/assert-agreement-staff-access';
 import type { ApplyExecutedRefundResult } from '../payment/apply-executed-refund.service';
 import {
     assertPanelReferenceUnused,
@@ -195,6 +196,15 @@ async function assertSettleable(input: SettleRefundRemainderInput): Promise<void
             .limit(1);
         if (!seen) throw refundNotFound();
         const locked = await lockRefundSource({ tx, source: sourceOf(seen) });
+        // D25 / AC-10.3: the agreement staff gate runs after the 404 and before any other rule.
+        await assertAgreementStaffAccessForSubscription({
+            actor: input.actor,
+            subscriptionId:
+                locked.kind === 'PAYMENT'
+                    ? locked.payment.subscriptionId
+                    : locked.manualPayment.subscriptionId,
+            tx
+        });
         const subjectId = await readRefundSubject({ tx, locked });
         authorizeRefundAction14({ actor: input.actor, subjectId });
     });
@@ -319,6 +329,15 @@ async function settleUnderClaim(
                 .limit(1);
             if (!seen) throw refundNotFound();
             const locked = await lockRefundSource({ tx, source: sourceOf(seen) });
+            // D25 / AC-10.3: the agreement staff gate runs after the 404 and before any other rule.
+            await assertAgreementStaffAccessForSubscription({
+                actor: input.actor,
+                subscriptionId:
+                    locked.kind === 'PAYMENT'
+                        ? locked.payment.subscriptionId
+                        : locked.manualPayment.subscriptionId,
+                tx
+            });
             const subjectId = await readRefundSubject({ tx, locked });
             authorizeRefundAction14({ actor: input.actor, subjectId });
             if (locked.kind !== 'PAYMENT')

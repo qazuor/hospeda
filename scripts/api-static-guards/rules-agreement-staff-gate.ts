@@ -18,6 +18,12 @@ const FOLDERS = [
     'billing-plan-migration'
 ] as const;
 const GATE = 'assertAgreementStaffAccess(';
+const GATE_BY_SUBSCRIPTION = 'assertAgreementStaffAccessForSubscription(';
+
+/** Whether a source slice reaches the gate, directly or through the subscription helper. */
+function callsGate(source: string): boolean {
+    return source.includes(GATE) || source.includes(GATE_BY_SUBSCRIPTION);
+}
 const REVOCATION_SERVICE =
     'packages/service-core/src/services/billing/subscription/revocation-reading.ts';
 
@@ -72,7 +78,11 @@ const PLAN_MIGRATION: StaffGateDecision = {
         code: "ne(subscriptions.paymentMethod, 'AGREEMENT')"
     }
 };
-const REFUND_MARK: StaffGateDecision = { gate: 'PENDING', leaf: 'A2.55' };
+const REFUND = 'packages/service-core/src/services/billing/refund';
+const refundService = (name: string): StaffGateDecision => ({
+    gate: 'SERVICE',
+    file: `${REFUND}/${name}.service.ts`
+});
 const read = (why: string): StaffGateDecision => ({ gate: 'READ', why });
 
 /** One decision per admin route of {@link FOLDERS}, keyed by its exported name. */
@@ -110,13 +120,19 @@ export const AGREEMENT_STAFF_GATE_DECISIONS: Readonly<Record<string, StaffGateDe
     adminLaunchPlanMigrationRoute: PLAN_MIGRATION,
     adminCancelPlanMigrationRoute: PLAN_MIGRATION,
 
-    adminSettleRefundRemainderRoute: REFUND_MARK,
-    adminSettleExternalChargeRoute: REFUND_MARK,
-    adminSettleExternalRefundRoute: REFUND_MARK,
-    adminDeclineRefundRoute: REFUND_MARK,
-    adminRetryRefundProviderCallsRoute: REFUND_MARK,
-    adminConfirmRefundRoute: REFUND_MARK,
-    adminLiftReconciliationMarkRoute: REFUND_MARK,
+    adminSettleRefundRemainderRoute: refundService('settle-refund-remainder'),
+    adminSettleExternalChargeRoute: {
+        gate: 'SERVICE',
+        file: 'packages/service-core/src/services/billing/payment/settle-external-charge.service.ts'
+    },
+    adminSettleExternalRefundRoute: refundService('settle-external-refund'),
+    adminDeclineRefundRoute: refundService('decline-refund'),
+    adminRetryRefundProviderCallsRoute: refundService('retry-refund-provider-calls'),
+    adminConfirmRefundRoute: refundService('confirm-refund'),
+    adminLiftReconciliationMarkRoute: {
+        gate: 'SERVICE',
+        file: 'packages/service-core/src/services/billing/reconciliation/lift-reconciliation-mark-by-admin.service.ts'
+    },
 
     adminListSubscriptionsRoute: read('the admin list shows agreement rows (AC-10.1)'),
     adminSubscriptionOverviewRoute: read('the admin detail is not gated (AC-10.3)'),
@@ -167,7 +183,7 @@ export const agreementStaffGateDeclared: ApiStaticRule = {
                     const name = match[1] ?? '';
                     seen.add(name);
                     const slice = source.slice(match.index, starts[index + 1]?.index);
-                    const gated = slice.includes(GATE);
+                    const gated = callsGate(slice);
                     const decision = AGREEMENT_STAFF_GATE_DECISIONS[name];
                     if (!decision) {
                         violations.push(
@@ -176,7 +192,7 @@ export const agreementStaffGateDeclared: ApiStaticRule = {
                     } else if (decision.gate === 'HANDLER') {
                         if (!gated) violations.push(`${file}: ${name} must call ${GATE}...)`);
                     } else if (decision.gate === 'SERVICE') {
-                        if (!stripCommentsKeepUrls(tree.read(decision.file)).includes(GATE))
+                        if (!callsGate(stripCommentsKeepUrls(tree.read(decision.file))))
                             violations.push(`${decision.file}: must call ${GATE}...) for ${name}`);
                     } else if (gated) {
                         violations.push(

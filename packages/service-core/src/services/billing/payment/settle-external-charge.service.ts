@@ -10,6 +10,7 @@ import { ServiceErrorCode, type SettleExternalChargeRejection } from '@repo/sche
 import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
 import { type Actor, ServiceError } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
 import type { CancellationCrossingResult } from '../subscription/cancellation-crossing-charge';
 import type { ExitGraceResult } from '../subscription/exit-grace.service';
 import type { ReactivateSuspendedResult } from '../subscription/reactivate-suspended.service';
@@ -176,7 +177,12 @@ export async function settleExternalCharge(
         );
 
     const [linked] = await getDb()
-        .select({ userId: subscriptions.userId, provider: providerLinks.provider })
+        .select({
+            userId: subscriptions.userId,
+            class: subscriptions.class,
+            payerSubscriptionId: subscriptions.payerSubscriptionId,
+            provider: providerLinks.provider
+        })
         .from(providerLinks)
         .innerJoin(subscriptions, eq(subscriptions.id, providerLinks.subscriptionId))
         .where(eq(providerLinks.providerId, charge.authorizationId))
@@ -187,6 +193,8 @@ export async function settleExternalCharge(
             'Provider charge is not linked',
             'CHARGE_NOT_LINKED'
         );
+    // D25 / AC-10.3: the agreement staff gate runs after the 404 and before any other rule.
+    assertAgreementStaffAccess({ actor: input.actor, subject: linked });
     authorize(input.actor, linked.userId);
 
     const [existing] = await getDb()

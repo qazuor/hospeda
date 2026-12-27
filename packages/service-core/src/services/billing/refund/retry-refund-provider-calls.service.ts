@@ -4,6 +4,7 @@ import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
 import { type RetryRefundProviderCallsRejection, ServiceErrorCode } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
+import { assertAgreementStaffAccessForSubscription } from '../agreement/assert-agreement-staff-access';
 import { type ExecuteRefundResult, executeRefundFromProviderRead } from './execute-refund.service';
 import { authorizeRefundAction, readRefundSubject } from './refund-action-authorization';
 import { readRefundCallTally, refundCallRetryCutoff } from './refund-call-tally';
@@ -110,6 +111,12 @@ async function assertRetryable(
                 'Refund source not found',
                 'REFUND_SOURCE_NOT_FOUND'
             );
+        // D25 / AC-10.3: the agreement staff gate runs after the 404 and before any other rule.
+        await assertAgreementStaffAccessForSubscription({
+            actor: input.actor,
+            subscriptionId: payment ? payment.subscriptionId : (manual?.subscriptionId ?? null),
+            tx
+        });
         const subjectId = await readRefundSubject({
             tx,
             subscriptionId: payment ? payment.subscriptionId : (manual?.subscriptionId ?? null),

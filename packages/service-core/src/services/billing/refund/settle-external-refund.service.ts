@@ -4,6 +4,7 @@ import { and, coveredPeriods, eq, getDb, refunds, sql } from '@repo/db';
 import { ServiceErrorCode, type SettleExternalRefundRejection } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../../types';
 import { extractPostgresErrorCause } from '../../../utils/postgres-error-cause';
+import { assertAgreementStaffAccessForSubscription } from '../agreement/assert-agreement-staff-access';
 import {
     type ApplyExecutedRefundResult,
     applyExecutedRefund
@@ -300,6 +301,15 @@ export async function settleExternalRefund(
     try {
         return await getDb().transaction(async (tx: DrizzleClient) => {
             const locked = await lockRefundSource({ tx, source: input.source });
+            // D25 / AC-10.3: the agreement staff gate runs after the 404 and before any other rule.
+            await assertAgreementStaffAccessForSubscription({
+                actor: input.actor,
+                subscriptionId:
+                    locked.kind === 'PAYMENT'
+                        ? locked.payment.subscriptionId
+                        : locked.manualPayment.subscriptionId,
+                tx
+            });
             const subjectId = await readRefundSubject({ tx, locked });
             authorizeRefundAction14({ actor: input.actor, subjectId });
             assertRefundable({ locked });
