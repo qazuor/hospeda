@@ -143,12 +143,9 @@ export class AccommodationConversionService {
             const existing = await this.model.findOpenByTarget(value.targetId, txClient);
             // The target may have changed hands since the conversion was opened: its
             // new owner goes through the normal validation instead.
-            if (
-                existing &&
-                (actor.id === existing.ownerId || this.hasConvertPermission(actor)) &&
-                (await this.sameSourceSet(existing.id, allIds, txClient))
-            ) {
-                return { conversion: existing, alreadyExisted: true };
+            const repeated = await this.asRepeated(existing, actor, allIds, txClient);
+            if (repeated) {
+                return { conversion: repeated, alreadyExisted: true };
             }
 
             // `CONVERT` turns a common listing into a multi-unit one; a target
@@ -220,11 +217,12 @@ export class AccommodationConversionService {
                 });
             } catch (error) {
                 if (extractPostgresErrorCause(error)?.code === '23505') {
-                    const existing = await this.model.findOpenByTarget(value.targetId, txClient);
-                    if (existing && (await this.sameSourceSet(existing.id, allIds, txClient))) {
-                        return { conversion: existing, alreadyExisted: true };
+                    const winner = await this.model.findOpenByTarget(value.targetId, txClient);
+                    const repeated = await this.asRepeated(winner, actor, allIds, txClient);
+                    if (repeated) {
+                        return { conversion: repeated, alreadyExisted: true };
                     }
-                    // One of the requested listings is already in another open conversion.
+                    // A listing is in another open conversion, or in one that is not the actor's.
                     throw invalidSources('ALREADY_IN_CONVERSION');
                 }
                 throw error;
@@ -463,23 +461,25 @@ export class AccommodationConversionService {
     }
 
     /**
-     * Tells whether an open conversion already involves exactly the requested
-     * set of listings: the idempotency of a repeated request compares the whole
-     * participant set, so a request that adds or swaps a listing is not reported
-     * as "already existed".
+     * The open conversion a repeated request gets back, or `null` when it is not a
+     * repetition of it or the actor may not see it. It must involve exactly the
+     * requested listings, so a request that adds or swaps one is not "already
+     * existed", and it is returned only to its owner or a permission holder.
      */
-    private async sameSourceSet(
-        conversionId: string,
+    private async asRepeated(
+        open: SelectAccommodationConversion | null,
+        actor: Actor,
         requestedIds: readonly string[],
         tx: DrizzleClient
-    ): Promise<boolean> {
-        const sources = await this.model.listSources(conversionId, tx);
+    ): Promise<SelectAccommodationConversion | null> {
+        if (!open || (actor.id !== open.ownerId && !this.hasConvertPermission(actor))) return null;
+        const sources = await this.model.listSources(open.id, tx);
         const existing = sources.map((source) => source.accommodationId).sort();
         const requested = [...requestedIds].sort();
-        return (
+        const same =
             existing.length === requested.length &&
-            existing.every((id, index) => id === requested[index])
-        );
+            existing.every((id, index) => id === requested[index]);
+        return same ? open : null;
     }
 }
 
