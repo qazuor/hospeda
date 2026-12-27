@@ -199,13 +199,19 @@ describe('conversation guest email search (HOS-3951)', () => {
 
     describe('admin-route email search needs the view-all scope (round 3, I1)', () => {
         it('a VIEW_OWN-only actor cannot search the admin route by email, but still finds by name', async () => {
-            // ownerHeaders carry only CONVERSATION_VIEW_OWN and own the seeded
-            // accommodation, so the admin route accepts the actor and its
-            // own-scope list still resolves rows — the 0-by-email below is the
-            // missing email search, not an empty scope.
+            // This actor owns the seeded accommodation, can enter the panel (HOS-4499)
+            // and has only CONVERSATION_VIEW_OWN: its own-scope list still resolves
+            // rows, so the 0-by-email below is the missing email search.
+            const panelOwnerHeaders = buildMockActorHeaders({
+                actorId: accommodation.ownerId,
+                permissions: [
+                    PermissionEnum.ACCESS_PANEL_ADMIN,
+                    PermissionEnum.CONVERSATION_VIEW_OWN
+                ]
+            });
             const emailRes = await app.request(
                 `${ADMIN_URL}?search=${encodeURIComponent('juana-inbox-se')}`,
-                { headers: ownerHeaders }
+                { headers: panelOwnerHeaders }
             );
             expect(emailRes.status).toBe(200);
             const emailBody = (await emailRes.json()) as { data: { items: unknown[] } };
@@ -213,14 +219,14 @@ describe('conversation guest email search (HOS-3951)', () => {
 
             const fullEmailRes = await app.request(
                 `${ADMIN_URL}?search=${encodeURIComponent(registeredEmail)}`,
-                { headers: ownerHeaders }
+                { headers: panelOwnerHeaders }
             );
             expect(fullEmailRes.status).toBe(200);
             const fullEmailBody = (await fullEmailRes.json()) as { data: { items: unknown[] } };
             expect(fullEmailBody.data.items).toHaveLength(0);
 
             const nameRes = await app.request(`${ADMIN_URL}?search=Pedro`, {
-                headers: ownerHeaders
+                headers: panelOwnerHeaders
             });
             expect(nameRes.status).toBe(200);
             const nameBody = (await nameRes.json()) as { data: { items: unknown[] } };

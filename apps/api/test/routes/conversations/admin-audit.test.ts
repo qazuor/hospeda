@@ -53,7 +53,8 @@ describe('admin conversations reach the audit register (HOS-3790)', () => {
             method,
             headers: actorHeaders({
                 role: 'ADMIN',
-                permissions,
+                // Every route asks for panel access first (HOS-4499).
+                permissions: ['access.panelAdmin', ...permissions],
                 json: body !== undefined
             }),
             ...(body === undefined ? {} : { body: JSON.stringify(body) })
