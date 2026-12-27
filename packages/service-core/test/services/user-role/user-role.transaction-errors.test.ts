@@ -22,7 +22,7 @@ import type { DrizzleClient } from '@repo/db';
 import { setDb, users } from '@repo/db';
 import { RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import { afterEach, describe, expect, it } from 'vitest';
-import { revokeRole } from '../../../src/services/user-role/user-role.service.js';
+import { grantRole, revokeRole } from '../../../src/services/user-role/user-role.service.js';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const ADMIN_ID = '22222222-2222-4222-8222-222222222222';
@@ -72,6 +72,36 @@ const installDb = (tx: DrizzleClient): void => {
 afterEach(() => {
     // Clear the singleton so an unrelated suite never inherits the double.
     setDb(null as unknown as DrizzleClient);
+});
+
+describe('grantRole for a user that does not exist (HOS-4498)', () => {
+    /** Makes the insert fail as Drizzle does: the driver's error is the `cause`. */
+    const installFailingInsert = (constraint: string): void => {
+        const rejection = new Error('Failed query', {
+            cause: Object.assign(new Error('violates foreign key'), { code: '23503', constraint })
+        });
+        installDb({
+            insert: () => ({
+                values: () => ({
+                    onConflictDoNothing: () => ({ returning: () => Promise.reject(rejection) })
+                })
+            })
+        } as any);
+    };
+    const grant = () =>
+        grantRole({ userId: USER_ID, role: RoleEnum.HOST, grantedBy: ADMIN_ID, reason: null });
+
+    it('reports NOT_FOUND, which the route maps to HTTP 404', async () => {
+        installFailingInsert('user_role_user_id_users_id_fk');
+
+        expect((await grant()).error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+    });
+
+    it('does not blame the target for another foreign key', async () => {
+        installFailingInsert('user_role_granted_by_users_id_fk');
+
+        expect((await grant()).error?.code).toBe(ServiceErrorCode.INTERNAL_ERROR);
+    });
 });
 
 describe('revokeRole error codes through the real withTransaction (HOS-296)', () => {
