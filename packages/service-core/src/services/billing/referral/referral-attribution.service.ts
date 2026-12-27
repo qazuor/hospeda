@@ -17,12 +17,17 @@ import {
     type ReferralModel,
     type ReferralProgramModel,
     referralCodeModel,
+    referralEligibilityReader,
     referralModel,
     referralProgramModel
 } from '@repo/db';
 import { ReferralCodeValueSchema, ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import {
+    type AgreementOnlyReferrerFacts,
+    isAgreementOnlyReferrer
+} from './agreement-only-referrer';
 import { generateReferralCode } from './referral-code-generator';
 import { enqueueReferralProgressMailIsolated } from './referral-progress-mail';
 
@@ -50,6 +55,14 @@ export interface ReferralAttributionDeps {
         readonly referrerUserId: string;
         readonly refereeUserId: string;
     }) => Promise<unknown>;
+    /**
+     * Reads the agreement-only facts of a code's owner (HOS-3434). Absent, the
+     * agreement-only check is skipped (unit tests that do not care about it).
+     */
+    readonly readOwnerReferralFacts?: (input: {
+        readonly userId: string;
+        readonly now: Date;
+    }) => Promise<AgreementOnlyReferrerFacts>;
 }
 
 /**
@@ -68,7 +81,12 @@ function defaultDeps(): ReferralAttributionDeps {
         generateCode: generateReferralCode,
         now: () => new Date(),
         notifySignedUp: (mail) =>
-            enqueueReferralProgressMailIsolated({ ...mail, kind: 'SIGNED_UP' })
+            enqueueReferralProgressMailIsolated({ ...mail, kind: 'SIGNED_UP' }),
+        readOwnerReferralFacts: async ({ userId, now }) => {
+            const facts = await referralEligibilityReader.readFacts({ userId, now });
+            const pause = await referralEligibilityReader.readCourtesyPauseFact({ userId });
+            return { ...facts, ...pause };
+        }
     };
 }
 
@@ -110,6 +128,15 @@ async function findActiveReferralCode(input: {
         code: input.code
     });
     if (!referralCode || !owner || !isReferralOwnerActive({ owner, now: input.deps.now() })) {
+        return { ownerUserId: null };
+    }
+    // HOS-3434: a code whose owner has only an agreement attributes nobody. The
+    // full D2 eligibility (paying or in trial) is still checked at reward time.
+    const facts = await input.deps.readOwnerReferralFacts?.({
+        userId: referralCode.userId,
+        now: input.deps.now()
+    });
+    if (facts && isAgreementOnlyReferrer(facts)) {
         return { ownerUserId: null };
     }
     return { ownerUserId: referralCode.userId };

@@ -40,6 +40,7 @@ function makeDeps(
         insertResults?: Array<string | null>;
         racedReads?: Array<string | null>;
         owner?: { deletedAt: Date | null; banned: boolean | null; banExpires: Date | null };
+        agreementOnly?: boolean;
     } = {}
 ) {
     const program: Program =
@@ -78,13 +79,29 @@ function makeDeps(
     }));
     const getProgram = vi.fn(async () => ({ program }));
     const generateCode = vi.fn(() => ({ code: codes.shift() ?? 'ZZZZZZZZ' }));
+    const readOwnerReferralFacts = vi.fn(async () =>
+        overrides.agreementOnly
+            ? {
+                  hasAgreement: true,
+                  hasPayingSubscription: false,
+                  hasRunningTrial: false,
+                  hasCourtesyPausedSubscription: false
+              }
+            : {
+                  hasAgreement: false,
+                  hasPayingSubscription: true,
+                  hasRunningTrial: false,
+                  hasCourtesyPausedSubscription: false
+              }
+    );
 
     const deps = {
         referralCodeModel: { findByUserId, insertIfAbsent, findByCodeWithOwner },
         referralModel: { findByRefereeUserId, insertSignedUpIfAbsent },
         referralProgramModel: { getProgram },
         generateCode,
-        now: () => NOW
+        now: () => NOW,
+        readOwnerReferralFacts
     } as unknown as ReferralAttributionDeps;
 
     return {
@@ -95,7 +112,8 @@ function makeDeps(
         findByRefereeUserId,
         insertSignedUpIfAbsent,
         getProgram,
-        generateCode
+        generateCode,
+        readOwnerReferralFacts
     };
 }
 
@@ -379,5 +397,36 @@ describe('referrer eligibility at attribution time', () => {
                 now: NOW
             })
         ).toBe(true);
+    });
+});
+
+describe('agreement-only referrer at attribution time (HOS-3434, AC-13.10)', () => {
+    it('an agreement-only owner makes the link INVALID (no cookie)', async () => {
+        const t = makeDeps({ agreementOnly: true });
+        expect(await resolveReferralLink({ code: 'AB3K9X2Q', deps: t.deps })).toEqual({
+            status: 'INVALID'
+        });
+        expect(t.readOwnerReferralFacts).toHaveBeenCalledWith({ userId: REFERRER, now: NOW });
+    });
+
+    it('an agreement-only owner answers UNKNOWN_CODE and records nothing', async () => {
+        const t = makeDeps({ agreementOnly: true });
+        const result = await attributeReferral({
+            refereeUserId: REFEREE,
+            code: 'AB3K9X2Q',
+            deps: t.deps
+        });
+        expect(result).toEqual({ outcome: 'UNKNOWN_CODE' });
+        expect(t.insertSignedUpIfAbsent).not.toHaveBeenCalled();
+    });
+
+    it('an owner with an agreement AND another paying subscription still attributes', async () => {
+        const t = makeDeps();
+        const result = await attributeReferral({
+            refereeUserId: REFEREE,
+            code: 'AB3K9X2Q',
+            deps: t.deps
+        });
+        expect(result).toEqual({ outcome: 'ATTRIBUTED', referralId: 'new-referral' });
     });
 });

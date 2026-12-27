@@ -7,10 +7,15 @@
  * - A PAYING title is a `PRINCIPAL` subscription in a state that emits a title
  *   in coverage resolution ({@link TITLE_EMITTING_STATUSES}, shared with the
  *   Tourist VIP inheritance reader). Unlike that reader, the tourist vertical
- *   counts too: a Tourist VIP buyer is a paying customer.
+ *   counts too: a Tourist VIP buyer is a paying customer. An agreement child is
+ *   `PRINCIPAL` in those same states, so it is excluded (`payment_method =
+ *   'AGREEMENT'`) and reported separately as `hasAgreement` (HOS-3434).
  * - A RUNNING trial is a `TRIAL_ACTIVE` row whose clock has not ended, the same
  *   definition as `isTrialRunning` in `apps/api` (listing notices, pricing
  *   situation).
+ * - An AGREEMENT is a live child: a `payment_method = 'AGREEMENT'` row in
+ *   `LIVE_SUBSCRIPTION_STATUSES`. It never counts as paying, so it alone makes
+ *   no one eligible (AC-13.10).
  *
  * A third fact, read ONLY by the referrer's own view (`getMyReferrals`), covers
  * the reward month itself: a courtesy PAUSES the referrer's `PRINCIPAL`, so
@@ -21,10 +26,13 @@
  * qualifies while the referrer is paused wait.
  */
 import { TrialStatusEnum } from '@repo/schemas';
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { trials } from '../../schemas/trial/trial.dbschema.ts';
-import { subscriptions } from '../../schemas/vertical/subscription.dbschema.ts';
+import {
+    LIVE_SUBSCRIPTION_STATUSES,
+    subscriptions
+} from '../../schemas/vertical/subscription.dbschema.ts';
 import { subscriptionPauses } from '../../schemas/vertical/subscription-pause.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { TITLE_EMITTING_STATUSES } from '../subscription/tourist-vip.model.ts';
@@ -35,6 +43,8 @@ export interface ReferralEligibilityFacts {
     readonly hasPayingSubscription: boolean;
     /** Has a `TRIAL_ACTIVE` trial whose `ends_at` is after `now`, any vertical. */
     readonly hasRunningTrial: boolean;
+    /** Has a live AGREEMENT child (a `payment_method = 'AGREEMENT'` row in `LIVE_SUBSCRIPTION_STATUSES`). */
+    readonly hasAgreement: boolean;
 }
 
 /** The courtesy-pause fact of one user, read only by the referrer's own view. */
@@ -59,7 +69,7 @@ export class ReferralEligibilityReader {
         readonly tx?: DrizzleClient;
     }): Promise<ReferralEligibilityFacts> {
         const db = input.tx ?? getDb();
-        const [paying, trial] = await Promise.all([
+        const [paying, trial, agreement] = await Promise.all([
             db
                 .select({ id: subscriptions.id })
                 .from(subscriptions)
@@ -67,7 +77,8 @@ export class ReferralEligibilityReader {
                     and(
                         eq(subscriptions.userId, input.userId),
                         eq(subscriptions.class, 'PRINCIPAL'),
-                        inArray(subscriptions.status, [...TITLE_EMITTING_STATUSES])
+                        inArray(subscriptions.status, [...TITLE_EMITTING_STATUSES]),
+                        ne(subscriptions.paymentMethod, 'AGREEMENT')
                     )
                 )
                 .limit(1),
@@ -81,9 +92,24 @@ export class ReferralEligibilityReader {
                         gt(trials.endsAt, input.now)
                     )
                 )
+                .limit(1),
+            db
+                .select({ id: subscriptions.id })
+                .from(subscriptions)
+                .where(
+                    and(
+                        eq(subscriptions.userId, input.userId),
+                        eq(subscriptions.paymentMethod, 'AGREEMENT'),
+                        inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+                    )
+                )
                 .limit(1)
         ]);
-        return { hasPayingSubscription: paying.length > 0, hasRunningTrial: trial.length > 0 };
+        return {
+            hasPayingSubscription: paying.length > 0,
+            hasRunningTrial: trial.length > 0,
+            hasAgreement: agreement.length > 0
+        };
     }
 
     /**

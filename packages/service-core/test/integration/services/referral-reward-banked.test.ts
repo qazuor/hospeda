@@ -1,7 +1,12 @@
 import {
+    agreements,
+    agreementVersionItems,
+    agreementVersionLines,
+    agreementVersions,
     billingOptions,
     courtesyGrants,
     eq,
+    inArray,
     isNotNull,
     permanentGrantVerticals,
     providerLinks,
@@ -18,6 +23,7 @@ import {
     type ReferralRewardPorts
 } from '../../../src/services/billing/referral/referral-reward-application.js';
 import { grantTemporaryCourtesy } from '../../../src/services/billing/subscription/grant-temporary-courtesy.service.js';
+import { seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     courtesyNow,
@@ -391,5 +397,63 @@ describe('HOS-3060 target fallback (review M3)', () => {
         // Assert
         expect(result).toEqual({ outcome: 'APPLIED', kind: 'TRIAL_EXTENSION' });
         expect(pauses(grace)).toBe(0);
+    });
+});
+
+describe('HOS-3434 agreement-only referrer keeps the month banked (AC-13.11)', () => {
+    /** Removes the rows `seedAgreement` wrote for one customer, in FK order. */
+    async function cleanupAgreement(input: {
+        readonly userId: string;
+        readonly agreementId: string;
+    }) {
+        const { userId, agreementId } = input;
+        const versionIds = (
+            await db
+                .select({ id: agreementVersions.id })
+                .from(agreementVersions)
+                .where(eq(agreementVersions.agreementId, agreementId))
+        ).map((row) => row.id);
+        await db.delete(subscriptions).where(eq(subscriptions.userId, userId));
+        if (versionIds.length > 0) {
+            await db
+                .delete(agreementVersionItems)
+                .where(inArray(agreementVersionItems.agreementVersionId, versionIds));
+            await db
+                .delete(agreementVersionLines)
+                .where(inArray(agreementVersionLines.agreementVersionId, versionIds));
+            await db.delete(agreementVersions).where(inArray(agreementVersions.id, versionIds));
+        }
+        await db.delete(agreements).where(eq(agreements.id, agreementId));
+    }
+
+    it('banks the month without touching the child, then applies it once an ordinary subscription exists', async () => {
+        const agreement = await seedAgreement({
+            tx: db,
+            lines: [{ vertical: 'venue' }],
+            state: 'ACTIVE',
+            paymentMethod: 'CARD'
+        });
+        const childId = agreement.childIds[0];
+        if (!childId) throw new Error('Expected agreement child');
+        const { referralId } = await pendingReward(agreement.userId);
+
+        const banked = await applyPendingReferralReward(
+            { referralId },
+            enginePorts({ clock: engineClock() })
+        );
+        expect(banked).toEqual({ outcome: 'BANKED', reason: 'NO_SUBSCRIPTION' });
+        expect(await grantsOf(childId)).toHaveLength(0);
+        expect(await rewardMails(agreement.userId)).toHaveLength(0);
+
+        const referrer = await seedCourtesyPrincipal({ userId: agreement.userId });
+        const applied = await applyPendingReferralReward(
+            { referralId },
+            enginePorts({ clock: engineClock(), referrer })
+        );
+        expect(applied).toEqual({ outcome: 'APPLIED', kind: 'COURTESY_MONTH' });
+        expect(await grantsOf(referrer.subscriptionId)).toHaveLength(1);
+        expect(await grantsOf(childId)).toHaveLength(0);
+
+        await cleanupAgreement({ userId: agreement.userId, agreementId: agreement.agreementId });
     });
 });

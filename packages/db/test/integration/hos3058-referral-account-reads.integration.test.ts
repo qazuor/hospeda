@@ -16,6 +16,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { ReferralEligibilityReader, ReferralModel } from '../../src/models/referral/index.ts';
 import { trials } from '../../src/schemas/trial/trial.dbschema.ts';
 import { users } from '../../src/schemas/user/user.dbschema.ts';
+import { agreements, agreementVersions } from '../../src/schemas/vertical/agreement.dbschema.ts';
 import { billingOptions } from '../../src/schemas/vertical/billing-option.dbschema.ts';
 import { plans, planVersions } from '../../src/schemas/vertical/plan-catalog.dbschema.ts';
 import { referralRewards, referrals } from '../../src/schemas/vertical/referral.dbschema.ts';
@@ -100,6 +101,56 @@ async function insertPrincipal(
         })
         .returning({ id: subscriptions.id });
     return { subscriptionId: subscription?.id as string };
+}
+
+/** A live agreement payer + child; the child is `PRINCIPAL` with `payment_method = 'AGREEMENT'`. */
+async function insertAgreementChild(
+    tx: DrizzleClient,
+    input: { readonly userId: string; readonly vertical: string; readonly status: string }
+): Promise<void> {
+    const agreementId = crypto.randomUUID();
+    const versionId = crypto.randomUUID();
+    const payerId = crypto.randomUUID();
+    await tx.insert(agreements).values({
+        id: agreementId,
+        customerUserId: input.userId,
+        tradeName: 'HOS3434 agreement',
+        createdBy: input.userId,
+        status: 'ACTIVE'
+    });
+    await tx.insert(agreementVersions).values({
+        id: versionId,
+        agreementId,
+        versionNumber: 1,
+        paymentMethod: 'CARD',
+        amountMinor: 1500,
+        currency: 'ARS',
+        cycle: 'monthly',
+        graceDays: 7,
+        changeKind: 'INITIAL',
+        status: 'ACTIVE',
+        activatedAt: NOW,
+        createdBy: input.userId
+    });
+    await tx.insert(subscriptions).values({
+        id: payerId,
+        userId: input.userId,
+        class: 'ACUERDO',
+        agreementVersionId: versionId,
+        paymentMethod: 'CARD',
+        status: input.status
+    });
+    const { versionId: planVersionId } = await insertPlanVersion(tx, input.vertical);
+    await tx.insert(subscriptions).values({
+        id: crypto.randomUUID(),
+        userId: input.userId,
+        vertical: input.vertical,
+        planVersionId,
+        payerSubscriptionId: payerId,
+        paymentMethod: 'AGREEMENT',
+        status: input.status,
+        class: 'PRINCIPAL'
+    });
 }
 
 async function insertPause(
@@ -224,7 +275,11 @@ describe('HOS-3058 ReferralEligibilityReader.readFacts', () => {
 
             const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
 
-            expect(facts).toEqual({ hasPayingSubscription: false, hasRunningTrial: false });
+            expect(facts).toEqual({
+                hasPayingSubscription: false,
+                hasRunningTrial: false,
+                hasAgreement: false
+            });
         });
     });
 
@@ -283,7 +338,11 @@ describe('HOS-3058 ReferralEligibilityReader.readFacts', () => {
 
             const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
 
-            expect(facts).toEqual({ hasPayingSubscription: false, hasRunningTrial: expected });
+            expect(facts).toEqual({
+                hasPayingSubscription: false,
+                hasRunningTrial: expected,
+                hasAgreement: false
+            });
         });
     });
 });
@@ -320,7 +379,31 @@ describe('HOS-3058 ReferralEligibilityReader.readCourtesyPauseFact', () => {
 
             const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
 
-            expect(facts).toEqual({ hasPayingSubscription: false, hasRunningTrial: false });
+            expect(facts).toEqual({
+                hasPayingSubscription: false,
+                hasRunningTrial: false,
+                hasAgreement: false
+            });
+        });
+    });
+
+    it.each([
+        ['PENDING_AUTHORIZATION', true],
+        ['ACTIVE', true],
+        ['GRACE_PERIOD', true],
+        ['PAUSED', true],
+        ['SUSPENDED', true],
+        ['CANCEL_SCHEDULED', true],
+        ['CANCELLED', false]
+    ])('a %s agreement child counts as an agreement, never as paying: %s', async (status, expected) => {
+        await withTestTransaction(async (tx) => {
+            const userId = (await insertUser(tx, 'Ana')).id;
+            await insertAgreementChild(tx, { userId, vertical: 'accommodation', status });
+
+            const facts = await new ReferralEligibilityReader().readFacts({ userId, now: NOW, tx });
+
+            expect(facts.hasAgreement).toBe(expected);
+            expect(facts.hasPayingSubscription).toBe(false);
         });
     });
 
