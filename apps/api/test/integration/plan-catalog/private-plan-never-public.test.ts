@@ -126,6 +126,8 @@ describe('private plans never leak through API readers (HOS-3528)', () => {
         const ids = payload.data.plans.map((plan: { planId: string }) => plan.planId);
         expect(ids).toContain(origin);
         expect(ids).not.toContain(privatePlan);
+        // The shared reader carries it for the integration catalog only.
+        expect(JSON.stringify(payload.data)).not.toContain('"visibility":');
         expect(await planCatalogModel.findPlanVersion({ id: privateVersion })).toMatchObject({
             id: privateVersion,
             visibility: 'PRIVATE'
@@ -321,6 +323,32 @@ describe('private plans never leak through API readers (HOS-3528)', () => {
 
     it('AC-2.2: Partner setup offers only public versions with billing options', async () => {
         const privateId = await privateVersionFor('partner');
+        // Its own public offer: suites of one worker share the database, and an earlier one can
+        // leave the seeded partner plans off sale.
+        const publicPlanId = crypto.randomUUID();
+        const publicId = crypto.randomUUID();
+        await getDb().insert(plans).values({
+            id: publicPlanId,
+            vertical: 'partner',
+            slug: publicPlanId,
+            name: 'Public partner control'
+        });
+        await getDb().insert(planVersions).values({
+            id: publicId,
+            planId: publicPlanId,
+            vertical: 'partner',
+            rank: 912346,
+            sellable: true,
+            current: true,
+            trialDays: 0,
+            allowsPause: false
+        });
+        await getDb().insert(billingOptions).values({
+            planVersionId: publicId,
+            cycle: 'monthly',
+            amount: 100_000,
+            currency: 'ARS'
+        });
         const [partner] = await getDb()
             .insert(partners)
             .values({
@@ -336,8 +364,14 @@ describe('private plans never leak through API readers (HOS-3528)', () => {
             actor: { id: actorId, roles: [], permissions: Object.values(PermissionEnum) },
             partnerId: partner.id
         });
-        expect(preview.options.length).toBeGreaterThan(0);
-        expect(preview.options.map(({ planVersionId }) => planVersionId)).not.toContain(privateId);
+        const offered = preview.options.map(({ planVersionId }) => planVersionId);
+        // Retired before asserting, so a failure does not leave it on sale for later suites.
+        await getDb()
+            .update(planVersions)
+            .set({ current: false })
+            .where(eq(planVersions.id, publicId));
+        expect(offered).toContain(publicId);
+        expect(offered).not.toContain(privateId);
     });
 
     it('AC-2.2: Tourist VIP inheritance selects a public catalog version', async () => {

@@ -44,6 +44,16 @@ it('grants all and only the staff schedule permissions in the baseline (HOS-2637
     );
 });
 
+it('grants billing.manageAgreements to SUPER_ADMIN only in the baseline (HOS-2211 AC-10.5)', () => {
+    const holders = Object.entries(ROLE_PERMISSIONS)
+        .filter(([, permissions]) =>
+            (permissions as readonly string[]).includes('billing.manageAgreements')
+        )
+        .map(([role]) => role);
+
+    expect(holders).toEqual(['SUPER_ADMIN']);
+});
+
 it('grants commercialProposal.manage to SUPER_ADMIN only in the baseline (HOS-3250 AC-5.4)', () => {
     const holders = Object.entries(ROLE_PERMISSIONS)
         .filter(([, permissions]) =>

@@ -1,7 +1,7 @@
 import type { Clock } from '@repo/billing-verticals-contract';
 import { and, eq, getDb, isNull, subscriptionPauses, subscriptions } from '@repo/db';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss';
 import { closeOpenPause } from './cancel-paused-subscription-support';
 import { findSubscriptionProhibition } from './subscription-prohibited-transitions';
 import { createSuccessorCutter, type SuccessorCutResult } from './successor-cutter';
@@ -13,6 +13,7 @@ export type ChargebackSuspensionWrite =
           readonly kind: 'SUSPENDED';
           readonly row: {
               readonly id: string;
+              readonly class: string;
               readonly userId: string | null;
               readonly vertical: string | null;
           };
@@ -78,17 +79,16 @@ export async function writeChargebackSuspension(input: {
             )
             .returning({
                 id: subscriptions.id,
+                class: subscriptions.class,
                 userId: subscriptions.userId,
                 vertical: subscriptions.vertical
             });
         if (!row) return { kind: 'LOST_RACE' };
         if (row.userId)
-            await recordCoverageLossIfUncovered({
+            await recordCoverageLossForRow({
                 tx,
-                userId: row.userId,
-                vertical: row.vertical ?? '',
-                lostAt: input.now,
-                clock: { now: () => input.now }
+                row: { class: row.class, userId: row.userId, vertical: row.vertical },
+                now: input.now
             });
         const cut = await createSuccessorCutter({
             clock: input.clock,

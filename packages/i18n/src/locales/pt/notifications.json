@@ -28,7 +28,18 @@
         "heading": "Sua parcela está pronta para pagar",
         "introFirst": "Já configuramos sua assinatura de Partner. Este é o detalhe da sua primeira parcela.",
         "introRenewal": "Foi aberta a parcela de um novo período da sua assinatura de Partner.",
-        "cta": "Ver minha parcela"
+        "cta": "Ver minha parcela",
+        "agreement": {
+            "subject": "Você tem uma parcela para pagar do seu acordo de {{tradeName}}",
+            "heading": "Sua parcela está pronta para pagamento",
+            "introFirst": "A primeira parcela do seu acordo de {{tradeName}} foi aberta.",
+            "introRenewal": "Uma nova parcela do seu acordo de {{tradeName}} foi aberta.",
+            "amount": "Valor: {{amount}}",
+            "amountPending": "Valor: nossa equipe vai confirmar.",
+            "lastPayableDay": "Você pode pagar até {{date}}.",
+            "howToPayTitle": "Como pagar:",
+            "complementsIntro": "Com estes complementos:"
+        }
     },
     "latePaymentRefunded": {
         "subject": "Devolvemos um pagamento que chegou atrasado",
@@ -226,7 +237,8 @@
             "expires": "O link funciona até {{date}}.",
             "cta": "Ativar minha conta",
             "ctaListings": "Ver e publicar",
-            "reject": "Eu não pedi isto: excluir a conta"
+            "reject": "Eu não pedi isto: excluir a conta",
+            "agreementIntro": "Seu acordo está ativo. Crie sua senha para vê-lo. Você não precisa dela para continuar pagando."
         },
         "publishFailed": {
             "subject": "Não foi possível publicar um anúncio de {{account}}",
@@ -241,6 +253,161 @@
             "intro_other": "{{account}} ainda não ativou a conta que você criou. Ela é excluída {{count}} dias depois de criada, junto com os anúncios que você preparou.",
             "next": "Se o email estiver errado, corrija-o e envie o link de novo."
         },
+        "rejectedWithAgreement": {
+            "subject": "Não foi possível excluir a conta de {{account}}",
+            "heading": "Uma conta com acordo não é excluída",
+            "intro": "O cliente rejeitou a conta, mas ela tem ou teve um acordo com a Hospeda, por isso não foi excluída. A conta e seus anúncios ficam como estão.",
+            "next": "Você não precisa fazer nada. Se o cliente não reconhecer o acordo, fale com ele."
+        },
         "operatorCta": "Ver minhas contas de clientes"
+    },
+    "agreementNotices": {
+        "accountCta": "Ir para Minha conta",
+        "activateAccount": "Para gerenciar online, ative sua conta com o link que enviamos.",
+        "touristVipLost": "perde os benefícios do Turista VIP",
+        "oneTimeAddonIntro": "O que você comprou por uma vez segue ativo:",
+        "oneTimeAddonItem_one": "«{{name}}» tem 1 dia restante.",
+        "oneTimeAddonItem_other": "«{{name}}» tem {{days}} dias restantes.",
+        "verticals": {
+            "accommodation": "Hospedagem",
+            "venue": "Comer e sair",
+            "experience": "Experiências",
+            "tourist": "Turista",
+            "partner": "Parceiros"
+        }
+    },
+    "arrearsSuspension": {
+        "agreement": {
+            "subject": "Suspendemos seu acordo {{tradeName}}",
+            "heading": "Seu acordo foi suspenso",
+            "card": "Não conseguimos cobrar {{tradeName}}. Fale com nossa equipe para restaurá-lo.",
+            "manual": "Não recebemos a parcela de {{tradeName}}. Fale com nossa equipe para restaurá-lo."
+        }
+    },
+    "chargebackSuspension": {
+        "agreement": {
+            "subject": "Suspendemos {{tradeName}} por um pagamento que você não reconheceu",
+            "heading": "Seu acordo foi suspenso",
+            "body": "Seu banco nos avisou que você não reconheceu um pagamento de {{tradeName}} de {{date}}. Enquanto resolvemos, suspendemos {{tradeName}}."
+        }
+    },
+    "paidAfterCancellation": {
+        "agreement": {
+            "subject": "Seu pagamento entrou, mas seu acordo de {{tradeName}} não será renovado",
+            "heading": "Recebemos seu pagamento",
+            "body": "Seu acordo de {{tradeName}} segue ativo até {{date}}, mas já estava cancelado e não será renovado."
+        }
+    },
+    "signupIncomplete": {
+        "agreement": {
+            "subject": "A ativação de {{tradeName}} não foi concluída",
+            "heading": "O acordo não foi concluído",
+            "body": "{{tradeName}} não foi ativado. Nenhuma cobrança foi feita."
+        }
+    },
+    "signupDeclined": {
+        "agreement": {
+            "subject": "Não conseguimos receber o primeiro pagamento de {{tradeName}}",
+            "heading": "O primeiro pagamento foi recusado",
+            "body": "A primeira cobrança de {{tradeName}} foi recusada, então o acordo não foi ativado. Nada foi cobrado."
+        }
+    },
+    "signupBeforeCancel": {
+        "agreement": {
+            "authorizationExpired": {
+                "subject": "A permissão de pagamento de {{tradeName}} expirou",
+                "heading": "A permissão de pagamento expirou",
+                "body": "O prazo para ativar {{tradeName}} expirou. Cancelamos a permissão de pagamento e nenhuma cobrança será feita."
+            },
+            "attemptCancelled": {
+                "subject": "Cancelamos a tentativa de pagamento de {{tradeName}}",
+                "heading": "A tentativa de pagamento pendente foi cancelada",
+                "body": "Cancelamos a tentativa de pagamento pendente de {{tradeName}}. Nenhuma cobrança será feita."
+            },
+            "attemptReplaced": {
+                "subject": "Substituímos a tentativa de pagamento de {{tradeName}}",
+                "heading": "A tentativa de pagamento anterior foi substituída",
+                "body": "Substituímos a tentativa de pagamento anterior de {{tradeName}} pela nova. A anterior não será cobrada."
+            },
+            "firstChargeDeclined": {
+                "subject": "A primeira cobrança de {{tradeName}} foi recusada",
+                "heading": "O acordo não foi ativado",
+                "body": "A primeira cobrança foi recusada, então {{tradeName}} não foi ativado. Nada foi cobrado."
+            },
+            "revocation": {
+                "subject": "Cancelamos a cobrança de {{tradeName}}",
+                "heading": "Seu acordo terminou",
+                "body": "Seu acordo de {{tradeName}} terminou. Devolveremos seu último pagamento e você não será cobrado novamente."
+            }
+        }
+    },
+    "directCancellation": {
+        "agreement": {
+            "subject": "O acordo {{tradeName}} foi cancelado",
+            "heading": "Seu acordo foi cancelado",
+            "body": "Cancelamos {{tradeName}} e o acesso terminou hoje. Você não será cobrado novamente."
+        }
+    },
+    "scheduledCancellation": {
+        "agreement": {
+            "subject": "Cancelamos as cobranças automáticas de {{tradeName}}",
+            "heading": "Seu acordo tem encerramento programado",
+            "body": "Cancelamos as cobranças automáticas de {{tradeName}}. O serviço segue ativo até {{date}}."
+        }
+    },
+    "renewalUpcoming": {
+        "agreement": {
+            "subject": "Seu acordo {{tradeName}} será renovado em breve",
+            "heading": "Seu acordo será renovado em breve",
+            "body": "A próxima cobrança de {{tradeName}} será em {{date}}.",
+            "card": "A parcela será cobrada nesse dia com o meio de pagamento autorizado. Você não precisa fazer nada.",
+            "manualBody": "A próxima parcela de {{tradeName}} abre no dia 1 e pode ser paga até {{lastPayableDay}}.",
+            "manualHowToPay": "{{howToPay}}",
+            "howToPayDefault": "A equipe da Hospeda vai te enviar por e-mail os dados para a transferência."
+        }
+    },
+    "graceStarted": {
+        "agreement": {
+            "subject": "Não conseguimos cobrar seu acordo {{tradeName}}",
+            "heading": "Não conseguimos cobrar seu acordo",
+            "body": "O acordo {{tradeName}} continua ativo até {{date}}. Se a cobrança não for aprovada antes, ele será suspenso."
+        }
+    },
+    "graceReminder": {
+        "agreement": {
+            "subject": "Você ainda tem tempo para pagar {{tradeName}}",
+            "heading": "Você ainda tem tempo para pagar",
+            "body_one": "Você tem 1 dia para pagar seu acordo de {{tradeName}}: até {{date}}. Se não, o que o seu acordo inclui deixa de estar ativo.",
+            "body_other": "Você tem {{days}} dias para pagar seu acordo de {{tradeName}}: até {{date}}. Se não, o que o seu acordo inclui deixa de estar ativo.",
+            "card": "Se você trocar o cartão no Mercado Pago, a cobrança será tentada novamente na hora.",
+            "manual": "Você pode pagar por transferência."
+        }
+    },
+    "accessEnding": {
+        "agreement": {
+            "subject": "Seu acordo de {{tradeName}} termina em breve",
+            "heading": "Seu acordo está prestes a terminar",
+            "body": "Seu acordo de {{tradeName}} segue ativo até {{date}} e não será cobrado novamente."
+        }
+    },
+    "agreementConfirmed": {
+        "subject": "Seu acordo de {{tradeName}} está ativo",
+        "heading": "Seu acordo está ativo",
+        "intro": "Confirmamos seu acordo de {{tradeName}}. Isto é o que ele inclui:",
+        "complementsIntro": "Com estes complementos:",
+        "itemsIntro": "Seu acordo também inclui:",
+        "priceMonthly": "Preço: {{amount}} por mês.",
+        "priceAnnual": "Preço: {{amount}} por ano.",
+        "paymentCard": "Forma de pagamento: cartão. A cobrança é automática no cartão que você autorizou no Mercado Pago.",
+        "paymentManual": "Forma de pagamento: transferência ou dinheiro.",
+        "nextInstallment": "A próxima parcela abre em {{opensOn}} e pode ser paga até {{lastPayableDay}}."
+    },
+    "agreementFeaturesAdded": {
+        "subject": "Seu acordo de {{tradeName}} ganhou funções",
+        "heading": "Seu plano ganhou funções",
+        "intro": "Adicionamos isto ao seu acordo de {{tradeName}}:",
+        "unlimited": "sem limite",
+        "samePrice": "O preço do seu acordo não muda e você não precisa fazer nada.",
+        "cta": "Ir para Meu plano"
     }
 }

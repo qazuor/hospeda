@@ -27,6 +27,106 @@ const MIGRATION_DETAILS = {
 /** The billing notice outbox mails. */
 export const OUTBOX_BILLING_NOTICES_ENTRIES: readonly EmailCatalogEntry[] = [
     defineOutboxEntry({
+        template: 'billing.agreement-features-added',
+        name: 'El acuerdo sumó funciones',
+        domain: 'billing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'es',
+                label: 'Dos verticales (español)',
+                input: {
+                    payload: {
+                        locale: 'es',
+                        tradeName: 'Costa del Río',
+                        accountUnclaimed: false,
+                        lines: [
+                            {
+                                vertical: 'accommodation',
+                                additions: [
+                                    {
+                                        kind: 'FEATURE',
+                                        label: 'Estadísticas avanzadas',
+                                        value: null
+                                    },
+                                    { kind: 'LIMIT', label: 'Fotos por alojamiento', value: 30 }
+                                ]
+                            },
+                            {
+                                vertical: 'venue',
+                                additions: [
+                                    {
+                                        kind: 'LIMIT',
+                                        label: 'Promociones activas',
+                                        value: 2147483647
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'en',
+                locale: 'en',
+                label: 'Dos verticales (inglés)',
+                input: {
+                    payload: {
+                        locale: 'en',
+                        tradeName: 'Costa del Río',
+                        accountUnclaimed: false,
+                        lines: [
+                            {
+                                vertical: 'accommodation',
+                                additions: [
+                                    { kind: 'FEATURE', label: 'Advanced statistics', value: null },
+                                    { kind: 'LIMIT', label: 'Photos per accommodation', value: 30 }
+                                ]
+                            },
+                            {
+                                vertical: 'venue',
+                                additions: [
+                                    { kind: 'LIMIT', label: 'Active promotions', value: 2147483647 }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'pt',
+                locale: 'pt',
+                label: 'Dos verticales (portugués)',
+                input: {
+                    payload: {
+                        locale: 'pt',
+                        tradeName: 'Costa del Río',
+                        accountUnclaimed: false,
+                        lines: [
+                            {
+                                vertical: 'accommodation',
+                                additions: [
+                                    {
+                                        kind: 'FEATURE',
+                                        label: 'Estatísticas avançadas',
+                                        value: null
+                                    },
+                                    { kind: 'LIMIT', label: 'Fotos por hospedagem', value: 30 }
+                                ]
+                            },
+                            {
+                                vertical: 'venue',
+                                additions: [
+                                    { kind: 'LIMIT', label: 'Promoções ativas', value: 2147483647 }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    }),
+    defineOutboxEntry({
         template: 'billing.renewal-upcoming',
         name: 'Aviso de renovación próxima',
         domain: 'billing',

@@ -74,8 +74,6 @@ export interface ProposalPlanVersion extends ProposalCatalogPlan {
     readonly vertical: VerticalEnum;
     readonly current: boolean;
     readonly sellable: boolean;
-    /** Whether the version is offered to the public. */
-    readonly public: boolean;
 }
 
 /** Reads the plan catalog without selecting any price column. */

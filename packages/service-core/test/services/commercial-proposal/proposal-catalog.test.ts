@@ -210,12 +210,7 @@ describe('toProposalPlanVersion', () => {
             vertical: VerticalEnum.EXPERIENCE,
             current: false,
             sellable: false,
-            public: true,
             entitlements: []
         });
-    });
-
-    it('is not public for a plan with a role', () => {
-        expect(toProposalPlanVersion({ row: plan({ role: 'trial' }) }).public).toBe(false);
     });
 });

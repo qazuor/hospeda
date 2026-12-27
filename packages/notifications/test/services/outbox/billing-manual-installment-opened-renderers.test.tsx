@@ -134,3 +134,94 @@ describe('HOS-2130 manual installment opened renderer', () => {
         expect(html).toContain('Second');
     });
 });
+
+const agreementPayload = {
+    manualPaymentId: 'manual-payment',
+    subscriptionId: 'subscription',
+    locale: 'es',
+    agreement: {
+        tradeName: 'Acuerdo Costa',
+        lines: [
+            {
+                vertical: 'accommodation',
+                planName: 'Costa Pro',
+                complements: [{ slug: 'extra-photos-20', name: 'Stored photos', quantity: 3 }]
+            },
+            { vertical: 'partner', planName: 'Aliado Plus' }
+        ],
+        items: ['Sesión de fotos']
+    },
+    amountMinor: 4_500_000,
+    currency: 'ARS',
+    // The exclusive end of the window is the 11th: the mail must name the 10th.
+    lastPayableDay: '2027-01-10',
+    howToPay: 'Alias: hospeda.pagos\nEnviá el <a href="https://evil.test">comprobante</a>',
+    firstInstallment: true
+};
+
+async function renderAgreement(extra: Record<string, unknown> = {}) {
+    const resolveCopy = vi.fn(copy);
+    const { result } = render({ ...agreementPayload, ...extra }, resolveCopy);
+    const mail = await result;
+    expect(resolveCopy).not.toHaveBeenCalled();
+    return { subject: mail.subject, html: renderToStaticMarkup(mail.react) };
+}
+
+describe('HOS-3399 installment mail of a commercial agreement', () => {
+    it('keeps rendering a queued plan-shaped row through the copy resolver', async () => {
+        const { result, resolveCopy } = render(payload);
+
+        expect((await result).subject).toBe('Subject');
+        expect(resolveCopy).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+        ['es', 'Podés pagarla hasta el 10 de enero de 2027.', 'Alojamiento'],
+        ['en', 'You can pay it through January 10, 2027.', 'Accommodation'],
+        ['pt', 'Você pode pagar até 10 de janeiro de 2027.', 'Hospedagem']
+    ])('names amount, last payable day and lines in %s', async (locale, deadline, vertical) => {
+        const mail = await renderAgreement({ locale });
+
+        expect(mail.subject).toContain('Acuerdo Costa');
+        expect(mail.html).toContain(deadline);
+        expect(mail.html).not.toMatch(/11 de (enero|janeiro)|January 11/);
+        expect(mail.html).toContain(vertical);
+        expect(mail.html).toContain('Aliado Plus');
+        expect(mail.html).toMatch(/45[.,]000/);
+        expect(mail.html).toContain(' x 3');
+        expect(mail.html).not.toContain('extra-photos-20');
+        expect(mail.html).toContain(`href="https://hospeda.test/${locale}/mi-cuenta/suscripcion/"`);
+    });
+
+    it('keeps the line breaks of howToPay and shows its markup literally', async () => {
+        const mail = await renderAgreement();
+
+        expect(mail.html).toMatch(/Alias: hospeda\.pagos<br\/>Enviá el &lt;a href=/);
+        expect(mail.html).not.toContain('<a href="https://evil.test"');
+    });
+
+    it.each([null, '  '])('shows the default copy when howToPay is %j', async (howToPay) => {
+        const mail = await renderAgreement({ howToPay });
+
+        expect(mail.html).toContain('El equipo de Hospeda te envía por correo los datos');
+    });
+
+    it('says the team confirms an unknown amount', async () => {
+        const mail = await renderAgreement({ amountMinor: null, currency: null });
+
+        expect(mail.html).toContain('Importe: el equipo te lo confirma.');
+    });
+
+    it('has no link to My account for an unclaimed customer (AC-18.10)', async () => {
+        const mail = await renderAgreement({ accountUnclaimed: true });
+
+        expect(mail.html).toContain('activá tu cuenta con el link que te enviamos');
+        expect(mail.html).not.toContain('/mi-cuenta/');
+    });
+
+    it('refuses a payload that carries dueAt next to the agreement', () => {
+        expect(() => render({ ...agreementPayload, dueAt: payload.dueAt })).toThrow(
+            'Invalid manual installment opened payload'
+        );
+    });
+});

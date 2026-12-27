@@ -6,7 +6,7 @@
  * sweep read.
  *
  * - {@link applyS12ToPrincipal}: `UPDATE … CANCELLED` → `closeSuccessionIfPredecessor` (S18) →
- *   `recordCoverageLossIfUncovered` (`lost_at = service_ends_at`) → `runOrphanhood` (A5 → S21 on
+ *   `recordCoverageLossForRow` (`lost_at = service_ends_at`) → `runOrphanhood` (A5 → S21 on
  *   its complements), all in the same transaction. After the commit the caller runs
  *   {@link emitServiceEndRemoved}, `emitAddonCoverageRemoved` and `cancelAddonComplementsAtProvider`.
  * - {@link applyS12ToComplement}: the row is written `CANCELLED` FIRST and only then its instance
@@ -42,7 +42,7 @@ import {
 } from '../addon/addon-instance-a5';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
 import { hasProviderCancellationDecision } from '../addon/listing-addon-end-schedule';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss';
 import type { CoverageNotices } from '../payment/payment-ports';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision';
 import { type SuccessionCloser, unimplementedSuccessionCloser } from './subscription-billing-ports';
@@ -223,12 +223,11 @@ export async function applyS12ToPrincipal(
         { successionCloser: ports.successionCloser ?? unimplementedSuccessionCloser }
     );
     // The row stopped emitting at its end date, not at the run (notas H-5).
-    await recordCoverageLossIfUncovered({
+    await recordCoverageLossForRow({
         tx,
-        userId: row.userId,
-        vertical: row.vertical,
-        lostAt: row.serviceEndsAt,
-        clock: { now: () => now }
+        row: { class: 'PRINCIPAL', userId: row.userId, vertical: row.vertical },
+        now,
+        lostAt: row.serviceEndsAt
     });
     const { cancelled } = await runOrphanhood({ tx, subscriptionId, now }, ports.orphanhood);
     logger.info(

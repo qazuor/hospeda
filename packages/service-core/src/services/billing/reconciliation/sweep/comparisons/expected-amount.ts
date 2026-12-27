@@ -26,9 +26,16 @@ export type ExpectedAmount =
           readonly kind: 'COMPARABLE';
           readonly amountMinor: number;
           readonly currency: string;
-          readonly source: 'ANCHORED' | 'SCHEDULED_CHANGE' | 'MIGRATION_DECIDED';
+          readonly source:
+              | 'ANCHORED'
+              | 'SCHEDULED_CHANGE'
+              | 'MIGRATION_DECIDED'
+              | 'AGREEMENT_VERSION';
       }
-    | { readonly kind: 'NOT_COMPARABLE'; readonly reason: 'NOT_PRINCIPAL' | 'NO_ANCHOR' };
+    | {
+          readonly kind: 'NOT_COMPARABLE';
+          readonly reason: 'NOT_PRINCIPAL' | 'NO_ANCHOR' | 'VERSION_APPLYING' | 'NO_VERSION';
+      };
 
 /**
  * The destination a decided `S37` amount mutation points at, while the row is

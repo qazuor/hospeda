@@ -97,11 +97,10 @@ afterAll(async () => {
         .update(planVersions)
         .set({ current: false })
         .where(eq(planVersions.id, planVersionId));
-    // An issued version cannot be deleted (trigger 074), and the list suites
-    // count every proposal, so wipe the committed rows this file created.
-    await getServiceTestDb().execute(
-        sql`TRUNCATE commercial_proposal_document, commercial_proposal_version, commercial_proposal CASCADE`
-    );
+    // These tests commit, and the next file of this worker shares its database
+    // (the list suite counts every proposal). TRUNCATE passes the trigger that
+    // forbids deleting an issued version.
+    await getServiceTestDb().execute(sql`TRUNCATE TABLE commercial_proposal CASCADE`);
     await closeServiceTestPool();
 });
 

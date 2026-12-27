@@ -77,8 +77,7 @@ function world({ proposal = { erasedAt: null }, draft: hasDraft = true, issued }
             ...catalogPlan(),
             vertical: 'accommodation',
             current: true,
-            sellable: true,
-            public: true
+            sellable: true
         }))
     };
     const service = new CommercialProposalService(
@@ -190,6 +189,19 @@ describe('CommercialProposalService.create', () => {
         );
 
         expect(reason).toBe('PROPOSAL_USER_NOT_FOUND');
+        expect(writes()).toBe(0);
+    });
+
+    it('refuses an account deleted before the insert and writes nothing', async () => {
+        const { service, proposalModel, writes } = world();
+        proposalModel.isLinkableUser.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+        const reason = await refused(
+            service.create({ ...createInput(), linkedUserId: CUSTOMER }, { tx: TX })
+        );
+
+        expect(reason).toBe('PROPOSAL_USER_NOT_FOUND');
+        expect(proposalModel.isLinkableUser).toHaveBeenLastCalledWith({ id: CUSTOMER, tx: TX });
         expect(writes()).toBe(0);
     });
 

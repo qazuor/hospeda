@@ -23,6 +23,21 @@ describe('SubscriptionModel.countGracePeriodForUser', () => {
         const { sql, params } = new PgDialect().sqlToQuery(predicate);
         expect(sql).toContain('"user_id" = $1');
         expect(sql).toContain('"status" = $2');
-        expect(params).toEqual(['owner', 'GRACE_PERIOD']);
+        expect(params.slice(0, 2)).toEqual(['owner', 'GRACE_PERIOD']);
+    });
+
+    it('leaves out agreement children and MANUAL agreement payers, null-safely (HOS-3409)', async () => {
+        where.mockResolvedValue([{ count: 1 }]);
+
+        await new SubscriptionModel().countGracePeriodForUser({ userId: 'owner' });
+
+        const [predicate] = where.mock.lastCall ?? [];
+        if (!predicate) throw new Error('Missing subscription filter');
+        const { sql, params } = new PgDialect().sqlToQuery(predicate);
+        expect(sql).toContain(`"subscription"."payment_method" IS DISTINCT FROM 'AGREEMENT'`);
+        expect(sql).toContain(
+            `("subscription"."class" <> $3 or "subscription"."payment_method" IS DISTINCT FROM 'MANUAL')`
+        );
+        expect(params).toEqual(['owner', 'GRACE_PERIOD', 'ACUERDO']);
     });
 });

@@ -185,6 +185,10 @@ export async function authorizePendingSubscription(input: {
     readonly payerEmail?: string;
     readonly paymentToken?: string;
     readonly firstChargeAt?: string;
+    readonly returnUrlBuilder?: (input: {
+        readonly siteUrl: string;
+        readonly subscriptionId: string;
+    }) => string;
 }): Promise<StartSubscriptionResult> {
     const { pending } = input;
     const { planVersionId, billingOptionId } = pending.subscription;
@@ -214,8 +218,9 @@ export async function authorizePendingSubscription(input: {
         cadence: { everyMonths: cadence },
         reason: input.reason,
         // HOS-1979: `input.returnUrl` is the site origin; the payer comes back to the
-        // result screen of THIS attempt, not to the home page.
-        returnUrl: buildAuthorizationReturnUrl({
+        // result screen of THIS attempt, not to the home page. Agreements pass their own
+        // builder (`buildAgreementReturnUrl`) so the result screen has no ids or token.
+        returnUrl: (input.returnUrlBuilder ?? buildAuthorizationReturnUrl)({
             siteUrl: input.returnUrl,
             subscriptionId: pending.subscription.id
         }),

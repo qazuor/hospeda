@@ -21,7 +21,7 @@ export const ACCOUNT_CLAIM_INVITE_TEMPLATE = 'account.claim-invite';
 export const ACCOUNT_CLAIM_OPERATOR_TEMPLATE = 'account.claim-operator';
 
 /** What an operator is told. */
-export type ClaimOperatorNotice = 'PUBLISH_FAILED' | 'EXPIRING';
+export type ClaimOperatorNotice = 'PUBLISH_FAILED' | 'EXPIRING' | 'REJECTED_WITH_AGREEMENT';
 
 const enqueue = async (input: {
     readonly recipient: { readonly id: string; readonly email: string };

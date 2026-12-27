@@ -134,7 +134,7 @@ export async function readProposalDetail({
         outcomeByName: nameOf(proposal.outcomeBy),
         versions: versions.map((version) => {
             const document = documents.find((entry) => entry.versionId === version.id);
-            // The response schema is strict: author ids leave only as names.
+            // Author ids are taken out of the spread: they leave only as names.
             const { issuedBy, createdBy, proposalId, createdAt, ...stored } = version;
             return {
                 ...stored,

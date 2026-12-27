@@ -67,3 +67,49 @@ export async function recordCoverageLossIfUncovered(input: {
         });
     return { recorded: true };
 }
+
+/** The columns of a subscription row {@link recordCoverageLossForRow} decides on. */
+export interface CoverageLossRow {
+    readonly class: string;
+    readonly userId: string;
+    readonly vertical: string | null;
+}
+
+/**
+ * {@link recordCoverageLossIfUncovered} for a subscription row that a `turns-off` writer just
+ * wrote, whatever its class (HOS-3539). An `ACUERDO` payer covers nothing itself: its loss is
+ * recorded once per child by the propagation, so here it neither reads nor writes. Any other
+ * class must carry a vertical: a missing one throws and is never read as an empty vertical.
+ *
+ * @param input.tx - The writer's transaction (mandatory)
+ * @param input.row - The row that went off
+ * @param input.now - The writer's own write instant
+ * @param input.lostAt - The instant of the loss when it is not `now` (S12: the end of service)
+ * @param input.clock - The writer's clock when it is not frozen at `now`
+ * @returns `{ recorded }`: whether the loss was written
+ * @throws ServiceError with `COVERAGE_LOSS_UNKNOWN_VERTICAL` when the vertical is missing or unknown
+ */
+export async function recordCoverageLossForRow(input: {
+    readonly tx: DrizzleClient;
+    readonly row: CoverageLossRow;
+    readonly now: Date;
+    readonly lostAt?: Date;
+    readonly clock?: Clock;
+}): Promise<{ readonly recorded: boolean }> {
+    const { tx, row, now } = input;
+    if (row.class === 'ACUERDO') return { recorded: false };
+    if (row.vertical === null)
+        throw new ServiceError(
+            ServiceErrorCode.INTERNAL_ERROR,
+            `Cannot record a coverage loss for a ${row.class} subscription without a vertical`,
+            undefined,
+            'COVERAGE_LOSS_UNKNOWN_VERTICAL'
+        );
+    return recordCoverageLossIfUncovered({
+        tx,
+        userId: row.userId,
+        vertical: row.vertical,
+        lostAt: input.lostAt ?? now,
+        clock: input.clock ?? { now: () => now }
+    });
+}

@@ -110,6 +110,46 @@ export {
     mapAddonVersionPublicationWriteError
 } from './billing/addon-catalog/addon-version-publication-authorization.js';
 export * from './billing/addon-catalog/admin-addon-catalog.read.js';
+export {
+    type AgreementAmountPurpose,
+    type AgreementAmountResult,
+    type AgreementAmountVersion,
+    type AgreementRefusalReason,
+    type AgreementScopeLock,
+    type AgreementSubscriptionState,
+    type AuthorizationTerms,
+    agreementAddonsNotAvailable,
+    agreementAmountAt,
+    agreementChildActOnPayer,
+    agreementCourtesyNotAvailable,
+    agreementManaged,
+    agreementNotCard,
+    agreementPauseNotAvailable,
+    agreementPeriodEnd,
+    agreementTouristVipRedundant,
+    assertNotAgreementChild,
+    type ChildColumns,
+    type ChildStep,
+    childDisagrees,
+    childStepFor,
+    emitAgreementCoverageChanges,
+    isAgreementChildRow,
+    isTerminalAgreementStatus,
+    lockAgreementScope,
+    lockAgreementScopeForPayer,
+    mapPayerStatus,
+    type PayerPropagationResult,
+    type PayerStatusMapping,
+    type PayerTransition,
+    type PropagatePayerTransitionInput,
+    permanentGrantVerticalInAgreement,
+    propagatePayerTransition,
+    readAgreementNoticeSubject,
+    resolveAuthorizationTerms,
+    resolveGraceDays,
+    terminalTargetFor,
+    verticalInAgreement
+} from './billing/agreement/index.js';
 export * from './billing/coverage/addon-sources.js';
 export * from './billing/coverage/billing-coverage.js';
 export * from './billing/coverage/can-charge.js';
@@ -491,6 +531,8 @@ export { buildPublicationContext } from './plan-catalog/plan-publication.reader.
 // HOS-1436 (V2.3, AC:V2:6/7): the action 18 — publish a plan version.
 export * from './plan-catalog/plan-publication.service.js';
 export { validatePublication } from './plan-catalog/plan-publication.validation.js';
+export * from './plan-catalog/private-plan.reader.js';
+export * from './plan-catalog/private-plan.service.js';
 export * from './platformSettings/index.js';
 export * from './poi-category/point-of-interest-category.service';
 export * from './point-of-interest/point-of-interest.nearby-relevance';

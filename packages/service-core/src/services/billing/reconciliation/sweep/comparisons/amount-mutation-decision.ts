@@ -14,7 +14,9 @@ import { z } from 'zod';
 import { ServiceError } from '../../../../../types/index.js';
 import type { AmountMutationDecisions } from './amount-mutation-decisions.port.js';
 
-const TRANSITIONS = ['S30', 'S37', 'S10'] as const;
+const TRANSITIONS = ['S30', 'S37', 'S10', 'S52'] as const;
+/** `changes` field that names the agreement version an S52 applies (HOS-2211, M4). */
+const AGREEMENT_VERSION_FIELD = 'agreement_version_id';
 const recordSchema = z.object({
     subscriptionId: z.uuid(),
     transition: z.enum(TRANSITIONS),
@@ -36,10 +38,14 @@ const recordSchema = z.object({
     tx: z.custom<DrizzleClient>((value) => value !== undefined && value !== null)
 });
 
-/** Records the amount decision in the same transaction as its subscription transition (S30). */
+/**
+ * Records the amount decision in the same transaction as its subscription
+ * transition (S30). An S52 must name its version in `changes`, as the `new`
+ * value of `agreement_version_id`: the reader fails closed without it.
+ */
 export async function recordAmountMutationDecided(input: {
     readonly subscriptionId: string;
-    readonly transition: 'S30' | 'S37' | 'S10';
+    readonly transition: 'S30' | 'S37' | 'S10' | 'S52';
     readonly decidedAt: Date;
     readonly actor: { readonly type: DomainEventActorType; readonly id?: string | null };
     readonly correlationId: string;
@@ -69,12 +75,35 @@ export async function recordAmountMutationDecided(input: {
     return { eventId: event.id };
 }
 
-/** Reads the latest audited amount decision; malformed persisted transitions fail closed. */
+/** The version an S52 applies, or `null` for the decisions that carry none. */
+function readAgreementVersionId(input: {
+    readonly transition: (typeof TRANSITIONS)[number];
+    readonly changes: readonly DomainEventChange[];
+}): string | null {
+    if (input.transition !== 'S52') return null;
+    const versionId = z
+        .uuid()
+        .safeParse(input.changes.find((change) => change.field === AGREEMENT_VERSION_FIELD)?.new);
+    if (!versionId.success)
+        throw new ServiceError(
+            ServiceErrorCode.INTERNAL_ERROR,
+            'Recorded agreement amount mutation does not name its version',
+            versionId.error.issues,
+            'INVALID_RECORDED_AMOUNT_MUTATION_VERSION'
+        );
+    return versionId.data;
+}
+
+/** Reads the latest audited amount decision; malformed persisted rows fail closed. */
 export function createRecordedAmountMutationDecisions(): AmountMutationDecisions {
     return {
         async findLatest({ subscriptionId }) {
             const [row] = await getDb()
-                .select({ transition: domainEvent.reason, decidedAt: domainEvent.occurredAt })
+                .select({
+                    transition: domainEvent.reason,
+                    decidedAt: domainEvent.occurredAt,
+                    changes: domainEvent.changes
+                })
                 .from(domainEvent)
                 .where(
                     and(
@@ -94,7 +123,14 @@ export function createRecordedAmountMutationDecisions(): AmountMutationDecisions
                     transition.error.issues,
                     'INVALID_RECORDED_AMOUNT_MUTATION_TRANSITION'
                 );
-            return { transition: transition.data, decidedAt: row.decidedAt };
+            return {
+                transition: transition.data,
+                decidedAt: row.decidedAt,
+                agreementVersionId: readAgreementVersionId({
+                    transition: transition.data,
+                    changes: row.changes
+                })
+            };
         }
     };
 }

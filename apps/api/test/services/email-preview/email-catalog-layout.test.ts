@@ -88,6 +88,8 @@ const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
     'outbox.account.access-decided',
     'outbox.account.claim-invite',
     'outbox.account.claim-operator',
+    'outbox.billing.agreement-confirmed',
+    'outbox.billing.agreement-features-added',
     'outbox.billing.manual-installment-opened',
     'outbox.billing.one-time-addon-activated',
     'outbox.billing.redundant-addons-notice',

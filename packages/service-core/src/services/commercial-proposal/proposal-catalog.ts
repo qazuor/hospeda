@@ -118,8 +118,7 @@ export function buildProposalCatalog({
 }
 
 /**
- * One plan version read by id, retired or not. A plan with a role (trial, floor)
- * is not public.
+ * One plan version read by id, retired or not.
  *
  * @param input.row - The stored version
  * @returns The version as the draft rules read it
@@ -133,7 +132,6 @@ export function toProposalPlanVersion({
         ...toPlan(row),
         vertical: VerticalEnumSchema.parse(row.vertical),
         current: row.current,
-        sellable: row.sellable,
-        public: row.role === null
+        sellable: row.sellable
     };
 }
