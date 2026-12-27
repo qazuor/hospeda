@@ -109,6 +109,7 @@ describe('google-calendar-credential.repository', () => {
                 syncToken: 'sync-token-abc',
                 isActive: true,
                 feedDigest: 'a'.repeat(64),
+                providerAccountDigest: 'b'.repeat(64),
                 createdById: 'host-1'
             });
 
@@ -129,6 +130,7 @@ describe('google-calendar-credential.repository', () => {
                 syncToken: 'sync-token-abc',
                 isActive: true,
                 hasFeedDigest: true,
+                hasProviderAccountDigest: true,
                 createdById: 'host-1'
             });
         });

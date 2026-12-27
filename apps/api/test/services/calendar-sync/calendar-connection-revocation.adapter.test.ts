@@ -21,13 +21,21 @@
 import { OccupancySourceEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getGoogleCredentialByConnection, revokeToken } = vi.hoisted(() => ({
-    getGoogleCredentialByConnection: vi.fn(),
-    revokeToken: vi.fn()
-}));
+const { getGoogleCredentialByConnection, revokeToken, findAccountRevocationContext } = vi.hoisted(
+    () => ({
+        getGoogleCredentialByConnection: vi.fn(),
+        revokeToken: vi.fn(),
+        findAccountRevocationContext: vi.fn()
+    })
+);
 
 vi.mock('../../../src/services/google-calendar/google-calendar-credential.repository.js', () => ({
     getGoogleCredentialByConnection
+}));
+
+vi.mock('@repo/db', () => ({
+    findAccountRevocationContext,
+    getDb: () => ({})
 }));
 
 vi.mock('../../../src/services/google-calendar/google-oauth-client.js', async (importOriginal) => {
@@ -63,6 +71,12 @@ const googleCredential = (overrides: Record<string, unknown> = {}) => ({
 describe('calendarConnectionRevocationAdapter — Google', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // HOS-4082: by default the connection is the account's last one, so the adapter
+        // proceeds to Google. The sibling rule below overrides this per case.
+        findAccountRevocationContext.mockResolvedValue({
+            ownDigest: 'account-1',
+            siblingDigests: []
+        });
     });
 
     it('revokes the REFRESH token, not the access token', async () => {
@@ -163,6 +177,68 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
 
         expect(result.revoked).toBe(false);
         expect(result.revoked === false && result.reason).toContain('no google connection');
+        expect(revokeToken).not.toHaveBeenCalled();
+    });
+});
+
+describe('calendarConnectionRevocationAdapter — last account connection (HOS-4082)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        getGoogleCredentialByConnection.mockResolvedValue(googleCredential());
+        revokeToken.mockResolvedValue(undefined);
+    });
+
+    it('skips Google when another active connection shares the account', async () => {
+        findAccountRevocationContext.mockResolvedValue({
+            ownDigest: 'account-1',
+            siblingDigests: ['account-1']
+        });
+
+        const result = await calendarConnectionRevocationAdapter.revoke({
+            connectionId: 'conn-1',
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR
+        });
+
+        expect(result).toEqual({ revoked: true });
+        expect(revokeToken).not.toHaveBeenCalled();
+    });
+
+    it('skips Google when the connection has no account digest', async () => {
+        findAccountRevocationContext.mockResolvedValue({ ownDigest: null, siblingDigests: [] });
+
+        const result = await calendarConnectionRevocationAdapter.revoke({
+            connectionId: 'conn-1',
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR
+        });
+
+        expect(result).toEqual({ revoked: true });
+        expect(revokeToken).not.toHaveBeenCalled();
+    });
+
+    it('skips Google when another active connection has no digest', async () => {
+        findAccountRevocationContext.mockResolvedValue({
+            ownDigest: 'account-1',
+            siblingDigests: [null]
+        });
+
+        const result = await calendarConnectionRevocationAdapter.revoke({
+            connectionId: 'conn-1',
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR
+        });
+
+        expect(result).toEqual({ revoked: true });
+        expect(revokeToken).not.toHaveBeenCalled();
+    });
+
+    it('reports a failure when the sibling lookup itself fails', async () => {
+        findAccountRevocationContext.mockRejectedValue(new Error('db down'));
+
+        const result = await calendarConnectionRevocationAdapter.revoke({
+            connectionId: 'conn-1',
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR
+        });
+
+        expect(result.revoked).toBe(false);
         expect(revokeToken).not.toHaveBeenCalled();
     });
 });

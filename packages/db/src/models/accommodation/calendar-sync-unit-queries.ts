@@ -6,8 +6,9 @@
  * `accommodationCalendarSync.model.ts` because that file is already over the size limit;
  * the model delegates to them and keeps the logging and the error contract.
  */
-import type { AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
-import { and, eq } from 'drizzle-orm';
+import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
+import { and, eq, isNull, not } from 'drizzle-orm';
+import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationCalendarSync } from '../../schemas/accommodation/accommodationCalendarSync.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { matchesUnit } from './unit-scope.ts';
@@ -157,4 +158,98 @@ export async function upsertConnectionByScope({
         if (!isLegacyUniqueViolation(error)) throw error;
         return run(db);
     }
+}
+
+/**
+ * Stores the digest of the Google account behind a connection.
+ *
+ * It writes only while the row is still the one that was read: active, Google, and without an
+ * account digest. A connection saved before account digests existed completes on its next sync.
+ *
+ * @param input.db - The client to run on.
+ * @param input.connectionId - The connection whose account digest to store.
+ * @param input.providerAccountDigest - The digest to store.
+ * @returns Whether the row was completed.
+ */
+export async function fillProviderAccountDigest({
+    db,
+    connectionId,
+    providerAccountDigest
+}: {
+    readonly db: DrizzleClient;
+    readonly connectionId: string;
+    readonly providerAccountDigest: string;
+}): Promise<boolean> {
+    const rows = await db
+        .update(accommodationCalendarSync)
+        .set({ providerAccountDigest })
+        .where(
+            and(
+                eq(accommodationCalendarSync.id, connectionId),
+                eq(accommodationCalendarSync.provider, OccupancySourceEnum.GOOGLE_CALENDAR),
+                eq(accommodationCalendarSync.isActive, true),
+                isNull(accommodationCalendarSync.providerAccountDigest)
+            )
+        )
+        .returning({ id: accommodationCalendarSync.id });
+    return rows.length > 0;
+}
+
+/** The account digests in play when revoking one Google connection (HOS-4082). */
+export interface AccountRevocationContext {
+    /** The connection's own account digest, or `null` when it is not known yet. */
+    readonly ownDigest: string | null;
+    /**
+     * Account digests of the owner's OTHER active Google connections (`null` for one saved
+     * before account digests existed).
+     */
+    readonly siblingDigests: readonly (string | null)[];
+}
+
+/**
+ * Reads what the "revoke only with the account's last connection" rule needs.
+ *
+ * The owner is the listing's owner (`accommodations.owner_id`), never `created_by_id`, which
+ * may be a support actor. Only active Google connections of the same owner count as siblings.
+ *
+ * @param input.db - The client to run on.
+ * @param input.connectionId - The connection being revoked.
+ * @returns The context, or `null` when the connection row does not exist.
+ */
+export async function findAccountRevocationContext({
+    db,
+    connectionId
+}: {
+    readonly db: DrizzleClient;
+    readonly connectionId: string;
+}): Promise<AccountRevocationContext | null> {
+    const ownRows = await db
+        .select({
+            ownerId: accommodations.ownerId,
+            digest: accommodationCalendarSync.providerAccountDigest
+        })
+        .from(accommodationCalendarSync)
+        .innerJoin(accommodations, eq(accommodations.id, accommodationCalendarSync.accommodationId))
+        .where(eq(accommodationCalendarSync.id, connectionId))
+        .limit(1);
+    const own = ownRows[0];
+    if (own === undefined) return null;
+
+    const siblings = await db
+        .select({ digest: accommodationCalendarSync.providerAccountDigest })
+        .from(accommodationCalendarSync)
+        .innerJoin(accommodations, eq(accommodations.id, accommodationCalendarSync.accommodationId))
+        .where(
+            and(
+                eq(accommodations.ownerId, own.ownerId),
+                isNull(accommodations.deletedAt),
+                eq(accommodationCalendarSync.provider, OccupancySourceEnum.GOOGLE_CALENDAR),
+                eq(accommodationCalendarSync.isActive, true),
+                not(eq(accommodationCalendarSync.id, connectionId))
+            )
+        );
+    return {
+        ownDigest: own.digest,
+        siblingDigests: siblings.map(({ digest }) => digest)
+    };
 }

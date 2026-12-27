@@ -22,7 +22,7 @@ export const CALENDAR_FEED_DIGEST_UNIQUE =
  * out, so that no response can carry it; the model still returns it with the row.
  */
 export type StoredCalendarConnection = AccommodationCalendarSync &
-    Pick<typeof accommodationCalendarSync.$inferSelect, 'feedDigest'>;
+    Pick<typeof accommodationCalendarSync.$inferSelect, 'feedDigest' | 'providerAccountDigest'>;
 
 /** Where a calendar is already connected. */
 export interface ConnectedFeed {

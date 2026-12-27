@@ -67,6 +67,8 @@ export interface GoogleCredential {
     readonly isActive: boolean;
     /** Whether the digest of its calendar is stored (HOS-4085). */
     readonly hasFeedDigest: boolean;
+    /** Whether the digest of its Google account is stored (HOS-4082). */
+    readonly hasProviderAccountDigest: boolean;
     /** The host (or system actor) that created this connection — used to attribute sync-written occupancy rows. */
     readonly createdById: string;
 }
@@ -190,6 +192,7 @@ function decryptRow(row: AccommodationCalendarSync): GoogleCredential {
         syncToken: row.syncToken ?? null,
         isActive: row.isActive,
         hasFeedDigest: (row as StoredCalendarConnection).feedDigest !== null,
+        hasProviderAccountDigest: (row as StoredCalendarConnection).providerAccountDigest !== null,
         createdById: row.createdById
     };
 }

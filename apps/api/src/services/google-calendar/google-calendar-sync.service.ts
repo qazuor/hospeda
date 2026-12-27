@@ -63,7 +63,12 @@
  * @module services/google-calendar/google-calendar-sync.service
  */
 
-import { accommodationCalendarSyncModel, accommodationOccupancyModel } from '@repo/db';
+import {
+    accommodationCalendarSyncModel,
+    accommodationOccupancyModel,
+    fillProviderAccountDigest,
+    getDb
+} from '@repo/db';
 import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { addCalendarMonths } from '@repo/utils';
 import { apiLogger } from '../../utils/logger.js';
@@ -78,6 +83,7 @@ import {
     MAX_EVENT_DAYS,
     markerToDate
 } from '../calendar-sync/date-range.js';
+import { buildProviderAccountDigest } from '../calendar-sync/provider-account-digest.js';
 import {
     GoogleCalendarApiError,
     type GoogleCalendarEvent,
@@ -292,6 +298,41 @@ const resolveGoogleDigest = async (input: {
 };
 
 /**
+ * Completes the account digest of a connection that has none yet (HOS-4082).
+ *
+ * The account is identified by the id of its main calendar, read with the permissions the
+ * sync already holds. A failure never fails the sync: the next run retries.
+ *
+ * @param input.accessToken - A valid Google access token.
+ * @param input.connection - The connection whose account digest to store.
+ */
+const completeProviderAccountDigest = async (input: {
+    readonly accessToken: string;
+    readonly connection: ConnectionRef;
+}): Promise<void> => {
+    try {
+        const entry = await getCalendarListEntry({
+            accessToken: input.accessToken,
+            calendarId: 'primary'
+        });
+        if (entry === null) return;
+        await fillProviderAccountDigest({
+            db: getDb(),
+            connectionId: input.connection.connectionId,
+            providerAccountDigest: buildProviderAccountDigest({ primaryCalendarId: entry.id })
+        });
+    } catch (error) {
+        apiLogger.warn(
+            {
+                ...input.connection,
+                error: error instanceof Error ? error.message : String(error)
+            },
+            'google-calendar-sync: could not complete the account digest; next sync retries'
+        );
+    }
+};
+
+/**
  * Runs one Google Calendar → occupancy sync for a single accommodation as a
  * declarative full-window reconcile (see module doc).
  *
@@ -340,6 +381,13 @@ export const syncAccommodationCalendar = async (params: {
             'unknown',
             error instanceof Error ? error.message : String(error)
         );
+    }
+
+    // 1b. Complete the account digest (HOS-4082). The account is identified by its main
+    //     calendar's real id; a connection saved before account digests existed gets its
+    //     digest here. A failure is logged and the sync continues.
+    if (!credential.hasProviderAccountDigest) {
+        await completeProviderAccountDigest({ accessToken, connection });
     }
 
     // 2. Compute the reconcile window ONCE: start-of-today forward, in the AR

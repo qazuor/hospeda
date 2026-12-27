@@ -119,6 +119,7 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     syncToken: null,
     isActive: true,
     hasFeedDigest: true,
+    hasProviderAccountDigest: true,
     createdById: 'host-1',
     ...overrides
 });

@@ -44,6 +44,7 @@
  * @module services/calendar-sync/calendar-connection-revocation.adapter
  */
 
+import { type AccountRevocationContext, findAccountRevocationContext, getDb } from '@repo/db';
 import { OccupancySourceEnum } from '@repo/schemas';
 import type {
     CalendarConnectionRevocationPort,
@@ -92,6 +93,34 @@ async function revokeGoogleConnection(
             revoked: false,
             reason: 'no google connection was found with that id, so its grant could not be closed'
         };
+    }
+
+    // HOS-4082: revoke at Google only when no other active connection of the same account
+    // remains. Revoking the grant would cut every connection that shares it, so when a
+    // sibling is still active (or one cannot be ruled out) the local credential is closed
+    // without touching Google.
+    let context: AccountRevocationContext | null;
+    try {
+        context = await findAccountRevocationContext({ db: getDb(), connectionId });
+    } catch (error) {
+        return {
+            revoked: false,
+            reason: `could not check for other connections of the account: ${error instanceof Error ? error.message : String(error)}`
+        };
+    }
+    if (context === null) {
+        return {
+            revoked: false,
+            reason: 'the connection row disappeared before its account could be checked'
+        };
+    }
+    const hasSiblingWithoutDigest = context.siblingDigests.includes(null);
+    if (
+        context.ownDigest === null ||
+        context.siblingDigests.includes(context.ownDigest) ||
+        hasSiblingWithoutDigest
+    ) {
+        return { revoked: true };
     }
 
     const token = credential.refreshToken ?? credential.accessToken;
