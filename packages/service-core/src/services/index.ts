@@ -143,6 +143,7 @@ export * from './billing/insights/price-subscriptions.js';
 export * from './billing/insights/read-money-subscriptions.js';
 export * from './billing/insights/resolve-manual-payment-amounts.js';
 export * from './billing/insights/subscriber-population.js';
+export * from './billing/insights/trial-conversion.service.js';
 export * from './billing/notice/complement-authorized.js';
 export * from './billing/notice/live-preapproval-on-closed-row.js';
 export * from './billing/notice/mirror-cancelled-on-grace.js';
