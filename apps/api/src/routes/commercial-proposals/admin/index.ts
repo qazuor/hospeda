@@ -13,6 +13,7 @@ import {
     adminDiscardProposalDraftRoute,
     adminSaveProposalDraftRoute
 } from './drafts';
+import { adminPreviewProposalEmailRoute } from './email-preview';
 import { adminIssueProposalRoute } from './issue';
 import { adminSetProposalLinkedUserRoute } from './linked-user';
 import { adminListProposalsRoute } from './list';
@@ -34,4 +35,5 @@ export const commercialProposalAdminRoutes = createRouter()
     .route('/', adminClearProposalOutcomeRoute)
     .route('/', adminSetProposalLinkedUserRoute)
     .route('/', adminGetProposalPdfRoute)
+    .route('/', adminPreviewProposalEmailRoute)
     .route('/', adminProposalDetailRoute);

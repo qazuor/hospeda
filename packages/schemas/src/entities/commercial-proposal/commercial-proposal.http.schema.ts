@@ -374,6 +374,17 @@ export const CommercialProposalDetailSchema = z.object({
 /** TypeScript type inferred from {@link CommercialProposalDetailSchema}. */
 export type CommercialProposalDetail = z.infer<typeof CommercialProposalDetailSchema>;
 
+/** Response of `POST /{id}/versions/{number}/email-preview`. */
+export const CommercialProposalEmailPreviewResponseSchema = z.object({
+    subject: z.string(),
+    html: z.string()
+});
+
+/** TypeScript type inferred from {@link CommercialProposalEmailPreviewResponseSchema}. */
+export type CommercialProposalEmailPreviewResponse = z.infer<
+    typeof CommercialProposalEmailPreviewResponseSchema
+>;
+
 /** Response of `POST /{id}/versions/{number}/send`. */
 export const CommercialProposalSendResultSchema = z.object({
     status: sendResultStatusSchema,

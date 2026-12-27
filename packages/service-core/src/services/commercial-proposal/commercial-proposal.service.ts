@@ -35,6 +35,8 @@ import {
     type CommercialProposalDetail,
     type CommercialProposalDraftUpdateInput,
     CommercialProposalDraftUpdateInputSchema,
+    type CommercialProposalEmailPreviewInput,
+    CommercialProposalEmailPreviewInputSchema,
     type CommercialProposalIssueInput,
     CommercialProposalIssueInputSchema,
     type CommercialProposalLinkedUserInput,
@@ -48,9 +50,11 @@ import {
 import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
+import type { DirectEmailMailerPort } from '../direct-email/direct-email.ports.js';
 import { assertCanManageProposals } from './commercial-proposal.permissions.js';
 import type {
     ProposalCatalogReaderPort,
+    ProposalEmailCopyPort,
     ProposalLabelResolverPort,
     ProposalPdfRendererPort,
     ProposalSettingsReaderPort
@@ -64,6 +68,7 @@ import {
     type SavedProposalDraft,
     saveProposalDraft
 } from './proposal-drafts.js';
+import { type ProposalEmailPreview, previewProposalEmail } from './proposal-email-preview.js';
 import { type IssuedProposal, issueProposal } from './proposal-issue.js';
 import { setProposalLinkedUser } from './proposal-linked-user.js';
 import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
@@ -82,6 +87,12 @@ export interface CommercialProposalServiceOptions {
     readonly catalogReader: ProposalCatalogReaderPort;
     readonly labelResolver: ProposalLabelResolverPort;
     readonly settingsReader: ProposalSettingsReaderPort;
+    /** Builds the default email copy; the detail uses it for an issued version. */
+    readonly emailCopy?: ProposalEmailCopyPort;
+    /** Renders and sends direct emails; the preview uses its `renderHtml`. */
+    readonly mailer?: DirectEmailMailerPort;
+    /** Web origin the opt-out page lives on; the preview builds its link from it. */
+    readonly siteUrl?: string;
     /** Clock; injectable so tests do not depend on the system time. */
     readonly clock?: () => Date;
     readonly proposalModel?: CommercialProposalModel;
@@ -93,9 +104,9 @@ export interface CommercialProposalServiceOptions {
 
 /** What every operation of the service works with. */
 export type CommercialProposalServiceDeps = Required<
-    Omit<CommercialProposalServiceOptions, 'renderer'>
+    Omit<CommercialProposalServiceOptions, 'renderer' | 'mailer' | 'emailCopy'>
 > &
-    Pick<CommercialProposalServiceOptions, 'renderer'>;
+    Pick<CommercialProposalServiceOptions, 'renderer' | 'mailer' | 'emailCopy'>;
 
 /** Input of the operations that only name a proposal. */
 const proposalIdSchema = z.object({ id: z.string().uuid() }).strict();
@@ -125,6 +136,13 @@ const linkedUserSchema = CommercialProposalLinkedUserInputSchema.extend({
     id: z.string().uuid()
 });
 
+const emailPreviewSchema = CommercialProposalEmailPreviewInputSchema.extend({
+    id: z.string().uuid(),
+    // `version_number` is int4: bound it so an out-of-range number is a
+    // validation refusal, never a Postgres overflow into a 500.
+    versionNumber: z.number().int().positive().max(2147483647)
+});
+
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
     static readonly ENTITY_NAME = 'commercialProposal';
@@ -137,6 +155,7 @@ export class CommercialProposalService extends BaseService {
         this.deps = {
             ...options,
             clock: options.clock ?? (() => new Date()),
+            siteUrl: options.siteUrl ?? 'https://hospeda.com.ar',
             proposalModel: options.proposalModel ?? new CommercialProposalModel(),
             versionModel: options.versionModel ?? new CommercialProposalVersionModel(),
             documentModel: options.documentModel ?? new CommercialProposalDocumentModel(),
@@ -455,6 +474,47 @@ export class CommercialProposalService extends BaseService {
         });
         if (result.error) return { error: result.error };
         return { data: pdf as ProposalPdf };
+    }
+
+    /**
+     * Renders the HTML a proposal email would show (HOS-3317). It only reads and
+     * never counts as activity. The subject and body may still be empty while the
+     * staff is composing, so the log only sees the ids.
+     *
+     * @param input - The actor, the proposal, the version and the email
+     * @param ctx - Optional service context
+     * @returns The subject and the full HTML, or a refusal
+     */
+    async previewEmail(
+        input: {
+            readonly actor: Actor;
+            readonly id: string;
+            readonly versionNumber: number;
+        } & CommercialProposalEmailPreviewInput,
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<ProposalEmailPreview>> {
+        let preview: ProposalEmailPreview | undefined;
+        const result = await this.runWithLoggingAndValidation({
+            methodName: 'previewEmail',
+            input: { ...input },
+            schema: emailPreviewSchema,
+            ctx,
+            authorize: ({ actor }) => assertCanManageProposals(actor),
+            privateLogInput: { id: input.id, versionNumber: input.versionNumber },
+            execute: async ({ id, versionNumber, subject, bodyJson }, _actor, context) => {
+                preview = await previewProposalEmail({
+                    deps: this.deps,
+                    id,
+                    versionNumber,
+                    subject,
+                    bodyJson,
+                    tx: context.tx
+                });
+                return { id, versionNumber };
+            }
+        });
+        if (result.error) return { error: result.error };
+        return { data: preview as ProposalEmailPreview };
     }
 
     /**

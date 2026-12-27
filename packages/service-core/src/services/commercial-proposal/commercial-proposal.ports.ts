@@ -14,6 +14,7 @@ import type {
     CommercialProposalDefaults,
     CommercialProposalLocale,
     CommercialProposalPaymentMethod,
+    TiptapDocument,
     VerticalEnum
 } from '@repo/schemas';
 
@@ -132,4 +133,18 @@ export interface ProposalPdfRendererPort {
 /** Reads the proposal defaults, without an actor. `PlatformSettingsService` implements it. */
 export interface ProposalSettingsReaderPort {
     getProposalDefaults(): Promise<CommercialProposalDefaults>;
+}
+
+/**
+ * Builds the default email copy of a proposal version (subject and TipTap body).
+ * The host app injects it because the copy lives in `apps/api`, next to the PDF
+ * copy. It must not receive the content, so it cannot leak a plan name or a price.
+ */
+export interface ProposalEmailCopyPort {
+    buildDefaultEmail(input: {
+        readonly locale: CommercialProposalLocale;
+        readonly recipientName: string;
+        readonly number: number;
+        readonly validUntil: string;
+    }): { readonly subject: string; readonly bodyJson: TiptapDocument };
 }
