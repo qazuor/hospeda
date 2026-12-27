@@ -30,6 +30,10 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "COMPLEX",
     "HOTEL",
   ],
+  "ACCOMMODATION_FAMILY_FILTERS": [
+    "SINGLE",
+    "MULTI",
+  ],
   "ACCOMMODATION_PROMOTION_DISCOUNT_TYPES": [
     "percentage",
     "fixed",
