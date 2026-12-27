@@ -2572,6 +2572,7 @@
         "description": "Puede que el enlace esté desactualizado o que el contenido ya no exista.",
         "back": {
             "account": "Volver a mi cuenta",
+            "receipts": "Volver a mis recibos",
             "messages": "Volver a mis consultas",
             "ownerMessages": "Volver a las consultas de mis publicaciones",
             "listings": "Volver a mis publicaciones",
@@ -2731,7 +2732,7 @@
         },
         "error": {
             "title": "No pudimos cargar esto",
-            "description": "Revisá tu conexión y volvé a intentar.",
+            "description": "Hubo un problema al cargar esta parte. Volvé a intentar en un momento.",
             "retry": "Reintentar"
         },
         "saveBar": {

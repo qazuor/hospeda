@@ -1024,6 +1024,11 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
 </script>
 
 <style>
+	/* The related block starts right under the article divider: give it a section margin. */
+	:global(.acc-related) {
+		margin-block-start: var(--space-8);
+	}
+
     @media (max-width: 767px) {
         /* The full-bleed mobile gallery meets the blue header directly: drop the
            page-background strip DetailLayout leaves above the body. The extra

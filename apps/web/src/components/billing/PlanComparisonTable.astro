@@ -93,7 +93,7 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 </p>}
 <div class="comparison-scroll" data-comparison-scroll>
 <div class="comparison-table__wrapper" data-comparison-viewport role="region" aria-label={t('pricing.comparison.link', 'Comparativa')} tabindex="0">
-	<table class:list={['comparison-table', { 'comparison-table--fits-mobile': !scrollsOnMobile }]} role="table">
+	<table class:list={['comparison-table', { 'comparison-table--fits-mobile': !scrollsOnMobile }]} style={`--plan-count: ${activePlans.length}`} role="table">
 		<thead>
 			<tr>
 				<th scope="col" class="comparison-table__label-col">
@@ -397,10 +397,13 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 		/*
 		 * `table-layout: fixed` takes every width from the FIRST row (the `thead`
 		 * row), so the label width goes on its header cell. At 390px there are
-		 * 366px visible (390 - 2 * 12px); 150px label + 120px plan = 270px.
+		 * 366px visible (390 - 2 * 12px); 150px label + 144px plan = 294px.
 		 */
 		.comparison-table {
 			table-layout: fixed;
+			/* A fixed layout ignores the cells' min-width: the table itself must be wide
+			   enough, or «ARS 35,000» and «Professional» are cut by the next column. */
+			min-width: calc(150px + var(--plan-count, 3) * 144px);
 		}
 		.comparison-table thead .comparison-table__label-col {
 			width: 150px;
@@ -410,7 +413,7 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 			padding: var(--space-3) var(--space-2);
 		}
 		.comparison-table__plan-col {
-			min-width: 120px;
+			min-width: 144px;
 		}
 		/* HOS-2599: Gratis + VIP fit 390px; no 600px floor hides the VIP column. */
 		.comparison-table--fits-mobile { min-width: 0; }

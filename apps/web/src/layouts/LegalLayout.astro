@@ -123,7 +123,7 @@ const updatedLabel = lastUpdated ? new Intl.DateTimeFormat(locale, { dateStyle: 
 						{bullets && <ul>{bullets.map((bullet) => <li>{bullet}</li>)}</ul>}
 						{table && <table aria-label={heading}>
 							<thead><tr>{table.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
-							<tbody>{table.rows.map(([name, ...cells]) => <tr><th scope="row"><code>{name}</code></th>{cells.map((cell) => <td>{cell}</td>)}</tr>)}</tbody>
+							<tbody>{table.rows.map(([name, ...cells]) => <tr><th scope="row"><code>{name}</code></th>{cells.map((cell, cellIndex) => <td data-label={table.columns[cellIndex + 1]}>{cell}</td>)}</tr>)}</tbody>
 						</table>}
 						{links?.map(({ href, label }) => <p><a href={href}>{label}</a></p>)}
 						{managePreferences && <button type="button" class="legal-preferences" data-cookie-consent-reopen>{managePreferences}</button>}
@@ -259,6 +259,20 @@ const updatedLabel = lastUpdated ? new Intl.DateTimeFormat(locale, { dateStyle: 
 	.legal-article > p > a:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 	.legal-prose table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 	.legal-prose :is(th, td) { padding: var(--space-2); text-align: start; vertical-align: top; border: 1px solid var(--border); overflow-wrap: anywhere; }
+	/* Phones: four columns broke words in half, so each row becomes a card with its labels. */
+	@media (max-width: 640px) {
+		.legal-prose thead {
+			position: absolute;
+			inline-size: 1px;
+			block-size: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.legal-prose :is(table, tbody, tr, tbody th, td) { display: block; }
+		.legal-prose tr { margin-block-end: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-control); }
+		.legal-prose :is(tbody th, td) { border: 0; }
+		.legal-prose td::before { content: attr(data-label); display: block; color: var(--core-muted-foreground); font-size: var(--text-caption); font-weight: 600; }
+	}
 	.legal-article ul { list-style: disc; padding-inline-start: var(--space-6); }
 	.legal-preferences {
 		min-block-size: 44px;

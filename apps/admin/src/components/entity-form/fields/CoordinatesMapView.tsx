@@ -249,7 +249,7 @@ export function CoordinatesMapView({
     return (
         <div
             ref={wrapperRef}
-            className="relative h-full w-full"
+            className="relative isolate h-full w-full"
             onPointerDown={handleActivate}
         >
             <div
