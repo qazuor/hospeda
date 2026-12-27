@@ -50,7 +50,7 @@ export const EXPERIENCE_RESERVATION_COPY: Record<ExperienceReservationNoticeLoca
         greeting: (name) => (name.trim() ? `Hola, ${name.trim()}:` : 'Hola:'),
         detailsLabel: 'La salida',
         line: ({ date, time, people }) =>
-            `${people} ${people === 1 ? 'lugar' : 'lugares'}, el ${date} a las ${time}`,
+            `${people ? `${people} ${people === 1 ? 'lugar' : 'lugares'}, ` : ''}el ${date} a las ${time}`,
         codeLabel: 'Tu código:',
         guideLabel: 'Te guía:',
         expiresLabel: 'El pedido vence:',
@@ -127,7 +127,7 @@ export const EXPERIENCE_RESERVATION_COPY: Record<ExperienceReservationNoticeLoca
         greeting: (name) => (name.trim() ? `Hi ${name.trim()},` : 'Hi,'),
         detailsLabel: 'The departure',
         line: ({ date, time, people }) =>
-            `${people} ${people === 1 ? 'seat' : 'seats'}, on ${date} at ${time}`,
+            `${people ? `${people} ${people === 1 ? 'seat' : 'seats'}, ` : ''}on ${date} at ${time}`,
         codeLabel: 'Your code:',
         guideLabel: 'Your guide:',
         expiresLabel: 'The request expires:',
@@ -205,7 +205,7 @@ export const EXPERIENCE_RESERVATION_COPY: Record<ExperienceReservationNoticeLoca
         greeting: (name) => (name.trim() ? `Olá, ${name.trim()}:` : 'Olá:'),
         detailsLabel: 'A saída',
         line: ({ date, time, people }) =>
-            `${people} ${people === 1 ? 'vaga' : 'vagas'}, em ${date} às ${time}`,
+            `${people ? `${people} ${people === 1 ? 'vaga' : 'vagas'}, ` : ''}em ${date} às ${time}`,
         codeLabel: 'Seu código:',
         guideLabel: 'Seu guia:',
         expiresLabel: 'O pedido vence:',

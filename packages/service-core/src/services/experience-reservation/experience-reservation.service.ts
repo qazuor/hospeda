@@ -16,10 +16,13 @@ import {
     withTransaction
 } from '@repo/db';
 import {
+    type AdminExperienceReservation,
     type ExperienceReservationGuest,
     type ExperienceReservationOwner,
     type ExperienceReservationReason,
     ExperienceReservationRequestSchema,
+    type ExperienceReservationStatus,
+    PermissionEnum,
     PublicationStatusEnum,
     EXPERIENCE_RESERVATION_REASONS as REASONS,
     ServiceErrorCode,
@@ -28,8 +31,9 @@ import {
 } from '@repo/schemas';
 import type { Actor, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
+import { hasPermission } from '../../utils/permission';
 import { generateShortCode } from '../venue-reservation/short-code';
-import { toGuestView, toOwnerView } from './projections';
+import { toAdminView, toGuestView, toOwnerView } from './projections';
 import {
     canApplyExperienceReservationAction,
     departureStatusFor,
@@ -269,6 +273,39 @@ export class ExperienceReservationService {
                     ...items.filter((item) => item.status === 'REQUESTED'),
                     ...items.filter((item) => item.status !== 'REQUESTED')
                 ]
+            };
+        });
+    }
+
+    /** Staff: one page of an experience's reservations, without phone or note. */
+    listForAdmin({
+        actor,
+        experienceId,
+        departureId,
+        status,
+        page,
+        pageSize
+    }: {
+        readonly actor: Actor;
+        readonly experienceId: string;
+        readonly departureId?: string;
+        readonly status?: ExperienceReservationStatus;
+        readonly page: number;
+        readonly pageSize: number;
+    }): Promise<ServiceOutput<{ items: AdminExperienceReservation[]; total: number }>> {
+        return output(async () => {
+            if (!hasPermission(actor, PermissionEnum.EXPERIENCE_VIEW_ALL)) {
+                throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Not allowed');
+            }
+            const listing = await experienceModel.findOne({ id: experienceId, deletedAt: null });
+            if (!listing) notFound('Experience');
+            const records = await this.reservations.listRecords({ experienceId, departureId });
+            const matching = records.filter(
+                (record) => !status || record.reservation.status === status
+            );
+            return {
+                items: matching.slice((page - 1) * pageSize, page * pageSize).map(toAdminView),
+                total: matching.length
             };
         });
     }

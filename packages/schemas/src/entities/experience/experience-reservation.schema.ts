@@ -110,3 +110,16 @@ export type ExperienceReservationRequest = z.infer<typeof ExperienceReservationR
 export type ExperienceReservationGuest = z.infer<typeof ExperienceReservationGuestSchema>;
 /** Owner view. */
 export type ExperienceReservationOwner = z.infer<typeof ExperienceReservationOwnerSchema>;
+
+/** What staff sees of a reservation: no phone, no note (HOS-1040 OQ-8). */
+export const AdminExperienceReservationSchema = ExperienceReservationOwnerSchema.omit({
+    contactPhone: true,
+    note: true
+});
+/** Filters of the staff reservation list. */
+export const AdminExperienceReservationFiltersSchema = z.object({
+    departureId: z.uuid().optional(),
+    status: z.enum(EXPERIENCE_RESERVATION_STATUSES).optional()
+});
+/** Staff view. */
+export type AdminExperienceReservation = z.infer<typeof AdminExperienceReservationSchema>;

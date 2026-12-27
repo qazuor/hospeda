@@ -1,5 +1,9 @@
 import type { ExperienceReservationRecord } from '@repo/db';
-import type { ExperienceReservationGuest, ExperienceReservationOwner } from '@repo/schemas';
+import type {
+    AdminExperienceReservation,
+    ExperienceReservationGuest,
+    ExperienceReservationOwner
+} from '@repo/schemas';
 import { canApplyExperienceReservationAction, isWithinGuestCancel } from './rules';
 
 const core = ({ reservation, startsAt }: ExperienceReservationRecord) => ({
@@ -38,4 +42,9 @@ export function toGuestView({
 export function toOwnerView(record: ExperienceReservationRecord): ExperienceReservationOwner {
     const { contactName, contactPhone, note } = record.reservation;
     return { ...core(record), contactName, contactPhone, note };
+}
+
+/** What staff reads: the owner view without phone or note. */
+export function toAdminView(record: ExperienceReservationRecord): AdminExperienceReservation {
+    return { ...core(record), contactName: record.reservation.contactName };
 }

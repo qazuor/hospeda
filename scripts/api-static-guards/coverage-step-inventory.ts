@@ -109,6 +109,9 @@ export const COVERAGE_STEP_INVENTORY: Readonly<
         exempt: 'Lectura por lote (POST que lee por ids, exige *_VIEW_ALL): no escribe.'
     },
     'experience/admin/create.ts': { operation: 'CREATE' },
+    'experience/admin/departures.ts': {
+        exempt: 'HOS-1040: cancelación de una salida por el staff con EXPERIENCE_EDIT_ALL (capacidad del actor), sin pasos 5 a 7 sobre el sujeto.'
+    },
     'experience/admin/moderate.ts': {
         exempt: 'ACC:12 (moderar): capacidad del actor, sin pasos 5 a 7 sobre el sujeto (V5.md §3.2 regla 3); la construyó V6.5 con `LISTING_MODERATE`.'
     },

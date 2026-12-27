@@ -20,6 +20,11 @@ import { adminAddExperienceMediaRoute } from './addMedia';
 import { adminAssignExperienceOwnerRoute } from './assignOwner';
 import { adminBatchExperiencesRoute } from './batch';
 import { adminCreateExperienceRoute } from './create';
+import {
+    adminCancelExperienceDepartureRoute,
+    adminListExperienceDeparturesRoute,
+    adminListExperienceReservationsRoute
+} from './departures';
 import { adminGetExperienceByIdRoute } from './getById';
 import { adminGetExperienceFaqsRoute } from './getFaqs';
 import { adminGetExperienceMediaRoute } from './getMedia';
@@ -135,5 +140,10 @@ app.route('/', adminRemoveExperienceMediaRoute);
 // PATCH /:id/media/:mediaId - Correct a photo's text metadata
 // (caption/description/alt/attribution) — HOS-1036.
 app.route('/', adminUpdateExperienceMediaRoute);
+
+// Departures and their reservations (HOS-1040): read and cancel only.
+app.route('/', adminListExperienceDeparturesRoute);
+app.route('/', adminListExperienceReservationsRoute);
+app.route('/', adminCancelExperienceDepartureRoute);
 
 export { app as adminExperienceRoutes };

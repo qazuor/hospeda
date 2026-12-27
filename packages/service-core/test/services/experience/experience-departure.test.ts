@@ -4,7 +4,7 @@ import {
     ExperienceReservationModel,
     experienceModel
 } from '@repo/db';
-import { ServiceErrorCode, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
+import { PermissionEnum, ServiceErrorCode, UNLIMITED_LIMIT_VALUE } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExperienceDepartureService } from '../../../src/services/experience/experience-departure.service';
 import { type Actor, ServiceError } from '../../../src/types';
@@ -129,6 +129,23 @@ describe('Experience departure service', () => {
 
         expect(result.error?.reason).toBe(refused ? notifyingRefusal : undefined);
         expect(update).toHaveBeenCalledTimes(refused ? 0 : 1);
+    });
+
+    it('cancels for staff with the cascade and the reason, only with EXPERIENCE_EDIT_ALL', async () => {
+        const staff = { ...actor, permissions: [PermissionEnum.EXPERIENCE_EDIT_ALL] };
+        find.mockResolvedValue(row(future, 'SCHEDULED'));
+        const update = vi.spyOn(model, 'update').mockResolvedValue(row(future, 'CANCELLED'));
+        const cascade = vi.spyOn(reservations, 'cancelLiveForDeparture').mockResolvedValue(['r1']);
+        vi.spyOn(reservations, 'listRecords').mockResolvedValue([]);
+        const input = { experienceId, departureId, reason: 'Storm' };
+
+        const refused = await service.cancelByStaff({ ...input, actor });
+        const done = await service.cancelByStaff({ ...input, actor: staff });
+
+        expect(refused.error?.code).toBe(ServiceErrorCode.FORBIDDEN);
+        expect(done.error).toBeUndefined();
+        expect(update).toHaveBeenCalledTimes(1);
+        expect(cascade).toHaveBeenCalledWith(expect.objectContaining({ note: 'Storm' }));
     });
 
     it('refuses deleting a departure that holds live reservations', async () => {

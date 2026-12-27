@@ -9,6 +9,8 @@ import {
     withTransaction
 } from '@repo/db';
 import {
+    AdminExperienceDepartureCancelSchema,
+    type AdminExperienceDepartures,
     EXPERIENCE_RESERVATION_REASONS,
     type ExperienceDepartureCreate,
     ExperienceDepartureCreateSchema,
@@ -52,6 +54,17 @@ type OwnerDeparture = Omit<OwnerExperienceDepartures['items'][number], 'confirme
  * a customer's account who has not confirmed, or whose account is unclaimed.
  */
 export type NotifyingEditRefusal = 'ACT_AS_CONFIRMATION_REQUIRED' | 'ACCOUNT_UNCLAIMED';
+
+/** What a staff cancellation leaves to be mailed. */
+export interface StaffDepartureCancellation {
+    readonly experience: {
+        readonly id: string;
+        readonly name: string;
+        readonly ownerId: string | null;
+    };
+    readonly startsAt: Date;
+    readonly cancelled: readonly ExperienceReservationRecord[];
+}
 
 /** Travellers a departure edit must tell (mails are sent at the API boundary). */
 export interface DepartureEditNotices {
@@ -219,6 +232,113 @@ export class ExperienceDepartureService extends BaseCrudService<
                 };
             }
         });
+    }
+
+    /** Staff: every non-deleted departure of an experience, cancelled and past included. */
+    listForAdmin(input: ListingInput): Promise<ServiceOutput<AdminExperienceDepartures>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'listForAdmin',
+            input,
+            schema: ExperienceDepartureParentSchema,
+            execute: async ({ experienceId }, actor) => {
+                const listing = await this.assertStaff({
+                    actor,
+                    experienceId,
+                    permission: PermissionEnum.EXPERIENCE_VIEW_ALL
+                });
+                const rows = await this.model.listForExperience({ experienceId });
+                const guideIds = rows.flatMap((row) => row.guideId ?? []);
+                const [tallies, guides] = await Promise.all([
+                    this.reservations.tallies({ departureIds: rows.map((row) => row.id) }),
+                    listing.ownerId && guideIds.length > 0
+                        ? this.guides.listByIds({ ids: guideIds, ownerId: listing.ownerId })
+                        : []
+                ]);
+                const names = new Map(guides.map((guide) => [guide.id, guide.name]));
+                return {
+                    items: rows.map((row) => ({
+                        ...ownerProjection(row),
+                        guideName: (row.guideId && names.get(row.guideId)) || null,
+                        confirmed: tallies.get(row.id)?.confirmed ?? 0,
+                        pending: tallies.get(row.id)?.pending ?? 0
+                    }))
+                };
+            }
+        });
+    }
+
+    /**
+     * Staff cancellation, with the same effect as the owner's: the departure and
+     * its live reservations are cancelled under the departure lock. The reason
+     * is stored on each reservation. Returns what the mails need.
+     */
+    cancelByStaff(
+        input: DepartureInput & { reason: string }
+    ): Promise<ServiceOutput<StaffDepartureCancellation>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'cancelByStaff',
+            input,
+            privateLogInput: { experienceId: input.experienceId, departureId: input.departureId },
+            schema: ExperienceDepartureParamsSchema.extend({
+                reason: AdminExperienceDepartureCancelSchema.shape.reason
+            }),
+            execute: async ({ experienceId, departureId, reason }, actor) =>
+                withTransaction(async (tx) => {
+                    const listing = await this.assertStaff({
+                        actor,
+                        experienceId,
+                        permission: PermissionEnum.EXPERIENCE_EDIT_ALL,
+                        tx
+                    });
+                    const where = { id: departureId, experienceId, deletedAt: null };
+                    await this.reservations.lockDeparture({ departureId, tx });
+                    const existing = await this.model.findOne(where, tx);
+                    if (!existing) notFound('experienceDeparture');
+                    if (existing.status === 'CANCELLED') {
+                        const code = EXPERIENCE_RESERVATION_REASONS.INVALID_TRANSITION;
+                        throw new ServiceError(
+                            ServiceErrorCode.ALREADY_EXISTS,
+                            'The departure is already cancelled',
+                            { reason: code },
+                            code
+                        );
+                    }
+                    const now = new Date();
+                    await this.model.update(
+                        where,
+                        { status: 'CANCELLED', updatedById: actor.id, updatedAt: now },
+                        tx
+                    );
+                    const ids = await this.reservations.cancelLiveForDeparture({
+                        departureId,
+                        actorId: actor.id,
+                        note: reason,
+                        now,
+                        tx
+                    });
+                    return {
+                        experience: {
+                            id: listing.id,
+                            name: listing.name,
+                            ownerId: listing.ownerId ?? null
+                        },
+                        startsAt: existing.startsAt,
+                        cancelled: await this.reservations.listRecords({ ids, tx })
+                    };
+                })
+        });
+    }
+
+    private async assertStaff({
+        actor,
+        experienceId,
+        permission,
+        tx
+    }: ListingInput & { permission: PermissionEnum; tx?: DrizzleClient }) {
+        if (!hasPermission(actor, permission)) this.deny();
+        const listing = await experienceModel.findOne({ id: experienceId, deletedAt: null }, tx);
+        if (!listing) notFound('experience');
+        return listing;
     }
 
     /** Creates one outing, reserving a quota slot only if it will count. */

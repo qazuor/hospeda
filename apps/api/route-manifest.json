@@ -1254,6 +1254,14 @@
             "path": "/api/v1/admin/experiences/:id/assign-owner"
         },
         {
+            "method": "GET",
+            "path": "/api/v1/admin/experiences/:id/departures"
+        },
+        {
+            "method": "POST",
+            "path": "/api/v1/admin/experiences/:id/departures/:departureId/cancel"
+        },
+        {
             "method": "POST",
             "path": "/api/v1/admin/experiences/:id/external-reputation/disable"
         },
@@ -1316,6 +1324,10 @@
         {
             "method": "POST",
             "path": "/api/v1/admin/experiences/:id/purge"
+        },
+        {
+            "method": "GET",
+            "path": "/api/v1/admin/experiences/:id/reservations"
         },
         {
             "method": "POST",

@@ -1,5 +1,6 @@
 import { getLocalDateString } from '@repo/utils';
 import { z } from 'zod';
+import { VENUE_RESERVATION_NOTE_MAX } from '../venue-reservation/venue-reservation.constants.js';
 import { ExperienceIdSchema } from './experience.schema.js';
 import { PublicExperienceGuideSchema } from './experience-guide.schema.js';
 
@@ -108,3 +109,24 @@ export type ExperienceDeparturePatch = z.infer<typeof ExperienceDeparturePatchSc
 export type OwnerExperienceDepartures = z.infer<typeof OwnerExperienceDeparturesSchema>;
 /** Public list payload. */
 export type PublicExperienceDepartures = z.infer<typeof PublicExperienceDeparturesSchema>;
+
+/** Staff view of the departures of an experience (HOS-1040): cancelled and past ones included. */
+export const AdminExperienceDeparturesSchema = z.object({
+    items: z.array(
+        ExperienceDepartureSchema.extend({
+            guideName: z.string().nullable(),
+            confirmed: z.int().nonnegative(),
+            pending: z.int().nonnegative()
+        })
+    )
+});
+/** Body of a staff cancellation: the reason reaches the traveller and the owner. */
+export const AdminExperienceDepartureCancelSchema = z.strictObject({
+    reason: z.string().trim().min(1).max(VENUE_RESERVATION_NOTE_MAX)
+});
+/** Outcome of a staff cancellation. */
+export const AdminExperienceDepartureCancelResultSchema = z.object({
+    cancelledReservations: z.int().nonnegative()
+});
+/** Staff departure list. */
+export type AdminExperienceDepartures = z.infer<typeof AdminExperienceDeparturesSchema>;
