@@ -74,6 +74,7 @@ import { createTranslations } from '@/lib/i18n';
 import { buildListingPolicyStructuredData } from '@/lib/seo/listing-policies-jsonld';
 import ListingHouseRules from '@/components/listing/ListingHouseRules.astro';
 import { ListingSectionTabs } from '@/components/listing/ListingSectionTabs.client';
+import ListingAboutHeading from '@/components/listing/ListingAboutHeading.astro';
 import ListingDetailSlot from '@/components/listing/ListingDetailSlot.astro';
 import { hasHouseRules } from '@/lib/listing-detail/listing-detail-presence';
 import { buildListingSectionTabs, LISTING_SECTION_IDS } from '@/lib/listing-section-tabs';
@@ -602,6 +603,9 @@ const displayDescription = displaySummary && isRedundantText({ a: descriptionTex
     ? ''
     : accommodation.richDescription ? safeRichDescriptionHtml : safeDescriptionHtml;
 const hasAmenitiesSection = accommodation.features.length > 0 || accommodation.amenities.length > 0;
+// Videos close slot 4, so the slot also opens for a video alone.
+const hasVideos =
+    accommodation.media.hostedVideo !== undefined || (accommodation.media.videos?.length ?? 0) > 0;
 // AC-2.5: a host section needs a real owner. Without one neither the section nor its tab render.
 const hasHostSection = Boolean(accommodation.owner.id);
 
@@ -708,7 +712,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
          (HOS-2579 §6.1). The source order of the ListingDetailSlot wrappers is
          guarded by listing-detail-section-order.guard.test.ts. -->
     <div class="acc-detail">
-        <!-- Slot 1: gallery + videos (the header is in the page-header slot). -->
+        <!-- Slot 1: gallery (the header is in the page-header slot). -->
         <ListingDetailSlot name="galleryHeader">
             <div id={LISTING_SECTION_IDS.photos} class="acc-anchor">
             <ImageGallery
@@ -721,13 +725,6 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
             />
             <GalleryTapBridge />
             </div>
-            <!-- Videos (HOS-1022): its own section, deliberately separate from the
-                 photo mosaic above — mixing videos into ImageGallery/`/fotos` is
-                 exactly where they went unnoticed before this ticket. Renders
-                 nothing when there are no APPROVED, provider-recognized videos. -->
-            <!-- Own MP4 (HOS-2033): poster first, no autoplay, bytes only after play. -->
-            <HostedVideoPlayer video={accommodation.media.hostedVideo} locale={locale} />
-            <ListingVideoSection videos={accommodation.media.videos} locale={locale} scope="accommodation" />
         </ListingDetailSlot>
         <!-- Outside every slot on purpose: a sticky element sticks inside its
              parent, so the tabs must be a direct child of the body column. -->
@@ -762,6 +759,7 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
         <!-- Slot 3: description with «Leer más». -->
         {hasDescriptionSection && (
         <ListingDetailSlot name="description" anchorId={LISTING_SECTION_IDS.details}>
+            <ListingAboutHeading name={accommodation.name} locale={locale} />
             <Description
                 lang={locale}
                 summary={displaySummary}
@@ -773,11 +771,16 @@ const { sections: faqSections, inLanguage: faqInLanguage } = buildFaqJsonLdSecti
             />
         </ListingDetailSlot>
         )}
-        <!-- Slot 4: features and amenities. -->
-        {hasAmenitiesSection && (
+        <!-- Slot 4: features and amenities, then the videos. -->
+        {(hasAmenitiesSection || hasVideos) && (
             <ListingDetailSlot name="offers" anchorId={LISTING_SECTION_IDS.amenities}>
                 <FeaturesGrid features={accommodation.features} lang={locale} />
                 <AmenitiesGrid amenities={accommodation.amenities} lang={locale} />
+                <!-- Videos (HOS-1022), separate from the photo mosaic. After what the
+                     place offers: full-width players push that content far down. -->
+                <!-- Own MP4 (HOS-2033): poster first, no autoplay, bytes only after play. -->
+                <HostedVideoPlayer video={accommodation.media.hostedVideo} locale={locale} />
+                <ListingVideoSection videos={accommodation.media.videos} locale={locale} scope="accommodation" />
             </ListingDetailSlot>
         )}
         <!-- Slot 6: promotions, followed by the narrow-layout price alert. -->

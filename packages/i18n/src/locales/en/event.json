@@ -17,6 +17,7 @@
         "nearbyStays": "Find somewhere to stay nearby."
     },
     "annualAgenda": {
+        "heading": "Annual agenda",
         "title": "Festivals and events in Entre Ríos {{year}}",
         "nav": "Annual event calendars",
         "breadcrumb": "{{year}} calendar",

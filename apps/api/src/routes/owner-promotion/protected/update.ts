@@ -19,6 +19,7 @@ import { apiLogger } from '../../../utils/logger';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { enforceVipOnlyPromotionGate } from '../vip-only-gate';
 import { assertAccommodationPromotion } from './accommodation-door';
+import { activationLimit } from './activation-limit';
 
 const ownerPromotionService = new OwnerPromotionService({ logger: apiLogger });
 
@@ -58,7 +59,12 @@ export const protectedUpdateOwnerPromotionRoute = createProtectedRoute({
         await enforceUserGate({
             userId: actor.id,
             vertical: VerticalEnum.ACCOMMODATION,
-            keys: ['create_promotions']
+            keys: ['create_promotions'],
+            limit: activationLimit({
+                ownerId: actor.id,
+                existing: existing.data,
+                body
+            })
         });
         // HOS-2589 D-4/D-8: a promotion that stays or becomes «Solo VIP» and live
         // needs the OWNER's `vip_only_promotions` (a pause never does).

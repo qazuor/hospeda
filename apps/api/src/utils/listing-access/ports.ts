@@ -16,6 +16,7 @@ import {
     type EffectiveLimitBreakdown,
     type EffectiveSetPort,
     effectiveSetSnapshotCodec,
+    type LimitAfterPlanChange,
     type LimitSource,
     type ListingAccessFacts,
     type ListingLimitDeltaPort,
@@ -26,6 +27,7 @@ import {
     rehydrateEffectiveSet,
     resolveEffectiveLimitBreakdown,
     resolveEffectiveSet,
+    resolveLimitAfterPlanChange,
     resolveLimitSources,
     resolveListingLimitDelta,
     resolveOwnerListingLimitDeltas,
@@ -83,6 +85,8 @@ export interface ListingAccessPorts {
             'userId' | 'vertical' | 'keys'
         >
     ) => Promise<ReadonlyMap<string, EffectiveLimitBreakdown>>;
+    /** The limit one key will have once a queued plan change takes effect. */
+    readonly limitAfterPlanChange: LimitAfterPlanChange;
     /**
      * The folded sources behind one limit key, each with its plan or add-on
      * reference (HOS-2783 spec 6.8; the WhatsApp usage panel names them).
@@ -195,6 +199,13 @@ export function getListingAccessPorts(): ListingAccessPorts {
             vertical,
             key
         });
+    const limitAfterPlanChange: LimitAfterPlanChange = (input) =>
+        resolveLimitAfterPlanChange({
+            reader: planCatalogModel,
+            billing,
+            trials: reader,
+            ...input
+        });
     const listingLimitDelta: ListingAccessPorts['listingLimitDelta'] = ({
         userId,
         vertical,
@@ -266,6 +277,7 @@ export function getListingAccessPorts(): ListingAccessPorts {
     ports = {
         billing,
         effectiveSet,
+        limitAfterPlanChange,
         freshEffectiveSet,
         trials: reader,
         preTrialDraftLimits,

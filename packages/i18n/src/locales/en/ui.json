@@ -277,17 +277,16 @@
         "applySort": "Apply sort",
         "unlocated_one": "{{count}} stay without a map location",
         "unlocated_other": "{{count}} stays without a map location",
+        "unlocatedVenues_one": "{{count}} place without a map location",
+        "unlocatedVenues_other": "{{count}} places without a map location",
+        "unlocatedExperiences_one": "{{count}} experience without a map location",
+        "unlocatedExperiences_other": "{{count}} experiences without a map location",
         "viewList": "View in list",
         "allAccommodations": "See all stays",
         "noAccommodationQuery": "We couldn’t find any stays for “{{query}}”.",
         "nearbyAccommodations": "See nearby stays",
         "allEvents": "See all events",
         "allVenues": "See all venues",
-        "experienceGroups": {
-            "tours": "Guided tours",
-            "adventure": "Adventure",
-            "rentals": "Rentals"
-        },
         "resultsFound_one": "{{count}} result found",
         "resultsFound_other": "{{count}} results found"
     },

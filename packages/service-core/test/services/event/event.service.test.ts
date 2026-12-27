@@ -69,12 +69,33 @@ describe('EventService - Relations Support', () => {
             expect(relations).toEqual({
                 author: true,
                 organizer: true,
-                location: true
+                location: { destination: true }
             });
         });
     });
 
     describe('list method with default relations', () => {
+        it('projects the location destination into cityDestination (owner list cards)', async () => {
+            const destination = {
+                id: '11111111-1111-4111-8111-111111111111',
+                slug: 'colon',
+                name: 'Colón',
+                path: '/ar/er/colon',
+                summary: 'Ciudad a orillas del río Uruguay.',
+                destinationType: 'CITY',
+                level: 4,
+                pathIds: ''
+            };
+            mockModel.findAllWithRelations.mockResolvedValue({
+                items: [{ ...mockPaginatedResult.data[0], location: { destination } }],
+                total: 1
+            });
+
+            const result = await service.list(mockActor, {});
+
+            expect(result.data?.items[0]).toHaveProperty('location.cityDestination.name', 'Colón');
+        });
+
         it('should use event-specific default relations when listing', async () => {
             // Setup
             mockModel.findAllWithRelations.mockResolvedValue(mockPaginatedResult);
@@ -85,7 +106,7 @@ describe('EventService - Relations Support', () => {
             // Verify
             expect(result.data).toBeDefined();
             expect(mockModel.findAllWithRelations).toHaveBeenCalledWith(
-                { author: true, organizer: true, location: true },
+                { author: true, organizer: true, location: { destination: true } },
                 {},
                 { page: undefined, pageSize: undefined },
                 undefined,

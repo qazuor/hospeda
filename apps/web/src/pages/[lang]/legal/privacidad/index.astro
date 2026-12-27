@@ -61,14 +61,19 @@ const links: Readonly<Record<string, readonly { readonly href: string; readonly 
 	derechos: [{ href: buildUrl({ locale, path: '/contacto/' }), label: t('privacy.links.contact') }]
 };
 
+// HOS-3216: these paragraphs depend on the tracking mode, resolved in the browser.
+const trackingNotices: Readonly<Record<string, { readonly neutral: string; readonly consent: string; readonly all: string }>> = {
+	medicion: { neutral: t('privacy.trackingMode.neutral'), consent: t('privacy.trackingMode.consent'), all: t('privacy.trackingMode.all') },
+	cookies: { neutral: t('privacy.cookiesTrackingMode.neutral'), consent: t('privacy.cookiesTrackingMode.consent'), all: t('privacy.cookiesTrackingMode.all') }
+};
+
 const articles = sections.map(({ id, key, items }) => ({
 	id,
 	heading: t(`privacy.sections.${key}.title`),
 	body: t(`privacy.sections.${key}.body`),
 	bullets: items?.map((item) => t(`privacy.sections.${key}.items.${item}`)),
 	links: links[id],
-	// HOS-3216: the measurement paragraph depends on the tracking mode, resolved in the browser.
-	trackingNotice: key === 'usageMeasurement' ? { neutral: t('privacy.trackingMode.neutral'), consent: t('privacy.trackingMode.consent'), all: t('privacy.trackingMode.all') } : undefined
+	trackingNotice: trackingNotices[id]
 }));
 ---
 
@@ -76,6 +81,6 @@ const articles = sections.map(({ id, key, items }) => ({
 	locale={locale}
 	title={t('privacy.title')}
 	description={t('privacy.description')}
-	lastUpdated="2026-12-09"
+	lastUpdated="2026-12-27"
 	articles={articles}
 />

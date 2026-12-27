@@ -232,7 +232,8 @@ const sharedComponentsRule: WebContractRule = {
                 `build${vertical}Header({`,
                 `build${vertical}ContactBlock({`,
                 `build${vertical}Location({`,
-                '<ListingHeader {...headerProps} />'
+                // Self-closing or with an `actions` slot: the props are what must be shared.
+                '<ListingHeader {...headerProps}'
             ]) {
                 if (!src.includes(call)) out.push(`${page}: missing ${call}`);
             }

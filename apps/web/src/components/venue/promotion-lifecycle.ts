@@ -33,27 +33,25 @@ export function toDateInputValue(value: Date | string): string {
 
 /**
  * Lifecycle status waits for a client clock so SSR cannot guess active/expired.
+ * The end date wins over the stored status: a finished promotion is «expired»
+ * whether it was active, paused or a draft (P-048/P-080/P-094). Shared by the
+ * three promotable verticals.
  *
- * @param item - The promotion.
+ * @param item - The stored state and end date of the promotion.
  * @param now - Client timestamp, or `null` before the first client render.
  * @returns The display state, or `null` while the clock is unknown.
  */
 export function resolvePromotionLifecycleState(
-    item: PromotionRow,
+    item: {
+        readonly lifecycleState: string;
+        readonly validUntil?: Date | string | null;
+    },
     now: number | null
 ): PromotionLifecycleState | null {
     if (now === null) return null;
-    const isExpired =
-        item.lifecycleState === 'ACTIVE' &&
-        item.validUntil != null &&
-        toTimestamp(item.validUntil) < now;
-    return isExpired
-        ? 'expired'
-        : item.lifecycleState === 'ACTIVE'
-          ? 'active'
-          : item.lifecycleState === 'DRAFT'
-            ? 'draft'
-            : 'paused';
+    if (item.validUntil && toTimestamp(item.validUntil) < now) return 'expired';
+    if (item.lifecycleState === 'ACTIVE') return 'active';
+    return item.lifecycleState === 'DRAFT' ? 'draft' : 'paused';
 }
 
 /** Promotion-domain status (`status-tone.ts`) of a display state. */

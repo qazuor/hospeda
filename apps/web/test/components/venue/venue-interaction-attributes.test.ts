@@ -31,7 +31,7 @@ describe('venue interaction attributes (HOS-2256)', () => {
         // selects `a.listing-price-card__cta[data-contact-channel="menu"]`.
         const priceCard = read('components/listing/contact/ListingPriceCard.astro');
         const anchor = priceCard.slice(priceCard.indexOf('<a'), priceCard.indexOf('</a>'));
-        expect(anchor).toContain('class="listing-price-card__cta');
+        expect(anchor).toContain("'listing-price-card__cta'");
         expect(anchor).toContain('data-contact-channel={direct.kind}');
         expect(priceCard).toContain("direct.kind === 'menu'");
     });

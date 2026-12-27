@@ -35,6 +35,7 @@
 import { EntityTypeEnum, type ListingTrafficStatsEntityType } from '@repo/schemas';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
+import { Disclosure } from '@/components/account/ui/Disclosure';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
@@ -42,6 +43,7 @@ import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import type { VenueOrExperience } from '@/lib/listing/owner-listings';
+import { ListingPicker } from './ListingPicker.client';
 import { ListingViewsDailyChart } from './ListingViewsDailyChart.client';
 import styles from './ListingViewsWidget.module.css';
 import { TrafficStatsCards } from './TrafficStatsCards.client';
@@ -65,6 +67,11 @@ export interface ListingViewsWidgetListing {
      * purpose). A purged listing offers no traffic section: nothing to measure.
      */
     readonly purged?: boolean;
+    /**
+     * `false` for a listing that is not on the site (draft, taken down,
+     * moderated): it keeps its row of past views and offers no traffic section.
+     */
+    readonly published?: boolean;
 }
 
 export interface ListingViewsWidgetProps {
@@ -150,6 +157,69 @@ async function fetchRows(
     return { ok: true, rows, hasLockedVertical, lockedVerticals };
 }
 
+/** Traffic cards of ONE listing of a vertical at a time, picked by the owner. */
+function TrafficSection({
+    locale,
+    vertical,
+    listings,
+    window: windowParam
+}: {
+    readonly locale: SupportedLocale;
+    readonly vertical: VenueOrExperience;
+    readonly listings: readonly ListingViewsWidgetListing[];
+    readonly window: '7d' | '30d';
+}): JSX.Element | null {
+    const { t } = createTranslations(locale);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const listing = listings.find((item) => item.id === selectedId) ?? listings[0];
+    if (!listing) return null;
+
+    return (
+        <div data-testid={`listing-traffic-section-${vertical}`}>
+            <Section
+                helpId="section:comercio.trafico"
+                title={t('listing.owner.traffic.verticalTitle', 'Tráfico: {{vertical}}', {
+                    vertical: t(
+                        `listing.owner.list.badge.${vertical}`,
+                        vertical === 'venue' ? 'Comer y salir' : 'Experiencia'
+                    )
+                })}
+            >
+                <ListingPicker
+                    locale={locale}
+                    label={t('listing.owner.engagement.listing', 'Publicación')}
+                    listings={listings}
+                    value={listing.id}
+                    onChange={setSelectedId}
+                />
+                <section
+                    key={listing.id}
+                    className={styles.trafficListing}
+                    aria-labelledby={`listing-traffic-name-${listing.id}`}
+                    data-testid="listing-traffic-listing"
+                >
+                    <p
+                        id={`listing-traffic-name-${listing.id}`}
+                        className={styles.trafficListingName}
+                    >
+                        {listing.name}
+                    </p>
+                    <Disclosure
+                        summary={t('listing.owner.traffic.detail', 'Ver detalle del tráfico')}
+                    >
+                        <TrafficStatsCards
+                            locale={locale}
+                            entityType={TRAFFIC_ENTITY_TYPE[vertical]}
+                            entityId={listing.id}
+                            window={windowParam}
+                        />
+                    </Disclosure>
+                </section>
+            </Section>
+        </div>
+    );
+}
+
 /**
  * ListingViewsWidget — per-listing basic view stats for venue and
  * experience owners, with a 7d/30d toggle.
@@ -224,7 +294,10 @@ export function ListingViewsWidget({
         lockedVerticals === null
             ? []
             : listings.filter(
-                  (listing) => !listing.purged && !lockedVerticals.includes(listing.vertical)
+                  (listing) =>
+                      !listing.purged &&
+                      listing.published !== false &&
+                      !lockedVerticals.includes(listing.vertical)
               );
 
     // HOS-1193: one daily chart per vertical that has at least one live
@@ -347,14 +420,20 @@ export function ListingViewsWidget({
                     </ul>
                 )}
 
-                {chartVerticals.map((vertical) => (
-                    <ListingViewsDailyChart
-                        key={vertical}
-                        locale={locale}
-                        vertical={vertical}
-                        window={windowParam}
-                    />
-                ))}
+                {chartVerticals.length > 0 && (
+                    <Disclosure
+                        summary={t('listing.owner.engagement.dailyDetail', 'Ver detalle por día')}
+                    >
+                        {chartVerticals.map((vertical) => (
+                            <ListingViewsDailyChart
+                                key={vertical}
+                                locale={locale}
+                                vertical={vertical}
+                                window={windowParam}
+                            />
+                        ))}
+                    </Disclosure>
+                )}
             </Section>
 
             {TRAFFIC_VERTICALS.map((vertical) => {
@@ -363,46 +442,13 @@ export function ListingViewsWidget({
                 );
                 if (verticalListings.length === 0) return null;
                 return (
-                    <div
+                    <TrafficSection
                         key={vertical}
-                        data-testid={`listing-traffic-section-${vertical}`}
-                    >
-                        <Section
-                            helpId="section:comercio.trafico"
-                            title={t(
-                                'listing.owner.traffic.verticalTitle',
-                                'Tráfico: {{vertical}}',
-                                {
-                                    vertical: t(
-                                        `listing.owner.list.badge.${vertical}`,
-                                        vertical === 'venue' ? 'Comer y salir' : 'Experiencia'
-                                    )
-                                }
-                            )}
-                        >
-                            {verticalListings.map((listing) => (
-                                <section
-                                    key={listing.id}
-                                    className={styles.trafficListing}
-                                    aria-labelledby={`listing-traffic-name-${listing.id}`}
-                                    data-testid="listing-traffic-listing"
-                                >
-                                    <p
-                                        id={`listing-traffic-name-${listing.id}`}
-                                        className={styles.trafficListingName}
-                                    >
-                                        {listing.name}
-                                    </p>
-                                    <TrafficStatsCards
-                                        locale={locale}
-                                        entityType={TRAFFIC_ENTITY_TYPE[vertical]}
-                                        entityId={listing.id}
-                                        window={windowParam}
-                                    />
-                                </section>
-                            ))}
-                        </Section>
-                    </div>
+                        locale={locale}
+                        vertical={vertical}
+                        listings={verticalListings}
+                        window={windowParam}
+                    />
                 );
             })}
         </div>

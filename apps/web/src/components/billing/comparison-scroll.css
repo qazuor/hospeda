@@ -13,9 +13,48 @@
     z-index: 4;
 }
 
-.comparison-scroll[data-scrollable="false"] + .comparison-table__scroll-hint,
-.comparison-scroll[data-at-end="true"] + .comparison-table__scroll-hint {
+/* OQ-5 / P-141: phone-only hint ABOVE a table that scrolls sideways. */
+.comparison-table__scroll-hint {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .comparison-table__scroll-hint {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        margin: 0 auto var(--space-2);
+        padding: 0 var(--space-container-x);
+        font-family: var(--font-sans);
+        font-size: var(--text-caption);
+        color: var(--core-muted-foreground);
+    }
+}
+
+.comparison-table__scroll-hint:has(+ .comparison-scroll[data-scrollable="false"]),
+.comparison-table__scroll-hint:has(+ .comparison-scroll[data-at-end="true"]) {
     visibility: hidden;
+}
+
+.comparison-table__scroll-hint-arrow {
+    animation: comparison-scroll-nudge var(--duration-slow, 1.2s) ease-in-out infinite;
+}
+
+@keyframes comparison-scroll-nudge {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    50% {
+        transform: translateX(var(--space-1));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .comparison-table__scroll-hint-arrow {
+        animation: none;
+    }
 }
 
 /* HOS-3121: «con complemento», a short phrase that wraps inside a narrow plan column. */

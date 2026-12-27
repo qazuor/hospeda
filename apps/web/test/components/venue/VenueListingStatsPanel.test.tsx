@@ -156,13 +156,13 @@ describe('VenueListingStatsPanel (HOS-2261)', () => {
         );
 
         // Assert
-        expect(await screen.findByTestId('advanced-stats-upsell-addon')).toHaveAttribute(
+        expect(await screen.findByRole('link', { name: /^Sumar / })).toHaveAttribute(
             'href',
             expect.stringContaining('#addons-venue')
         );
-        expect(screen.getByTestId('advanced-stats-upsell-plan')).toHaveTextContent(
-            'Pasarte a Premium'
-        );
+        expect(
+            screen.getByRole('link', { name: 'account.ui.locked.seePlans' })
+        ).toBeInTheDocument();
     });
 
     it('renders the stats panel when the user has the entitlement', async () => {

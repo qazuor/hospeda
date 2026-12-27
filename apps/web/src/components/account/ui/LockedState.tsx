@@ -81,12 +81,22 @@ export function LockedState({ reason, locale, className, helpId }: LockedStatePr
                         </div>
                     ) : null}
                     <div className={styles.actions}>
-                        <LinkButton
-                            href={reason.plansHref}
-                            variant="accent"
-                        >
-                            {t('account.ui.locked.seePlans')}
-                        </LinkButton>
+                        {reason.plansHref ? (
+                            <LinkButton
+                                href={reason.plansHref}
+                                variant="accent"
+                            >
+                                {t('account.ui.locked.seePlans')}
+                            </LinkButton>
+                        ) : null}
+                        {reason.secondaryAction ? (
+                            <LinkButton
+                                href={reason.secondaryAction.href}
+                                variant="secondary"
+                            >
+                                {reason.secondaryAction.label}
+                            </LinkButton>
+                        ) : null}
                         {reason.onStartTrial ? (
                             <Button
                                 variant="secondary"

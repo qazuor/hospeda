@@ -344,3 +344,19 @@ describe('ListingContactBar', () => {
         expect(container).toBeEmptyDOMElement();
     });
 });
+
+describe('HOS-2964: experience without a price', () => {
+    it('draws no price line in the bar: the button is the only invitation', () => {
+        const { container } = render(
+            <ListingContactBar
+                {...props}
+                vertical="experience"
+                price={{ amount: null, currency: null, unitLabelKey: null, onRequest: true }}
+            />
+        );
+
+        expect(container.ownerDocument.querySelector('[data-price-state="on-request"]')).toBeNull();
+        expect(screen.queryByText('Precio a consultar')).toBeNull();
+        expect(container).not.toBeEmptyDOMElement();
+    });
+});

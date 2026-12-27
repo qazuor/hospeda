@@ -151,6 +151,8 @@ describe.each(['venue', 'experience'] as const)('PhotoSection for %s (HOS-2495)'
         expect(screen.getByTestId('photo-over-cap-summary')).toHaveTextContent(
             '2 fotos no se muestran porque superás tu tope. Sumá un pack de fotos o reordená para elegir cuáles se ven.'
         );
+        // One notice for the cap, not the hidden-photos one plus the limit one.
+        expect(screen.queryByText(/Límite de galería alcanzado/)).not.toBeInTheDocument();
         // The badge describes the image to screen readers.
         const badge = within(tileOf('g3')).getByTestId('photo-over-cap-badge');
         expect(within(tileOf('g3')).getByRole('img')).toHaveAttribute('aria-describedby', badge.id);

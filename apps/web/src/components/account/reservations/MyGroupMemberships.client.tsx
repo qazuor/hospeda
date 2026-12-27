@@ -12,13 +12,14 @@
  * @module components/account/reservations/MyGroupMemberships
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import {
     Alert,
     Button,
     DataList,
     ErrorState,
     ListRow,
+    Section,
     StatusPill,
     useConfirm
 } from '@/components/account/ui';
@@ -119,8 +120,17 @@ export function MyGroupMemberships({ locale }: MyGroupMembershipsProps) {
         });
     };
 
+    const frame = (children: ReactNode) => (
+        <Section
+            title={t('account.groups.title')}
+            helpId="section:account.reservations"
+        >
+            {children}
+        </Section>
+    );
+
     if (load === 'failed') {
-        return (
+        return frame(
             <ErrorState
                 locale={locale}
                 onRetry={reload}
@@ -129,10 +139,10 @@ export function MyGroupMemberships({ locale }: MyGroupMembershipsProps) {
             />
         );
     }
-    if (load === 'loading') return <p>{t('account.groups.loading')}</p>;
-    if (items.length === 0) return <p>{t('account.groups.empty')}</p>;
+    if (load === 'loading') return frame(<p>{t('account.groups.loading')}</p>);
+    if (items.length === 0) return frame(<p>{t('account.groups.empty')}</p>);
 
-    return (
+    return frame(
         <div>
             <div
                 role="status"

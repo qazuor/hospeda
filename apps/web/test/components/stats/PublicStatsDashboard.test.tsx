@@ -161,6 +161,9 @@ describe('PublicStatsDashboard', () => {
         renderIt();
         expect(await screen.findByTestId('stats-tracking-note')).toHaveTextContent(/10/);
         expect(screen.getAllByTestId('stats-jump-marker').length).toBeGreaterThan(0);
+        // P-215/P-217: the mark is named in a legend under the chart, and the chart has a scale.
+        expect(screen.getAllByText(String(copy.trackingMarker)).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/^Máximo: /).length).toBeGreaterThan(0);
     });
 
     it('links the CTA to WhatsApp and prints through window.print', async () => {

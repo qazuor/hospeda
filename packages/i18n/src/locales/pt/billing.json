@@ -639,7 +639,7 @@
         },
         "venue-pro": {
             "name": "Profissional",
-            "description": "Inclua seu cardápio ou carta de bebidas carregado na Hospeda, a sugestão do dia e os eventos do estabelecimento."
+            "description": "Inclua seu cardápio ou carta de bebidas carregado na Hospeda, a sugestão do dia e mais eventos ativos no estabelecimento."
         },
         "venue-premium": {
             "name": "Premium",
@@ -753,6 +753,10 @@
     },
     "comparison": {
         "unlimited": "Ilimitado",
+        "unlimitedMasculine": "Ilimitados",
+        "unlimitedFeminine": "Ilimitadas",
+        "unlimitedAccommodations": "Ilimitadas",
+        "unlimitedAlerts": "Ilimitados",
         "notIncluded": "Não incluído",
         "withAddon": "Com complemento",
         "withAddonDelta": "+{{amount}} com complemento",
@@ -782,6 +786,10 @@
             "catalogSections": "Seções da sua ficha"
         },
         "row": {
+            "compareItems": "Acomodações por comparação",
+            "activeAlerts": "Alertas de preço ativos",
+            "vipPromotions": "Promoções exclusivas",
+            "vipSupport": "Suporte VIP",
             "favorites": "Favoritos",
             "collections": "Coleções de viagem",
             "reviews": "Avaliações",
@@ -847,6 +855,10 @@
             "venueGroupReservations": "Reservas de grupo e benefício de aniversário"
         },
         "rowDesc": {
+            "compareItems": "Quantas acomodações você pode comparar de uma vez.",
+            "activeAlerts": "Quantos alertas de preço você pode manter ativos ao mesmo tempo.",
+            "vipPromotions": "Acesse promoções reservadas para usuários VIP.",
+            "vipSupport": "Atendimento para usuários VIP.",
             "favorites": "Salve as hospedagens de interesse para consultar mais tarde.",
             "collections": "Organize seus favoritos em listas temáticas por viagem ou destino.",
             "reviews": "Leia avaliações de outros viajantes antes de reservar.",
@@ -921,7 +933,6 @@
             "aiSearch": "Para usuários registrados. Por mês calendário.",
             "aiChatTourist": "Total por mês calendário entre as hospedagens, locais e experiências que o habilitaram",
             "aiChatOwner": "Você o habilita para seus hóspedes",
-            "aiSupportAddon": "Disponível como complemento",
             "featuredAddon": "Também disponível como complemento em qualquer plano"
         },
         "limitLabel": {
@@ -1129,7 +1140,7 @@
         },
         "solo-vip": {
             "name": "Promoções Só VIP",
-            "description": "Publique promoções reservadas aos seus hóspedes VIP em cada vertical que você tiver. Renova todo mês."
+            "description": "Publique promoções que só os turistas VIP veem, em tudo o que você tiver publicado. Renova todo mês."
         },
         "whatsapp-assistant-access": {
             "name": "Assistente pelo WhatsApp",
@@ -1191,13 +1202,21 @@
         "loadError": "Não foi possível carregar os complementos.",
         "alreadyGranted": "Seu plano já inclui este complemento.",
         "attemptExpired": "Essa tentativa não é mais válida. Tente novamente.",
-        "processing": "Sua compra está sendo processada.",
-        "waitingPayment": "Estamos confirmando seu pagamento.",
+        "outcome": {
+            "processingTitle": "Estamos confirmando sua compra",
+            "activeTitle": "Pronto, seu complemento {{name}} já está ativo",
+            "activeTitleGeneric": "Pronto, seu complemento já está ativo",
+            "activeBody": "Você já pode usá-lo.",
+            "closedTitle": "Não ativamos o complemento"
+        },
+        "processing": "Seu complemento é ativado assim que o Mercado Pago confirmar o pagamento.",
+        "waitingPayment": "Seu complemento é ativado assim que o Mercado Pago confirmar o pagamento.",
         "waitingPaymentLong": "Ainda não temos a confirmação do Mercado Pago. Volte a esta tela em alguns minutos para ver o resultado.",
         "waitingPaymentMail": "Ainda não temos a confirmação do Mercado Pago. Avisaremos você por e-mail quando for creditado.",
         "active": "Ativo",
         "closed": "A compra terminou sem ativação.",
         "returnActions": {
+            "dontRetry": "Se você já pagou, não tente de novo: a confirmação do Mercado Pago pode levar alguns minutos.",
             "retry": "Tentar o pagamento de novo",
             "useOtherEmail": "Usar outro e-mail",
             "otherEmailConfirm": "Continuar com este e-mail",
@@ -1237,7 +1256,8 @@
         "recurringAddons": {
             "title": "Seus complementos ativos",
             "loading": "Carregando complementos ativos…",
-            "processing": "Estamos confirmando sua compra. Seu complemento aparece aqui assim que for ativado.",
+            "boostsTitle": "Impulsos ativos",
+            "boostEndsAt": "Ativo até {{date}}",
             "processingSlow": "Sua compra ainda está em processamento e ainda não aparece aqui. Se não aparecer em alguns minutos, recarregue a página; também avisamos por e-mail quando for ativada.",
             "empty": "Você não tem complementos ativos.",
             "viewSubscriptions": "Ver assinaturas e complementos",
@@ -1283,7 +1303,7 @@
             "account": "Por conta"
         },
         "appliesTo": {
-            "all": "Todas as verticais"
+            "all": "Todos os seus negócios"
         },
         "autoSelected": {
             "account": "Sua conta",

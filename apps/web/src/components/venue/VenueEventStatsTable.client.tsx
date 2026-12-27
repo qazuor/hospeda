@@ -15,6 +15,7 @@ import { listingAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
 import { PRICING_PAGE_PATH_BY_AUDIENCE } from '@/lib/pricing-plans';
+import { formatEventDay } from '@/lib/venue/venue-event-draft';
 import styles from './VenueEventStatsTable.module.css';
 
 const VENUE_EVENT_STATS_ENTITLEMENT = EntitlementKeyEnum.VENUE_EVENT_STATS;
@@ -75,7 +76,7 @@ export function VenueEventStatsTable({
     unlockingPlanName,
     fetchStats
 }: VenueEventStatsTableProps): JSX.Element {
-    const { t } = createTranslations(locale);
+    const { t, tPlural } = createTranslations(locale);
     const { gate } = useListingPlanGate({
         vertical: 'venue',
         entitlementKey: VENUE_EVENT_STATS_ENTITLEMENT
@@ -119,18 +120,17 @@ export function VenueEventStatsTable({
     if (gate !== 'open') {
         return (
             <div data-testid="venue-event-stats-locked">
-                <p className={styles.locked}>
-                    {t(
-                        'venue.owner.editor.venueEventStats.locked',
-                        'Las estadísticas por evento están disponibles desde el plan {{plan}}.',
-                        { plan: unlockingPlanName ?? '' }
-                    )}
-                </p>
                 <AdvancedStatsUpsell
                     locale={locale}
                     vertical="venue"
                     pricingPath={PRICING_PAGE_PATH_BY_AUDIENCE.venue}
                     unlockingPlanName={unlockingPlanName}
+                    feature={t('listing.owner.engagement.upsellFeature', 'Estadísticas avanzadas')}
+                    description={t(
+                        'venue.owner.editor.venueEventStats.locked',
+                        'Las estadísticas por evento están disponibles desde el plan {{plan}}.',
+                        { plan: unlockingPlanName ?? '' }
+                    )}
                 />
             </div>
         );
@@ -249,11 +249,10 @@ export function VenueEventStatsTable({
                                     <td>
                                         {item.metrics.views.total}
                                         <span className={styles.unique}>
-                                            {' '}
-                                            {item.metrics.views.unique}{' '}
-                                            {t(
-                                                'venue.owner.editor.venueEventStats.unique',
-                                                'únicos'
+                                            {' · '}
+                                            {tPlural(
+                                                'venue.owner.editor.venueEventStats.people',
+                                                item.metrics.views.unique
                                             )}
                                         </span>
                                     </td>
@@ -281,5 +280,5 @@ function resolveWhenLabel({
         const dayKey = WEEKDAY_I18N_KEYS[item.weekday] ?? 'monday';
         return t(`venue.detail.openingHours.${dayKey}`, dayKey);
     }
-    return item.date ?? '';
+    return item.date ? formatEventDay({ date: item.date, locale }) : '';
 }

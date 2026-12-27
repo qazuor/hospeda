@@ -40,6 +40,7 @@ import type { ReceivedReviewsPage } from '@/lib/api/endpoints-protected-review-r
 import { reviewRepliesApi } from '@/lib/api/endpoints-protected-review-replies';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createT, createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import { buildUrl } from '@/lib/urls';
 import styles from './ReceivedReviewsPanel.module.css';
 
@@ -237,7 +238,10 @@ export function ReceivedReviewsPanel({ locale, initialFilter = 'all' }: Received
                     const pageCount = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
                     return (
                         <>
-                            <DataList label={t('account.receivedReviews.listLabel')}>
+                            <DataList
+                                className={styles.cardList}
+                                label={t('account.receivedReviews.listLabel')}
+                            >
                                 {data.items.map((review) => (
                                     <ReviewCard
                                         key={review.id}
@@ -368,8 +372,9 @@ function ReviewCard({ review, locale, canRespond, onReplyChange }: ReviewCardPro
                 <RatingStars
                     value={review.averageRating}
                     showValue
+                    locale={locale}
                     label={t('account.receivedReviews.ratingAria', undefined, {
-                        value: review.averageRating,
+                        value: formatRating({ value: review.averageRating, locale }),
                         max: 5
                     })}
                 />

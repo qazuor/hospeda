@@ -7,6 +7,7 @@
  * rating dimensions. Renders nothing when all values are 0 or the rating
  * object is null/undefined. Uses a 2-column layout on desktop.
  */
+import { formatRating } from '@/lib/rating-format';
 import { createTranslations } from '@/lib/i18n';
 import type { SupportedLocale } from '@/lib/i18n';
 
@@ -89,11 +90,11 @@ if (activeDimensions.length === 0) return;
 						aria-valuenow={value}
 						aria-valuemin={0}
 						aria-valuemax={5}
-						aria-label={`${label}: ${value.toFixed(1)} ${t('destinations.rating.outOf', 'de 5')}`}
+						aria-label={`${label}: ${formatRating({ value, locale })} ${t('destinations.rating.outOf', 'de 5')}`}
 					>
 						<div class="dest-rating-bar__fill" style={`width: ${pct}%`} />
 					</div>
-					<span class="dest-rating-bar__value">{value.toFixed(1)}</span>
+					<span class="dest-rating-bar__value">{formatRating({ value, locale })}</span>
 				</div>
 			);
 		})}

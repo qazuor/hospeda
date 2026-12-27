@@ -203,3 +203,19 @@ astro-island[ssr]:not([client="media"]) :is(button, input, select, textarea, [ro
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Duotone icons carry a fixed dark-blue `fill` attribute, which disappears on
+   dark surfaces; the dark theme repaints them with its light blue (P-194). */
+[data-theme="dark"] svg[fill="#1A5FB4" i] {
+    fill: var(--brand-primary);
+}
+
+/* One look for every section title of a listing detail page (P-178). The price
+   card's amount and the headings inside an owner's rich text are not titles. */
+.listing-slot h2:not(.listing-price-card__title, [class*="__body--rich"] *) {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--core-foreground);
+}

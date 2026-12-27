@@ -6,7 +6,11 @@
 import { ProductDomainEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ completeness: vi.fn() }));
+const mocks = vi.hoisted(() => ({ completeness: vi.fn(), media: vi.fn() }));
+
+vi.mock('../../../src/services/listing-media', () => ({
+    loadListingMediaMany: mocks.media
+}));
 
 vi.mock('../../../src/services/listing-publication/listing-publish-completeness-batch', () => ({
     evaluateListingsPublishCompleteness: mocks.completeness
@@ -28,6 +32,46 @@ const ROWS = [
 describe('buildOwnerListingSummaries', () => {
     beforeEach(() => {
         mocks.completeness.mockReset();
+        mocks.media.mockReset();
+        mocks.media.mockResolvedValue(new Map());
+    });
+
+    it('carries the main photo of each listing that has one, from one media read', async () => {
+        // Arrange
+        mocks.completeness.mockResolvedValue(new Map());
+        mocks.media.mockResolvedValue(
+            new Map([
+                ['pub', { featuredImage: { url: 'https://img.test/pub.jpg' } }],
+                ['draft', {}]
+            ])
+        );
+
+        // Act
+        const summaries = await buildOwnerListingSummaries({
+            vertical: VerticalEnum.VENUE,
+            listings: ROWS
+        });
+
+        // Assert
+        expect(mocks.media).toHaveBeenCalledTimes(1);
+        expect(summaries[0]?.imageUrl).toBe('https://img.test/pub.jpg');
+        expect(summaries[1]).not.toHaveProperty('imageUrl');
+    });
+
+    it('still lists everything when the media read fails', async () => {
+        // Arrange
+        mocks.completeness.mockResolvedValue(new Map());
+        mocks.media.mockRejectedValue(new Error('db down'));
+
+        // Act
+        const summaries = await buildOwnerListingSummaries({
+            vertical: VerticalEnum.VENUE,
+            listings: ROWS
+        });
+
+        // Assert
+        expect(summaries).toHaveLength(5);
+        expect(summaries[0]).not.toHaveProperty('imageUrl');
     });
 
     it('evaluates only the unpublished, non-deleted listings, in one call', async () => {

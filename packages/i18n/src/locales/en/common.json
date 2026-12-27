@@ -241,7 +241,8 @@
     "pricePerNight": "per night",
     "readMore": "Read more",
     "required": "Required",
-    "reviews": "reviews",
+    "reviewsCount_one": "{{count}} review",
+    "reviewsCount_other": "{{count}} reviews",
     "search": "Search",
     "seeAll": "See all →",
     "sort": "Sort",
@@ -395,6 +396,9 @@
     "close": "Close",
     "deleting": "Deleting...",
     "anonymous": "User",
+    "ratingStars": {
+        "label": "Rating: {{value}} out of {{max}}"
+    },
     "qrSheet": {
         "pillHeadline": "Scan to discover",
         "help": "An A4 sheet with your listing’s sticker (19 cm, with cut marks) to print, cut out and put on your door or counter.",
@@ -421,6 +425,13 @@
         "favoriteUsage": "Favorites: {{count}} of {{max}}",
         "favoritesUnlimited": "Unlimited favorites",
         "planUntil": "{{plan}} until {{date}}",
+        "plansWithIncluded": "{{plans}} · Includes {{included}}",
+        "verticalPlan": {
+            "accommodation": "Accommodation {{plan}}",
+            "venue": "Food & nightlife {{plan}}",
+            "experience": "Experiences {{plan}}",
+            "partner": "Partners {{plan}}"
+        },
         "upgradePlan": "Upgrade to {{plan}}"
     },
     "promotions": {
@@ -439,7 +450,9 @@
         "viewVenue": "View venue",
         "viewAccommodation": "View accommodation",
         "viewExperience": "View experience",
-        "guestPrompt": "Create a free account or sign in to see promotions",
+        "guestInviteTitle_one": "There is {{total}} active promotion",
+        "guestInviteTitle_other": "There are {{total}} active promotions",
+        "guestInviteBody": "Create a free account or sign in to see the ones your plan includes.",
         "visibleStatus_one": "You can see {{visible}} of {{total}} promotion",
         "visibleStatus_other": "You can see {{visible}} of {{total}} promotions",
         "allAccess_one": "You have access to {{total}} promotion",

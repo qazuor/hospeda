@@ -49,7 +49,7 @@ covers:
   - "tool:create_listing"
   - "tool:get_listing_creation_guide"
 entryFor: []
-reviewedAt: "2026-11-28"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -63,11 +63,12 @@ Un asistente de IA conectado también puede crear el borrador por vos.
 1. Entrá a la página de publicar del rubro que querés: alojamiento, comer y salir o experiencias.
 2. Completá el formulario de alta con los datos básicos. Si ya tenés un borrador, el sitio te ofrece retomarlo antes de crear otro.
 3. La publicación se crea como borrador: todavía no se ve en el sitio.
-4. Abrila desde «Mis alojamientos» o «Mi comercio»: en un borrador, «Editar» está en el menú «Más acciones» de la tarjeta. Completá sus secciones. El editor marca lo que falta.
+4. Abrila desde «Mis alojamientos», «Mis locales» o «Mis experiencias»: en un borrador, «Editar» está en el menú «Más acciones» de la tarjeta. Completá sus secciones. El editor marca lo que falta.
 5. Cuando cumpla los requisitos, tocá «Publicar» en su tarjeta.
 
 ## Qué esperar
 
+- Si llegaste al cupo de tu plan, en tu lista no aparece el botón para agregar otra publicación y un aviso te explica por qué.
 - La publicación nace como borrador y no se ve en el sitio hasta que la publiques.
 - Si ya tenés un borrador, el sitio te ofrece retomarlo antes de crear otro; si llegás desde la página de planes, te lleva directo a retomarlo.
 - Después completás las secciones en el editor; las fotos se cargan como explica {{article:photos|la ayuda de fotos}}.

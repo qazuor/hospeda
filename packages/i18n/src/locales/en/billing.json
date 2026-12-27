@@ -639,7 +639,7 @@
         },
         "venue-pro": {
             "name": "Professional",
-            "description": "Add your menu or bar list loaded into Hospeda, the daily special and your venue's events."
+            "description": "Add your menu or bar list loaded into Hospeda, the daily special and more active events at your venue."
         },
         "venue-premium": {
             "name": "Premium",
@@ -753,6 +753,10 @@
     },
     "comparison": {
         "unlimited": "Unlimited",
+        "unlimitedMasculine": "Unlimited",
+        "unlimitedFeminine": "Unlimited",
+        "unlimitedAccommodations": "Unlimited",
+        "unlimitedAlerts": "Unlimited",
         "notIncluded": "Not included",
         "withAddon": "With add-on",
         "withAddonDelta": "+{{amount}} with add-on",
@@ -782,6 +786,10 @@
             "catalogSections": "Sections of your listing"
         },
         "row": {
+            "compareItems": "Accommodations per comparison",
+            "activeAlerts": "Active price alerts",
+            "vipPromotions": "Exclusive promotions",
+            "vipSupport": "VIP support",
             "favorites": "Favorites",
             "collections": "Travel collections",
             "reviews": "Reviews",
@@ -847,6 +855,10 @@
             "venueGroupReservations": "Group bookings and birthday benefit"
         },
         "rowDesc": {
+            "compareItems": "How many accommodations you can compare at once.",
+            "activeAlerts": "How many price alerts you can keep active at the same time.",
+            "vipPromotions": "Access promotions reserved for VIP users.",
+            "vipSupport": "Support for VIP users.",
             "favorites": "Save accommodations you like to revisit anytime.",
             "collections": "Group your saved places into themed lists by trip.",
             "reviews": "Read what other travelers say before you book.",
@@ -921,7 +933,6 @@
             "aiSearch": "For registered users. Per calendar month.",
             "aiChatTourist": "Total per calendar month across the accommodations, venues and experiences that enabled it",
             "aiChatOwner": "You enable it for your guests",
-            "aiSupportAddon": "Available as an add-on",
             "featuredAddon": "Also available as an add-on on any plan"
         },
         "limitLabel": {
@@ -1129,7 +1140,7 @@
         },
         "solo-vip": {
             "name": "Solo VIP promotions",
-            "description": "Publish promotions reserved for your VIP guests in every vertical you list. Renews monthly."
+            "description": "Publish promotions that only VIP travellers see, on everything you have published. Renews monthly."
         },
         "whatsapp-assistant-access": {
             "name": "WhatsApp Assistant",
@@ -1191,13 +1202,21 @@
         "loadError": "We could not load the add-ons.",
         "alreadyGranted": "Your plan already includes this add-on.",
         "attemptExpired": "That attempt is no longer valid. Please try again.",
-        "processing": "Your purchase is being processed.",
-        "waitingPayment": "We are confirming your payment.",
+        "outcome": {
+            "processingTitle": "We are confirming your purchase",
+            "activeTitle": "Done, your add-on {{name}} is now active",
+            "activeTitleGeneric": "Done, your add-on is now active",
+            "activeBody": "You can use it now.",
+            "closedTitle": "We did not activate the add-on"
+        },
+        "processing": "Your add-on activates as soon as Mercado Pago confirms the payment.",
+        "waitingPayment": "Your add-on activates as soon as Mercado Pago confirms the payment.",
         "waitingPaymentLong": "We don't have Mercado Pago's confirmation yet. Come back to this screen in a few minutes to see the result.",
         "waitingPaymentMail": "We don't have Mercado Pago's confirmation yet. We will email you once it is credited.",
         "active": "Active",
         "closed": "The purchase ended without activation.",
         "returnActions": {
+            "dontRetry": "If you already paid, do not retry: Mercado Pago can take a few minutes to confirm it.",
             "retry": "Retry the payment",
             "useOtherEmail": "Use another email",
             "otherEmailConfirm": "Continue with this email",
@@ -1237,7 +1256,8 @@
         "recurringAddons": {
             "title": "Your active add-ons",
             "loading": "Loading active add-ons…",
-            "processing": "We are confirming your purchase. Your add-on will show here as soon as it activates.",
+            "boostsTitle": "Active boosts",
+            "boostEndsAt": "Active until {{date}}",
             "processingSlow": "Your purchase is still being processed and is not listed here yet. If it does not show up in a few minutes, reload the page; we will also email you when it activates.",
             "empty": "You have no active add-ons.",
             "viewSubscriptions": "View subscriptions and add-ons",
@@ -1283,7 +1303,7 @@
             "account": "Per account"
         },
         "appliesTo": {
-            "all": "All verticals"
+            "all": "All your business types"
         },
         "autoSelected": {
             "account": "Your account",

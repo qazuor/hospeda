@@ -3,7 +3,11 @@ import type { DrizzleClient } from '@repo/db';
 import { and, desc, domainEvent, eq, isNull, subscriptionPauses, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
-import { CancellationReasonSchema, PermissionEnum } from '@repo/schemas';
+import {
+    CancellationReasonSchema,
+    PermissionEnum,
+    SelfCancellationExpectedStatusSchema
+} from '@repo/schemas';
 import { z } from 'zod';
 import type { Actor } from '../../../types/index.js';
 import {
@@ -48,7 +52,8 @@ const actorSchema = z.custom<Actor>((value) => {
 export const cancelPausedInputSchema = z.strictObject({
     actor: actorSchema,
     subscriptionId: z.string(),
-    reason: CancellationReasonSchema.optional()
+    reason: CancellationReasonSchema.optional(),
+    expectedStatus: SelfCancellationExpectedStatusSchema.optional()
 });
 
 /** Provider outcome mapping shared by S22's two branches. */

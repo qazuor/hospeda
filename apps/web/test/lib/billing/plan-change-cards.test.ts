@@ -117,7 +117,7 @@ describe('buildPlanChangeOfferView', () => {
         );
         const items = result.plans[0]?.visible ?? [];
         expect(items.map((item) => (item.kind === 'limit' ? item.text : item.label))).toEqual([
-            'Alojamientos publicados: Ilimitado',
+            'Alojamientos publicados: Ilimitados',
             'Publicar alojamientos'
         ]);
     });

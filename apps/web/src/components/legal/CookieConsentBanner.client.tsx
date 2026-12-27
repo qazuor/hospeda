@@ -62,7 +62,7 @@ export function CookieConsentBanner({ locale, cookiesPolicyUrl }: CookieConsentB
     const openerRef = useRef<HTMLElement | null>(null);
     const returnFocusRef = useRef<HTMLElement | null>(null);
 
-    // HOS-3216: the analytics description tells the truth of the active tracking mode.
+    // HOS-3216: the summary and the analytics description tell the truth of the active tracking mode.
     const trackingMode = useTrackingMode();
     const [isOpen, setIsOpen] = useState(false);
     const [view, setView] = useState<BannerView>('main');
@@ -238,7 +238,11 @@ export function CookieConsentBanner({ locale, cookiesPolicyUrl }: CookieConsentB
                                     {t('cookieConsent.title')}
                                 </h2>
                                 <p className={styles.description}>
-                                    {t('cookieConsent.description')}{' '}
+                                    {t(
+                                        trackingMode === 'all'
+                                            ? 'cookieConsent.descriptionAllMode'
+                                            : 'cookieConsent.description'
+                                    )}{' '}
                                     <a
                                         href={cookiesPolicyUrl}
                                         className={styles.learnMore}

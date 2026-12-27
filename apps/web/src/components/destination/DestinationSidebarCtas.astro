@@ -22,9 +22,11 @@ interface Props {
 	readonly locale: SupportedLocale;
 	readonly isProvince?: boolean;
 	readonly hasCities?: boolean;
+	/** Whether to end with the report row. Defaults to `true`. */
+	readonly showReport?: boolean;
 }
 
-const { slug, accommodationsCount, eventsCount, locale, isProvince, hasCities } = Astro.props;
+const { slug, accommodationsCount, eventsCount, locale, isProvince, hasCities, showReport = true } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
 
 const accommodationsHref = buildUrl({ locale, path: `destinos/${slug}/alojamientos` });
@@ -75,7 +77,7 @@ const reportHref = `${buildUrl({ locale, path: 'colaborar/reportar' })}?destino=
 		<span class="dest-cta-card__arrow" aria-hidden="true">→</span>
 	</a>}
 
-	<a href={reportHref} class="dest-cta-card__row">
+	{showReport && <a href={reportHref} class="dest-cta-card__row">
 		<span class="dest-cta-card__icon dest-cta-card__icon--report" aria-hidden="true">
 			<AlertTriangleIcon size={20} weight="fill" />
 		</span>
@@ -88,7 +90,7 @@ const reportHref = `${buildUrl({ locale, path: 'colaborar/reportar' })}?destino=
 			</span>
 		</span>
 		<span class="dest-cta-card__arrow" aria-hidden="true">→</span>
-	</a>
+	</a>}
 </nav>
 
 <style>

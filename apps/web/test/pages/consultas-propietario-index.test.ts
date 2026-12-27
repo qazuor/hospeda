@@ -31,7 +31,7 @@ describe('consultas-propietario/index.astro (owner inbox on the kit)', () => {
 
     it('renders ONE PageHeader with the translated owner inbox title', () => {
         expect(markup.match(/<PageHeader\b/g)).toHaveLength(1);
-        expect(source).toContain("t('conversations.inbox.ownerInboxTitle')");
+        expect(source).toContain('t(ownerInboxTitleKey(');
         expect(markup).not.toMatch(/<h1[\s>]/);
     });
 

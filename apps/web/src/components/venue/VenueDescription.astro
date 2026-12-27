@@ -16,6 +16,7 @@
  */
 
 import ClampedText from '@/components/listing/ClampedText.astro';
+import { shiftDescriptionHeadings } from '@/lib/listing/shift-description-headings';
 import type { SupportedLocale } from '@/lib/i18n';
 import type { DescriptionBlockLang } from '@/lib/seo/translation-indexability';
 import { renderContent } from '@/lib/render-content';
@@ -62,7 +63,7 @@ const showBody = (richHtml || descriptionText) && !(showSummary && isRedundantTe
 {showBody && (
     <ClampedText lang={locale}>
         {richHtml ? (
-            <div class="venue-desc__body venue-desc__body--rich" lang={blockLang?.rich} set:html={richHtml} />
+            <div class="venue-desc__body venue-desc__body--rich" lang={blockLang?.rich} set:html={shiftDescriptionHeadings({ html: richHtml })} />
         ) : (
             <div class="venue-desc__body" lang={blockLang?.body}>
                 <p>{descriptionText}</p>
@@ -104,12 +105,27 @@ const showBody = (richHtml || descriptionText) && !(showSummary && isRedundantTe
     }
 
     /* Rich-text heading styles */
-    .venue-desc__body--rich :global(h2),
-    .venue-desc__body--rich :global(h3) {
+    .venue-desc__body--rich :global(h3),
+    .venue-desc__body--rich :global(h4),
+    .venue-desc__body--rich :global(h5),
+    .venue-desc__body--rich :global(h6) {
         font-family: var(--font-heading);
         font-weight: 600;
         color: var(--core-foreground);
         margin-bottom: var(--space-2, 8px);
+    }
+
+    .venue-desc__body--rich :global(h3) {
+        font-size: 1.25rem;
+    }
+
+    .venue-desc__body--rich :global(h4) {
+        font-size: 1.125rem;
+    }
+
+    .venue-desc__body--rich :global(h5),
+    .venue-desc__body--rich :global(h6) {
+        font-size: 1rem;
     }
 
     .venue-desc__body--rich :global(strong) {

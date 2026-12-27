@@ -3,9 +3,25 @@ import { BillingCycleSchema } from '../../catalog/plan-publication.schema.js';
 import { CancellationReasonSchema } from '../../enums/cancellation-reason.schema.js';
 import { SignupRejectionCauseSchema } from './subscription-start.schema.js';
 
-/** Optional closed-list reason given by the owner when cancelling. */
+/** Principal statuses with a self-service surface (cancel, pause, change plan). */
+export const SETTLED_OWN_SUBSCRIPTION_STATUSES = [
+    'ACTIVE',
+    'GRACE_PERIOD',
+    'SUSPENDED',
+    'CANCEL_SCHEDULED',
+    'PAUSED'
+] as const;
+
+/** The status an owner confirmed a cancellation over. */
+export const SelfCancellationExpectedStatusSchema = z.enum(SETTLED_OWN_SUBSCRIPTION_STATUSES);
+export type SelfCancellationExpectedStatus = z.infer<typeof SelfCancellationExpectedStatusSchema>;
+
+/** Self-service cancellation request; both fields are optional. */
 export const SubscriptionCancellationRequestSchema = z.strictObject({
-    reason: CancellationReasonSchema.optional()
+    /** Closed-list reason given by the owner when cancelling. */
+    reason: CancellationReasonSchema.optional(),
+    /** When sent, the cancellation is refused with 409 if the subscription has another status. */
+    expectedStatus: SelfCancellationExpectedStatusSchema.optional()
 });
 export type SubscriptionCancellationRequest = z.infer<typeof SubscriptionCancellationRequestSchema>;
 
@@ -26,15 +42,6 @@ export const OwnSubscriptionNextChargeSchema = z
         currency: z.literal('ARS')
     })
     .nullable();
-
-/** Principal statuses with a self-service surface (cancel, pause, change plan). */
-export const SETTLED_OWN_SUBSCRIPTION_STATUSES = [
-    'ACTIVE',
-    'GRACE_PERIOD',
-    'SUSPENDED',
-    'CANCEL_SCHEDULED',
-    'PAUSED'
-] as const;
 
 /**
  * The two statuses Mi suscripcion shows but offers no action on (HOS-2553): a checkout
@@ -96,14 +103,25 @@ export const OwnSubscriptionsResponseSchema = z.object({
                     /** HOS-2344: the pending successor S40 can cancel. */
                     successorId: z.string().uuid().optional(),
                     /** HOS-2344: the successor's applied MP checkout, to resume it; null when none. */
-                    checkoutUrl: z.url().nullable().optional()
+                    checkoutUrl: z.url().nullable().optional(),
+                    /** The plan, list price and cycle the open checkout is for. */
+                    target: OwnSubscriptionPlanSchema.optional()
                 })
                 .nullable(),
             /**
              * HOS-2381: the change queued on this subscription (`subscription_scheduled_change`),
              * with the instant it takes effect; null when nothing is queued.
              */
-            scheduledChange: z.object({ effectiveAt: z.string().datetime() }).nullable().optional(),
+            scheduledChange: z
+                .object({
+                    effectiveAt: z.string().datetime(),
+                    /** The plan, list price and cycle that start on that date. */
+                    target: OwnSubscriptionPlanSchema.optional(),
+                    /** The owner can still take it back: false for a plan migration or once its date arrived. */
+                    undoable: z.boolean().optional()
+                })
+                .nullable()
+                .optional(),
             /**
              * HOS-2714: what the owner can do with a `PENDING_AUTHORIZATION` row, resolved by the
              * server with its own clock so the page never re-derives it.
@@ -150,6 +168,25 @@ export const OwnSubscriptionsResponseSchema = z.object({
             balanceMonths: z.number().int().nonnegative()
         })
     ),
+    /**
+     * The last subscription that ended in each vertical where the owner has none left, so the
+     * page can say when it ended and offer to subscribe again. Absent when there is none.
+     */
+    endedSubscriptions: z
+        .array(
+            z.object({
+                subscriptionId: z.string().uuid(),
+                vertical: z.string(),
+                endedAt: z.string().datetime(),
+                plan: OwnSubscriptionPlanSchema.pick({ slug: true, name: true }),
+                /**
+                 * Whether the provider confirmed that nothing of it, add-ons included, can
+                 * charge again. Absent means unknown and must be read as `false`.
+                 */
+                chargesStopped: z.boolean().optional()
+            })
+        )
+        .optional(),
     /** Recent declined signups with no live subscription in their vertical (HOS-2064). */
     declinedSignups: z
         .array(
@@ -238,7 +275,12 @@ export const SubscriptionCancellationPreviewResponseSchema = z.discriminatedUnio
 export const SubscriptionCancellationResponseSchema = z.object({
     subscriptionId: z.string().uuid(),
     outcome: z.enum(['SCHEDULED', 'ALREADY_SCHEDULED', 'CANCELLED', 'ALREADY_CANCELLED']),
-    serviceEndsAt: z.string().datetime().nullable()
+    serviceEndsAt: z.string().datetime().nullable(),
+    /**
+     * Whether the provider confirmed that nothing of this subscription can charge again. Present
+     * only when this request ended it; absent means unknown, never `true`.
+     */
+    chargesStopped: z.boolean().optional()
 });
 
 /** Path parameters for a self-service cancellation route. */

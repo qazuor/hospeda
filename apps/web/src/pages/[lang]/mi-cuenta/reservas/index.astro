@@ -64,11 +64,8 @@ const { t } = createTranslations(locale);
 const title = t('account.reservations.title', 'Mis reservas');
 const description = t(
     'account.reservations.description',
-    'Tus reservas en listas de invitados de locales.'
+    'Tus reservas de mesas, VIP, listas de invitados y grupos.'
 );
-const guestListHeading = t('account.venueReservations.guestListHeading');
-const tableVipHeading = t('account.venueReservations.title');
-const groupsHeading = t('account.groups.title');
 ---
 
 <AccountLayout
@@ -82,23 +79,13 @@ const groupsHeading = t('account.groups.title');
         <PageHelpLink slot="help" locale={locale} />
     </PageHeader>
 
-    <section aria-labelledby="reservas-guest-list">
-        <h2 id="reservas-guest-list">{guestListHeading}</h2>
-        <MyGuestListEntries client:load locale={locale} />
-    </section>
-
-    <section aria-labelledby="reservas-table-vip">
-        <h2 id="reservas-table-vip">{tableVipHeading}</h2>
-        <MyReservationsList
-            client:load
-            locale={locale}
-            initialItems={items}
-            loadFailed={loadFailed}
-        />
-    </section>
-
-    <section aria-labelledby="reservas-groups">
-        <h2 id="reservas-groups">{groupsHeading}</h2>
-        <MyGroupMemberships client:load locale={locale} />
-    </section>
+    <!-- Each island renders its own kit Section card, titled with its own heading. -->
+    <MyGuestListEntries client:load locale={locale} />
+    <MyReservationsList
+        client:load
+        locale={locale}
+        initialItems={items}
+        loadFailed={loadFailed}
+    />
+    <MyGroupMemberships client:load locale={locale} />
 </AccountLayout>

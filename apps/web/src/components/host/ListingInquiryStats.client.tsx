@@ -1,6 +1,8 @@
 import type { ConversationVertical } from '@repo/schemas';
 import { useEffect, useState } from 'react';
+import { Disclosure } from '@/components/account/ui/Disclosure';
 import { Section } from '@/components/account/ui/Section';
+import { ListingPicker } from '@/components/listing/ListingPicker.client';
 import { hostAnalyticsApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -25,7 +27,7 @@ export function ListingInquiryStats({
     readonly locale: SupportedLocale;
     readonly vertical: ConversationVertical;
 }) {
-    const { t } = createTranslations(locale);
+    const { t, tPlural } = createTranslations(locale);
     const [listingId, setListingId] = useState(listings[0]?.id ?? '');
     const [state, setState] = useState<{
         readonly listingId: string;
@@ -56,43 +58,50 @@ export function ListingInquiryStats({
 
     return (
         <Section
-            title={t('conversations.inbox.ownerInboxTitle')}
+            title={t(`listing.owner.messages.title.${vertical}`)}
             helpId="section:comercio.metricas"
         >
-            <select
-                aria-label={t('listing.owner.list.venueStats.title')}
+            <ListingPicker
+                locale={locale}
+                label={t('listing.owner.engagement.listing', 'Publicación')}
+                listings={listings}
                 value={listingId}
-                onChange={(event) => setListingId(event.currentTarget.value)}
+                onChange={setListingId}
+            />
+            {/* Closed by default, with the key figure in the trigger. */}
+            <Disclosure
+                summary={
+                    current?.trend.ok
+                        ? tPlural(
+                              'listing.owner.messages.summary',
+                              current.trend.data.months.reduce((sum, m) => sum + m.count, 0)
+                          )
+                        : t('listing.owner.messages.detail', 'Ver detalle')
+                }
             >
-                {listings.map((listing) => (
-                    <option
-                        key={listing.id}
-                        value={listing.id}
-                    >
-                        {listing.name}
-                    </option>
-                ))}
-            </select>
-            <ResponseRateWidget
-                locale={locale}
-                data={current?.rate.ok ? current.rate.data : undefined}
-                isLoading={!current}
-                error={
-                    current?.rate.ok === false
-                        ? t('host.dashboard.analytics.responseRate.error')
-                        : null
-                }
-            />
-            <InquiryTrendWidget
-                locale={locale}
-                data={current?.trend.ok ? current.trend.data : undefined}
-                isLoading={!current}
-                error={
-                    current?.trend.ok === false
-                        ? t('host.dashboard.analytics.inquiries.error')
-                        : null
-                }
-            />
+                <ResponseRateWidget
+                    embedded
+                    locale={locale}
+                    data={current?.rate.ok ? current.rate.data : undefined}
+                    isLoading={!current}
+                    error={
+                        current?.rate.ok === false
+                            ? t('host.dashboard.analytics.responseRate.error')
+                            : null
+                    }
+                />
+                <InquiryTrendWidget
+                    embedded
+                    locale={locale}
+                    data={current?.trend.ok ? current.trend.data : undefined}
+                    isLoading={!current}
+                    error={
+                        current?.trend.ok === false
+                            ? t('host.dashboard.analytics.inquiries.error')
+                            : null
+                    }
+                />
+            </Disclosure>
         </Section>
     );
 }

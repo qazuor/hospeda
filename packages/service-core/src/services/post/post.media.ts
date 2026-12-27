@@ -9,10 +9,12 @@
  *
  * ## Permission model
  *
- * All five operations (add / remove / reorder / setFeatured / get) are gated on
+ * Every write (add / remove / reorder / setFeatured / update) is gated on
  * {@link checkPostCanEditMedia}, which delegates to `checkCanUpdatePost`:
  * editing a post's photos IS editing the post, so it cannot require less than
- * updating the post itself (HOS-374 §7.6.2). There is no separate public read
+ * updating the post itself (HOS-374 §7.6.2). The one read (get) is gated on
+ * {@link checkPostCanViewMedia} instead, so an author still sees the photos of
+ * a post the moderation lock stopped them from editing. There is no public read
  * path for media — public consumers read the composed `media` field on the post
  * itself (via `post.media-read.ts`), not this management surface.
  *
@@ -51,7 +53,7 @@ import { ServiceError } from '../../types';
 import { resolveDefaultMediaModerationState } from '../../utils/administrative-authorization';
 import { deleteMediaAssetOrThrow } from '../media/delete-media-asset';
 import { buildMediaTextPatch } from '../media/media-text-patch';
-import { checkPostCanEditMedia } from './post.permissions';
+import { checkPostCanEditMedia, checkPostCanViewMedia } from './post.permissions';
 
 /** Max rows loaded when resequencing or validating a gallery. */
 const GALLERY_PAGE_SIZE = 200;
@@ -394,7 +396,8 @@ export async function reorderPostMedia(
  *
  * Returns all non-deleted rows ordered by `sortOrder ASC`. Supports an optional
  * `state` filter (defaults to `'visible'`). Gated with
- * {@link checkPostCanEditMedia} so an author sees only their own post's gallery.
+ * {@link checkPostCanViewMedia}: an author sees their own gallery even once the
+ * moderation lock forbids editing it, and anyone else gets NOT_FOUND.
  *
  * @param model - PostModel instance.
  * @param actor - The actor performing the action.
@@ -414,7 +417,7 @@ export async function getPostMedia(
         const validated = parseResult.data;
 
         const post = await requirePost(model, validated.postId, ctx?.tx);
-        checkPostCanEditMedia(actor, post);
+        checkPostCanViewMedia(actor, post);
 
         const mediaModel = new PostMediaModel();
         const { items } = await mediaModel.findByPost({

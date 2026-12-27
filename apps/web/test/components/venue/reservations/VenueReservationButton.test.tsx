@@ -11,13 +11,14 @@ import { VenueReservationButton } from '@/components/venue/reservations/VenueRes
 import { arDateOf } from '@/lib/venue-reservations/reservation-view';
 
 const mockUser = vi.hoisted(() => ({ value: null as { id: string } | null }));
+const mockResolved = vi.hoisted(() => ({ value: true }));
 const api = vi.hoisted(() => ({
     fetchReservationAvailability: vi.fn(),
     requestReservation: vi.fn()
 }));
 
 vi.mock('@/hooks/use-account-permissions', () => ({
-    useAccountPermissions: () => ({ user: mockUser.value })
+    useAccountPermissions: () => ({ user: mockUser.value, isResolved: mockResolved.value })
 }));
 vi.mock('@/lib/venue-reservations/reservations-api', () => api);
 vi.mock('@/components/venue/reservations/VenueReservationButton.module.css', () => ({
@@ -62,6 +63,7 @@ function open() {
 beforeEach(() => {
     setupDialog();
     mockUser.value = { id: 'user-1' };
+    mockResolved.value = true;
     api.fetchReservationAvailability.mockReset();
     api.requestReservation.mockReset();
     api.fetchReservationAvailability.mockResolvedValue({
@@ -75,6 +77,29 @@ afterEach(() => {
 });
 
 describe('VenueReservationButton: who sees what', () => {
+    it('does not ask to sign in while the session is still unresolved (P-168)', () => {
+        // Arrange
+        mockUser.value = null;
+        mockResolved.value = false;
+
+        // Act
+        renderIsland();
+
+        // Assert
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Reservar' })).toBeDisabled();
+    });
+
+    it('shows the only kind on offer as fixed text (P-172)', () => {
+        // Arrange / Act
+        renderIsland(['VIP']);
+        fireEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+
+        // Assert
+        expect(screen.getByText('VIP', { exact: false })).toBeInTheDocument();
+        expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    });
+
     it('sends a guest to sign in and back, with no button and no form', () => {
         // Arrange
         mockUser.value = null;

@@ -26,6 +26,7 @@ import {
 import { formatDurationMinutes } from '@/lib/experience-duration';
 import { formatPrice } from '@/lib/format-utils';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import { ORDERED_DAY_KEYS } from '@/lib/venue-hours';
 import { type CompareVertical, compareKey } from '@/store/compare-verticals';
 import styles from './ComparisonMatrix.module.css';
@@ -79,8 +80,10 @@ function sharedRows<T extends ComparedVenue | ComparedExperience>({
     items,
     t,
     vertical,
-    na
+    na,
+    locale
 }: {
+    readonly locale: SupportedLocale;
     readonly items: readonly T[];
     readonly t: TranslationFn;
     readonly vertical: CompareVertical;
@@ -142,7 +145,7 @@ function sharedRows<T extends ComparedVenue | ComparedExperience>({
                             weight="fill"
                             aria-hidden="true"
                         />
-                        {item.averageRating.toFixed(1)}
+                        {formatRating({ value: item.averageRating, locale })}
                     </span>
                 ) : (
                     na
@@ -217,7 +220,7 @@ export function buildVenueRows({
     const vertical = 'venue' as const;
     const k = (key: string): string => compareKey({ vertical, key });
     const na = t(k('matrix.notAvailable'), 'N/D');
-    const shared = sharedRows({ items, t, vertical, na });
+    const shared = sharedRows({ items, t, vertical, na, locale });
     return [
         {
             key: 'type',
@@ -282,7 +285,7 @@ export function buildExperienceRows({
     const vertical = 'experience' as const;
     const k = (key: string): string => compareKey({ vertical, key });
     const na = t(k('matrix.notAvailable'), 'N/D');
-    const shared = sharedRows({ items, t, vertical, na });
+    const shared = sharedRows({ items, t, vertical, na, locale });
     const units = new Set(items.flatMap((e) => (e.priceCents === null ? [] : [e.priceUnit])));
     // Only a KNOWN unit shared by every priced experience makes prices comparable: an unknown
     // (null) unit says nothing about what the amount is per.

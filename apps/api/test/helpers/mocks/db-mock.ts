@@ -1917,7 +1917,9 @@ export function createDbMock() {
         // of a venue promotion; the CLASS has to be here or the route tree throws
         // "not a constructor" while it loads.
         VenueModel: GenericMockModel,
-        ownerPromotionModel: new GenericMockModel(),
+        ownerPromotionModel: Object.assign(new GenericMockModel(), {
+            countActiveForAccommodationOwner: async () => 0
+        }),
         // HOS-2589: the tourist-facing promotion reads (per-actor `visible` and
         // `listing`, search-badge presence, the weekly digest and the VIP pause).
         OwnerPromotionTouristModel: GenericMockModel,

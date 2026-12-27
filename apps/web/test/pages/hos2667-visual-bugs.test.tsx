@@ -9,6 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 const mockStore = vi.hoisted(() => ({ value: { ids: [] as string[] } }));
 vi.mock('@/store/compare-store', () => ({ useCompareStore: () => mockStore.value }));
+const mockGuard = vi.hoisted(() => ({ canCompare: true }));
+vi.mock('@/hooks/useCompareGuard', () => ({ useCompareGuard: () => mockGuard }));
 vi.mock('@/lib/i18n', () => ({
     createTranslations: () => ({
         t: (key: string) => key,
@@ -23,6 +25,14 @@ describe('HOS-2667 comparison', async () => {
         mockStore.value = { ids: ['a'] };
         const { container } = render(<CompareCount locale="es" />);
         expect(container).toBeEmptyDOMElement();
+    });
+
+    it('shows no count to someone who cannot compare (the matrix shows its gate)', () => {
+        mockStore.value = { ids: ['a', 'b'] };
+        mockGuard.canCompare = false;
+        const { container } = render(<CompareCount locale="es" />);
+        expect(container).toBeEmptyDOMElement();
+        mockGuard.canCompare = true;
     });
 
     it('shows the label once two items make a comparison', () => {

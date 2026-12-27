@@ -57,7 +57,7 @@ entryFor:
   - "page:mi-cuenta/promociones/nueva"
   - "section:venue.promociones"
   - "section:experience.promociones"
-reviewedAt: "2026-12-19"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -79,6 +79,7 @@ Crear promociones para tus alojamientos en {{link:page:promotions|Mis promocione
 ## Qué esperar
 
 - Crear promociones depende de tu plan, y tu plan fija cuántas pueden estar activas a la vez: {{limit:max_active_promotions:accommodation}}.
+- Una promoción programada para más adelante ya cuenta para ese tope desde que la creás. Es igual en alojamientos, comercios y experiencias.
 - En un comercio podés limitar la promoción a ciertos días y horas. Las promociones de experiencias no tienen franja semanal: valen en todo su período de fechas.
 - «Solo VIP» también depende de tu plan. Algunos planes la incluyen. En los demás la conseguís con el complemento «Solo VIP», que se compra en {{link:addons|Complementos}}. Si no la tenés, la opción aparece con un candado y enlaces a los planes y al complemento.
 - Una promoción borrosa muestra solo el valor y el tipo de beneficio. El nombre del lugar no aparece: en su lugar va un nombre de relleno.

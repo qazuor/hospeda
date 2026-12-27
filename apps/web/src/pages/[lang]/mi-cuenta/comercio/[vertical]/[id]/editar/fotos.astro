@@ -95,12 +95,15 @@ const videosUpsellPlan =
 		/>
 	)}
 
-	<HostedVideoSection
-		client:load
-		locale={locale}
-		vertical={vertical}
-		listingId={listingId}
-	/>
+	{/* With the video card on screen the own-MP4 block lives inside it. */}
+	{videosState !== 'available' && (
+		<HostedVideoSection
+			client:load
+			locale={locale}
+			vertical={vertical}
+			listingId={listingId}
+		/>
+	)}
 
 	{videosState === 'locked' && videosUpsellPlan && (
 		<p class="videos-locked" role="note" data-testid="listing-videos-locked">

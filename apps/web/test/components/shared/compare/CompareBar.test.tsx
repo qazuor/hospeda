@@ -50,7 +50,7 @@ vi.mock('../../../../src/components/shared/compare/CompareBar.module.css', () =>
 }));
 
 vi.mock('@repo/icons', () => ({
-    XIcon: ({ size }: { size?: number }) => (
+    CloseIcon: ({ size }: { size?: number }) => (
         <svg
             data-testid="x-icon"
             width={size}
