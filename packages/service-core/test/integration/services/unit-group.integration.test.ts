@@ -319,14 +319,16 @@ describe('who may edit', () => {
             .set({ ownerId: ids.userId, family: 'COMPLEX', unitNoun: 'CABIN' })
             .where(eq(accommodations.id, other.accommodationId));
 
-        const result = await service.patch({
-            actor: owner,
-            accommodationId: other.accommodationId,
-            groupId: group.id,
-            data: { version: 1, name: 'Robada' }
-        });
-
-        expect(result.error?.code).toBe('NOT_FOUND');
+        // One that changes nothing never reaches the UPDATE: only the lock can refuse it.
+        for (const data of [{ version: 1, name: 'Robada' }, { version: 1 }]) {
+            const result = await service.patch({
+                actor: owner,
+                accommodationId: other.accommodationId,
+                groupId: group.id,
+                data
+            });
+            expect(result.error?.code).toBe('NOT_FOUND');
+        }
         await db.delete(accommodations).where(eq(accommodations.id, other.accommodationId));
         await db.delete(destinations).where(eq(destinations.id, other.destinationId));
         await db.delete(users).where(eq(users.id, other.userId));
