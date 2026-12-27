@@ -15,6 +15,7 @@ import {
 } from '@repo/db';
 import { type AccommodationCreateDraftHttp, AccommodationTypeEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { acquireOnboardingLockAndFindRecentDraftId } from '../../../src/services/accommodation/accommodation.onboarding-dedupe';
 import { AccommodationService } from '../../../src/services/accommodation/accommodation.service';
 import { createActor } from '../../factories/actorFactory';
 import { createLoggerMock } from '../../utils/modelMockFactory';
@@ -143,5 +144,28 @@ describe('AC-1.12 onboarding drafts and the family (real DB)', () => {
         expect(await sendTwo(complex, complex)).toEqual([
             { ...complex, price: null, status: 'DRAFT' }
         ]);
+    });
+
+    // No request reaches this case: a complex and a hotel share no class. The comparison still
+    // names the family, so it stays right if they ever do.
+    it('tells families apart when everything else is the same', async () => {
+        await sendTwo(complex, complex);
+        const ownerId = ownerIds.at(-1) as string;
+        const destinationId = destinationIds.at(-1) as string;
+        const find = (family: 'COMPLEX' | 'HOTEL') =>
+            getServiceTestDb().transaction((tx) =>
+                acquireOnboardingLockAndFindRecentDraftId({
+                    tx,
+                    ownerId,
+                    destinationId,
+                    name: 'Cabañas del río',
+                    type: AccommodationTypeEnum.CABIN,
+                    ...complex,
+                    family
+                })
+            );
+
+        expect(await find('COMPLEX')).not.toBeNull();
+        expect(await find('HOTEL')).toBeNull();
     });
 });
