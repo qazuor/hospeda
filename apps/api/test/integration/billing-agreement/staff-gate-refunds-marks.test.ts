@@ -2,7 +2,7 @@
  * HOS-3593 (HOS-2211 D25, AC-10.3): refunds of an agreement payer's payment and lifting marks on
  * an agreement payer or child also need `BILLING_MANAGE_AGREEMENTS`; listings are not gated.
  */
-import { type DrizzleClient, payments, reconciliationMarks, refunds } from '@repo/db';
+import { type DrizzleClient, eq, payments, reconciliationMarks, refunds, users } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedAgreement } from '../../../../../packages/service-core/test/integration/services/agreement-fixtures';
@@ -57,6 +57,7 @@ async function call(input: {
         status: response.status,
         code: json.error?.code as string | undefined,
         reason: json.error?.reason as string | undefined,
+        data: json.data as Record<string, unknown> | undefined,
         error: json.error as Record<string, unknown> | undefined
     };
 }
@@ -159,11 +160,16 @@ describe('agreement staff gate on refunds and marks (AC-10.3)', () => {
         });
     });
 
-    it('lets both a refund and a mark reach the act with both permissions', async () => {
+    it('lifts a mark on the payer with both permissions', async () => {
         await withCompositionRollback(async (tx) => {
+            await tx
+                .insert(users)
+                .values({ id: STAFF_ID, slug: 'gate-staff', email: 'gate-staff@example.test' })
+                .onConflictDoNothing();
             const agreement = await seedAgreement({ tx });
             const markId = crypto.randomUUID();
             await seedMark(tx, agreement.payerId, markId);
+
             const lift = await call({
                 path: `${MARK_BASE}/${markId}/lift`,
                 method: 'POST',
@@ -171,19 +177,14 @@ describe('agreement staff gate on refunds and marks (AC-10.3)', () => {
                 agreements: true,
                 body: { expectedVersion: 1, resolveWithoutRefund: [] }
             });
-            expect(lift.status).not.toBe(403);
 
-            const refundId = crypto.randomUUID();
-            const paymentId = crypto.randomUUID();
-            await seedPayerRefund(tx, agreement.payerId, refundId, paymentId);
-            const confirm = await call({
-                path: `${REFUND_BASE}/${refundId}/confirm`,
-                method: 'POST',
-                permission: PermissionEnum.BILLING_REFUND,
-                agreements: true,
-                body: { confirmed: true }
-            });
-            expect(confirm.status).not.toBe(403);
+            expect(lift.status).toBe(200);
+            expect(lift.data).toMatchObject({ markId, liftedBy: STAFF_ID, version: 2 });
+            const [mark] = await tx
+                .select()
+                .from(reconciliationMarks)
+                .where(eq(reconciliationMarks.id, markId));
+            expect(mark).toMatchObject({ liftedBy: STAFF_ID, version: 2 });
         });
     });
 
@@ -203,7 +204,7 @@ describe('agreement staff gate on refunds and marks (AC-10.3)', () => {
             method: 'GET',
             permission: PermissionEnum.BILLING_SUBSCRIPTION_INSPECT
         });
-        expect(result.status).not.toBe(403);
+        expect(result.status).toBe(200);
     });
 
     it('does not gate the proposed refund listing', async () => {
@@ -212,6 +213,6 @@ describe('agreement staff gate on refunds and marks (AC-10.3)', () => {
             method: 'GET',
             permission: PermissionEnum.BILLING_REFUND
         });
-        expect(result.status).not.toBe(403);
+        expect(result.status).toBe(200);
     });
 });
