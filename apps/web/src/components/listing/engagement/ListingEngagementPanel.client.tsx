@@ -336,7 +336,9 @@ export function ListingEngagementPanel({
                         summary={[
                             ...(showClicks
                                 ? [
-                                      `${formatCount({ value: state.engagement.clicks.total, locale, unmeasuredLabel })} ${t('listing.owner.engagement.clicksTotal', 'toques en total')}`
+                                      state.engagement.clicks.total === null
+                                          ? `${t('listing.owner.engagement.clicksTotal', 'toques en total')}: ${unmeasuredLabel}`
+                                          : `${formatCount({ value: state.engagement.clicks.total, locale, unmeasuredLabel })} ${t('listing.owner.engagement.clicksTotal', 'toques en total')}`
                                   ]
                                 : []),
                             `${state.engagement.favorites.activeSaves.toLocaleString(locale)} ${t('listing.owner.engagement.activeSaves', 'guardados ahora')}`

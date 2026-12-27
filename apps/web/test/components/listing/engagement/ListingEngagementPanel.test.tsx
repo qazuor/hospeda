@@ -230,6 +230,7 @@ describe('ListingEngagementPanel (HOS-2187)', () => {
 
         const total = (await screen.findByText('toques en total')).closest('div');
         expect(within(total as HTMLElement).getByText('sin medir')).toBeInTheDocument();
+        expect(screen.getByText(/toques en total: sin medir/)).toBeInTheDocument();
         const phone = screen.getByText('Teléfono').closest('div');
         expect(within(phone as HTMLElement).getByText('sin medir')).toBeInTheDocument();
         const saves = screen.getByText('personas que lo guardaron en el período').closest('div');

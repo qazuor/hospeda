@@ -25,7 +25,8 @@ const { t } = createTranslations(locale);
         font-size: 1.5rem;
         font-weight: 600;
         color: var(--core-foreground);
-        margin: 0 0 var(--space-4, 16px);
+        /* The slot already separates its blocks by 32px: pull the text up to 16px. */
+        margin: 0 0 calc(-1 * var(--space-4, 16px));
         overflow-wrap: anywhere;
     }
 </style>
