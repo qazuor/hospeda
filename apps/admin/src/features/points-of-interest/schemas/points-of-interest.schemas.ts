@@ -22,7 +22,9 @@ import { z } from 'zod';
  * (spec §6.7 — flagged as HOS-143 follow-up OQ-3, not worked around here).
  */
 export const PointOfInterestListItemSchema = BasePointOfInterestListItemSchema.extend({
-    hasOwnPage: z.boolean().default(false)
+    hasOwnPage: z.boolean().default(false),
+    /** Set on a deleted row, which the list only brings with `includeDeleted` (HOS-3813). */
+    deletedAt: z.coerce.date().nullish()
 });
 
 /**

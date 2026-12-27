@@ -60,6 +60,18 @@ async function deleteAttraction(id: string) {
 }
 
 /**
+ * Restore a deleted attraction. The API answers 200 too when somebody else had already
+ * restored it (HOS-3813).
+ */
+async function restoreAttraction(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/attractions/${id}/restore`,
+        method: 'POST'
+    });
+    return true;
+}
+
+/**
  * Hook to fetch a single attraction
  */
 export const useAttractionQuery = (id: string, options?: { enabled?: boolean }) => {
@@ -115,6 +127,21 @@ export const useDeleteAttractionMutation = () => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: attractionQueryKeys.detail(id) });
             // Invalidate list queries
+            queryClient.invalidateQueries({ queryKey: attractionQueryKeys.lists() });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted attraction
+ */
+export const useRestoreAttractionMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restoreAttraction(id),
+        onSuccess: (_data, id) => {
+            queryClient.invalidateQueries({ queryKey: attractionQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: attractionQueryKeys.lists() });
         }
     });

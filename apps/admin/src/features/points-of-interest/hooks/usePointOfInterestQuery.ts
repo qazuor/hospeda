@@ -120,3 +120,30 @@ export const useDeletePointOfInterestMutation = () => {
         }
     });
 };
+
+/**
+ * Restore a deleted point of interest. The API answers 200 too when somebody else had
+ * already restored it (HOS-3813).
+ */
+async function restorePointOfInterest(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/points-of-interest/${id}/restore`,
+        method: 'POST'
+    });
+    return true;
+}
+
+/**
+ * Hook to restore a deleted point of interest
+ */
+export const useRestorePointOfInterestMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restorePointOfInterest(id),
+        onSuccess: (_data, id) => {
+            queryClient.invalidateQueries({ queryKey: pointOfInterestQueryKeys.detail(id) });
+            queryClient.invalidateQueries({ queryKey: pointOfInterestQueryKeys.lists() });
+        }
+    });
+};

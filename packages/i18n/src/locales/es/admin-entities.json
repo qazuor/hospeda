@@ -416,6 +416,8 @@
         "restore": {
             "title": "Restaurar {entity}",
             "message": "¿Querés restaurar «{name}»? Vuelve a estar en uso como antes de borrarse.",
+            "noteEvent": "Un evento restaurado vuelve con el estado que tenía: si estaba publicado, reaparece en la web.",
+            "noteModerationTerm": "Un término restaurado vuelve a filtrar textos en el acto.",
             "confirm": "Sí, restaurar",
             "cancel": "Cancelar"
         },

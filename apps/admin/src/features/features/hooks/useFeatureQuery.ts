@@ -60,6 +60,18 @@ async function deleteFeature(id: string) {
 }
 
 /**
+ * Restore a deleted feature. The API answers 200 too when somebody else had already
+ * restored it (HOS-3812).
+ */
+async function restoreFeature(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/features/${id}/restore`,
+        method: 'POST'
+    });
+    return true;
+}
+
+/**
  * Hook to fetch a single feature
  */
 export const useFeatureQuery = (id: string, options?: { enabled?: boolean }) => {
@@ -115,6 +127,21 @@ export const useDeleteFeatureMutation = () => {
             // Remove from cache
             queryClient.removeQueries({ queryKey: featureQueryKeys.detail(id) });
             // Invalidate list queries
+            queryClient.invalidateQueries({ queryKey: featureQueryKeys.lists() });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted feature
+ */
+export const useRestoreFeatureMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restoreFeature(id),
+        onSuccess: (_data, id) => {
+            queryClient.invalidateQueries({ queryKey: featureQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: featureQueryKeys.lists() });
         }
     });

@@ -2,12 +2,14 @@ import { EditIcon } from '@repo/icons';
 import { LifecycleStatusEnum, PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import {
     type InlineStateOption,
     InlineStateSelectCell
 } from '@/components/entity-list/InlineStateSelectCell';
 import { MailLinkCell } from '@/components/entity-list/MailLinkCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import { SocialNetworksCell } from '@/components/entity-list/SocialNetworksCell';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WhatsAppLinkCell } from '@/components/entity-list/WhatsAppLinkCell';
@@ -15,6 +17,7 @@ import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     useDeleteEventOrganizerMutation,
+    useRestoreEventOrganizerMutation,
     useUpdateEventOrganizerMutation
 } from '../hooks/useEventOrganizerQuery';
 import type { EventOrganizer } from '../schemas/event-organizers.schemas';
@@ -122,19 +125,21 @@ export const createEventOrganizersColumns = (
             enableSorting: true,
             columnType: ColumnType.WIDGET,
             widgetRenderer: (row) =>
-                createElement(InlineStateSelectCell<Partial<EventOrganizer>>, {
-                    entityId: row.id,
-                    entityName: row.name,
-                    entityLabelKey: 'admin-entities.entities.eventOrganizer.singular',
-                    field: 'lifecycleState',
-                    currentValue: row.lifecycleState,
-                    successMessageKey: 'admin-entities.messages.stateChanged',
-                    options: LIFECYCLE_OPTIONS(t),
-                    permission: PermissionEnum.EVENT_ORGANIZER_LIFECYCLE_CHANGE,
-                    useUpdateMutation: useUpdateEventOrganizerMutation,
-                    confirmValues: ['ARCHIVED'],
-                    confirmCopyKey: 'archive'
-                }),
+                row.deletedAt
+                    ? createElement(DeletedRowBadge)
+                    : createElement(InlineStateSelectCell<Partial<EventOrganizer>>, {
+                          entityId: row.id,
+                          entityName: row.name,
+                          entityLabelKey: 'admin-entities.entities.eventOrganizer.singular',
+                          field: 'lifecycleState',
+                          currentValue: row.lifecycleState,
+                          successMessageKey: 'admin-entities.messages.stateChanged',
+                          options: LIFECYCLE_OPTIONS(t),
+                          permission: PermissionEnum.EVENT_ORGANIZER_LIFECYCLE_CHANGE,
+                          useUpdateMutation: useUpdateEventOrganizerMutation,
+                          confirmValues: ['ARCHIVED'],
+                          confirmCopyKey: 'archive'
+                      }),
             startVisibleOnTable: true,
             startVisibleOnGrid: true
         },
@@ -168,15 +173,25 @@ export const createEventOrganizersColumns = (
                         } as never,
                         createElement(EditIcon, { size: 16 })
                     ),
-                    createElement(DeleteRowButton, {
-                        entityId: row.id,
-                        entityName: row.name,
-                        entityLabel: t('admin-entities.entities.eventOrganizer.singular'),
-                        permission: PermissionEnum.EVENT_ORGANIZER_DELETE,
-                        useDeleteMutation: useDeleteEventOrganizerMutation,
-                        variant: 'icon',
-                        entityGender: 'm'
-                    })
+                    row.deletedAt
+                        ? createElement(RestoreRowButton, {
+                              entityId: row.id,
+                              entityName: row.name,
+                              entityLabel: t('admin-entities.entities.eventOrganizer.singular'),
+                              permission: PermissionEnum.EVENT_ORGANIZER_RESTORE,
+                              useRestoreMutation: useRestoreEventOrganizerMutation,
+                              variant: 'icon',
+                              entityGender: 'm'
+                          })
+                        : createElement(DeleteRowButton, {
+                              entityId: row.id,
+                              entityName: row.name,
+                              entityLabel: t('admin-entities.entities.eventOrganizer.singular'),
+                              permission: PermissionEnum.EVENT_ORGANIZER_DELETE,
+                              useDeleteMutation: useDeleteEventOrganizerMutation,
+                              variant: 'icon',
+                              entityGender: 'm'
+                          })
                 )
         }
     ] as const;

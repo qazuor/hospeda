@@ -5,6 +5,7 @@ import {
     checkCanCreateAttraction,
     checkCanDeleteAttraction,
     checkCanListAttractions,
+    checkCanRestoreAttraction,
     checkCanUpdateAttraction,
     checkCanViewAttraction
 } from '../../../src/services/attraction/attraction.permissions';
@@ -18,6 +19,7 @@ describe('Attraction permissions', () => {
     const actorWithCreate = createActor({ permissions: [PermissionEnum.DESTINATION_CREATE] });
     const actorWithUpdate = createActor({ permissions: [PermissionEnum.DESTINATION_UPDATE] });
     const actorWithDelete = createActor({ permissions: [PermissionEnum.DESTINATION_DELETE] });
+    const actorWithRestore = createActor({ permissions: [PermissionEnum.ATTRACTION_RESTORE] });
     const actorNoPerms = createActor({ permissions: [] });
 
     describe('checkCanViewAttraction', () => {
@@ -138,6 +140,21 @@ describe('Attraction permissions', () => {
         expect(() => checkCanDeleteAttraction(actorNoPerms)).toThrowError(ServiceError);
         try {
             checkCanDeleteAttraction(actorNoPerms);
+        } catch (err) {
+            expect((err as ServiceError).code).toBe(ServiceErrorCode.FORBIDDEN);
+        }
+    });
+
+    it('checkCanRestoreAttraction allows with ATTRACTION_RESTORE (HOS-3813)', () => {
+        expect(() => checkCanRestoreAttraction(actorWithRestore)).not.toThrow();
+    });
+    it('checkCanRestoreAttraction rejects an actor holding only DESTINATION_UPDATE (HOS-3813)', () => {
+        expect(() => checkCanRestoreAttraction(actorWithUpdate)).toThrowError(ServiceError);
+    });
+    it('checkCanRestoreAttraction throws FORBIDDEN without permission', () => {
+        expect(() => checkCanRestoreAttraction(actorNoPerms)).toThrowError(ServiceError);
+        try {
+            checkCanRestoreAttraction(actorNoPerms);
         } catch (err) {
             expect((err as ServiceError).code).toBe(ServiceErrorCode.FORBIDDEN);
         }
