@@ -164,8 +164,19 @@ test.describe('TEST:B13a:20 AC:B13a:19 the cancellation end to end from its scre
         await expect(island.getByTestId('my-subscription-ended')).toContainText(
             'Tu suscripción terminó el'
         );
-        await expect(island.getByTestId('my-subscription-resubscribe')).toBeVisible();
+        // The cancellation was sent, but no provider read has seen it yet: signing up again
+        // here could charge twice, so the screen offers to check again instead.
+        await expect(island.getByTestId('my-subscription-check-again')).toBeVisible();
+        await expect(island.getByTestId('my-subscription-resubscribe')).toHaveCount(0);
         await expect(subscriptionArticle({ page, subscriptionId })).toHaveCount(0);
+        // The next sweep re-reads the closed subscription and records the confirmation.
+        await runCron({
+            jobName: 'billing-reconciliation-sweep',
+            adminCookie: subscriber.admin.sessionCookie
+        });
+        await page.reload();
+        await expect(island.getByTestId('my-subscription-resubscribe')).toBeVisible();
+        await expect(island.getByTestId('my-subscription-check-again')).toHaveCount(0);
     });
 
     test('GRACE_PERIOD: S24 ends service today, our email before the provider cancellation', async ({
