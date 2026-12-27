@@ -1,5 +1,5 @@
 // HOS-3602 (A2.63): each filter of checks (b) and (e), and a failed mark that stops nothing else.
-import { findLiveAgreementAddonTargets } from '@repo/db';
+import { eq, findLiveAgreementAddonTargets, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import * as marks from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service';
 import { driftChild, seedAgreement } from './agreement-fixtures.ts';
@@ -169,6 +169,21 @@ describe('check (e) filters', () => {
                 lines: [...tourist, { vertical: 'venue', inheritsTouristVip: true }]
             });
             expect(await check({ db: tx, of: f.childIds })).toEqual(NOTHING);
+        });
+    });
+
+    it('a complement whose plan version inherits Tourist VIP is not a principal', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({ tx, lines: tourist });
+            const { subscriptionId } = await seedVipPrincipal(tx, {
+                userId: f.userId,
+                vertical: 'accommodation'
+            });
+            await tx
+                .update(subscriptions)
+                .set({ class: 'COMPLEMENTO' })
+                .where(eq(subscriptions.id, subscriptionId));
+            expect(await check({ db: tx, of: [subscriptionId] })).toEqual(NOTHING);
         });
     });
 
