@@ -4,8 +4,12 @@ title: "Responder las consultas de los huéspedes"
 summary: "Dónde llegan los mensajes de tus huéspedes y cómo se responden, también con un asistente."
 audiences:
   - host
+  - venue
+  - experience
 verticals:
   - accommodation
+  - venue
+  - experience
 keywords:
   - "consulta"
   - "consultas"
@@ -32,7 +36,7 @@ covers:
   - "tool:reply_inquiry"
 entryFor:
   - "page:mi-cuenta/consultas-propietario"
-reviewedAt: "2026-12-15"
+reviewedAt: "2026-12-26"
 ---
 
 ## Qué podés hacer
