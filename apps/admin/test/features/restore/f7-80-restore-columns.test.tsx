@@ -161,6 +161,14 @@ describe('restoring in the event organizers list', () => {
         expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
     });
 
+    it('with EVENT_ORGANIZER_RESTORE alone the deleted row still offers Restore', async () => {
+        permissions.value = [PermissionEnum.EVENT_ORGANIZER_RESTORE];
+        renderList(<OrganizersPage />, items);
+        const deleted = await row('Borrado SA');
+        expect(deleted.getByRole('button', { name: /^Restaurar/ })).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
+    });
+
     it('restores the row and the list updates by itself', async () => {
         renderList(<OrganizersPage />, items);
         await restore('Borrado SA');
@@ -250,6 +258,14 @@ describe('restoring in the sponsors list', () => {
         const deleted = await row('Borrado SA');
         expect(deleted.getByText('Borrado')).toBeInTheDocument();
         expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
+    });
+
+    it('with POST_SPONSOR_RESTORE alone the deleted row still offers Restore', async () => {
+        permissions.value = [PermissionEnum.POST_SPONSOR_RESTORE];
+        renderList(<SponsorsPage />, items);
+        const deleted = await row('Borrado SA');
+        expect(deleted.getByRole('button', { name: /^Restaurar/ })).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
     });
 
     it('restores the row and the list updates by itself', async () => {
