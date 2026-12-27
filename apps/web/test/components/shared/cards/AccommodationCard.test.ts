@@ -399,8 +399,7 @@ describe('AccommodationCard.astro', () => {
         });
 
         it('should render star rating icons', () => {
-            expect(src).toContain('StarIcon');
-            expect(src).toContain('fullStars');
+            expect(src).toContain('<RatingStars rating={data.averageRating}');
         });
 
         it('should display reviewsCount', () => {

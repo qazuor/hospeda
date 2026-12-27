@@ -71,3 +71,26 @@ describe('eventOrganizer normalizers', () => {
         expect(result.logo).toBeUndefined();
     });
 });
+
+describe('eventOrganizer normalizers — clearing optional fields (HOS-3888)', () => {
+    it('normalizeUpdateInput keeps description: null so the clear reaches the DB', () => {
+        const result = normalizeUpdateInput({ description: null }, actor);
+        expect(result.description).toBeNull();
+    });
+
+    it('normalizeUpdateInput keeps logo: null so the clear reaches the DB', () => {
+        const result = normalizeUpdateInput({ logo: null }, actor);
+        expect(result.logo).toBeNull();
+    });
+
+    it('normalizeUpdateInput still trims a present description', () => {
+        const result = normalizeUpdateInput({ description: '  Organizador de eventos  ' }, actor);
+        expect(result.description).toBe('Organizador de eventos');
+    });
+
+    it('normalizeUpdateInput ignores an absent description (partial update)', () => {
+        const result = normalizeUpdateInput({ name: 'Other Name' }, actor);
+        expect('description' in result).toBe(false);
+        expect('logo' in result).toBe(false);
+    });
+});

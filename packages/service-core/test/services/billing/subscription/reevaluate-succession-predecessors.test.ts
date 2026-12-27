@@ -29,6 +29,7 @@ vi.mock(
 );
 
 import { reevaluateSuccessionPredecessors } from '../../../../src/services/billing/subscription/reevaluate-succession-predecessors.service.js';
+import { noCancellationSeenAnnotation } from '../../../../src/services/billing/subscription/subscription-billing-ports.js';
 
 const successorSubscriptionId = '00000000-0000-4000-8000-000000000001';
 const clock = { now: () => new Date('2026-11-13T12:00:00.000Z') };
@@ -36,6 +37,7 @@ const ports = {
     provider: new FakePaymentProvider({ idNamespace: crypto.randomUUID(), clock }),
     clock,
     beforeCancelNotice: { beforeCancel: async () => 'SENT' as const },
+    cancellationSeen: noCancellationSeenAnnotation,
     successionCloser: createSuccessionCloser({ clock })
 } satisfies Parameters<typeof reevaluateSuccessionPredecessors>[1];
 

@@ -34,8 +34,9 @@
  *
  * HOS-2477 made this page the partner's dashboard on the account kit: a
  * PageHeader with the listing's StatusPill, the state banner as a «próxima
- * acción» Alert, the numbers `mineStats` computes (PartnerStatsGrid island) and
- * the edit form, whose own Sections (identity, logo and texts, contact, social) are
+ * acción» Alert, the partner's statistics (two windows), the Umami traffic
+ * section, the mentions log (all moved here from the aliados hub, so that page
+ * stays about joining) and the edit form, whose own Sections (identity, logo and texts, contact, social) are
  * flat siblings on the page — the form is NOT wrapped in another Section (HOS-2506).
  * Test ids and copy the e2e suite reads are kept.
  *
@@ -47,15 +48,19 @@ import AccountLayout from '@/layouts/AccountLayout.astro';
 import { Alert, EmptyState, PageHeader, Section, StatusPill, type StatusTone } from '@/components/account/ui';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { PartnerEditForm } from '@/components/account/PartnerEditForm.client';
-import { PartnerStatsGrid } from '@/components/account/dashboard/PartnerStatsGrid.client';
+import PartnerMentionsSection from '@/components/account/PartnerMentionsSection.astro';
+import PartnerStatsSection from '@/components/account/PartnerStatsSection.astro';
+import { PartnerTrafficSection } from '@/components/account/PartnerTrafficSection.client';
 import styles from '@/components/account/dashboard/Dashboard.module.css';
 import { billingSubscriptionApi, partnersApi } from '@/lib/api/endpoints-protected';
 import {
     hasActivePartnerSubscription as resolveHasActivePartnerSubscription,
+    hasSettledPartnerSubscription as resolveHasSettledPartnerSubscription,
     resolveManualInstallmentView
 } from '@/lib/billing/manual-installment';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { resolvePartnerTrafficId } from '@/lib/partner-stats-cards';
 import { buildUrl } from '@/lib/urls';
 import { buildLoginRedirect } from '@/lib/middleware-helpers';
 
@@ -100,15 +105,38 @@ const isRevoked = partner !== null && partner.revokedAt != null;
 const hasSubmitted = partner !== null && partner.contentReviewState != null;
 const isUnderReview = partner !== null && partner.contentReviewState === 'pending';
 let hasActivePartnerSubscription = false;
+// «Never had a plan» and «lost it» read differently: a fresh listing has nothing
+// to recover. Only a settled subscription counts as having had one.
+let hasSettledPartnerSubscription = false;
 try {
-    hasActivePartnerSubscription = resolveHasActivePartnerSubscription(
-        await billingSubscriptionApi.listMine({
-            cookieHeader: Astro.request.headers.get('cookie') ?? undefined
-        })
-    );
+    const subscriptionsResult = await billingSubscriptionApi.listMine({
+        cookieHeader: Astro.request.headers.get('cookie') ?? undefined
+    });
+    hasActivePartnerSubscription = resolveHasActivePartnerSubscription(subscriptionsResult);
+    hasSettledPartnerSubscription = resolveHasSettledPartnerSubscription(subscriptionsResult);
 } catch {
     hasActivePartnerSubscription = false;
 }
+
+// Statistics (one read per window) and the mentions log, all resolved from the
+// session. Only a listing owner has something to read.
+const cookieHeader = Astro.request.headers.get('cookie') ?? undefined;
+const [myMentionsResult, myStats30Result, myStats7Result] =
+    partner !== null
+        ? await Promise.all([
+              partnersApi.mineMentions({ cookieHeader }),
+              partnersApi.mineStats({ cookieHeader, windowDays: 30 }),
+              partnersApi.mineStats({ cookieHeader, windowDays: 7 })
+          ])
+        : [null, null, null];
+const myMentionBatches = myMentionsResult?.ok ? myMentionsResult.data.batches : [];
+const myStats30 = myStats30Result?.ok ? myStats30Result.data : null;
+const myStats7 = myStats7Result?.ok ? myStats7Result.data : null;
+const statsFailed = myStats30Result !== null && !myStats30Result.ok;
+const mentionsFailed = myMentionsResult !== null && !myMentionsResult.ok;
+const trafficPartnerId = resolvePartnerTrafficId({ stats: myStats30, locale });
+// Reloading the page re-runs every read.
+const retryHref = Astro.url.pathname;
 // The header pill and the «próxima acción» tone follow the same state ladder
 // as the banner below (revoked first, then approved, review, rejected, draft).
 type ListingState = 'revoked' | 'active' | 'approved' | 'underReview' | 'rejected' | 'draft';
@@ -165,10 +193,16 @@ try {
 
     {showPresenceNotice && presence !== null && (
         <div data-testid="partner-presence-notice">
-        <Section title={t('account.partner.presence.title')} helpId="section:partner.presence">
-            <p>{t('account.partner.presence.notDeleted', 'No se borró nada: tu ficha y tus datos siguen guardados.')}</p>
-            <p>{t('account.partner.presence.hidden', 'Mientras tanto, para el público tu página responde como si no existiera.')}</p>
-            <p>{t('account.partner.presence.returnsAlone', 'Tu presencia vuelve sola cuando recuperes el plan que la otorga.')}</p>
+        <Section title={t(hasSettledPartnerSubscription ? 'account.partner.presence.title' : 'account.partner.presence.notYetTitle')} helpId="section:partner.presence">
+            {hasSettledPartnerSubscription ? (
+                <>
+                    <p>{t('account.partner.presence.notDeleted', 'No se borró nada: tu ficha y tus datos siguen guardados.')}</p>
+                    <p>{t('account.partner.presence.hidden', 'Mientras tanto, para el público tu página responde como si no existiera.')}</p>
+                    <p>{t('account.partner.presence.returnsAlone', 'Tu presencia vuelve sola cuando recuperes el plan que la otorga.')}</p>
+                </>
+            ) : (
+                <p data-testid="partner-presence-not-yet">{t('account.partner.presence.notYet', 'Tu ficha y tus datos están guardados. Se publica sola cuando tu plan de Partner esté activo.')}</p>
+            )}
             {presence.moderated && (
                 <div data-testid="partner-presence-moderated" role="alert">
                     <p>{t('account.partner.presence.moderated', 'Un administrador moderó tu presencia. Aunque tengas el plan, no se verá hasta que se levante la moderación.')}</p>
@@ -260,7 +294,20 @@ try {
                     }
                 </Alert>
 
-                {!isRevoked && isContentApproved && <PartnerStatsGrid client:visible locale={locale} />}
+                {!isRevoked && isContentApproved && (
+                    <>
+                        <PartnerStatsSection
+                            locale={locale}
+                            stats30={myStats30}
+                            stats7={myStats7}
+                            loadFailed={statsFailed}
+                            retryHref={retryHref}
+                        />
+                        {trafficPartnerId !== null && (
+                            <PartnerTrafficSection client:visible locale={locale} partnerId={trafficPartnerId} />
+                        )}
+                    </>
+                )}
 
                 {!isRevoked && installmentView && (
                     <div data-testid="partner-installment">
@@ -277,6 +324,14 @@ try {
                 )}
 
                 {!isRevoked && <PartnerEditForm locale={locale} partner={partner} client:load />}
+
+                <PartnerMentionsSection
+                    locale={locale}
+                    batches={myMentionBatches}
+                    visible={true}
+                    loadFailed={mentionsFailed}
+                    retryHref={retryHref}
+                />
             </>
         )
     }

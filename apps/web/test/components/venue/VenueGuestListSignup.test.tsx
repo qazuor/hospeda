@@ -24,7 +24,7 @@ vi.mock('../../../src/hooks/use-account-permissions', () => ({
 }));
 
 vi.mock('../../../src/lib/api/client', () => ({
-    apiClient: { get: vi.fn(), postProtected: vi.fn() }
+    apiClient: { get: vi.fn(), getProtected: vi.fn(), postProtected: vi.fn() }
 }));
 vi.mock('../../../src/lib/auth-client', () => ({
     resendVerificationEmail: vi.fn(async () => ({ error: null }))
@@ -35,6 +35,7 @@ import { resendVerificationEmail } from '../../../src/lib/auth-client';
 
 const mockGet = vi.mocked(apiClient.get);
 const mockPost = vi.mocked(apiClient.postProtected);
+const mockGetProtected = vi.mocked(apiClient.getProtected);
 
 const VENUE_ID = '11111111-1111-4111-8111-111111111111';
 const EVENT_ID = '22222222-2222-4222-8222-222222222222';
@@ -64,6 +65,7 @@ function renderIsland(event: Parameters<typeof VenueGuestListSignup>[0]['event']
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mockGetProtected.mockResolvedValue({ ok: true, data: { items: [] } });
     session.value = {
         user: { id: 'u1', name: 'Ana', email: 'ana@example.com' },
         isResolved: true
@@ -186,6 +188,45 @@ describe('VenueGuestListSignup states', () => {
         await screen.findByRole('heading', { name: 'Lista de invitados' });
         expect(screen.queryByTestId('guest-list-sign-in')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Anotarme' })).not.toBeInTheDocument();
+    });
+
+    it('shows the place and its code, not the form, to someone already signed up (P-167)', async () => {
+        // Arrange
+        mockGet.mockResolvedValue(OPEN_STATUS);
+        mockGetProtected.mockResolvedValue({
+            ok: true,
+            data: {
+                items: [
+                    {
+                        eventId: EVENT_ID,
+                        occurrenceDate: '2099-12-31',
+                        status: 'CONFIRMED',
+                        shortCode: 'AB12CD'
+                    }
+                ]
+            }
+        });
+
+        // Act
+        renderIsland();
+
+        // Assert
+        expect(await screen.findByTestId('guest-list-registered')).toHaveTextContent('AB12CD');
+        expect(screen.queryByRole('button', { name: 'Anotarme' })).not.toBeInTheDocument();
+    });
+
+    it('writes the closing time in 24 h, with a single period (P-158)', async () => {
+        // Arrange: 00:00 UTC is 21:00 in Argentina.
+        mockGet.mockResolvedValue({
+            ok: true,
+            data: { ...OPEN_STATUS.data, closesAt: '2100-01-01T00:00:00.000Z' }
+        });
+
+        // Act
+        renderIsland();
+
+        // Assert
+        expect(await screen.findByText('La lista cierra a las 21:00.')).toBeInTheDocument();
     });
 
     it('offers a date selector for a weekly event', async () => {

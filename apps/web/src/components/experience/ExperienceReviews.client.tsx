@@ -13,13 +13,14 @@
  * Hydration: caller MUST use `client:visible`.
  */
 
-import { StarIcon } from '@repo/icons';
 import { type ReactNode, useState } from 'react';
+import { RatingStars } from '@/components/account/ui/RatingStars';
 import { ListingReviewForm } from '@/components/listing/ListingReviewForm.client';
 import { Spinner } from '@/components/shared/feedback/Spinner';
 import type { ExperienceReviewPublicItem } from '@/lib/api/endpoints';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import { resolveReviewCardRating } from '@/lib/review-card-rating';
 
 // API base URL — must be absolute (web app on host A, API on host B)
@@ -50,28 +51,27 @@ export interface ExperienceReviewsProps {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/** Fixed star positions (1-5); stable keys avoid array-index keying. */
-const STAR_POSITIONS = [1, 2, 3, 4, 5] as const;
-
-/** Renders filled/empty stars with `StarIcon` (HOS-2579 §6.7: no text glyphs). */
-function StarRow({ rating, size = 16 }: { readonly rating: number; readonly size?: number }) {
-    const full = Math.floor(rating);
+/** The shared star row with its translated accessible name. */
+function StarRow({
+    rating,
+    locale,
+    size = 16
+}: {
+    readonly rating: number;
+    readonly locale: SupportedLocale;
+    readonly size?: number;
+}) {
+    const { t } = createTranslations(locale);
     return (
-        <span
-            aria-hidden="true"
-            style={{ display: 'inline-flex', gap: '2px', alignItems: 'center' }}
-        >
-            {STAR_POSITIONS.map((position) => (
-                <StarIcon
-                    key={position}
-                    size={size}
-                    weight="fill"
-                    color={position <= full ? 'var(--rating-star)' : 'var(--core-muted-foreground)'}
-                    style={{ opacity: position <= full ? 1 : 0.4 }}
-                    aria-hidden="true"
-                />
-            ))}
-        </span>
+        <RatingStars
+            value={rating}
+            size={size}
+            locale={locale}
+            label={t('common.ratingStars.label', undefined, {
+                value: formatRating({ value: rating, locale }),
+                max: 5
+            })}
+        />
     );
 }
 
@@ -168,7 +168,10 @@ export function ExperienceReviews({
                             fontFamily: 'var(--font-sans)'
                         }}
                     >
-                        <StarRow rating={averageRating} />
+                        <StarRow
+                            rating={averageRating}
+                            locale={locale}
+                        />
                         <span
                             style={{
                                 fontWeight: 700,
@@ -176,7 +179,7 @@ export function ExperienceReviews({
                                 color: 'var(--core-foreground)'
                             }}
                         >
-                            {averageRating.toFixed(1)}
+                            {formatRating({ value: averageRating, locale })}
                         </span>
                         {totalReviews > 0 && (
                             <span
@@ -247,6 +250,7 @@ export function ExperienceReviews({
                                         >
                                             <StarRow
                                                 rating={cardRating}
+                                                locale={locale}
                                                 size={13}
                                             />
                                             <span
@@ -254,10 +258,10 @@ export function ExperienceReviews({
                                                     fontFamily: 'var(--font-sans)',
                                                     fontSize: '0.85rem',
                                                     fontWeight: 500,
-                                                    color: 'var(--rating-star)'
+                                                    color: 'var(--core-foreground)'
                                                 }}
                                             >
-                                                {cardRating.toFixed(1)}
+                                                {formatRating({ value: cardRating, locale })}
                                             </span>
                                         </div>
                                     )}

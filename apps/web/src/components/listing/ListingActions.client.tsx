@@ -17,7 +17,7 @@
  */
 
 import type { JSX } from 'react';
-import { ExperienceCertificatePanel } from '@/components/experience/ExperienceCertificatePanel.client';
+import { ExperienceCertificatesButton } from '@/components/experience/ExperienceCertificatePanel.client';
 import { PublishButton } from '@/components/host/PublishButton.client';
 import {
     resolvePropertyCardActions,
@@ -124,7 +124,7 @@ export function ListingActions({
                  * panel whose download could not work.
                  */}
                 {listing.vertical === 'experience' && (
-                    <ExperienceCertificatePanel
+                    <ExperienceCertificatesButton
                         listingId={listing.id}
                         locale={locale}
                     />
@@ -232,19 +232,21 @@ export function ListingActions({
             )}
 
             {missing.length > 0 && (
-                <ul
-                    className={styles.checklist}
-                    data-testid="listing-checklist"
-                >
-                    {missing.map((field) => (
-                        <li key={field}>
-                            {t(
-                                `listing.owner.checklist.field.${MISSING_FIELD_I18N_SUFFIX[field] ?? field}`,
-                                MISSING_FIELD_FALLBACK_LABEL[field] ?? field
-                            )}
-                        </li>
-                    ))}
-                </ul>
+                <div data-testid="listing-checklist">
+                    <p className={styles.checklistTitle}>
+                        {t('listing.owner.checklist.title', 'Para publicar te falta:')}
+                    </p>
+                    <ul className={styles.checklist}>
+                        {missing.map((field) => (
+                            <li key={field}>
+                                {t(
+                                    `listing.owner.checklist.field.${MISSING_FIELD_I18N_SUFFIX[field] ?? field}`,
+                                    MISSING_FIELD_FALLBACK_LABEL[field] ?? field
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
         </div>
     );

@@ -206,7 +206,8 @@
         "noAccessibleFields": "No hay campos accesibles disponibles.",
         "noDataToDisplay": "No hay datos para mostrar.",
         "noAccessibleSections": "No hay secciones accesibles disponibles.",
-        "noPermission": "No tiene permiso para ver este contenido."
+        "noPermission": "No tiene permiso para ver este contenido.",
+        "catalogIdsUnavailable": "No pudimos cargar las comodidades. Recargá la página."
     },
     "relativeTime": {
         "justNow": "Justo ahora",

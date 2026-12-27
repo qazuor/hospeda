@@ -217,7 +217,7 @@ export function ReviewSidebarCard({
                             locale,
                             fallback: t(
                                 'review.form.errors.submitFailed',
-                                'Error al enviar la reseña. Por favor, intenta de nuevo.'
+                                'No pudimos enviar la reseña. Probá de nuevo.'
                             )
                         })
                     );
@@ -537,7 +537,7 @@ export function ReviewSidebarCard({
                                         onChange={(event) => setContent(event.target.value)}
                                         placeholder={t(
                                             'review.form.contentPlaceholder',
-                                            'Comparte tu experiencia en detalle...'
+                                            'Contá tu experiencia en detalle...'
                                         )}
                                         disabled={submitting}
                                         aria-invalid={!contentValid}

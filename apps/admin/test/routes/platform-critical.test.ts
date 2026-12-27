@@ -56,8 +56,13 @@ describe('platform/critical/index.tsx (T-019 + T-029)', () => {
         );
     });
 
-    it('still renders the cache management card', () => {
-        expect(criticalSrc).toContain("t('admin-pages.systemSettings.critical.cacheManagement')");
+    // HOS-3953: the metrics-reset button was duplicated here and mislabelled
+    // "Limpiar caché"; it now lives only on the diagnostics page.
+    it('no longer renders the cache management card', () => {
+        expect(criticalSrc).not.toContain(
+            "t('admin-pages.systemSettings.critical.cacheManagement')"
+        );
+        expect(criticalSrc).not.toContain('resetMetrics');
     });
 });
 

@@ -131,12 +131,37 @@ describe('POST /api/v1/admin/ai/credentials/sync-models/preview (BETA-129 part 1
         expect(JSON.stringify(body)).not.toContain(PLAINTEXT_KEY);
     });
 
+    it.each([
+        ['preview', '/sync-models/preview', { baseURL: 'http://127.0.0.1:11434' }],
+        ['creation', '', { metadata: { baseURL: 'https://10.0.0.5/v1' } }]
+    ])('refuses an internal address on %s with its reason, and asks nothing (HOS-4435)', async (_label, path, address) => {
+        const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+        const res = await app.request(`/api/v1/admin/ai/credentials${path}`, {
+            method: 'POST',
+            headers: adminHeaders(),
+            body: JSON.stringify({ providerId: 'custom', plaintextKey: PLAINTEXT_KEY, ...address })
+        });
+
+        expect(res.status).toBe(400);
+        const body = await res.json();
+        expect(body.error).toMatchObject({
+            code: 'VALIDATION_ERROR',
+            reason: 'AI_PROVIDER_URL_NOT_ALLOWED',
+            details: { field: 'metadata.baseURL' }
+        });
+        expect(JSON.stringify(body)).not.toContain(PLAINTEXT_KEY);
+        expect(mockListProviderModels).not.toHaveBeenCalled();
+        expect(fetchSpy).not.toHaveBeenCalled();
+        fetchSpy.mockRestore();
+    });
+
     it('forwards the caller-supplied apiKey and baseURL to listProviderModels, unmediated by any stored credential', async () => {
         // Act
         await syncModelsPreview({
             providerId: 'ollama',
             plaintextKey: PLAINTEXT_KEY,
-            baseURL: 'http://localhost:11434'
+            baseURL: 'https://93.184.216.34/v1'
         });
 
         // Assert
@@ -144,7 +169,7 @@ describe('POST /api/v1/admin/ai/credentials/sync-models/preview (BETA-129 part 1
             expect.objectContaining({
                 providerId: 'ollama',
                 apiKey: PLAINTEXT_KEY,
-                baseURL: 'http://localhost:11434'
+                baseURL: 'https://93.184.216.34/v1'
             })
         );
     });

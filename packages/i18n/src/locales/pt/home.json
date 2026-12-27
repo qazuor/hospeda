@@ -43,8 +43,14 @@
         }
     },
     "discoveryFallback": {
-        "topRated": "Mais bem avaliados",
-        "newest": "Novidades na Hospeda"
+        "venue": {
+            "topRated": "Locais mais bem avaliados",
+            "newest": "Novos locais na Hospeda"
+        },
+        "experience": {
+            "topRated": "Experiências mais bem avaliadas",
+            "newest": "Novas experiências na Hospeda"
+        }
     },
     "featuredAccommodations": {
         "title": "Hospedagens em destaque",

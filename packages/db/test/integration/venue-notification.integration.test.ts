@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { accountClosureModel } from '../../src/models/account-closure/account-closure.model.ts';
@@ -201,7 +202,9 @@ describe('account closure', () => {
                 tx,
                 userId: closed.touristId,
                 actorId: closed.ownerId,
-                at
+                at,
+                fingerprintAddress: ({ address }) =>
+                    createHash('sha256').update(address).digest('hex')
             });
 
             // Assert

@@ -14,6 +14,7 @@ import type { MarketComparisonData } from '@/lib/api/types';
 import { formatPrice as formatMoney } from '@/lib/format-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import styles from './MarketComparisonWidget.module.css';
 
 // ---------------------------------------------------------------------------
@@ -115,8 +116,8 @@ export function MarketComparisonWidget({
         );
     }
 
-    const formatRating = (rating: number | null): string =>
-        rating == null ? 'N/A' : rating.toFixed(1);
+    const formatScore = (rating: number | null): string =>
+        rating == null ? 'N/A' : formatRating({ value: rating, locale });
 
     // The destination average is a fractional AVG(); the shared formatter rounds
     // to whole pesos so it never renders `$59.333,333` (HOS-2427).
@@ -135,6 +136,22 @@ export function MarketComparisonWidget({
         return value <= avg ? styles.badgePositive : styles.badgeNegative;
     };
 
+    // One source for the column names: the desktop `<th>` and, on narrow
+    // widths where each row becomes a card, the per-cell label.
+    const header = {
+        accommodation: t(
+            'host.dashboard.analytics.marketComparison.headers.accommodation',
+            'Alojamiento'
+        ),
+        yourRating: t('host.dashboard.analytics.marketComparison.headers.yourRating', 'Tu rating'),
+        avgRating: t(
+            'host.dashboard.analytics.marketComparison.headers.avgRating',
+            'Prom. destino'
+        ),
+        yourPrice: t('host.dashboard.analytics.marketComparison.headers.yourPrice', 'Tu precio'),
+        avgPrice: t('host.dashboard.analytics.marketComparison.headers.avgPrice', 'Prom. precio')
+    };
+
     return (
         <div className={styles.widget}>
             <div className={styles.header}>
@@ -146,36 +163,11 @@ export function MarketComparisonWidget({
                 <table className={styles.table}>
                     <thead>
                         <tr>
-                            <th className={styles.th}>
-                                {t(
-                                    'host.dashboard.analytics.marketComparison.headers.accommodation',
-                                    'Alojamiento'
-                                )}
-                            </th>
-                            <th className={styles.th}>
-                                {t(
-                                    'host.dashboard.analytics.marketComparison.headers.yourRating',
-                                    'Tu rating'
-                                )}
-                            </th>
-                            <th className={styles.th}>
-                                {t(
-                                    'host.dashboard.analytics.marketComparison.headers.avgRating',
-                                    'Prom. destino'
-                                )}
-                            </th>
-                            <th className={styles.th}>
-                                {t(
-                                    'host.dashboard.analytics.marketComparison.headers.yourPrice',
-                                    'Tu precio'
-                                )}
-                            </th>
-                            <th className={styles.th}>
-                                {t(
-                                    'host.dashboard.analytics.marketComparison.headers.avgPrice',
-                                    'Prom. precio'
-                                )}
-                            </th>
+                            <th className={styles.th}>{header.accommodation}</th>
+                            <th className={styles.th}>{header.yourRating}</th>
+                            <th className={styles.th}>{header.avgRating}</th>
+                            <th className={styles.th}>{header.yourPrice}</th>
+                            <th className={styles.th}>{header.avgPrice}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -189,10 +181,16 @@ export function MarketComparisonWidget({
                                         {item.accommodationName}
                                     </span>
                                     <span className={styles.accommodationType}>
-                                        {item.accommodationType}
+                                        {t(
+                                            `accommodations.types.${item.accommodationType.toLowerCase()}`,
+                                            item.accommodationType
+                                        )}
                                     </span>
                                 </td>
-                                <td className={styles.td}>
+                                <td
+                                    className={styles.td}
+                                    data-label={header.yourRating}
+                                >
                                     <span
                                         className={`${styles.badge} ${getComparisonClass(
                                             item.yourRating,
@@ -200,15 +198,21 @@ export function MarketComparisonWidget({
                                             true
                                         )}`}
                                     >
-                                        {formatRating(item.yourRating)}
+                                        {formatScore(item.yourRating)}
                                     </span>
                                 </td>
-                                <td className={styles.td}>
+                                <td
+                                    className={styles.td}
+                                    data-label={header.avgRating}
+                                >
                                     <span className={styles.badge}>
-                                        {formatRating(item.destinationAvgRating)}
+                                        {formatScore(item.destinationAvgRating)}
                                     </span>
                                 </td>
-                                <td className={styles.td}>
+                                <td
+                                    className={styles.td}
+                                    data-label={header.yourPrice}
+                                >
                                     <span
                                         className={`${styles.badge} ${getComparisonClass(
                                             item.yourPrice,
@@ -219,7 +223,10 @@ export function MarketComparisonWidget({
                                         {formatPrice(item.yourPrice)}
                                     </span>
                                 </td>
-                                <td className={styles.td}>
+                                <td
+                                    className={styles.td}
+                                    data-label={header.avgPrice}
+                                >
                                     <span className={styles.badge}>
                                         {formatPrice(item.destinationAvgPrice)}
                                     </span>

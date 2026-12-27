@@ -88,7 +88,7 @@ export const VenueReservationOwnerViewSchema = z.object({
     contactPhone: z.string().nullable(),
     note: z.string().nullable(),
     checkedInAt: z.coerce.date().nullable(),
-    /** NO_SHOW reservations of this guest at THIS venue (not anonymized). */
+    /** OTHER NO_SHOW reservations of this guest at THIS venue (not anonymized). */
     noShowCount: z.number().int().min(0),
     /** HOS-2277: the named group, or `null` for an ordinary reservation. */
     group: VenueReservationOwnerGroupSchema.nullable(),

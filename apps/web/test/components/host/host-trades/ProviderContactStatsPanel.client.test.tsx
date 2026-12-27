@@ -27,7 +27,7 @@ describe('ProviderContactStatsPanel', () => {
 
         render(<ProviderContactStatsPanel locale="es" />);
 
-        expect(await screen.findByText('intentos de contacto')).toBeInTheDocument();
+        expect(await screen.findByText('Intentos de contacto')).toBeInTheDocument();
         expect(contactStats).toHaveBeenCalledOnce();
         expect(screen.getByText(/12\.345|12,345/)).toBeInTheDocument();
         expect(screen.getByText(/No asegura que se haya comunicado/)).toBeInTheDocument();
@@ -49,6 +49,6 @@ describe('ProviderContactStatsPanel', () => {
         render(<ProviderContactStatsPanel locale="es" />);
 
         expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar');
-        expect(screen.queryByText('intentos de contacto')).not.toBeInTheDocument();
+        expect(screen.queryByText('Intentos de contacto')).not.toBeInTheDocument();
     });
 });

@@ -1,4 +1,4 @@
-import type { VenueReview } from '@repo/schemas';
+import type { ModerationStatusEnum, VenueReview } from '@repo/schemas';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { venueReviews } from '../../schemas/venue/venue_review.dbschema.ts';
@@ -34,12 +34,15 @@ export class VenueReviewModel extends BaseModelImpl<VenueReview> {
      * date and reason together) only matches while the state differs from the decision,
      * so of N concurrent decisions on a review each state change is made by exactly one
      * caller, and no caller ever rewrites a state another decision has already set: when
-     * the write matches nothing the review is only READ back.
+     * the write matches nothing the review is only READ back. With `expectedState` it also
+     * has to be in the state the caller saw, so of two OPPOSITE decisions taken over the
+     * same card the second one changes nothing.
      *
      * @param input.id - The review.
      * @param input.decision - The moderation state to move into.
      * @param input.moderatedById - The moderating admin.
      * @param input.reason - Optional reason.
+     * @param input.expectedState - Optional state the review must still be in.
      * @param tx - Optional transaction client.
      * @returns The review as it is now and whether this call changed it; `null` for a
      *   review that does not exist or is soft-deleted.
@@ -50,6 +53,7 @@ export class VenueReviewModel extends BaseModelImpl<VenueReview> {
             readonly decision: 'APPROVED' | 'REJECTED';
             readonly moderatedById: string;
             readonly reason?: string | null;
+            readonly expectedState?: `${ModerationStatusEnum}`;
         },
         tx?: DrizzleClient
     ): Promise<{ row: VenueReview; changed: boolean } | null> {
@@ -66,7 +70,10 @@ export class VenueReviewModel extends BaseModelImpl<VenueReview> {
                 and(
                     eq(venueReviews.id, input.id),
                     isNull(venueReviews.deletedAt),
-                    ne(venueReviews.moderationState, input.decision)
+                    ne(venueReviews.moderationState, input.decision),
+                    input.expectedState === undefined
+                        ? undefined
+                        : eq(venueReviews.moderationState, input.expectedState)
                 )
             )
             .returning();

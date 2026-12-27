@@ -47,7 +47,7 @@ describe('the three detail pages share one header (AC-8)', () => {
             "import ListingHeader from '@/components/listing/header/ListingHeader.astro';"
         );
         expect(page).toContain("from '@/lib/listing-header/build-listing-header'");
-        expect(page).toContain('<ListingHeader {...headerProps} />');
+        expect(page).toMatch(/<ListingHeader \{\.\.\.headerProps\}/);
     });
 
     it.each([
@@ -56,6 +56,17 @@ describe('the three detail pages share one header (AC-8)', () => {
         'components/experience/ExperienceHero.astro'
     ])('%s no longer exists', (relative) => {
         expect(existsSync(resolve(SRC, relative))).toBe(false);
+    });
+});
+
+describe('ListingHeader extra action slot', () => {
+    it('takes «Seguir» out of the compact band, which stays two lines (HOS-2987)', () => {
+        expect(HEADER).toMatch(
+            /<div class="listing-header__extra">\s*<slot name="actions" \/>\s*<\/div>/
+        );
+        expect(HEADER).toMatch(
+            /:global\(\.wave-header--compact\) \.listing-header__extra \{\s*display: none;/
+        );
     });
 });
 
@@ -276,7 +287,9 @@ describe('rating and bookmark count (AC-10)', () => {
         expect(HEADER).toContain(
             "import RatingStars from '@/components/shared/ui/RatingStars.astro';"
         );
-        expect(HEADER).toMatch(/<RatingStars rating=\{rating\.average\} size="sm" showValue \/>/);
+        expect(HEADER).toMatch(
+            /<RatingStars rating=\{rating\.average\} locale=\{locale\} size="sm" showValue \/>/
+        );
         expect(HEADER).toContain("tPlural('review.list.totalReviews', rating.count");
     });
 

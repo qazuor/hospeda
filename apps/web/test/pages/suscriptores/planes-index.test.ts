@@ -90,7 +90,7 @@ describe('plan index — the five audience cards (AC-1)', () => {
 
     it('renders one list item per card, each wrapping a real link', () => {
         expect(indexSrc).toContain('<li class="audiences__item"');
-        expect(indexSrc).toContain('<a class="audiences__card-cta" href={card.href}>');
+        expect(indexSrc).toContain('<GradientButton href={card.href} label={card.cta}');
         expect(indexSrc).toContain('plans={touristPlans} href={card.href}');
     });
 });
@@ -327,7 +327,7 @@ describe('plan index — prices come from the API (AC-8)', () => {
             return (line as string).match(/^\t*/)?.[0].length ?? 0;
         };
 
-        expect(indentOf('<a class="audiences__card-cta"')).toBeLessThan(
+        expect(indentOf('<div class="audiences__card-cta"')).toBeLessThan(
             indentOf('<p class="audiences__card-price">')
         );
     });

@@ -2,6 +2,10 @@
     margin-block: var(--space-8);
 }
 
+.section h2 {
+    margin-block-end: var(--space-4);
+}
+
 .grid {
     list-style: none;
     display: grid;

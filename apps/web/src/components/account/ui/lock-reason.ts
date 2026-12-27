@@ -15,6 +15,12 @@ export interface PlanRef {
     readonly name: string;
 }
 
+/** A secondary link shown inside a plan lock. */
+export interface LockedSecondaryAction {
+    readonly label: string;
+    readonly href: string;
+}
+
 /** The reason a feature is locked. */
 export type LockReason =
     | {
@@ -26,7 +32,10 @@ export type LockReason =
           /** The plans that unlock it, from the catalog. */
           readonly plans: readonly PlanRef[];
           /** Where «Ver planes» goes. */
-          readonly plansHref: string;
+          /** Omit when no plan offers the feature: no «Ver planes» is shown. */
+          readonly plansHref?: string;
+          /** Another way out next to «Ver planes» (an add-on, a related screen). */
+          readonly secondaryAction?: LockedSecondaryAction;
           /** When given, shows «Empezar prueba» (the D22 trial hook). */
           readonly onStartTrial?: () => void;
       }

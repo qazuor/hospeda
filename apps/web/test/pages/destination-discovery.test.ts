@@ -91,7 +91,10 @@ describe.each(cases)('destination $vertical discovery', ({ vertical, segment, re
     });
 
     it('loads ranked cards by destination on the first page without changing their API order', async () => {
-        const ranked = [{ slug: 'highest-rated' }, { slug: 'next-highest-rated' }];
+        const ranked = [
+            { slug: 'highest-rated', reviewsCount: 4 },
+            { slug: 'next-highest-rated', reviewsCount: 1 }
+        ];
         vi.mocked(apiClient.get)
             .mockResolvedValueOnce({ ok: true, data: { id, name: 'Colón' } })
             .mockResolvedValueOnce({ ok: true, data: rankedResponse(ranked) });
@@ -100,6 +103,22 @@ describe.each(cases)('destination $vertical discovery', ({ vertical, segment, re
 
         await expect(listing).resolves.toMatchObject({ kind: 'listing', topRatedItems: ranked });
         expect(apiClient.get).toHaveBeenNthCalledWith(2, { path: rankingPath });
+    });
+
+    it.each([
+        ['listings without reviews', [{ slug: 'unrated', reviewsCount: 0 }]],
+        [
+            'a ranking that holds the whole list',
+            Array.from({ length: 42 }, (_, i) => ({ slug: `s-${i}`, reviewsCount: 1 }))
+        ]
+    ])('drops %s', async (_name, items) => {
+        vi.mocked(apiClient.get)
+            .mockResolvedValueOnce({ ok: true, data: { id, name: 'Colón' } })
+            .mockResolvedValueOnce({ ok: true, data: rankedResponse(items) });
+
+        const { listing } = load();
+
+        await expect(listing).resolves.toMatchObject({ kind: 'listing', topRatedItems: [] });
     });
 
     it('keeps a successful empty ranking cacheable', async () => {

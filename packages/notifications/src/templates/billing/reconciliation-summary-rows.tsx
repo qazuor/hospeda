@@ -1,4 +1,5 @@
 import { Hr, Link, Text } from '@react-email/components';
+import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { emailPalette } from '@repo/email';
 import { InfoRow } from '../components/info-row.js';
 import { formatCurrency, formatDate } from '../utils/format-helpers.js';
@@ -21,8 +22,6 @@ import {
  *
  * @module templates/billing/reconciliation-summary-rows
  */
-
-const RECONCILIATION_PATH = '/billing/reconciliation/';
 
 /** One labeled row of an item. */
 export interface SummaryRow {
@@ -62,15 +61,21 @@ function row(label: string, value: string | null | undefined): SummaryRow | null
     return value ? { label, value } : null;
 }
 
-/** Absolute admin URL of the reconciliation list, or of one mark's events. */
+/**
+ * Absolute admin URL of the reconciliation list, or of one mark's events.
+ *
+ * @param context - The render context, which carries the admin base URL
+ * @param markId - When present, the address of that mark's events
+ * @returns The absolute URL, or `undefined` when there is no admin URL
+ */
 export function reconciliationAdminHref(
     context: ReconciliationSummaryContext | undefined,
     markId?: string
 ): string | undefined {
     if (!context?.adminUrl) return undefined;
     return markId
-        ? `${context.adminUrl}${RECONCILIATION_PATH}${markId}/events`
-        : `${context.adminUrl}${RECONCILIATION_PATH}`;
+        ? `${context.adminUrl}${ADMIN_PANEL_PATHS.reconciliationMark.path({ id: markId })}`
+        : `${context.adminUrl}${ADMIN_PANEL_PATHS.reconciliation.path()}`;
 }
 
 /** Holder, listings, plan and status rows of a resolved subject. */

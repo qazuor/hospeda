@@ -214,6 +214,10 @@ export function DirectEmailOptOut({ token, locale }: DirectEmailOptOutProps) {
 
     return (
         <div className={styles.wrapper}>
+            {/* Asked here and not by the page: a link that turns out invalid must not ask to confirm. */}
+            {maskedEmail && (
+                <p className={styles.text}>{t('newsletter.directEmailOptOut.description')}</p>
+            )}
             {maskedEmail && (
                 <p className={styles.text}>
                     {t('newsletter.directEmailOptOut.addressLine', undefined, {

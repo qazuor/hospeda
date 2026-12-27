@@ -34,6 +34,8 @@ interface Props {
   readonly actionLabel?: string;
   /** Destination URL for the optional action button. */
   readonly actionHref?: string;
+  /** Heading tag of the title. Use `h1` when this header is the title of the page. */
+  readonly headingTag?: 'h1' | 'h2';
 }
 
 const {
@@ -44,6 +46,7 @@ const {
   variant = 'light',
   actionLabel,
   actionHref,
+  headingTag: HeadingTag = 'h2',
 } = Astro.props;
 
 const hasAction = Boolean(actionLabel && actionHref && alignment === 'left');
@@ -61,7 +64,7 @@ const hasAction = Boolean(actionLabel && actionHref && alignment === 'left');
 >
   <div class="section-header__text">
     <p class="section-header__tagline">{tagline}</p>
-    <h2 class="section-header__title">{title}</h2>
+    <HeadingTag class="section-header__title">{title}</HeadingTag>
     {subtitle && <p class="section-header__subtitle">{subtitle}</p>}
   </div>
   {

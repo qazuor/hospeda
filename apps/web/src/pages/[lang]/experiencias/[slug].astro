@@ -42,12 +42,13 @@ import OpeningHoursSection from '@/components/venue/OpeningHoursSection.astro';
 import AmenitiesGrid from '@/components/accommodation/AmenitiesGrid.astro';
 import FeaturesGrid from '@/components/accommodation/FeaturesGrid.astro';
 import ListingHouseRules from '@/components/listing/ListingHouseRules.astro';
+import ListingAboutHeading from '@/components/listing/ListingAboutHeading.astro';
 import ListingDetailSlot from '@/components/listing/ListingDetailSlot.astro';
 import DiscoveryCarousel from '@/components/listing/DiscoveryCarousel.astro';
 import WhatsNearbySection from '@/components/accommodation/WhatsNearbySection.astro';
 import ListingVideoSection from '@/components/listing/ListingVideoSection.astro';
 import HostedVideoPlayer from '@/components/listing/HostedVideoPlayer.astro';
-import { resolveGallerySlot } from '@/lib/listing/gallery-slot';
+import { readHostedVideo } from '@/lib/api/hosted-video';
 import { normalizeListingVideos } from '@/lib/listing/listing-videos';
 import { ListingSectionTabs } from '@/components/listing/ListingSectionTabs.client';
 import { buildListingSectionTabs, LISTING_SECTION_IDS } from '@/lib/listing-section-tabs';
@@ -224,7 +225,7 @@ const videos = normalizeListingVideos({
     raw: (raw.media as { readonly videos?: unknown } | null)?.videos
 });
 // HOS-3066: own MP4 (sent only while the owner holds the key); it alone opens the gallery slot.
-const gallerySlot = resolveGallerySlot({ rawHostedVideo: raw.hostedVideo, imageCount: galleryImages.length, linkedVideoCount: videos.length });
+const hostedVideo = readHostedVideo(raw.hostedVideo);
 
 // --- SSR bookmark status for hero ---
 let bookmarkCount: number | undefined;
@@ -326,6 +327,8 @@ const hasDescriptionSection = hasListingDescription({
     richDescription: experience.richDescription
 });
 const hasAmenitiesSection = experience.features.length > 0 || experience.amenities.length > 0;
+// Videos close slot 4, so the slot also opens for a video alone.
+const hasVideos = hostedVideo !== undefined || videos.length > 0;
 // Experience hours use the same shape as venue hours (structurally identical).
 const openingHours =
     experience.openingHours && Object.keys(experience.openingHours).length > 0
@@ -350,6 +353,7 @@ const hasContactSection =
 const sectionTabs = buildListingSectionTabs({
     present: {
         photos: galleryImages.length > 0,
+        details: hasDescriptionSection,
         amenities: hasAmenitiesSection,
         hours: openingHours !== null,
         location: locationSection !== null,
@@ -428,8 +432,8 @@ const headerProps = {
          §6.1). The source order of the ListingDetailSlot wrappers is guarded by
          listing-detail-section-order.guard.test.ts. -->
     <div class="exp-detail">
-        <!-- Slot 1: gallery and linked videos -->
-        {gallerySlot.show && (
+        <!-- Slot 1: gallery -->
+        {galleryImages.length > 0 && (
             <ListingDetailSlot name="galleryHeader">
                 {galleryImages.length > 0 && (
                     <div id={LISTING_SECTION_IDS.photos} class="exp-detail__gallery">
@@ -442,10 +446,6 @@ const headerProps = {
                         />
                         <GalleryTapBridge />
                     </div>
-                )}
-                <HostedVideoPlayer video={gallerySlot.hostedVideo} locale={locale} scope="experience" />
-                {videos.length > 0 && (
-                    <ListingVideoSection videos={videos} locale={locale} scope="venue" />
                 )}
             </ListingDetailSlot>
         )}
@@ -483,22 +483,12 @@ const headerProps = {
                 fallbackHref={`#${EXPERIENCE_CONTACT_ANCHOR_ID}`}
             />
             </PreviewInert>
-            {experience.priceUnit === 'per_person' && (
-                <PreviewInert>
-                <ListingPriceAlert
-                    experienceId={experience.id}
-                    locale={locale}
-                    apiUrl={getApiUrl()}
-                    placement="inline"
-                    price={contactPrice}
-                />
-                </PreviewInert>
-            )}
         </ListingDetailSlot>
 
-        <!-- Slot 3: description with «Leer más». -->
+        <!-- Slot 3: description with «Leer más», then the next departures. -->
         {hasDescriptionSection && (
             <ListingDetailSlot name="description" anchorId={LISTING_SECTION_IDS.details}>
+                <ListingAboutHeading name={experience.name} locale={locale} />
                 <ExperienceDescription
                     summary={experience.summary}
                     description={experience.description}
@@ -506,16 +496,22 @@ const headerProps = {
                     locale={locale}
                     blockLang={blockLang}
                 />
-                <ExperienceDepartures items={upcomingDepartures} locale={locale} />
+                <PreviewInert>
+                <ExperienceDepartures items={upcomingDepartures} locale={locale} panelId={hasContactAction ? panelId : null} />
+                </PreviewInert>
             </ListingDetailSlot>
         )}
 
         <!-- Slot 4: what is included — the features and amenities the provider
-             ticked (HOS-1072). -->
-        {hasAmenitiesSection && (
+             ticked (HOS-1072) — then the videos. -->
+        {(hasAmenitiesSection || hasVideos) && (
             <ListingDetailSlot name="offers" anchorId={LISTING_SECTION_IDS.amenities}>
                 <FeaturesGrid features={experience.features} lang={locale} />
                 <AmenitiesGrid amenities={experience.amenities} lang={locale} />
+                <HostedVideoPlayer video={hostedVideo} locale={locale} scope="experience" />
+                {videos.length > 0 && (
+                    <ListingVideoSection videos={videos} locale={locale} scope="venue" />
+                )}
             </ListingDetailSlot>
         )}
 
@@ -531,6 +527,17 @@ const headerProps = {
              active promotion renders nothing. -->
         <ListingDetailSlot name="promotions">
             <PreviewInert><ExperiencePromotions experienceId={experience.id} locale={locale} /></PreviewInert>
+            {experience.priceUnit === 'per_person' && (
+                <PreviewInert>
+                <ListingPriceAlert
+                    experienceId={experience.id}
+                    locale={locale}
+                    apiUrl={getApiUrl()}
+                    placement="inline"
+                    price={contactPrice}
+                />
+                </PreviewInert>
+            )}
         </ListingDetailSlot>
 
         <!-- Slot 7: where the experience starts (HOS-1048). Renders nothing when
@@ -740,7 +747,9 @@ const headerProps = {
         --listing-tabs-height: 48px;
         max-width: var(--container-max, 1350px);
         margin: 0 auto;
-        padding: var(--space-6, 24px) var(--space-4, 16px);
+        /* No inline padding: the layout container already sets the page gutter, so
+           the body starts on the same edge as the header. */
+        padding: var(--space-6, 24px) 0;
         display: flex;
         flex-direction: column;
         gap: var(--space-8, 32px);

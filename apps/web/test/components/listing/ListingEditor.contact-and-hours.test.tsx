@@ -204,6 +204,15 @@ describe('ListingEditor', () => {
         expect(screen.getByLabelText('Precio a consultar')).toBeInTheDocument();
     });
 
+    it('types a handle after the fixed domain, like the accommodation editor', async () => {
+        renderEditor({ vertical: 'venue', sectionId: 'contact' });
+        const input = screen.getByLabelText(/^Facebook/);
+        fireEvent.change(input, { target: { value: 'mi.local' } });
+
+        expect(input).toHaveValue('mi.local');
+        expect(screen.getByText('facebook.com/')).toBeInTheDocument();
+    });
+
     it('PATCHes the socialNetworks group when a social URL changes', async () => {
         mockPatch.mockResolvedValueOnce({ ok: true, data: {} });
         renderEditor({ vertical: 'venue', sectionId: 'contact' });

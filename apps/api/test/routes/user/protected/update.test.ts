@@ -92,6 +92,12 @@ vi.mock('../../../../src/utils/logger', () => ({
 }));
 
 vi.mock('@repo/service-core', () => ({
+    ACCOUNT_CLOSED: 'ACCOUNT_CLOSED',
+    CANNOT_BAN_LAST_SUPER_ADMIN: 'CANNOT_BAN_LAST_SUPER_ADMIN',
+    CANNOT_BAN_SELF: 'CANNOT_BAN_SELF',
+    CANNOT_DELETE_LAST_SUPER_ADMIN: 'CANNOT_DELETE_LAST_SUPER_ADMIN',
+    CANNOT_DELETE_SELF: 'CANNOT_DELETE_SELF',
+    TARGET_REQUIRES_USER_BLOCK_PRIVILEGED: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED',
     UserService: vi.fn(function () {
         return {
             update: mockUpdate,

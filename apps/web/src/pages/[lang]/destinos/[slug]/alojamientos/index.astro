@@ -125,7 +125,7 @@ const baseUrl = buildUrl({ locale, path: `destinos/${slug}/alojamientos` });
 </ListingLayout>
 
 <style>
-	.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-card-gap); }
+	.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-card-gap); }
 	@media (max-width: 1024px) { .grid { grid-template-columns: repeat(2, 1fr); } }
 	@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
 </style>

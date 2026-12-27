@@ -68,9 +68,21 @@ describe('VenueSummary', () => {
     });
 
     it('renders no action without a channel, and nothing at all without price or action', () => {
-        expect(VENUE_SUMMARY).toMatch(/\{\(priceRangeLabel \|\| primary\.kind !== 'none'\) && \(/);
+        expect(VENUE_SUMMARY).toMatch(
+            /\{\(priceRangeLabel \|\| primary\.kind !== 'none' \|\| Astro\.slots/
+        );
         expect(VENUE_SUMMARY).toMatch(
             /\{primary\.kind === 'inquire' && \(\s*<ListingSummaryActions/
+        );
+    });
+
+    it('is wholly inert in the owner preview, not only its islands (HOS-354)', () => {
+        expect(VENUE_PAGE).toMatch(
+            /<PreviewInert>\s*<VenueSummary\b[\s\S]*?<\/VenueSummary>\s*<\/PreviewInert>/
+        );
+        // One wrapper for the card: nothing inside relies on its own.
+        expect(VENUE_PAGE.match(/<VenueSummary[\s\S]*?<\/VenueSummary>/)?.[0]).not.toContain(
+            'PreviewInert'
         );
     });
 

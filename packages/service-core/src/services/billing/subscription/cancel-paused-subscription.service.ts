@@ -1,6 +1,10 @@
 import { eq, getDb, providerLinks, subscriptions } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { type CancellationReasonSchema, VerticalEnumSchema } from '@repo/schemas';
+import {
+    type CancellationReasonSchema,
+    type SelfCancellationExpectedStatus,
+    VerticalEnumSchema
+} from '@repo/schemas';
 import { z } from 'zod';
 import type { Actor } from '../../../types/index.js';
 import { cancelAddonComplementsAtProvider, runOrphanhood } from '../addon/addon-instance-a5.js';
@@ -30,6 +34,7 @@ import {
     writePausedScheduledCancellation
 } from './cancel-paused-subscription-support.js';
 import { resolveCancellationAuthority } from './cancellation-authorization.js';
+import { assertExpectedCancellationStatus } from './cancellation-expected-status.js';
 import {
     cancelComplementsByS11Rule,
     cancelDecidedComplementsAtProvider
@@ -50,6 +55,8 @@ export async function cancelPausedSubscription(
         readonly actor: Actor;
         readonly subscriptionId: string;
         readonly reason?: z.infer<typeof CancellationReasonSchema>;
+        /** The status the person confirmed over; any other one under the lock is refused. */
+        readonly expectedStatus?: SelfCancellationExpectedStatus;
     },
     ports: CancelPausedSubscriptionPorts
 ): Promise<CancelPausedSubscriptionResult> {
@@ -79,6 +86,10 @@ export async function cancelPausedSubscription(
                 'CANCELLATION_NOT_PRINCIPAL',
                 'Only principal subscriptions can be cancelled'
             );
+        assertExpectedCancellationStatus({
+            expected: parsed.expectedStatus,
+            current: row.status
+        });
         const already = await readPausedCancellationIdempotency({
             tx,
             subscriptionId: row.id,

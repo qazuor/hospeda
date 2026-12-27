@@ -30,14 +30,16 @@ const mocks = vi.hoisted(() => ({
     startSubscription: vi.fn(),
     readOwnPlanState: vi.fn(),
     readOwnDeclinedSignups: vi.fn(),
-    readLiveGrantAnchors: vi.fn()
+    readLiveGrantAnchors: vi.fn(),
+    readOwnEndedSubscriptions: vi.fn()
 }));
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
     startSubscription: mocks.startSubscription,
     readOwnPlanState: mocks.readOwnPlanState,
-    readLiveGrantAnchors: mocks.readLiveGrantAnchors
+    readLiveGrantAnchors: mocks.readLiveGrantAnchors,
+    readOwnEndedSubscriptions: mocks.readOwnEndedSubscriptions
 }));
 vi.mock('../../../src/routes/billing-subscription/read-own-declined-signups', () => ({
     readOwnDeclinedSignups: mocks.readOwnDeclinedSignups
@@ -190,6 +192,7 @@ describe('TEST:2728:6 Mi suscripcion carries the refused creation to the card', 
         });
         mocks.readOwnDeclinedSignups.mockResolvedValue({ retry: [], expired: [] });
         mocks.readLiveGrantAnchors.mockResolvedValue([]);
+        mocks.readOwnEndedSubscriptions.mockResolvedValue([]);
 
         // Act
         const response = await app().request('/api/v1/protected/billing-subscription', {

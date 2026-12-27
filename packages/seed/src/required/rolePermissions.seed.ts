@@ -559,11 +559,16 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.LISTING_PURGE_ON_REQUEST,
         PermissionEnum.USER_CLOSE_ON_REQUEST,
         // Catalog management (amenities/features)
+        // HOS-4495: the admin lists of the six remaining panels gate on their
+        // own _VIEW permission, which ADMIN did not hold. Live envs get them
+        // from data-migration 0260.
+        PermissionEnum.AMENITY_VIEW,
         PermissionEnum.AMENITY_CREATE,
         PermissionEnum.AMENITY_UPDATE,
         PermissionEnum.AMENITY_DELETE,
         PermissionEnum.AMENITY_FEATURED_TOGGLE,
         PermissionEnum.AMENITY_LIFECYCLE_CHANGE,
+        PermissionEnum.FEATURE_VIEW,
         PermissionEnum.FEATURE_CREATE,
         PermissionEnum.FEATURE_UPDATE,
         PermissionEnum.FEATURE_DELETE,
@@ -590,7 +595,9 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.DESTINATION_VIEW_DRAFT,
         PermissionEnum.DESTINATION_VIEW_ALL,
         PermissionEnum.DESTINATION_ATTRACTION_MANAGE,
+        PermissionEnum.ATTRACTION_VIEW,
         PermissionEnum.ATTRACTION_LIFECYCLE_CHANGE,
+        PermissionEnum.POINT_OF_INTEREST_VIEW,
 
         // EVENT: Most permissions (no hard delete)
         PermissionEnum.EVENT_CREATE,
@@ -623,6 +630,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.EVENT_VIEW_DRAFT,
         PermissionEnum.EVENT_VIEW_ALL,
         PermissionEnum.EVENT_LOCATION_MANAGE,
+        PermissionEnum.EVENT_LOCATION_VIEW,
         PermissionEnum.EVENT_LOCATION_LIFECYCLE_CHANGE,
         PermissionEnum.EVENT_ORGANIZER_LIFECYCLE_CHANGE,
 
@@ -634,6 +642,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.POST_SOFT_DELETE_VIEW,
         PermissionEnum.POST_PUBLISH_TOGGLE,
         PermissionEnum.POST_SPONSOR_MANAGE,
+        PermissionEnum.POST_SPONSOR_VIEW,
         PermissionEnum.POST_SPONSOR_LIFECYCLE_CHANGE,
         PermissionEnum.POST_TAGS_MANAGE,
         PermissionEnum.POST_FEATURED_TOGGLE,

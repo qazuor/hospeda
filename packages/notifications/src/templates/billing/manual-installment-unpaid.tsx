@@ -1,4 +1,5 @@
 import { Link, Text } from '@react-email/components';
+import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { EmailLayout } from '@repo/email';
 import { agreementNoticeDate } from '../../services/outbox/agreement-notice-copy.js';
 import { formatTrialVerticals } from '../../utils/product-domain-copy.js';
@@ -42,7 +43,10 @@ export function ManualInstallmentUnpaid(props: ManualInstallmentUnpaidProps) {
     });
     const partner = props.context?.subscriptions.get(props.subscriptionId)?.partner ?? null;
     const partnerHref = partner
-        ? adminPanelHref({ adminUrl: props.adminUrl, path: `/partners/${partner.id}` })
+        ? adminPanelHref({
+              adminUrl: props.adminUrl,
+              path: ADMIN_PANEL_PATHS.partner.path({ id: partner.id })
+          })
         : undefined;
     return (
         <EmailLayout
@@ -91,10 +95,10 @@ export function ManualInstallmentUnpaid(props: ManualInstallmentUnpaidProps) {
                 action="Registrá el pago o declarala impaga desde el panel de administración."
                 panelHref={adminPanelHref({
                     adminUrl: props.adminUrl,
-                    path: `/billing/subscriptions/${props.subscriptionId}`
+                    path: ADMIN_PANEL_PATHS.subscription.path({ id: props.subscriptionId })
                 })}
                 buttonLabel="Abrir la suscripción en el panel"
-                menuPath="Facturación → Suscripciones"
+                menuPath={ADMIN_PANEL_PATHS.subscription.menuPath}
             />
         </EmailLayout>
     );

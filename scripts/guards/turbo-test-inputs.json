@@ -143,6 +143,7 @@
         "packages/i18n/test/venue-collection-copy-i18n.test.ts",
         "packages/i18n/test/venue-collection-empty-i18n.test.ts",
         "packages/i18n/test/venue-type-i18n.test.ts",
+        "packages/notifications/test/templates/admin-panel-links.test.tsx",
         "packages/notifications/test/templates/email-components.guard.test.ts",
         "packages/payments/test/probe-manifest.test.ts",
         "packages/portal-routes/test/editor-pages.test.ts",

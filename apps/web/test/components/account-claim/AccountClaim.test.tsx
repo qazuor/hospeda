@@ -83,6 +83,23 @@ describe('claiming the account', () => {
         expect(document.body.innerHTML).not.toContain(TOKEN);
     });
 
+    it('speaks in plural with more than one listing (P-152)', async () => {
+        const [first] = VIEW.listings;
+        api.view.mockResolvedValue({
+            ok: true,
+            data: {
+                ...VIEW,
+                listings: [first, { ...first, name: 'Parrilla', previewToken: 'another-token' }]
+            }
+        });
+        render(<AccountClaim locale="es" />);
+
+        expect(
+            await screen.findByRole('button', { name: 'Aceptar y publicar mis fichas' })
+        ).toBeInTheDocument();
+        expect(screen.getByText(/cómo quedaron tus fichas/)).toBeInTheDocument();
+    });
+
     it('claims with one submit and links the published listing', async () => {
         api.claim.mockResolvedValue({
             ok: true,
@@ -236,6 +253,17 @@ describe('«I did not ask for this»', () => {
 
         expect(await screen.findByText('Borramos la cuenta')).toBeInTheDocument();
         expect(api.reject).toHaveBeenCalledExactlyOnceWith({ token: TOKEN });
+    });
+
+    it('can keep the account without calling the API (P-154)', async () => {
+        render(<AccountClaimReject locale="es" />);
+
+        await user.click(
+            await screen.findByRole('button', { name: 'No, quiero conservar la cuenta' })
+        );
+
+        expect(screen.getByRole('heading', { name: 'No borramos nada' })).toBeInTheDocument();
+        expect(api.reject).not.toHaveBeenCalled();
     });
 
     it('tells a dead link from a failure', async () => {

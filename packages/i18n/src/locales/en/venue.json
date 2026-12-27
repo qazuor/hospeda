@@ -421,7 +421,6 @@
                 "locked": "Your full menu is available starting with the {{plan}} plan.",
                 "lockedNoPlan": "Your full menu is available on a paid plan.",
                 "lockedPreTrial": "The menu unlocks when you publish your listing.",
-                "seePlans": "See plans",
                 "addPhoto": "Add photo",
                 "replacePhoto": "Change the photo",
                 "removePhoto": "Remove the photo",
@@ -560,7 +559,7 @@
                 "limitReachedUpsellNoPlan": "Your plan does not allow more active events.",
                 "downgradeNotice_one": "Your plan allows {{count}} active event. The ones you already added stay until their date; you cannot add more until you are below {{count}}.",
                 "downgradeNotice_other": "Your plan allows {{count}} active events. The ones you already added stay until their date; you cannot add more until you are below {{count}}.",
-                "activationLimitBlocked": "You cannot activate another event: 0 left.",
+                "activationLimitBlocked": "You cannot activate another event: there is no room left.",
                 "activationRecurrenceBlocked": "Your plan does not include recurring events. Plan: {{plan}}.",
                 "activationRecurrenceBlockedNoPlan": "Your plan does not include recurring events.",
                 "recurrenceLocked": "Weekly events are available starting with the {{plan}} plan.",
@@ -568,7 +567,9 @@
                 "draftByPlan": "Draft: your plan does not include recurring events",
                 "draftByPlanHelp": "You can edit or remove it. Publishing or reactivating it requires the {{plan}} plan.",
                 "draftByPlanHelpNoPlan": "You can edit or remove it, but not publish or reactivate it with this plan.",
-                "upsellCta": "See plans"
+                "upsellCta": "See plans",
+                "remaining_one": "{{count}} left",
+                "remaining_other": "{{count}} left"
             },
             "venueEventStats": {
                 "tabAgenda": "Schedule",
@@ -584,12 +585,14 @@
                 "colTicketClicks": "Ticket clicks",
                 "colNotifyMe": "Notify me",
                 "colGuestList": "Guest list",
-                "unique": "unique",
                 "empty": "No data for your events in this period yet.",
                 "locked": "Per-event statistics are available with the {{plan}} plan.",
                 "lockedNoPlan": "Per-event statistics are available on a higher plan.",
                 "notMeasured": "not measured",
-                "sortBy": "Sort by"
+                "sortBy": "Sort by",
+                "people": "{{count}} people",
+                "people_one": "{{count}} person",
+                "people_other": "{{count}} people"
             },
             "lockedSection": {
                 "vaciar": "Empty",
@@ -610,15 +613,16 @@
                 "cardWhen": "When",
                 "title": "Promotions",
                 "empty": "You have not added any promotions yet.",
-                "count": "Active promotions: {{count}} / {{max}}",
-                "unlimitedCount": "Active promotions: {{count}} · no limit",
+                "count": "Active across all your venues: {{count}} of {{max}}",
+                "unlimitedCount": "Active across all your venues: {{count}} (no limit)",
                 "create": "Add promotion",
                 "actions": {
                     "delete": "Delete",
                     "edit": "Edit",
                     "pause": "Pause",
-                    "activate": "Reactivate",
-                    "save": "Save"
+                    "activate": "Activate",
+                    "save": "Save",
+                    "renew": "Renew dates"
                 },
                 "name": "Title",
                 "discountType": "Benefit",
@@ -648,7 +652,9 @@
                 },
                 "limitReached": "You reached the limit. The {{plan}} plan allows more promotions.",
                 "limitReachedNoPlan": "You reached your plan’s promotion limit.",
-                "lockedExisting": "With your current plan you can view and pause your promotions, but not create or edit them."
+                "lockedExisting": "With your current plan you can view and pause your promotions, but not create or edit them.",
+                "countExperience": "Active across all your experiences: {{count}} of {{max}}",
+                "unlimitedCountExperience": "Active across all your experiences: {{count}} (no limit)"
             }
         }
     },
@@ -710,11 +716,6 @@
             "upgradeHintUnlimited": "With {{plan}} you compare unlimited.",
             "upgradeHint_one": "With {{plan}} you compare up to {{count}}.",
             "upgradeHint_other": "With {{plan}} you compare up to {{count}}."
-        },
-        "toast": {
-            "added": "Added to comparison",
-            "removed": "Removed from comparison",
-            "view": "Compare now"
         },
         "upsell": {
             "title": "Venue comparison",
@@ -898,9 +899,6 @@
             "enabled": "Receive booking requests",
             "capacity": "Capacity per night (people)",
             "capacityHint": "One number for the whole venue, from 1 to 5000.",
-            "save": "Save",
-            "saving": "Saving...",
-            "saved": "Booking settings saved.",
             "saveFailed": "We could not save. Please try again.",
             "capacityInvalid": "Enter a whole number between 1 and 5000.",
             "lockedMessage": "Bookings are available from the {{plan}} plan.",
@@ -1069,9 +1067,6 @@
             "weekdays": "Days it applies",
             "weekdaysHint": "If you tick them all, it applies every day.",
             "requiresId": "Ask for ID at the door",
-            "save": "Save benefit",
-            "saving": "Saving...",
-            "saved": "We saved the birthday benefit.",
             "saveFailed": "We couldn't save. Please try again.",
             "loadFailed": "We couldn't load the benefit.",
             "deactivate": "Turn benefit off",

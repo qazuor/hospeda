@@ -9,7 +9,8 @@ export const {
     useDetail: useModerationTermDetail,
     useCreate: useCreateModerationTerm,
     useUpdate: useUpdateModerationTerm,
-    useDelete: useDeleteModerationTerm
+    useDelete: useDeleteModerationTerm,
+    useRestore: useRestoreModerationTerm
 } = createEntityHooks<ContentModerationTerm>({
     entityName: 'moderation-terms',
     apiEndpoint: '/api/v1/admin/content-moderation/terms'

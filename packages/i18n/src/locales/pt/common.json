@@ -82,6 +82,7 @@
         "GENERIC": "Algo deu errado. Tente novamente em instantes.",
         "RATE_LIMIT_EXCEEDED": "Muitas solicitações. Aguarde alguns segundos e tente novamente.",
         "VALIDATION_ERROR": "Os dados enviados não são válidos.",
+        "ADMIN_AUDIT_UNAVAILABLE": "Não foi possível registrar a ação, por isso ela não foi feita. Tente novamente.",
         "ICAL_FEED_UNREACHABLE": "Não conseguimos ler esse calendário. Verifique se o link está correto e ainda ativo e tente novamente.",
         "ICAL_FEED_NOT_CALENDAR": "Esse link respondeu, mas não é um calendário iCal (.ics) válido.",
         "UNAUTHORIZED": "Você precisa entrar para fazer isso.",
@@ -240,7 +241,8 @@
     "pricePerNight": "por noite",
     "readMore": "Ler mais",
     "required": "Obrigatório",
-    "reviews": "avaliações",
+    "reviewsCount_one": "{{count}} avaliação",
+    "reviewsCount_other": "{{count}} avaliações",
     "search": "Buscar",
     "seeAll": "Ver todos →",
     "sort": "Ordenar",
@@ -394,6 +396,9 @@
     "close": "Fechar",
     "deleting": "Excluindo...",
     "anonymous": "Usuário",
+    "ratingStars": {
+        "label": "Avaliação: {{value}} de {{max}}"
+    },
     "qrSheet": {
         "pillHeadline": "Escaneie para conhecer",
         "help": "Uma folha A4 com o adesivo da sua página (19 cm, com marcas de corte) para imprimir, recortar e colar na porta ou no balcão.",
@@ -420,6 +425,13 @@
         "favoriteUsage": "Favoritos: {{count}} de {{max}}",
         "favoritesUnlimited": "Favoritos ilimitados",
         "planUntil": "{{plan}} até {{date}}",
+        "plansWithIncluded": "{{plans}} · Inclui {{included}}",
+        "verticalPlan": {
+            "accommodation": "Hospedagem {{plan}}",
+            "venue": "Comer e sair {{plan}}",
+            "experience": "Experiências {{plan}}",
+            "partner": "Parceiros {{plan}}"
+        },
         "upgradePlan": "Mudar para {{plan}}"
     },
     "promotions": {
@@ -438,7 +450,9 @@
         "viewVenue": "Ver estabelecimento",
         "viewAccommodation": "Ver hospedagem",
         "viewExperience": "Ver experiência",
-        "guestPrompt": "Crie uma conta grátis ou faça login para ver as promoções",
+        "guestInviteTitle_one": "Há {{total}} promoção ativa",
+        "guestInviteTitle_other": "Há {{total}} promoções ativas",
+        "guestInviteBody": "Crie uma conta grátis ou faça login para ver as que o seu plano inclui.",
         "visibleStatus_one": "Você vê {{visible}} de {{total}} promoção",
         "visibleStatus_other": "Você vê {{visible}} de {{total}} promoções",
         "allAccess_one": "Você tem acesso a {{total}} promoção",

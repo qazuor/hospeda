@@ -32,7 +32,8 @@ describe('listing audit', () => {
     it('uses the same located set for map results and links to the list when needed', () => {
         const map = source('pages/[lang]/alojamientos/mapa.astro');
 
-        expect(map).toContain('totalCount={locatedCount}');
+        // The header counts what the list counts; the map counts what it can pin.
+        expect(map).toContain('totalCount={locatedCount + unlocatedCount}');
         expect(map).toContain('filteredLocatedCount={locatedCount}');
         expect(map).toContain('initialItems={locatedCards}');
         expect(source('components/maps/AccommodationsListingMap.client.tsx')).not.toContain(

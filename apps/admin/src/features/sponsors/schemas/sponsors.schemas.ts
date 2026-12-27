@@ -1,5 +1,5 @@
 import { PostSponsorAdminSchema } from '@repo/schemas';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 /**
  * Admin Sponsor Schemas
@@ -10,6 +10,10 @@ import type { z } from 'zod';
  * - Email: sponsor.contactInfo?.personalEmail or sponsor.contactInfo?.workEmail
  * - Phone: sponsor.contactInfo?.mobilePhone, sponsor.contactInfo?.homePhone, sponsor.contactInfo?.workPhone
  * - Website: sponsor.contactInfo?.website
+ *
+ * Extends the picked fields with the soft-delete marker (HOS-3810): the list only
+ * brings deleted rows with `includeDeleted`, and Zod silently drops keys the schema
+ * does not declare, so `deletedAt` must be declared here.
  */
 export const SponsorListItemSchema = PostSponsorAdminSchema.pick({
     id: true,
@@ -20,6 +24,9 @@ export const SponsorListItemSchema = PostSponsorAdminSchema.pick({
     lifecycleState: true,
     createdAt: true,
     updatedAt: true
+}).extend({
+    /** Set on a deleted row, which the list only brings with `includeDeleted` (HOS-3810). */
+    deletedAt: z.coerce.date().nullish()
 });
 
 export const SponsorListItemClientSchema = SponsorListItemSchema;

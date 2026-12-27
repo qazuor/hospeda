@@ -93,6 +93,17 @@ export abstract class BaseCrudPermissions<
         return ['name'];
     }
 
+    /**
+     * Returns synthetic sort field names accepted by {@link BaseCrudRead.adminList}
+     * beyond the entity's own table columns. Synthetic fields are computed by the
+     * model (e.g. a value extracted from a JSONB column) and never exist as a
+     * top-level table column, so the base `Object.hasOwn` check would reject them.
+     * @returns Array of synthetic sort field names; empty by default
+     */
+    protected getSyntheticSortFields(): readonly string[] {
+        return [];
+    }
+
     protected declare normalizers?: CrudNormalizersFromSchemas<
         TCreateSchema,
         TUpdateSchema,

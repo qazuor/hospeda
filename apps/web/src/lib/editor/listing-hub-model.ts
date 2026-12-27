@@ -265,7 +265,10 @@ export function buildListingHubModel({
         if (canAccessPublisherArea({ area: 'inbox', permissions })) {
             toAttendRows.push({
                 id: 'ownerMessages',
-                labelKey: 'account.hub.messages',
+                labelKey:
+                    vertical === 'accommodation'
+                        ? 'account.hub.messages'
+                        : `listing.owner.messages.title.${vertical}`,
                 href: buildUrl({ locale, path: LISTING_HUB_INBOX_PATH }),
                 icon: ChatIcon
             });

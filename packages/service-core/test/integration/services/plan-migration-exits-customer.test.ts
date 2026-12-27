@@ -20,6 +20,7 @@ import { cancelDirectSubscription } from '../../../src/services/billing/subscrip
 import { cancelPausedSubscription } from '../../../src/services/billing/subscription/cancel-paused-subscription.service.js';
 import { cancelSuccessionPredecessor } from '../../../src/services/billing/subscription/cancel-succession-predecessor.service.js';
 import { pauseSubscription } from '../../../src/services/billing/subscription/pause-subscription.service.js';
+import { providerLinkCancellationSeen } from '../../../src/services/billing/subscription/provider-link-cancellation-seen.js';
 import { requestPlanChange } from '../../../src/services/billing/subscription/request-plan-change.service.js';
 import { queueDowngrade } from '../../../src/services/billing/subscription/request-plan-change-support.js';
 import { createSuccessionCloser } from '../../../src/services/billing/subscription/succession-closer.service.js';
@@ -420,6 +421,7 @@ describe('TEST:B12:6 AC:B12:6 quien cambia de plan en el medio sale con Â«cambiÃ
                 clock,
                 beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true }),
                 successionCloser,
+                cancellationSeen: providerLinkCancellationSeen,
                 coverageNotices
             }
         );

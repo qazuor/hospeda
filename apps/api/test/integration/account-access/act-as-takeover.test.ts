@@ -139,7 +139,8 @@ describe('a stay cannot take the account over', () => {
 
     it.each([
         { newsletter: true },
-        { aiQuestionsDigest: false }
+        { aiQuestionsDigest: false },
+        { publicProfileShowSocialNetworks: true }
     ])('refuses to answer a consent for the customer: %o', async (settings) => {
         const { client, jar } = await inside();
 

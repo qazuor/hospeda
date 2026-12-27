@@ -4,10 +4,10 @@
     "fewerChildren": "Menos niños",
     "moreChildren": "Más niños",
     "heading": "Buscar Alojamientos",
-    "subheading": "Encuentra el lugar perfecto para tu próxima aventura",
+    "subheading": "Encontrá el lugar perfecto para tu próxima aventura",
     "form": {
         "destination": "Destino",
-        "destinationPlaceholder": "¿A dónde quieres ir?",
+        "destinationPlaceholder": "¿A dónde querés ir?",
         "checkin": "Llegada",
         "checkout": "Salida",
         "search": "Buscar"
@@ -36,13 +36,13 @@
         "reviews": "reseñas",
         "seeDetails": "Ver detalles",
         "emptyTitle": "Comienza tu búsqueda",
-        "emptyMessage": "Ingresa un destino para encontrar alojamientos increíbles.",
-        "sampleDescription": "Un alojamiento cómodo y bien ubicado con todas las comodidades que necesitas.",
+        "emptyMessage": "Ingresá un destino para encontrar alojamientos increíbles.",
+        "sampleDescription": "Un alojamiento cómodo y bien ubicado con todas las comodidades que necesitás.",
         "sampleName": "Hotel Ejemplo"
     },
     "resultsPage": {
         "title": "Resultados de búsqueda",
-        "description": "Encuentra alojamientos, destinos, eventos y publicaciones en Hospeda.",
+        "description": "Encontrá alojamientos, destinos, eventos y publicaciones en Hospeda.",
         "heading": "Resultados para",
         "placeholder": "Buscar alojamientos, destinos, eventos...",
         "categories": {
@@ -52,7 +52,7 @@
             "posts": "Publicaciones"
         },
         "emptyState": "No se encontraron resultados",
-        "emptySuggestion": "Intenta con otros términos de búsqueda",
+        "emptySuggestion": "Intentá con otros términos de búsqueda",
         "popularSearches": "Búsquedas populares",
         "resultsFound": "Se encontraron resultados:",
         "noResults": "No se encontraron resultados",

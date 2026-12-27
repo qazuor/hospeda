@@ -31,9 +31,10 @@ const { capturedHandlers } = vi.hoisted(() => ({
     >()
 }));
 
-const { auditLogSpy, mockSoftDelete } = vi.hoisted(() => ({
+const { auditLogSpy, mockSoftDeleteAccount, readTargetSpy } = vi.hoisted(() => ({
+    readTargetSpy: vi.fn(),
     auditLogSpy: vi.fn(),
-    mockSoftDelete: vi.fn()
+    mockSoftDeleteAccount: vi.fn()
 }));
 
 // ---------------------------------------------------------------------------
@@ -72,9 +73,15 @@ vi.mock('../../../src/utils/actor', () => ({
 
 // Mock UserService so no real DB calls happen.
 vi.mock('@repo/service-core', () => ({
+    CANNOT_BAN_SELF: 'CANNOT_BAN_SELF',
+    CANNOT_BAN_LAST_SUPER_ADMIN: 'CANNOT_BAN_LAST_SUPER_ADMIN',
+    ACCOUNT_CLOSED: 'ACCOUNT_CLOSED',
+    CANNOT_DELETE_SELF: 'CANNOT_DELETE_SELF',
+    CANNOT_DELETE_LAST_SUPER_ADMIN: 'CANNOT_DELETE_LAST_SUPER_ADMIN',
+    TARGET_REQUIRES_USER_BLOCK_PRIVILEGED: 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED',
     UserService: vi.fn(function () {
         return {
-            softDelete: mockSoftDelete
+            softDeleteAccount: mockSoftDeleteAccount
         };
     }),
     ServiceError: class ServiceError extends Error {
@@ -86,6 +93,11 @@ vi.mock('@repo/service-core', () => ({
             this.name = 'ServiceError';
         }
     }
+}));
+
+// The reader pulls the whole actor resolver in; only its identity matters here.
+vi.mock('../../../src/routes/user/admin/ban-target-permissions', () => ({
+    readBanTargetPermissions: readTargetSpy
 }));
 
 vi.mock('../../../src/utils/logger', () => ({
@@ -129,7 +141,7 @@ function buildMockContext(): Record<string, unknown> {
     return {
         get: vi.fn(),
         set: vi.fn(),
-        json: vi.fn()
+        json: vi.fn(() => new Response())
     };
 }
 
@@ -165,7 +177,7 @@ describe('Admin user delete routes - audit log [SPEC-026 GAP-009]', () => {
     describe('adminDeleteUserRoute handler (soft delete)', () => {
         it('should emit USER_ADMIN_MUTATION audit log with soft_delete operation on success', async () => {
             // Arrange
-            mockSoftDelete.mockResolvedValue({ data: { count: 1 }, error: undefined });
+            mockSoftDeleteAccount.mockResolvedValue({ data: { count: 1 }, error: undefined });
             const handler = getHandler('/{id}');
             const ctx = buildMockContext() as unknown as Context;
             const params = { id: TARGET_USER_ID };
@@ -186,7 +198,7 @@ describe('Admin user delete routes - audit log [SPEC-026 GAP-009]', () => {
 
         it('should NOT emit audit log when service returns an error', async () => {
             // Arrange
-            mockSoftDelete.mockResolvedValue({
+            mockSoftDeleteAccount.mockResolvedValue({
                 data: undefined,
                 error: { code: 'NOT_FOUND', message: 'User not found' }
             });
@@ -205,7 +217,7 @@ describe('Admin user delete routes - audit log [SPEC-026 GAP-009]', () => {
             // Arrange
             const otherAdmin = { ...ADMIN_ACTOR, id: 'other-admin-id' };
             mockGetActorFromContext.mockReturnValue(otherAdmin);
-            mockSoftDelete.mockResolvedValue({ data: { count: 1 }, error: undefined });
+            mockSoftDeleteAccount.mockResolvedValue({ data: { count: 1 }, error: undefined });
             const handler = getHandler('/{id}');
             const ctx = buildMockContext() as unknown as Context;
 
@@ -219,7 +231,7 @@ describe('Admin user delete routes - audit log [SPEC-026 GAP-009]', () => {
 
         it('should use soft_delete (not hard_delete) as the operation field', async () => {
             // Arrange
-            mockSoftDelete.mockResolvedValue({ data: { count: 1 }, error: undefined });
+            mockSoftDeleteAccount.mockResolvedValue({ data: { count: 1 }, error: undefined });
             const handler = getHandler('/{id}');
             const ctx = buildMockContext() as unknown as Context;
 
@@ -230,6 +242,48 @@ describe('Admin user delete routes - audit log [SPEC-026 GAP-009]', () => {
             const entry = auditLogSpy.mock.calls[0]?.[0] as Record<string, unknown>;
             expect(entry.operation).toBe('soft_delete');
             expect(entry.operation).not.toBe('hard_delete');
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // Refusals (HOS-4437, AC-F5-10.6)
+    // -------------------------------------------------------------------------
+
+    describe('refusals by target', () => {
+        it('asks the service with the uncached reader of the target permissions', async () => {
+            mockSoftDeleteAccount.mockResolvedValue({ data: { count: 1 }, error: undefined });
+
+            await getHandler('/{id}')(buildMockContext(), { id: TARGET_USER_ID }, {});
+
+            expect(mockSoftDeleteAccount).toHaveBeenCalledWith({
+                actor: ADMIN_ACTOR,
+                userId: TARGET_USER_ID,
+                readTargetPermissions: readTargetSpy
+            });
+        });
+
+        it.each([
+            ['TARGET_REQUIRES_USER_BLOCK_PRIVILEGED', 'FORBIDDEN', 403],
+            ['CANNOT_DELETE_SELF', 'VALIDATION_ERROR', 422],
+            ['CANNOT_DELETE_LAST_SUPER_ADMIN', 'VALIDATION_ERROR', 422]
+        ])('answers %s as %s %i, without an audit entry', async (reason, code, status) => {
+            mockSoftDeleteAccount.mockResolvedValue({
+                data: undefined,
+                error: { code, message: 'refused', reason, details: { reason } }
+            });
+            const ctx = buildMockContext();
+
+            await getHandler('/{id}')(ctx, { id: TARGET_USER_ID }, {});
+
+            expect(ctx.json).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    success: false,
+                    error: expect.objectContaining({ code, reason, details: { reason } })
+                }),
+                status,
+                undefined
+            );
+            expect(auditLogSpy).not.toHaveBeenCalled();
         });
     });
 

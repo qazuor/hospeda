@@ -11,12 +11,15 @@
  * - Review date formatted as short month + year (e.g. "mar 2024")
  */
 
-import { AccommodationIcon, CompassIcon, QuotesIcon, StarIcon } from '@repo/icons';
+import { AccommodationIcon, CompassIcon, QuotesIcon } from '@repo/icons';
 import { useState } from 'react';
+import { RatingStars } from '@/components/account/ui/RatingStars';
 import type { ReviewCardData } from '@/data/types';
 import { getInitialsFromName } from '@/lib/avatar-utils';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import styles from './ReviewCard.module.css';
 
 /**
@@ -122,7 +125,6 @@ function buildEntityUrl(
  * ```
  */
 export function ReviewCard({ data, locale, className }: ReviewCardProps) {
-    const filledStars = Math.floor(data.rating);
     const initials = data.initials ?? getInitialsFromName(data.reviewerName);
 
     const entityUrl = buildEntityUrl(locale, data.entityType, data.entitySlug);
@@ -215,28 +217,16 @@ export function ReviewCard({ data, locale, className }: ReviewCardProps) {
             </blockquote>
 
             {/* Individual star rating — stars only, no numeric value */}
-            <div
-                className={styles.reviewRating}
-                role="img"
-                aria-label={`Calificación: ${data.rating} de 5`}
-            >
-                <div
-                    className={styles.reviewStars}
-                    aria-hidden="true"
-                >
-                    {Array.from({ length: 5 }).map((_, i) => (
-                        <StarIcon
-                            // biome-ignore lint/suspicious/noArrayIndexKey: static decorative list
-                            key={`review-star-${i}`}
-                            size={13}
-                            weight="fill"
-                            className={cn(
-                                styles.reviewStarIcon,
-                                i < filledStars && styles.reviewStarIconFilled
-                            )}
-                        />
-                    ))}
-                </div>
+            <div className={styles.reviewRating}>
+                <RatingStars
+                    value={data.rating}
+                    size={13}
+                    locale={locale}
+                    label={createTranslations(locale).t('common.ratingStars.label', undefined, {
+                        value: formatRating({ value: data.rating, locale }),
+                        max: 5
+                    })}
+                />
             </div>
 
             {/* Reviewer footer — compact: avatar + name · date in a single row.

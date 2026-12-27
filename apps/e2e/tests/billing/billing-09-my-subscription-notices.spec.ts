@@ -175,7 +175,7 @@ test.describe('TEST:B13a:6 TEST:B8b:14 TEST:B13a:7 Mi Suscripción notices @p0 @
         await expect(courtesy).toBeVisible();
         await expect(courtesy).toContainText('Alojamiento');
         await expect(courtesy).toContainText(
-            'Te quedan 3 meses, que empiezan a correr cuando completes el pago.'
+            'Te quedan 3 meses gratis, que empiezan a correr cuando completes el pago.'
         );
 
         await execSQL(

@@ -17,6 +17,7 @@ import { transformApiInputToDomain } from '../../../utils/openapi-schema';
 import { createAdminRoute } from '../../../utils/route-factory';
 import { withDomainBirthDate } from '../../../utils/user-birth-date';
 import { userCache } from '../../../utils/user-cache';
+import { createTargetRuleResponse } from './target-rule-response';
 
 const userService = new UserService({ logger: apiLogger });
 
@@ -64,6 +65,8 @@ export const adminPatchUserRoute = createAdminRoute({
         const result = await userService.update(actor, id, domainInput as never);
 
         if (result.error) {
+            const refused = createTargetRuleResponse({ ctx, error: result.error });
+            if (refused) return refused;
             throw new ServiceError(result.error.code, result.error.message);
         }
 

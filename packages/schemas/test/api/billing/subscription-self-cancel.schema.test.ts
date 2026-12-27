@@ -166,6 +166,12 @@ describe('self cancellation schemas', () => {
     });
     it('TEST:1878:21 accepts an empty body or a valid closed cancellation reason only', () => {
         expect(SubscriptionCancellationRequestSchema.safeParse({}).success).toBe(true);
+        expect(
+            SubscriptionCancellationRequestSchema.safeParse({ expectedStatus: 'SUSPENDED' }).success
+        ).toBe(true);
+        expect(
+            SubscriptionCancellationRequestSchema.safeParse({ expectedStatus: 'CANCELLED' }).success
+        ).toBe(false);
         expect(SubscriptionCancellationRequestSchema.safeParse({ reason: 'OTHER' }).success).toBe(
             true
         );

@@ -42,7 +42,7 @@ covers:
   - "file:apps/web/src/components/account/dashboard/GeneralDashboardHeader.tsx"
 entryFor:
   - "page:mi-cuenta/editar"
-reviewedAt: "2026-12-09"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer

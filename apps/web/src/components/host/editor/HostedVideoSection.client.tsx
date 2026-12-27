@@ -31,6 +31,11 @@ export interface HostedVideoSectionProps {
     /** The listing's vertical; picks the API collection and the vertical's own wording. */
     readonly vertical: ListingVideoVertical;
     readonly listingId: string;
+    /**
+     * Renders inside the «Videos» card instead of drawing its own.
+     * @default false
+     */
+    readonly embedded?: boolean;
 }
 
 type Phase = 'loading' | 'idle' | 'uploading' | 'processing' | 'removing';
@@ -59,7 +64,12 @@ const QUOTA_REACHED_COPY: Readonly<
 };
 
 /** Own-MP4 block of the listing editor. */
-export function HostedVideoSection({ locale, vertical, listingId }: HostedVideoSectionProps) {
+export function HostedVideoSection({
+    locale,
+    vertical,
+    listingId,
+    embedded = false
+}: HostedVideoSectionProps) {
     const { t, tPlural } = createTranslations(locale);
     const inputRef = useRef<HTMLInputElement>(null);
     const [phase, setPhase] = useState<Phase>('loading');
@@ -208,7 +218,7 @@ export function HostedVideoSection({ locale, vertical, listingId }: HostedVideoS
 
     return (
         <section
-            className={styles.root}
+            className={embedded ? styles.embedded : styles.standalone}
             aria-busy={busy}
             data-testid="hosted-video-section"
         >
