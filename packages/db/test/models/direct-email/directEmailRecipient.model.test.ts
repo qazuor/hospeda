@@ -9,6 +9,8 @@ import {
     resolveProviderEventUpdate
 } from '../../../src/models/direct-email/directEmailRecipient.model.ts';
 import type { DrizzleClient } from '../../../src/types.ts';
+import { DbError } from '../../../src/utils/error.ts';
+import { dbLogger } from '../../../src/utils/logger.ts';
 
 const { SENT, DELIVERED, OPENED, BOUNCED, FAILED, SUPPRESSED } = DirectEmailRecipientStatusEnum;
 const T1 = new Date('2026-11-28T10:00:00Z');
@@ -170,5 +172,74 @@ describe('DirectEmailRecipientModel.applyProviderEvent', () => {
 
         expect(result).toBeNull();
         expect(set).not.toHaveBeenCalled();
+    });
+});
+
+describe('DirectEmailRecipientModel error privacy (HOS-3315)', () => {
+    const TOKEN = 'abc.secret-opt-out-token';
+    const failure = () =>
+        new Error(`Failed query: insert into "direct_email_recipient" params: ${TOKEN}`, {
+            cause: {
+                code: '23505',
+                constraint: 'direct_email_recipient_opt_out_token_uidx',
+                detail: `Key (opt_out_token)=(${TOKEN}) already exists.`
+            }
+        });
+    /** A query builder whose every step returns itself and whose result is `settle()`. */
+    const client = (settle: () => Promise<unknown>) => {
+        const chain: Record<string, unknown> = {};
+        for (const step of ['insert', 'values', 'update', 'set', 'select', 'from', 'where']) {
+            chain[step] = () => chain;
+        }
+        chain.returning = settle;
+        chain.limit = settle;
+        return chain as unknown as DrizzleClient;
+    };
+    const calls = (tx: DrizzleClient) => {
+        const model = new DirectEmailRecipientModel();
+        return {
+            create: () => model.create({ optOutToken: TOKEN }, tx),
+            update: () => model.update({ optOutToken: TOKEN }, { status: SENT }, tx),
+            findByOptOutToken: () => model.findByOptOutToken(TOKEN, tx)
+        };
+    };
+
+    it.each([
+        'create',
+        'update',
+        'findByOptOutToken'
+    ] as const)('%s logs and throws the SQLSTATE and constraint, never the token', async (method) => {
+        const logged = vi.spyOn(dbLogger, 'error').mockImplementation(() => undefined);
+
+        const error = await calls(client(async () => Promise.reject(failure())))
+            [method]()
+            .catch((caught: unknown) => caught as DbError);
+
+        expect(error).toBeInstanceOf(DbError);
+        const thrown = error as DbError;
+        expect(thrown.message).toBe(`directEmailRecipients.${method} failed (SQLSTATE 23505)`);
+        expect(thrown.cause).toMatchObject({
+            cause: { code: '23505', constraint: 'direct_email_recipient_opt_out_token_uidx' }
+        });
+        expect(logged).toHaveBeenCalledTimes(1);
+        const text = JSON.stringify(logged.mock.calls);
+        expect(text).toContain('23505');
+        expect(text).toContain('direct_email_recipient_opt_out_token_uidx');
+        for (const value of [text, JSON.stringify(thrown), String(thrown.stack)]) {
+            expect(value).not.toContain(TOKEN);
+        }
+        logged.mockRestore();
+    });
+
+    it('keeps the base contract: the written row, null for no match, no empty filter', async () => {
+        const stored = { id: 'r1' };
+        expect(await calls(client(async () => [stored])).create()).toBe(stored);
+        expect(await calls(client(async () => [stored])).update()).toBe(stored);
+        expect(await calls(client(async () => [])).update()).toBeNull();
+        await expect(calls(client(async () => [])).create()).rejects.toBeInstanceOf(DbError);
+        const model = new DirectEmailRecipientModel();
+        const tx = client(async () => [stored]);
+        await expect(model.update({}, { status: SENT }, tx)).rejects.toThrow('cannot be empty');
+        expect(await model.update({ id: 'r1' }, {}, tx)).toBeNull();
     });
 });

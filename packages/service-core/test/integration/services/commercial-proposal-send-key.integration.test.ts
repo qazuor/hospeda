@@ -8,6 +8,7 @@ import {
     commercialProposals,
     commercialProposalVersions,
     DirectEmailMessageModel,
+    DirectEmailRecipientModel,
     type DrizzleClient,
     directEmailMessages,
     eq,
@@ -15,7 +16,7 @@ import {
     users
 } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { DirectEmailMailerPort } from '../../../src/services/direct-email/direct-email.ports.js';
 import { DirectEmailMessageService } from '../../../src/services/direct-email/direct-email-message.service.js';
 import type { Actor } from '../../../src/types/index.js';
@@ -213,5 +214,73 @@ describe('commercial proposal send key', () => {
 
         expect(mailerCalls).toBe(1);
         expect([a.data?.status, b.data?.status].sort()).toEqual(['sent', 'unknown']);
+    });
+
+    /** Every line the process logs while `run` executes. */
+    async function captureLogs(run: () => Promise<unknown>): Promise<string[]> {
+        const lines: string[] = [];
+        const keep = (...args: unknown[]) => {
+            lines.push(
+                args.map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg))).join(' ')
+            );
+        };
+        const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
+            vi.spyOn(console, method).mockImplementation(keep)
+        );
+        try {
+            await run();
+        } finally {
+            for (const spy of spies) spy.mockRestore();
+        }
+        return lines;
+    }
+
+    it.each([
+        // The insert of the recipient breaks its foreign key, twice (reserve, then record).
+        ['the insert fails', 'create', '23503', 'direct_email_recipient_message_id'],
+        // The provider id does not fit its column, so the final update fails.
+        ['the update fails', 'update', '22001', null]
+    ])('never logs the opt-out token when %s, keeping the cause', async (_label, method, sqlstate, constraint) => {
+        const { versionId } = await seedProposalVersion(getServiceTestDb());
+        const recipientModel = new DirectEmailRecipientModel();
+        const create = recipientModel.create.bind(recipientModel);
+        const tokens = new Set<string>();
+        recipientModel.create = async (data, tx) => {
+            tokens.add(String(data.optOutToken));
+            return create(method === 'create' ? { ...data, messageId: randomUUID() } : data, tx);
+        };
+        const mailer: DirectEmailMailerPort = {
+            send: async () => ({ success: true, messageId: 'x'.repeat(5000) }),
+            renderHtml: async () => '<html></html>'
+        };
+        const service = new DirectEmailMessageService(
+            {},
+            { mailer, recipientModel, siteUrl: 'https://hospeda.com.ar' }
+        );
+
+        const lines = await captureLogs(() =>
+            service.sendWithAttachment(ACTOR, buildRequest(versionId, randomUUID()))
+        );
+
+        const text = lines.join('\n');
+        expect(tokens.size).toBe(1);
+        for (const token of tokens) expect(text).not.toContain(token);
+        expect(text).toContain(`directEmailRecipients.${method} failed (SQLSTATE ${sqlstate})`);
+        if (constraint) expect(text).toContain(constraint);
+    });
+
+    it('does not carry the token in the error of a failed token lookup', async () => {
+        // Postgres refuses a NUL byte, so this lookup fails in the database.
+        const token = `secret-token${String.fromCharCode(0)}`;
+
+        const error = await new DirectEmailRecipientModel()
+            .findByOptOutToken(token)
+            .catch((caught: unknown) => caught as Error);
+
+        expect(error).toBeInstanceOf(Error);
+        expect((error as Error).message).toBe(
+            'directEmailRecipients.findByOptOutToken failed (SQLSTATE 22021)'
+        );
+        expect(JSON.stringify(error)).not.toContain('secret-token');
     });
 });
