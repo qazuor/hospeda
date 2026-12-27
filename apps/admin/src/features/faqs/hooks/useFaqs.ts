@@ -74,6 +74,7 @@ export function useFaqCreate(entityType: FaqEntityType, parentId: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (payload: FaqCreatePayloadType) => {
             const response = await fetchApi<unknown>({
                 path: faqEndpoint(entityType, parentId),
@@ -175,6 +176,7 @@ export function useFaqReorder(entityType: FaqEntityType, parentId: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (payload: FaqReorderPayload) => {
             await fetchApi({
                 path: `${faqEndpoint(entityType, parentId)}/reorder`,

@@ -79,6 +79,7 @@ export function useCancelSubscriptionMutation() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             subscriptionId,
             expectedOrigin,

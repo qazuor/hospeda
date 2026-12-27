@@ -103,6 +103,7 @@ export function useRevokeSubscriptionMutation() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async ({
             subscriptionId,
             expectedPaymentId,
