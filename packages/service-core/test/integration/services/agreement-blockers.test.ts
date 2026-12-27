@@ -1,7 +1,7 @@
 import { addonInstances, type DrizzleClient, eq, subscriptions, venues } from '@repo/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { findAgreementBlockers } from '../../../src/services/billing/agreement/find-agreement-blockers.ts';
-import { seedAgreement } from './agreement-fixtures.ts';
+import { driftChild, seedAgreement } from './agreement-fixtures.ts';
 import {
     closeServiceTestPool,
     seedAccommodation,
@@ -323,20 +323,28 @@ describe('findAgreementBlockers (HOS-3397)', () => {
         });
     });
 
-    it('blocks every live status, not only ACTIVE and CANCEL_SCHEDULED', async () => {
+    // Literal on purpose: a status dropped from the live set must fail here.
+    it.each([
+        'PENDING_AUTHORIZATION',
+        'ACTIVE',
+        'GRACE_PERIOD',
+        'PAUSED',
+        'SUSPENDED',
+        'CANCEL_SCHEDULED'
+    ])('blocks a live subscription in status %s', async (status) => {
         await withServiceTestTransaction(async (tx) => {
             const { userId } = await seedCoverageUser(tx);
             const subscriptionId = await seedOrdinarySubscription(tx, {
                 userId,
                 vertical: VENUE,
-                status: 'GRACE_PERIOD'
+                status
             });
             expect(await blockers({ tx, userId })).toEqual([
                 {
                     kind: 'SUBSCRIPTION',
                     id: subscriptionId,
                     vertical: VENUE,
-                    status: 'GRACE_PERIOD',
+                    status,
                     paymentMethod: 'CARD'
                 }
             ]);
@@ -570,6 +578,66 @@ describe('findAgreementBlockers (HOS-3397)', () => {
                     paymentMethod: 'AGREEMENT'
                 }
             ]);
+        });
+    });
+
+    it('with two live payers, each version skips only its own children (no double charge)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const a = await seedAgreement({ tx, state: 'ACTIVE', lines: [{ vertical: VENUE }] });
+            const b = await seedAgreement({
+                tx,
+                userId: a.userId,
+                state: 'PENDING',
+                lines: [{ vertical: 'accommodation' }]
+            });
+            const idsFor = async (
+                exclusion:
+                    | { readonly at: 'AUTHORIZE'; readonly versionId: string }
+                    | { readonly at: 'OFFER'; readonly replacingVersionId: string }
+            ) => {
+                const rows = await blockers({
+                    tx,
+                    userId: a.userId,
+                    verticals: [VENUE, 'accommodation'],
+                    ...exclusion
+                });
+                return rows.map((row) => row.id);
+            };
+
+            // Both versions are asked in one transaction: a payer read that ignored
+            // the version would answer the same payer twice and fail one of the two.
+            expect({
+                a: await idsFor({ at: 'AUTHORIZE', versionId: a.versionId }),
+                b: await idsFor({ at: 'AUTHORIZE', versionId: b.versionId })
+            }).toEqual({ a: b.childIds, b: a.childIds });
+            expect({
+                a: await idsFor({ at: 'OFFER', replacingVersionId: a.versionId }),
+                b: await idsFor({ at: 'OFFER', replacingVersionId: b.versionId })
+            }).toEqual({ a: b.childIds, b: a.childIds });
+        });
+    });
+
+    it('a dead payer of the version excludes nothing: its live child still blocks', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({ tx, state: 'ABANDONED', lines: [{ vertical: VENUE }] });
+            const childId = f.childIds[0];
+            if (!childId) throw new Error('agreement child fixture missing');
+            await driftChild({ tx, childId, status: 'ACTIVE' });
+            const expected = [
+                {
+                    kind: 'SUBSCRIPTION',
+                    id: childId,
+                    vertical: VENUE,
+                    status: 'ACTIVE',
+                    paymentMethod: 'AGREEMENT'
+                }
+            ];
+            expect(
+                await blockers({ tx, userId: f.userId, at: 'AUTHORIZE', versionId: f.versionId })
+            ).toEqual(expected);
+            expect(
+                await blockers({ tx, userId: f.userId, replacingVersionId: f.versionId })
+            ).toEqual(expected);
         });
     });
 
