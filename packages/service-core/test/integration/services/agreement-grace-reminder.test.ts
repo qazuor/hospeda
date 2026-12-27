@@ -159,13 +159,15 @@ describe('the grace reminder of a CARD agreement', () => {
 
     it('AC-16.8: no PLAZO:20 sends nothing and does not fail', async () => {
         await inRollback(async (tx) => {
-            const { userId } = await seedGrace(tx);
+            const { userId, payerId } = await seedGrace(tx);
             await insertDeadline(tx, { version: 900001 });
 
             const result = await run(tx, '2001-03-17');
 
-            expect(result.noDeadline).toBe(1);
-            expect(result.failed).toBe(0);
+            // Its own row only: another file may have left a subscription in grace.
+            expect(result.rows.filter((row) => row.subscriptionId === payerId)).toEqual([
+                { subscriptionId: payerId, outcome: 'NO_DEADLINE', milestone: null }
+            ]);
             expect(await readMailsTo(tx, userId)).toEqual([]);
         });
     });
