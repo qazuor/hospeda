@@ -1,14 +1,18 @@
 import { runAgreementConsistencyCheck } from '@repo/service-core';
 import { getClock } from '../../utils/clock.js';
+import { buildBillingCoveragePorts } from '../../utils/listing-access/billing-coverage.js';
+import { createBootstrapCoverageReader } from '../../utils/listing-access/bootstrap-coverage-reader.js';
+import { getCoverageNotices } from '../../utils/listing-access/coverage-notices.js';
 import type { CronJobDefinition } from '../types.js';
 
 /**
  * HOS-3601 (A2.64): the hourly agreement consistency check. It compares every agreement child
- * with its payer, closes children left behind by an ended payer and (from Phase 4) promotes or
- * marks stale APPLYING versions and marks add-ons on agreement verticals. Non-exclusive by
- * design: two overlapping runs are harmless because the row locks serialize them and an open
- * reconciliation mark accumulates instead of duplicating. It never calls the provider in this
- * phase, so the MP stagger guard reserves minute 38 through its pending list, not this job.
+ * with its payer, closes children left behind by an ended payer and marks add-ons on agreement
+ * verticals. Non-exclusive by design: two overlapping runs are harmless because the row locks
+ * serialize them and an open reconciliation mark accumulates instead of duplicating. It never
+ * calls the provider in this phase, so the MP stagger guard reserves minute 38 through its pending
+ * list, not this job. It wires the real `listing` port (check (b) fails loudly without it) and
+ * the real coverage notices, so a closed child still reaches the coverage listeners.
  */
 export const billingAgreementConsistencyCheckJob: CronJobDefinition = {
     name: 'billing-agreement-consistency-check',
@@ -21,14 +25,24 @@ export const billingAgreementConsistencyCheckJob: CronJobDefinition = {
     handler: async (ctx) => {
         const { logger, startedAt, dryRun } = ctx;
         try {
-            const result = await runAgreementConsistencyCheck({
-                now: getClock().clock.now(),
-                dryRun
-            });
-            const misaligned = result.misalignedChildren;
-            const orphaned = result.orphanedChildren;
-            const processed = misaligned.subscriptionIds.length + orphaned.subscriptionIds.length;
-            const failedPayerIds = [...misaligned.failedPayerIds, ...orphaned.failedPayerIds];
+            const { listing } = buildBillingCoveragePorts({
+                reader: createBootstrapCoverageReader()
+            }).ports;
+            const result = await runAgreementConsistencyCheck(
+                {
+                    now: getClock().clock.now(),
+                    dryRun
+                },
+                { listing, coverageNotices: getCoverageNotices() }
+            );
+            const checks = [
+                result.misalignedChildren,
+                result.orphanedChildren,
+                result.addonOnChild,
+                result.duplicatedTouristVip
+            ];
+            const processed = checks.reduce((sum, check) => sum + check.subscriptionIds.length, 0);
+            const failedPayerIds = checks.flatMap((check) => check.failedPayerIds);
             return {
                 success: failedPayerIds.length === 0,
                 message: dryRun
@@ -39,8 +53,10 @@ export const billingAgreementConsistencyCheckJob: CronJobDefinition = {
                 durationMs: Date.now() - startedAt.getTime(),
                 details: {
                     dryRun,
-                    misalignedChildren: misaligned.subscriptionIds,
-                    orphanedChildren: orphaned.subscriptionIds,
+                    misalignedChildren: result.misalignedChildren.subscriptionIds,
+                    orphanedChildren: result.orphanedChildren.subscriptionIds,
+                    addonOnChild: result.addonOnChild.subscriptionIds,
+                    duplicatedTouristVip: result.duplicatedTouristVip.subscriptionIds,
                     failedPayerIds
                 }
             };
