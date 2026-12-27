@@ -1170,7 +1170,9 @@
             "ended": {
                 "listing": "Sua assinatura terminou em {{date}}. Seus anúncios deste tipo não aparecem no site enquanto você não tiver um plano.",
                 "benefits": "Sua assinatura terminou em {{date}} e você não tem mais os benefícios do plano.",
-                "cta": "Assinar de novo"
+                "cta": "Assinar de novo",
+                "chargeUnconfirmed": "O Mercado Pago ainda não nos confirmou que interrompeu a cobrança desta assinatura. Para você não pagar duas vezes, só vai poder escolher um novo plano aqui quando ele confirmar. Se em alguns dias continuar igual, escreva para nós.",
+                "checkAgain": "Verificar de novo"
             },
             "freeTourist": {
                 "title": "Você tem o plano gratuito de turista",

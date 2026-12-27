@@ -1170,7 +1170,9 @@
             "ended": {
                 "listing": "Tu suscripción terminó el {{date}}. Tus fichas de este rubro no se ven en el sitio mientras no tengas un plan.",
                 "benefits": "Tu suscripción terminó el {{date}} y ya no tenés los beneficios del plan.",
-                "cta": "Volver a suscribirme"
+                "cta": "Volver a suscribirme",
+                "chargeUnconfirmed": "Mercado Pago todavía no nos confirmó que cortó el cobro de esta suscripción. Para que no pagues dos veces, vas a poder elegir un plan nuevo desde acá cuando lo confirme. Si en unos días sigue igual, escribinos.",
+                "checkAgain": "Volver a comprobar"
             },
             "freeTourist": {
                 "title": "Tenés el plan gratuito de turista",

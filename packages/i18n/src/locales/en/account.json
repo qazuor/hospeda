@@ -1170,7 +1170,9 @@
             "ended": {
                 "listing": "Your subscription ended on {{date}}. Your listings of this type are not visible on the site while you don't have a plan.",
                 "benefits": "Your subscription ended on {{date}} and you no longer have the plan's benefits.",
-                "cta": "Subscribe again"
+                "cta": "Subscribe again",
+                "chargeUnconfirmed": "Mercado Pago has not confirmed yet that this subscription's charge is stopped. So that you don't pay twice, you can choose a new plan here once it does. If nothing changes in a few days, write to us.",
+                "checkAgain": "Check again"
             },
             "freeTourist": {
                 "title": "You are on the free tourist plan",

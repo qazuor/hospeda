@@ -437,6 +437,7 @@
         "clearFilters": "Limpar filtros"
     },
     "detail": {
+        "aboutTitle": "Sobre {{name}}",
         "descriptionToggle": {
             "more": "Ler mais",
             "less": "Ler menos"

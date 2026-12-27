@@ -1,7 +1,7 @@
 {
     "title": "We use cookies",
     "description": "Hospeda uses cookies to ensure the site works and, with your consent, to report errors and analyze how you use it. Necessary cookies are always active.",
-    "descriptionAllMode": "Hospeda uses cookies to make the site work. We measure usage on every visit, whether or not you accept. With your consent, we also report errors and may record some sessions. Necessary cookies are always active.",
+    "descriptionAllMode": "Hospeda uses cookies to make the site work. We measure site usage on every visit. With your consent, we also report errors and may record some sessions. Necessary cookies are always active.",
     "categories": {
         "necessary": {
             "label": "Necessary",
