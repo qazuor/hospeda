@@ -183,8 +183,9 @@ function RevocationBody({ subscriptionId }: SubscriptionRevocationScreenProps) {
             if (reason !== null && isKnownRevocationReason(reason)) {
                 // A refusal of the act the preview did not see yet (a refund
                 // opened meanwhile, the window closed): the fresh preview shows it.
-                await preview.refetch();
-                return;
+                // When the fresh preview has no refusal, the toast below is the only notice.
+                const fresh = await preview.refetch();
+                if (fresh.error) return;
             }
             addToast({
                 title: t('admin-billing.subscriptionRevocation.errorTitle'),

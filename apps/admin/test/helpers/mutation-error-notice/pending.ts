@@ -13,14 +13,6 @@ export const PENDING_SILENT_MUTATIONS = {
         'hooks/newsletter/use-newsletter-schedules.ts#useScheduleWrite',
         'hooks/newsletter/use-newsletter-schedules.ts#useSimulateSchedule'
     ],
-    'F1.34f': [
-        'features/billing-cancellation/hooks/useSubscriptionCancellation.ts#useCancelSubscriptionMutation',
-        'features/billing-revocation/hooks/useSubscriptionRevocation.ts#useRevokeSubscriptionMutation',
-        'features/listing/hooks/usePurgeListingOnRequestMutation.ts#usePurgeListingOnRequestMutation',
-        'features/users/hooks/useAccountClosure.ts#useCloseAccountOnRequestMutation',
-        'features/users/hooks/useGrantTrialDays.ts#useGrantTrialDaysMutation',
-        'features/users/hooks/useInternalAccount.ts#useSetInternalAccountMutation'
-    ],
     'F1.34g': [
         'features/exchange-rates/hooks.ts#useCreateManualOverrideMutation',
         'features/exchange-rates/hooks.ts#useTriggerFetchNowMutation',
