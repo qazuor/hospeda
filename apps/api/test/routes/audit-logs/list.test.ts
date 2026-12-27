@@ -26,7 +26,8 @@ vi.mock('../../../src/utils/route-factory', () => ({
     createAdminListRoute: vi.fn((config: { summary: string; handler: CapturedHandler }) => {
         capturedHandlers.set(config.summary, config.handler);
         return config.handler;
-    })
+    }),
+    createAdminRoute: vi.fn()
 }));
 
 vi.mock('../../../src/utils/actor', () => ({ getActorFromContext: () => mockActor }));
@@ -34,7 +35,9 @@ vi.mock('../../../src/utils/actor', () => ({ getActorFromContext: () => mockActo
 vi.mock('@repo/service-core', () => ({
     AuditLogEntryService: vi.fn(function () {
         return {
-            listEntries: mockListEntries
+            listEntries: mockListEntries,
+            // Adds the family the service fixes, so both routes are read the same way.
+            listAuditEntries: (input: object) => mockListEntries({ ...input, logType: 'audit' })
         };
     }),
     ServiceError: class ServiceError extends Error {

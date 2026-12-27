@@ -1,4 +1,17 @@
-import { and, count, eq, gte, inArray, isNull, lt, lte, type SQL } from 'drizzle-orm';
+import {
+    and,
+    count,
+    eq,
+    gte,
+    inArray,
+    isNotNull,
+    isNull,
+    lt,
+    lte,
+    notExists,
+    type SQL
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { auditLogEntries } from '../../schemas/audit-log/audit_log_entry.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -96,6 +109,9 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
      * `targetId`/`subjectId`) and the `loggedAt` date range are applied at the DB layer. Pagination + total count
      * come from the base `findAll`.
      *
+     * An admin change writes two rows, its intent and its result (HOS-3785). An intent that
+     * already has its result is left out of the page and of the total (HOS-3791).
+     *
      * The sort field is whitelisted to `loggedAt` and `severity` only — the caller
      * MUST validate the field name before passing it here. The default sort is
      * `loggedAt desc` when no sort input is provided.
@@ -141,7 +157,15 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
         if (filter.targetId) where.targetId = filter.targetId;
         if (filter.subjectId) where.subjectId = filter.subjectId;
 
-        const conditions: SQL[] = [];
+        const result = alias(auditLogEntries, 'audit_result');
+        const conditions: SQL[] = [
+            notExists(
+                this.getClient(tx)
+                    .select({ id: result.id })
+                    .from(result)
+                    .where(eq(result.intentId, auditLogEntries.id))
+            )
+        ];
         if (filter.fromDate) conditions.push(gte(auditLogEntries.loggedAt, filter.fromDate));
         if (filter.toDate) conditions.push(lte(auditLogEntries.loggedAt, filter.toDate));
 
@@ -156,9 +180,45 @@ export class AuditLogEntryModel extends BaseModelImpl<AuditLogEntry> {
                 sortBy,
                 sortOrder
             },
-            conditions.length > 0 ? conditions : undefined,
+            conditions,
             tx
         );
+    }
+
+    /**
+     * The distinct entities and actions recorded since a date, in alphabetical order.
+     *
+     * @param input.logType - The family to look at.
+     * @param input.since - Entries with `loggedAt` on or after this date.
+     * @param tx - Optional transaction client.
+     * @returns The values in use.
+     */
+    async listFacets(
+        input: { readonly logType: string; readonly since: Date },
+        tx?: DrizzleClient
+    ): Promise<{ entities: string[]; actions: string[] }> {
+        const db = this.getClient(tx);
+        const valuesOf = async (
+            column: typeof auditLogEntries.entity | typeof auditLogEntries.action
+        ): Promise<string[]> => {
+            const rows = await db
+                .selectDistinct({ value: column })
+                .from(auditLogEntries)
+                .where(
+                    and(
+                        eq(auditLogEntries.logType, input.logType),
+                        gte(auditLogEntries.loggedAt, input.since),
+                        isNotNull(column)
+                    )
+                )
+                .orderBy(column);
+            return rows.flatMap(({ value }) => (value === null ? [] : [value]));
+        };
+        const [entities, actions] = await Promise.all([
+            valuesOf(auditLogEntries.entity),
+            valuesOf(auditLogEntries.action)
+        ]);
+        return { entities, actions };
     }
 
     /**

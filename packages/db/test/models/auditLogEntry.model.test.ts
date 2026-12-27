@@ -1,3 +1,4 @@
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dbUtils from '../../src/client';
 import { AuditLogEntryModel } from '../../src/models/audit-log/auditLogEntry.model';
@@ -30,6 +31,11 @@ describe('AuditLogEntryModel', () => {
     });
 
     describe('listEntries', () => {
+        // Builds the subquery that hides the resolved intents; nothing runs on it.
+        beforeEach(() => {
+            getDb.mockReturnValue(drizzle.mock());
+        });
+
         it('delegates equality filters, pagination, and date range to findAll', async () => {
             const findAll = vi.spyOn(model, 'findAll').mockResolvedValue({ items: [], total: 0 });
             const fromDate = new Date('2026-06-01T00:00:00Z');
@@ -60,7 +66,8 @@ describe('AuditLogEntryModel', () => {
                 sortBy: 'loggedAt',
                 sortOrder: 'desc'
             });
-            expect(conditions).toHaveLength(2);
+            // The range, plus the one that hides an intent with its result.
+            expect(conditions).toHaveLength(3);
         });
 
         const filters = {
@@ -84,14 +91,14 @@ describe('AuditLogEntryModel', () => {
             expect(findAll.mock.calls[0]?.[0]).toEqual({ logType: 'audit', ...filter });
         });
 
-        it('passes no conditions when no date range is given', async () => {
+        it('only hides the resolved intents when no date range is given', async () => {
             const findAll = vi.spyOn(model, 'findAll').mockResolvedValue({ items: [], total: 0 });
 
             await model.listEntries({ logType: 'security' });
 
             const [where, , conditions] = findAll.mock.calls[0] ?? [];
             expect(where).toEqual({ logType: 'security' });
-            expect(conditions).toBeUndefined();
+            expect(conditions).toHaveLength(1);
         });
 
         it('uses loggedAt desc by default (no sort input)', async () => {

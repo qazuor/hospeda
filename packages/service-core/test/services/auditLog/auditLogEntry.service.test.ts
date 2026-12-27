@@ -1,6 +1,6 @@
 import { AuditLogEntryModel } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuditLogEntryService } from '../../../src/services/auditLog/auditLogEntry.service.js';
 import type { Actor } from '../../../src/types/index.js';
 import { createActor } from '../../factories/actorFactory.js';
@@ -49,6 +49,46 @@ describe('AuditLogEntryService', () => {
         auditActor = createActor({ permissions: [PermissionEnum.AUDIT_LOG_VIEW] });
         securityActor = createActor({ permissions: [PermissionEnum.SECURITY_LOG_VIEW] });
         actorNoPerm = createActor({ permissions: [] });
+    });
+
+    describe('listAuditEntries (HOS-3791)', () => {
+        it('asks for the people of the page once, and tells which results are unknown', async () => {
+            // Arrange
+            const actorId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+            const gone = 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+            const findUsers = vi.fn(async () => [
+                { id: actorId, displayName: 'Ana', email: 'ana@example.test' }
+            ]);
+            const named = new AuditLogEntryService({ logger: loggerMock }, modelMock, {
+                findUsers
+            } as unknown as ConstructorParameters<typeof AuditLogEntryService>[2]);
+            asMock(modelMock.listEntries).mockResolvedValue({
+                items: [
+                    makeRow({ eventType: 'admin.mutation', statusCode: null }),
+                    makeRow({ eventType: 'admin.mutation', actorId: gone }),
+                    makeRow({ statusCode: null })
+                ],
+                total: 3
+            });
+
+            // Act
+            const result = await named.listAuditEntries({ actor: auditActor });
+
+            // Assert
+            expect(findUsers).toHaveBeenCalledTimes(1);
+            expect(findUsers).toHaveBeenCalledWith({ ids: [actorId, gone] }, undefined);
+            expect(result.data?.total).toBe(3);
+            expect(result.data?.items).toMatchObject([
+                { confirmed: false, actorName: 'Ana', actorEmail: 'ana@example.test' },
+                { confirmed: true, actorName: null, actorEmail: null },
+                { confirmed: true, actorName: 'Ana' }
+            ]);
+        });
+
+        it('refuses without AUDIT_LOG_VIEW, the list and the facets', async () => {
+            expectForbiddenError(await service.listAuditEntries({ actor: securityActor }));
+            expectForbiddenError(await service.getAuditFacets({ actor: securityActor }));
+        });
     });
 
     describe('recordEntry', () => {
