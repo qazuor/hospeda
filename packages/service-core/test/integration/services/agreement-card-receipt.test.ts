@@ -130,6 +130,23 @@ describe('the receipt of an agreement paid by card', () => {
         ]);
     });
 
+    it('a duplicated charge covers nothing, so its receipt prints no period', async () => {
+        // Arrange
+        const f = await linkedAgreement({ lines: threeLines, amountMinor: INITIAL });
+        const { ports } = recordingPorts(f);
+        await creditedCharge(f, ports);
+
+        // Act: a second charge of the same cycle
+        const { recorded } = await creditedCharge(f, ports);
+
+        // Assert
+        expect(recorded).toMatchObject({ credit: { coverage: 'DUPLICATE_MARKED' } });
+        const [first, duplicate, ...others] = await snapshotsOf(f.payerId);
+        expect(others).toEqual([]);
+        expect(first?.period).not.toBeNull();
+        expect(duplicate).toEqual({ ...first, period: null });
+    });
+
     it('a decrease changes the next receipt and never the one already issued', async () => {
         // Arrange
         const f = await linkedAgreement({ amountMinor: INITIAL });
