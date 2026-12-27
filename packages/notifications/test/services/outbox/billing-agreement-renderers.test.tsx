@@ -155,14 +155,15 @@ describe('HOS-3354 agreement link used', () => {
     }
 
     it.each([
-        ['es', 'Se usó el link de tu acuerdo Acuerdo Costa', 'escribinos'],
-        ['en', 'The link of your Acuerdo Costa agreement was used', 'contact us'],
-        ['pt', 'O link do seu acordo Acuerdo Costa foi usado', 'fale conosco']
-    ] as const)('states the date, the name and the contact line in %s', async (locale, subject, contact) => {
+        ['es', 'Se usó el link de tu acuerdo Acuerdo Costa', 'escribinos', 'diciembre'],
+        ['en', 'The link of your Acuerdo Costa agreement was used', 'contact us', 'December'],
+        ['pt', 'O link do seu acordo Acuerdo Costa foi usado', 'fale conosco', 'dezembro']
+    ] as const)('states the date, the name and the contact line in %s', async (locale, subject, contact, month) => {
         const result = await renderLink(linkPayload({ locale }));
 
         expect(result.subject).toBe(subject);
         expect(result.html).toContain('Acuerdo Costa');
+        expect(result.html).toContain(month);
         expect(result.html).toContain(contact);
     });
 
