@@ -110,6 +110,12 @@ describe('mi-cuenta/proveedor/index.astro (HOS-278 §8 provider self-service)', 
         expect(source).not.toContain('overflow: visible');
     });
 
+    it('hydrates the tab bar, or the active tab is never scrolled into view', () => {
+        // The scroll into view is an effect of the island: without a client
+        // directive the bar is static HTML and «Estadísticas» starts off screen.
+        expect(source).toMatch(/<NavTabs\s+client:load\s/);
+    });
+
     it('owner decision 22: reads every count pill through ONE aggregated endpoint', () => {
         expect(source).toContain('hostTradesApi.tabCounts(');
         // The per-pill one-row list reads are gone.

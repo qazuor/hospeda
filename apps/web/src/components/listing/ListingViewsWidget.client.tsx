@@ -35,6 +35,7 @@
 import { EntityTypeEnum, type ListingTrafficStatsEntityType } from '@repo/schemas';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
+import { Disclosure } from '@/components/account/ui/Disclosure';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
@@ -203,12 +204,16 @@ function TrafficSection({
                     >
                         {listing.name}
                     </p>
-                    <TrafficStatsCards
-                        locale={locale}
-                        entityType={TRAFFIC_ENTITY_TYPE[vertical]}
-                        entityId={listing.id}
-                        window={windowParam}
-                    />
+                    <Disclosure
+                        summary={t('listing.owner.traffic.detail', 'Ver detalle del tráfico')}
+                    >
+                        <TrafficStatsCards
+                            locale={locale}
+                            entityType={TRAFFIC_ENTITY_TYPE[vertical]}
+                            entityId={listing.id}
+                            window={windowParam}
+                        />
+                    </Disclosure>
                 </section>
             </Section>
         </div>
@@ -415,14 +420,20 @@ export function ListingViewsWidget({
                     </ul>
                 )}
 
-                {chartVerticals.map((vertical) => (
-                    <ListingViewsDailyChart
-                        key={vertical}
-                        locale={locale}
-                        vertical={vertical}
-                        window={windowParam}
-                    />
-                ))}
+                {chartVerticals.length > 0 && (
+                    <Disclosure
+                        summary={t('listing.owner.engagement.dailyDetail', 'Ver detalle por día')}
+                    >
+                        {chartVerticals.map((vertical) => (
+                            <ListingViewsDailyChart
+                                key={vertical}
+                                locale={locale}
+                                vertical={vertical}
+                                window={windowParam}
+                            />
+                        ))}
+                    </Disclosure>
+                )}
             </Section>
 
             {TRAFFIC_VERTICALS.map((vertical) => {

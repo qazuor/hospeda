@@ -319,7 +319,10 @@ const categoryTiles = [
       here for up to the `s-maxage=3600` window plus its stale-while-revalidate.
     -->
     <NextEventsSection locale={locale} />
-    <AnnualAgendaLinks locale={locale} years={agenda.years} />
+    <!-- Same side margins as the sibling sections; the component brings none. -->
+    <div class="section__container">
+        <AnnualAgendaLinks locale={locale} years={agenda.years} />
+    </div>
 
     <!-- 6. About Us -->
     <AboutUsSection locale={locale} />

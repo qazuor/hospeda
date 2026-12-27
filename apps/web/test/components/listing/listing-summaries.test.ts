@@ -76,6 +76,16 @@ describe('VenueSummary', () => {
         );
     });
 
+    it('is wholly inert in the owner preview, not only its islands (HOS-354)', () => {
+        expect(VENUE_PAGE).toMatch(
+            /<PreviewInert>\s*<VenueSummary\b[\s\S]*?<\/VenueSummary>\s*<\/PreviewInert>/
+        );
+        // One wrapper for the card: nothing inside relies on its own.
+        expect(VENUE_PAGE.match(/<VenueSummary[\s\S]*?<\/VenueSummary>/)?.[0]).not.toContain(
+            'PreviewInert'
+        );
+    });
+
     it('is mounted by the venue page with the page contact decision', () => {
         const mount = VENUE_PAGE.match(/<VenueSummary[\s\S]*?\/>/)?.[0] ?? '';
         expect(mount).toContain('priceRange={venue.priceRange}');

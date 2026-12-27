@@ -9,6 +9,7 @@
  */
 
 import { type JSX, useEffect, useState } from 'react';
+import { Disclosure } from '@/components/account/ui/Disclosure';
 import { KeyValueList } from '@/components/account/ui/KeyValueList';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
@@ -240,7 +241,14 @@ export function VenueListingStatsPanel({
                                 )}
                             </p>
                         ) : (
-                            <DailyViews items={state.stats.dailyViews} />
+                            <Disclosure
+                                summary={t(
+                                    'listing.owner.engagement.dailyDetail',
+                                    'Ver detalle por día'
+                                )}
+                            >
+                                <DailyViews items={state.stats.dailyViews} />
+                            </Disclosure>
                         )}
                     </>
                 )}

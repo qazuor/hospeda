@@ -132,6 +132,8 @@ const activeTrials = trialSummaries.filter(({ summary }) => summary.status === T
 const activeTrialVerticals: readonly string[] = activeTrials.map(({ vertical }) => vertical);
 const shownSubscriptions = ownSubscriptions && {
 	...ownSubscriptions,
+	// Both notices only offer to pay again, which is refused inside a client's account.
+	...(isActingAs && { declinedSignups: [], expiredDeclinedSignups: [] }),
 	endedSubscriptions: ownSubscriptions.endedSubscriptions?.filter(({ vertical }) => !activeTrialVerticals.includes(vertical))
 };
 const showSubscriptions = activeTrials.length === 0 || !shownSubscriptions || hasOwnSubscriptionContent({ result: shownSubscriptions });
@@ -204,7 +206,7 @@ const returnAlreadyRefreshed = parseReturnRefreshed({ search: Astro.url.search }
 		cardConfirmed={returnCardConfirmed}
 		alreadyRefreshed={returnAlreadyRefreshed}
 	/>}
-	{selectDeclinedNoticesToShow({ declinedSignups: ownSubscriptions?.declinedSignups ?? [], returnSubscriptionId }).map((notice) => (
+	{selectDeclinedNoticesToShow({ declinedSignups: shownSubscriptions?.declinedSignups ?? [], returnSubscriptionId }).map((notice) => (
 		<SubscriptionReturn
 			client:load
 			locale={locale}
@@ -216,7 +218,7 @@ const returnAlreadyRefreshed = parseReturnRefreshed({ search: Astro.url.search }
 			attemptPlanName={getPlanName({ plan: { slug: notice.plan.slug, name: notice.plan.name, description: '' }, t })}
 		/>
 	))}
-	{(ownSubscriptions?.expiredDeclinedSignups ?? []).map((notice) => (
+	{(shownSubscriptions?.expiredDeclinedSignups ?? []).map((notice) => (
 		<ExpiredDeclinedSignupNotice
 			locale={locale}
 			vertical={notice.vertical}
@@ -231,7 +233,7 @@ const returnAlreadyRefreshed = parseReturnRefreshed({ search: Astro.url.search }
 	))}
 	<div data-subscription-sections class="sub-page__sections" hidden={returnHidesSections}>
 	{activeTrials.length > 0 && <TrialSummary {...trialProps} />}
-	{showSubscriptions && <MySubscriptions locale={locale} result={shownSubscriptions} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} audience={audience} readOnly={isActingAs} />}
+	{showSubscriptions && <MySubscriptions locale={locale} result={shownSubscriptions} accountEmail={user.email} plansPath={resolveEmptySubscriptionPlansPath({ roles: user.roles })} addonsHref={addonsHref} audience={audience} readOnly={isActingAs} />}
 	{activeTrials.length === 0 && <TrialSummary {...trialProps} />}
 	{activeTrials.length > 0 && !isActingAs && <div data-testid="trial-promo-redeem">
 		<Section title={t('account.subscription.promoRedeem.trialSectionTitle')} helpId="section:suscripcion.promo">

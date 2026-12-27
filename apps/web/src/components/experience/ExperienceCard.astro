@@ -103,11 +103,17 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
                 </div>
             )}
 
-            <!-- Featured badge -->
-            {photoBadge === 'featured' && (
-                <div class="exp-card__featured-badge featured-badge">
-                    <StarIcon size={12} weight="fill" aria-hidden="true" />
-                    <span>{featuredLabel}</span>
+            <!-- Featured badge + promotion pills share one row on the photo, as on the
+                 accommodation card: the type + location row is the same with or without promo. -->
+            {(photoBadge === 'featured' || promoBadges.free || promoBadges.vip) && (
+                <div class="card-photo-badges">
+                    {photoBadge === 'featured' && (
+                        <div class="exp-card__featured-badge featured-badge">
+                            <StarIcon size={12} weight="fill" aria-hidden="true" />
+                            <span>{featuredLabel}</span>
+                        </div>
+                    )}
+                    <CardPromotionPills badges={promoBadges} locale={locale} />
                 </div>
             )}
 
@@ -143,10 +149,9 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
                 <TypeBadge label={typeLabel}>
                     <Fragment slot="icon"><TypeIcon size={12} weight="bold" aria-hidden="true" /></Fragment>
                 </TypeBadge>
-                <CardPromotionPills badges={promoBadges} locale={locale} />
                 <div class="exp-card__location-bar">
                     <LocationIcon size={12} weight="fill" aria-hidden="true" />
-                    <span>{data.destinationName}</span>
+                    <span title={data.destinationName}>{data.destinationName}</span>
                 </div>
             </div>
 
@@ -282,13 +287,6 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
         white-space: nowrap;
     }
 
-    /* Featured badge */
-    .exp-card__featured-badge {
-        position: absolute;
-        bottom: 48px;
-        right: 12px;
-    }
-
     /* Top-right actions overlay (FavoriteButton) */
     .exp-card__actions {
         position: absolute;
@@ -330,9 +328,8 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
     /* Category + location row */
     .exp-card__category-row {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 6px 10px;
+        gap: 10px;
         min-width: 0;
     }
 
@@ -468,13 +465,6 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
 
         .exp-card__reviews-count {
             display: none;
-        }
-
-        .exp-card__featured-badge {
-            bottom: 48px;
-            left: 12px;
-            right: auto;
-            top: auto;
         }
     }
 </style>

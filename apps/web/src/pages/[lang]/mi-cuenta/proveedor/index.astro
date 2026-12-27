@@ -33,7 +33,8 @@
 
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
-import { Alert, EmptyState, NavTabs, PageHeader, Section } from '@/components/account/ui';
+import { Alert, EmptyState, PageHeader, Section } from '@/components/account/ui';
+import { NavTabs } from '@/components/account/ui/Tabs';
 import { HostTradeEditForm } from '@/components/account/HostTradeEditForm.client';
 import { ProviderContactStatsPanel } from '@/components/host/host-trades/ProviderContactStatsPanel.client';
 import { ProviderQrPanel } from '@/components/host/host-trades/ProviderQrPanel.client';
@@ -284,6 +285,7 @@ const panelError = t(
                     island ships and every tab is linkable. */}
                 <div class="provider-tabs">
                     <NavTabs
+                        client:load
                         items={tabs}
                         ariaLabel={t('account.provider.tabs.label', 'Secciones de tu ficha')}
                     />

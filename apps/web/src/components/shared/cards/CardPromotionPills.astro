@@ -24,7 +24,7 @@ const showFree = badges.free && !plan;
 ---
 
 {showFree && (
-    <CardTooltip class="promotion-pill" description={t('common.promotions.badges.publicHint')}>
+    <CardTooltip class="promotion-pill promotion-pill--free" description={t('common.promotions.badges.publicHint')}>
         {windows?.length ? <VenuePromoBadge client:idle windows={windows} locale={locale} /> : t('common.promotions.badges.promo')}
     </CardTooltip>
 )}
@@ -60,6 +60,23 @@ const showFree = badges.free && !plan;
         flex-shrink: 0;
     }
     :global(button.card-tooltip-trigger.promotion-pill--plan) { border-color: var(--brand-primary); }
+    /* P-206: the «Promo» chip is ONE pill. The live «Now» badge drawn inside it
+       brings its own pill, which left a grey halo around an orange one, so the
+       button takes the orange outline and the badge is flattened. The opaque
+       card background keeps it readable over photos. */
+    :global(button.card-tooltip-trigger.promotion-pill--free) { border-color: var(--brand-accent); }
+    :global(button.card-tooltip-trigger.promotion-pill--free:has(.venue-card__promo-badge--active)) {
+        background: var(--brand-accent);
+        color: var(--core-card);
+    }
+    :global(button.card-tooltip-trigger.promotion-pill .venue-card__promo-badge) {
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+    }
     :global(button.card-tooltip-trigger.promotion-pill)::before {
         content: "";
         position: absolute;

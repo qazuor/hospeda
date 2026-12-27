@@ -58,7 +58,8 @@ export function PlanCardCta({
     // HOS-2616: the field fell back to the remembered email, so a note explains it.
     const [usingRememberedEmail, setUsingRememberedEmail] = useState(false);
     const [ownerNotice, setOwnerNotice] = useState<{
-        readonly subscriptionId: string;
+        /** The ACTIVE subscription the change applies to; `null` when none can change. */
+        readonly subscriptionId: string | null;
         readonly promo: boolean;
         readonly checkoutOpen: boolean;
         readonly paymentMethod: 'CARD' | 'MANUAL';
@@ -79,13 +80,15 @@ export function PlanCardCta({
                     .listMine({})
                     .then((mine) => {
                         if (!active || !mine.ok) return;
-                        const row = mine.data.subscriptions.find(
+                        const rows = mine.data.subscriptions.filter(
                             (item) => item.vertical === vertical
                         );
+                        // An unfinished signup can sit first: the change applies to the ACTIVE one.
+                        const row = rows.find((item) => item.status === 'ACTIVE') ?? rows[0];
                         setOwnerNotice(
                             row
                                 ? {
-                                      subscriptionId: row.id,
+                                      subscriptionId: row.status === 'ACTIVE' ? row.id : null,
                                       promo: row.promo != null,
                                       checkoutOpen: row.succession?.checkoutOpen === true,
                                       paymentMethod: row.paymentMethod,

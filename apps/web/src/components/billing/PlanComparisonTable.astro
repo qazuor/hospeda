@@ -451,10 +451,16 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 			width: 100%;
 			position: static;
 		}
+		/* A row reads as its name, then one value per plan, then one rule: no
+		   box per cell, which looked like a stack of buttons. */
+		.comparison-table--fits-mobile tbody th.comparison-table__label-col {
+			border-bottom: 0;
+			padding-block-end: 0;
+		}
 		.comparison-table--fits-mobile tbody td {
 			flex: 1;
 			min-width: 0;
-			border-radius: var(--radius-pill);
+			padding-block: var(--space-2);
 			background: var(--core-card);
 		}
 		/* P-137: the plan columns get the whole width; the row text is a desktop extra. */

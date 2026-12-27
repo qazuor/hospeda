@@ -93,7 +93,7 @@ const cta = t({ venue: 'common.card.viewVenue', experience: 'common.card.viewExp
 ---
 
 <ListingLayout locale={locale} title={`${title} — ${t('accommodations.viewToggle.map')}`} description={description}
-    showFilters={true} filterPosition="left" noindex={true} totalCount={locatedCount} resultKind={kind}>
+    showFilters={true} filterPosition="left" noindex={true} totalCount={locatedCount + unlocatedCount} resultKind={kind}>
     <Breadcrumbs slot="breadcrumbs" locale={locale} jsonLd={false}
         items={[{ label: breadcrumbLabel({ t, key: crumb }), path }, { label: breadcrumbLabel({ t, key: 'map' }) }]} />
     <ListingPageHeader slot="page-header" locale={locale} title={title} tagline={description} />

@@ -15,6 +15,31 @@ const VERTICAL_PLAN_KEY: Record<MenuBusinessPlan['vertical'], string> = {
 };
 
 /**
+ * How a plan name may already say its vertical. Catalogue names are free text
+ * («Alojamiento Premium», «Partner Oro»), in any of the three languages.
+ */
+const VERTICAL_WORDS: Record<MenuBusinessPlan['vertical'], readonly string[]> = {
+    accommodation: ['alojamiento', 'accommodation', 'hospedagem'],
+    venue: ['comer y salir', 'food & nightlife', 'comer e sair'],
+    experience: ['experiencia', 'experiência', 'experience'],
+    partner: ['aliado', 'partner', 'parceiro']
+};
+
+/** A business plan named with its vertical exactly once. */
+function businessPlanLabel({
+    plan: { vertical, name },
+    t
+}: {
+    readonly plan: MenuBusinessPlan;
+    readonly t: TranslationFn;
+}): string {
+    const lower = name.toLocaleLowerCase('es');
+    return VERTICAL_WORDS[vertical].some((word) => lower.includes(word))
+        ? name
+        : t(VERTICAL_PLAN_KEY[vertical], undefined, { plan: name });
+}
+
+/**
  * Resolve the line for the plans an account holds.
  *
  * @param input.plan - The plans read by `readMenuPlan`, `null` while loading or on failure.
@@ -33,7 +58,7 @@ export function resolveMenuPlanSubtitle({
 }): string | null {
     if (!plan) return null;
     const business = (plan.businessPlans ?? [])
-        .map(({ vertical, name }) => t(VERTICAL_PLAN_KEY[vertical], undefined, { plan: name }))
+        .map((businessPlan) => businessPlanLabel({ plan: businessPlan, t }))
         .join(', ');
     if (business && plan.included)
         return t('common.card.plansWithIncluded', undefined, {

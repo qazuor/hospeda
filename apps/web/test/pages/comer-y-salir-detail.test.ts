@@ -255,7 +255,9 @@ describe('HOS-2579 — a venue with no description and no offers mounts neither 
     });
 
     it('gates every other slot that can be empty', () => {
-        expect(src).toMatch(/\{hasSummarySection && \(\s*<ListingDetailSlot name="summary">/);
+        expect(src).toMatch(
+            /\{hasSummarySection && \(\s*<ListingDetailSlot name="summary" anchorId=\{showReservations \? LISTING_SECTION_IDS\.booking : undefined\}>/
+        );
         expect(src).toMatch(/\{hasContactSection && \(\s*<ListingDetailSlot name="contact">/);
         expect(src).toMatch(/\{hasPoliciesSection && \(\s*<ListingDetailSlot name="policies">/);
         expect(src).toContain('contact: hasContactSection');

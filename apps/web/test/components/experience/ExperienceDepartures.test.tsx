@@ -216,3 +216,13 @@ it('renders only a nonempty public block and marks full departures without a cli
     expect(source).toContain("full && <span class={styles.badge}>{t('listing.departures.full')}");
     expect(source).not.toContain('client:');
 });
+
+it('offers «Consultar» only on departures that are not full and only with a contact panel', () => {
+    const source = readFileSync('src/components/experience/ExperienceDepartures.astro', 'utf8');
+    expect(source).toContain('{!full && panelId && <a');
+    expect(source).not.toContain('data-contact-channel');
+    const page = readFileSync('src/pages/[lang]/experiencias/[slug].astro', 'utf8');
+    expect(page).toMatch(
+        /<PreviewInert>\s*<ExperienceDepartures [^>]*panelId=\{hasContactAction \? panelId : null\}/
+    );
+});

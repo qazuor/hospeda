@@ -504,7 +504,9 @@ const headerProps = {
                     locale={locale}
                     blockLang={blockLang}
                 />
-                <ExperienceDepartures items={upcomingDepartures} locale={locale} />
+                <PreviewInert>
+                <ExperienceDepartures items={upcomingDepartures} locale={locale} panelId={hasContactAction ? panelId : null} />
+                </PreviewInert>
                 </Fragment>
                 )}
                 <HostedVideoPlayer video={hostedVideo} locale={locale} scope="experience" />

@@ -6,3 +6,9 @@
     font-size: var(--text-body-sm);
     color: var(--core-muted-foreground);
 }
+
+/* One lone number: no dashboard tile height to match, so no blank under it.
+   The doubled selector outranks the kit's container-query min height. */
+div.figure[data-widget] {
+    min-block-size: 0;
+}

@@ -12,10 +12,20 @@ export interface PauseOfferProps {
     readonly subscriptionId: string;
     readonly locale: SupportedLocale;
     readonly vertical?: string;
+    /**
+     * The subscription is on free months: pausing gives up the ones left (DEC-GRANT-004), so the
+     * action is a secondary one that says it.
+     */
+    readonly forfeitsCourtesy?: boolean;
 }
 
 /** Show pause eligibility and all consequences before sending the selected duration. */
-export function PauseOffer({ subscriptionId, locale, vertical }: PauseOfferProps) {
+export function PauseOffer({
+    subscriptionId,
+    locale,
+    vertical,
+    forfeitsCourtesy = false
+}: PauseOfferProps) {
     const { t, tPlural } = createTranslations(locale);
     const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'pending' | 'done' | 'error'>(
         'idle'
@@ -81,11 +91,15 @@ export function PauseOffer({ subscriptionId, locale, vertical }: PauseOfferProps
         >
             {state === 'idle' && (
                 <Button
-                    variant="secondary"
+                    variant={forfeitsCourtesy ? 'ghost' : 'secondary'}
                     size="md"
                     onClick={() => void open()}
                 >
-                    {t('account.subscription.mine.pause.open')}
+                    {t(
+                        forfeitsCourtesy
+                            ? 'account.subscription.mine.pause.openCourtesy'
+                            : 'account.subscription.mine.pause.open'
+                    )}
                 </Button>
             )}
             {(state === 'loading' || state === 'pending') && (

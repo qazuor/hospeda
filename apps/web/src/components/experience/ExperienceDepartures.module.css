@@ -20,6 +20,26 @@
 .badge {
     color: var(--core-muted-foreground);
 }
+.consult {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-h-lg);
+    margin-inline-start: auto;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--brand-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+.consult:hover {
+    border-color: var(--brand-primary);
+}
+.consult:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
 
 .stack[hidden],
 .row[hidden] {

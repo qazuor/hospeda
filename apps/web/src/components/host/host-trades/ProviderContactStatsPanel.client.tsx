@@ -87,6 +87,7 @@ export function ProviderContactStatsPanel({ locale }: ProviderContactStatsPanelP
                     <StatGrid>
                         <StatCard
                             id="provider-contact-attempts"
+                            className={styles.figure}
                             locale={locale}
                             label={t('account.provider.stats.total', 'Intentos de contacto')}
                             state={{

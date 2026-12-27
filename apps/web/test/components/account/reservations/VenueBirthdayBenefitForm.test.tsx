@@ -142,3 +142,30 @@ describe('VenueBirthdayBenefitForm', () => {
         expect(await screen.findByTestId('birthday-benefit-locked')).toBeInTheDocument();
     });
 });
+
+describe('VenueBirthdayBenefitForm while saving', () => {
+    it.each([
+        ['succeeds', { ok: true, data: { benefit: null } }],
+        ['fails', { ok: false, error: { status: 500, message: 'x' } }]
+    ])('locks the fields and «Desactivar» until the save %s', async (_label, response) => {
+        let finish: (value: unknown) => void = () => undefined;
+        api.putBirthdayBenefit.mockReturnValue(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
+        renderForm();
+        const title = await screen.findByDisplayValue('Torta gratis');
+        fireEvent.change(title, { target: { value: 'Torta' } });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+        expect(title).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Desactivar beneficio' })).toBeDisabled();
+
+        await act(async () => finish(response));
+
+        expect(title).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Desactivar beneficio' })).toBeEnabled();
+    });
+});

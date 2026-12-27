@@ -234,10 +234,28 @@ if (resolvedVideos.length === 0) return;
 		padding: 0;
 	}
 
-	/* A single video takes the whole row, up to a comfortable width. */
+	/* P-175: a single video takes the whole row. On wide screens its height is
+	   capped so it fits, and the side gap is a neutral surface. */
 	.video-section__item:only-child {
 		grid-column: 1 / -1;
-		max-inline-size: 48rem;
+	}
+
+	@media (min-width: 640px) {
+		.video-section__item:only-child {
+			background: var(--muted);
+			border-radius: var(--radius-card, 24px);
+		}
+
+		.video-section__item:only-child .video-section__play,
+		.video-section__item:only-child :global(.video-section__iframe) {
+			inline-size: min(100%, calc(70vh * 16 / 9));
+			margin-inline: auto;
+		}
+
+		.video-section__item:only-child .video-section__caption {
+			padding: 0 var(--space-4, 16px) var(--space-3, 12px);
+			text-align: center;
+		}
 	}
 
 	/* Dark theme: `--core-foreground` is light there, so the placeholder takes a
@@ -292,7 +310,8 @@ if (resolvedVideos.length === 0) return;
 		margin: 0;
 	}
 
-	.video-section__iframe {
+	/* Global on purpose: the script creates the iframe, so it has no scope attribute. */
+	.video-section :global(.video-section__iframe) {
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		border: none;

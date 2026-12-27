@@ -84,6 +84,10 @@ const EXTRA_KEYS: readonly string[] = [
     'privacy.title',
     'privacy.description',
     'privacy.links.cookiePolicy',
+    'privacy.cookiesTrackingMode.neutral',
+    'privacy.cookiesTrackingMode.consent',
+    'privacy.cookiesTrackingMode.all',
+    'cookieConsent.descriptionAllMode',
     'privacy.links.contact',
     'terms.title',
     'terms.description',
@@ -232,6 +236,21 @@ describe('legal copy states what the product does (HOS-2681)', () => {
         expect(body.indexOf(consent)).toBeGreaterThan(-1);
         const cookiesBody = text({ locale, key: 'cookies.trackingMode.consent' });
         expect(cookiesBody).toContain('Cloudflare Web Analytics');
+    });
+
+    // P-034: the cookies section contradicted the measurement one in `all` mode,
+    // so what depends on consent lives only in the mode-aware notice.
+    it.each([
+        ['es', /aceptás/, 'en todas las visitas, aceptes o no'],
+        ['en', /agree|accept/, 'on every visit, whether or not you accept'],
+        ['pt', /aceitar/, 'em todas as visitas, você aceitando ou não']
+    ] as const)('does not tie usage measurement to consent in all mode (%s)', (locale, conditional, always) => {
+        expect(text({ locale, key: 'privacy.sections.cookies.body' })).not.toMatch(conditional);
+        expect(text({ locale, key: 'privacy.cookiesTrackingMode.all' })).toContain(always);
+        expect(text({ locale, key: 'cookieConsent.descriptionAllMode' })).toContain(always);
+        expect(privacySrc).toContain(
+            "cookies: { neutral: t('privacy.cookiesTrackingMode.neutral')"
+        );
     });
 
     it.each(

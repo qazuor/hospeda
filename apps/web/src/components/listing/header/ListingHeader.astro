@@ -145,7 +145,11 @@ const compactAverage = rating
                     compare={compare}
                 />
                 </PreviewInert>
-                <slot name="actions" />
+                {Astro.slots.has('actions') && (
+                    <div class="listing-header__extra">
+                        <slot name="actions" />
+                    </div>
+                )}
             </div>
         </div>
     </div>
@@ -290,6 +294,11 @@ const compactAverage = rating
         }
     }
 
+    /* Out of the box tree: its child lays out as one more item of the info line. */
+    .listing-header__extra {
+        display: contents;
+    }
+
     /* Desktop: the action cluster sits after the text of the info line, set
        apart by a hairline so it reads as a toolbar, not as more metadata. */
     @media (min-width: 768px) {
@@ -372,6 +381,12 @@ const compactAverage = rating
     }
 
     :global(.wave-header--compact) .listing-header__meta {
+        display: none;
+    }
+
+    /* The page's extra action («Seguir») has no grid area: left in, it opens a
+       third line and pushes the rating out. The band stays two lines. */
+    :global(.wave-header--compact) .listing-header__extra {
         display: none;
     }
 

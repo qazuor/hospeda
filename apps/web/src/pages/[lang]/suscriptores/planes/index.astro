@@ -86,7 +86,8 @@ import {
 	AUDIENCE_CARD_ORDER,
 	AUDIENCE_CARD_PATHS,
 	fetchAudienceOffers,
-	formatStartingPriceArs
+	formatStartingPriceArs,
+	resolveStartingPrice
 } from '@/lib/billing/audience-plans';
 import {
 	AUDIENCE_CARD_ICONS,
@@ -160,6 +161,22 @@ const metaDescription =
 		? t('pricing.index.description')
 		: tPlural('pricing.index.descriptionWithTrial', publishingTrial.days);
 
+/**
+ * The tourist card's price line: the same line as the other cards, saying that a
+ * free tier exists next to the cheapest paid one. Read from the catalogue.
+ */
+const touristPaidPrice = resolveStartingPrice({
+	plans: touristPlans.filter((plan) => plan.monthlyPriceArs > 0)
+});
+const touristPriceLabel =
+	touristPaidPrice?.kind === 'from'
+		? t(
+				startingPrices.tourist?.kind === 'free' ? 'pricing.index.freeOrFrom' : 'pricing.index.from',
+				undefined,
+				{ price: formatStartingPriceArs({ cents: touristPaidPrice.monthlyPriceArs, intlLocale }) }
+			)
+		: priceLabelFor('tourist');
+
 const highlightsLabel = t('pricing.index.highlightsLabel', 'Qué obtenés');
 
 const cards = AUDIENCE_CARD_ORDER.map((id) => ({
@@ -170,10 +187,11 @@ const cards = AUDIENCE_CARD_ORDER.map((id) => ({
 	cta: t(`pricing.index.cards.${id}.cta`),
 	highlights: resolveAudienceHighlights({ id, t }),
 	icon: AUDIENCE_CARD_ICONS[id],
-	priceLabel: id === 'tourist' ? null : priceLabelFor(id),
+	priceLabel: id === 'tourist' ? touristPriceLabel : priceLabelFor(id),
 	trialLabel: trialLabelFor(id),
 	/** `/mes` only makes sense next to an amount, not next to the free label. */
-	showPeriod: startingPrices[id]?.kind === 'from'
+	showPeriod:
+		id === 'tourist' ? touristPaidPrice?.kind === 'from' : startingPrices[id]?.kind === 'from'
 }));
 
 // Split the heading so the hero can underline its last word, exactly as the two
@@ -277,7 +295,7 @@ const headingMain = headingWords.join(' ');
 								)}
 
 								{card.id === 'tourist' ? <div class="audiences__card-cta">
-									<TouristPlanAction client:load locale={locale} plans={touristPlans} href={card.href} label={card.cta} fullWidth />
+									<TouristPlanAction client:load locale={locale} plans={touristPlans} href={card.href} label={card.cta} fullWidth showOfferCopy={false} />
 								</div> : <div class="audiences__card-cta">
 									<GradientButton href={card.href} label={card.cta} variant="accent" shape="rounded" flat icon="true" />
 								</div>}

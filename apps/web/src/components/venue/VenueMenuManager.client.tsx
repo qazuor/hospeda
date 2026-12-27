@@ -169,6 +169,13 @@ export function VenueMenuManager({
     const { t } = createTranslations(locale);
     /** Per section, the dishes the last save refused. */
     const [invalidDishes, setInvalidDishes] = useState<readonly ReadonlySet<number>[]>([]);
+    /** The marks are positions: whatever reorders or restores the draft drops them. */
+    const unmarking =
+        <A extends unknown[]>(action: (...args: A) => void) =>
+        (...args: A): void => {
+            setInvalidDishes([]);
+            action(...args);
+        };
     const menu = useVenueMenu({ listingId, locale, menuUrl, upsellPlans });
     const planNoticeId = useId();
 
@@ -264,7 +271,13 @@ export function VenueMenuManager({
                             listingId={listingId}
                             t={t}
                             locale={locale}
-                            menu={menu}
+                            menu={{
+                                ...menu,
+                                removeSection: unmarking(menu.removeSection),
+                                moveSection: unmarking(menu.moveSection),
+                                removeItem: unmarking(menu.removeItem),
+                                moveItem: unmarking(menu.moveItem)
+                            }}
                             readOnly={isMenuGated || menu.isLocked}
                             translationPlanName={upsellPlans?.translations}
                             invalidDishes={invalidDishes}
@@ -280,7 +293,7 @@ export function VenueMenuManager({
                                 if (!outcome.ok) setInvalidDishes(findInvalidDishes(menu.sections));
                                 return outcome;
                             }}
-                            onDiscard={menu.discard}
+                            onDiscard={unmarking(menu.discard)}
                         />
                     </>
                 )}

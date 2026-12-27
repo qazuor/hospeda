@@ -13,6 +13,13 @@
     flex: none;
 }
 
+/* A crowded row takes the whole bar and spreads its 44px targets, so the
+   captions under them do not run into each other. */
+.row:has(> :nth-child(6)) {
+    align-self: stretch;
+    justify-content: space-between;
+}
+
 .row > a {
     position: relative;
     margin-block-end: var(--listing-bar-label-room, var(--space-4));

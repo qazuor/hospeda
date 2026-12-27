@@ -127,11 +127,17 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
                 </div>
             )}
 
-            <!-- Featured badge -->
-            {photoBadge === 'featured' && (
-                <div class="venue-card__featured-badge featured-badge">
-                    <StarIcon size={12} weight="fill" aria-hidden="true" />
-                    <span>{featuredLabel}</span>
+            <!-- Featured badge + promotion pills share one row on the photo, as on the
+                 accommodation card: the type + location row is the same with or without promo. -->
+            {(photoBadge === 'featured' || promoBadges.free || promoBadges.vip) && (
+                <div class="card-photo-badges">
+                    {photoBadge === 'featured' && (
+                        <div class="venue-card__featured-badge featured-badge">
+                            <StarIcon size={12} weight="fill" aria-hidden="true" />
+                            <span>{featuredLabel}</span>
+                        </div>
+                    )}
+                    <CardPromotionPills badges={promoBadges} windows={promoBadges.windows} locale={locale} />
                 </div>
             )}
 
@@ -168,10 +174,9 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
                 <TypeBadge label={typeLabel}>
                     <Fragment slot="icon"><TypeIcon size={12} weight="bold" aria-hidden="true" /></Fragment>
                 </TypeBadge>
-                <CardPromotionPills badges={promoBadges} windows={promoBadges.windows} locale={locale} />
                 <div class="venue-card__location-bar">
                     <LocationIcon size={12} weight="fill" aria-hidden="true" />
-                    <span>{data.destinationName}</span>
+                    <span title={data.destinationName}>{data.destinationName}</span>
                 </div>
             </div>
 

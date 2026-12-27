@@ -25,7 +25,6 @@ import type { VenueContactMode } from '@/lib/listing-contact/listing-channels';
 import { resolvePriceCardAction } from '@/lib/listing-contact/price-card-action';
 import { resolveSafeExternalUrl } from '@/lib/safe-external-url';
 import { EntityInteractionKindEnum } from '@repo/schemas';
-import PreviewInert from '@/components/listing/preview/PreviewInert.astro';
 
 interface Props {
     readonly listingId: string;
@@ -83,7 +82,6 @@ const primary = externalMenuHref && ownCartaHref && resolved.kind === 'menu' ? {
                 >{t(/\.pdf(?:[?#]|$)/i.test(externalMenuHref) ? 'venue.detail.menuCarta.viewPdf' : 'venue.detail.menuCarta.viewExternal')}</a>
             )}
             {primary.kind === 'inquire' && (
-                <PreviewInert>
                 <ListingSummaryActions
                     client:idle
                     listingId={listingId}
@@ -95,7 +93,6 @@ const primary = externalMenuHref && ownCartaHref && resolved.kind === 'menu' ? {
                     fallbackHref={fallbackHref}
                     tone={secondary ? 'secondary' : 'primary'}
                 />
-                </PreviewInert>
             )}
             <slot />
         </ListingPriceCard>

@@ -65,7 +65,7 @@ export interface VenueBirthdayBenefitFormProps {
     readonly upsellPlanName: string | null;
 }
 
-type Status = 'loading' | 'ready' | 'deactivating';
+type Status = 'loading' | 'ready' | 'saving' | 'deactivating';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 
@@ -144,12 +144,20 @@ export function VenueBirthdayBenefitForm({
         setErrors(found);
         if (found.length > 0) return { ok: false };
         setNotice(null);
-        const result = await putBirthdayBenefit({ venueId, benefit: toBenefitBody({ draft }) });
-        if (!result.ok) return { ok: false, message: failureMessage(result.error) };
-        const next = result.data.benefit ? toBenefitDraft({ benefit: result.data.benefit }) : draft;
-        setDraft(next);
-        setStored(next);
-        return { ok: true };
+        // Locks the fields and «Desactivar»: the response replaces the draft.
+        setStatus('saving');
+        try {
+            const result = await putBirthdayBenefit({ venueId, benefit: toBenefitBody({ draft }) });
+            if (!result.ok) return { ok: false, message: failureMessage(result.error) };
+            const next = result.data.benefit
+                ? toBenefitDraft({ benefit: result.data.benefit })
+                : draft;
+            setDraft(next);
+            setStored(next);
+            return { ok: true };
+        } finally {
+            setStatus('ready');
+        }
     };
 
     const discard = () => {

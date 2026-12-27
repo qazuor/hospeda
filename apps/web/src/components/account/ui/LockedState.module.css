@@ -49,3 +49,24 @@
     align-items: center;
     gap: var(--space-3);
 }
+
+/* The next step can be a long sentence (an add-on with its price): it wraps. */
+.actions {
+    align-self: stretch;
+}
+
+.actions > * {
+    block-size: auto;
+    min-block-size: var(--control-h-md);
+    max-inline-size: 100%;
+    padding-block: var(--space-2);
+    text-align: center;
+    white-space: normal;
+}
+
+@media (max-width: 40rem) {
+    .actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

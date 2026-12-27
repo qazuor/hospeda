@@ -59,6 +59,17 @@ describe('the three detail pages share one header (AC-8)', () => {
     });
 });
 
+describe('ListingHeader extra action slot', () => {
+    it('takes «Seguir» out of the compact band, which stays two lines (HOS-2987)', () => {
+        expect(HEADER).toMatch(
+            /<div class="listing-header__extra">\s*<slot name="actions" \/>\s*<\/div>/
+        );
+        expect(HEADER).toMatch(
+            /:global\(\.wave-header--compact\) \.listing-header__extra \{\s*display: none;/
+        );
+    });
+});
+
 describe('ListingHeader frame', () => {
     it('wraps rating chips without breaking review or bookmark phrases', () => {
         expect(HEADER).toMatch(

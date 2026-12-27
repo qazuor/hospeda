@@ -187,8 +187,8 @@ const FEMININE_LIMIT_KEYS: ReadonlySet<string> = new Set([
     'max_experiences',
     'max_experience_departures',
     'max_collections',
-    'max_compare_items',
-    'max_active_alerts',
+    'max_properties',
+    'max_staff_accounts',
     'max_active_private_galleries',
     'max_ai_text_improve_per_month',
     'max_ai_translate_per_month',
@@ -205,14 +205,23 @@ const FEMININE_LIMIT_KEYS: ReadonlySet<string> = new Set([
 
 /** Limit keys whose noun is masculine plural (alojamientos, favoritos, eventos...). */
 const MASCULINE_PLURAL_LIMIT_KEYS: ReadonlySet<string> = new Set([
-    'max_accommodations',
     'max_venues',
-    'max_properties',
+    'max_venue_guest_list_size',
     'max_favorites',
-    'max_staff_accounts',
     'max_venue_active_events',
     'max_venue_event_notifications_per_month',
     'max_ai_faq_draft_per_month'
+]);
+
+/**
+ * Limits whose noun changes gender between Spanish and Portuguese (alojamientos /
+ * hospedagens, alertas), so each needs its own translated word. Value: the key
+ * under `billing.comparison` and the Spanish fallback.
+ */
+const LOCALE_GENDERED_UNLIMITED: ReadonlyMap<string, readonly [string, string]> = new Map([
+    ['max_accommodations', ['unlimitedAccommodations', 'Ilimitados']],
+    ['max_compare_items', ['unlimitedAccommodations', 'Ilimitados']],
+    ['max_active_alerts', ['unlimitedAlerts', 'Ilimitadas']]
 ]);
 
 /**
@@ -223,6 +232,8 @@ const MASCULINE_PLURAL_LIMIT_KEYS: ReadonlySet<string> = new Set([
  */
 export function getUnlimitedLabel(input: { limitKey?: string; t: Translator }): string {
     const { limitKey = '', t } = input;
+    const gendered = LOCALE_GENDERED_UNLIMITED.get(limitKey);
+    if (gendered) return t(`billing.comparison.${gendered[0]}`, gendered[1]);
     if (FEMININE_LIMIT_KEYS.has(limitKey))
         return t('billing.comparison.unlimitedFeminine', 'Ilimitadas');
     if (MASCULINE_PLURAL_LIMIT_KEYS.has(limitKey))

@@ -331,7 +331,17 @@ export function ListingEngagementPanel({
                     </div>
                 )}
                 {state.status === 'ready' && (
-                    <>
+                    /* Closed by default: the two key figures are the trigger itself. */
+                    <Disclosure
+                        summary={[
+                            ...(showClicks
+                                ? [
+                                      `${formatCount({ value: state.engagement.clicks.total, locale, unmeasuredLabel })} ${t('listing.owner.engagement.clicksTotal', 'toques en total')}`
+                                  ]
+                                : []),
+                            `${state.engagement.favorites.activeSaves.toLocaleString(locale)} ${t('listing.owner.engagement.activeSaves', 'guardados ahora')}`
+                        ].join(' · ')}
+                    >
                         {showClicks && (
                             <>
                                 <h3 className={styles.subheading}>
@@ -457,7 +467,7 @@ export function ListingEngagementPanel({
                                       'Todavía no medimos esto.'
                                   )}
                         </p>
-                    </>
+                    </Disclosure>
                 )}
             </Section>
         </div>

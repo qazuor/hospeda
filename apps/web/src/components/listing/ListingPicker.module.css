@@ -1,4 +1,7 @@
 .picker {
     inline-size: 100%;
-    max-inline-size: 20rem;
+    /* A shrink-wrapping parent must not squeeze the select until it cuts the name. */
+    min-inline-size: min(100%, 20rem);
+    max-inline-size: 32rem;
+    margin-block-end: var(--space-4);
 }

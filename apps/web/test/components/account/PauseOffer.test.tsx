@@ -261,6 +261,22 @@ describe('TEST:B8b:25 PauseOffer', () => {
         expect(screen.getByRole('button', { name: 'Pausar suscripción' })).toBeInTheDocument();
         expect(screen.queryByTestId('pause-refusal')).toBeNull();
     });
+    it('names the forfeit instead of a plain pause while the free months last', async () => {
+        fetchMock.mockResolvedValue(response(courtesyPreview));
+        render(
+            <PauseOffer
+                subscriptionId={id}
+                locale="es"
+                forfeitsCourtesy
+            />
+        );
+        expect(screen.queryByRole('button', { name: 'Pausar suscripción' })).toBeNull();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Renunciar a los meses bonificados y pausar' })
+        );
+        expect(await screen.findByTestId('pause-courtesy-forfeit')).toHaveTextContent('perdés');
+        expect(screen.getByTestId('pause-confirm-courtesy-forfeit')).toBeInTheDocument();
+    });
     it('TEST:HOS-2303 hides the vertical addons heading when the preview lists no vertical addons', async () => {
         fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
             init?.method === 'POST'

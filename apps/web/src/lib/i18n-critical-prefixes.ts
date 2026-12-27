@@ -130,6 +130,7 @@ export const CRITICAL_I18N_KEY_PREFIXES = [
     'cookieConsent.buttons',
     'cookieConsent.categories',
     'cookieConsent.description',
+    'cookieConsent.descriptionAllMode',
     'cookieConsent.learnMore',
     'cookieConsent.title',
     // Permission values UserMenu compares against, not translation keys — kept

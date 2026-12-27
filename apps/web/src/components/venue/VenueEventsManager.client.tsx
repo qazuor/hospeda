@@ -242,10 +242,13 @@ export function VenueEventsManager({
         setFocusIndex(null);
     }, [focusIndex]);
 
+    // The refused marks are positions: removing or moving a row invalidates them.
     const removeEntry = useCallback((index: number) => {
+        setInvalidRows(new Set());
         setEntries((prev) => prev.filter((_, i) => i !== index));
     }, []);
     const moveEntry = useCallback((index: number, delta: number) => {
+        setInvalidRows(new Set());
         setEntries((prev) => {
             const live = prev.flatMap((entry, i) => (entry.isPast ? [] : [i]));
             const position = live.indexOf(index);

@@ -292,6 +292,7 @@ export const CLIENT_I18N_KEY_PREFIXES = [
     'cookieConsent.buttons',
     'cookieConsent.categories',
     'cookieConsent.description',
+    'cookieConsent.descriptionAllMode',
     'cookieConsent.learnMore',
     'cookieConsent.title',
     'destinations.card',

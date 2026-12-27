@@ -85,11 +85,6 @@
     font-size: var(--text-body-sm);
 }
 
-.locked a {
-    color: var(--brand-primary);
-    text-decoration: underline;
-}
-
 .error {
     color: var(--destructive-text);
 }

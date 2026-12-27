@@ -125,6 +125,53 @@ describe('PlanCardCta', () => {
             'Si cambiás de plan, perdés tu promo: el importe nuevo no lleva el descuento y el código no se puede volver a canjear.'
         );
     });
+    it('previews the change over the ACTIVE subscription, not an unfinished one listed first', async () => {
+        const row = { vertical: 'accommodation', promo: null, succession: null };
+        pricingSituation.mockResolvedValue({
+            ok: true,
+            data: {
+                situation: 'SUBSCRIBED',
+                status: 'ACTIVE',
+                planVersionId: 'v1',
+                billingOptionId: 'm1'
+            }
+        });
+        listMine.mockResolvedValue({
+            ok: true,
+            data: {
+                subscriptions: [
+                    {
+                        ...row,
+                        id: 'pending',
+                        status: 'PENDING_AUTHORIZATION',
+                        paymentMethod: 'CARD'
+                    },
+                    { ...row, id: 'active', status: 'ACTIVE', paymentMethod: 'CARD' }
+                ]
+            }
+        });
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+        vi.stubGlobal('fetch', fetchMock);
+        render(
+            <PlanCardCta
+                locale="es"
+                vertical="accommodation"
+                planVersionId="v2"
+                billingOptions={{ monthly: 'm2', annual: null }}
+            />
+        );
+        fireEvent.click(await screen.findByRole('button', { name: /Cambiar a este plan/ }));
+        await waitFor(() => {
+            const previews = fetchMock.mock.calls
+                .map(([url]) => String(url))
+                .filter((url) => url.includes('/plan-change-preview'));
+            expect(previews).toEqual([
+                expect.stringContaining('/billing-subscription/active/plan-change-preview')
+            ]);
+        });
+    });
     it('TEST:B8b:25 discloses deferred courtesy before a nonmonthly pricing change', async () => {
         pricingSituation.mockResolvedValue({
             ok: true,

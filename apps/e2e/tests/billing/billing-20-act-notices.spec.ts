@@ -331,7 +331,7 @@ test.describe('TEST:B8b:25 AC:B8b:25 act notices @p0 @billing @clock', () => {
         );
     });
 
-    test('fila 5 (traspaso HOS-1580 → HOS-1592): live courtesy shows its end date and offers no pause', async ({
+    test('fila 5 (traspaso HOS-1580 → HOS-1592): live courtesy shows its end date and names what a pause gives up', async ({
         page
     }) => {
         if (!world) throw new Error('Expected case-local fake provider.');
@@ -384,6 +384,12 @@ test.describe('TEST:B8b:25 AC:B8b:25 act notices @p0 @billing @clock', () => {
             `Bonificada hasta el ${formatMarketDate(courtesy.ends_at)}`
         );
         await expect(article.getByRole('button', { name: 'Pausar suscripción' })).toHaveCount(0);
+        await article
+            .getByRole('button', { name: 'Renunciar a los meses bonificados y pausar' })
+            .click();
+        await expect(article.getByTestId('pause-courtesy-forfeit')).toContainText(
+            formatMarketDate(courtesy.ends_at)
+        );
     });
 
     test('a provider reread without authorized status explains the last charge remedy', async ({

@@ -47,7 +47,8 @@ export function TouristPlanAction({
     mode = 'offer',
     planVersionId,
     fullWidth = false,
-    showComparisonCopy = true
+    showComparisonCopy = true,
+    showOfferCopy = true
 }: {
     readonly locale: SupportedLocale;
     readonly plans: readonly Plan[];
@@ -63,6 +64,8 @@ export function TouristPlanAction({
      * Defaults to `true`, so every other call site renders exactly as before (HOS-2647).
      */
     readonly showComparisonCopy?: boolean;
+    /** `false` when the surrounding card already prints the price line itself. */
+    readonly showOfferCopy?: boolean;
 }) {
     const { t } = createTranslations(locale);
     const [result, setResult] = useState<Situation>();
@@ -172,7 +175,7 @@ export function TouristPlanAction({
             {inheritsVip && mode !== 'freeCard' && (
                 <p>{t('publish.subscribe.touristVipInherited')}</p>
             )}
-            {copy && state !== 'paid' && <p>{copy}</p>}
+            {showOfferCopy && copy && state !== 'paid' && <p>{copy}</p>}
             {mode === 'compare' &&
                 (showComparisonCopy || state === 'paid') &&
                 benefitLinks.length > 0 && (

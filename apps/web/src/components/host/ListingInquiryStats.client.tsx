@@ -1,5 +1,6 @@
 import type { ConversationVertical } from '@repo/schemas';
 import { useEffect, useState } from 'react';
+import { Disclosure } from '@/components/account/ui/Disclosure';
 import { Section } from '@/components/account/ui/Section';
 import { ListingPicker } from '@/components/listing/ListingPicker.client';
 import { hostAnalyticsApi } from '@/lib/api/endpoints-protected';
@@ -26,7 +27,7 @@ export function ListingInquiryStats({
     readonly locale: SupportedLocale;
     readonly vertical: ConversationVertical;
 }) {
-    const { t } = createTranslations(locale);
+    const { t, tPlural } = createTranslations(locale);
     const [listingId, setListingId] = useState(listings[0]?.id ?? '');
     const [state, setState] = useState<{
         readonly listingId: string;
@@ -67,28 +68,40 @@ export function ListingInquiryStats({
                 value={listingId}
                 onChange={setListingId}
             />
-            <ResponseRateWidget
-                embedded
-                locale={locale}
-                data={current?.rate.ok ? current.rate.data : undefined}
-                isLoading={!current}
-                error={
-                    current?.rate.ok === false
-                        ? t('host.dashboard.analytics.responseRate.error')
-                        : null
+            {/* Closed by default, with the key figure in the trigger. */}
+            <Disclosure
+                summary={
+                    current?.trend.ok
+                        ? tPlural(
+                              'listing.owner.messages.summary',
+                              current.trend.data.months.reduce((sum, m) => sum + m.count, 0)
+                          )
+                        : t('listing.owner.messages.detail', 'Ver detalle')
                 }
-            />
-            <InquiryTrendWidget
-                embedded
-                locale={locale}
-                data={current?.trend.ok ? current.trend.data : undefined}
-                isLoading={!current}
-                error={
-                    current?.trend.ok === false
-                        ? t('host.dashboard.analytics.inquiries.error')
-                        : null
-                }
-            />
+            >
+                <ResponseRateWidget
+                    embedded
+                    locale={locale}
+                    data={current?.rate.ok ? current.rate.data : undefined}
+                    isLoading={!current}
+                    error={
+                        current?.rate.ok === false
+                            ? t('host.dashboard.analytics.responseRate.error')
+                            : null
+                    }
+                />
+                <InquiryTrendWidget
+                    embedded
+                    locale={locale}
+                    data={current?.trend.ok ? current.trend.data : undefined}
+                    isLoading={!current}
+                    error={
+                        current?.trend.ok === false
+                            ? t('host.dashboard.analytics.inquiries.error')
+                            : null
+                    }
+                />
+            </Disclosure>
         </Section>
     );
 }

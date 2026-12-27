@@ -155,6 +155,10 @@ function graceLine({ row, t, locale }: LineInput): readonly MySubscriptionStateL
             text: date
                 ? t('account.subscription.mine.graceNotice.CARD', undefined, { date })
                 : t('account.subscription.mine.graceChangePlan.CARD')
+        },
+        {
+            testId: 'my-subscription-grace-steps',
+            text: t('account.subscription.mine.updateCard.steps')
         }
     ];
 }
@@ -199,6 +203,34 @@ function scheduledLine({ row, t, locale }: LineInput): readonly MySubscriptionSt
     ];
 }
 
+/** A queued plan change of an active subscription: the plan it moves to, its price and date. */
+function scheduledChangeLine({ row, t, locale }: LineInput): readonly MySubscriptionStateLine[] {
+    if (row.status !== 'ACTIVE' || !row.scheduledChange) return [];
+    const { target, effectiveAt } = row.scheduledChange;
+    const date = formatSelfCancelDate({ iso: effectiveAt, locale }) ?? '';
+    return [
+        {
+            testId: 'my-subscription-scheduled-change',
+            text: target
+                ? t('account.subscription.mine.planChange.scheduledTo', undefined, {
+                      plan: getPlanDisplayName({
+                          plan: { slug: target.slug, name: target.name, description: '' },
+                          vertical: row.vertical,
+                          t
+                      }),
+                      amount: formatMinor({
+                          amount: target.amount,
+                          currency: target.currency,
+                          locale
+                      }),
+                      cycle: t(SIGNUP_CYCLE_LABEL_KEY[target.cycle]),
+                      date
+                  })
+                : t('account.subscription.mine.planChange.downgrade', undefined, { date })
+        }
+    ];
+}
+
 const LINES_BY_STATUS: Partial<
     Record<Row['status'], (input: LineInput) => readonly MySubscriptionStateLine[]>
 > = {
@@ -219,5 +251,9 @@ const LINES_BY_STATUS: Partial<
 export function resolveMySubscriptionStateLines(
     input: LineInput
 ): readonly MySubscriptionStateLine[] {
-    return [...(LINES_BY_STATUS[input.row.status]?.(input) ?? []), ...planChangeLine(input)];
+    return [
+        ...(LINES_BY_STATUS[input.row.status]?.(input) ?? []),
+        ...scheduledChangeLine(input),
+        ...planChangeLine(input)
+    ];
 }

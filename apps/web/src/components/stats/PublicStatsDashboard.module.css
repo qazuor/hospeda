@@ -125,7 +125,12 @@
     fill: var(--brand-primary);
 }
 
-.barLabel,
+/* SVG user units: it scales with the viewBox, and twelve months have to fit. */
+.barLabel {
+    font-size: 7px;
+    fill: var(--core-muted-foreground);
+}
+
 .figure {
     margin: 0;
 }

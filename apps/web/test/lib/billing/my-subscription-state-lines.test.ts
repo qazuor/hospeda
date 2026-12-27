@@ -47,9 +47,10 @@ describe('resolveMySubscriptionStateLines', () => {
         expect(lines({})).toEqual([]);
     });
 
-    it('P-016: explains a failed card charge in ONE paragraph, remedy and deadline first', () => {
+    it('P-016: explains a failed card charge, remedy and deadline first, then the steps', () => {
         const [line, ...rest] = lines({ status: 'GRACE_PERIOD', graceEndsAt: DATE });
-        expect(rest).toEqual([]);
+        expect(rest.map(({ testId }) => testId)).toEqual(['my-subscription-grace-steps']);
+        expect(rest[0]?.text).toContain('elegí otro medio de pago');
         expect(line?.testId).toBe('my-subscription-grace');
         expect(line?.text).toContain('13 de enero de 2027');
         expect(line?.text.indexOf('Cambiá la tarjeta')).toBeLessThan(
@@ -58,7 +59,8 @@ describe('resolveMySubscriptionStateLines', () => {
     });
 
     it('P-016: a manual payer is told to pay the installment, never to change a card', () => {
-        const [line] = lines({ status: 'GRACE_PERIOD', paymentMethod: 'MANUAL' });
+        const [line, ...rest] = lines({ status: 'GRACE_PERIOD', paymentMethod: 'MANUAL' });
+        expect(rest).toEqual([]);
         expect(line?.text).toContain('pagando tu cuota');
         expect(line?.text).not.toContain('tarjeta');
     });
@@ -132,6 +134,22 @@ describe('resolveMySubscriptionStateLines', () => {
         expect(result).toHaveLength(1);
         expect(result[0]?.text).toContain('ya no da servicio');
         expect(result[0]?.text).not.toContain('seguís con tu plan actual');
+    });
+
+    it('P-131: a queued change names the plan, its price and the date', () => {
+        const [line, ...rest] = lines({ scheduledChange: { effectiveAt: DATE, target } });
+        expect(rest).toEqual([]);
+        expect(line?.testId).toBe('my-subscription-scheduled-change');
+        expect(line?.text).toMatch(
+            /^Pasás a Premium \(\$\s?65\.000 por mes\) el 13 de enero de 2027\.$/u
+        );
+        // HOS-2381: only an ACTIVE subscription announces it; without a target, the date alone.
+        expect(
+            lines({ status: 'CANCEL_SCHEDULED', scheduledChange: { effectiveAt: DATE, target } })
+        ).toEqual([]);
+        expect(lines({ scheduledChange: { effectiveAt: DATE } })[0]?.text).toBe(
+            'Tu plan cambia el 13 de enero de 2027.'
+        );
     });
 
     it('falls back to the generic line when the API sends no target', () => {

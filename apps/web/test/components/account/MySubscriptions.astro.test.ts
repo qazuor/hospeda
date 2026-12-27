@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 const source = readFileSync(
@@ -143,22 +142,10 @@ describe('MySubscriptions SSR block', () => {
             'totalCourtesyMonths({ row, deferredCourtesies: result.deferredCourtesies })'
         );
     });
-    it('HOS-2381 shows the queued plan change date from the read, so it survives a reload', () => {
-        const article = source.slice(
-            source.indexOf('<PlanSummary name={summary.title}'),
-            source.indexOf('</PlanSummary>')
+    it('P-131 offers to undo only a change the owner queued on an ACTIVE card subscription', () => {
+        expect(source).toContain(
+            "row.status === 'ACTIVE' && row.paymentMethod === 'CARD' && row.scheduledChange?.undoable && row.scheduledChange.target && <ScheduledChangeUndo"
         );
-        const notice = article.match(
-            /\{([^{}]+) && <p class=\{styles\.line\} data-testid="my-subscription-scheduled-change">\{t\('account\.subscription\.mine\.planChange\.downgrade', undefined, \{ date: date\(row\.scheduledChange\.effectiveAt\) \}\)\}<\/p>\}/u
-        );
-        expect(notice).not.toBeNull();
-        const shows = (row: { status: string; scheduledChange?: { effectiveAt: string } | null }) =>
-            Boolean(runInNewContext(notice?.[1] ?? 'false', { row }));
-        const queued = { effectiveAt: '2026-12-05T22:10:44.000Z' };
-        expect(shows({ status: 'ACTIVE', scheduledChange: queued })).toBe(true);
-        expect(shows({ status: 'ACTIVE', scheduledChange: null })).toBe(false);
-        expect(shows({ status: 'ACTIVE' })).toBe(false);
-        expect(shows({ status: 'PAUSED', scheduledChange: queued })).toBe(false);
     });
     it('HOS-2344 offers resume and cancel for an open successor checkout in any status', () => {
         expect(source).toContain(
@@ -168,12 +155,15 @@ describe('MySubscriptions SSR block', () => {
             '{row.succession?.checkoutOpen && row.succession.successorId && <PlanChangeCheckoutPending client:visible successorId={row.succession.successorId} checkoutUrl={row.succession.checkoutUrl ?? null} locale={locale} />}'
         );
     });
-    it('TEST:B9b:8 / P-018 mounts pause only for ACTIVE, never over a pause or free months', () => {
+    it('TEST:B9b:8 / P-018 mounts pause for ACTIVE, and as a named forfeit over free months', () => {
         const article = source.slice(
             source.indexOf('<PlanSummary name={summary.title}'),
             source.indexOf('</PlanSummary>')
         );
-        expect([...article.matchAll(/<PauseOffer client:visible/gu)]).toHaveLength(1);
+        expect([...article.matchAll(/<PauseOffer client:visible/gu)]).toHaveLength(2);
+        expect(article).toMatch(
+            /row\.status === 'PAUSED' && row\.pause\?\.reason === 'COURTESY' && <PauseOffer client:visible [^>]* forfeitsCourtesy \/>/u
+        );
         expect(article).toContain("{row.status === 'ACTIVE' && <PauseOffer client:visible");
         expect(source).toContain(
             "if (row.status === 'PAUSED' && row.pause?.reason === 'COURTESY') return 'account.subscription.mine.status.COURTESY';"
@@ -208,7 +198,24 @@ describe('MySubscriptions SSR block', () => {
         expect(source).toContain('data-testid="my-subscription-resubscribe"');
         expect(source).toContain('plansPathForVertical({ vertical: ended.vertical })');
     });
-    it('P-150: leaves out promo codes and plan links while acting inside a client account', () => {
+    it('P-016: a card payer in grace gets the Mercado Pago subscriptions page as primary action', () => {
+        expect(source).toContain(
+            "row.status === 'GRACE_PERIOD' && row.paymentMethod === 'CARD' && <LinkButton size=\"md\" external locale={locale} href={MERCADO_PAGO_SUBSCRIPTIONS_URL}"
+        );
+    });
+    it('P-017: offers to resubscribe before the plain cancellation, inside the actions row', () => {
+        const actions = source.indexOf('data-testid="my-subscription-actions"');
+        const resubscribe = source.indexOf('{resubscribeVertical && <ResubscribeOffer');
+        expect(resubscribe).toBeGreaterThan(actions);
+        expect(resubscribe).toBeLessThan(source.indexOf('<SubscriptionCancel client:visible'));
+    });
+    it('P-150: leaves out every action the API refuses while acting inside a client account', () => {
+        expect(source).toContain(
+            '{!readOnly && <div class={styles.actions} data-testid="my-subscription-actions">'
+        );
+        expect(source).toContain(
+            "{!readOnly && row.status === 'PENDING_AUTHORIZATION' && <PendingAuthorizationActions"
+        );
         expect(source).toContain(
             '{!readOnly && PROMO_REDEEM_OFFERED[row.status][row.paymentMethod] &&'
         );
@@ -217,6 +224,10 @@ describe('MySubscriptions SSR block', () => {
             'utf8'
         );
         expect(page).toContain('const isActingAs = Boolean(user.actingAs);');
+        expect(page).toContain(
+            '...(isActingAs && { declinedSignups: [], expiredDeclinedSignups: [] })'
+        );
+        expect(page).not.toMatch(/\bownSubscriptions\?\.(?:declined|expiredDeclined)Signups/u);
         expect(page).toContain('const addonsHref = hasAddonTargets && !isActingAs ?');
         expect(page).toContain(
             '{activeTrials.length > 0 && !isActingAs && <div data-testid="trial-promo-redeem">'

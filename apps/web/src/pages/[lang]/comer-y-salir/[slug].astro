@@ -700,9 +700,12 @@ const headerProps = {
         <!-- Slot 2 «summary» (HOS-2579): the price range (moved out of the
              header) and «Ver carta» / «Consultar». -->
         {hasSummarySection && (
-        <ListingDetailSlot name="summary">
+        <ListingDetailSlot name="summary" anchorId={showReservations ? LISTING_SECTION_IDS.booking : undefined}>
             <!-- One action row: «Reservar» is the only filled button when the venue
                  takes reservations; everything else is secondary. -->
+            <!-- HOS-354: the whole card is inert in the owner preview (phone, email
+                 and menu links, not only the islands). -->
+            <PreviewInert>
             <VenueSummary
                 listingId={venue.id}
                 locale={locale}
@@ -716,9 +719,7 @@ const headerProps = {
                 secondary={showReservations}
             >
                 {showReservations && (
-                    <div id={LISTING_SECTION_IDS.booking} slot="lead">
-                        <div id="reservar-cumple">
-                        <PreviewInert>
+                    <div id="reservar-cumple" slot="lead">
                         <VenueReservationButton
                             client:visible
                             venueId={venue.id}
@@ -729,22 +730,19 @@ const headerProps = {
                             groupEnabled={groupEnabled}
                             birthdayBenefit={birthdayBenefit}
                         />
-                        </PreviewInert>
-                        </div>
                     </div>
                 )}
                 {/* HOS-2186: the inquiry form is always offered. In «menu» and «none»
                     modes the card's primary is not «Consultar», so it goes beside it. */}
                 {contactMode.kind !== 'panel' && (
-                    <PreviewInert>
                     <ListingSummaryActions client:idle listingId={venue.id} vertical="venue" locale={locale}
                         hasWhatsapp={false} panelId={contactPanelId}
                         primaryLabelKey="accommodations.detail.listingContact.bar.contact"
                         tone={showReservations || contactMode.kind === 'menu' || barPhoneHref || venue.contactInfo?.workEmail ? 'secondary' : 'primary'}
                         fallbackHref={`#${VENUE_CONTACT_ANCHOR_ID}`} />
-                    </PreviewInert>
                 )}
             </VenueSummary>
+            </PreviewInert>
         </ListingDetailSlot>
         )}
 

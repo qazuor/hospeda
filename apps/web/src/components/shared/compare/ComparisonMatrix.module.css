@@ -376,6 +376,11 @@
 }
 
 .tagList li {
+    /* A long name breaks inside the column instead of spilling past the table. */
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    hyphens: auto;
     padding: 0.125rem var(--space-2, 0.5rem);
     border-radius: var(--radius-pill, 999px);
     background-color: var(--muted);

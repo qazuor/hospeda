@@ -35,6 +35,7 @@
  */
 
 import { type JSX, useEffect, useState } from 'react';
+import { Disclosure } from '@/components/account/ui/Disclosure';
 import { LockedState } from '@/components/account/ui/LockedState';
 import { Section } from '@/components/account/ui/Section';
 import { Skeleton } from '@/components/account/ui/Skeleton';
@@ -450,49 +451,56 @@ export function VenueMenuQrWidget({
                                         </span>
                                     </div>
 
-                                    {state.stats.total === 0 ? (
-                                        <p className={styles.empty}>
-                                            {t(
-                                                'listing.owner.list.menuQr.empty',
-                                                'Todavía no tuvo escaneos en este período.'
-                                            )}
-                                        </p>
-                                    ) : (
-                                        <DailySeries items={state.stats.dailySeries} />
-                                    )}
+                                    <Disclosure
+                                        summary={t(
+                                            'listing.owner.list.menuQr.detail',
+                                            'Ver el QR y el detalle'
+                                        )}
+                                    >
+                                        {state.stats.total === 0 ? (
+                                            <p className={styles.empty}>
+                                                {t(
+                                                    'listing.owner.list.menuQr.empty',
+                                                    'Todavía no tuvo escaneos en este período.'
+                                                )}
+                                            </p>
+                                        ) : (
+                                            <DailySeries items={state.stats.dailySeries} />
+                                        )}
 
-                                    <div className={styles.breakdowns}>
-                                        <Breakdown
-                                            title={t(
-                                                'listing.owner.list.menuQr.device',
-                                                'Dispositivo'
-                                            )}
-                                            breakdown={state.stats.byDeviceType}
-                                            t={t}
-                                        />
-                                        <Breakdown
-                                            title={t(
-                                                'listing.owner.list.menuQr.os',
-                                                'Sistema operativo'
-                                            )}
-                                            breakdown={state.stats.byOs}
-                                            t={t}
-                                        />
-                                        <Breakdown
-                                            title={t(
-                                                'listing.owner.list.menuQr.language',
-                                                'Idioma'
-                                            )}
-                                            breakdown={state.stats.byBrowserLanguage}
-                                            t={t}
-                                        />
-                                    </div>
+                                        <div className={styles.breakdowns}>
+                                            <Breakdown
+                                                title={t(
+                                                    'listing.owner.list.menuQr.device',
+                                                    'Dispositivo'
+                                                )}
+                                                breakdown={state.stats.byDeviceType}
+                                                t={t}
+                                            />
+                                            <Breakdown
+                                                title={t(
+                                                    'listing.owner.list.menuQr.os',
+                                                    'Sistema operativo'
+                                                )}
+                                                breakdown={state.stats.byOs}
+                                                t={t}
+                                            />
+                                            <Breakdown
+                                                title={t(
+                                                    'listing.owner.list.menuQr.language',
+                                                    'Idioma'
+                                                )}
+                                                breakdown={state.stats.byBrowserLanguage}
+                                                t={t}
+                                            />
+                                        </div>
 
-                                    <QrBlock
-                                        listingName={listing.name}
-                                        qr={state.qr}
-                                        t={t}
-                                    />
+                                        <QrBlock
+                                            listingName={listing.name}
+                                            qr={state.qr}
+                                            t={t}
+                                        />
+                                    </Disclosure>
                                 </>
                             )}
                         </div>
