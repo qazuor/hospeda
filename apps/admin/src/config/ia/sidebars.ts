@@ -17,7 +17,9 @@
  */
 
 import { catalogoSidebar } from './sidebars/catalogo';
+import { comunicacionSidebar } from './sidebars/comunicacion';
 import { contenidoSidebar } from './sidebars/contenido';
+import { iaSidebar } from './sidebars/ia';
 import { plataformaSidebar } from './sidebars/plataforma';
 import type { SidebarInput } from './sidebars/sidebar-input';
 
@@ -489,115 +491,6 @@ const miCuentaSidebar: SidebarInput = {
 };
 
 // ---------------------------------------------------------------------------
-// marketingSidebar
-// ---------------------------------------------------------------------------
-
-/**
- * Marketing sidebar — newsletter and direct email tools.
- *
- * @example
- * ```ts
- * import { sidebars } from '@/config/ia/sidebars';
- * const items = sidebars.marketingSidebar.items;
- * ```
- */
-const marketingSidebar: SidebarInput = {
-    items: [
-        // ── Newsletter ────────────────────────────────────────────────────
-        {
-            type: 'group',
-            id: 'newsletter',
-            label: 'Newsletter',
-            icon: 'NewsletterIcon',
-            defaultOpen: false,
-            permissions: [
-                'NEWSLETTER_CAMPAIGN_VIEW',
-                'NEWSLETTER_SUBSCRIBER_VIEW',
-                'NEWSLETTER_SCHEDULE_VIEW'
-            ],
-            items: [
-                {
-                    type: 'link',
-                    id: 'campanas',
-                    label: 'Campañas',
-                    icon: 'ListIcon',
-                    route: '/newsletter/campaigns',
-                    permissions: ['NEWSLETTER_CAMPAIGN_VIEW']
-                },
-                {
-                    type: 'link',
-                    id: 'campana-new',
-                    label: 'Crear campaña',
-                    icon: 'AddIcon',
-                    route: '/newsletter/campaigns/new',
-                    permissions: ['NEWSLETTER_CAMPAIGN_WRITE']
-                },
-                {
-                    type: 'link',
-                    id: 'suscriptores',
-                    label: 'Suscriptores',
-                    icon: 'UsersIcon',
-                    route: '/newsletter/subscribers',
-                    permissions: ['NEWSLETTER_SUBSCRIBER_VIEW']
-                },
-                {
-                    type: 'link',
-                    id: 'plantillas-recurrentes',
-                    label: 'Plantillas recurrentes',
-                    icon: 'NewsletterIcon',
-                    route: '/newsletter/schedules',
-                    permissions: ['NEWSLETTER_SCHEDULE_VIEW']
-                }
-            ]
-        },
-        { type: 'separator', id: 'sep-direct-emails-mk' },
-        // ── Direct emails (HOS-2685) ───────────────────────────────────────
-        {
-            type: 'group',
-            id: 'direct-emails',
-            label: 'Correos directos',
-            icon: 'MailIcon',
-            defaultOpen: false,
-            permissions: ['DIRECT_EMAIL_VIEW'],
-            items: [
-                {
-                    type: 'link',
-                    id: 'direct-emails-history',
-                    label: 'Historial',
-                    icon: 'ListIcon',
-                    route: '/direct-emails',
-                    permissions: ['DIRECT_EMAIL_VIEW']
-                },
-                {
-                    type: 'link',
-                    id: 'direct-emails-new',
-                    label: 'Nuevo correo',
-                    icon: 'AddIcon',
-                    route: '/direct-emails/new',
-                    permissions: ['DIRECT_EMAIL_SEND']
-                },
-                {
-                    type: 'link',
-                    id: 'direct-emails-templates',
-                    label: 'Plantillas',
-                    icon: 'FileTextIcon',
-                    route: '/direct-emails/templates',
-                    permissions: ['DIRECT_EMAIL_VIEW']
-                },
-                {
-                    type: 'link',
-                    id: 'direct-emails-suppressions',
-                    label: 'Bajas',
-                    icon: 'ShieldIcon',
-                    route: '/direct-emails/suppressions',
-                    permissions: ['DIRECT_EMAIL_VIEW']
-                }
-            ]
-        }
-    ]
-};
-
-// ---------------------------------------------------------------------------
 // Registry export
 // ---------------------------------------------------------------------------
 
@@ -617,9 +510,10 @@ export const sidebars: Record<string, SidebarInput> = {
     inicioSidebar,
     catalogoSidebar,
     contenidoSidebar,
-    marketingSidebar,
+    comunicacionSidebar,
     comunidadSidebar,
     comercialSidebar,
+    iaSidebar,
     plataformaSidebar,
     analisisSidebar,
     miCuentaSidebar

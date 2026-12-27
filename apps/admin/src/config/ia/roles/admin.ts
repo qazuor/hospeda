@@ -3,7 +3,7 @@
  *
  * The ADMIN has access to all 7 top-level sections, the shared admin base
  * dashboard (cards A–G), full quick-create access, and a compact icon-only
- * bottom nav on mobile (all 7 sections).
+ * bottom nav on mobile (every section).
  *
  * The ADMIN dashboard (`adminBaseDashboard`) is the shared 7-card base.
  * Cards H–I (Audit Logs + Billing stats) are SUPER_ADMIN-only and exist only
@@ -25,13 +25,13 @@ import type { RoleConfigSchema } from '../schema';
 /**
  * Role configuration for ADMIN.
  *
- * - All 7 sections are exposed in the main menu (same as SUPER_ADMIN).
+ * - All sections are exposed in the main menu (same as SUPER_ADMIN).
  * - The `adminBaseDashboard` shows cards A–G (shared with SUPER_ADMIN base).
  *   SUPER_ADMIN-only cards H–I are absent from this dashboard by config
  *   (SPEC-155 AC-31) — no permission check required to hide them from ADMIN.
  * - Quick-create shows all registered create actions, filtered at render time by
  *   the user's permissions.
- * - Bottom nav exposes all 7 sections on mobile (icon-only compact mode); no FAB.
+ * - Bottom nav exposes every section on mobile (icon-only compact mode); no FAB.
  * - No label overrides — canonical labels apply throughout.
  *
  * @example
@@ -47,9 +47,10 @@ export const adminRole: z.input<typeof RoleConfigSchema> = {
         'inicio',
         'catalogo',
         'contenido',
-        'marketing',
+        'comunicacion',
         'comunidad',
         'comercial',
+        'ia',
         'plataforma',
         'analisis'
     ],
@@ -64,8 +65,10 @@ export const adminRole: z.input<typeof RoleConfigSchema> = {
             'inicio',
             'catalogo',
             'contenido',
+            'comunicacion',
             'comunidad',
             'comercial',
+            'ia',
             'plataforma',
             'analisis'
         ],

@@ -3,7 +3,7 @@
  *
  * The SUPER_ADMIN has access to all 7 top-level sections, the assembled
  * platform dashboard (base A–G + super-only H–I), full quick-create access,
- * and a compact icon-only bottom nav on mobile exposing all 7 sections.
+ * and a compact icon-only bottom nav on mobile exposing every section.
  *
  * The SUPER_ADMIN dashboard (`superAdminDashboard`) is the assembled 9-card
  * view: `adminBaseDashboard` (cards A–G, shared with ADMIN) spread together
@@ -24,13 +24,13 @@ import type { RoleConfigSchema } from '../schema';
 /**
  * Role configuration for SUPER_ADMIN.
  *
- * - All 7 sections are exposed in the main menu.
+ * - All sections are exposed in the main menu.
  * - The `superAdminDashboard` shows all 9 cards: base (A–G) + super-only (H–I).
  *   Cards H and I carry `onMissing: 'hide'` as a belt-and-suspenders guard;
  *   in practice only SUPER_ADMIN resolves to this dashboard at all.
  * - Quick-create shows all registered create actions (filtered at render time by
  *   the user's actual permissions, which for SUPER_ADMIN is the full set).
- * - Bottom nav exposes all 7 sections on mobile (icon-only compact mode); no FAB.
+ * - Bottom nav exposes every section on mobile (icon-only compact mode); no FAB.
  * - No label overrides — canonical labels apply throughout.
  *
  * @example
@@ -47,9 +47,10 @@ export const superAdminRole: z.input<typeof RoleConfigSchema> = {
         'inicio',
         'catalogo',
         'contenido',
-        'marketing',
+        'comunicacion',
         'comunidad',
         'comercial',
+        'ia',
         'plataforma',
         'analisis'
     ],
@@ -64,8 +65,10 @@ export const superAdminRole: z.input<typeof RoleConfigSchema> = {
             'inicio',
             'catalogo',
             'contenido',
+            'comunicacion',
             'comunidad',
             'comercial',
+            'ia',
             'plataforma',
             'analisis'
         ],

@@ -17,7 +17,8 @@ const ALL_SIDEBAR_IDS = [
     'inicioSidebar',
     'catalogoSidebar',
     'contenidoSidebar',
-    'marketingSidebar',
+    'comunicacionSidebar',
+    'iaSidebar',
     'comunidadSidebar',
     'comercialSidebar',
     'plataformaSidebar',
@@ -37,16 +38,16 @@ const ORIGINAL_SECTION_IDS = [
 ] as const;
 
 // Sections added after the original 7
-const ADDED_SECTION_IDS = ['miCuenta', 'marketing'] as const;
+const ADDED_SECTION_IDS = ['miCuenta', 'comunicacion', 'ia'] as const;
 
 describe('sections', () => {
     describe('registry shape', () => {
-        it('should export exactly 9 sections (7 original + miCuenta + marketing)', () => {
+        it('should export exactly 10 sections', () => {
             // Arrange
             const keys = Object.keys(sections);
 
             // Assert
-            expect(keys).toHaveLength(9);
+            expect(keys).toHaveLength(10);
         });
 
         it('should contain all original section IDs', () => {
@@ -139,7 +140,8 @@ describe('sections', () => {
 
         it('should map each added section to its matching sidebar', () => {
             expect(sections.miCuenta.sidebar).toBe('miCuentaSidebar');
-            expect(sections.marketing.sidebar).toBe('marketingSidebar');
+            expect(sections.comunicacion.sidebar).toBe('comunicacionSidebar');
+            expect(sections.ia.sidebar).toBe('iaSidebar');
         });
     });
 

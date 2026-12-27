@@ -129,10 +129,10 @@ describe('useCurrentSection', () => {
         '/newsletter/schedules',
         '/newsletter/subscribers',
         '/direct-emails'
-    ])('resolves %s to the marketing section', (pathname) => {
+    ])('resolves %s to the "comunicacion" section', (pathname) => {
         setPathname(pathname);
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('marketing');
+        expect(result.current?.id).toBe('comunicacion');
         expect(result.current?.route).toBe('/newsletter/campaigns');
         expect(result.current?.defaultRoute).toBe('/newsletter/campaigns');
     });

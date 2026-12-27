@@ -61,7 +61,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             menuPath
         ]);
         expect(Object.fromEntries(names)).toEqual({
-            aiSettings: 'Plataforma → Configuración IA',
+            aiSettings: 'IA → Ajustes',
             allianceLeads: 'Comercial → Leads de aliados',
             billingSettings: 'Comercial → Configuración',
             cloudinaryUsage: 'Plataforma → Uso de Cloudinary',
@@ -70,7 +70,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
             reconciliation: 'Comercial → Conciliación',
             reconciliationMark: 'Comercial → Conciliación',
             subscription: 'Comercial → Suscripciones',
-            whatsappSpend: 'Plataforma → Gasto de WhatsApp'
+            whatsappSpend: 'IA → Gasto de WhatsApp'
         });
     });
 

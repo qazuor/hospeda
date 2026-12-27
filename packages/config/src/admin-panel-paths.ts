@@ -21,7 +21,7 @@ function segment({ name, value }: { readonly name: string; readonly value: strin
 export const ADMIN_PANEL_PATHS = {
     aiSettings: {
         path: () => '/ai/settings',
-        menuPath: 'Plataforma → Configuración IA'
+        menuPath: 'IA → Ajustes'
     },
     allianceLeads: {
         path: () => '/platform/alliance-leads',
@@ -60,7 +60,7 @@ export const ADMIN_PANEL_PATHS = {
     },
     whatsappSpend: {
         path: () => '/ai/whatsapp-spend',
-        menuPath: 'Plataforma → Gasto de WhatsApp'
+        menuPath: 'IA → Gasto de WhatsApp'
     }
 } as const;
 

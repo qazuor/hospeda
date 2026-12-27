@@ -87,7 +87,7 @@ describe('build-navigation-index (HOS-4208)', () => {
             userPermissions: SUPER_ADMIN_PERMISSIONS
         });
         const aiSettings = findScreen(index.screens, 'ai-settings');
-        expect(aiSettings.label).toContain('Configuración');
+        expect(aiSettings.aliases).toContain('Configuración IA');
         expect(matchesQuery(aiSettings, normalizeSearchText('configuracion'))).toBe(true);
         expect(matchesQuery(aiSettings, normalizeSearchText('CONFIGURACIÓN IA'))).toBe(true);
         expect(normalizeSearchText('Árbol Eléctrico')).toBe('arbol electrico');

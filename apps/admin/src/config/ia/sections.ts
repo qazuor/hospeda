@@ -71,6 +71,18 @@ export const sections: Record<string, Section> = {
     },
 
     /**
+     * Comunicación: newsletter, direct emails, announcements and email previews (HOS-4182).
+     */
+    comunicacion: {
+        id: 'comunicacion',
+        label: 'Comunicación',
+        icon: 'NewsletterIcon',
+        route: ADMIN_ROUTES.newsletterCampaigns.list,
+        defaultRoute: ADMIN_ROUTES.newsletterCampaigns.list,
+        sidebar: 'comunicacionSidebar'
+    },
+
+    /**
      * Comunidad — Users, conversations, roles & permissions, moderation.
      * Community management and access control.
      */
@@ -95,6 +107,18 @@ export const sections: Record<string, Section> = {
         route: ADMIN_ROUTES.ownerPromotions.list,
         defaultRoute: ADMIN_ROUTES.ownerPromotions.list,
         sidebar: 'comercialSidebar'
+    },
+
+    /**
+     * IA: settings, keys, prompts, consumption and conversations of the assistants (HOS-4182).
+     */
+    ia: {
+        id: 'ia',
+        label: 'IA',
+        icon: 'SparkleIcon',
+        route: '/ai/settings',
+        defaultRoute: '/ai/settings',
+        sidebar: 'iaSidebar'
     },
 
     /**
@@ -137,17 +161,5 @@ export const sections: Record<string, Section> = {
         route: ADMIN_ROUTES.accountProfile.list,
         defaultRoute: ADMIN_ROUTES.accountProfile.list,
         sidebar: 'miCuentaSidebar'
-    },
-
-    /**
-     * Marketing — Newsletter campaigns and direct email tools.
-     */
-    marketing: {
-        id: 'marketing',
-        label: 'Marketing',
-        icon: 'PromotionsIcon',
-        route: ADMIN_ROUTES.newsletterCampaigns.list,
-        defaultRoute: ADMIN_ROUTES.newsletterCampaigns.list,
-        sidebar: 'marketingSidebar'
     }
 } as const;

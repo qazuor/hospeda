@@ -19,12 +19,13 @@ const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 /** Input type for sidebar items (fields with .default() are optional). */
 type SidebarItemInput = z.input<typeof SidebarItemSchema>;
 
-// All canonical sidebar IDs (7 original + miCuenta + marketing)
+// All canonical sidebar IDs
 const CANONICAL_SIDEBAR_IDS = [
     'inicioSidebar',
     'catalogoSidebar',
     'contenidoSidebar',
-    'marketingSidebar',
+    'comunicacionSidebar',
+    'iaSidebar',
     'comunidadSidebar',
     'comercialSidebar',
     'plataformaSidebar',
@@ -99,8 +100,8 @@ function collectHiddenItems(items: SidebarItemInput[]): SidebarItemInput[] {
 
 describe('sidebars', () => {
     describe('registry shape', () => {
-        it('should export exactly 9 sidebars (7 original + miCuenta + marketing)', () => {
-            expect(Object.keys(sidebars)).toHaveLength(9);
+        it('should export exactly 10 sidebars', () => {
+            expect(Object.keys(sidebars)).toHaveLength(10);
         });
 
         it('should contain all canonical sidebar IDs', () => {
@@ -123,9 +124,9 @@ describe('sidebars', () => {
         });
     });
 
-    describe('marketingSidebar', () => {
+    describe('comunicacionSidebar', 'iaSidebar', () => {
         it('keeps newsletter and direct email navigation without social publishing', () => {
-            const { items } = sidebars.marketingSidebar;
+            const { items } = sidebars.comunicacionSidebar;
             expect(items.map(({ id }) => id)).toEqual([
                 'newsletter',
                 'sep-direct-emails-mk',

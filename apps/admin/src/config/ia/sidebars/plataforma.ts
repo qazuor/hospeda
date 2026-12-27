@@ -24,9 +24,8 @@ export const plataformaSidebar: SidebarInput = {
             permissions: [
                 'SETTINGS_MANAGE',
                 'SETTINGS_GENERAL_VIEW',
-                'NOTIFICATION_TEMPLATE_PREVIEW',
                 'ANALYTICS_TRACKING_MODE_MANAGE',
-                'MAINTENANCE_MODE_WRITE'
+                'SYSTEM_MAINTENANCE_MODE'
             ],
             items: [
                 {
@@ -61,18 +60,6 @@ export const plataformaSidebar: SidebarInput = {
                 },
                 {
                     type: 'link',
-                    id: 'email-previews',
-                    label: 'Emails',
-                    icon: 'MailIcon',
-                    route: '/platform/emails',
-                    // Same gate as the route's RoutePermissionGuard (HOS-2519,
-                    // the HOS-981 rule: menu gate === route gate).
-                    permissions: ['NOTIFICATION_TEMPLATE_PREVIEW'],
-                    // AC-7.1: hidden, not disabled, without the permission.
-                    onMissing: 'hide'
-                },
-                {
-                    type: 'link',
                     id: 'critical-settings',
                     label: 'Configuración crítica',
                     icon: 'ShieldAlertIcon',
@@ -81,16 +68,6 @@ export const plataformaSidebar: SidebarInput = {
                     // (ADMIN has ACCESS_PANEL_ADMIN, so that gate would never hide it).
                     // SYSTEM_MAINTENANCE_MODE is SUPER-exclusive in ROLE_PERMISSIONS.
                     permissions: ['SYSTEM_MAINTENANCE_MODE'],
-                    onMissing: 'hide'
-                },
-                {
-                    type: 'link',
-                    id: 'announcements',
-                    label: 'Anuncios globales',
-                    icon: 'NotificationIcon',
-                    route: '/platform/critical/announcements',
-                    // Same gate as the route's beforeLoad.
-                    permissions: ['MAINTENANCE_MODE_WRITE'],
                     onMissing: 'hide'
                 }
             ]
@@ -273,72 +250,7 @@ export const plataformaSidebar: SidebarInput = {
             route: '/content/partner-types',
             permissions: ['PARTNER_TYPE_VIEW']
         },
-        { type: 'separator', id: 'sep-ai' },
-        // ── Inteligencia Artificial ────────────────────────────────────────
-        {
-            type: 'link',
-            id: 'ai-settings',
-            label: 'Configuración IA',
-            icon: 'MetricsIcon',
-            route: '/ai/settings',
-            permissions: ['AI_SETTINGS_MANAGE'],
-            onMissing: 'hide'
-        },
-        {
-            type: 'link',
-            id: 'ai-usage',
-            label: 'Consumo de IA',
-            icon: 'MetricsIcon',
-            route: '/ai/usage',
-            permissions: ['AI_SETTINGS_MANAGE'],
-            onMissing: 'hide'
-        },
-        {
-            type: 'link',
-            id: 'ai-credentials',
-            label: 'Credenciales IA',
-            icon: 'ShieldIcon',
-            route: '/ai/credentials',
-            permissions: ['AI_SETTINGS_MANAGE'],
-            onMissing: 'hide'
-        },
-        {
-            type: 'link',
-            id: 'ai-prompts',
-            label: 'Prompts IA',
-            icon: 'FileTextIcon',
-            route: '/ai/prompts',
-            permissions: ['AI_SETTINGS_MANAGE'],
-            onMissing: 'hide'
-        },
-        {
-            type: 'link',
-            id: 'ai-playground',
-            label: 'Playground IA',
-            icon: 'SparkleIcon',
-            route: '/ai/playground',
-            permissions: ['AI_SETTINGS_MANAGE'],
-            onMissing: 'hide'
-        },
-        {
-            type: 'link',
-            id: 'ai-conversations',
-            label: 'Conversaciones IA',
-            icon: 'ChatIcon',
-            route: '/ai/conversations',
-            permissions: ['AI_CONVERSATION_VIEW_ANY'],
-            onMissing: 'hide'
-        },
-        // HOS-3020: estimated Meta spend of the month and its alert settings.
-        {
-            type: 'link',
-            id: 'ai-whatsapp-spend',
-            label: 'Gasto de WhatsApp',
-            icon: 'MetricsIcon',
-            route: '/ai/whatsapp-spend',
-            permissions: ['AI_SETTINGS_MANAGE'],
-            onMissing: 'hide'
-        },
+        { type: 'separator', id: 'sep-whatsapp' },
         // HOS-2939: numbers already linked to another account that ask to be freed.
         {
             type: 'link',

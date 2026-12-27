@@ -3,12 +3,14 @@
  * permission of each one, and that no screen is repeated or left without a way in.
  */
 
+import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { PermissionEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { buildNavigationIndex } from '@/components/search/build-navigation-index';
 import { rawConfig } from '@/config/ia/index';
 import { AdminIAConfigSchema, type LinkItem } from '@/config/ia/schema';
 import { validatedConfig } from '@/config/ia/validate';
+import { resolveSectionLanding } from '@/lib/nav/permission-visibility';
 
 type PermissionKey = keyof typeof PermissionEnum;
 /** Group (null at the top level), label, address and permissions of an entry. */
@@ -69,17 +71,59 @@ const FINAL_SECTIONS: Readonly<
                 ['TAG_VIEW_ALL_USER_TAGS']
             ]
         ]
+    },
+    comunicacion: {
+        label: 'Comunicación',
+        entries: [
+            ['Newsletter', 'Campañas', '/newsletter/campaigns', ['NEWSLETTER_CAMPAIGN_VIEW']],
+            [
+                'Newsletter',
+                'Envíos recurrentes',
+                '/newsletter/schedules',
+                ['NEWSLETTER_SCHEDULE_VIEW']
+            ],
+            [
+                'Newsletter',
+                'Suscriptores',
+                '/newsletter/subscribers',
+                ['NEWSLETTER_SUBSCRIBER_VIEW']
+            ],
+            ['Correos directos', 'Historial', '/direct-emails', ['DIRECT_EMAIL_VIEW']],
+            ['Correos directos', 'Nuevo', '/direct-emails/new', ['DIRECT_EMAIL_SEND']],
+            ['Correos directos', 'Plantillas', '/direct-emails/templates', ['DIRECT_EMAIL_VIEW']],
+            ['Correos directos', 'Bajas', '/direct-emails/suppressions', ['DIRECT_EMAIL_VIEW']],
+            [
+                null,
+                'Avisos globales',
+                '/platform/critical/announcements',
+                ['MAINTENANCE_MODE_WRITE']
+            ],
+            [null, 'Vista previa de correos', '/platform/emails', ['NOTIFICATION_TEMPLATE_PREVIEW']]
+        ]
+    },
+    ia: {
+        label: 'IA',
+        entries: [
+            [null, 'Ajustes', '/ai/settings', ['AI_SETTINGS_MANAGE']],
+            [null, 'Credenciales', '/ai/credentials', ['AI_SETTINGS_MANAGE']],
+            [null, 'Prompts', '/ai/prompts', ['AI_SETTINGS_MANAGE']],
+            [null, 'Playground', '/ai/playground', ['AI_SETTINGS_MANAGE']],
+            [null, 'Consumo', '/ai/usage', ['AI_SETTINGS_MANAGE']],
+            [null, 'Gasto de WhatsApp', '/ai/whatsapp-spend', ['AI_SETTINGS_MANAGE']],
+            [null, 'Conversaciones', '/ai/conversations', ['AI_CONVERSATION_VIEW_ANY']]
+        ]
     }
 };
 
 /** Sections of the old menu that no longer exist anywhere in the config. */
-const RETIRED_SECTIONS = ['editorial'];
+const RETIRED_SECTIONS = ['editorial', 'marketing'];
 
 /** Screens that left a final section and wait in Plataforma for F6.2d. */
 const WAITING_IN_PLATFORM = [
     '/content/fix-requests',
     '/content/moderation-terms',
-    '/content/moderation-thresholds'
+    '/content/moderation-thresholds',
+    '/ai/whatsapp-link-reviews'
 ];
 
 /** The «Crear ...» entries that left the menu: the + button and the search keep them. */
@@ -89,7 +133,8 @@ const CREATE_SCREENS = [
     '/venues/new',
     '/experiences/new',
     '/posts/new',
-    '/events/new'
+    '/events/new',
+    '/newsletter/campaigns/new'
 ];
 
 const ROLES = Object.entries(validatedConfig.roles);
@@ -129,7 +174,10 @@ describe.each(Object.entries(FINAL_SECTIONS))('section %s of the menu', (section
     });
 
     it('is in the menu of every role and opens on one of its own entries', () => {
-        for (const [, role] of ROLES) expect(role.mainMenu).toContain(sectionId);
+        for (const [, role] of ROLES) {
+            expect(role.mainMenu).toContain(sectionId);
+            expect(role.mobile?.bottomNav).toContain(sectionId);
+        }
         const section = validatedConfig.sections[sectionId];
         expect(expected.entries.map(([, , route]) => route)).toContain(section?.defaultRoute);
     });
@@ -181,6 +229,27 @@ describe('the whole menu', () => {
     it('keeps in Plataforma the screens that wait for F6.2d', () => {
         const platform = linksOf({ sectionId: 'plataforma' }).map(({ link }) => link.route);
         expect(platform).toEqual(expect.arrayContaining(WAITING_IN_PLATFORM));
+    });
+
+    it('gives emails the name each screen has in the menu', () => {
+        const names = menuSections.flatMap((sectionId) =>
+            linksOf({ sectionId }).map(
+                ({ link }) => `${validatedConfig.sections[sectionId]?.label} → ${link.label}`
+            )
+        );
+        for (const { menuPath } of Object.values(ADMIN_PANEL_PATHS)) {
+            expect(names).toContain(menuPath);
+        }
+    });
+
+    it('opens a section on the first entry the person can use', () => {
+        const section = validatedConfig.sections.ia;
+        const items = validatedConfig.sidebars.iaSidebar?.items ?? [];
+        if (!section) throw new Error('the IA section is missing');
+        const landing = (userPermissions: readonly PermissionEnum[]) =>
+            resolveSectionLanding({ section, items, userPermissions });
+        expect(landing([PermissionEnum.AI_SETTINGS_MANAGE])).toBe('/ai/settings');
+        expect(landing([PermissionEnum.AI_CONVERSATION_VIEW_ANY])).toBe('/ai/conversations');
     });
 
     it('offers creating a record from the + button and the search, not from the menu', () => {
