@@ -1,6 +1,7 @@
 // Export all entity schemas
 export * from './accommodation/index.js';
 export * from './accommodation-calendar-sync/index.js';
+export * from './accommodation-conversion/index.js';
 export * from './accommodation-external/index.js';
 export * from './accommodation-occupancy/index.js';
 export * from './accommodation-unit/index.js';

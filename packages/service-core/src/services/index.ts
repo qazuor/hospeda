@@ -50,6 +50,7 @@ export {
     publishEligibilityAllowsPublish,
     publishEligibilityStartsLocalTrial
 } from './accommodation/accommodation.types';
+export * from './accommodation-conversion/index';
 export * from './accommodation-external-reputation/index.js';
 export * from './accommodation-import/index.js';
 // HOS-55: the switch that decides only who can create or convert complexes and hotels.
