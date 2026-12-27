@@ -9,6 +9,7 @@ import {
 } from '@repo/schemas';
 import {
     assertAgreementStaffAccess,
+    assertNotAgreementChild,
     CANCEL_ACTIVE_REJECTIONS,
     type CancelActiveRejection,
     type CancelActiveSubscriptionResult,
@@ -190,6 +191,7 @@ export const adminCancelSubscriptionRoute = createAdminRoute({
                     'ADMINISTRATIVE_ACTION_FORBIDDEN',
                     'Administrative self-cancellation is forbidden'
                 );
+            assertNotAgreementChild(found.row);
             const status = found.row.status;
             if (!(SUBSCRIPTION_STATUSES as readonly string[]).includes(status)) rejectState();
             const plan = STATUS_ACTION[status as (typeof SUBSCRIPTION_STATUSES)[number]];

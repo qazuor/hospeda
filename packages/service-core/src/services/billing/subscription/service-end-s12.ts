@@ -13,6 +13,8 @@
  *   is withdrawn by `applyA5` (`WITHDRAWN`), so `S21` finds it `CANCELLED` and no decision is
  *   recorded (the preapproval was cancelled by S11). A complement emits no coverage source.
  *
+ * - `serviceEndS12ForPayer` (service-end-s12-agreement.ts) ends an agreement payer.
+ *
  * S12 never calls the provider, enqueues mail, opens a mark or creates a refund. On a principal and
  * on a complement S11 already decided to cancel the preapproval, so it records no decision of its
  * own. The one exception is a complement whose end was scheduled by the listing leaving service
@@ -51,7 +53,7 @@ import { closeSuccessionIfPredecessor } from './succession-end';
 const logger = createLogger('service-end-s12');
 
 /** The class S12 acts on, per entry point. Local literals: nothing from `@repo/db` at module level. */
-type S12Class = 'PRINCIPAL' | 'COMPLEMENTO';
+type S12Class = 'PRINCIPAL' | 'COMPLEMENTO' | 'ACUERDO';
 
 /** The outcomes of S12 on a row that it did not write. */
 export type S12SkippedOutcome = 'ALREADY_CANCELLED' | 'NOT_APPLICABLE' | 'NOT_DUE';
@@ -109,7 +111,8 @@ const inputSchema = z.object({
     tx: z.custom<DrizzleClient>((value) => value !== undefined && value !== null)
 });
 
-function parseInput(input: S12Input): void {
+/** Validates the input of every S12 entry point. */
+export function parseInput(input: S12Input): void {
     const parsed = inputSchema.safeParse(input);
     if (!parsed.success)
         throw new ServiceError(
@@ -135,7 +138,9 @@ type DueRow =
  * class → `NOT_APPLICABLE`; `CANCELLED` → `ALREADY_CANCELLED`; not `CANCEL_SCHEDULED` →
  * `NOT_APPLICABLE`; `service_ends_at` null or later than `now` → `NOT_DUE`.
  */
-async function lockDueRow(input: S12Input & { readonly expectedClass: S12Class }): Promise<DueRow> {
+export async function lockDueRow(
+    input: S12Input & { readonly expectedClass: S12Class }
+): Promise<DueRow> {
     const [row] = await input.tx
         .select({
             class: subscriptions.class,
@@ -168,7 +173,8 @@ async function lockDueRow(input: S12Input & { readonly expectedClass: S12Class }
     };
 }
 
-function stateChanged(subscriptionId: string): never {
+/** The guarded write of S12 hit no row: throws, so the caller's transaction rolls back. */
+export function stateChanged(subscriptionId: string): never {
     throw new ServiceError(
         ServiceErrorCode.INTERNAL_ERROR,
         `Subscription ${subscriptionId} left CANCEL_SCHEDULED under the lock`,

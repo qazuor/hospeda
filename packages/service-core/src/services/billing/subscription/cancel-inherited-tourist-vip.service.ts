@@ -4,6 +4,7 @@ import { getDb, touristVipModel } from '@repo/db';
 import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { VerticalEnum, VerticalEnumSchema } from '@repo/schemas';
+import { isAgreementChild } from '../facts/agreement-facts';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision';
@@ -118,7 +119,7 @@ export async function cancelInheritedTouristVips(
         cancelled++;
         // Exactly one fact per row, and only when the close actually wrote (HOS-1994).
         const vertical = VerticalEnumSchema.safeParse(subscription.vertical);
-        if (subscription.userId && vertical.success) {
+        if (subscription.userId && vertical.success && !isAgreementChild(subscription)) {
             const occurredAt = ports.clock.now();
             emitBillingFact({
                 sink: ports.billingFacts,

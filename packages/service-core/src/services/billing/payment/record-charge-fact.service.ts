@@ -253,7 +253,12 @@ export async function recordChargeFact(
             return { outcome: 'CREDITED', paymentId, credit };
         let exit: ExitGraceResult | undefined;
         let reactivation: ReactivateSuspendedResult | undefined;
-        if (linked.subscription.status === 'GRACE_PERIOD') {
+        // An agreement may have entered grace while this credit waited for its payer row, so S5
+        // reads the status itself (HOS-3561).
+        if (
+            linked.subscription.status === 'GRACE_PERIOD' ||
+            linked.subscription.class === 'ACUERDO'
+        ) {
             exit = await exitGraceOnCreditedPayment(
                 { paymentId },
                 {

@@ -35,6 +35,23 @@ function partnerPlanChangeUnsupported(ctx: Parameters<typeof createErrorResponse
     );
 }
 
+/** Plans of an agreement are managed by immutable versions: a child of any vertical and the payer. */
+function agreementManaged(ctx: Parameters<typeof createErrorResponse>[1]) {
+    const reason = 'AGREEMENT_MANAGED';
+    return createErrorResponse(
+        { code: ServiceErrorCode.ALREADY_EXISTS, message: reason, reason, details: { reason } },
+        ctx,
+        409
+    );
+}
+
+function isAgreementManaged(row: {
+    readonly class: string;
+    readonly paymentMethod: string | null;
+}): boolean {
+    return row.class === 'ACUERDO' || row.paymentMethod === 'AGREEMENT';
+}
+
 /** Read sellable choices under the same permission and subject guard as ACC_10. */
 export const adminPlanChangeOptionsRoute = createAdminRoute({
     method: 'get',
@@ -72,6 +89,7 @@ export const adminPlanChangeOptionsRoute = createAdminRoute({
                 ctx,
                 403
             );
+        if (isAgreementManaged(found.row)) return agreementManaged(ctx);
         if (found.row.vertical === 'partner') return partnerPlanChangeUnsupported(ctx);
         const vertical = PublicPlanCatalogVerticalSchema.parse(found.row.vertical);
         const catalog = await readSellablePlanCatalog({ vertical });
@@ -155,6 +173,7 @@ export const adminPlanChangeRoute = createAdminRoute({
         assertAgreementStaffAccess({ actor, subject: found.row });
         if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
             return reject(403, ServiceErrorCode.FORBIDDEN, 'ADMINISTRATIVE_ACTION_FORBIDDEN');
+        if (isAgreementManaged(found.row)) return agreementManaged(ctx);
         if (found.row.vertical === 'partner') return partnerPlanChangeUnsupported(ctx);
         if (found.row.status !== input.expectedStatus)
             return reject(409, 'CONFLICT', 'ADMINISTRATIVE_ACTION_STATE_CHANGED');

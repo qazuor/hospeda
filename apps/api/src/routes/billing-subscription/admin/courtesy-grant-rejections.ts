@@ -16,7 +16,8 @@ export const COURTESY_GRANT_REJECTIONS: Readonly<Record<TemporaryCourtesyRefusal
     SUBSCRIPTION_PAUSED: CONFLICT,
     NOT_ELIGIBLE: CONFLICT,
     LIVE_GRANT_ANCHOR: CONFLICT,
-    NO_PROVIDER_LINK: INVALID
+    NO_PROVIDER_LINK: INVALID,
+    AGREEMENT_COURTESY_NOT_AVAILABLE: { status: 409, code: ServiceErrorCode.ALREADY_EXISTS }
 };
 
 /** Answer one typed courtesy refusal. */

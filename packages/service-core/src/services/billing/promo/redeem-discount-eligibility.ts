@@ -10,6 +10,8 @@ import {
 import { ServiceErrorCode } from '@repo/schemas';
 import { and as drizzleAnd, isNull } from 'drizzle-orm';
 import { ServiceError } from '../../../types/index.js';
+import { agreementManaged } from '../agreement/agreement-errors.js';
+import { findLiveAgreementChild } from '../agreement/live-agreement-child-reads.js';
 import { isLiveSuccessionPredecessor } from '../subscription/late-payment-conditions.js';
 import { PromoRedemptionReason } from './promo-redemption-reasons.js';
 import { isTypeablePromoCode } from './typeable-code.js';
@@ -88,6 +90,14 @@ export async function readEligibleSubscription(input: {
     userId: string;
     vertical: string;
 }) {
+    if (
+        await findLiveAgreementChild({
+            userId: input.userId,
+            vertical: input.vertical,
+            tx: input.tx
+        })
+    )
+        throw agreementManaged();
     const rows = await input.tx
         .select({ subscription: subscriptions, providerId: providerLinks.providerId })
         .from(subscriptions)

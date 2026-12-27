@@ -10,6 +10,9 @@ import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { ServiceError } from '../../../types';
+import { abandonPendingAgreementPayer } from '../agreement/abandon-pending-agreement-payer.js';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import { cancelOurAuthorization } from '../reconciliation/cancel-our-authorization.js';
 import { recordProviderCancellationDecided } from '../reconciliation/provider-cancellation-decision.js';
@@ -40,6 +43,8 @@ export type CancelPendingAttemptRetainedPaymentPorts = Partial<
  * are re-evaluated as in S3.
  * Since HOS-2728 it also abandons an attempt whose newest creation the provider refused (no
  * provider link): nothing exists at the provider, so it neither reads nor cancels anything there.
+ * Since HOS-3556 it also abandons a pending agreement payer together with its children (S42); the
+ * agreement stays `OFFERED` and no `CHECKOUT_ABANDONED` fact is emitted for it.
  */
 export async function cancelPendingAttempt(
     input: { readonly subscriptionId: string; readonly userId: string },
@@ -57,6 +62,7 @@ export async function cancelPendingAttempt(
     const candidate = await findPendingAttemptById({ subscriptionId: input.subscriptionId });
     if (!candidate || candidate.subscription.userId !== input.userId)
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Subscription not found');
+    assertNotAgreementChild(candidate.subscription);
     if (candidate.subscription.status === 'ABANDONED')
         return { subscriptionId: input.subscriptionId, outcome: 'ALREADY_ABANDONED' };
     const gate = resolvePendingAttemptCancellability({ commitment: candidate });
@@ -95,13 +101,23 @@ export async function cancelPendingAttempt(
         if ((locked.providerLink?.providerId ?? null) !== (link?.providerId ?? null)) {
             return 'CONFLICT';
         }
-        const changed = await subscriptionModel.abandonReplacedPendingAuthorization({
-            subscriptionId: candidate.subscription.id,
-            now,
-            tx,
-            ...(predecessorId === null ? {} : { predecessorId })
-        });
-        if (!changed.wrote) return 'CONFLICT';
+        if (locked.subscription.class === 'ACUERDO') {
+            // S40's payer variant (HOS-3556): the children follow in this same transaction.
+            await abandonPendingAgreementPayer({
+                tx,
+                payer: locked.subscription,
+                onMismatch: 'MARK',
+                now
+            });
+        } else {
+            const changed = await subscriptionModel.abandonReplacedPendingAuthorization({
+                subscriptionId: candidate.subscription.id,
+                now,
+                tx,
+                ...(predecessorId === null ? {} : { predecessorId })
+            });
+            if (!changed.wrote) return 'CONFLICT';
+        }
         await recordProviderCancellationDecided({
             subscriptionId: candidate.subscription.id,
             transition: 'S40',
@@ -124,7 +140,7 @@ export async function cancelPendingAttempt(
         candidate.subscription.vertical
     ) {
         const vertical = VerticalEnumSchema.safeParse(candidate.subscription.vertical);
-        if (vertical.success)
+        if (vertical.success && !isAgreementChild(candidate.subscription))
             emitBillingFact({
                 sink: ports.billingFacts,
                 fact: {

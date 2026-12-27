@@ -146,6 +146,11 @@ export async function previewTemporaryCourtesyGrant(
     }
     let reason: TemporaryCourtesyRefusalReason | undefined;
     if (!Number.isInteger(months) || months < 1) reason = 'MONTHS_INVALID';
+    else if (
+        subscription &&
+        (subscription.class === 'ACUERDO' || subscription.paymentMethod === 'AGREEMENT')
+    )
+        reason = 'AGREEMENT_COURTESY_NOT_AVAILABLE';
     else if (subscription?.class !== 'PRINCIPAL') reason = 'NOT_PRINCIPAL';
     else if (base.cycle !== 'monthly') reason = 'NOT_MONTHLY';
     else if (!subscription.userId || !subscription.vertical) reason = 'NOT_ELIGIBLE';

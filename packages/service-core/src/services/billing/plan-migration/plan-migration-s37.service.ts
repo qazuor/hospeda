@@ -225,7 +225,8 @@ async function runInsideTransaction(input: {
             cycle,
             nextChargeAt: row.nextChargeAt,
             status: row.status as PlanMigrationCohortRow['status'],
-            alreadyInMigration: true
+            alreadyInMigration: true,
+            hasAgreementTouristChild: false
         },
         targetPlanVersionId: migration.targetPlanVersionId,
         at: now
@@ -248,6 +249,7 @@ async function runInsideTransaction(input: {
         subscription: {
             class: row.class,
             status: row.status,
+            paymentMethod: row.paymentMethod,
             // In progress is read from a live successor; `succeeded_by_id` only marks a
             // closed succession (HOS-2351).
             successionInProgress:
