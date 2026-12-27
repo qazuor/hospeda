@@ -134,6 +134,7 @@ export const PRESENTATION_PLAN_ROWS: Readonly<
         limit('Fotos por experiencia', LimitKeyEnum.MAX_PHOTOS_PER_EXPERIENCE),
         limit('Promociones activas', LimitKeyEnum.MAX_ACTIVE_PROMOTIONS),
         included('Punto de encuentro con mapa'),
+        feature('Salidas programadas', EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES, true),
         feature('Indicaciones de cómo llegar', EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS),
         feature(
             'Certificado para quien hizo la salida',
