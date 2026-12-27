@@ -291,6 +291,7 @@ describe.each(ROUTES)('$method $path', (route) => {
 
     if (method === 'GET') {
         it('stays open without a plan and without a verified email', async () => {
+            state.status = 'PUBLISHED';
             state.entries = [];
             expect((await send()).status).toBe(200);
             expect((await send('unverified')).status).toBe(200);
