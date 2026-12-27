@@ -1,5 +1,6 @@
 /** Seeds shared by the commercial proposal list integration files (HOS-3291). */
 import {
+    agreements,
     commercialProposals,
     commercialProposalVersions,
     type DrizzleClient,
@@ -47,6 +48,23 @@ export interface ProposalSeed {
     readonly versions: readonly VersionSeed[];
     readonly outcome?: 'ACCEPTED' | 'REJECTED';
     readonly erased?: boolean;
+    /** Points it at a new agreement. */
+    readonly converted?: boolean;
+}
+
+/** Inserts an active agreement and returns its id. */
+async function seedAgreement(tx: DrizzleClient, userId: string): Promise<string> {
+    const [agreement] = await tx
+        .insert(agreements)
+        .values({
+            customerUserId: userId,
+            tradeName: 'Acuerdo convertido',
+            status: 'ACTIVE',
+            createdBy: userId
+        })
+        .returning({ id: agreements.id });
+    if (!agreement) throw new Error('agreement fixture missing');
+    return agreement.id;
 }
 
 /** Inserts one proposal; a version without `validUntil` is the draft. */
@@ -102,6 +120,7 @@ export async function seedProposal(tx: DrizzleClient, userId: string, seed: Prop
         if (!row) throw new Error('version fixture missing');
         versionIds.push(row.id);
     }
+    const agreementId = seed.converted ? await seedAgreement(tx, userId) : null;
     const patch = {
         ...(seed.outcome
             ? {
@@ -111,7 +130,8 @@ export async function seedProposal(tx: DrizzleClient, userId: string, seed: Prop
                   outcomeBy: userId
               }
             : {}),
-        ...(seed.erased ? { erasedAt: AT } : {})
+        ...(seed.erased ? { erasedAt: AT } : {}),
+        ...(agreementId ? { agreementId, convertedAt: AT, convertedBy: userId } : {})
     };
     if (Object.keys(patch).length > 0) {
         await tx

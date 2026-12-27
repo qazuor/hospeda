@@ -17,10 +17,11 @@ const ENTITY_NAME = 'commercialProposalErasure';
 /** Model of the retention erasure of commercial proposals. */
 export class CommercialProposalErasureModel {
     /**
-     * The ids of the proposals with no erasure whose last activity is before the
-     * cutoff, oldest first, at most `limit`. No row is locked here: the erasure
-     * re-checks under a lock. Ids in `excludeIds` are skipped, so a run can go
-     * past proposals that already failed without re-selecting them.
+     * The ids of the proposals with no erasure and no agreement whose last
+     * activity is before the cutoff, oldest first, at most `limit`. No row is
+     * locked here: the erasure re-checks under a lock. Ids in `excludeIds` are
+     * skipped, so a run can go past proposals that already failed without
+     * re-selecting them.
      *
      * @param input - The cutoff instant, the batch size, the ids to skip and an
      *   optional transaction
@@ -41,6 +42,8 @@ export class CommercialProposalErasureModel {
             query: async (client) => {
                 const conditions = [
                     isNull(commercialProposals.erasedAt),
+                    // A converted proposal is never erased (phase 5).
+                    isNull(commercialProposals.agreementId),
                     lt(commercialProposals.lastActivityAt, input.cutoff)
                 ];
                 if (input.excludeIds && input.excludeIds.length > 0) {
@@ -64,9 +67,9 @@ export class CommercialProposalErasureModel {
      * deletes the stored PDFs and the direct email rows of its sends, clears the
      * linked account and the answer note, and stamps `erased_at`.
      *
-     * A row that was already erased, or whose activity is no longer overdue, is
-     * left untouched and answered `false`. Any other failure rolls back this
-     * proposal alone.
+     * A row that was already erased, that became an agreement meanwhile, or whose
+     * activity is no longer overdue, is left untouched and answered `false`. Any
+     * other failure rolls back this proposal alone.
      *
      * @param input - The id, the cutoff, the erase instant and the transaction
      * @returns `true` when this proposal was erased
@@ -92,6 +95,7 @@ export class CommercialProposalErasureModel {
                         SELECT id FROM commercial_proposal
                         WHERE id = ${input.id}::uuid
                           AND erased_at IS NULL
+                          AND agreement_id IS NULL
                           AND last_activity_at < ${input.cutoff.toISOString()}::timestamptz
                         FOR UPDATE SKIP LOCKED
                     `

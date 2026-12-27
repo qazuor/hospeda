@@ -57,6 +57,7 @@ export async function setProposalOutcome({
         deps,
         id,
         tx,
+        refuseConverted: true,
         run: async ({ proposal, tx: client }) => {
             const open = await deps.versionModel.findDraft({ proposalId: id, tx: client });
             if (open) {
@@ -124,6 +125,7 @@ export async function clearProposalOutcome({
         deps,
         id,
         tx,
+        refuseConverted: true,
         run: async ({ proposal, tx: client }) => {
             if (proposal.outcome === null) {
                 throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NO_OUTCOME });
