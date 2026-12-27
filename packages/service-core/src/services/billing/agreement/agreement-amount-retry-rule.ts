@@ -21,10 +21,8 @@ export function decideAgreementAmountRetry(input: {
     readonly activeAmountMinor: number | null;
     readonly providerAmountMinor: number;
 }): AgreementAmountRetry {
-    const applying = input.versionStatus === 'APPLYING';
-    const due = applying ? input.versionAmountMinor : input.activeAmountMinor;
-    if (input.providerAmountMinor === due) return 'NOTHING';
-    return applying && input.providerAmountMinor === input.activeAmountMinor
-        ? 'SEND'
-        : 'DIVERGENCE';
+    const showsActive = input.providerAmountMinor === input.activeAmountMinor;
+    if (input.versionStatus !== 'APPLYING') return showsActive ? 'NOTHING' : 'DIVERGENCE';
+    if (input.providerAmountMinor === input.versionAmountMinor) return 'NOTHING';
+    return showsActive ? 'SEND' : 'DIVERGENCE';
 }
