@@ -106,7 +106,7 @@ describe('HOS-3539 the writers that turn a payer off record no loss for it', () 
         });
     });
 
-    it('a chargeback suspension of the payer', async () => {
+    it('a chargeback suspension of the payer records only the losses of its children', async () => {
         await withAgreementReads(async (tx) => {
             // Arrange
             const seeded = await seedCustomer(tx, { status: 'ACTIVE', paymentMethod: 'CARD' });
@@ -124,7 +124,13 @@ describe('HOS-3539 the writers that turn a payer off record no loss for it', () 
             // Assert
             expect(written.kind).toBe('SUSPENDED');
             expect(await statusOf(tx, seeded.payerId)).toBe('SUSPENDED');
-            expect(await lossesOf(tx, seeded.userId)).toEqual([]);
+            // HOS-3564: the children stop with their payer, one loss each; the payer adds none and
+            // the separate venue subscription keeps its coverage.
+            const lostAt = '2026-12-01T02:30:00.000Z';
+            expect(await lossesOf(tx, seeded.userId)).toEqual([
+                { vertical: 'accommodation', lostAt },
+                { vertical: 'experience', lostAt }
+            ]);
         });
     });
 

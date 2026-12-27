@@ -13,6 +13,7 @@ import { createLogger } from '@repo/logger';
 import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/payments';
 import { z } from 'zod';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports';
 import { emitArrearsSuspensionCoverageChanged } from './arrears-suspension-write';
 import { readChargebackSuspensionNoticeContent } from './chargeback-suspension-notice';
@@ -53,7 +54,7 @@ const inputSchema = z.strictObject({
     occurrenceId: z.string().min(1)
 });
 
-/** A credited chargeback observed for one principal subscription. */
+/** A credited chargeback observed for one principal subscription or one agreement payer. */
 export interface SuspendForChargebackInput {
     readonly subscriptionId: string;
     readonly paymentId: string;
@@ -103,6 +104,9 @@ export interface SuspendForChargebackPorts {
  * GRACE_PERIOD, or PAUSED courtesy, then calls S31 in the same transaction.
  * S19 retention and live succession are arrears guards: the chargeback bypasses
  * both, and S31 reevaluates a predecessor's retained payment.
+ *
+ * A card agreement payer takes its children along in the same transaction (S46, HOS-3564): one
+ * notice with a line per vertical, one coverage change per vertical, and no complements to pause.
  */
 export async function suspendForChargeback(
     input: SuspendForChargebackInput,
@@ -120,7 +124,11 @@ export async function suspendForChargeback(
     if (!['ACTIVE', 'GRACE_PERIOD', 'PAUSED'].includes(subscription.status))
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_IN_ORIGIN' };
     const origin = subscription.status as 'ACTIVE' | 'GRACE_PERIOD' | 'PAUSED';
-    if (subscription.class !== 'PRINCIPAL' || subscription.paymentMethod !== 'CARD')
+    const isAgreement = subscription.class === 'ACUERDO';
+    if (
+        (subscription.class !== 'PRINCIPAL' && !isAgreement) ||
+        subscription.paymentMethod !== 'CARD'
+    )
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_CARD_PRINCIPAL' };
     if (origin === 'PAUSED') {
         const [pause] = await getDb()
@@ -270,10 +278,16 @@ export async function suspendForChargeback(
     });
     if (write.kind !== 'SUSPENDED') return { outcome: 'NOT_APPLICABLE', reason: write.kind };
     try {
-        await emitCoverageChanged({
-            row: write.row,
-            coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices
-        });
+        if (!write.agreementVerticals)
+            await emitCoverageChanged({
+                row: write.row,
+                coverageNotices: ports.coverageNotices ?? unwiredCoverageNotices
+            });
+        else if (write.row.userId)
+            await emitAgreementCoverageChanges(
+                { userId: write.row.userId, verticals: write.agreementVerticals },
+                ports.coverageNotices
+            );
     } catch (error) {
         logger.error(
             { subscriptionId: subscription.id, error },
@@ -289,7 +303,8 @@ export async function suspendForChargeback(
         );
     }
     let complements: PauseComplementsSummary | undefined;
-    if (ports.complements) {
+    // An agreement has nothing for S32 to pause: its children carry no add-on subscriptions.
+    if (!isAgreement && ports.complements) {
         try {
             complements = await pauseComplementsS32(
                 { principalSubscriptionId: subscription.id, trigger: 'PRINCIPAL_SUSPENDED' },
