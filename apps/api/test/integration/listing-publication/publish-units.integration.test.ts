@@ -369,7 +369,7 @@ describe('through the publication service', () => {
             .publish({
                 actor: {
                     id: ownerId,
-                    role: RoleEnum.HOST,
+                    roles: [RoleEnum.HOST],
                     permissions: [
                         PermissionEnum.ACCOMMODATION_UPDATE_OWN,
                         PermissionEnum.ACCOMMODATION_VIEW_OWN
