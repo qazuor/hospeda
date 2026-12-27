@@ -56,9 +56,12 @@ export async function seedPublicationListing(args: {
         destinationId: args.destinationId,
         publicationStatus: status
     };
+    const family = args.family ?? 'SINGLE';
+    // The table requires a unit noun exactly on the listings with units.
+    const unitNoun = { SINGLE: null, COMPLEX: 'CABIN', HOTEL: 'ROOM' }[family];
     if (args.vertical === 'accommodation')
         return new AccommodationModel().create(
-            { ...base, type: 'CABIN', family: args.family ?? 'SINGLE' } as Partial<Accommodation>,
+            { ...base, type: 'CABIN', family, unitNoun } as Partial<Accommodation>,
             args.db
         );
     if (args.vertical === 'venue')
