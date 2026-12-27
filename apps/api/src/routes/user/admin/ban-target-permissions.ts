@@ -2,7 +2,8 @@
  * The target-permission reader of the ban, delete, restore and edit routes (HOS-2766 D-10,
  * HOS-4437, HOS-4498).
  *
- * `UserService.banUser` / `unbanUser` / `softDeleteAccount` / `restoreAccount` / `update` refuse a target who can block users
+ * `UserService.banUser` / `unbanUser` / `softDeleteAccount` / `restoreAccount` / `update` /
+ * `setInternalAccount` refuse a target who can block users
  * unless the actor holds `USER_BLOCK_PRIVILEGED`. They ask the caller for the
  * target's EFFECTIVE set through a port; this module is that port. It reads
  * through the ONE resolver the actor middleware uses

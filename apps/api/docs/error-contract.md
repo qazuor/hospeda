@@ -1074,8 +1074,9 @@ of the rule: it does not decide who can sign in.
 `POST /api/v1/admin/users/{id}/restore` applies the two 403 rows of the table, right after
 existence (404): a deleted account keeps its roles, so restoring a privileged one gives
 that power back. `PUT` and `PATCH` on `/api/v1/admin/users/{id}` and
-`/api/v1/protected/users/{id}`, and `POST .../{id}/unban`, apply them too; editing your own
-account does not. One function decides for all of them (`assertCanActOnPrivilegedTarget`,
+`/api/v1/protected/users/{id}`, `POST .../{id}/unban` and `PUT .../{id}/internal-account`
+apply them too; editing or marking your own account does not. One function decides for all
+of them (`assertCanActOnPrivilegedTarget`,
 `packages/service-core/src/services/user/user.privileged-target.ts`).
 
 The third row compares only the reserved permissions, unlike action 24 (below), which

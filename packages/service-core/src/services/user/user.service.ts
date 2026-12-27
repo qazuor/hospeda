@@ -2020,8 +2020,9 @@ export class UserService extends BaseCrudService<
 
     /**
      * Marks or unmarks an internal test account (HOS-3026). Requires
-     * `MANAGE_USERS`. While marked, nothing the account owns reaches the outbound
-     * integrations and the admin aggregate metrics leave it out.
+     * `MANAGE_USERS`, and the privileged-target rule for somebody else's account. While
+     * marked, nothing the account owns reaches the outbound integrations and the admin
+     * aggregate metrics leave it out.
      *
      * @param params - `{ actor, userId, internal, ctx? }`.
      * @returns The flag after the call, with who set it and when.
@@ -2044,6 +2045,7 @@ export class UserService extends BaseCrudService<
                     model: this.model,
                     actor: validatedActor,
                     input: validated,
+                    readTargetPermissions: this.readTargetPermissions,
                     ctx: execCtx
                 })
         });
