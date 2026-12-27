@@ -79,10 +79,12 @@
 
 /* Fixed layout: every listing column gets the same width, whatever it holds. */
 .table {
+    /* Default; the component sets the real number of columns inline. */
+    --compare-cols: 2;
     border-collapse: collapse;
     table-layout: fixed;
     width: 100%;
-    min-width: calc(var(--compare-attr-width) + var(--compare-cols, 2) * var(--compare-col-min));
+    min-width: calc(var(--compare-attr-width) + var(--compare-cols) * var(--compare-col-min));
 }
 
 .table th,
