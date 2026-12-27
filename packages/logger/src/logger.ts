@@ -73,7 +73,13 @@ function shouldLog(level: LogLevel, options?: LoggerOptions): boolean {
  * that was about to be logged.
  */
 function reportDispatchFailure(error: unknown): void {
-    const detail = redactSensitiveData(error instanceof Error ? error.message : String(error));
+    let detail: unknown;
+    try {
+        detail = redactSensitiveData(error instanceof Error ? error.message : String(error));
+    } catch {
+        // A thrown value with no text form (`Object.create(null)`) makes `String` throw.
+        detail = '[unprintable error]';
+    }
     console.error(`[logger] log dispatch failed: ${detail}`);
 }
 

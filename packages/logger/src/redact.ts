@@ -239,6 +239,15 @@ const MAX_REDACT_DEPTH = 20;
 const MAX_REDACT_NODES = 1000;
 
 /**
+ * Longest array the walk copies (HOS-4507). Without it one long list spends the
+ * whole {@link MAX_REDACT_NODES} budget and every field logged after it — the
+ * `error` and the `requestId` included — comes out as the marker. A longer array
+ * keeps one item less plus a `[+N more]` entry, so the result still fits the same
+ * limit in `cap-data.ts` and is not cut a second time with a wrong count.
+ */
+const MAX_REDACT_ARRAY_ITEMS = 100;
+
+/**
  * Marker for a value visited twice on one descent (a circular reference).
  * Same wording the size capper (`cap-data.ts`) and the pretty formatter use,
  * so all serialization layers speak the same shape.
@@ -388,7 +397,15 @@ export function redactSensitiveData(value: unknown, key?: string): unknown {
 
             // Handle arrays
             if (Array.isArray(node)) {
-                return node.map((item) => walk(item, undefined, depth + 1, seen));
+                const isLong = node.length > MAX_REDACT_ARRAY_ITEMS;
+                const items: readonly unknown[] = isLong
+                    ? node.slice(0, MAX_REDACT_ARRAY_ITEMS - 1)
+                    : node;
+                const redactedItems = items.map((item) => walk(item, undefined, depth + 1, seen));
+                if (isLong) {
+                    redactedItems.push(`[+${node.length - items.length} more]`);
+                }
+                return redactedItems;
             }
 
             // Handle objects (recursively)
