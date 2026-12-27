@@ -52,8 +52,8 @@ async function setup() {
     if (!user) throw new Error('missing user');
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `notice-${crypto.randomUUID()}`, 'Plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `notice-${crypto.randomUUID()}`, 'Plan', 'SINGLE']
         )
     ).rows[0]?.id;
     if (!planId) throw new Error('missing plan');

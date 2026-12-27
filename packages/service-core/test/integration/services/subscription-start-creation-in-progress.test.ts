@@ -59,8 +59,8 @@ async function seed() {
         .returning();
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `retry-${crypto.randomUUID()}`, 'Basic']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `retry-${crypto.randomUUID()}`, 'Basic', 'SINGLE']
         )
     ).rows[0]!.id;
     const versionId = (

@@ -51,15 +51,20 @@ export async function seedSuccessionChoice(options: { readonly targetSellable?: 
     if (!user) throw new Error('Could not seed succession user');
     const predecessorPlanId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `succession-${crypto.randomUUID()}`, 'Succession plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `succession-${crypto.randomUUID()}`, 'Succession plan', 'SINGLE']
         )
     ).rows[0]?.id;
     if (!predecessorPlanId) throw new Error('Could not seed succession plan');
     const targetPlanId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `succession-target-${crypto.randomUUID()}`, 'Succession target plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            [
+                'accommodation',
+                `succession-target-${crypto.randomUUID()}`,
+                'Succession target plan',
+                'SINGLE'
+            ]
         )
     ).rows[0]?.id;
     if (!targetPlanId) throw new Error('Could not seed succession target plan');

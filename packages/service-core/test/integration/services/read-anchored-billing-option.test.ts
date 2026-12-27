@@ -10,8 +10,8 @@ describe('TEST:B2:4 — database reader honors the subscription version anchor',
         getServiceTestDb(); // Wire the real databaseBillingOptionReader to this temporary DB.
         const slug = `anchor-${crypto.randomUUID()}`;
         const plan = await pool.query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', slug, 'Anchored price test']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', slug, 'Anchored price test', 'SINGLE']
         );
         const planId = plan.rows[0]!.id;
 
