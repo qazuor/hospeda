@@ -46,16 +46,21 @@ const blockReasonValidator = z.string().max(1000, 'conversations.errors.blockRea
 export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
     const { t } = useTranslations();
     const [open, setOpen] = useState(false);
-    const mutation = useUpdateStatusMutation();
+    const mutation = useUpdateStatusMutation({ errorNotice: 'silent' });
 
     const form = useForm({
         defaultValues: { blockReason: '' },
         onSubmit: async ({ value }) => {
-            await mutation.mutateAsync({
-                conversationId,
-                status: 'BLOCKED',
-                blockReason: value.blockReason.trim() || undefined
-            });
+            try {
+                await mutation.mutateAsync({
+                    conversationId,
+                    status: 'BLOCKED',
+                    blockReason: value.blockReason.trim() || undefined
+                });
+            } catch {
+                // The dialog stays open and shows `mutation.error`.
+                return;
+            }
             form.reset();
             setOpen(false);
             onSuccess?.();
@@ -85,7 +90,6 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
                 </AlertDialogHeader>
 
                 <form
-                    id="block-form"
                     onSubmit={(e) => {
                         e.preventDefault();
                         form.handleSubmit();
@@ -144,8 +148,11 @@ export function BlockDialog({ conversationId, onSuccess }: BlockDialogProps) {
                         {t('admin-entities.actions.cancel')}
                     </AlertDialogCancel>
                     <AlertDialogAction
-                        type="submit"
-                        form="block-form"
+                        onClick={(event) => {
+                            // The action closes the dialog by default, and would hide the error.
+                            event.preventDefault();
+                            void form.handleSubmit();
+                        }}
                         disabled={mutation.isPending}
                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >

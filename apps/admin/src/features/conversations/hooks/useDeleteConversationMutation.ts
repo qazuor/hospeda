@@ -19,6 +19,7 @@ export function useDeleteConversationMutation() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: async (conversationId: string) => {
             const response = await fetchApi<{ success: boolean; data: unknown }>({
                 path: `/api/v1/admin/conversations/${conversationId}`,

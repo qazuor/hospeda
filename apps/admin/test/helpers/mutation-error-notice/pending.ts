@@ -7,21 +7,6 @@
  */
 
 export const PENDING_SILENT_MUTATIONS = {
-    'F1.34c': [
-        'features/accommodations/hooks/useAccommodationImportMutation.ts#useAccommodationImportMutation',
-        'features/ai-settings/hooks.ts#useCreateAiCredentialMutation',
-        'features/ai-settings/hooks.ts#useCreateAiPromptMutation',
-        'features/ai-settings/hooks.ts#useDeleteAiCredentialMutation',
-        'features/ai-settings/hooks.ts#useRotateAiCredentialMutation',
-        'features/ai-settings/hooks.ts#useSyncModelsMutation',
-        'features/ai-settings/hooks.ts#useSyncModelsPreflightMutation',
-        'features/ai-settings/hooks.ts#useUpdateAiCredentialMutation',
-        'features/ai-settings/hooks.ts#useUpdateAiSettingsMutation',
-        'features/alliance-leads/hooks/useAllianceLeads.ts#useProvisionAllianceLeadMutation',
-        'features/conversations/hooks/useDeleteConversationMutation.ts#useDeleteConversationMutation',
-        'features/conversations/hooks/useReplyMutation.ts#useReplyMutation',
-        'features/conversations/hooks/useUpdateStatusMutation.ts#useUpdateStatusMutation'
-    ],
     'F1.34d': [
         'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useChangeAddonProductRetirement',
         'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useCreateAddon',
