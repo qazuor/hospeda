@@ -11,7 +11,7 @@ import { type AccommodationFamily, ServiceErrorCode, type UnitNoun } from '@repo
 import { type Actor, ServiceError } from '../../types';
 import { maskForeignRowRefusal } from '../../utils';
 import { entityNotFoundError } from '../../utils/not-found';
-import { checkCanEditContent } from '../accommodation/accommodation.permissions';
+import { checkCanEditContent } from '../accommodation/accommodation.content-permission';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
 
 /** How many live groups a listing may have. */

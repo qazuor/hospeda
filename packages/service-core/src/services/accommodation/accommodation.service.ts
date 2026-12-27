@@ -165,6 +165,7 @@ import { NEARBY_POI_DEFAULT_LIMIT } from '../point-of-interest/point-of-interest
 import { PointOfInterestService } from '../point-of-interest/point-of-interest.service';
 import { grantRole } from '../user-role/user-role.service.js';
 import { cascadeCalendarConnectionsOnAccommodationDelete } from './accommodation.calendar-cascade';
+import { checkCanEditContent } from './accommodation.content-permission';
 import { assertFamilyOnCreate, assertTypeOnUpdate } from './accommodation.family-rules';
 import {
     flattenAccommodationJoinRelations,
@@ -186,7 +187,6 @@ import {
     checkCanAdminList,
     checkCanAdminView,
     checkCanCreate,
-    checkCanEditContent,
     checkCanFindOptions,
     checkCanHardDelete,
     checkCanList,
