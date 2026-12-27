@@ -15,10 +15,11 @@ import {
     getDb,
     plans,
     planVersionLimits,
-    planVersions
+    planVersions,
+    sql
 } from '@repo/db';
 import { LimitKeyEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { withPublicationLock } from '../../../../../packages/verticals/src/publication/publication-lock';
 import {
     applyUnitVisibility,
@@ -174,6 +175,8 @@ function change(input: {
     readonly listingId: string;
     readonly publish?: readonly string[];
     readonly hide?: readonly string[];
+    /** Runs with the change written and not committed yet. */
+    readonly beforeCommit?: () => Promise<void>;
 }): Promise<UnitVisibilityResult> {
     const { unitOfWork, clock } = getListingPublicationPorts();
     return withPublicationLock({
@@ -183,15 +186,28 @@ function change(input: {
         work: async (tx) => {
             const listing = await tx.readListing({ vertical, listingId: input.listingId });
             if (!listing) throw new Error('Listing not found');
-            return applyUnitVisibility({
+            const result = await applyUnitVisibility({
                 tx,
                 clock,
                 listing,
                 publish: input.publish ?? [],
                 hide: input.hide ?? []
             });
+            await input.beforeCommit?.();
+            return result;
         }
     });
+}
+
+/** Whether some connection of this database waits for an advisory lock. */
+async function someoneWaitsForTheLock(): Promise<boolean> {
+    const { rows } = await getDb().execute<{ waiting: boolean }>(sql`
+        SELECT EXISTS (
+            SELECT 1 FROM pg_locks
+            WHERE locktype = 'advisory' AND NOT granted
+              AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+        ) AS waiting`);
+    return rows[0]?.waiting === true;
 }
 
 const unitsOf = (listingId: string) =>
@@ -211,12 +227,29 @@ describe('the cap', () => {
         const a = await seedUnits({ ownerId, published: 4, drafts: 1 });
         const b = await seedUnits({ ownerId, published: 3, drafts: 1 });
 
-        const results = await Promise.all(
-            [a, b].map(({ listingId, drafts }) => change({ ownerId, listingId, publish: drafts }))
-        );
+        // The first one does not commit until the second one waits for it, or ends without waiting.
+        // Two requests just started together may run one after the other and prove nothing.
+        let second: Promise<UnitVisibilityResult> | undefined;
+        let secondEnded = false;
+        const first = await change({
+            ownerId,
+            listingId: a.listingId,
+            publish: a.drafts,
+            beforeCommit: async () => {
+                second = change({ ownerId, listingId: b.listingId, publish: b.drafts }).finally(
+                    () => {
+                        secondEnded = true;
+                    }
+                );
+                await vi.waitUntil(async () => secondEnded || (await someoneWaitsForTheLock()), {
+                    timeout: 10_000
+                });
+                expect(secondEnded).toBe(false);
+            }
+        });
 
-        expect(results.filter(({ applied }) => applied)).toHaveLength(1);
-        expect(results.find(({ applied }) => !applied)).toEqual({
+        expect(first).toEqual({ applied: true, changed: true });
+        expect(await second).toEqual({
             applied: false,
             reason: 'LIMIT_REACHED',
             limitKey: 'max_complex_units',
