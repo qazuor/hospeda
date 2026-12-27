@@ -101,14 +101,15 @@ export const sections: Record<string, Section> = {
     /**
      * Plataforma — Settings, SEO, cache/ISR, cron jobs, webhooks, logs, audit.
      * Infrastructure and platform configuration. Configuración crítica
-     * (SUPER_ADMIN-only) and Auditoría use onMissing:'hide'.
+     * (SUPER_ADMIN-only) and Auditoría use onMissing:'hide'. It lands on a screen every
+     * role of the section can open: SEO defaults is SUPER_ADMIN-only (HOS-4498).
      */
     plataforma: {
         id: 'plataforma',
         label: 'Plataforma',
         icon: 'SettingsIcon',
-        route: ADMIN_ROUTES.seoConfiguration.list,
-        defaultRoute: ADMIN_ROUTES.seoConfiguration.list,
+        route: ADMIN_ROUTES.qrCodes.list,
+        defaultRoute: ADMIN_ROUTES.qrCodes.list,
         sidebar: 'plataformaSidebar'
     },
 

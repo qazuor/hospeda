@@ -707,7 +707,7 @@ const plataformaSidebar: SidebarInput = {
             defaultOpen: true,
             permissions: [
                 'SETTINGS_MANAGE',
-                'SEO_MANAGE',
+                'SETTINGS_GENERAL_VIEW',
                 'NOTIFICATION_TEMPLATE_PREVIEW',
                 'ANALYTICS_TRACKING_MODE_MANAGE',
                 'MAINTENANCE_MODE_WRITE'
@@ -719,7 +719,9 @@ const plataformaSidebar: SidebarInput = {
                     label: 'SEO defaults',
                     icon: 'SearchIcon',
                     route: '/platform/configuration/seo',
-                    permissions: ['SEO_MANAGE']
+                    // What the platform-settings API demands (HOS-4498): SUPER_ADMIN only.
+                    permissions: ['SETTINGS_GENERAL_VIEW'],
+                    onMissing: 'hide'
                 },
                 {
                     type: 'link',
