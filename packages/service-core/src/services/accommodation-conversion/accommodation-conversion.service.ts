@@ -76,16 +76,28 @@ export interface AccommodationConversionServiceDeps {
  * Service of `accommodation_conversion`.
  */
 export class AccommodationConversionService {
-    private readonly model: AccommodationConversionModel;
-    private readonly flags: FlagEvaluator;
+    private readonly modelOverride: AccommodationConversionModel | undefined;
+    private readonly flagsOverride: FlagEvaluator | undefined;
+    private flagsLazy: FlagEvaluator | undefined;
     private readonly now: () => Date;
     private readonly readUnitLimit?: ReadUnitLimit;
 
     constructor(deps: AccommodationConversionServiceDeps = {}) {
-        this.model = deps.model ?? accommodationConversionModel;
-        this.flags = deps.flags ?? new FeatureFlagService();
+        this.modelOverride = deps.model;
+        this.flagsOverride = deps.flags;
         this.now = deps.now ?? (() => new Date());
         this.readUnitLimit = deps.readUnitLimit;
+    }
+
+    // Collaborators resolve on use, not at construction: the singleton below is built when
+    // the package is imported, and reading `@repo/db` there breaks every suite that mocks it.
+    private get model(): AccommodationConversionModel {
+        return this.modelOverride ?? accommodationConversionModel;
+    }
+
+    private get flags(): FlagEvaluator {
+        this.flagsLazy ??= this.flagsOverride ?? new FeatureFlagService();
+        return this.flagsLazy;
     }
 
     /**
