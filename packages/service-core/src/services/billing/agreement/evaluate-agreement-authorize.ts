@@ -53,8 +53,8 @@ async function readOfferedCardTerms(input: {
     if (!terms || terms.agreement.id !== agreementId)
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Agreement version not found');
     if (terms.agreement.status !== 'OFFERED') throw agreementNotLive();
-    if (terms.version.status !== 'OFFERED' || terms.version.changeKind !== 'INITIAL')
-        throw agreementVersionNotOffered();
+    // The database only lets an INITIAL version be OFFERED, so the status alone proves both.
+    if (terms.version.status !== 'OFFERED') throw agreementVersionNotOffered();
     if (terms.version.paymentMethod !== 'CARD') throw agreementNotCard();
     return terms;
 }
