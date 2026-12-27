@@ -13,16 +13,6 @@ export const PENDING_SILENT_MUTATIONS = {
         'hooks/newsletter/use-newsletter-schedules.ts#useScheduleWrite',
         'hooks/newsletter/use-newsletter-schedules.ts#useSimulateSchedule'
     ],
-    'F1.34j': [
-        'components/RevalidateEntityButton.tsx#RevalidateEntityButton',
-        'features/accommodations/hooks/useAccommodationQuery.ts#useCreateAccommodationMutation',
-        'features/accommodations/hooks/useAccommodationQuery.ts#useUpdateAccommodationMutation',
-        'features/accommodations/hooks/useAccommodationQuery.ts#useVerifyAccommodationMutation',
-        'features/listing/hooks/useModerateListingMutation.ts#useModerateListingMutation',
-        'routes/_authed/platform/cache/revalidation/index.tsx#ConfigTab',
-        'routes/_authed/platform/cache/revalidation/index.tsx#EntityTypeRevalidationSection',
-        'routes/_authed/platform/cache/revalidation/index.tsx#ManualTab'
-    ],
     unassigned: [
         'features/accommodations/hooks/useAccommodationMedia.ts#useAccommodationMediaAdd',
         'features/accommodations/hooks/useAccommodationMedia.ts#useAccommodationMediaAddFeatured',

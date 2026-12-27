@@ -31,7 +31,7 @@ const SRC_DIR = resolve(__dirname, '../../src');
 /** Time budget for the full-tree scan; the vitest default (5s) is too tight on CI. */
 const SCAN_TIMEOUT_MS = 60_000;
 /** The size of the list when it was created. Lower it as the list shrinks; never raise it. */
-const PENDING_CEILING = 99;
+const PENDING_CEILING = 91;
 /** The files whose mutations this leaf declared: none may be waiting. */
 const DECLARED_FILES = [
     'lib/factories/createEntityHooks.ts',
@@ -313,6 +313,26 @@ describe('scan of invented screens', () => {
         expect(scanCase({ more, screen: screen('save={save}'), meta: SILENT }).muted).toHaveLength(
             1
         );
+    });
+
+    it('should follow a hook given to a cell as a member of what a factory returned', () => {
+        const more = {
+            'lib/states.ts': `${IMPORT}
+            export const createStates = () => {
+                const useModerate = () => useMutation({ mutationFn: save });
+                return { useModerate };
+            };`,
+            'components/Cell.tsx': `export function Cell({ useSave }) {
+                const save = useSave();
+                return save.isError;
+            }`
+        };
+        const screen = `import { Cell } from '../components/Cell';
+            import { createStates } from '@/lib/states';
+            const STATES = createStates();
+            const columns = () => createElement(Cell, { useSave: STATES.useModerate });
+            function Other() { return useSaveThing().isPending; }`;
+        expect(scanCase({ more, screen }).undeclared).toEqual(['lib/states.ts#useModerate']);
     });
 
     it('should follow a hook built by a factory, spread and renamed', () => {
