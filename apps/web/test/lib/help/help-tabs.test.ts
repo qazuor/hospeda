@@ -7,12 +7,8 @@ import {
     HELP_AUDIENCE_CHANGED_EVENT,
     HELP_SELECT_AUDIENCE_EVENT
 } from '../../../src/lib/help/help-audience';
-import {
-    HELP_TABS_ENHANCED_CLASS,
-    initHelpTabs,
-    nextTabIndex,
-    tabScrollLeft
-} from '../../../src/lib/help/help-tabs';
+import { HELP_TABS_ENHANCED_CLASS, initHelpTabs } from '../../../src/lib/help/help-tabs';
+import { nextTabIndex, tabScrollLeft } from '../../../src/lib/ui/tablist';
 
 const AUDIENCES = ['host', 'venue', 'partner'] as const;
 
