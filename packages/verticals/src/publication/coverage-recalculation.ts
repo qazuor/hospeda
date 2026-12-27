@@ -12,9 +12,15 @@ import type {
     PublicationAfterCommit,
     PublicationBilling,
     PublicationListing,
+    PublicationTransaction,
     PublicationUnitOfWork,
     PublicationVertical
 } from './publication-types';
+import { applyUnitCoverage, readUnitSlots, type UnitCoverageResult } from './unit-coverage';
+import type { UnitFamily } from './unit-publication-types';
+
+/** The families whose cap counts units, each one with its own. */
+const UNIT_FAMILIES: readonly UnitFamily[] = ['COMPLEX', 'HOTEL'];
 
 /** Coverage recalculation reports every changed listing and stamped fact. */
 export interface CoverageRecalculationResult {
@@ -36,9 +42,13 @@ export interface CoverageRecalculationResult {
  * the rows that moved would leave the paid pages cached
  * (HOS-1787 F-V1-029; HOS-1793).
  *
- * Losing coverage lowers every listing. While covered, the surplus and the
- * restoration work on common (`SINGLE`) listings only, because the listing cap
- * does not count complexes and hotels (HOS-55).
+ * Losing coverage lowers every listing, and leaves the units as they are. While
+ * covered, the surplus and the restoration of the listing cap work on common
+ * (`SINGLE`) listings only (HOS-55). Then each family with units has its own pass,
+ * under the cap of units of the plan ({@link applyUnitCoverage}).
+ *
+ * @param args.keepListingIds - The common listings the owner chose to keep
+ * @param args.keepUnitIds - The units the owner chose to keep
  */
 export async function recalculateCoverage(args: {
     readonly unitOfWork: PublicationUnitOfWork;
@@ -49,6 +59,7 @@ export async function recalculateCoverage(args: {
     readonly vertical: PublicationVertical;
     readonly correlationId: string;
     readonly keepListingIds?: ReadonlySet<string>;
+    readonly keepUnitIds?: ReadonlySet<string>;
     readonly liveLimit?: (input: {
         readonly userId: string;
         readonly vertical: PublicationVertical;
@@ -93,6 +104,9 @@ export async function recalculateCoverage(args: {
                         inactiveSince: at
                     });
                     if (!changed) continue;
+                    // What a complex or hotel shows from its units depends on being published.
+                    if (listing.family !== 'SINGLE')
+                        await tx.recomputeDerivedFields({ listingId: listing.id });
                     await tx.insertStatusChangedEvent({
                         vertical: args.vertical,
                         listingId: listing.id,
@@ -199,11 +213,12 @@ export async function recalculateCoverage(args: {
             }
 
             const excluded = new Set(loweredBySurplus);
-            const stampIds = applicable.filter((row) => !excluded.has(row.id)).map((row) => row.id);
+            const stampIds = singles.filter((row) => !excluded.has(row.id)).map((row) => row.id);
             if (stampIds.length > 0)
                 await tx.stampInactiveSince({ vertical: args.vertical, listingIds: stampIds, at });
             stamped.push(...stampIds);
 
+            const notRestored: string[] = [];
             if (limit !== null) {
                 const publishedNow = await tx.countPublished({
                     vertical: args.vertical,
@@ -256,22 +271,36 @@ export async function recalculateCoverage(args: {
                         restoredFromArchived.push(candidate.id);
                     available -= 1;
                 }
-                if (restored.length > 0) {
-                    const restoredIds = new Set(restored);
-                    await tx.enqueueRestitutionNotice({
-                        vertical: args.vertical,
-                        ownerId: args.userId,
-                        payload: buildRestitutionPayload({
-                            vertical: args.vertical,
-                            restoredListingIds: restored,
-                            notRestoredListingIds: ordered
-                                .filter((candidate) => !restoredIds.has(candidate.id))
-                                .map((candidate) => candidate.id)
-                        }),
-                        correlationId: args.correlationId
-                    });
-                }
+                const restoredIds = new Set(restored);
+                notRestored.push(
+                    ...ordered.map(({ id }) => id).filter((id) => !restoredIds.has(id))
+                );
             }
+
+            for (const family of UNIT_FAMILIES) {
+                const ofFamily = listings.filter((row) => row.family === family);
+                if (ofFamily.length === 0) continue;
+                const units = await recalculateUnitFamily({ ...args, tx, family, ofFamily, at });
+                lowered.push(...units.lowered);
+                loweredBySurplus.push(...units.lowered);
+                restored.push(...units.restored);
+                restoredFromArchived.push(...units.restoredFromArchived);
+                notRestored.push(...units.notRestored);
+                stamped.push(...units.stamped);
+            }
+
+            // One notice per change: a second one with the same correlation would be dropped.
+            if (restored.length > 0)
+                await tx.enqueueRestitutionNotice({
+                    vertical: args.vertical,
+                    ownerId: args.userId,
+                    payload: buildRestitutionPayload({
+                        vertical: args.vertical,
+                        restoredListingIds: restored,
+                        notRestoredListingIds: notRestored
+                    }),
+                    correlationId: args.correlationId
+                });
             return {
                 publishedAtStart,
                 lowered,
@@ -302,4 +331,58 @@ export async function recalculateCoverage(args: {
         ]
     });
     return { ...decision, warnings };
+}
+
+/**
+ * The pass of one family with units, for a covered owner. Drafts and moderated listings take no
+ * part, nor does one archived from a draft.
+ */
+async function recalculateUnitFamily(args: {
+    readonly tx: PublicationTransaction;
+    readonly clock: Clock;
+    readonly userId: string;
+    readonly vertical: PublicationVertical;
+    readonly family: UnitFamily;
+    /** Every listing of the family, in any status. */
+    readonly ofFamily: readonly PublicationListing[];
+    readonly keepUnitIds?: ReadonlySet<string>;
+    readonly correlationId: string;
+    readonly at: Date;
+}): Promise<UnitCoverageResult & { readonly stamped: readonly string[] }> {
+    const { tx, clock, vertical, userId, family, ofFamily, correlationId } = args;
+    const { DRAFT, PUBLISHED, UNPUBLISHED_BY_BILLING, ARCHIVED } = PublicationStatusEnum;
+    const archived = ofFamily.filter((row) => row.publicationStatus === ARCHIVED);
+    const origins =
+        archived.length > 0
+            ? await tx.readArchiveOrigins({ vertical, listingIds: archived.map(({ id }) => id) })
+            : new Map<string, PublicationStatusEnum>();
+    const result = await applyUnitCoverage({
+        tx,
+        clock,
+        vertical,
+        listings: ofFamily.filter(
+            ({ id, publicationStatus }) =>
+                publicationStatus === PUBLISHED ||
+                publicationStatus === UNPUBLISHED_BY_BILLING ||
+                (publicationStatus === ARCHIVED &&
+                    isRestorableArchiveOrigin({ origin: origins.get(id) }))
+        ),
+        slots: await readUnitSlots({ tx, userId, family }),
+        ...(args.keepUnitIds ? { keepUnitIds: args.keepUnitIds } : {}),
+        correlationId
+    });
+    // The same coverage fact the common listings get: every one but the lowered by the surplus.
+    const lowered = new Set(result.lowered);
+    const stamped = ofFamily
+        .filter(
+            ({ id, publicationStatus }) =>
+                !lowered.has(id) &&
+                (publicationStatus === DRAFT ||
+                    publicationStatus === PUBLISHED ||
+                    publicationStatus === UNPUBLISHED_BY_BILLING)
+        )
+        .map(({ id }) => id);
+    if (stamped.length > 0)
+        await tx.stampInactiveSince({ vertical, listingIds: stamped, at: args.at });
+    return { ...result, stamped };
 }

@@ -8,6 +8,8 @@ export interface PublicationUnit {
     readonly id: string;
     readonly status: UnitStatus;
     readonly outOfService: boolean;
+    /** Null until its first publication. Decides who keeps a place under the cap. */
+    readonly firstPublishedAt: Date | null;
     /** What its group still needs before the unit can be published. Empty when it is complete. */
     readonly missing: readonly string[];
 }

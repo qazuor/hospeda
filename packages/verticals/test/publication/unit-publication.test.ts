@@ -9,7 +9,14 @@ const unit = (
     id: string,
     status: UnitStatus,
     more: Partial<PublicationUnit> = {}
-): PublicationUnit => ({ id, status, outOfService: false, missing: [], ...more });
+): PublicationUnit => ({
+    id,
+    status,
+    outOfService: false,
+    firstPublishedAt: null,
+    missing: [],
+    ...more
+});
 
 /** Runs one request over units kept in memory. */
 async function apply(args: {

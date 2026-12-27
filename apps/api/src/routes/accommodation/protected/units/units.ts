@@ -1,6 +1,6 @@
 /**
  * The writes on the units of an owned complex or hotel (HOS-55). Every one is an EDIT of the
- * listing, and none changes whether a unit is published.
+ * listing. None publishes or hides a unit by itself; ending a repair may show the listing again.
  */
 import {
     OwnerUnitSchema,
@@ -14,6 +14,7 @@ import {
     VerticalEnum
 } from '@repo/schemas';
 import { getActorFromContext } from '../../../../utils/actor';
+import { recalculateAfterRepair } from '../../../../utils/listing-publication/repair-recalculation';
 import { createProtectedRoute } from '../../../../utils/route-factory';
 import { toOwnerUnit, unitResult, unitService } from './unit-routes.shared';
 
@@ -56,15 +57,18 @@ export const protectedPatchUnitRoute = createProtectedRoute({
     requestParams: UnitHttpParamsSchema.shape,
     requestBody: UnitUpdateSchema,
     responseSchema: OwnerUnitSchema,
-    handler: async (ctx, params, body) =>
-        toOwnerUnit(
-            unitResult(
-                await unitService.patch({
-                    actor: getActorFromContext(ctx),
-                    accommodationId: params.id as string,
-                    unitId: params.unitId as string,
-                    data: body as UnitUpdateInput
-                })
-            )
-        )
+    handler: async (ctx, params, body) => {
+        const accommodationId = params.id as string;
+        const data = body as UnitUpdateInput;
+        const unit = unitResult(
+            await unitService.patch({
+                actor: getActorFromContext(ctx),
+                accommodationId,
+                unitId: params.unitId as string,
+                data
+            })
+        );
+        if (data.outOfService === false) await recalculateAfterRepair({ accommodationId });
+        return toOwnerUnit(unit);
+    }
 });

@@ -82,6 +82,9 @@ export async function takeDownListing(args: {
                 actorId: args.adminId
             });
             if (!changed) return { ok: false, reason: 'STATE_CHANGED' } as const;
+            // What a complex or hotel shows from its units depends on being published.
+            if (listing.family !== 'SINGLE')
+                await tx.recomputeDerivedFields({ listingId: listing.id });
             await tx.insertStatusChangedEvent({
                 vertical: args.vertical,
                 listingId: listing.id,

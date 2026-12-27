@@ -21,7 +21,14 @@ const unit = (
     id: string,
     status: UnitStatus = 'DRAFT',
     more: Partial<PublicationUnit> = {}
-): PublicationUnit => ({ id, status, outOfService: false, missing: [], ...more });
+): PublicationUnit => ({
+    id,
+    status,
+    outOfService: false,
+    firstPublishedAt: null,
+    missing: [],
+    ...more
+});
 
 const drafts = (count: number) => Array.from({ length: count }, (_, index) => unit(`u${index}`));
 
