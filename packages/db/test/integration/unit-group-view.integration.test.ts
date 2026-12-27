@@ -18,7 +18,7 @@ import {
 } from '../../src/schemas/index.ts';
 import type { DrizzleClient } from '../../src/types.ts';
 import { dropLegacyUnitUniques } from './helpers/drop-legacy-unit-uniques.ts';
-import { closeTestPool, withTestTransaction } from './helpers.ts';
+import { closeTestPool, getTestDb, withTestTransaction } from './helpers.ts';
 import { seedGroup, seedListing, seedOwner } from './support/accommodation-units.ts';
 
 const model = new EntityInteractionModel();
@@ -227,6 +227,74 @@ describe('contacts (AC-13.8)', () => {
                 Object.fromEntries([...contacts, ...others].map((k) => [`${k}/listing`, 2]))
             );
         });
+    });
+});
+
+/** Waits until another session of this database is blocked on a lock. */
+async function waitForBlockedSession({ db }: { readonly db: DrizzleClient }): Promise<void> {
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+        const { rows } = await db.execute<{ blocked: number }>(sql`
+            SELECT count(*)::int AS blocked FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'
+        `);
+        if ((rows[0]?.blocked ?? 0) > 0) return;
+        await new Promise((resolveWait) => setTimeout(resolveWait, 25));
+    }
+    throw new Error('The second rollup never waited for the first one');
+}
+
+describe('two rollups of one month at the same time', () => {
+    // The only way to the `DO UPDATE`: the DELETE of the second run cannot see the rows the
+    // first one has not committed yet, so its INSERT meets them. Needs committed rows, on a
+    // month nobody else uses.
+    const MAR_10 = new Date('2020-03-10T12:00:00.000Z');
+    const MAR_20 = new Date('2020-03-20T12:00:00.000Z');
+    const APR_2 = new Date('2020-04-02T12:00:00.000Z');
+
+    it.each([
+        { name: 'the first snapshot of the month', earlier: false, now: MAR_20, total: 3 },
+        { name: 'a month that already had a snapshot', earlier: true, now: MAR_20, total: 3 },
+        { name: 'a month the first run finalizes', earlier: false, now: APR_2, total: 2 }
+    ])('neither adds up nor loses totals: $name', async ({ earlier, now, total }) => {
+        const db = getTestDb();
+        const entityId = crypto.randomUUID();
+        const unitGroupId = crypto.randomUUID();
+        const seen = (visitorHash: string) => [
+            row({
+                entityId,
+                kind: 'UNIT_GROUP_VIEW',
+                visitorHash,
+                unitGroupId,
+                occurredAt: MAR_10
+            }),
+            row({ entityId, kind: 'PHONE_CLICK', visitorHash, occurredAt: MAR_10 })
+        ];
+        const rollUp = (tx: DrizzleClient) => model.rollUpMonth({ month: MAR_10, now }, tx);
+        try {
+            await db.insert(entityInteractions).values([...seen('a'), ...seen('b')]);
+            if (earlier) await db.transaction((tx) => rollUp(tx as unknown as DrizzleClient));
+
+            let second: Promise<number> | undefined;
+            await db.transaction(async (tx) => {
+                await rollUp(tx as unknown as DrizzleClient);
+                // The second run counts a visitor the first one did not see.
+                await db.insert(entityInteractions).values(seen('c'));
+                second = db.transaction((other) => rollUp(other as unknown as DrizzleClient));
+                second.catch(() => undefined);
+                await waitForBlockedSession({ db });
+            });
+            await second;
+
+            expect(await readRollups({ db, entityId })).toEqual({
+                [`UNIT_GROUP_VIEW/${unitGroupId}`]: total,
+                'PHONE_CLICK/listing': total
+            });
+        } finally {
+            await db
+                .delete(entityInteractionMonthlyRollups)
+                .where(eq(entityInteractionMonthlyRollups.entityId, entityId));
+            await db.delete(entityInteractions).where(eq(entityInteractions.entityId, entityId));
+        }
     });
 });
 
