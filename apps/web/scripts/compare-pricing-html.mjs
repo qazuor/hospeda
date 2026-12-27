@@ -11,8 +11,9 @@
  * For the base it checks out the changed files of `apps/web/src` and `packages/i18n/src`, renders,
  * and puts HEAD back. Exit code 0 means every page is the same, 1 that one differs or failed.
  *
- * Not compared, because they name build assets or count the islands of the whole process: the
- * content hash of `/i18n/*.js`, the sprite hash and its symbol list, and the island `prefix`.
+ * Not compared, because they name build assets or describe the rendering process: the content
+ * hash of `/i18n/*.js`, the sprite hash and its symbol list, and the `prefix` counter and
+ * `server-render-time` of each island.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -205,7 +206,8 @@ const normalize = (html) =>
         .replace(/(\/i18n\/\w+\.\w+\.)[0-9a-f]{8}\.js/g, '$1HASH.js')
         .replace(/(\/icons\/sprite\.)[0-9a-f]{8}\.svg/g, '$1HASH.svg')
         .replace(/(__HOSPEDA_ICON_SPRITE_SYMBOLS__=)\[[^\]]*\]/g, '$1[]')
-        .replace(/ prefix="r\d+"/g, '');
+        .replace(/ prefix="r\d+"/g, '')
+        .replace(/ server-render-time="[\d.]+"/g, '');
 
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 const changed = ({ base, filter }) =>
