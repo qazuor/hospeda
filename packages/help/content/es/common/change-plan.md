@@ -78,7 +78,7 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 
 ## Qué esperar
 
-- Si tu suscripción terminó, queda una tarjeta con la fecha. «Volver a suscribirme» aparece cuando Mercado Pago confirma que cortó el cobro. Antes ves «Volver a comprobar».
+- Si tu suscripción terminó, queda una tarjeta con la fecha. «Volver a suscribirme» aparece cuando Mercado Pago confirma que cortó el cobro. Antes ves «Volver a comprobar». Si igual elegís un plan desde la página de planes, el formulario te avisa que podrías pagar dos veces.
 - Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.
 - Si el correo con el que vas a pagar lleva un «+», el formulario te avisa antes de enviar que Mercado Pago no lo acepta.
 - El recibo se abre solo con la cuenta que hizo el pago y no es una factura.

@@ -692,7 +692,7 @@ The two reasons differ because the retry differs: a 429 is refused before proces
 
 ### Pending signup attempt cancellation (HOS-1735)
 
-`GET /api/v1/protected/billing/subscriptions/signup-notice/{billingOptionId}` includes `pendingAttempt`: `null` unless the caller has a live pending attempt for another billing option in the requested vertical; otherwise it contains the attempt plan, authorization-window end, and a resumable checkout URL when the stored creation result is valid.
+`GET /api/v1/protected/billing/subscriptions/signup-notice/{billingOptionId}` includes `pendingAttempt`: `null` unless the caller has a live pending attempt for another billing option in the requested vertical; otherwise it contains the attempt plan, authorization-window end, and a resumable checkout URL when the stored creation result is valid. `unconfirmedCharge` is `true` when something the caller cancelled in that vertical may still charge, because no provider read has seen it cancelled; it only drives a warning and never rejects the signup.
 
 `POST /api/v1/protected/billing/subscriptions/{subscriptionId}/pending-attempt-cancellation` returns 200 with `{ subscriptionId, outcome: 'ABANDONED' | 'ALREADY_ABANDONED' }`. An unknown subscription or one owned by another person returns 404 `NOT_FOUND`. `COMMITMENT_TAKEN` and `PREVIOUS_ATTEMPT_IN_PROGRESS` return 409 `ALREADY_EXISTS` with the corresponding `reason`.
 

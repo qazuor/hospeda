@@ -30,6 +30,7 @@ import styles from './SignupCheckout.module.css';
 import { SignupCheckoutSummary } from './SignupCheckoutSummary';
 import { SignupPromoCodeInput } from './SignupPromoCodeInput';
 import { TouristVipNoticeBlock } from './TouristVipNoticeBlock';
+import { UnconfirmedChargeNotice } from './UnconfirmedChargeNotice';
 
 /** Props for the minimum protected signup checkout island. */
 export interface SignupCheckoutProps {
@@ -43,6 +44,8 @@ export interface SignupCheckoutProps {
     readonly planSummary: SignupPlanSummary | null;
     readonly pendingAttempt: SignupPendingAttempt | null;
     readonly manualPaymentOnly: boolean;
+    /** Something the user cancelled in this vertical may still charge; it warns, never blocks. */
+    readonly unconfirmedCharge?: boolean;
 }
 
 type CheckoutView =
@@ -62,7 +65,8 @@ export function SignupCheckout({
     touristVipNotice,
     planSummary,
     pendingAttempt,
-    manualPaymentOnly
+    manualPaymentOnly,
+    unconfirmedCharge = false
 }: SignupCheckoutProps) {
     // Announces hydration with `data-hydrated` (same ref-based pattern as
     // ListingEditor, HOS-1080): the payer-email input is server-rendered, so a
@@ -281,6 +285,7 @@ export function SignupCheckout({
             )}
             {(view.state === 'idle' || view.state === 'submitting') && !activePendingAttempt ? (
                 <>
+                    {unconfirmedCharge && <UnconfirmedChargeNotice locale={locale} />}
                     {promoPreview.summary && (
                         <SignupCheckoutSummary
                             plan={promoPreview.summary}

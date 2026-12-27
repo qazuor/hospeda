@@ -320,6 +320,7 @@ export * from './billing/subscription/cancellation-crossing-rule.js';
 export * from './billing/subscription/cancellation-expected-status.js';
 export * from './billing/subscription/cancellation-preview.js';
 export * from './billing/subscription/chargeback-suspension-notice.js';
+export * from './billing/subscription/charges-stopped.js';
 export * from './billing/subscription/complement-pause-s32.js';
 export * from './billing/subscription/complement-ports.js';
 export * from './billing/subscription/complement-resume-s33.js';
