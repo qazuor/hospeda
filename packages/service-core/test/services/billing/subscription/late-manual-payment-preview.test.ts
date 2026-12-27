@@ -53,6 +53,7 @@ function seedRows() {
                 planVersionId: crypto.randomUUID(),
                 paymentMethod: 'MANUAL',
                 class: 'PRINCIPAL',
+                payerSubscriptionId: null,
                 status: 'SUSPENDED',
                 billingOptionId: crypto.randomUUID(),
                 graceStartedAt: null

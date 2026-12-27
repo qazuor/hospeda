@@ -7,6 +7,7 @@ import {
     subscriptions
 } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
+import { PermissionEnum } from '@repo/schemas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildSuspendedFact } from '../../../../src/services/billing/facts/suspended-fact.js';
 import { enterGraceOnRejectedCharge } from '../../../../src/services/billing/subscription/enter-grace.service.js';
@@ -184,7 +185,11 @@ describe('grace facts of an agreement child (HOS-3547)', () => {
         await expect(
             registerManualPayment(
                 {
-                    actor: { id: row.userId, roles: [], permissions: [] },
+                    actor: {
+                        id: row.userId,
+                        roles: [],
+                        permissions: [PermissionEnum.BILLING_MANAGE_AGREEMENTS]
+                    },
                     subscriptionId: row.id,
                     manualPaymentId: installment.id
                 },
