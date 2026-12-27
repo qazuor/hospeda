@@ -146,6 +146,18 @@ describe('splitNamedFeatureSlugs', () => {
         expect(out).toEqual({ named: [], inferred: [slug] });
     });
 
+    it.each([
+        'constructor',
+        'toString',
+        '__proto__'
+    ])('reads no inherited synonyms for the slug "%s"', (slug) => {
+        // Arrange / Act: a message that names none of them.
+        const out = splitNamedFeatureSlugs({ slugs: [slug], userTexts: ['un bar'] });
+
+        // Assert
+        expect(out).toEqual({ named: [], inferred: [slug] });
+    });
+
     it('keeps a feature named in an earlier message or already applied', () => {
         // Arrange / Act
         const out = splitNamedFeatureSlugs({

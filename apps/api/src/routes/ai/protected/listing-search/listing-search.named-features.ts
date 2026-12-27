@@ -79,7 +79,12 @@ function featureTerms(slug: string): readonly string[] {
             .filter(([, target]) => target === slug)
             .map(([term]) => term)
     );
-    return [slug, ...labels, ...allowlisted, ...(LISTING_FEATURE_SYNONYMS[slug] ?? [])];
+    // Own keys only: slugs are admin-editable, and `constructor` or `__proto__`
+    // would otherwise read an inherited member.
+    const synonyms = Object.hasOwn(LISTING_FEATURE_SYNONYMS, slug)
+        ? (LISTING_FEATURE_SYNONYMS[slug] ?? [])
+        : [];
+    return [slug, ...labels, ...allowlisted, ...synonyms];
 }
 
 /** Whether `term` appears in `words` as whole words, plurals included. */
