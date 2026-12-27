@@ -1706,6 +1706,8 @@ export interface ExperienceDetailData extends ExperienceCardData {
      * English and Portuguese fichas.
      */
     readonly durationMinutes: number | null;
+    /** Yearly season the experience operates in, `MM-DD` bounds (HOS-1040). */
+    readonly season: { readonly start: string; readonly end: string } | null;
     /**
      * What the traveller has to bring (HOS-1046). `[]` when nothing was
      * declared — never `null`, so the view has ONE empty value to test.

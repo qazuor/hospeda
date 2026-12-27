@@ -27,6 +27,8 @@ interface Props {
     readonly panelId: string;
     /** In-page anchor of the contact block (no-JS / pre-hydration fallback). */
     readonly fallbackHref: string;
+    /** Every upcoming departure is full (P-183): ask for new dates instead. */
+    readonly soldOut?: boolean;
 }
 
 const {
@@ -38,10 +40,14 @@ const {
     durationMinutes,
     hasContactChannel,
     panelId,
-    fallbackHref
+    fallbackHref,
+    soldOut = false
 } = Astro.props;
 const { t } = createTranslations(locale);
-const primary = resolvePriceCardAction({
+const askNewDates = soldOut && hasContactChannel;
+const primary = askNewDates
+    ? ({ kind: 'inquire', labelKey: 'listing.departures.askNewDates' } as const)
+    : resolvePriceCardAction({
     phoneHref,
     email,
     canInquire: hasContactChannel,

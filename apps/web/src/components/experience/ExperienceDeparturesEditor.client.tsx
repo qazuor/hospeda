@@ -1,30 +1,33 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import type { ExperienceGuide } from '@repo/schemas';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
-import { Field } from '@/components/account/ui/Field';
 import { LockedState } from '@/components/account/ui/LockedState';
 import { Section } from '@/components/account/ui/Section';
-import { Select } from '@/components/account/ui/Select';
-import { Textarea } from '@/components/account/ui/Textarea';
-import { TextInput } from '@/components/account/ui/TextInput';
 import { useConfirm } from '@/components/account/ui/use-confirm';
 import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
-import { DEPARTURE_TIME_ZONE, experienceDeparturesApi } from '@/lib/api/experience-departures';
+import { experienceDeparturesApi } from '@/lib/api/experience-departures';
+import { experienceGuidesApi } from '@/lib/api/experience-guides';
 import type { ApiResult } from '@/lib/api/types';
 import { translateApiError } from '@/lib/api-errors';
+import {
+    type DepartureValues,
+    departurePatch,
+    hasDepartureStarted,
+    readDepartureReason
+} from '@/lib/experience/departure-view';
 import { sectionHelpId } from '@/lib/help/section-help-id';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { buildUrl } from '@/lib/urls';
+import { DepartureForm } from './DepartureForm';
+import { DepartureRow, type OwnerDepartureRow } from './DepartureRow';
 import styles from './ExperienceDepartures.module.css';
 
 type Collection = Extract<
     Awaited<ReturnType<typeof experienceDeparturesApi.list>>,
     { ok: true }
 >['data'];
-type Departure = Collection['items'][number];
-type DepartureBody = Parameters<typeof experienceDeparturesApi.create>[0]['body'];
-const states = { SCHEDULED: 'scheduled', FULL: 'full', CANCELLED: 'cancelled' } as const;
 
-/** Owner editor for individually scheduled, informational departures. */
+/** Owner editor for individually scheduled departures, with their seats and guides. */
 export function ExperienceDeparturesEditor({
     id,
     locale,
@@ -36,16 +39,23 @@ export function ExperienceDeparturesEditor({
 }) {
     const { t, tPlural } = createTranslations(locale);
     const [result, setResult] = useState<ApiResult<Collection>>();
-    const [editing, setEditing] = useState<Departure | 'new'>();
+    const [guides, setGuides] = useState<readonly ExperienceGuide[]>([]);
+    const [editing, setEditing] = useState<OwnerDepartureRow | 'new'>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
     const [limitDetails, setLimitDetails] = useState<unknown>(null);
     const { confirm: askConfirm, confirmDialog } = useConfirm({ locale });
     useEffect(() => {
         let active = true;
         async function load() {
-            const response = await experienceDeparturesApi.list({ id });
-            if (active) setResult(response);
+            const [response, team] = await Promise.all([
+                experienceDeparturesApi.list({ id }),
+                experienceGuidesApi.list()
+            ]);
+            if (!active) return;
+            setResult(response);
+            if (team?.ok) setGuides(team.data.items);
         }
         void load();
         return () => {
@@ -55,15 +65,28 @@ export function ExperienceDeparturesEditor({
     const data = result?.ok ? result.data : undefined;
     const atLimit = data?.enabled === true && data.limit !== null && data.count >= data.limit;
     const title = t('listing.departures.title');
-    const formatter = new Intl.DateTimeFormat(locale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: DEPARTURE_TIME_ZONE
+    const reservationsHref = buildUrl({
+        locale,
+        path: `mi-cuenta/comercio/experience/${id}/reservas`
     });
+    const guidesHref = buildUrl({ locale, path: 'mi-cuenta/comercio/guias' });
 
-    async function mutate(action: () => Promise<ApiResult<unknown>>) {
+    function errorText(failure: Extract<ApiResult<unknown>, { ok: false }>['error']) {
+        const reason = readDepartureReason({ error: failure });
+        if (reason === 'CAPACITY_BELOW_CONFIRMED') {
+            const details = failure.details as { readonly confirmed?: number } | undefined;
+            return t('listing.departures.reasons.CAPACITY_BELOW_CONFIRMED', undefined, {
+                confirmed: details?.confirmed ?? 0
+            });
+        }
+        if (reason) return t(`listing.departures.reasons.${reason}`);
+        return translateApiError({ error: failure, locale });
+    }
+
+    async function mutate<T>(action: () => Promise<ApiResult<T>>, onDone?: (data: T) => void) {
         setBusy(true);
         setError('');
+        setNotice('');
         setLimitDetails(null);
         try {
             const response = await action();
@@ -77,39 +100,93 @@ export function ExperienceDeparturesEditor({
                         }
                     );
                 } else {
-                    setError(translateApiError({ error: response.error, locale }));
+                    setError(errorText(response.error));
+                    // The list moved under the owner: show it as it is now.
+                    if (response.error.status === 409) {
+                        setResult(await experienceDeparturesApi.list({ id }));
+                    }
                 }
                 return;
             }
             setEditing(undefined);
+            onDone?.(response.data);
             setResult(await experienceDeparturesApi.list({ id }));
         } finally {
             setBusy(false);
         }
     }
 
-    function submit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        const capacity = form.get('capacity');
-        const status = form.get('status');
-        if (status !== 'SCHEDULED' && status !== 'FULL' && status !== 'CANCELLED') return;
-        const body: DepartureBody = {
-            // Phase 1 listings are in Argentina; keep browser/local machine timezone out of the input.
-            startsAt: new Date(`${form.get('startsAt')}:00-03:00`).toISOString(),
-            capacity: capacity ? Number(capacity) : null,
-            status,
-            notes: String(form.get('notes') ?? '').trim() || null
-        };
-        if (editing === 'new') void mutate(() => experienceDeparturesApi.create({ id, body }));
-        else if (editing)
-            void mutate(() => experienceDeparturesApi.patch({ id, departureId: editing.id, body }));
+    function save(values: DepartureValues) {
+        if (editing === 'new') {
+            void mutate(() => experienceDeparturesApi.create({ id, body: values }));
+            return;
+        }
+        if (!editing) return;
+        const body = departurePatch({ before: editing, after: values });
+        if (Object.keys(body).length === 0) {
+            setEditing(undefined);
+            return;
+        }
+        void mutate(() => experienceDeparturesApi.patch({ id, departureId: editing.id, body }));
     }
 
-    const row = editing === 'new' ? undefined : editing;
-    const localStart = row
-        ? new Date(Date.parse(row.startsAt) - 3 * 60 * 60 * 1000).toISOString().slice(0, 16)
-        : '';
+    async function cancel(item: OwnerDepartureRow) {
+        if (item.confirmed > 0 || item.pending > 0) {
+            const confirmed = await askConfirm({
+                title: t('listing.departures.cancel'),
+                description: t('listing.departures.confirmCancel', undefined, {
+                    confirmed: item.confirmed,
+                    pending: item.pending
+                }),
+                confirmLabel: t('listing.departures.cancel'),
+                cancelLabel: t('common.cancel')
+            });
+            if (!confirmed) return;
+        }
+        await mutate(() =>
+            experienceDeparturesApi.patch({
+                id,
+                departureId: item.id,
+                body: { status: 'CANCELLED' }
+            })
+        );
+    }
+
+    async function remove(item: OwnerDepartureRow) {
+        const confirmed = await askConfirm({
+            title: t('listing.departures.delete'),
+            description: t('listing.departures.confirmDelete'),
+            confirmLabel: t('listing.departures.delete'),
+            cancelLabel: t('common.cancel')
+        });
+        if (!confirmed) return;
+        await mutate(() => experienceDeparturesApi.remove({ id, departureId: item.id }));
+    }
+
+    function repeat(item: OwnerDepartureRow, until: string) {
+        void mutate(
+            () => experienceDeparturesApi.repeat({ id, departureId: item.id, until }),
+            ({ created, skippedByLimit, skippedDuplicate }) =>
+                setNotice(
+                    [
+                        tPlural('listing.departures.repeat.created', created),
+                        skippedByLimit > 0
+                            ? tPlural('listing.departures.repeat.skippedByLimit', skippedByLimit)
+                            : null,
+                        skippedDuplicate > 0
+                            ? tPlural(
+                                  'listing.departures.repeat.skippedDuplicate',
+                                  skippedDuplicate
+                              )
+                            : null
+                    ]
+                        .filter(Boolean)
+                        .join(' ')
+                )
+        );
+    }
+
+    const row = editing === 'new' ? null : (editing ?? null);
     return (
         <Section
             title={title}
@@ -120,6 +197,7 @@ export function ExperienceDeparturesEditor({
                 <p role="alert">{translateApiError({ error: result.error, locale })}</p>
             )}
             {error && <p role="alert">{error}</p>}
+            {notice && <p role="status">{notice}</p>}
             {limitDetails ? (
                 <LimitAddonOfferAlert
                     locale={locale}
@@ -175,155 +253,41 @@ export function ExperienceDeparturesEditor({
                 </div>
             )}
             {editing && (
-                <form
+                <DepartureForm
                     key={editing === 'new' ? 'new' : editing.id}
-                    className={styles.form}
-                    onSubmit={submit}
-                >
-                    <div className={styles.fieldPair}>
-                        <Field
-                            locale={locale}
-                            idParts={{ prefix: 'departure', name: 'startsAt' }}
-                            label={t('listing.departures.dateTime')}
-                            required
-                        >
-                            <TextInput
-                                name="startsAt"
-                                type="datetime-local"
-                                defaultValue={localStart}
-                            />
-                        </Field>
-                        <Field
-                            locale={locale}
-                            idParts={{ prefix: 'departure', name: 'capacity' }}
-                            label={t('listing.departures.capacity')}
-                        >
-                            <TextInput
-                                name="capacity"
-                                type="number"
-                                min={1}
-                                max={2147483647}
-                                defaultValue={row?.capacity ?? ''}
-                            />
-                        </Field>
-                    </div>
-                    <Field
-                        locale={locale}
-                        idParts={{ prefix: 'departure', name: 'status' }}
-                        label={t('listing.departures.status')}
-                    >
-                        <Select
-                            name="status"
-                            defaultValue={row?.status ?? 'SCHEDULED'}
-                        >
-                            <option value="SCHEDULED">{t('listing.departures.scheduled')}</option>
-                            <option value="FULL">{t('listing.departures.full')}</option>
-                            <option value="CANCELLED">{t('listing.departures.cancelled')}</option>
-                        </Select>
-                    </Field>
-                    <Field
-                        locale={locale}
-                        idParts={{ prefix: 'departure', name: 'notes' }}
-                        label={t('listing.departures.notes')}
-                    >
-                        <Textarea
-                            name="notes"
-                            rows={3}
-                            limit={300}
-                            locale={locale}
-                            defaultValue={row?.notes ?? ''}
-                        />
-                    </Field>
-                    <div className={styles.actions}>
-                        <Button
-                            type="submit"
-                            disabled={busy}
-                        >
-                            {t('listing.departures.save')}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            disabled={busy}
-                            onClick={() => setEditing(undefined)}
-                        >
-                            {t('listing.departures.close')}
-                        </Button>
-                    </div>
-                </form>
+                    locale={locale}
+                    departure={row}
+                    started={
+                        row !== null &&
+                        hasDepartureStarted({ startsAt: row.startsAt, now: Date.now() })
+                    }
+                    guides={guides}
+                    guidesHref={guidesHref}
+                    busy={busy}
+                    onSubmit={save}
+                    onClose={() => setEditing(undefined)}
+                />
             )}
             {data?.enabled && data.items.length === 0 && <p>{t('listing.departures.empty')}</p>}
             {data && data.items.length > 0 && (
-                <ul className={styles.stack}>
-                    {data.items.map((item) => {
-                        // A departure that already happened can no longer be cancelled.
-                        const isDone =
-                            item.status !== 'CANCELLED' && Date.parse(item.startsAt) <= Date.now();
-                        return (
-                            <li
-                                key={item.id}
-                                className={styles.row}
-                            >
-                                <time dateTime={item.startsAt}>
-                                    {formatter.format(new Date(item.startsAt))}
-                                </time>
-                                <span>
-                                    {t(
-                                        `listing.departures.${isDone ? 'done' : states[item.status]}`
-                                    )}
-                                </span>
-                                {data.enabled && (
-                                    <Button
-                                        variant="secondary"
-                                        disabled={busy}
-                                        onClick={() => setEditing(item)}
-                                    >
-                                        {t('listing.departures.edit')}
-                                    </Button>
-                                )}
-                                {item.status !== 'CANCELLED' && !isDone && (
-                                    <Button
-                                        variant="secondary"
-                                        disabled={busy}
-                                        onClick={() =>
-                                            void mutate(() =>
-                                                experienceDeparturesApi.patch({
-                                                    id,
-                                                    departureId: item.id,
-                                                    body: { status: 'CANCELLED' }
-                                                })
-                                            )
-                                        }
-                                    >
-                                        {t('listing.departures.cancel')}
-                                    </Button>
-                                )}
-                                <Button
-                                    variant="danger-ghost"
-                                    disabled={busy}
-                                    onClick={async () => {
-                                        if (
-                                            await askConfirm({
-                                                title: t('listing.departures.delete'),
-                                                description: t('listing.departures.confirmDelete'),
-                                                confirmLabel: t('listing.departures.delete'),
-                                                cancelLabel: t('common.cancel')
-                                            })
-                                        ) {
-                                            await mutate(() =>
-                                                experienceDeparturesApi.remove({
-                                                    id,
-                                                    departureId: item.id
-                                                })
-                                            );
-                                        }
-                                    }}
-                                >
-                                    {t('listing.departures.delete')}
-                                </Button>
-                            </li>
-                        );
-                    })}
+                <ul className={`${styles.stack} ${styles.ownerList}`}>
+                    {data.items.map((item) => (
+                        <DepartureRow
+                            key={item.id}
+                            locale={locale}
+                            departure={item}
+                            guideName={
+                                guides.find((guide) => guide.id === item.guideId)?.name ?? null
+                            }
+                            enabled={data.enabled}
+                            busy={busy}
+                            reservationsHref={reservationsHref}
+                            onEdit={() => setEditing(item)}
+                            onCancel={() => void cancel(item)}
+                            onDelete={() => void remove(item)}
+                            onRepeat={(until) => repeat(item, until)}
+                        />
+                    ))}
                 </ul>
             )}
             {confirmDialog}

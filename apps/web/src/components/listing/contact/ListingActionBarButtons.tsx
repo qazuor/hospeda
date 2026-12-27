@@ -50,7 +50,8 @@ export type ListingActionBarVertical = 'accommodation' | 'experience' | 'venue';
  * and knife for a food venue, a drink for a nightlife venue. Absent means `food`.
  */
 export type ListingActionBarPrimary =
-    | { readonly kind: 'inquire' }
+    /** `labelKey` renames the button, e.g. «Consultar nuevas fechas» (HOS-1040). */
+    | { readonly kind: 'inquire'; readonly labelKey?: string }
     | {
           readonly kind: 'menu';
           readonly href: string;
@@ -288,7 +289,10 @@ export function ListingActionBarButtons({
                     aria-label={
                         action.hasConversation
                             ? action.label
-                            : t('accommodations.detail.listingContact.bar.actions.inquire')
+                            : t(
+                                  (primary?.kind === 'inquire' && primary.labelKey) ||
+                                      'accommodations.detail.listingContact.bar.actions.inquire'
+                              )
                     }
                     aria-haspopup={!action.hasConversation && panelReady ? 'dialog' : undefined}
                     data-action={alsoInquire ? 'inquire' : 'primary'}
@@ -307,7 +311,9 @@ export function ListingActionBarButtons({
                         className={styles.label}
                         aria-hidden="true"
                     >
-                        {inquiryCaption}
+                        {primary?.kind === 'inquire' && primary.labelKey
+                            ? t(primary.labelKey)
+                            : inquiryCaption}
                     </span>
                 </a>
             )}

@@ -1,9 +1,9 @@
 ---
 /**
  * @file mi-cuenta/comercio/[vertical]/[id]/reservas.astro
- * @description One venue's reservation panel (HOS-2275): the day view where the
- * owner answers table and VIP requests. Venue only: an experience has no
- * reservations, so its URL is a 404.
+ * @description One listing's reservation panel: the venue day view for table and
+ * VIP requests (HOS-2275), or the departure reservations of an experience
+ * (HOS-1040).
  *
  * Gate: a non-comercio vertical is a 404 (`guardVenueOrExperienceArea`); signed
  * out goes to login with this URL as the return path; a missing listing or
@@ -15,12 +15,13 @@
  * existing reservations stay actionable (spec 6.4). The island says so when the
  * plan no longer includes reservations.
  *
- * @route /{lang}/mi-cuenta/comercio/venue/{id}/reservas/
+ * @route /{lang}/mi-cuenta/comercio/{venue|experience}/{id}/reservas/
  * @rendering SSR (prerender = false: authenticated, owner-scoped data)
  */
 
 import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
 import { Alert, PageHeader } from '@/components/account/ui';
+import { ExperienceReservationsPanel } from '@/components/experience/ExperienceReservationsPanel.client';
 import { VenueReservationsPanel } from '@/components/account/reservations/VenueReservationsPanel.client';
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import { buildAccountBreadcrumbs } from '@/lib/account/account-breadcrumbs';
@@ -36,11 +37,6 @@ if (denied) return denied;
 
 const resolution = await resolveComercioQrPage({ astro: Astro });
 if (resolution.response) return resolution.response;
-// Only a venue takes reservations.
-if (resolution.vertical !== 'venue') {
-    return new Response(null, { status: 404 });
-}
-
 if (resolution.unavailable) {
     // A failed read (5xx, network), not a missing listing: answer 503 and an
     // in-layout error with a retry, never the not-found page.
@@ -55,10 +51,12 @@ const sectionCrumb = {
     path: ownerListPath({ vertical })
 };
 const editorPath = listing ? `mi-cuenta/comercio/${vertical}/${listing.id}/editar` : null;
+const isExperience = vertical === 'experience';
+const copy = isExperience ? 'listing.departures.panel' : 'venue.reservations.panel';
 const title = listing
-    ? t('venue.reservations.panel.title', undefined, { name: listing.name })
-    : t('venue.reservations.panel.errorTitle');
-const description = listing ? t('venue.reservations.panel.description') : undefined;
+    ? t(`${copy}.title`, undefined, { name: listing.name })
+    : t(`${copy}.errorTitle`);
+const description = listing ? t(`${copy}.description`) : undefined;
 const breadcrumbParents =
     listing && editorPath
         ? [sectionCrumb, { label: listing.name, path: editorPath }]
@@ -73,18 +71,22 @@ const retryHref = Astro.url.pathname + Astro.url.search;
         breadcrumbs={buildAccountBreadcrumbs({
             t,
             parents: breadcrumbParents,
-            current: t('venue.reservations.panel.breadcrumb')
+            current: t(`${copy}.breadcrumb`)
         })}
         locale={locale}
     >
         <PageHelpLink slot="help" locale={locale} />
     </PageHeader>
 
-    {listing ? (
+    {listing && isExperience && (
+        <ExperienceReservationsPanel client:load experienceId={listing.id} locale={locale} />
+    )}
+    {listing && !isExperience && (
         <VenueReservationsPanel client:load venueId={listing.id} locale={locale} />
-    ) : (
-        <Alert locale={locale} tone="danger" title={t('venue.reservations.panel.errorTitle')}>
-            <p>{t('venue.reservations.panel.errorDescription')}</p>
+    )}
+    {!listing && (
+        <Alert locale={locale} tone="danger" title={t(`${copy}.errorTitle`)}>
+            <p>{t(`${copy}.errorDescription`)}</p>
             <p>
                 <a href={retryHref} data-testid="venue-reservations-page-retry">
                     {t('venue.reservations.panel.retry')}

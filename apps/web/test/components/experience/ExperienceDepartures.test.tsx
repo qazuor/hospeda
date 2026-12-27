@@ -6,10 +6,14 @@ import {
     experienceDeparturesApi,
     transformExperienceDepartures
 } from '../../../src/lib/api/experience-departures';
+import { experienceGuidesApi } from '../../../src/lib/api/experience-guides';
 
 vi.mock('../../../src/lib/api/experience-departures', async (original) => ({
     ...(await original<typeof import('../../../src/lib/api/experience-departures')>()),
     experienceDeparturesApi: { list: vi.fn(), create: vi.fn(), patch: vi.fn() }
+}));
+vi.mock('../../../src/lib/api/experience-guides', () => ({
+    experienceGuidesApi: { list: vi.fn().mockResolvedValue({ ok: true, data: { items: [] } }) }
 }));
 const offersMock = vi.hoisted(() => vi.fn());
 vi.mock('../../../src/lib/api/endpoints-protected-addons', () => ({
@@ -36,6 +40,7 @@ const DEPARTURE_OFFER = {
 
 beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(experienceGuidesApi.list).mockResolvedValue({ ok: true, data: { items: [] } });
     offersMock.mockResolvedValue({ ok: true, data: { items: [] } });
 });
 
@@ -204,25 +209,77 @@ it('builds the departure form from kit fields with associated labels', async () 
     expect(document.getElementById('departure-notes')).toHaveAttribute('maxlength', '300');
 });
 
-it('renders only a nonempty public block and marks full departures without a client island', () => {
-    const source = readFileSync('src/components/experience/ExperienceDepartures.astro', 'utf8');
+const publicSource = () =>
+    readFileSync('src/components/experience/ExperienceDepartures.astro', 'utf8');
+
+it('shows the public block with departures or a season, with seats, guide and full tag', () => {
+    const source = publicSource();
     const rows = transformExperienceDepartures({
         items: [{ id: 'out', startsAt: '2099-01-01T12:00:00Z', capacity: 4, status: 'FULL' }]
     });
-    expect(rows).toEqual([{ id: 'out', startsAt: '2099-01-01T12:00:00Z', full: true }]);
-    expect(source).toContain('items.length > 0');
+    expect(rows[0]).toMatchObject({ id: 'out', full: true });
+    expect(source).toContain('(items.length > 0 || season) &&');
     expect(source).toContain('data-starts-at={startsAt}');
-    expect(source).toContain("document.addEventListener('astro:page-load', hidePastDepartures)");
+    expect(source).toContain("document.addEventListener('astro:page-load', refresh)");
     expect(source).toContain("full && <span class={styles.badge}>{t('listing.departures.full')}");
-    expect(source).not.toContain('client:');
+    expect(source).toContain("tPlural('listing.departures.remaining', remaining)");
+    expect(source).toContain("t('listing.departures.guide.publicLine'");
+    expect(source).toContain('data-departures-soldout hidden={!soldOut}');
 });
 
-it('offers «Consultar» only on departures that are not full and only with a contact panel', () => {
-    const source = readFileSync('src/components/experience/ExperienceDepartures.astro', 'utf8');
-    expect(source).toContain('{!full && panelId && <a');
+it('offers «Pedir lugar» when bookable and «Consultar» otherwise, never on a full one', () => {
+    const source = publicSource();
+    expect(source).toContain('{bookable && !full && <a');
+    expect(source).toContain('{!bookable && !full && panelId && <a');
     expect(source).not.toContain('data-contact-channel');
     const page = readFileSync('src/pages/[lang]/experiencias/[slug].astro', 'utf8');
     expect(page).toMatch(
-        /<PreviewInert>\s*<ExperienceDepartures [^>]*panelId=\{hasContactAction \? panelId : null\}/
+        /<PreviewInert>\s*<ExperienceDepartures\s[^>]*panelId=\{hasContactAction \? panelId : null\}/
     );
+});
+
+it('asks for new dates instead of the usual contact when every departure is full', () => {
+    const page = readFileSync('src/pages/[lang]/experiencias/[slug].astro', 'utf8');
+    expect(page).toContain('areAllDeparturesFull({ departures: upcomingDepartures');
+    expect(page).toContain('soldOut={soldOut}');
+    expect(page).toContain('const barPhoneHref = soldOut ? null : resolveListingBarPhoneHref(');
+});
+
+it('hides accept and cancel actions of a past departure in the owner editor', async () => {
+    vi.mocked(experienceDeparturesApi.list).mockResolvedValue({
+        ok: true,
+        data: {
+            enabled: true,
+            count: 0,
+            limit: null,
+            items: [
+                {
+                    id: 'past',
+                    startsAt: '2020-01-01T12:00:00Z',
+                    capacity: 8,
+                    notes: 'Traer abrigo',
+                    status: 'SCHEDULED' as const,
+                    confirmed: 3,
+                    pending: 0
+                }
+            ]
+        }
+    });
+    render(
+        <ExperienceDeparturesEditor
+            id="listing"
+            locale="en"
+            plans={[]}
+        />
+    );
+
+    // P-076: capacity and notes are listed.
+    expect(await screen.findByText('3 / 8 confirmed')).toBeInTheDocument();
+    expect(screen.getByText('Traer abrigo')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Repeat weekly' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit departure' }));
+    expect(document.getElementById('departure-startsAt')).toBeDisabled();
+    expect(document.getElementById('departure-capacity')).toBeDisabled();
+    expect(document.getElementById('departure-notes')).not.toBeDisabled();
 });

@@ -1,0 +1,58 @@
+---
+/**
+ * @file mi-cuenta/comercio/guias.astro
+ * @description The owner's guide team (HOS-1040): name, photo and languages.
+ * Each departure picks one of them.
+ *
+ * Gated by the experience area's permissions, never a role. The page is not
+ * gated by the plan: after a downgrade the owner can still delete guides and
+ * photos, and the API refuses what the plan no longer grants.
+ *
+ * @route     /[lang]/mi-cuenta/comercio/guias/
+ * @rendering SSR (prerender = false: authenticated, owner-scoped data)
+ */
+
+import PageHelpLink from '@/components/account/help/PageHelpLink.astro';
+import { PageHeader } from '@/components/account/ui';
+import { ExperienceGuidesManager } from '@/components/experience/ExperienceGuidesManager.client';
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import { buildAccountBreadcrumbs } from '@/lib/account/account-breadcrumbs';
+import { guardPublisherArea } from '@/lib/account/publisher-access';
+import { getAccountSectionLabel } from '@/lib/account-nav-model';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { ownerListPath, ownerListSectionKey } from '@/lib/listing/owner-list-vertical';
+import { buildLoginRedirect } from '@/lib/middleware-helpers';
+
+export const prerender = false;
+
+const locale = Astro.locals.locale as SupportedLocale;
+
+if (!Astro.locals.user) {
+    return Astro.redirect(buildLoginRedirect({ locale, currentUrl: Astro.url.pathname + Astro.url.search }));
+}
+
+const denied = guardPublisherArea({ astro: Astro, area: 'experience' });
+if (denied) return denied;
+
+const { t } = createTranslations(locale);
+const accountSection = ownerListSectionKey({ vertical: 'experience' });
+const title = t('listing.departures.guides.title');
+const description = t('listing.departures.guides.description');
+---
+
+<AccountLayout locale={locale} title={title} description={description} activeSection={accountSection}>
+    <PageHeader
+        title={title}
+        description={description}
+        breadcrumbs={buildAccountBreadcrumbs({
+            t,
+            parents: [{ label: getAccountSectionLabel({ t, section: accountSection }), path: ownerListPath({ vertical: 'experience' }) }],
+            current: title
+        })}
+        locale={locale}
+    >
+        <PageHelpLink slot="help" locale={locale} />
+    </PageHeader>
+
+    <ExperienceGuidesManager client:load locale={locale} />
+</AccountLayout>

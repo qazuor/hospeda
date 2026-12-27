@@ -30,7 +30,9 @@ const propsSchema = z
         /** Position 1: the panel («Consultar»), the venue menu («Ver carta») or nothing. */
         primary: z
             .union([
-                z.object({ kind: z.literal('inquire') }).readonly(),
+                z
+                    .object({ kind: z.literal('inquire'), labelKey: z.string().optional() })
+                    .readonly(),
                 z
                     .object({
                         kind: z.literal('menu'),
