@@ -6,6 +6,7 @@ import { suspendForArrears } from '../../../src/services/billing/subscription/su
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     agreementState,
+    creditedCharge,
     rejectedCycle,
     retireAgreements
 } from './support/agreement-lifecycle-fixtures.js';
@@ -144,5 +145,88 @@ describe('AC-6.2 S7 reactivates a suspended agreement', () => {
         });
         expect(s.facts.filter((fact) => fact.kind === 'CANCEL_SCHEDULED')).toEqual([]);
         expect(s.coverage.map((event) => event.vertical).sort()).toEqual(VERTICALS);
+    });
+
+    it('a repeated notice of the same payment emits no second RECOVERED', async () => {
+        const s = await suspendedAgreement({ cancelAuthorization: false });
+        s.approveRetry();
+
+        await s.notice();
+        await s.notice();
+
+        expect(s.facts.filter((fact) => fact.kind === 'RECOVERED')).toHaveLength(1);
+        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('ACTIVE'));
+    });
+
+    it('two concurrent notices over two connections reactivate once and the other loses the race', async () => {
+        const s = await suspendedAgreement({ cancelAuthorization: false });
+        s.approveRetry();
+
+        const [first, second] = await Promise.all([s.notice(), s.notice()]);
+
+        const reactivated = [first, second].filter(
+            (result) =>
+                result.outcome === 'CREDITED' && result.reactivation?.outcome === 'REACTIVATED'
+        );
+        expect(reactivated).toHaveLength(1);
+        expect(s.facts.filter((fact) => fact.kind === 'RECOVERED')).toHaveLength(1);
+        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('ACTIVE'));
+    });
+
+    it('a suspended payer without an unpaid-period anchor does not return (chargeback-style)', async () => {
+        const s = await suspendedAgreement({ cancelAuthorization: false });
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({ graceStartedAt: null, graceEndsAt: null })
+            .where(eq(subscriptions.userId, s.f.userId));
+        s.approveRetry();
+
+        const result = await s.notice();
+
+        expect(result).toMatchObject({
+            outcome: 'CREDITED',
+            reactivation: { outcome: 'NOT_APPLICABLE', reason: 'NO_UNPAID_ANCHOR' }
+        });
+        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('SUSPENDED'));
+        expect(s.facts.filter((fact) => fact.kind === 'RECOVERED')).toHaveLength(0);
+    });
+
+    it('a second suspension returns again after a later credited charge', async () => {
+        const s = await suspendedAgreement({ cancelAuthorization: false });
+        s.approveRetry();
+        await s.notice();
+        const anchor = s.f.clock.now();
+        await getServiceTestDb()
+            .update(subscriptions)
+            .set({
+                status: 'SUSPENDED',
+                graceStartedAt: anchor,
+                graceEndsAt: new Date(anchor.getTime() + DAY_MS)
+            })
+            .where(eq(subscriptions.userId, s.f.userId));
+        s.facts.length = 0;
+        s.coverage.length = 0;
+
+        const { recorded } = await creditedCharge(s.f, s.ports);
+
+        expect(recorded).toMatchObject({
+            reactivation: { outcome: 'REACTIVATED', destination: 'ACTIVE' }
+        });
+        expect(s.facts.filter((fact) => fact.kind === 'RECOVERED')).toHaveLength(1);
+        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('ACTIVE'));
+    });
+
+    it('reactivates toward CANCEL_SCHEDULED with the S11 rule wired (no complement rule for a payer)', async () => {
+        const s = await suspendedAgreement({ cancelAuthorization: true });
+        s.approveRetry();
+        (s.ports as { complements?: unknown }).complements = {};
+
+        const result = await s.notice();
+
+        expect(result).toMatchObject({
+            outcome: 'CREDITED',
+            reactivation: { outcome: 'REACTIVATED', destination: 'CANCEL_SCHEDULED' }
+        });
+        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('CANCEL_SCHEDULED'));
     });
 });
