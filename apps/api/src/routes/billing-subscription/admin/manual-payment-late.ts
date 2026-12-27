@@ -166,6 +166,11 @@ export const adminRegisterLateManualPaymentRoute = createAdminRoute({
     description: 'Perform administrative action 3 (MP4).',
     tags: ['Billing subscriptions', 'Admin'],
     requiredPermissions: [PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT],
+    audit: {
+        entity: 'subscription',
+        action: 'register-late-manual-payment',
+        targetParam: 'subscriptionId'
+    },
     requestParams: ManualPaymentParamsSchema.shape,
     requestBody: LateManualPaymentBodySchema,
     responseSchema: LateManualPaymentResponseSchema,
@@ -266,6 +271,11 @@ export const adminRegisterUnallocatedManualPaymentRoute = createAdminRoute({
     description: 'Perform administrative action 3 (MP6).',
     tags: ['Billing subscriptions', 'Admin'],
     requiredPermissions: [PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT],
+    audit: {
+        entity: 'subscription',
+        action: 'register-unallocated-manual-payment',
+        targetParam: 'subscriptionId'
+    },
     requestParams: ManualPaymentListParamsSchema.shape,
     requestBody: UnallocatedManualPaymentBodySchema,
     responseSchema: UnallocatedManualPaymentResponseSchema,
