@@ -2,6 +2,7 @@ import type { AgreementVersionTerms, VerticalValue } from '@repo/schemas';
 import { AGREEMENT_CYCLE_MIN_DAYS, PROVIDER_AMOUNT_FLOOR_MINOR, VerticalEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import {
+    AGREEMENT_MINOR_COLUMN_MAX,
     type AgreementLineResolution,
     checkAgreementTerms
 } from '../../../../src/services/billing/agreement/agreement-terms-rules.ts';
@@ -103,6 +104,15 @@ describe('checkAgreementTerms (HOS-3341)', () => {
         expect(result).toEqual([{ code: 'AGREEMENT_NO_LINES', vertical: null }]);
     });
 
+    it('an empty lines set still reports the amount and grace rules, NO_LINES first', () => {
+        const result = check({ terms: { lines: [], amountMinor: 0, graceDays: 28 }, lines: [] });
+        expect(result.map((p) => p.code)).toEqual([
+            'AGREEMENT_NO_LINES',
+            'AGREEMENT_AMOUNT_OUT_OF_RANGE',
+            'AGREEMENT_GRACE_NOT_BELOW_CYCLE'
+        ]);
+    });
+
     it('AGREEMENT_LINE_NOT_PRIVATE when a version is missing or of another vertical', () => {
         const result = check({ lines: [line('accommodation', { isPrivate: false })] });
         expect(result).toEqual([{ code: 'AGREEMENT_LINE_NOT_PRIVATE', vertical: 'accommodation' }]);
@@ -153,5 +163,58 @@ describe('checkAgreementTerms (HOS-3341)', () => {
             'AGREEMENT_GRACE_NOT_BELOW_CYCLE',
             'AGREEMENT_TOURIST_VIP_REDUNDANT'
         ]);
+    });
+
+    it('orders by rule, not by line: NOT_PRIVATE before NOT_CURRENT whatever the line order', () => {
+        const lines = [
+            line('accommodation', { isCurrent: false }),
+            line('venue', { isPrivate: false })
+        ];
+        const result = check({ lines });
+        expect(result.map((p) => [p.code, p.vertical])).toEqual([
+            ['AGREEMENT_LINE_NOT_PRIVATE', 'venue'],
+            ['AGREEMENT_LINE_NOT_CURRENT', 'accommodation']
+        ]);
+    });
+
+    it('a non-private line never also reports NOT_CURRENT', () => {
+        const lines = [line('accommodation', { isPrivate: false, isCurrent: false })];
+        expect(check({ lines })).toEqual([
+            { code: 'AGREEMENT_LINE_NOT_PRIVATE', vertical: 'accommodation' }
+        ]);
+    });
+
+    it('an inheriting line without a tourist line is not redundant', () => {
+        const lines = [line('accommodation', { inheritsTouristVip: true })];
+        expect(check({ lines })).toEqual([]);
+    });
+
+    it('a tourist line that itself inherits VIP is not redundant on its own', () => {
+        const lines = [line('tourist', { inheritsTouristVip: true })];
+        expect(check({ lines })).toEqual([]);
+    });
+
+    it('AC-12.8: a negative MANUAL amount is refused and one above the column max too', () => {
+        expect(
+            check({ terms: { paymentMethod: 'MANUAL', graceDays: null, amountMinor: -1 } })
+        ).toEqual([{ code: 'AGREEMENT_AMOUNT_OUT_OF_RANGE', vertical: null }]);
+        expect(
+            check({
+                terms: {
+                    paymentMethod: 'MANUAL',
+                    graceDays: null,
+                    amountMinor: AGREEMENT_MINOR_COLUMN_MAX + 1
+                }
+            })
+        ).toEqual([{ code: 'AGREEMENT_AMOUNT_OUT_OF_RANGE', vertical: null }]);
+        expect(
+            check({
+                terms: {
+                    paymentMethod: 'MANUAL',
+                    graceDays: null,
+                    amountMinor: AGREEMENT_MINOR_COLUMN_MAX
+                }
+            })
+        ).toEqual([]);
     });
 });
