@@ -113,7 +113,13 @@ export const COMPARISON_ROW_ICONS: Record<string, ComponentType<IconProps> | und
     menuItemPhotos: ImageIcon,
     multilingualMenu: GlobeIcon,
     menuQrScanMetrics: QrCodeIcon,
+    listingRespondReviews: QuotesIcon,
+    listingAdvancedStats: TrendingUpIcon,
+    listingFeatured: SparkleIcon,
+    venuePhotos: ImageIcon,
+    aiFaqDraft: AskToAiIcon,
     // Experiences (HOS-1032)
+    experiencePhotos: ImageIcon,
     maxExperiences: CompassIcon,
     publishExperience: HomeIcon,
     editExperienceInfo: EditIcon,
