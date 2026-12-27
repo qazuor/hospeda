@@ -77,7 +77,7 @@ import { CompareBar } from '@/components/shared/compare/CompareBar.client';
 import { readComparePlan } from '@/lib/billing/compare-plan';
 import { ListingChannelsPanel } from '@/components/listing/contact/ListingChannelsPanel.client';
 import { ListingSummaryActions } from '@/components/listing/contact/ListingSummaryActions.client';
-import { buildVenueChannels, resolveVenueContactMode } from '@/lib/listing-contact/listing-channels';
+import { buildVenueChannels, resolveVenueContactMode, resolveVenueMenuHref } from '@/lib/listing-contact/listing-channels';
 import { resolveVenueMenuGlyph } from '@/lib/listing-contact/venue-menu-glyph';
 import { VENUE_CONTACT_ANCHOR_ID } from '@/lib/venue-contact';
 import { resolveListingBarPhoneHref } from '@/lib/listing-contact/listing-action-bar';
@@ -354,9 +354,10 @@ const contactPanelId = 'listing-contact-panel';
 // drink for nightlife); see `resolveVenueMenuGlyph`.
 const { glyph: venueMenuGlyph } = resolveVenueMenuGlyph({ type: venue.type });
 // The page's own carta wins over the external link: «Ver carta» goes to its
-// section and the external one is offered next to it, secondary.
+// section and the external one is offered next to it, secondary. It needs no
+// external link (HOS-3107).
 const hasOwnCarta = (venue.menuSections?.length ?? 0) > 0 || Boolean(venue.menuFileKind && resolveSafeExternalUrl(venue.menuFileUrl));
-const menuHref = contactMode.kind !== 'menu' ? undefined : hasOwnCarta ? '#venue-menu' : contactMode.href;
+const menuHref = resolveVenueMenuHref({ contactMode, hasOwnCarta });
 const hasVideos = hostedVideo !== undefined || (venue.videos?.length ?? 0) > 0;
 const barPrimary =
     menuHref
@@ -689,7 +690,7 @@ const headerProps = {
             price={null}
             panelId={contactPanelId}
             primaryLabelKey={
-                contactMode.kind === 'menu'
+                menuHref
                     ? 'accommodations.detail.listingContact.bar.viewMenu'
                     : 'accommodations.detail.listingContact.bar.contact'
             }

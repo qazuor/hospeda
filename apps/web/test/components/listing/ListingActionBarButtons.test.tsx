@@ -137,6 +137,52 @@ it('keeps one row by moving share and compare under «Más» when they do not fi
     expect(screen.getByRole('link', { name: 'Ver carta' })).not.toHaveAttribute('target');
 });
 
+/** HOS-3107: a 320px phone, where only five controls fit beside the AI button. */
+const stubNarrowViewport = (): void => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(max-width: 347px)',
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined
+    }));
+};
+
+const directActions = (container: HTMLElement): (string | undefined)[] =>
+    Array.from(container.querySelectorAll<HTMLElement>('[data-action-row] > [data-action]')).map(
+        (node) => node.dataset.action
+    );
+
+it('moves compare under «Más» on a 320px phone so the AI button cannot cover it', () => {
+    stubNarrowViewport();
+    const { container } = render(
+        <ListingActionBarButtons
+            {...venue}
+            primary={{ kind: 'menu', href: '#venue-menu', alsoInquire: true }}
+            phoneHref="tel:+5493442000000"
+            compare={{}}
+        />
+    );
+
+    expect(directActions(container)).toEqual(['primary', 'inquire', 'call', 'favorite', 'more']);
+    expect(container.querySelector('[data-action="more"] [data-action="compare"]')).not.toBeNull();
+});
+
+it('also moves favorite under «Más» on a 320px phone with every channel', () => {
+    stubNarrowViewport();
+    const { container } = render(
+        <ListingActionBarButtons
+            {...venue}
+            primary={{ kind: 'menu', href: '#venue-menu', alsoInquire: true }}
+            whatsapp={{ mode: 'LOGGED_IN_ONLY' }}
+            phoneHref="tel:+5493442000000"
+            compare={{}}
+        />
+    );
+
+    expect(directActions(container)).toEqual(['primary', 'inquire', 'whatsapp', 'call', 'more']);
+    expect(container.querySelector('[data-action="more"] [data-action="favorite"]')).not.toBeNull();
+});
+
 it.each([
     'venue',
     'experience'
