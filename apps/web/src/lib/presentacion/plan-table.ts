@@ -72,7 +72,11 @@ export const PRESENTATION_PLAN_ROWS: Readonly<
             'Enlace a videos de YouTube, Vimeo o Dailymotion',
             EntitlementKeyEnum.CAN_EMBED_VIDEO
         ),
-        feature('Estadísticas avanzadas', EntitlementKeyEnum.VIEW_ADVANCED_STATS, true),
+        feature(
+            'Estadísticas avanzadas: contactos y guardados',
+            EntitlementKeyEnum.VIEW_ADVANCED_STATS,
+            true
+        ),
         feature('Insignia de verificado', EntitlementKeyEnum.HAS_VERIFICATION_BADGE),
         limit(
             'Mejoras de texto con inteligencia artificial, por mes calendario',
@@ -124,6 +128,13 @@ export const PRESENTATION_PLAN_ROWS: Readonly<
             'El QR de la mesa, con el panel de escaneos',
             EntitlementKeyEnum.MENU_QR_SCAN_METRICS
         ),
+        limit('Lista de invitados: lugares por evento', LimitKeyEnum.MAX_VENUE_GUEST_LIST_SIZE),
+        feature('Pedidos de reserva de mesa o VIP', EntitlementKeyEnum.VENUE_RESERVATIONS),
+        feature(
+            'Estadísticas avanzadas: contactos y guardados',
+            EntitlementKeyEnum.VIEW_ADVANCED_STATS,
+            true
+        ),
         limit(
             'Consultas al chat con inteligencia artificial de tu ficha, por mes calendario',
             LimitKeyEnum.MAX_AI_CHAT_VENUE_PER_MONTH
@@ -142,6 +153,11 @@ export const PRESENTATION_PLAN_ROWS: Readonly<
             true
         ),
         feature('Tu ficha en PDF con QR, para imprimir', EntitlementKeyEnum.DOWNLOAD_LISTING_PDF),
+        feature(
+            'Estadísticas avanzadas: contactos y guardados',
+            EntitlementKeyEnum.VIEW_ADVANCED_STATS,
+            true
+        ),
         limit(
             'Consultas al chat con inteligencia artificial de tu ficha, por mes calendario',
             LimitKeyEnum.MAX_AI_CHAT_EXPERIENCE_PER_MONTH

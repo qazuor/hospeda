@@ -80,6 +80,38 @@ describe('presentation plan table', () => {
     });
 });
 
+describe('presentation row keys', () => {
+    it.each([
+        ['venue', 'La carta: cargada', EntitlementKeyEnum.MANAGE_VENUE_MENU],
+        ['venue', 'El menú del día', EntitlementKeyEnum.MANAGE_VENUE_DAILY_SPECIAL],
+        ['venue', 'Una foto por cada ítem', EntitlementKeyEnum.MENU_ITEM_PHOTOS],
+        ['venue', 'inglés y en portugués', EntitlementKeyEnum.MULTILINGUAL_VENUE_MENU],
+        ['venue', 'El QR de la mesa', EntitlementKeyEnum.MENU_QR_SCAN_METRICS],
+        ['venue', 'reserva de mesa', EntitlementKeyEnum.VENUE_RESERVATIONS],
+        ['experience', 'Salidas programadas', EntitlementKeyEnum.MANAGE_EXPERIENCE_DEPARTURES],
+        ['experience', 'Certificado', EntitlementKeyEnum.ISSUE_EXPERIENCE_CERTIFICATE],
+        ['experience', 'cómo llegar', EntitlementKeyEnum.MANAGE_EXPERIENCE_DIRECTIONS]
+    ] as const)('%s «%s» follows its own entitlement only', (vertical, label, key) => {
+        const others = Object.values(EntitlementKeyEnum).filter((entry) => entry !== key);
+        expect(cellOf(vertical, label, plan({ entitlements: [key] }))).toBe('sí');
+        expect(cellOf(vertical, label, plan({ entitlements: others }))).toBe('—');
+    });
+});
+
+describe('PresentationPlanTable without a catalog', () => {
+    // Vitest cannot render `.astro` here, so this reads the source.
+    it('links to the prices and marks the response degraded, so the edge does not keep it', () => {
+        const source = readFileSync(
+            resolve(__dirname, '../../../src/components/presentacion/PresentationPlanTable.astro'),
+            'utf8'
+        );
+        expect(source).toContain(
+            'if (plans.length === 0) markResponseDegraded({ locals: Astro.locals });'
+        );
+        expect(source).toMatch(/plans\.length === 0 \? \([\s\S]*?href=\{pricingUrl\}/);
+    });
+});
+
 describe('presentation add-ons', () => {
     it('lists only what the catalog sells, with its amounts', () => {
         const addons = resolvePresentationAddons({
@@ -136,6 +168,11 @@ describe.each([
         expect(coming).not.toMatch(
             /Hoy, desde|Aparecer destacado|Estadísticas avanzadas|Destacar un evento|Certificado|identidad visual/
         );
+    });
+
+    it('does not list contact counts as missing: advanced statistics have them', () => {
+        expect(source).not.toMatch(/Cuántos te contactaron|Las estadísticas son visitas/);
+        expect(source).not.toContain('Valen para cualquiera de los tres planes');
     });
 
     it('says reviews can be answered and does not deny promotions (P-021, P-033)', () => {

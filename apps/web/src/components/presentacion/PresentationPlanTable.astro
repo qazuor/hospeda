@@ -3,9 +3,11 @@
  * @file PresentationPlanTable.astro
  * @description Plan table of a vertical presentation, read from the public plan catalog
  * (`lib/presentacion/plan-table.ts`). When the catalog could not be read it points to the
- * pricing page instead of printing figures nobody checked.
+ * pricing page instead of printing figures nobody checked, and marks the response degraded so
+ * the edge does not keep that version.
  */
 import type { PublicPlanData } from '@/lib/billing/fetch-plans';
+import { markResponseDegraded } from '@/lib/cache/response-cache';
 import { getPlanName } from '@/lib/billing-i18n';
 import { createTranslations, type SupportedLocale } from '@/lib/i18n';
 import { PRESENTATION_PLAN_ROWS, type PresentationVertical, resolvePresentationCell } from '@/lib/presentacion/plan-table';
@@ -23,6 +25,7 @@ interface Props {
 
 const { locale, id, vertical, plans, pricingUrl } = Astro.props;
 const { t } = createTranslations(locale);
+if (plans.length === 0) markResponseDegraded({ locals: Astro.locals });
 const names = plans.map((plan) => getPlanName({ plan, t }));
 ---
 
