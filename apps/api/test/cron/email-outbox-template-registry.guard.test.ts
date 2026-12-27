@@ -145,6 +145,11 @@ const ENQUEUE_SITES: Readonly<
         'verticals.listing-retention-before-archive',
         'verticals.listing-retention-before-deletion'
     ],
+    'packages/service-core/src/services/billing/agreement/activate-agreement-payer.ts': [
+        'billing.agreement-confirmed'
+    ],
+    'packages/service-core/src/services/billing/agreement/cancel-agreement-payer.ts':
+        'BEFORE_CANCEL_TEMPLATE_BY_KIND',
     'packages/service-core/src/services/billing/reconciliation/summary/run-summary-tick.service.ts':
         ['billing.reconciliation-summary'],
     'packages/service-core/src/services/billing/reconciliation/immediate-notice.ts': [
