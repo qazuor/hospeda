@@ -29,8 +29,15 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         OwnerPromotionService: class {
             getById = mocks.getById;
             update = mocks.update;
-            count = mocks.count;
         }
+    };
+});
+
+vi.mock('@repo/db', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@repo/db')>();
+    return {
+        ...original,
+        ownerPromotionModel: { countActiveForAccommodationOwner: mocks.count }
     };
 });
 
@@ -132,7 +139,7 @@ describe('PATCH /owner-promotions/:id without create_promotions', () => {
 
 describe('PATCH /owner-promotions/:id, activating at the max_active_promotions cap', () => {
     beforeEach(() => {
-        mocks.count.mockResolvedValue({ data: { count: 1 } });
+        mocks.count.mockResolvedValue(1);
         mocks.effectiveSet.mockImplementation(
             async ({ userId, vertical }: { userId: string; vertical: VerticalEnum }) =>
                 rehydrateEffectiveSet({
@@ -162,24 +169,31 @@ describe('PATCH /owner-promotions/:id, activating at the max_active_promotions c
         expect(mocks.update).not.toHaveBeenCalled();
     });
 
-    it('refuses to start today a scheduled promotion at the cap', async () => {
+    it('refuses to activate a paused promotion with a future start at the cap', async () => {
         mocks.getById.mockResolvedValue({
-            data: { ...promotion, validFrom: '2999-01-01T00:00:00.000Z' }
+            data: {
+                ...promotion,
+                lifecycleState: 'INACTIVE',
+                validFrom: '2999-01-01T00:00:00.000Z'
+            }
         });
 
-        const response = await patch({ validFrom: '2026-01-01T00:00:00.000Z' });
+        const response = await patch({ lifecycleState: 'ACTIVE' });
 
         expect(response.status).toBe(403);
         expect((await response.json()).error.code).toBe('LIMIT_REACHED');
         expect(mocks.update).not.toHaveBeenCalled();
     });
 
-    it('still renames a scheduled promotion at the cap', async () => {
+    it.each([
+        ['renames', { title: 'Renamed offer' }],
+        ['starts today', { validFrom: '2026-01-01T00:00:00.000Z' }]
+    ])('still %s a scheduled promotion at the cap: it already holds its slot', async (_label, body) => {
         mocks.getById.mockResolvedValue({
             data: { ...promotion, validFrom: '2999-01-01T00:00:00.000Z' }
         });
 
-        const response = await patch({ title: 'Renamed offer' });
+        const response = await patch(body);
 
         expect(response.status).toBe(200);
     });

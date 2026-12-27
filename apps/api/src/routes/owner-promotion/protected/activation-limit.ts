@@ -1,73 +1,73 @@
 /**
- * The `max_active_promotions` check of the accommodation EDIT doors (PUT, PATCH).
+ * The `max_active_promotions` check of the accommodation promotion doors.
  *
- * Creating counts the owner's active promotions against the cap; publishing a draft,
- * resuming a paused one or renewing a finished one takes a slot just the same, so it
- * reads the same count. An edit of a promotion that already holds a slot asks for
+ * A promotion holds a slot from the moment it is active and until it finishes, even
+ * when its start is in the future (owner decision 2026-12-27, the rule venues and
+ * experiences already had). Otherwise an owner could schedule more promotions than the
+ * plan allows and have them all running at once.
+ *
+ * Creating takes a slot; so does publishing a draft, resuming a paused promotion or
+ * renewing a finished one. An edit of a promotion that already holds a slot asks for
  * nothing, so an owner above the cap after a downgrade can still edit what they have.
  *
  * @module routes/owner-promotion/protected/activation-limit
  */
 
+import { ownerPromotionModel } from '@repo/db';
 import { LifecycleStatusEnum } from '@repo/schemas';
-import { type Actor, type OwnerPromotionService, ServiceError } from '@repo/service-core';
 
 /** The fields that decide whether a promotion holds a slot. */
 interface SlotState {
     readonly lifecycleState?: unknown;
-    readonly validFrom?: unknown;
     readonly validUntil?: unknown;
 }
 
-const timeOf = (value: unknown): number => new Date(value as string | Date).getTime();
+/** What `enforceUserGate` compares with the cap of the plan. */
+interface SlotRequest {
+    readonly key: string;
+    readonly requested: number;
+}
 
-/** Active and not finished, whether or not it has started. */
-const isLive = ({ lifecycleState, validUntil }: SlotState): boolean =>
+/** Active and not finished, the definition `countActiveForAccommodationOwner` uses. */
+const holdsSlot = ({ lifecycleState, validUntil }: SlotState): boolean =>
     lifecycleState === LifecycleStatusEnum.ACTIVE &&
-    (!validUntil || timeOf(validUntil) >= Date.now());
+    (!validUntil || new Date(validUntil as string | Date).getTime() >= Date.now());
 
 /**
- * The same definition the count uses (`OwnerPromotionService.count`): live and already
- * started. A scheduled promotion holds no slot until it starts, so moving its start to
- * today takes one.
+ * One more slot over those the owner's accommodation promotions already hold.
+ *
+ * @param args.ownerId - The owner whose promotions are counted.
  */
-const holdsSlot = (state: SlotState): boolean =>
-    isLive(state) && (!state.validFrom || timeOf(state.validFrom) <= Date.now());
+export async function newPromotionSlot({
+    ownerId
+}: {
+    readonly ownerId: string;
+}): Promise<SlotRequest> {
+    const held = await ownerPromotionModel.countActiveForAccommodationOwner({ ownerId });
+    return { key: 'max_active_promotions', requested: held + 1 };
+}
 
 /**
  * The `limit` argument of `enforceUserGate` for an edit, or `undefined` when the
  * edit does not take a new slot.
  *
+ * @param args.ownerId - The owner whose promotions are counted.
  * @param args.body - The validated request body.
  * @param args.existing - The stored promotion.
  */
 export function activationLimit({
-    service,
-    actor,
+    ownerId,
     existing,
     body
 }: {
-    readonly service: OwnerPromotionService;
-    readonly actor: Actor;
+    readonly ownerId: string;
     readonly existing: SlotState | null | undefined;
     readonly body: Record<string, unknown>;
-}): (() => Promise<{ readonly key: string; readonly requested: number }>) | undefined {
-    if (!existing) return undefined;
+}): (() => Promise<SlotRequest>) | undefined {
+    if (!existing || holdsSlot(existing)) return undefined;
     const resulting = {
         lifecycleState: body.lifecycleState ?? existing.lifecycleState,
-        validFrom: body.validFrom ?? existing.validFrom,
         validUntil: body.validUntil === undefined ? existing.validUntil : body.validUntil
     };
-    // Either it goes live (also with a future start) or it starts counting today.
-    const goesLive = !isLive(existing) && isLive(resulting);
-    const startsCounting = !holdsSlot(existing) && holdsSlot(resulting);
-    if (!goesLive && !startsCounting) return undefined;
-    return async () => {
-        const count = await service.count(actor, {
-            lifecycleState: LifecycleStatusEnum.ACTIVE,
-            ownerId: actor.id
-        } as never);
-        if (count.error) throw new ServiceError(count.error.code, count.error.message);
-        return { key: 'max_active_promotions', requested: (count.data?.count ?? 0) + 1 };
-    };
+    return holdsSlot(resulting) ? () => newPromotionSlot({ ownerId }) : undefined;
 }

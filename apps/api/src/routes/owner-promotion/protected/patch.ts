@@ -69,8 +69,7 @@ export const protectedPatchOwnerPromotionRoute = createProtectedRoute({
                 vertical: VerticalEnum.ACCOMMODATION,
                 keys: ['create_promotions'],
                 limit: activationLimit({
-                    service: ownerPromotionService,
-                    actor,
+                    ownerId: actor.id,
                     existing: existing.data,
                     body
                 })
