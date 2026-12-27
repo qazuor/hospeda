@@ -75,7 +75,7 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
     const EXPECTED_MAIN_MENU = [
         'inicio',
         'catalogo',
-        'editorial',
+        'contenido',
         'marketing',
         'comunidad',
         'comercial',
@@ -127,7 +127,7 @@ describe(`AC-11 — ${RoleEnum.SUPER_ADMIN} role navigation`, () => {
         expect(role?.mobile?.bottomNav).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
+            'contenido',
             'comunidad',
             'comercial',
             'plataforma',
@@ -183,7 +183,7 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
     const EXPECTED_MAIN_MENU = [
         'inicio',
         'catalogo',
-        'editorial',
+        'contenido',
         'marketing',
         'comunidad',
         'comercial',
@@ -235,7 +235,7 @@ describe(`AC-12 — ${RoleEnum.ADMIN} role navigation`, () => {
         expect(role?.mobile?.bottomNav).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
+            'contenido',
             'comunidad',
             'comercial',
             'plataforma',

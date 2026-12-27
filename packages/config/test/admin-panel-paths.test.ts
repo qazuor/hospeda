@@ -62,7 +62,7 @@ describe('ADMIN_PANEL_PATHS (HOS-4176)', () => {
         ]);
         expect(Object.fromEntries(names)).toEqual({
             aiSettings: 'Plataforma → Configuración IA',
-            allianceLeads: 'Catálogo → Leads de aliados',
+            allianceLeads: 'Comercial → Leads de aliados',
             billingSettings: 'Comercial → Configuración',
             cloudinaryUsage: 'Plataforma → Uso de Cloudinary',
             partner: 'Comercial → Partners',

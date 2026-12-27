@@ -7,7 +7,7 @@ const MENU_LABELS = menuLabelIndex({ config: validatedConfig });
 
 describe('partner application panel route and navigation', () => {
     it('exposes the sidebar entry and breadcrumb', () => {
-        const items = sidebars.catalogoSidebar.items.flatMap((item) =>
+        const items = sidebars.comercialSidebar.items.flatMap((item) =>
             item.type === 'group' ? item.items : [item]
         );
         const entry = items.find((item) => item.id === 'partner-applications');

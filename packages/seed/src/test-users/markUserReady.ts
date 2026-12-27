@@ -35,7 +35,7 @@ export const ALL_ADMIN_TOUR_IDS = [
     'editor.analisis',
     'editor.miCuenta',
     'admin.welcome',
-    'admin.editorial',
+    'admin.contenido',
     'admin.comunidad',
     'admin.comercial',
     'admin.plataforma',

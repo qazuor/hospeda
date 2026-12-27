@@ -23,7 +23,7 @@ type SidebarItemInput = z.input<typeof SidebarItemSchema>;
 const CANONICAL_SIDEBAR_IDS = [
     'inicioSidebar',
     'catalogoSidebar',
-    'editorialSidebar',
+    'contenidoSidebar',
     'marketingSidebar',
     'comunidadSidebar',
     'comercialSidebar',

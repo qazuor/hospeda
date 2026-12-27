@@ -25,7 +25,7 @@ export const ADMIN_PANEL_PATHS = {
     },
     allianceLeads: {
         path: () => '/platform/alliance-leads',
-        menuPath: 'Catálogo → Leads de aliados'
+        menuPath: 'Comercial → Leads de aliados'
     },
     billingSettings: {
         path: () => '/billing/settings',

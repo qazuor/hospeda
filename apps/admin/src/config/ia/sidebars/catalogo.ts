@@ -1,0 +1,103 @@
+import type { SidebarInput } from './sidebar-input';
+
+/**
+ * Catálogo: the three kinds of listing, the places and the listing details (HOS-4183).
+ * Creating a record is not a menu entry: it lives in the + button and in the search.
+ */
+export const catalogoSidebar: SidebarInput = {
+    items: [
+        {
+            type: 'link',
+            id: 'aloj-list',
+            label: 'Alojamientos',
+            icon: 'AccommodationIcon',
+            route: '/accommodations',
+            permissions: ['ACCOMMODATION_VIEW_ALL'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'link',
+            id: 'venue-list',
+            label: 'Comer y salir',
+            icon: 'OffersIcon',
+            route: '/venues',
+            permissions: ['VENUE_VIEW_ALL'],
+            onMissing: 'hide',
+            aliases: ['Gastronomía']
+        },
+        {
+            type: 'link',
+            id: 'experience-list',
+            label: 'Experiencias',
+            icon: 'OffersIcon',
+            route: '/experiences',
+            permissions: ['EXPERIENCE_VIEW_ALL'],
+            onMissing: 'hide'
+        },
+        {
+            type: 'group',
+            id: 'lugares',
+            label: 'Lugares',
+            icon: 'DestinationIcon',
+            defaultOpen: true,
+            onMissing: 'hide',
+            items: [
+                {
+                    type: 'link',
+                    id: 'destinos-list',
+                    label: 'Destinos',
+                    icon: 'DestinationIcon',
+                    route: '/destinations',
+                    permissions: ['DESTINATION_VIEW_ALL'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'atracciones',
+                    label: 'Atracciones',
+                    icon: 'MapIcon',
+                    route: '/content/destination-attractions',
+                    permissions: ['ATTRACTION_VIEW'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'puntos-de-interes',
+                    label: 'Puntos de interés',
+                    icon: 'LocationIcon',
+                    route: '/content/points-of-interest',
+                    permissions: ['POINT_OF_INTEREST_VIEW'],
+                    onMissing: 'hide'
+                }
+            ]
+        },
+        {
+            type: 'group',
+            id: 'detalles',
+            label: 'Detalles',
+            icon: 'CheckCircleIcon',
+            defaultOpen: false,
+            onMissing: 'hide',
+            items: [
+                {
+                    type: 'link',
+                    id: 'amenidades',
+                    label: 'Amenidades',
+                    icon: 'SettingsIcon',
+                    route: '/content/accommodation-amenities',
+                    permissions: ['AMENITY_VIEW'],
+                    onMissing: 'hide'
+                },
+                {
+                    type: 'link',
+                    id: 'caracteristicas',
+                    label: 'Características',
+                    icon: 'CheckCircleIcon',
+                    route: '/content/accommodation-features',
+                    permissions: ['FEATURE_VIEW'],
+                    onMissing: 'hide'
+                }
+            ]
+        }
+    ]
+};

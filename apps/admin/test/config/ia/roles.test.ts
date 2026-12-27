@@ -38,7 +38,7 @@ describe('superAdminRole', () => {
         expect(result.mainMenu).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
+            'contenido',
             'marketing',
             'comunidad',
             'comercial',
@@ -70,7 +70,7 @@ describe('superAdminRole', () => {
         expect(result.mobile?.bottomNav).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
+            'contenido',
             'comunidad',
             'comercial',
             'plataforma',
@@ -111,7 +111,7 @@ describe('adminRole', () => {
         expect(result.mainMenu).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
+            'contenido',
             'marketing',
             'comunidad',
             'comercial',
@@ -145,7 +145,7 @@ describe('adminRole', () => {
         expect(result.mobile?.bottomNav).toEqual([
             'inicio',
             'catalogo',
-            'editorial',
+            'contenido',
             'comunidad',
             'comercial',
             'plataforma',

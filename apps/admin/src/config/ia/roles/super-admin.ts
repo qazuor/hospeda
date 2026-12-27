@@ -37,7 +37,7 @@ import type { RoleConfigSchema } from '../schema';
  * ```ts
  * import { superAdminRole } from '@/config/ia/roles/super-admin';
  * superAdminRole.dashboard; // 'superAdminDashboard'
- * superAdminRole.mainMenu;  // ['inicio', 'catalogo', 'editorial', ...]
+ * superAdminRole.mainMenu;  // ['inicio', 'catalogo', 'contenido', ...]
  * ```
  */
 export const superAdminRole: z.input<typeof RoleConfigSchema> = {
@@ -46,7 +46,7 @@ export const superAdminRole: z.input<typeof RoleConfigSchema> = {
     mainMenu: [
         'inicio',
         'catalogo',
-        'editorial',
+        'contenido',
         'marketing',
         'comunidad',
         'comercial',
@@ -63,7 +63,7 @@ export const superAdminRole: z.input<typeof RoleConfigSchema> = {
         bottomNav: [
             'inicio',
             'catalogo',
-            'editorial',
+            'contenido',
             'comunidad',
             'comercial',
             'plataforma',

@@ -166,7 +166,7 @@ describe('CommandPalette (HOS-4208)', () => {
             'Buscá una pantalla, una persona o una ficha'
         );
         await userEvent.type(input, 'crear destino');
-        const entry = await screen.findByText('Crear destino');
+        const entry = await screen.findByText('Nuevo destino');
         expect(entry).toBeInTheDocument();
         // Selecting it navigates to the create page.
         await userEvent.keyboard('{Enter}');
@@ -187,7 +187,7 @@ describe('CommandPalette (HOS-4208)', () => {
         );
         await userEvent.type(secondInput, 'crear destino');
         await screen.findByText(/No encontramos nada/);
-        expect(screen.queryByText('Crear destino')).not.toBeInTheDocument();
+        expect(screen.queryByText('Nuevo destino')).not.toBeInTheDocument();
     });
 
     it('the SUPER_ADMIN bundle also lists the screens ADMIN cannot see', async () => {

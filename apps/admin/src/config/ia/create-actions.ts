@@ -48,6 +48,24 @@ export const createActions: Record<string, CreateAction> = {
         permissions: ['ACCOMMODATION_CREATE']
     },
 
+    /** Create a new Comer y salir listing. Gated by VENUE_CREATE. */
+    newVenue: {
+        id: 'newVenue',
+        label: 'Nueva ficha de Comer y salir',
+        route: ADMIN_ROUTES.venues.create,
+        icon: 'OffersIcon',
+        permissions: ['VENUE_CREATE']
+    },
+
+    /** Create a new experience. Gated by EXPERIENCE_CREATE. */
+    newExperience: {
+        id: 'newExperience',
+        label: 'Nueva experiencia',
+        route: ADMIN_ROUTES.experiences.create,
+        icon: 'OffersIcon',
+        permissions: ['EXPERIENCE_CREATE']
+    },
+
     /**
      * Create a new destination. Gated by DESTINATION_CREATE.
      * Real route: apps/admin/src/routes/_authed/destinations/new.tsx
@@ -108,7 +126,7 @@ export const createActions: Record<string, CreateAction> = {
         permissions: ['FEATURE_CREATE']
     },
 
-    // ── Editorial ───────────────────────────────────────────────────────────
+    // ── Contenido ───────────────────────────────────────────────────────────
 
     /**
      * Create a new blog post. Gated by POST_CREATE.

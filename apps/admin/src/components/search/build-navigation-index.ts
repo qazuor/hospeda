@@ -153,14 +153,16 @@ export function buildNavigationIndex({
     const actions: NavigationIndexEntry[] = [];
     for (const action of Object.values(config.createActions)) {
         if (!isPermissionGateGranted({ gate: action.permissions, userPermissions })) continue;
+        const label = resolveLabel({ label: action.label });
         actions.push({
             id: action.id,
             kind: 'action',
-            label: resolveLabel({ label: action.label }),
+            label,
             section: '',
             route: action.route,
             icon: action.icon,
-            aliases: []
+            // «Crear destino» left the menu (HOS-4183): it keeps finding «Nuevo destino».
+            aliases: [label.replace(/^Nuev[oa] /, 'Crear ')]
         });
     }
 

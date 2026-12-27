@@ -16,7 +16,7 @@ const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
 const ALL_SIDEBAR_IDS = [
     'inicioSidebar',
     'catalogoSidebar',
-    'editorialSidebar',
+    'contenidoSidebar',
     'marketingSidebar',
     'comunidadSidebar',
     'comercialSidebar',
@@ -29,7 +29,7 @@ const ALL_SIDEBAR_IDS = [
 const ORIGINAL_SECTION_IDS = [
     'inicio',
     'catalogo',
-    'editorial',
+    'contenido',
     'comunidad',
     'comercial',
     'plataforma',
@@ -130,7 +130,7 @@ describe('sections', () => {
             // Assert exact pairings for original 7
             expect(sections.inicio.sidebar).toBe('inicioSidebar');
             expect(sections.catalogo.sidebar).toBe('catalogoSidebar');
-            expect(sections.editorial.sidebar).toBe('editorialSidebar');
+            expect(sections.contenido.sidebar).toBe('contenidoSidebar');
             expect(sections.comunidad.sidebar).toBe('comunidadSidebar');
             expect(sections.comercial.sidebar).toBe('comercialSidebar');
             expect(sections.plataforma.sidebar).toBe('plataformaSidebar');

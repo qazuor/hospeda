@@ -123,7 +123,7 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         render(<Breadcrumbs />);
         // `/accommodations` is a sidebar link's own route: the menu name wins
         // over the section that lands there.
-        expect(screen.getByText('Listado')).toBeInTheDocument();
+        expect(screen.getByText('Alojamientos')).toBeInTheDocument();
         expect(screen.getByText('Detalle')).toBeInTheDocument();
         expect(screen.getByText('Galería')).toBeInTheDocument();
     });

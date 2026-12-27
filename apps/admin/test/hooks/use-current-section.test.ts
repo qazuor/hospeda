@@ -117,10 +117,10 @@ describe('useCurrentSection', () => {
         expect(result.current?.id).toBe('comunidad');
     });
 
-    it('resolves /posts to the "editorial" section', () => {
+    it('resolves /posts to the "contenido" section', () => {
         setPathname('/posts');
         const { result } = renderHook(() => useCurrentSection());
-        expect(result.current?.id).toBe('editorial');
+        expect(result.current?.id).toBe('contenido');
     });
 
     it.each([
@@ -152,7 +152,7 @@ describe('useCurrentSection', () => {
 
         setPathname('/posts');
         rerender();
-        expect(result.current?.id).toBe('editorial');
+        expect(result.current?.id).toBe('contenido');
     });
 });
 
@@ -195,7 +195,7 @@ describe('useCurrentSidebar', () => {
         expect(hasAccommodationLink).toBe(true);
     });
 
-    it('returns the sidebar for "editorial" (/posts)', () => {
+    it('returns the sidebar for "contenido" (/posts)', () => {
         setPathname('/posts');
         const { result } = renderHook(() => useCurrentSidebar());
         expect(result.current).toBeDefined();

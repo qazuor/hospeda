@@ -47,11 +47,7 @@ export const tours = {
                     en: 'Catalog subsections',
                     pt: 'Subseções do catálogo'
                 },
-                body: {
-                    es: 'El sidebar izquierdo te da acceso a alojamientos, destinos, atracciones, amenities y características. Cada entidad tiene su propio listado con filtros y acciones en lote.',
-                    en: 'The left sidebar gives you access to accommodations, destinations, attractions, amenities and features. Each entity has its own list with filters and batch actions.',
-                    pt: 'A barra lateral esquerda dá acesso a hospedagens, destinos, atrações, amenities e características. Cada entidade tem sua própria lista com filtros e ações em lote.'
-                },
+                body: 'El menú de la izquierda te da acceso a alojamientos, comer y salir, experiencias, destinos, atracciones, puntos de interés, amenidades y características. Cada uno tiene su propio listado con filtros.',
                 side: 'right'
             },
             {
@@ -71,13 +67,9 @@ export const tours = {
         ]
     },
 
-    /**
-     * Contextual tour for ADMIN and SUPER_ADMIN — Editorial (/posts).
-     *
-     * Teaches about posts, events, newsletter and tags management.
-     */
-    'admin.editorial': {
-        id: 'admin.editorial',
+    /** Contextual tour for ADMIN and SUPER_ADMIN: Contenido (/posts). */
+    'admin.contenido': {
+        id: 'admin.contenido',
         roles: ['ADMIN', 'SUPER_ADMIN'],
         kind: 'contextual',
         route: ADMIN_ROUTES.posts.list,
@@ -88,45 +80,21 @@ export const tours = {
             {
                 id: 'intro',
                 target: 'center',
-                title: {
-                    es: 'Gestión editorial',
-                    en: 'Editorial management',
-                    pt: 'Gestão editorial'
-                },
-                body: {
-                    es: 'Desde acá supervisás todo el contenido de la plataforma: posts del blog, eventos, envíos de newsletter y la taxonomía de etiquetas usada en todo el sitio.',
-                    en: 'From here you oversee all platform content: blog posts, events, newsletter sends and the tag taxonomy used across the entire site.',
-                    pt: 'Daqui você supervisiona todo o conteúdo da plataforma: posts do blog, eventos, envios de newsletter e a taxonomia de etiquetas usada em todo o site.'
-                }
+                title: 'Contenido de la plataforma',
+                body: 'Desde acá supervisás lo que publica Hospeda: el blog, los eventos con sus lugares y organizadores, los comentarios, los códigos QR y las etiquetas.'
             },
             {
                 id: 'sidebar',
                 target: 'data-tour:sidebar',
-                title: {
-                    es: 'Subsecciones de Editorial',
-                    en: 'Editorial subsections',
-                    pt: 'Subseções do Editorial'
-                },
-                body: {
-                    es: 'El sidebar agrupa posts, eventos, newsletters y tags. Los editores también tienen acceso a esta sección, así que es posible que encuentres contenido ya cargado por tu equipo.',
-                    en: 'The sidebar groups posts, events, newsletters and tags. Editors also have access to this section, so you may find content already loaded by your team.',
-                    pt: 'A barra lateral agrupa posts, eventos, newsletters e tags. Os editores também têm acesso a esta seção, então você pode encontrar conteúdo já carregado pela sua equipe.'
-                },
+                title: 'Pantallas de Contenido',
+                body: 'El menú de la izquierda lleva a cada listado. Para crear una nota o un evento usá el botón + o el buscador.',
                 side: 'right'
             },
             {
                 id: 'tip',
                 target: 'center',
-                title: {
-                    es: 'Revisá el contenido antes de publicar',
-                    en: 'Review content before publishing',
-                    pt: 'Revise o conteúdo antes de publicar'
-                },
-                body: {
-                    es: 'Como administrador podés editar o despublicar cualquier contenido. Asegurate de revisar los posts en borrador y coordinar con el equipo editorial para mantener la calidad.',
-                    en: 'As an administrator you can edit or unpublish any content. Make sure to review draft posts and coordinate with the editorial team to maintain quality.',
-                    pt: 'Como administrador você pode editar ou despublicar qualquer conteúdo. Certifique-se de revisar os posts em rascunho e coordenar com a equipe editorial para manter a qualidade.'
-                }
+                title: 'Revisá el contenido antes de publicar',
+                body: 'Podés editar o despublicar cualquier contenido. Revisá los borradores antes de publicarlos.'
             }
         ]
     },
@@ -196,16 +164,16 @@ export const tours = {
     // =========================================================================
 
     /**
-     * Contextual tour for ADMIN only — Plataforma (/platform/qr-codes).
+     * Contextual tour for ADMIN only — Plataforma (/platform/ops/audit-logs).
      *
-     * Teaches about QR codes, emails, cache, crons, webhooks and logs.
+     * Teaches about cache, moderation and the audit logs.
      * SUPER_ADMIN gets the superAdmin.plataforma variant instead.
      */
     'admin.plataforma': {
         id: 'admin.plataforma',
         roles: ['ADMIN'],
         kind: 'contextual',
-        route: ADMIN_ROUTES.qrCodes.list,
+        route: ADMIN_ROUTES.auditLogs.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -213,16 +181,8 @@ export const tours = {
             {
                 id: 'intro',
                 target: 'center',
-                title: {
-                    es: 'Configuración de la plataforma',
-                    en: 'Platform configuration',
-                    pt: 'Configuração da plataforma'
-                },
-                body: {
-                    es: 'Esta sección te da acceso a la configuración operativa de la plataforma: códigos QR, vista previa de emails, gestión de caché, programación de tareas automáticas, webhooks y registros del sistema.',
-                    en: "This section gives you access to the platform's operational configuration: QR codes, email previews, cache management, automatic task scheduling, webhooks and system logs.",
-                    pt: 'Esta seção dá acesso à configuração operacional da plataforma: códigos QR, prévia de e-mails, gestão de cache, programação de tarefas automáticas, webhooks e registros do sistema.'
-                }
+                title: 'Operación de la plataforma',
+                body: 'Desde acá ves la operación de la plataforma: la caché del sitio, la moderación de contenido y los registros de auditoría y seguridad.'
             },
             {
                 id: 'sidebar',
@@ -232,11 +192,7 @@ export const tours = {
                     en: 'Platform subsections',
                     pt: 'Subseções de Plataforma'
                 },
-                body: {
-                    es: 'El sidebar agrupa las configuraciones: códigos QR, emails, caché/ISR, cron jobs, webhooks y logs. Algunas subsecciones son exclusivas del super administrador.',
-                    en: 'The sidebar groups the configurations: QR codes, emails, cache/ISR, cron jobs, webhooks and logs. Some subsections are exclusive to the super administrator.',
-                    pt: 'A barra lateral agrupa as configurações: códigos QR, e-mails, cache/ISR, cron jobs, webhooks e logs. Algumas subseções são exclusivas do super administrador.'
-                },
+                body: 'El menú de la izquierda agrupa esas pantallas. Sólo ves las que tu permiso habilita.',
                 side: 'right'
             },
             {
@@ -322,7 +278,7 @@ export const tours = {
     // =========================================================================
 
     /**
-     * Contextual tour for SUPER_ADMIN only — Plataforma (/platform/qr-codes).
+     * Contextual tour for SUPER_ADMIN only — Plataforma (/platform/ops/audit-logs).
      *
      * Same route as admin.plataforma but with super-specific content including
      * super-only subsections (critical configuration, audit).
@@ -331,7 +287,7 @@ export const tours = {
         id: 'superAdmin.plataforma',
         roles: ['SUPER_ADMIN'],
         kind: 'contextual',
-        route: ADMIN_ROUTES.qrCodes.list,
+        route: ADMIN_ROUTES.auditLogs.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,

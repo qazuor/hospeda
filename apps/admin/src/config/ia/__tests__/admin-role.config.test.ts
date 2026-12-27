@@ -34,7 +34,7 @@ import { AdminIAConfigSchema } from '../schema';
 const EXPECTED_ADMIN_MAIN_MENU = [
     'inicio',
     'catalogo',
-    'editorial',
+    'contenido',
     'comunidad',
     'plataforma',
     'analisis'

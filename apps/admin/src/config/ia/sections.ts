@@ -47,8 +47,7 @@ export const sections: Record<string, Section> = {
     },
 
     /**
-     * Catálogo — Accommodations, destinations, attractions, amenities, features.
-     * Contains all catalog-management entity pages.
+     * Catálogo: the listings of every vertical, the places and the listing details.
      */
     catalogo: {
         id: 'catalogo',
@@ -60,15 +59,15 @@ export const sections: Record<string, Section> = {
     },
 
     /**
-     * Editorial — Posts, events, newsletter, tags. Content creation and publishing.
+     * Contenido: blog, events, comments, QR codes and tags (HOS-4183).
      */
-    editorial: {
-        id: 'editorial',
-        label: 'Editorial',
+    contenido: {
+        id: 'contenido',
+        label: 'Contenido',
         icon: 'PostIcon',
         route: ADMIN_ROUTES.posts.list,
         defaultRoute: ADMIN_ROUTES.posts.list,
-        sidebar: 'editorialSidebar'
+        sidebar: 'contenidoSidebar'
     },
 
     /**
@@ -108,8 +107,8 @@ export const sections: Record<string, Section> = {
         id: 'plataforma',
         label: 'Plataforma',
         icon: 'SettingsIcon',
-        route: ADMIN_ROUTES.qrCodes.list,
-        defaultRoute: ADMIN_ROUTES.qrCodes.list,
+        route: ADMIN_ROUTES.auditLogs.list,
+        defaultRoute: ADMIN_ROUTES.auditLogs.list,
         sidebar: 'plataformaSidebar'
     },
 

@@ -46,7 +46,7 @@ export const adminRole: z.input<typeof RoleConfigSchema> = {
     mainMenu: [
         'inicio',
         'catalogo',
-        'editorial',
+        'contenido',
         'marketing',
         'comunidad',
         'comercial',
@@ -63,7 +63,7 @@ export const adminRole: z.input<typeof RoleConfigSchema> = {
         bottomNav: [
             'inicio',
             'catalogo',
-            'editorial',
+            'contenido',
             'comunidad',
             'comercial',
             'plataforma',

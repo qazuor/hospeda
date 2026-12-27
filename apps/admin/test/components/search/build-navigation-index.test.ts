@@ -70,7 +70,7 @@ describe('build-navigation-index (HOS-4208)', () => {
         ['isr', 'revalidation', 'ISR'],
         ['grants', 'permanent-grants', 'Accesos permanentes'],
         ['leads', 'alliance-leads', 'Contactos de aliados'],
-        ['lugares', 'locaciones', 'Lugares']
+        ['locaciones', 'locaciones', 'Locaciones']
     ])('the old name «%s» finds the screen by its alias', (query, id, alias) => {
         const index = buildNavigationIndex({
             config: validatedConfig,
