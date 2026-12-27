@@ -906,4 +906,120 @@ describe('reviewer gaps (HOS-3366)', () => {
             }
         });
     });
+
+    it('AC-8.15: a CARD replacement preview skips the replaced agreement and is valid', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const offered = await seedAgreement({
+                tx,
+                userId,
+                lines: [{ vertical: VENUE }],
+                state: 'PENDING'
+            });
+            const venueVersionId = await seedPlanVersion(tx, { vertical: VENUE });
+            const preview = await previewAgreementOffer({
+                tx,
+                terms: terms({
+                    lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
+                }),
+                customer: { kind: 'EXISTING', userId },
+                replacingVersionId: offered.versionId
+            });
+            expect(preview.valid).toBe(true);
+            expect(preview.problems).toEqual([]);
+        });
+    });
+
+    it('AC-8.15: a MANUAL replacement preview skips the replaced agreement and is valid', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const offered = await seedAgreement({
+                tx,
+                userId,
+                lines: [{ vertical: VENUE }],
+                state: 'PENDING'
+            });
+            const venueVersionId = await seedPlanVersion(tx, { vertical: VENUE });
+            const preview = await previewAgreementOffer({
+                tx,
+                terms: terms({
+                    paymentMethod: 'MANUAL',
+                    graceDays: null,
+                    lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
+                }),
+                customer: { kind: 'EXISTING', userId },
+                replacingVersionId: offered.versionId
+            });
+            expect(preview.valid).toBe(true);
+            expect(preview.problems).toEqual([]);
+        });
+    });
+
+    it('AC-8.15: a replacement preview still lists another open agreement', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const offered = await seedAgreement({
+                tx,
+                userId,
+                lines: [{ vertical: VENUE }],
+                state: 'PENDING'
+            });
+            const active = await seedAgreement({
+                tx,
+                userId,
+                lines: [{ vertical: VerticalEnum.EXPERIENCE }],
+                state: 'ACTIVE'
+            });
+            const venueVersionId = await seedPlanVersion(tx, { vertical: VENUE });
+            const preview = await previewAgreementOffer({
+                tx,
+                terms: terms({
+                    lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
+                }),
+                customer: { kind: 'EXISTING', userId },
+                replacingVersionId: offered.versionId
+            });
+            expect(preview.problems).toContainEqual({
+                code: 'AGREEMENT_ALREADY_LIVE',
+                vertical: null,
+                params: { existingAgreementId: active.agreementId }
+            });
+            expect(preview.problems).not.toContainEqual(
+                expect.objectContaining({ code: 'AGREEMENT_ALREADY_OFFERED' })
+            );
+        });
+    });
+
+    it('AC-8.15: a replacingVersionId of another customer skips nothing', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const a = await seedCoverageUser(tx);
+            const b = await seedCoverageUser(tx);
+            const aAgreement = await seedAgreement({
+                tx,
+                userId: a.userId,
+                lines: [{ vertical: VENUE }],
+                state: 'PENDING'
+            });
+            const bAgreement = await seedAgreement({
+                tx,
+                userId: b.userId,
+                lines: [{ vertical: VENUE }],
+                state: 'PENDING'
+            });
+            const venueVersionId = await seedPlanVersion(tx, { vertical: VENUE });
+            const preview = await previewAgreementOffer({
+                tx,
+                terms: terms({
+                    lines: [{ vertical: VerticalEnum.VENUE, planVersionId: venueVersionId }]
+                }),
+                customer: { kind: 'EXISTING', userId: a.userId },
+                replacingVersionId: bAgreement.versionId
+            });
+            expect(preview.problems).toContainEqual({
+                code: 'AGREEMENT_ALREADY_OFFERED',
+                vertical: null,
+                params: { existingAgreementId: aAgreement.agreementId }
+            });
+        });
+    });
 });
