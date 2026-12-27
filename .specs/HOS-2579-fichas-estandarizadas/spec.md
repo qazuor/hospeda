@@ -297,6 +297,13 @@ Notes:
     sections (the tie-break in §6.2.3): amenities, menu, dailySpecials,
     venueEvents, nightInfo.
 
+**Change (owner decision, 2026-12-27).** This note supersedes the table above on
+four points, in the three pages: videos (`HostedVideoPlayer`,
+`ListingVideoSection`) move from slot 1 to the end of slot 4; slot 3 opens with
+an `<h2>` «Sobre {name}»; venue and experience get the «Detalles» tab when they
+have a description; the experience price alert moves from slot 2 to slot 6.
+Slots 1 to 3 keep their order.
+
 #### 6.1.2 Every slot is an anchored landmark
 
 Each rendered slot is wrapped in an element whose `id` is
