@@ -909,6 +909,12 @@
             "experienceDepartureLimit": "Cuántas salidas futuras podés tener cargadas entre todas tus experiencias.",
             "listingPdf": "Descargá la ficha de tu publicación en PDF para compartirla o imprimirla.",
             "aiChatListing": "Cantidad de consultas a la IA disponibles para tu publicación por mes calendario.",
+            "listingAdvancedStats": "Reportes detallados de rendimiento y tendencias de tu publicación.",
+            "listingFeatured": "Tu publicación ocupa lugares destacados en los resultados de búsqueda.",
+            "listingRespondReviews": "Respondé públicamente las opiniones que los visitantes dejan en tu publicación.",
+            "venuePhotos": "Cantidad de fotos que podés subir por cada ficha.",
+            "experiencePhotos": "Cantidad de fotos que podés subir por cada experiencia.",
+            "aiFaqDraft": "La IA te arma un borrador de respuesta para las preguntas frecuentes. Por mes calendario.",
             "venueGroupReservations": "Aceptá reservas de grupo con un link para compartir y mostrá un beneficio de cumpleaños en tu ficha."
         },
         "note": {

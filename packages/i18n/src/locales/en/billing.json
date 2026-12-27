@@ -909,6 +909,12 @@
             "experienceDepartureLimit": "How many upcoming departures you can have across all your experiences.",
             "listingPdf": "Download your listing as a PDF to share or print.",
             "aiChatListing": "Number of AI queries available for your listing, per calendar month.",
+            "listingAdvancedStats": "Detailed performance and trend reports for your listing.",
+            "listingFeatured": "Your listing gets featured spots in search results.",
+            "listingRespondReviews": "Publicly answer the reviews visitors leave on your listing.",
+            "venuePhotos": "Number of photos you can upload per listing.",
+            "experiencePhotos": "Number of photos you can upload per experience.",
+            "aiFaqDraft": "AI drafts an answer for your frequently asked questions. Per calendar month.",
             "venueGroupReservations": "Accept group bookings with a shareable link and show a birthday benefit on your listing."
         },
         "note": {

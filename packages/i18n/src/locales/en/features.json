@@ -383,10 +383,6 @@
                 "title": "Public host profile",
                 "description": "A page of their own for every host, with all their stays in one place."
             },
-            "reviewReplies": {
-                "title": "Reply to reviews",
-                "description": "Hosts will be able to reply publicly to their guests' reviews."
-            },
             "reviewPhotos": {
                 "title": "Photos in reviews",
                 "description": "Guests will be able to add their own photos to their reviews."
