@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     AdminAgreementDetailResponseSchema,
     AdminAgreementEligibilityResponseSchema,
+    AdminAgreementLineSchema,
+    AdminAgreementLinkStateSchema,
     AdminAgreementListResponseSchema,
     AdminAgreementPreviewResponseSchema,
     AgreementCreateRequestSchema,
@@ -328,6 +330,147 @@ describe('admin agreement response schemas (HOS-3467)', () => {
         ).toBe(false);
         expect(
             AgreementCustomerLookupResponseSchema.safeParse({ found: false, userId: ID }).success
+        ).toBe(false);
+    });
+
+    it('keeps the list item customer and currentVersion closed', () => {
+        const item = {
+            agreementId: ID,
+            tradeName: 'Grupo del Río',
+            customer: { userId: ID, email: 'ana@example.com', displayName: 'Ana' },
+            status: 'ACTIVE',
+            currentVersion: {
+                versionId: ID,
+                status: 'ACTIVE',
+                paymentMethod: 'CARD',
+                amountMinor: 150000,
+                cycle: 'monthly',
+                verticals: ['accommodation']
+            },
+            payerStatus: 'ACTIVE',
+            createdAt: '2026-12-26T12:00:00.000Z'
+        };
+        expect(
+            AdminAgreementListResponseSchema.safeParse({
+                items: [{ ...item, customer: { ...item.customer, leaked: 1 } }],
+                pagination
+            }).success
+        ).toBe(false);
+        expect(
+            AdminAgreementListResponseSchema.safeParse({
+                items: [{ ...item, currentVersion: { ...item.currentVersion, leaked: 1 } }],
+                pagination
+            }).success
+        ).toBe(false);
+    });
+
+    it('keeps every nested object of the detail closed', () => {
+        const detail = {
+            agreementId: ID,
+            tradeName: 'Grupo del Río',
+            customer: {
+                userId: ID,
+                email: 'ana@example.com',
+                displayName: 'Ana',
+                claimed: true,
+                hasPartnerProfile: false,
+                accountLocale: 'es'
+            },
+            status: 'ACTIVE',
+            endReason: null,
+            endedAt: null,
+            internalNotes: null,
+            versions: [detailVersion],
+            payer: {
+                subscriptionId: ID,
+                status: 'ACTIVE',
+                nextChargeAt: null,
+                graceEndsAt: null,
+                serviceEndsAt: null
+            },
+            openInstallment: null,
+            children: [
+                {
+                    subscriptionId: ID,
+                    vertical: 'accommodation',
+                    status: 'ACTIVE',
+                    misaligned: false,
+                    openMarkId: null
+                }
+            ],
+            link: {
+                state: 'NONE',
+                locale: null,
+                expiresAt: null,
+                consumedAt: null,
+                revokeReason: null
+            },
+            openMarks: []
+        };
+        const cases = [
+            { ...detail, customer: { ...detail.customer, leaked: 1 } },
+            { ...detail, payer: { ...detail.payer, leaked: 1 } },
+            { ...detail, children: [{ ...detail.children[0], leaked: 1 }] },
+            { ...detail, link: { ...detail.link, leaked: 1 } },
+            {
+                ...detail,
+                openMarks: [{ markId: ID, reason: 'x', subscriptionId: ID, leaked: 1 }]
+            }
+        ];
+        for (const mutated of cases) {
+            expect(
+                AdminAgreementDetailResponseSchema.safeParse(mutated).success,
+                JSON.stringify(mutated)
+            ).toBe(false);
+        }
+    });
+
+    it('keeps the eligibility currentAgreement closed', () => {
+        const valid = {
+            accountLocale: 'es',
+            claimed: true,
+            hasPartnerProfile: false,
+            blocking: [],
+            currentAgreement: null
+        };
+        expect(
+            AdminAgreementEligibilityResponseSchema.safeParse({
+                ...valid,
+                currentAgreement: {
+                    agreementId: ID,
+                    status: 'OFFERED',
+                    payerStatus: null,
+                    serviceEndsAt: null,
+                    leaked: 1
+                }
+            }).success
+        ).toBe(false);
+    });
+
+    it('keeps the line, complement and link state schemas closed', () => {
+        const line = {
+            vertical: 'accommodation',
+            planId: ID,
+            planVersionId: ID,
+            planName: 'Pro',
+            complements: []
+        };
+        expect(AdminAgreementLineSchema.safeParse({ ...line, leaked: 1 }).success).toBe(false);
+        expect(
+            AdminAgreementLineSchema.safeParse({
+                ...line,
+                complements: [{ addonVersionId: ID, slug: 'x', name: 'X', quantity: 1, leaked: 1 }]
+            }).success
+        ).toBe(false);
+        expect(
+            AdminAgreementLinkStateSchema.safeParse({
+                state: 'NONE',
+                locale: null,
+                expiresAt: null,
+                consumedAt: null,
+                revokeReason: null,
+                leaked: 1
+            }).success
         ).toBe(false);
     });
 });
