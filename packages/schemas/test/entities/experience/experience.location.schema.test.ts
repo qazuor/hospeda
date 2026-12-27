@@ -5,16 +5,16 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { LISTING_SECTIONS } from '../../../catalog/listing-sections.js';
+import { LISTING_SECTIONS } from '../../../src/catalog/listing-sections.js';
 import {
     ExperienceAdminSchema,
     ExperienceProtectedSchema,
     ExperiencePublicSchema
-} from '../experience.access.schema.js';
+} from '../../../src/entities/experience/experience.access.schema.js';
 import {
     ExperienceOwnerUpdateInputSchema,
     ExperienceUpdateInputSchema
-} from '../experience.crud.schema.js';
+} from '../../../src/entities/experience/experience.crud.schema.js';
 import { ExperienceAddressSchema } from '../experience.schema.js';
 
 const ADDRESS = { street: 'Av. Costanera', number: '1234', floor: '1', apartment: 'B' };
