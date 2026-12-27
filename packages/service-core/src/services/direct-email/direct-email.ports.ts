@@ -51,9 +51,10 @@ export interface DirectEmailMailOutcome {
     /** `true` when the provider request exceeded its effective timeout. */
     readonly timedOut?: true;
     /**
-     * `true` when the provider answered with a definitive refusal (HTTP 4xx):
-     * the email did not leave. Absent for a 5xx, a connection cut, an
-     * unreadable or truncated success body and a timeout (HOS-3315, AC-3.9).
+     * `true` when the email provably did not leave: a definitive refusal of the
+     * provider (HTTP 4xx except 408, 409 and 425) or a failure before the request.
+     * Absent when it may have left: those three statuses, a 5xx, a connection cut,
+     * an unreadable or truncated success body and a timeout (HOS-3315, AC-3.9).
      */
     readonly rejected?: true;
 }
@@ -69,7 +70,8 @@ export interface DirectEmailMailerPort {
     renderHtml(input: DirectEmailRenderInput): Promise<string>;
 
     /**
-     * Sends one message to one recipient.
+     * Sends one message to one recipient. Every outcome of the provider call is
+     * returned; it throws only while building the email, before any request.
      *
      * @param input - Recipient, sender, subject and body
      * @returns The provider outcome

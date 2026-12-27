@@ -133,13 +133,21 @@ export interface SendEmailResult {
     readonly timedOut?: true;
 
     /**
-     * `true` when the provider answered with a definitive refusal (HTTP 4xx):
-     * the email did not leave. Absent for a 5xx, a connection cut, an
-     * unreadable or truncated success body and a timeout, where the email may
-     * have left (HOS-3315, AC-3.9).
+     * `true` when the email provably did not leave: the provider answered with a
+     * definitive refusal (HTTP 4xx except 408, 409 and 425) or the failure came
+     * before the request, such as a rendering error. Absent for those three
+     * statuses, a 5xx, a connection cut, an unreadable or truncated success body
+     * and a timeout, where the email may have left (HOS-3315, AC-3.9).
      */
     readonly rejected?: true;
 }
+
+/**
+ * 4xx statuses that do not prove the provider refused the email: a request
+ * timeout (408), a conflict with another request (409) and a too-early replay
+ * (425) (HOS-3315).
+ */
+const INCONCLUSIVE_CLIENT_STATUSES: ReadonlySet<number> = new Set([408, 409, 425]);
 
 /**
  * Send an email through the configured provider.
@@ -199,6 +207,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         return { success: true, skipped: true };
     }
 
+    let requestStarted = false;
     try {
         // HOS-2107: send a text/plain alternative rendered from the same component.
         // HTML-only mail is flagged by spam filters (MIME_HTML_ONLY) and is
@@ -233,6 +242,9 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
             body.tags = [buildEmailTemplateTag({ templateKey: attribution.templateKey })];
         }
 
+        const payload = JSON.stringify(body);
+
+        requestStarted = true;
         const response = await fetch(`${client.baseUrl}/smtp/email`, {
             method: 'POST',
             headers: {
@@ -240,7 +252,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
                 'content-type': 'application/json',
                 accept: 'application/json'
             },
-            body: JSON.stringify(body),
+            body: payload,
             signal: AbortSignal.timeout(sendTimeoutMs)
         });
 
@@ -257,9 +269,12 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
                 detail = `${response.status} ${response.statusText || 'error'}`;
             }
             logger.error('Failed to send:', detail);
-            // A 4xx is a proven rejection (the email did not leave); a 5xx is
-            // not (HOS-3315, AC-3.9).
-            const rejected = response.status >= 400 && response.status < 500;
+            // A 4xx is a proven rejection (the email did not leave), except the
+            // ones that say nothing about it; a 5xx is not (HOS-3315, AC-3.9).
+            const rejected =
+                response.status >= 400 &&
+                response.status < 500 &&
+                !INCONCLUSIVE_CLIENT_STATUSES.has(response.status);
             return { success: false, error: detail, ...(rejected ? { rejected: true } : {}) };
         }
 
@@ -274,6 +289,11 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
               ? err.message
               : 'Unknown error';
         logger.error('Failed to send:', message);
-        return { success: false, error: message, ...(isTimeout ? { timedOut: true } : {}) };
+        return {
+            success: false,
+            error: message,
+            ...(isTimeout ? { timedOut: true } : {}),
+            ...(requestStarted ? {} : { rejected: true })
+        };
     }
 }

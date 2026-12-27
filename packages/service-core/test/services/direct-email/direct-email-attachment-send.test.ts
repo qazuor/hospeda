@@ -221,6 +221,22 @@ describe('DirectEmailMessageService.sendWithAttachment', () => {
         );
     });
 
+    it('reports an error thrown while building the email as failed (nothing left)', async () => {
+        const { mailer } = buildMailer(async () => {
+            throw new Error('render broke');
+        });
+        const { service, recipientModel } = buildService({ mailer });
+
+        const result = await service.sendWithAttachment(PROPOSER, request);
+
+        expect(result.data).toEqual({ status: 'failed', error: 'render broke' });
+        expect(recipientModel.update).toHaveBeenCalledWith(
+            expect.any(Object),
+            expect.objectContaining({ status: 'failed', errorMessage: 'render broke' }),
+            undefined
+        );
+    });
+
     it('reports a 5xx or connection failure as unknown, leaving the pending row', async () => {
         const { mailer, sendFn } = buildMailer(async () => ({
             success: false,

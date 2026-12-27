@@ -1,8 +1,9 @@
 /**
  * HOS-3315 (AC-3.9): the transport distinguishes a proven provider rejection
- * (HTTP 4xx — the email did not leave) from an ambiguous outcome (a 5xx, a
- * connection cut, an unreadable or truncated success body — the email may have
- * left). Only a 4xx carries `rejected: true`.
+ * (HTTP 4xx except 408, 409 and 425 — the email did not leave) from an ambiguous
+ * outcome (those three, a 5xx, a connection cut, an unreadable or truncated
+ * success body — the email may have left). A failure before the request, such as
+ * a rendering error, is proven too.
  *
  * Uses a real local HTTP server so the four reviewer cases are exercised
  * against the actual `fetch` path, not a stub.
@@ -18,6 +19,7 @@ vi.mock('@react-email/render', () => ({
     )
 }));
 
+import { render } from '@react-email/render';
 import type { EmailClient } from '../src/client.js';
 import { sendEmail } from '../src/send.js';
 
@@ -51,6 +53,9 @@ beforeEach(async () => {
             } else if (mode === '504') {
                 res.writeHead(504);
                 res.end('gateway timeout');
+            } else if (mode?.startsWith('status:')) {
+                res.writeHead(Number(mode.slice(7)), { 'content-type': 'application/json' });
+                res.end(JSON.stringify({ message: 'provider text' }));
             } else if (mode === '400') {
                 res.writeHead(400, { 'content-type': 'application/json' });
                 res.end(JSON.stringify({ message: 'API key revoked' }));
@@ -87,7 +92,10 @@ describe('sendEmail provider rejection vs ambiguity', () => {
         ['a connection cut after the request', 'reset', 'fetch failed'],
         ['an unreadable 201 body', 'badjson', 'Unexpected token'],
         ['a truncated 201 body', 'cutbody', 'terminated'],
-        ['a 504', '504', '504 Gateway Timeout']
+        ['a 504', '504', '504 Gateway Timeout'],
+        ['a 408', 'status:408', 'provider text'],
+        ['a 409', 'status:409', 'provider text'],
+        ['a 425', 'status:425', 'provider text']
     ])('reports %s as success:false without rejected', async (_label, mode, _err) => {
         (server as unknown as { __mode?: string }).__mode = mode;
 
@@ -101,6 +109,8 @@ describe('sendEmail provider rejection vs ambiguity', () => {
 
     it.each([
         ['a 400', '400', 'API key revoked'],
+        ['a 401', 'status:401', 'provider text'],
+        ['a 422', 'status:422', 'provider text'],
         ['a 429', '429', 'Too many requests']
     ])('reports %s as a proven rejection', async (_label, mode, error) => {
         (server as unknown as { __mode?: string }).__mode = mode;
@@ -111,5 +121,14 @@ describe('sendEmail provider rejection vs ambiguity', () => {
         expect(result.rejected).toBe(true);
         expect(result.error).toBe(error);
         expect(delivered).toBe(1);
+    });
+
+    it('reports a rendering error as a proven rejection, with no request made', async () => {
+        vi.mocked(render).mockRejectedValueOnce(new Error('render broke'));
+
+        const result = await send();
+
+        expect(result).toEqual({ success: false, error: 'render broke', rejected: true });
+        expect(delivered).toBe(0);
     });
 });
