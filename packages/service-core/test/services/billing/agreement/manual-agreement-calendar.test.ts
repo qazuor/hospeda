@@ -94,6 +94,15 @@ describe.each(PROCESS_ZONES)('manual agreement calendar under process TZ=%s', (z
         expect(installmentTerm({ openedAt: noon('2027-03-01') }).lastPayableDay).toBe('2027-03-10');
     });
 
+    it('installmentTerm uses the Argentina day, not the UTC one', () => {
+        // 22:00 on March 1 in Argentina is 01:00 UTC on March 2: a UTC-only read
+        // would push the term one day later.
+        expect(installmentTerm({ openedAt: new Date('2027-03-02T01:00:00.000Z') })).toEqual({
+            suspendsAt: new Date('2027-03-11T03:00:00.000Z'),
+            lastPayableDay: '2027-03-10'
+        });
+    });
+
     it('agreementPeriodEnd routes MANUAL through the calendar and CARD through billingPeriodEnd', () => {
         const periodStart = noon('2027-03-14');
         expect(

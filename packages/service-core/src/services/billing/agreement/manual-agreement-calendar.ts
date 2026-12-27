@@ -14,7 +14,7 @@ const INSTALLMENT_DAY_THRESHOLD = 15;
 /** Payable days of every installment: the opening day plus ten calendar days (D29). */
 const INSTALLMENT_PAYABLE_DAYS = 10;
 
-/** Whole years moved to reach a target month in integer month arithmetic. */
+/** The `YYYY-MM-DD` string of a calendar date built from integer year, month and day. */
 function toLocalDateString(year: number, month: number, day: number): string {
     const anchor = new Date(Date.UTC(year, month - 1, day));
     return anchor.toISOString().slice(0, 10);
