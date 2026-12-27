@@ -287,7 +287,8 @@ describe('admin direct email messages', () => {
             {
                 messageModel: { findMessageById } as never,
                 recipientModel: {} as never,
-                suppressionModel: {} as never
+                suppressionModel: {} as never,
+                sendsModel: {} as never
             }
         );
         mocks.message.getById.mockImplementation((actor, input) => real.getById(actor, input));
