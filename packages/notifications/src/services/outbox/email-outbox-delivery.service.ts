@@ -26,6 +26,7 @@ import type {
     EmailOutboxStatus,
     NotificationLogModel
 } from '@repo/db';
+import { OUTBOX_LAST_ERROR_MARKERS } from '@repo/db';
 import { startOfMarketDay } from '@repo/utils';
 import type { ReactElement } from 'react';
 import { EMAIL_OUTBOX_CONSTANTS } from '../../constants/notification.constants.js';
@@ -41,15 +42,10 @@ import {
 /**
  * `last_error` markers of a row that will never be sent. `failed` plus one of
  * these is what "undeliverable" means; the status CHECK is not widened.
+ * Owned by `@repo/db` since HOS-3771 (the outgoing-mail list reads it);
+ * re-exported so the existing imports keep working.
  */
-export const OUTBOX_LAST_ERROR_MARKERS = {
-    HARD_BOUNCE: 'undeliverable:hard_bounce',
-    RETRIES_EXHAUSTED: 'undeliverable:retries_exhausted',
-    ACCOUNT_DELETED: 'suppressed:account_deleted',
-    OPT_OUT: 'suppressed:opt_out',
-    DAILY_CAP: 'suppressed:daily_cap',
-    RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
-} as const;
+export { OUTBOX_LAST_ERROR_MARKERS };
 
 /**
  * Thrown by a transport (or renderer) when the provider rejects the address

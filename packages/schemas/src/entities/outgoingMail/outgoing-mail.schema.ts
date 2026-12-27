@@ -1,0 +1,170 @@
+import { z } from 'zod';
+
+/**
+ * Closed vocabularies `@repo/db` owns (`mail_delivery_event.dbschema.ts`); these
+ * copies are kept aligned by `packages/db/test/mail-delivery-vocabulary-parity.test.ts`.
+ */
+export const MAIL_DELIVERY_EVENT_VALUES = [
+    'delivered',
+    'deferred',
+    'soft_bounce',
+    'hard_bounce',
+    'blocked',
+    'invalid_email',
+    'spam',
+    'error'
+] as const;
+
+/** One kind of delivery notice (copy of `MAIL_DELIVERY_EVENTS`). */
+export type MailDeliveryEventKind = (typeof MAIL_DELIVERY_EVENT_VALUES)[number];
+
+export const MAIL_DELIVERY_REASON_VALUES = [
+    'mailbox_full',
+    'mailbox_not_found',
+    'rejected_as_spam',
+    'domain_problem',
+    'temporary',
+    'unknown'
+] as const;
+
+/** One delivery-failure reason code (copy of `MAIL_DELIVERY_REASONS`). */
+export type MailDeliveryReasonValue = (typeof MAIL_DELIVERY_REASON_VALUES)[number];
+
+/** The one status the outgoing-mail list shows, resolved by {@link resolveOutgoingMailStatus}. */
+export const OUTGOING_MAIL_STATUSES = [
+    'waiting',
+    'retrying',
+    'sent',
+    'delivered',
+    'delayed',
+    'bounced',
+    'blocked',
+    'failed',
+    'suppressed'
+] as const;
+
+/** One outgoing-mail status. */
+export type OutgoingMailStatus = (typeof OUTGOING_MAIL_STATUSES)[number];
+
+export const OutgoingMailStatusSchema = z.enum(OUTGOING_MAIL_STATUSES);
+
+/** Where a mail was sent from. */
+export const OUTGOING_MAIL_SOURCES = ['queue', 'notification', 'app'] as const;
+
+/** One outgoing-mail origin. */
+export type OutgoingMailSource = (typeof OUTGOING_MAIL_SOURCES)[number];
+
+export const OutgoingMailSourceSchema = z.enum(OUTGOING_MAIL_SOURCES);
+
+/**
+ * The status a notice names, whatever the send row said. The last notice by its
+ * own instant wins; `complained` was stored as `spam`.
+ */
+const DELIVERY_EVENT_STATUS: Readonly<Record<MailDeliveryEventKind, OutgoingMailStatus>> = {
+    delivered: 'delivered',
+    deferred: 'delayed',
+    soft_bounce: 'bounced',
+    hard_bounce: 'bounced',
+    invalid_email: 'bounced',
+    spam: 'bounced',
+    blocked: 'blocked',
+    error: 'failed'
+};
+
+/**
+ * The status of a send without notices, per origin. `queue` reads the outbox's
+ * lifecycle; `notification` and `app` read the log's. The vocabularies are
+ * closed by CHECK constraints, so the fallback is unreachable from the base.
+ */
+const SEND_STATUS_BY_SOURCE: Readonly<
+    Record<OutgoingMailSource, Readonly<Record<string, OutgoingMailStatus>>>
+> = {
+    queue: {
+        pending: 'waiting',
+        processing: 'waiting',
+        retry: 'retrying',
+        sent: 'sent',
+        failed: 'failed'
+    },
+    notification: {
+        queued: 'waiting',
+        pending: 'waiting',
+        sent: 'sent',
+        failed: 'failed',
+        bounced: 'bounced',
+        suppressed: 'suppressed',
+        undeliverable: 'failed',
+        skipped: 'suppressed'
+    },
+    app: {
+        sent: 'sent',
+        failed: 'failed',
+        skipped: 'suppressed'
+    }
+};
+
+/**
+ * The status the list shows for one mail (HOS-3771, AC-F7b-1.3/1.4): the last
+ * delivery notice by `occurred_at` wins over the send row; without notices the
+ * send's own status, mapped per origin.
+ *
+ * @param input - Origin, the send row's stored status, and the last notice.
+ * @returns One of the closed status set.
+ */
+export function resolveOutgoingMailStatus(input: {
+    readonly source: OutgoingMailSource;
+    readonly sendStatus: string;
+    readonly deliveryEvent: MailDeliveryEventKind | null;
+}): OutgoingMailStatus {
+    if (input.deliveryEvent) return DELIVERY_EVENT_STATUS[input.deliveryEvent];
+    return SEND_STATUS_BY_SOURCE[input.source][input.sendStatus] ?? 'failed';
+}
+
+/** One row of the outgoing-mail list (HOS-3771). Amounts of the mail body never appear. */
+export const OutgoingMailSchema = z.object({
+    /** `outbox:<uuid>` or `log:<uuid>`, so one id names one row of one place. */
+    id: z
+        .string()
+        .regex(/^(outbox|log):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+    source: OutgoingMailSourceSchema,
+    templateId: z.string(),
+    recipient: z.string(),
+    recipientUserId: z.uuid().nullable(),
+    subject: z.string().nullable(),
+    status: OutgoingMailStatusSchema,
+    attempts: z.number().int().nonnegative().nullable(),
+    createdAt: z.date(),
+    sentAt: z.date().nullable(),
+    providerMessageId: z.string().nullable(),
+    /** The last notice's kind, when one was received. */
+    deliveryEvent: z.enum(MAIL_DELIVERY_EVENT_VALUES).nullable(),
+    /** The last notice's own time. */
+    deliveryAt: z.date().nullable(),
+    /** Our code for the notice's reason, never the provider's text. */
+    deliveryReason: z.enum(MAIL_DELIVERY_REASON_VALUES).nullable(),
+    /** A known `last_error` marker of the queue, or `unknown`; never the provider text. */
+    errorMarker: z.string().nullable(),
+    resendable: z.boolean(),
+    resendBlockedReason: z.string().nullable(),
+    /** The row this one resends, for a resend still waiting in the queue. */
+    resentFromId: z.uuid().nullable()
+});
+
+/** One outgoing-mail row. */
+export type OutgoingMail = z.infer<typeof OutgoingMailSchema>;
+
+/** Filters and page of the outgoing-mail list. */
+export const OutgoingMailFilterSchema = z.object({
+    recipient: z.string().max(255).optional(),
+    recipientUserId: z.uuid().optional(),
+    templateId: z.string().max(100).optional(),
+    status: OutgoingMailStatusSchema.optional(),
+    source: OutgoingMailSourceSchema.optional(),
+    fromDate: z.coerce.date().optional(),
+    toDate: z.coerce.date().optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(25)
+});
+
+/** Filters and page of the outgoing-mail list. */
+export type OutgoingMailFilter = z.infer<typeof OutgoingMailFilterSchema>;

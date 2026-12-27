@@ -28,6 +28,28 @@ export const EMAIL_OUTBOX_STATUSES = ['pending', 'processing', 'sent', 'failed',
 export type EmailOutboxStatus = (typeof EMAIL_OUTBOX_STATUSES)[number];
 
 /**
+ * `last_error` markers of a row that will never be sent. `failed` plus one of
+ * these is what "undeliverable" means; the status CHECK is not widened. The
+ * sender writes `marker: provider text`; every reader cuts the text off, so
+ * only the marker (or `unknown`) may leave the base.
+ *
+ * Owned here since HOS-3771 (the outgoing-mail list shows it); the outbox
+ * sender imports it and re-exports it.
+ */
+export const OUTBOX_LAST_ERROR_MARKERS = {
+    HARD_BOUNCE: 'undeliverable:hard_bounce',
+    RETRIES_EXHAUSTED: 'undeliverable:retries_exhausted',
+    ACCOUNT_DELETED: 'suppressed:account_deleted',
+    OPT_OUT: 'suppressed:opt_out',
+    DAILY_CAP: 'suppressed:daily_cap',
+    RECIPIENT_NOT_ALLOWLISTED: 'suppressed:recipient_not_allowlisted'
+} as const;
+
+/** One known `last_error` marker of an `email_outbox` row. */
+export type OutboxLastErrorMarker =
+    (typeof OUTBOX_LAST_ERROR_MARKERS)[keyof typeof OUTBOX_LAST_ERROR_MARKERS];
+
+/**
  * Email outbox table (HOS-1422, unit U2).
  *
  * A domain transition writes its own state AND one row here in the SAME
