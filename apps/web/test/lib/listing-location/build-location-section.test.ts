@@ -51,6 +51,7 @@ const venue = (
 
 type ExperienceLocationInput = Parameters<typeof buildExperienceLocation>[0]['experience'];
 const experience = (over: Partial<ExperienceDetailData> = {}): ExperienceLocationInput => ({
+    location: null,
     meetingPoint: 'Muelle del puerto',
     meetingPointLat: -33.0,
     meetingPointLong: -58.5,
@@ -159,5 +160,76 @@ describe('buildExperienceLocation (AC-18, HOS-1048, HOS-1049)', () => {
                 locale: 'es'
             })
         ).toBeNull();
+    });
+});
+
+describe('buildExperienceLocation — postal address (HOS-806)', () => {
+    const address = venueLocation({ lat: '', long: '' });
+
+    it('address only: «Ubicación», the street line and the destination', () => {
+        const model = buildExperienceLocation({
+            experience: experience({ meetingPoint: null, location: address }),
+            locale: 'es'
+        });
+        expect(model?.heading).toBe('Ubicación');
+        expect(model?.addressLines).toEqual(['San Martín 123']);
+        expect(model?.destination?.href).toBe('/es/destinos/gualeguaychu/');
+    });
+
+    it('both: the meeting-point heading, the text first and the address after', () => {
+        const model = buildExperienceLocation({
+            experience: experience({
+                location: venueLocation({ floor: '2', apartment: 'B' })
+            }),
+            locale: 'es'
+        });
+        expect(model?.heading).toBe('Punto de encuentro');
+        expect(model?.addressLines).toEqual([
+            'Muelle del puerto',
+            'San Martín 123, piso 2, depto. B'
+        ]);
+    });
+
+    it('basic plan: shows the text and the address, no map and no directions', () => {
+        const model = buildExperienceLocation({
+            experience: experience({ location: address, meetingPointDirectionsEnabled: false }),
+            locale: 'es'
+        });
+        expect(model?.addressLines).toHaveLength(2);
+        expect(model?.map).toBeNull();
+        expect(model?.directions).toBeUndefined();
+    });
+
+    it('entitled plan: the map uses the meeting-point pin, never the address', () => {
+        const model = buildExperienceLocation({
+            experience: experience({ location: venueLocation({ lat: '1', long: '2' }) }),
+            locale: 'es'
+        });
+        expect(model?.map).toMatchObject({ lat: -33, lng: -58.5 });
+    });
+
+    it('address without a pin draws no map', () => {
+        const model = buildExperienceLocation({
+            experience: experience({
+                location: address,
+                meetingPointLat: null,
+                meetingPointLong: null
+            }),
+            locale: 'es'
+        });
+        expect(model?.map).toBeNull();
+    });
+
+    it.each([
+        ['es', 'Ubicación', 'piso 2'],
+        ['en', 'Location', 'floor 2'],
+        ['pt', 'Localização', 'andar 2']
+    ] as const)('localizes the heading and the floor in %s', (locale, heading, floor) => {
+        const model = buildExperienceLocation({
+            experience: experience({ meetingPoint: null, location: venueLocation({ floor: '2' }) }),
+            locale
+        });
+        expect(model?.heading).toBe(heading);
+        expect(model?.addressLines[0]).toContain(floor);
     });
 });

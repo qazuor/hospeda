@@ -19,7 +19,8 @@
  *   Both hang off `meetingPointDirectionsEnabled`, which the API resolves from
  *   the provider's current plan. The coordinates ship on every tier, so they
  *   are NOT the condition: `lat && long` would draw the paid map for a basic
- *   listing. The meeting-point text is free and always renders (HOS-1048).
+ *   listing. The meeting-point text is free and always renders (HOS-1048), and
+ *   so does the postal address (HOS-806).
  * - Coordinates are checked with `typeof === 'number'`, never truthiness: 0 is
  *   a real coordinate.
  *
@@ -172,16 +173,19 @@ export function buildVenueLocation(input: {
 }
 
 /**
- * Location block of an experience: the meeting point (free) and, only when the
- * provider's plan grants it, the exact map and the directions (HOS-1048,
- * HOS-1049).
+ * Location block of an experience: the meeting point and the optional postal
+ * address (both free) and, only when the provider's plan grants it, the exact
+ * map and the directions (HOS-1048, HOS-1049, HOS-806). Without a meeting
+ * point the address alone takes the «Ubicación» heading.
  *
  * @param input - The experience and the locale.
- * @returns The block props, or `null` when no meeting point was declared.
+ * @returns The block props, or `null` when there is neither a meeting point nor
+ * a street address.
  */
 export function buildExperienceLocation(input: {
     readonly experience: Pick<
         ExperienceDetailData,
+        | 'location'
         | 'meetingPoint'
         | 'meetingPointLat'
         | 'meetingPointLong'
@@ -193,13 +197,20 @@ export function buildExperienceLocation(input: {
     readonly locale: SupportedLocale;
 }): LocationSectionModel | null {
     const { experience, locale } = input;
-    if (!experience.meetingPoint) return null;
     const { t } = createTranslations(locale);
+    const streetLine = formatVenueStreetLine({
+        location: experience.location,
+        floorLabel: t('experience.detail.address.floor', 'piso'),
+        apartmentLabel: t('experience.detail.address.apartment', 'depto.')
+    });
+    const meetingPoint = experience.meetingPoint;
+    if (!meetingPoint && streetLine === '') return null;
 
     const enabled = experience.meetingPointDirectionsEnabled === true;
     const lat = experience.meetingPointLat;
     const lng = experience.meetingPointLong;
     const hasCoordinates = typeof lat === 'number' && typeof lng === 'number';
+    // The map is the pin, never the address (HOS-806): nothing is geocoded here.
     const directions = enabled ? experience.meetingPointDirections : [];
     const { location } = resolveHeaderLocation({
         name: experience.destinationName,
@@ -209,8 +220,10 @@ export function buildExperienceLocation(input: {
 
     return {
         locale,
-        heading: t('experience.detail.meetingPoint.title', 'Punto de encuentro'),
-        addressLines: [experience.meetingPoint],
+        heading: meetingPoint
+            ? t('experience.detail.meetingPoint.title', 'Punto de encuentro')
+            : t('experience.detail.address.title', 'Ubicación'),
+        addressLines: [meetingPoint, streetLine].filter((line): line is string => Boolean(line)),
         destination: location,
         map:
             enabled && hasCoordinates
@@ -219,7 +232,7 @@ export function buildExperienceLocation(input: {
                       lat,
                       lng,
                       zoom: 15,
-                      label: experience.meetingPoint,
+                      label: meetingPoint ?? streetLine,
                       ariaLabel: t(
                           'experience.detail.meetingPoint.mapAriaLabel',
                           'Mapa del punto de encuentro'
