@@ -117,6 +117,17 @@ describe('TEST:V6:13 PB12 production ports', () => {
         expect(deleteCalendarRow).toHaveBeenCalledTimes(2);
     });
 
+    it('accepts a credential closed only on our side as closed (HOS-4082)', async () => {
+        revoke.mockResolvedValue({ revoked: false, closedLocally: true, reason: 'shared account' });
+        await expect(
+            getPurgeAfterCommit().revokeCalendarConnection({
+                connectionId: 'c1',
+                accommodationId: 'a1',
+                provider: 'GOOGLE_CALENDAR'
+            })
+        ).resolves.toBeUndefined();
+    });
+
     it('TEST:V6:13 keeps the calendar row marked when revocation fails', async () => {
         revoke.mockResolvedValue({ revoked: false, reason: 'provider unavailable' });
         await expect(

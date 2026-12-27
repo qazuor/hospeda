@@ -78,12 +78,15 @@ const ICAL_FEED_PROVIDERS: ReadonlySet<OccupancySourceEnum> = new Set([
 /**
  * What happened at the provider:
  * - `revoked` — the provider confirmed the grant is closed.
+ * - `closed-locally` — the provider was not asked, because another connection uses (or may use)
+ *   the same account; our credential and its row are gone (HOS-4082).
  * - `not-revocable` — an iCal feed; only the host can rotate the link.
  * - `failed` — the grant may still be live; logged and stamped on the row.
  * - `skipped` — there was no connection to disconnect.
  */
 export type CalendarDisconnectRevocationOutcome =
     | 'revoked'
+    | 'closed-locally'
     | 'not-revocable'
     | 'failed'
     | 'skipped';
@@ -102,7 +105,7 @@ export interface DisconnectCalendarConnectionInput {
 
 /** Result of {@link disconnectCalendarConnection}. */
 export interface DisconnectCalendarConnectionResult {
-    /** Whether a connection row existed and is now inactive. */
+    /** Whether a connection row existed and is now inactive, or deleted with its credential. */
     readonly disconnected: boolean;
     /** What happened at the provider — see {@link CalendarDisconnectRevocationOutcome}. */
     readonly revocation: CalendarDisconnectRevocationOutcome;
@@ -161,6 +164,14 @@ export async function disconnectCalendarConnection(
             '[calendar-disconnect] Revoked calendar credential on host disconnect'
         );
         return { disconnected: true, revocation: 'revoked' };
+    }
+
+    if (outcome.closedLocally) {
+        logger.info(
+            { ...logContext, reason: outcome.reason },
+            '[calendar-disconnect] Calendar credential closed locally on host disconnect; the provider was not asked to revoke it'
+        );
+        return { disconnected: true, revocation: 'closed-locally' };
     }
 
     if (ICAL_FEED_PROVIDERS.has(provider)) {

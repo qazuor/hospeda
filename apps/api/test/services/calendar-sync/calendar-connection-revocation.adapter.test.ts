@@ -21,19 +21,24 @@
 import { OccupancySourceEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getGoogleCredentialByConnection, revokeToken, findAccountRevocationContext } = vi.hoisted(
-    () => ({
-        getGoogleCredentialByConnection: vi.fn(),
-        revokeToken: vi.fn(),
-        findAccountRevocationContext: vi.fn()
-    })
-);
+const {
+    getGoogleCredentialByConnection,
+    revokeToken,
+    findAccountRevocationContext,
+    deleteConnectionByCredential
+} = vi.hoisted(() => ({
+    getGoogleCredentialByConnection: vi.fn(),
+    revokeToken: vi.fn(),
+    findAccountRevocationContext: vi.fn(),
+    deleteConnectionByCredential: vi.fn()
+}));
 
 vi.mock('../../../src/services/google-calendar/google-calendar-credential.repository.js', () => ({
     getGoogleCredentialByConnection
 }));
 
 vi.mock('@repo/db', () => ({
+    deleteConnectionByCredential,
     findAccountRevocationContext,
     getDb: () => ({})
 }));
@@ -65,6 +70,7 @@ const googleCredential = (overrides: Record<string, unknown> = {}) => ({
     syncToken: null,
     isActive: false,
     createdById: 'user-1',
+    credentialMark: { accessTokenIv: 'access-iv', refreshTokenIv: 'refresh-iv' },
     ...overrides
 });
 
@@ -186,6 +192,7 @@ describe('calendarConnectionRevocationAdapter — last account connection (HOS-4
         vi.clearAllMocks();
         getGoogleCredentialByConnection.mockResolvedValue(googleCredential());
         revokeToken.mockResolvedValue(undefined);
+        deleteConnectionByCredential.mockResolvedValue(true);
     });
 
     it('skips Google when another active connection shares the account', async () => {
@@ -199,8 +206,17 @@ describe('calendarConnectionRevocationAdapter — last account connection (HOS-4
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
-        expect(result).toEqual({ revoked: true });
+        expect(result).toEqual({
+            revoked: false,
+            closedLocally: true,
+            reason: 'another active connection uses the same google account'
+        });
         expect(revokeToken).not.toHaveBeenCalled();
+        expect(deleteConnectionByCredential).toHaveBeenCalledWith({
+            db: {},
+            connectionId: 'conn-1',
+            credentialMark: { accessTokenIv: 'access-iv', refreshTokenIv: 'refresh-iv' }
+        });
     });
 
     it('skips Google when the connection has no account digest', async () => {
@@ -211,8 +227,17 @@ describe('calendarConnectionRevocationAdapter — last account connection (HOS-4
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
-        expect(result).toEqual({ revoked: true });
+        expect(result).toEqual({
+            revoked: false,
+            closedLocally: true,
+            reason: 'the google account of this connection is not known'
+        });
         expect(revokeToken).not.toHaveBeenCalled();
+        expect(deleteConnectionByCredential).toHaveBeenCalledWith({
+            db: {},
+            connectionId: 'conn-1',
+            credentialMark: { accessTokenIv: 'access-iv', refreshTokenIv: 'refresh-iv' }
+        });
     });
 
     it('skips Google when another active connection has no digest', async () => {
@@ -226,8 +251,52 @@ describe('calendarConnectionRevocationAdapter — last account connection (HOS-4
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
-        expect(result).toEqual({ revoked: true });
+        expect(result).toEqual({
+            revoked: false,
+            closedLocally: true,
+            reason: 'another active connection may use the same google account'
+        });
         expect(revokeToken).not.toHaveBeenCalled();
+        expect(deleteConnectionByCredential).toHaveBeenCalledWith({
+            db: {},
+            connectionId: 'conn-1',
+            credentialMark: { accessTokenIv: 'access-iv', refreshTokenIv: 'refresh-iv' }
+        });
+    });
+
+    it.each([
+        ['is refused', () => deleteConnectionByCredential.mockRejectedValue(new Error('db down'))],
+        ['finds another credential', () => deleteConnectionByCredential.mockResolvedValue(false)]
+    ])('does not claim a local close when the delete %s', async (_label, arrange) => {
+        findAccountRevocationContext.mockResolvedValue({ ownDigest: null, siblingDigests: [] });
+        arrange();
+
+        const result = await calendarConnectionRevocationAdapter.revoke({
+            connectionId: 'conn-1',
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR
+        });
+
+        expect(result).toEqual({ revoked: false, reason: expect.any(String) });
+        expect(revokeToken).not.toHaveBeenCalled();
+    });
+
+    it('keeps the credential when Google was asked, whatever it answered', async () => {
+        findAccountRevocationContext.mockResolvedValue({
+            ownDigest: 'account-1',
+            siblingDigests: ['account-2']
+        });
+        const input = {
+            connectionId: 'conn-1',
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR
+        };
+
+        expect(await calendarConnectionRevocationAdapter.revoke(input)).toEqual({ revoked: true });
+        revokeToken.mockRejectedValue(new Error('network unreachable'));
+        expect(await calendarConnectionRevocationAdapter.revoke(input)).toMatchObject({
+            revoked: false
+        });
+
+        expect(deleteConnectionByCredential).not.toHaveBeenCalled();
     });
 
     it('reports a failure when the sibling lookup itself fails', async () => {

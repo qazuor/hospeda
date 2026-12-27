@@ -241,7 +241,12 @@ describe('HOS-663 — a connection disconnected BEFORE the delete is still revok
             connectionId: 'conn-GOOGLE_CALENDAR',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
-        expect(result).toEqual({ deactivated: 0, revoked: 1, revocationFailures: 0 });
+        expect(result).toEqual({
+            deactivated: 0,
+            revoked: 1,
+            closedLocally: 0,
+            revocationFailures: 0
+        });
     });
 
     it('asks for each unit connection by its own id, not by the provider (HOS-4084)', async () => {
@@ -293,7 +298,12 @@ describe('HOS-663 — a connection disconnected BEFORE the delete is still revok
         });
 
         // One deactivated, TWO revoked. The counts differ on purpose.
-        expect(result).toEqual({ deactivated: 1, revoked: 2, revocationFailures: 0 });
+        expect(result).toEqual({
+            deactivated: 1,
+            revoked: 2,
+            closedLocally: 0,
+            revocationFailures: 0
+        });
         expect(revoke).toHaveBeenCalledTimes(2);
     });
 
@@ -313,7 +323,12 @@ describe('HOS-663 — a connection disconnected BEFORE the delete is still revok
         });
 
         expect(revoke).toHaveBeenCalledTimes(1);
-        expect(result).toEqual({ deactivated: 0, revoked: 1, revocationFailures: 0 });
+        expect(result).toEqual({
+            deactivated: 0,
+            revoked: 1,
+            closedLocally: 0,
+            revocationFailures: 0
+        });
     });
 
     it('does not forward the caller transaction into the revocation stamp', async () => {
@@ -367,7 +382,12 @@ describe('HOS-663 — a revocation that does not happen is recorded, never swall
             logger: mockLogger
         });
 
-        expect(result).toEqual({ deactivated: 1, revoked: 0, revocationFailures: 1 });
+        expect(result).toEqual({
+            deactivated: 1,
+            revoked: 0,
+            closedLocally: 0,
+            revocationFailures: 1
+        });
         expect(markRevocationFailed).toHaveBeenCalledTimes(1);
         const [stamped] = asMock(markRevocationFailed).mock.calls[0] as [
             { errorMessage: string; connectionId: string }
@@ -427,7 +447,12 @@ describe('HOS-663 — a revocation that does not happen is recorded, never swall
             logger: mockLogger
         });
 
-        expect(result).toEqual({ deactivated: 0, revoked: 0, revocationFailures: 1 });
+        expect(result).toEqual({
+            deactivated: 0,
+            revoked: 0,
+            closedLocally: 0,
+            revocationFailures: 1
+        });
         const [stamped] = asMock(markRevocationFailed).mock.calls[0] as [{ errorMessage: string }];
         expect(stamped.errorMessage).toContain('malformed');
     });
@@ -472,8 +497,42 @@ describe('HOS-663 — a revocation that does not happen is recorded, never swall
             logger: mockLogger
         });
 
-        expect(result).toEqual({ deactivated: 2, revoked: 1, revocationFailures: 1 });
+        expect(result).toEqual({
+            deactivated: 2,
+            revoked: 1,
+            closedLocally: 0,
+            revocationFailures: 1
+        });
         expect(markRevocationFailed).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts a credential closed only on our side apart, and logs it as such (HOS-4082)', async () => {
+        setCalendarConnectionRevocationPort({
+            revoke: vi.fn().mockResolvedValue({
+                revoked: false,
+                closedLocally: true,
+                reason: 'shared account'
+            })
+        });
+        findAllByAccommodation.mockResolvedValue([
+            connectionRow(OccupancySourceEnum.GOOGLE_CALENDAR, 'acc-local')
+        ]);
+
+        const result = await cascadeCalendarConnectionsOnAccommodationDelete({
+            accommodationId: 'acc-local',
+            logger: mockLogger
+        });
+
+        expect(result).toEqual({
+            deactivated: 0,
+            revoked: 0,
+            closedLocally: 1,
+            revocationFailures: 0
+        });
+        expect(markRevocationFailed).not.toHaveBeenCalled();
+        const messages = asMock(mockLogger.info).mock.calls.map((call) => String(call[1]));
+        expect(messages.some((message) => message.includes('closed locally'))).toBe(true);
+        expect(messages.some((message) => message.includes('Revoked'))).toBe(false);
     });
 
     it('does nothing at all when the accommodation never had a connection', async () => {
@@ -485,7 +544,12 @@ describe('HOS-663 — a revocation that does not happen is recorded, never swall
             logger: mockLogger
         });
 
-        expect(result).toEqual({ deactivated: 0, revoked: 0, revocationFailures: 0 });
+        expect(result).toEqual({
+            deactivated: 0,
+            revoked: 0,
+            closedLocally: 0,
+            revocationFailures: 0
+        });
         expect(revoke).not.toHaveBeenCalled();
         expect(markRevocationFailed).not.toHaveBeenCalled();
     });

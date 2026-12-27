@@ -12,6 +12,7 @@ import { accommodationCalendarSync, accommodations, eq, getDb } from '@repo/db';
 import { OccupancySourceEnum, PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import {
     type CalendarConnectionRevocationPort,
+    cascadeCalendarConnectionsOnAccommodationDelete,
     disconnectCalendarConnection,
     getCalendarConnectionRevocationPort,
     setCalendarConnectionRevocationPort
@@ -95,6 +96,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
 
@@ -207,8 +209,10 @@ describe('revoke only with the last connection of the account (HOS-4082)', () =>
 
         const first = await disconnectGoogle({ accommodationId, unitId: coral });
 
-        expect(first).toEqual({ disconnected: true, revocation: 'revoked' });
+        expect(first).toEqual({ disconnected: true, revocation: 'closed-locally' });
         expect(google.revoked).toEqual([]);
+        // Our copy of the credential is gone, not just switched off.
+        expect(await getGoogleCredential({ accommodationId, unitId: coral })).toBeNull();
         expect(await getGoogleCredential({ accommodationId, unitId: ceibo })).toMatchObject({
             isActive: true,
             accessToken: 'access-shared',
@@ -339,6 +343,62 @@ describe('revoke only with the last connection of the account (HOS-4082)', () =>
         expect(await getGoogleCredential({ accommodationId, unitId: coral })).toMatchObject({
             refreshToken: 'refresh-other',
             hasProviderAccountDigest: false
+        });
+    });
+});
+
+describe('closing the local credential when Google is skipped (HOS-4082)', () => {
+    it('disconnecting a connection without a digest deletes its credential and says so', async () => {
+        const accommodationId = await seedCommonListing({ ownerId });
+        await connectGoogle({ accommodationId, unitId: null, account: 'old', withDigest: false });
+        const info = vi.spyOn(apiLogger, 'info');
+
+        const result = await disconnectGoogle({ accommodationId, unitId: null });
+
+        expect(result).toEqual({ disconnected: true, revocation: 'closed-locally' });
+        expect(google.revoked).toEqual([]);
+        expect(await connectionsOf(accommodationId)).toEqual([]);
+        const logged = JSON.stringify(info.mock.calls);
+        expect(logged).toContain('closed locally');
+        expect(logged).not.toMatch(/Revoked calendar credential|refresh-old|access-old|@example/);
+    });
+
+    it('deleting a listing whose account is used by another one deletes only its credential', async () => {
+        const deleted = await seedCommonListing({ ownerId });
+        const kept = await seedCommonListing({ ownerId });
+        await connectGoogle({ accommodationId: deleted, unitId: null, account: 'shared' });
+        await connectGoogle({ accommodationId: kept, unitId: null, account: 'shared' });
+
+        const result = await cascadeCalendarConnectionsOnAccommodationDelete({
+            accommodationId: deleted,
+            logger: apiLogger
+        });
+
+        expect(result).toEqual({
+            deactivated: 1,
+            revoked: 0,
+            closedLocally: 1,
+            revocationFailures: 0
+        });
+        expect(google.revoked).toEqual([]);
+        expect(await connectionsOf(deleted)).toEqual([]);
+        expect(await getGoogleCredential({ accommodationId: kept, unitId: null })).toMatchObject({
+            isActive: true,
+            refreshToken: 'refresh-shared'
+        });
+    });
+
+    it('keeps the credential when the revocation Google owed us fails', async () => {
+        const accommodationId = await seedCommonListing({ ownerId });
+        await connectGoogle({ accommodationId, unitId: null, account: 'last' });
+        google.refuses.add('refresh-last');
+
+        const result = await disconnectGoogle({ accommodationId, unitId: null });
+
+        expect(result).toEqual({ disconnected: true, revocation: 'failed' });
+        expect(await getGoogleCredential({ accommodationId, unitId: null })).toMatchObject({
+            isActive: false,
+            refreshToken: 'refresh-last'
         });
     });
 });

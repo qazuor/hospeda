@@ -224,6 +224,33 @@ export async function fillProviderAccountDigest({
     return rows.length > 0;
 }
 
+/**
+ * Deletes a connection whose credential is closed on our side only, tokens included.
+ *
+ * It deletes only while the row still holds the credential that was read: a host who
+ * reconnects meanwhile keeps the new one.
+ *
+ * @param input.db - The client or transaction to run on.
+ * @param input.connectionId - The connection to delete.
+ * @param input.credentialMark - The credential that is being closed.
+ * @returns Whether the row was deleted.
+ */
+export async function deleteConnectionByCredential({
+    db,
+    connectionId,
+    credentialMark
+}: {
+    readonly db: DrizzleClient;
+    readonly connectionId: string;
+    readonly credentialMark: CredentialMark;
+}): Promise<boolean> {
+    const rows = await db
+        .delete(accommodationCalendarSync)
+        .where(and(eq(accommodationCalendarSync.id, connectionId), holdsCredential(credentialMark)))
+        .returning({ id: accommodationCalendarSync.id });
+    return rows.length > 0;
+}
+
 /** The account digests in play when revoking one Google connection (HOS-4082). */
 export interface AccountRevocationContext {
     /** The connection's own account digest, or `null` when it is not known yet. */

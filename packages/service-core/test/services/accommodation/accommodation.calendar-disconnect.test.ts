@@ -95,6 +95,30 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         expect(markRevocationFailed).not.toHaveBeenCalled();
     });
 
+    it('reports a credential closed only on our side as such, never as revoked (HOS-4082)', async () => {
+        // Arrange
+        deactivate.mockResolvedValue(inactiveRow(OccupancySourceEnum.GOOGLE_CALENDAR));
+        revoke.mockResolvedValue({ revoked: false, closedLocally: true, reason: 'shared account' });
+
+        // Act
+        const result = await disconnectCalendarConnection({
+            accommodationId: ACCOMMODATION_ID,
+            unitId: null,
+            provider: OccupancySourceEnum.GOOGLE_CALENDAR,
+            logger
+        });
+
+        // Assert
+        expect(result).toEqual({ disconnected: true, revocation: 'closed-locally' });
+        expect(logger.info).toHaveBeenCalledTimes(1);
+        expect(logger.info).toHaveBeenCalledWith(
+            expect.objectContaining({ connectionId: 'conn-1', reason: 'shared account' }),
+            expect.stringContaining('closed locally')
+        );
+        expect(logger.error).not.toHaveBeenCalled();
+        expect(markRevocationFailed).not.toHaveBeenCalled();
+    });
+
     it('still disconnects when Google revocation fails, and stamps + logs the failure', async () => {
         // Arrange
         deactivate.mockResolvedValue(inactiveRow(OccupancySourceEnum.GOOGLE_CALENDAR));

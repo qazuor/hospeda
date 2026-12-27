@@ -38,7 +38,7 @@ export interface AskPortToRevokeInput {
  * comes back would turn a malformed adapter into an uncaught `TypeError`
  * thrown out of a delete or disconnect whose row is already written — a 500
  * for work that already happened. Anything that is not literally
- * `{ revoked: true }` or a well-formed failure is treated as a failure, so it
+ * `{ revoked: true }`, a local close or a well-formed failure is treated as a failure, so it
  * gets recorded rather than crashing.
  *
  * @param input - Port, connection id and provider — see {@link AskPortToRevokeInput}.
@@ -76,15 +76,15 @@ export async function askPortToRevoke(
         return { revoked: false, reason: 'adapter returned a malformed result' };
     }
 
-    const result = raw as Partial<{ revoked: unknown; reason: unknown }>;
+    const result = raw as Partial<{ revoked: unknown; closedLocally: unknown; reason: unknown }>;
     if (result.revoked === true) {
         return { revoked: true };
     }
     if (result.revoked === false) {
-        return {
-            revoked: false,
-            reason: typeof result.reason === 'string' ? result.reason : 'adapter gave no reason'
-        };
+        const reason = typeof result.reason === 'string' ? result.reason : 'adapter gave no reason';
+        return result.closedLocally === true
+            ? { revoked: false, closedLocally: true, reason }
+            : { revoked: false, reason };
     }
     return { revoked: false, reason: 'adapter returned a malformed result' };
 }

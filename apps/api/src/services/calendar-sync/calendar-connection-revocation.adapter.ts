@@ -44,13 +44,21 @@
  * @module services/calendar-sync/calendar-connection-revocation.adapter
  */
 
-import { type AccountRevocationContext, findAccountRevocationContext, getDb } from '@repo/db';
+import {
+    type AccountRevocationContext,
+    deleteConnectionByCredential,
+    findAccountRevocationContext,
+    getDb
+} from '@repo/db';
 import { OccupancySourceEnum } from '@repo/schemas';
 import type {
     CalendarConnectionRevocationPort,
     CalendarConnectionRevocationResult
 } from '@repo/service-core';
-import { getGoogleCredentialByConnection } from '../google-calendar/google-calendar-credential.repository.js';
+import {
+    type GoogleCredential,
+    getGoogleCredentialByConnection
+} from '../google-calendar/google-calendar-credential.repository.js';
 import { GoogleOAuthClientError, revokeToken } from '../google-calendar/google-oauth-client.js';
 
 /**
@@ -58,6 +66,58 @@ import { GoogleOAuthClientError, revokeToken } from '../google-calendar/google-o
  * grant that does not exist cannot be used, which is the outcome asked for.
  */
 const ALREADY_INVALID_ERROR = 'invalid_token';
+
+/**
+ * Decides whether revoking would, or could, cut another connection (HOS-4082).
+ *
+ * @returns Why Google must not be asked, or `null` when this is the account's last connection.
+ */
+function reasonToSkipGoogle({
+    ownDigest,
+    siblingDigests
+}: AccountRevocationContext): string | null {
+    if (ownDigest === null) return 'the google account of this connection is not known';
+    if (siblingDigests.includes(ownDigest)) {
+        return 'another active connection uses the same google account';
+    }
+    if (siblingDigests.includes(null)) {
+        return 'another active connection may use the same google account';
+    }
+    return null;
+}
+
+/**
+ * Deletes our copy of a credential whose grant stays open at Google, by deleting its row.
+ *
+ * @returns A local close, or a failure when the credential is still stored.
+ */
+async function closeLocally({
+    credential,
+    reason
+}: {
+    readonly credential: GoogleCredential;
+    readonly reason: string;
+}): Promise<CalendarConnectionRevocationResult> {
+    const { connectionId, credentialMark } = credential;
+    try {
+        const deleted = await deleteConnectionByCredential({
+            db: getDb(),
+            connectionId,
+            credentialMark
+        });
+        return deleted
+            ? { revoked: false, closedLocally: true, reason }
+            : {
+                  revoked: false,
+                  reason: 'the stored credential changed before it could be deleted'
+              };
+    } catch (error) {
+        return {
+            revoked: false,
+            reason: `could not delete the stored credential: ${error instanceof Error ? error.message : String(error)}`
+        };
+    }
+}
 
 /**
  * Revokes the Google OAuth grant behind one calendar connection.
@@ -69,7 +129,7 @@ const ALREADY_INVALID_ERROR = 'invalid_token';
  *
  * @param connectionId - The connection whose grant to revoke. It names the row, never the
  * listing, because each unit may hold a grant of its own.
- * @returns Whether the grant is now closed, and why not when it is not.
+ * @returns Whether the grant was revoked, closed on our side only, or neither and why.
  */
 async function revokeGoogleConnection(
     connectionId: string
@@ -97,8 +157,8 @@ async function revokeGoogleConnection(
 
     // HOS-4082: revoke at Google only when no other active connection of the same account
     // remains. Revoking the grant would cut every connection that shares it, so when a
-    // sibling is still active (or one cannot be ruled out) the local credential is closed
-    // without touching Google.
+    // sibling is still active (or one cannot be ruled out) our credential is deleted without
+    // touching Google, and the answer says exactly that.
     let context: AccountRevocationContext | null;
     try {
         context = await findAccountRevocationContext({ db: getDb(), connectionId });
@@ -114,14 +174,8 @@ async function revokeGoogleConnection(
             reason: 'the connection row disappeared before its account could be checked'
         };
     }
-    const hasSiblingWithoutDigest = context.siblingDigests.includes(null);
-    if (
-        context.ownDigest === null ||
-        context.siblingDigests.includes(context.ownDigest) ||
-        hasSiblingWithoutDigest
-    ) {
-        return { revoked: true };
-    }
+    const skipReason = reasonToSkipGoogle(context);
+    if (skipReason !== null) return closeLocally({ credential, reason: skipReason });
 
     const token = credential.refreshToken ?? credential.accessToken;
 

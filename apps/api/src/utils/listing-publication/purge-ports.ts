@@ -31,7 +31,11 @@ export function getPurgeAfterCommit(): PurgeAfterCommit {
                 connectionId,
                 provider: occupancyProvider
             });
-            if (result.revoked || provider !== OccupancySourceEnum.GOOGLE_CALENDAR) {
+            if (
+                result.revoked ||
+                result.closedLocally ||
+                provider !== OccupancySourceEnum.GOOGLE_CALENDAR
+            ) {
                 await listingPurgeModel.deleteMarkedCalendarConnection({ connectionId });
                 return;
             }
