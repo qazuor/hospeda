@@ -231,7 +231,6 @@ const selectGroupName = `pricing-select-${audience}`;
  * audience today) the grid is the only thing rendered.
  */
 const isGrouped = groups.length > 1;
-const CardName = isGrouped ? 'h4' : 'h3';
 ---
 
 <div
@@ -366,7 +365,7 @@ const CardName = isGrouped ? 'h4' : 'h3';
 						row list further down is SIX entries, not seven.
 					*/}
 					<div class="pricing-card__header">
-						<CardName class="pricing-card__name">{card.name}</CardName>
+						{isGrouped ? <h4 class="pricing-card__name">{card.name}</h4> : <h3 class="pricing-card__name">{card.name}</h3>}
 						<p class="pricing-card__desc">{card.description}</p>
 					</div>
 					{/*

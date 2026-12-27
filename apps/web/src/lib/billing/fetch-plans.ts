@@ -30,10 +30,10 @@ export interface PublicPlanData {
     readonly category: BillingPlanCategory;
     /**
      * Accommodation family of the plan (HOS-55): common, complex or hotel. It only groups the
-     * pricing page. `null` or absent on every other vertical, on the floor plan, and when the
-     * API predates the field.
+     * pricing page. Absent on every other vertical, on the floor plan, and when the API
+     * predates the field.
      */
-    readonly family?: AccommodationFamily | null;
+    readonly family?: AccommodationFamily;
     readonly monthlyPriceArs: number;
     readonly annualPriceArs: number | null;
     /**
@@ -117,7 +117,7 @@ function mapSellablePlan(
         name: plan.name,
         description: plan.description ?? '',
         category: CATEGORY_BY_VERTICAL[vertical],
-        family: plan.family ?? null,
+        ...(plan.family ? { family: plan.family } : {}),
         monthlyPriceArs: monthly.amount,
         annualPriceArs: annual?.amount ?? null,
         hasTrial: trialOffer !== null,

@@ -251,7 +251,10 @@ describe('while the unit plans are hidden', () => {
     it('leaves another audience on its plain grid', async () => {
         const { html, document } = await renderPage({
             audience: 'venue',
-            plans: COMMON_PLANS.map((plan) => ({ ...plan, vertical: 'venue', family: null }))
+            plans: COMMON_PLANS.map(({ family: _family, ...plan }) => ({
+                ...plan,
+                vertical: 'venue'
+            }))
         });
 
         expect(html).not.toContain('plan-family');
