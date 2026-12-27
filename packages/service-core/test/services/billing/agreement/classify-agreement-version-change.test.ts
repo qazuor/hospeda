@@ -117,6 +117,39 @@ describe('classifyAgreementVersionChange (HOS-3378)', () => {
             })
         ).toBe('DECREASE');
     });
+
+    it('AC-8.3: dropping one line is NEW_AGREEMENT even with a lower amount', () => {
+        const current = terms({
+            lines: [
+                { vertical: VerticalEnum.VENUE, planVersionId: ID },
+                { vertical: VerticalEnum.TOURIST, planVersionId: OTHER_ID }
+            ]
+        });
+        expect(
+            classifyAgreementVersionChange({
+                current,
+                next: terms({ amountMinor: 9_000 })
+            })
+        ).toBe('NEW_AGREEMENT');
+    });
+
+    it('AC-8.3: adding one free item is NEW_AGREEMENT even with a lower amount', () => {
+        expect(
+            classifyAgreementVersionChange({
+                current: terms(),
+                next: terms({ amountMinor: 9_000, items: ['item-a', 'item-b', 'item-c'] })
+            })
+        ).toBe('NEW_AGREEMENT');
+    });
+
+    it('AC-8.3: one centavo higher is NEW_AGREEMENT', () => {
+        expect(
+            classifyAgreementVersionChange({
+                current: terms(),
+                next: terms({ amountMinor: 10_001 })
+            })
+        ).toBe('NEW_AGREEMENT');
+    });
 });
 
 describe('assertAgreementDecreaseValid (HOS-3378)', () => {
@@ -161,6 +194,35 @@ describe('assertAgreementDecreaseValid (HOS-3378)', () => {
         expect(() =>
             assertAgreementDecreaseValid({
                 next: terms({ amountMinor: 5_000, graceDays: 28 }),
+                maxChargeMinor: 200_000_000
+            })
+        ).toThrowError(
+            expect.objectContaining({
+                code: 'VALIDATION_ERROR',
+                reason: 'AGREEMENT_GRACE_NOT_BELOW_CYCLE'
+            })
+        );
+    });
+
+    it('AC-8.16: a CARD decrease exactly at the cap passes', () => {
+        expect(() =>
+            assertAgreementDecreaseValid({
+                next: terms({ amountMinor: 90_000, graceDays: 5 }),
+                maxChargeMinor: 90_000
+            })
+        ).not.toThrow();
+    });
+
+    it('AC-8.16: an annual decrease accepts grace 364 and refuses 365', () => {
+        expect(() =>
+            assertAgreementDecreaseValid({
+                next: terms({ cycle: 'annual', amountMinor: 5_000, graceDays: 364 }),
+                maxChargeMinor: 200_000_000
+            })
+        ).not.toThrow();
+        expect(() =>
+            assertAgreementDecreaseValid({
+                next: terms({ cycle: 'annual', amountMinor: 5_000, graceDays: 365 }),
                 maxChargeMinor: 200_000_000
             })
         ).toThrowError(
