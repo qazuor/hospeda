@@ -15,6 +15,7 @@ import type { ProposalRenderInput } from '@repo/service-core';
 import { MARKET_TIMEZONE } from '@repo/utils';
 import { brandSite } from '../payment-receipt/receipt-content';
 import { PROPOSAL_COPY, type ProposalCopy } from './proposal-copy';
+import { formatProposalCalendarDate } from './proposal-date';
 import { buildProposalMetadataTitle, formatProposalNumber } from './proposal-file-name';
 
 /** A label beside its value. */
@@ -26,6 +27,12 @@ export interface ProposalField {
 /** What one vertical includes. */
 export interface ProposalVerticalBlock {
     readonly title: string;
+    /** The subtitles of each group, in the version's language. */
+    readonly groupTitles: {
+        readonly features: string;
+        readonly limits: string;
+        readonly complements: string;
+    };
     /** Features, with their quota when they have one. */
     readonly features: readonly { readonly label: string; readonly quota: string | null }[];
     /** Limits of the line. Complements are NOT added to them. */
@@ -81,6 +88,11 @@ function toVerticalBlock({
         isUnlimitedLimit({ value }) ? copy.unlimited : formatNumber({ value, locale });
     return {
         title: copy.verticals[line.vertical],
+        groupTitles: {
+            features: copy.groupFeatures,
+            limits: copy.groupLimits,
+            complements: copy.groupComplements
+        },
         features: line.entitlements.map(({ label, quota }) => ({
             label,
             quota: quota === null ? null : amount(quota)
@@ -123,9 +135,7 @@ export function buildProposalContent(input: ProposalRenderInput): ProposalPrinta
             issuedAt: { label: copy.issuedAt, value: longDate(input.issuedAt, MARKET_TIMEZONE) },
             validUntil: {
                 label: copy.validUntil,
-                // A date with no time: read as an Argentine instant it would
-                // print the previous day.
-                value: longDate(new Date(`${input.validUntil}T00:00:00.000Z`), 'UTC')
+                value: formatProposalCalendarDate({ date: input.validUntil, locale })
             }
         },
         preparedFor: {

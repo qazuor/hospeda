@@ -4,8 +4,10 @@ import { and, asc, eq } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { directEmailRecipients } from '../../schemas/direct-email/direct_email_recipient.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
+import { buildWhereClause } from '../../utils/drizzle-helpers.ts';
 import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
+import { redactIntegrationModelError } from '../integration/integration-model-error.ts';
 
 /** Provider events that move a recipient row. */
 export type DirectEmailProviderEvent = 'delivered' | 'opened' | 'hard_bounce' | 'soft_bounce';
@@ -85,6 +87,10 @@ const PROVIDER_EVENT_MAX_ATTEMPTS = 3;
 
 /**
  * Model for `direct_email_recipient` (HOS-2685).
+ *
+ * A Drizzle error message embeds the bound params, which here include the opt-out token
+ * and the address. So the methods that bind the token (`create`, `update` and
+ * `findByOptOutToken`) log and rethrow only the SQLSTATE and the constraint (HOS-3315).
  */
 export class DirectEmailRecipientModel extends BaseModelImpl<DirectEmailRecipient> {
     protected table = directEmailRecipients;
@@ -92,6 +98,82 @@ export class DirectEmailRecipientModel extends BaseModelImpl<DirectEmailRecipien
 
     protected getTableName(): string {
         return 'directEmailRecipients';
+    }
+
+    /** Logs and rethrows a failed query without its params (SQLSTATE and constraint survive). */
+    private failWithoutParams(method: string, error: unknown): never {
+        const safe = redactIntegrationModelError({ entity: this.entityName, method, error });
+        const context = { cause: safe.cause ?? null };
+        try {
+            logError(this.entityName, method, context, safe);
+        } catch {}
+        throw new DbError(this.entityName, method, context, safe.message, safe);
+    }
+
+    /**
+     * Inserts a recipient row. Same contract as the base method, without the row values
+     * in the error.
+     *
+     * @param data - The recipient row
+     * @param tx - Optional transaction client
+     * @returns The created row
+     * @throws DbError carrying only the SQLSTATE and the constraint
+     */
+    override async create(
+        data: Partial<DirectEmailRecipient>,
+        tx?: DrizzleClient
+    ): Promise<DirectEmailRecipient> {
+        try {
+            const rows = await this.getClient(tx)
+                .insert(directEmailRecipients)
+                // DRIZZLE-LIMITATION: the canonical row type brands the pgEnum status; the values are the same columns.
+                .values(data as unknown as typeof directEmailRecipients.$inferInsert)
+                .returning();
+            try {
+                logQuery(this.entityName, 'create', data, rows);
+            } catch {}
+            if (!rows[0]) throw new Error('insert returned no row');
+            // DRIZZLE-LIMITATION: the returned row carries the branded pgEnum column; cast to the canonical schema type.
+            return rows[0] as unknown as DirectEmailRecipient;
+        } catch (error) {
+            return this.failWithoutParams('create', error);
+        }
+    }
+
+    /**
+     * Updates the matching recipient rows. Same contract as the base method, without the
+     * filter or the row values in the error.
+     *
+     * @param where - The filter, never empty
+     * @param data - The columns to write
+     * @param tx - Optional transaction client
+     * @returns The updated row, or `null` when none matched
+     * @throws DbError carrying only the SQLSTATE and the constraint
+     */
+    override async update(
+        where: Record<string, unknown>,
+        data: Partial<DirectEmailRecipient>,
+        tx?: DrizzleClient
+    ): Promise<DirectEmailRecipient | null> {
+        // The base method owns the empty-filter refusal and the empty-patch no-op; neither runs a query.
+        if (Object.keys(where ?? {}).length === 0 || Object.keys(data ?? {}).length === 0) {
+            return super.update(where, data, tx);
+        }
+        try {
+            const rows = await this.getClient(tx)
+                .update(directEmailRecipients)
+                // DRIZZLE-LIMITATION: the canonical row type brands the pgEnum status; the values are the same columns.
+                .set(data as unknown as Partial<typeof directEmailRecipients.$inferInsert>)
+                .where(buildWhereClause(where, directEmailRecipients))
+                .returning();
+            try {
+                logQuery(this.entityName, 'update', { where, data }, rows);
+            } catch {}
+            // DRIZZLE-LIMITATION: the returned row carries the branded pgEnum column; cast to the canonical schema type.
+            return (rows[0] as unknown as DirectEmailRecipient) ?? null;
+        } catch (error) {
+            return this.failWithoutParams('update', error);
+        }
     }
 
     /**
@@ -118,19 +200,24 @@ export class DirectEmailRecipientModel extends BaseModelImpl<DirectEmailRecipien
      * @param optOutToken - Opaque token from the link
      * @param tx - Optional transaction client
      * @returns The recipient row, or `null` for an unknown token
+     * @throws DbError carrying only the SQLSTATE and the constraint
      */
     async findByOptOutToken(
         optOutToken: string,
         tx?: DrizzleClient
     ): Promise<DirectEmailRecipient | null> {
         const db = this.getClient(tx);
-        const [row] = await db
-            .select()
-            .from(directEmailRecipients)
-            .where(eq(directEmailRecipients.optOutToken, optOutToken))
-            .limit(1);
-        // DRIZZLE-LIMITATION: select() rows carry the unknown-typed jsonb / branded pgEnum columns; cast to the canonical schema type.
-        return (row as unknown as DirectEmailRecipient) ?? null;
+        try {
+            const [row] = await db
+                .select()
+                .from(directEmailRecipients)
+                .where(eq(directEmailRecipients.optOutToken, optOutToken))
+                .limit(1);
+            // DRIZZLE-LIMITATION: select() rows carry the unknown-typed jsonb / branded pgEnum columns; cast to the canonical schema type.
+            return (row as unknown as DirectEmailRecipient) ?? null;
+        } catch (error) {
+            return this.failWithoutParams('findByOptOutToken', error);
+        }
     }
 
     /**

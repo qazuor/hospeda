@@ -4,7 +4,7 @@
  * transactions) and deleted in `afterEach`.
  */
 import { createHash } from 'node:crypto';
-import { inArray, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { setDb } from '../../src/client.ts';
 import { CommercialProposalModel } from '../../src/models/commercial-proposal/commercial-proposal.model.ts';
@@ -218,6 +218,47 @@ describe('CommercialProposalModel (HOS-3274)', () => {
 
         expect(row?.id).toBe(proposal.id);
         expect(events).toEqual(['first commits', 'second locked']);
+    });
+
+    it('isLinkableUser with forUpdate locks the account against a concurrent delete (HOS-3298)', async () => {
+        const customer = testData.user();
+        await getTestDb().insert(users).values(customer);
+        createdUserIds.push(customer.id);
+        const db = getTestDb();
+        const events: string[] = [];
+        let release: () => void = () => {};
+        const held = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        let locked: () => void = () => {};
+        const firstHasLock = new Promise<void>((resolve) => {
+            locked = resolve;
+        });
+
+        const first = db.transaction(async (tx) => {
+            const linkable = await proposals.isLinkableUser({
+                id: customer.id,
+                tx: tx as never,
+                forUpdate: true
+            });
+            expect(linkable).toBe(true);
+            locked();
+            await held;
+            events.push('link commits');
+        });
+        await firstHasLock;
+        const second = db.transaction(async (tx) => {
+            await (tx as unknown as DrizzleClient).delete(users).where(eq(users.id, customer.id));
+            events.push('account deleted');
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        release();
+        await first;
+        await second;
+
+        // The delete waited for the row lock, so it can never slip between the
+        // check and the write that links the account.
+        expect(events).toEqual(['link commits', 'account deleted']);
     });
 });
 

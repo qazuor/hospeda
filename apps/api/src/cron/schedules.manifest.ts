@@ -161,6 +161,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Anonymize name, phone and note of venue reservations 90 days after their service date; the row stays for statistics (HOS-2275, OQ-3).'
     },
     {
+        name: 'commercial-proposal-retention',
+        displayName: 'Borrado de datos de propuestas',
+        category: 'system',
+        schedule: '40 4 * * *',
+        description:
+            'Erase the personal data of commercial proposals whose last activity is 24 months behind (HOS-3323).'
+    },
+    {
         name: 'trial-machine-expiry',
         displayName: 'Vencimiento de trials',
         category: 'billing',

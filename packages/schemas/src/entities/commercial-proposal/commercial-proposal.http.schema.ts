@@ -15,6 +15,7 @@ import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
 import { VerticalEnumSchema } from '../../enums/vertical.schema.js';
 import { DirectEmailAddressSchema, DirectEmailBodySchema } from '../direct-email/index.js';
 import { TiptapDocumentSchema } from '../newsletter/newsletter-campaign.schema.js';
+import { NewsletterDocumentSchema } from '../newsletter/newsletter-resolved-content.schema.js';
 import {
     COMMERCIAL_PROPOSAL_CYCLES,
     COMMERCIAL_PROPOSAL_LOCALES,
@@ -187,7 +188,11 @@ export const CommercialProposalSendInputSchema = z
 /** TypeScript type inferred from {@link CommercialProposalSendInputSchema}. */
 export type CommercialProposalSendInput = z.infer<typeof CommercialProposalSendInputSchema>;
 
-/** Body of `POST /{id}/versions/{number}/email-preview`. Both may still be empty. */
+/**
+ * Body of `POST /{id}/versions/{number}/email-preview`. Both may still be empty.
+ * The body is validated node by node, so a malformed document is refused instead
+ * of breaking the renderer.
+ */
 export const CommercialProposalEmailPreviewInputSchema = z
     .object({
         subject: z
@@ -195,7 +200,7 @@ export const CommercialProposalEmailPreviewInputSchema = z
             .refine(isProposalSingleLine, singleLineMessage)
             .trim()
             .max(SUBJECT_MAX_LENGTH),
-        bodyJson: TiptapDocumentSchema
+        bodyJson: NewsletterDocumentSchema
     })
     .strict();
 
@@ -373,6 +378,17 @@ export const CommercialProposalDetailSchema = z.object({
 
 /** TypeScript type inferred from {@link CommercialProposalDetailSchema}. */
 export type CommercialProposalDetail = z.infer<typeof CommercialProposalDetailSchema>;
+
+/** Response of `POST /{id}/versions/{number}/email-preview`. */
+export const CommercialProposalEmailPreviewResponseSchema = z.object({
+    subject: z.string(),
+    html: z.string()
+});
+
+/** TypeScript type inferred from {@link CommercialProposalEmailPreviewResponseSchema}. */
+export type CommercialProposalEmailPreviewResponse = z.infer<
+    typeof CommercialProposalEmailPreviewResponseSchema
+>;
 
 /** Response of `POST /{id}/versions/{number}/send`. */
 export const CommercialProposalSendResultSchema = z.object({

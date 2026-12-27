@@ -115,11 +115,25 @@ export async function readProposalDetail({
     const nameOf = (userId: string | null): string | null =>
         userId === null ? null : (names.get(userId) ?? null);
     const erased = proposal.erasedAt !== null;
-    const { status, showsOutcome } = resolveProposalStatus({
+    const { status, showsOutcome, lastIssuedVersion } = resolveProposalStatus({
         proposal,
         versions,
         now: deps.clock()
     });
+    // The default email prefill, only for an issued version, and only when the
+    // email copy port is wired (phase 4a). An erased proposal never carries it.
+    const defaultEmail =
+        erased ||
+        lastIssuedVersion === null ||
+        lastIssuedVersion.validUntil === null ||
+        !deps.emailCopy
+            ? null
+            : deps.emailCopy.buildDefaultEmail({
+                  locale: lastIssuedVersion.locale,
+                  recipientName: lastIssuedVersion.recipientName,
+                  number: proposal.number,
+                  validUntil: lastIssuedVersion.validUntil
+              });
 
     // Parsing drops every column the response does not name.
     return CommercialProposalDetailSchema.parse({
@@ -153,6 +167,6 @@ export async function readProposalDetail({
             };
         }),
         warnings,
-        defaultEmail: null
+        defaultEmail
     });
 }

@@ -131,17 +131,24 @@ export type SendEmailErrorCode =
 
 /**
  * What a failed send proves about the message (HOS-3834):
- * - `rejected`: it was not sent. The provider refused it (4xx), or the failure happened
- *   before the provider was called.
+ * - `rejected`: it was not sent. The provider refused it (4xx, except the ones below), or the
+ *   failure happened before the provider was called.
  * - `rate_limited`: it was not sent. The provider asked to wait (429); it can be retried.
- * - `uncertain`: nobody knows. A 5xx, a timeout, a network error or a 2xx without a
+ * - `uncertain`: nobody knows. A 5xx, a 408, 409 or 425, a timeout, a network error or a 2xx without a
  *   message id do not prove the provider did not take it, so a retry may send it twice.
  */
 export type SendEmailFailure = 'rejected' | 'rate_limited' | 'uncertain';
 
+/**
+ * 4xx statuses that do not prove the provider refused the message: a request timeout (408),
+ * a conflict with another request (409) and a too-early replay (425) (HOS-3315).
+ */
+const INCONCLUSIVE_CLIENT_STATUSES: ReadonlySet<number> = new Set([408, 409, 425]);
+
 /** Classifies the HTTP status of a provider answer that is not a success. */
 function failureOfStatus(status: number): SendEmailFailure {
     if (status === 429) return 'rate_limited';
+    if (INCONCLUSIVE_CLIENT_STATUSES.has(status)) return 'uncertain';
     return status >= 400 && status < 500 ? 'rejected' : 'uncertain';
 }
 

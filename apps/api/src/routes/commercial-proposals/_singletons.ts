@@ -13,16 +13,21 @@ import {
 // `/types` is the ServiceError class `handleRouteError` checks with `instanceof`.
 import { ServiceError } from '@repo/service-core/types';
 import { createProposalCatalogReader } from '../../services/commercial-proposal/proposal-catalog-reader';
+import { buildDefaultProposalEmail } from '../../services/commercial-proposal/proposal-email-copy';
 import { createProposalLabelResolver } from '../../services/commercial-proposal/proposal-labels';
+import { proposalPdfRenderer } from '../../services/commercial-proposal/proposal-render';
+import { createDirectEmailMailer } from '../../services/direct-email/direct-email-mailer';
 import { getClock } from '../../utils/clock';
+import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
 
 let cachedService: CommercialProposalService | null = null;
 
 /**
  * Process-wide {@link CommercialProposalService}, wired with the price-free
- * catalog reader, the label resolver, the proposal settings and the injected
- * clock. No PDF renderer yet: no route renders.
+ * catalog reader, the label resolver, the proposal settings, the injected
+ * clock, the PDF renderer, the default email copy and the direct email mailer
+ * for previews.
  *
  * @returns The service
  */
@@ -34,6 +39,10 @@ export function getCommercialProposalService(): CommercialProposalService {
                 catalogReader: createProposalCatalogReader(),
                 labelResolver: createProposalLabelResolver(),
                 settingsReader: new PlatformSettingsService({ logger: apiLogger }),
+                renderer: proposalPdfRenderer,
+                emailCopy: { buildDefaultEmail: buildDefaultProposalEmail },
+                mailer: createDirectEmailMailer(),
+                siteUrl: env.HOSPEDA_SITE_URL ?? 'https://hospeda.com.ar',
                 clock: () => getClock().clock.now()
             }
         );

@@ -40,7 +40,10 @@ const EXPECTED = {
             experience: 'Experiencias',
             tourist: 'Turista VIP',
             partner: 'Aliados'
-        }
+        },
+        groupFeatures: 'Funciones',
+        groupLimits: 'Límites',
+        groupComplements: 'Complementos'
     },
     en: {
         title: 'Commercial proposal',
@@ -63,7 +66,10 @@ const EXPECTED = {
             experience: 'Experiences',
             tourist: 'Tourist VIP',
             partner: 'Partners'
-        }
+        },
+        groupFeatures: 'Features',
+        groupLimits: 'Limits',
+        groupComplements: 'Add-ons'
     },
     pt: {
         title: 'Proposta comercial',
@@ -86,7 +92,10 @@ const EXPECTED = {
             experience: 'Experiências',
             tourist: 'Turista VIP',
             partner: 'Parceiros'
-        }
+        },
+        groupFeatures: 'Funcionalidades',
+        groupLimits: 'Limites',
+        groupComplements: 'Complementos'
     }
 } as const;
 
@@ -104,7 +113,7 @@ describe('PROPOSAL_COPY (HOS-3277)', () => {
     it.each(COMMERCIAL_PROPOSAL_LOCALES)('mentions no tax, price sign or plan in %s', (locale) => {
         const texts = strings(flatten(PROPOSAL_COPY[locale]));
 
-        expect(texts).toHaveLength(20);
+        expect(texts).toHaveLength(23);
         for (const text of texts) {
             expect(text).not.toMatch(/\b(iva|impuestos?|tax(es)?|vat|impostos?)\b/i);
             expect(text).not.toMatch(/\bplan(es|s|o|os)?\b|b[aá]sico|premium|\$/i);

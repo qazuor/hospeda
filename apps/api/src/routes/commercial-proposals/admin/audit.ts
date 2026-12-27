@@ -13,12 +13,13 @@ export interface AuditProposalMutationInput {
     readonly action: 'create' | 'update' | 'delete';
     /** For example `save_draft`. */
     readonly operation: string;
-    readonly versionNumber: number;
+    /** The version the mutation touched; linking an account has none. */
+    readonly versionNumber?: number;
 }
 
 /**
- * Writes the audit entry. Its metadata carries only the operation and the
- * version number: never a name, an email, an amount or a message.
+ * Writes the audit entry. Its metadata carries only the operation and, when it
+ * applies, the version number: never a name, an email, an amount or a message.
  *
  * @param input - Who did what to which proposal
  */
@@ -35,6 +36,6 @@ export function auditProposalMutation({
         action,
         resourceType: 'commercial_proposal',
         resourceId: proposalId,
-        metadata: { operation, versionNumber }
+        metadata: { operation, ...(versionNumber === undefined ? {} : { versionNumber }) }
     });
 }

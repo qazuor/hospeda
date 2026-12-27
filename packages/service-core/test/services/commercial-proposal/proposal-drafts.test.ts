@@ -201,7 +201,11 @@ describe('CommercialProposalService.create', () => {
         );
 
         expect(reason).toBe('PROPOSAL_USER_NOT_FOUND');
-        expect(proposalModel.isLinkableUser).toHaveBeenLastCalledWith({ id: CUSTOMER, tx: TX });
+        expect(proposalModel.isLinkableUser).toHaveBeenLastCalledWith({
+            id: CUSTOMER,
+            tx: TX,
+            forUpdate: true
+        });
         expect(writes()).toBe(0);
     });
 
