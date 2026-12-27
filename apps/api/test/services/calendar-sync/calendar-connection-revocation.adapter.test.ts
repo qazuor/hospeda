@@ -21,13 +21,13 @@
 import { OccupancySourceEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getGoogleCredential, revokeToken } = vi.hoisted(() => ({
-    getGoogleCredential: vi.fn(),
+const { getGoogleCredentialByConnection, revokeToken } = vi.hoisted(() => ({
+    getGoogleCredentialByConnection: vi.fn(),
     revokeToken: vi.fn()
 }));
 
 vi.mock('../../../src/services/google-calendar/google-calendar-credential.repository.js', () => ({
-    getGoogleCredential
+    getGoogleCredentialByConnection
 }));
 
 vi.mock('../../../src/services/google-calendar/google-oauth-client.js', async (importOriginal) => {
@@ -48,6 +48,8 @@ import { calendarConnectionRevocationAdapter } from '../../../src/services/calen
 import { GoogleOAuthClientError } from '../../../src/services/google-calendar/google-oauth-client.js';
 
 const googleCredential = (overrides: Record<string, unknown> = {}) => ({
+    connectionId: 'conn-1',
+    unitId: null,
     accessToken: 'access-token-value',
     refreshToken: 'refresh-token-value',
     expiresAt: null,
@@ -64,11 +66,11 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
     });
 
     it('revokes the REFRESH token, not the access token', async () => {
-        getGoogleCredential.mockResolvedValue(googleCredential());
+        getGoogleCredentialByConnection.mockResolvedValue(googleCredential());
         revokeToken.mockResolvedValue(undefined);
 
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-1',
+            connectionId: 'conn-1',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -77,11 +79,11 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
     });
 
     it('falls back to the access token when the connection has no refresh token', async () => {
-        getGoogleCredential.mockResolvedValue(googleCredential({ refreshToken: null }));
+        getGoogleCredentialByConnection.mockResolvedValue(googleCredential({ refreshToken: null }));
         revokeToken.mockResolvedValue(undefined);
 
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-2',
+            connectionId: 'conn-1',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -90,7 +92,7 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
     });
 
     it('treats an already-invalid token as revoked', async () => {
-        getGoogleCredential.mockResolvedValue(googleCredential());
+        getGoogleCredentialByConnection.mockResolvedValue(googleCredential());
         revokeToken.mockRejectedValue(
             new GoogleOAuthClientError(
                 'Google OAuth token revocation failed with status 400',
@@ -102,7 +104,7 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
         );
 
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-3',
+            connectionId: 'conn-1',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -110,13 +112,13 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
     });
 
     it('reports a real Google failure instead of claiming success', async () => {
-        getGoogleCredential.mockResolvedValue(googleCredential());
+        getGoogleCredentialByConnection.mockResolvedValue(googleCredential());
         revokeToken.mockRejectedValue(
             new GoogleOAuthClientError('Google OAuth token revocation failed with status 503', 503)
         );
 
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-4',
+            connectionId: 'conn-1',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -125,11 +127,11 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
     });
 
     it('never leaks the token into the failure reason', async () => {
-        getGoogleCredential.mockResolvedValue(googleCredential());
+        getGoogleCredentialByConnection.mockResolvedValue(googleCredential());
         revokeToken.mockRejectedValue(new Error('network unreachable'));
 
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-5',
+            connectionId: 'conn-1',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -139,10 +141,10 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
     });
 
     it('reports a failure when the stored credential cannot be read', async () => {
-        getGoogleCredential.mockRejectedValue(new Error('vault key missing'));
+        getGoogleCredentialByConnection.mockRejectedValue(new Error('vault key missing'));
 
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-6',
+            connectionId: 'conn-1',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -151,15 +153,16 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
         expect(revokeToken).not.toHaveBeenCalled();
     });
 
-    it('counts a missing connection row as nothing left to close', async () => {
-        getGoogleCredential.mockResolvedValue(null);
+    it('fails closed when the connection cannot be found (HOS-4084)', async () => {
+        getGoogleCredentialByConnection.mockResolvedValue(null);
 
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-7',
+            connectionId: 'conn-gone',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
-        expect(result).toEqual({ revoked: true });
+        expect(result.revoked).toBe(false);
+        expect(result.revoked === false && result.reason).toContain('no google connection');
         expect(revokeToken).not.toHaveBeenCalled();
     });
 });
@@ -175,7 +178,7 @@ describe('calendarConnectionRevocationAdapter — iCal providers', () => {
         OccupancySourceEnum.OTHER
     ])('reports %s as NOT revoked, with the reason recorded', async (provider) => {
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-8',
+            connectionId: 'conn-1',
             provider
         });
 
@@ -183,7 +186,7 @@ describe('calendarConnectionRevocationAdapter — iCal providers', () => {
         expect(result.revoked === false && result.reason).toContain('iCal feed');
         // No Google call is made for an iCal provider.
         expect(revokeToken).not.toHaveBeenCalled();
-        expect(getGoogleCredential).not.toHaveBeenCalled();
+        expect(getGoogleCredentialByConnection).not.toHaveBeenCalled();
     });
 });
 
@@ -211,13 +214,13 @@ describe('calendarConnectionRevocationAdapter — unknown providers fail CLOSED'
 
     it('reports MANUAL as revoked — there is no connection and no credential', async () => {
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-9',
+            connectionId: 'conn-1',
             provider: OccupancySourceEnum.MANUAL
         });
 
         expect(result).toEqual({ revoked: true });
         expect(revokeToken).not.toHaveBeenCalled();
-        expect(getGoogleCredential).not.toHaveBeenCalled();
+        expect(getGoogleCredentialByConnection).not.toHaveBeenCalled();
     });
 
     it('has an EXPLICIT case for every value of OccupancySourceEnum', async () => {
@@ -232,13 +235,13 @@ describe('calendarConnectionRevocationAdapter — unknown providers fail CLOSED'
         // NAME. Adding one fails here, and the failure names it.
         // Arrange: Google's credential row absent, so its branch resolves
         // without an HTTP call.
-        getGoogleCredential.mockResolvedValue(null);
+        getGoogleCredentialByConnection.mockResolvedValue(null);
 
         // Act
         const unhandled: string[] = [];
         for (const provider of Object.values(OccupancySourceEnum)) {
             const result = await calendarConnectionRevocationAdapter.revoke({
-                accommodationId: 'acc-enum',
+                connectionId: 'conn-1',
                 provider
             });
             if (!result.revoked && result.reason.includes('unknown provider')) {
@@ -254,7 +257,7 @@ describe('calendarConnectionRevocationAdapter — unknown providers fail CLOSED'
         // Stands in for the `VRBO` somebody adds to the enum next year without
         // touching this adapter.
         const result = await calendarConnectionRevocationAdapter.revoke({
-            accommodationId: 'acc-10',
+            connectionId: 'conn-1',
             provider: 'VRBO' as OccupancySourceEnum
         });
 
@@ -263,16 +266,16 @@ describe('calendarConnectionRevocationAdapter — unknown providers fail CLOSED'
         expect(revokeToken).not.toHaveBeenCalled();
     });
 
-    it('answers revoked:true for MANUAL and Google only, across the WHOLE enum', async () => {
-        // Arrange: Google's credential row is absent, so its branch reports
-        // "nothing left to close". Every other value must justify itself.
-        getGoogleCredential.mockResolvedValue(null);
+    it('answers revoked:true without calling a provider for MANUAL only, across the WHOLE enum', async () => {
+        // Arrange: Google's credential row is absent, so its branch cannot close anything.
+        // Every value other than MANUAL must justify itself.
+        getGoogleCredentialByConnection.mockResolvedValue(null);
 
         // Act
         const revokedTrue: string[] = [];
         for (const provider of Object.values(OccupancySourceEnum)) {
             const result = await calendarConnectionRevocationAdapter.revoke({
-                accommodationId: 'acc-11',
+                connectionId: 'conn-1',
                 provider
             });
             if (result.revoked) {
@@ -283,11 +286,8 @@ describe('calendarConnectionRevocationAdapter — unknown providers fail CLOSED'
             }
         }
 
-        // Assert: MANUAL is unconditionally true; GOOGLE_CALENDAR is true only
-        // because the row was mocked absent. Anything else appearing here is a
-        // new enum value silently taking the fail-open path.
-        expect(revokedTrue.sort()).toEqual(
-            [OccupancySourceEnum.GOOGLE_CALENDAR, OccupancySourceEnum.MANUAL].sort()
-        );
+        // Assert: MANUAL is unconditionally true. Anything else appearing here is a
+        // value silently taking the fail-open path.
+        expect(revokedTrue).toEqual([OccupancySourceEnum.MANUAL]);
     });
 });

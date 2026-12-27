@@ -28,6 +28,7 @@ import { OccupancySourceEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     getIcalCredential,
+    getIcalCredentialByConnection,
     saveIcalConnection
 } from '../../../src/services/ical-calendar/ical-credential.repository.js';
 
@@ -35,16 +36,35 @@ import {
 // Hoisted mocks
 // ---------------------------------------------------------------------------
 
-const { mockFindByAccommodationAndProvider, mockUpsertConnection } = vi.hoisted(() => ({
+const {
+    mockFindByAccommodationAndProvider,
+    mockFindById,
+    mockUpsertConnection,
+    mockSaveUnlessConnected
+} = vi.hoisted(() => ({
     mockFindByAccommodationAndProvider: vi.fn(),
-    mockUpsertConnection: vi.fn().mockResolvedValue({})
+    mockFindById: vi.fn(),
+    mockUpsertConnection: vi.fn().mockResolvedValue({}),
+    mockSaveUnlessConnected: vi.fn(({ save }: { save: (tx: string) => unknown }) => save('tx'))
 }));
 
 vi.mock('@repo/db', () => ({
     accommodationCalendarSyncModel: {
         findByAccommodationAndProvider: mockFindByAccommodationAndProvider,
+        findById: mockFindById,
         upsertConnection: mockUpsertConnection
     }
+}));
+
+// The rule itself is covered on a real database (duplicate-feed.integration.test.ts).
+vi.mock('../../../src/services/calendar-sync/calendar-duplicate-check.js', () => ({
+    saveUnlessConnected: mockSaveUnlessConnected
+}));
+vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
+    assertNotOwnExport: vi.fn(),
+    buildIcalFeedDigest: ({ provider, feedUrl }: { provider: string; feedUrl: string }) =>
+        `digest:${provider}:${feedUrl}`,
+    buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
 }));
 
 // Deterministic vault: ciphertext = `enc:<plaintext>`, reversed on decrypt.
@@ -76,6 +96,7 @@ describe('ical-credential.repository', () => {
             // Act
             const result = await getIcalCredential({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: OccupancySourceEnum.AIRBNB
             });
 
@@ -83,6 +104,7 @@ describe('ical-credential.repository', () => {
             expect(result).toBeNull();
             expect(mockFindByAccommodationAndProvider).toHaveBeenCalledWith({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: 'AIRBNB'
             });
         });
@@ -90,23 +112,30 @@ describe('ical-credential.repository', () => {
         it('should decrypt the feed URL and map connection state', async () => {
             // Arrange
             mockFindByAccommodationAndProvider.mockResolvedValue({
+                id: 'conn-1',
+                unitId: null,
                 accessTokenCiphertext: `enc:${AIRBNB_FEED_URL}`,
                 accessTokenIv: 'iv',
                 accessTokenAuthTag: 'tag',
                 isActive: true,
+                feedDigest: null,
                 createdById: 'host-1'
             });
 
             // Act
             const result = await getIcalCredential({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: OccupancySourceEnum.AIRBNB
             });
 
             // Assert
             expect(result).toEqual({
+                connectionId: 'conn-1',
+                unitId: null,
                 feedUrl: AIRBNB_FEED_URL,
                 isActive: true,
+                hasFeedDigest: false,
                 createdById: 'host-1'
             });
         });
@@ -114,16 +143,20 @@ describe('ical-credential.repository', () => {
         it('should map isActive=false for a deactivated connection', async () => {
             // Arrange
             mockFindByAccommodationAndProvider.mockResolvedValue({
+                id: 'conn-1',
+                unitId: null,
                 accessTokenCiphertext: `enc:${AIRBNB_FEED_URL}`,
                 accessTokenIv: 'iv',
                 accessTokenAuthTag: 'tag',
                 isActive: false,
+                feedDigest: null,
                 createdById: 'host-1'
             });
 
             // Act
             const result = await getIcalCredential({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: OccupancySourceEnum.BOOKING
             });
 
@@ -132,11 +165,47 @@ describe('ical-credential.repository', () => {
         });
     });
 
+    describe('getIcalCredentialByConnection (HOS-4084)', () => {
+        const row = {
+            id: 'conn-ceibo',
+            unitId: 'unit-ceibo',
+            provider: 'AIRBNB',
+            accessTokenCiphertext: `enc:${AIRBNB_FEED_URL}`,
+            isActive: true,
+            feedDigest: null,
+            createdById: 'host-1'
+        };
+
+        it('decrypts the row of that connection and says which unit it belongs to', async () => {
+            mockFindById.mockResolvedValue(row);
+
+            expect(await getIcalCredentialByConnection({ connectionId: 'conn-ceibo' })).toEqual({
+                connectionId: 'conn-ceibo',
+                unitId: 'unit-ceibo',
+                feedUrl: AIRBNB_FEED_URL,
+                isActive: true,
+                hasFeedDigest: false,
+                createdById: 'host-1'
+            });
+            expect(mockFindById).toHaveBeenCalledWith('conn-ceibo');
+        });
+
+        it.each([
+            ['the row does not exist', null],
+            ['the row is a Google connection', { ...row, provider: 'GOOGLE_CALENDAR' }]
+        ])('returns null when %s', async (_label, found) => {
+            mockFindById.mockResolvedValue(found);
+
+            expect(await getIcalCredentialByConnection({ connectionId: 'conn-ceibo' })).toBeNull();
+        });
+    });
+
     describe('saveIcalConnection', () => {
         it('should encrypt the feed URL and delegate to upsertConnection with OAuth-only columns null', async () => {
             // Act
             await saveIcalConnection({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: OccupancySourceEnum.AIRBNB,
                 feedUrl: AIRBNB_FEED_URL,
                 createdById: 'host-1'
@@ -146,6 +215,7 @@ describe('ical-credential.repository', () => {
             expect(mockUpsertConnection).toHaveBeenCalledTimes(1);
             expect(mockUpsertConnection.mock.calls[0]?.[0]).toEqual({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: 'AIRBNB',
                 externalCalendarId: null,
                 accessTokenCiphertext: `enc:${AIRBNB_FEED_URL}`,
@@ -156,14 +226,34 @@ describe('ical-credential.repository', () => {
                 refreshTokenAuthTag: null,
                 tokenScope: null,
                 tokenExpiresAt: null,
+                feedDigest: `digest:AIRBNB:${AIRBNB_FEED_URL}`,
                 createdById: 'host-1'
             });
+            // Written by the transaction that holds the owner's lock (HOS-4085).
+            expect(mockUpsertConnection.mock.calls[0]?.[1]).toBe('tx');
+        });
+
+        it('writes nothing when another unit already uses the feed (HOS-4085)', async () => {
+            mockSaveUnlessConnected.mockRejectedValueOnce(new Error('already connected'));
+
+            await expect(
+                saveIcalConnection({
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: 'unit-coral',
+                    provider: OccupancySourceEnum.AIRBNB,
+                    feedUrl: AIRBNB_FEED_URL,
+                    createdById: 'host-1'
+                })
+            ).rejects.toThrow('already connected');
+
+            expect(mockUpsertConnection).not.toHaveBeenCalled();
         });
 
         it('should support the OTHER provider (generic iCal feed)', async () => {
             // Act
             await saveIcalConnection({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: OccupancySourceEnum.OTHER,
                 feedUrl: 'https://pms.example.com/feed.ics',
                 createdById: 'host-2'
@@ -183,22 +273,27 @@ describe('ical-credential.repository', () => {
             // straight back into a findByAccommodationAndProvider mock.
             await saveIcalConnection({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: OccupancySourceEnum.BOOKING,
                 feedUrl: AIRBNB_FEED_URL,
                 createdById: 'host-1'
             });
             const persisted = mockUpsertConnection.mock.calls[0]?.[0];
             mockFindByAccommodationAndProvider.mockResolvedValue({
+                id: 'conn-1',
+                unitId: null,
                 accessTokenCiphertext: persisted.accessTokenCiphertext,
                 accessTokenIv: persisted.accessTokenIv,
                 accessTokenAuthTag: persisted.accessTokenAuthTag,
                 isActive: true,
+                feedDigest: null,
                 createdById: 'host-1'
             });
 
             // Act
             const result = await getIcalCredential({
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 provider: OccupancySourceEnum.BOOKING
             });
 

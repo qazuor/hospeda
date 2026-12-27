@@ -136,6 +136,7 @@ import { shouldRegenerateSlugOnListingChange } from '../../utils/listing-slug-po
 import { liveParentOrNull } from '../../utils/live-parent';
 import { hasPermission } from '../../utils/permission';
 import { withServiceTransaction } from '../../utils/transaction.js';
+import { findAccommodationsWithReadyUnit } from '../accommodation-unit';
 import { ConversationService } from '../conversation/conversation.service.js';
 import { DestinationService } from '../destination/destination.service';
 import { ACCOMMODATION_ENTITY_NAME } from '../entity-names';
@@ -164,6 +165,7 @@ import { NEARBY_POI_DEFAULT_LIMIT } from '../point-of-interest/point-of-interest
 import { PointOfInterestService } from '../point-of-interest/point-of-interest.service';
 import { grantRole } from '../user-role/user-role.service.js';
 import { cascadeCalendarConnectionsOnAccommodationDelete } from './accommodation.calendar-cascade';
+import { assertFamilyOnCreate, assertTypeOnUpdate } from './accommodation.family-rules';
 import {
     flattenAccommodationJoinRelations,
     flattenAccommodationJoinRelationsList,
@@ -848,6 +850,7 @@ export class AccommodationService extends BaseCrudService<
             });
         }
         await this._assertDestinationIsCity(data.destinationId);
+        await assertFamilyOnCreate({ data });
         let businessLines = resolveBusinessLinesOnCreate({
             vertical: 'accommodation',
             type: String(data.type),
@@ -1184,6 +1187,8 @@ export class AccommodationService extends BaseCrudService<
                 current = await this.model.findById(entityId, ctx.tx);
                 // HOS-1499: the row before the edit, for the owner-act event's old values.
                 ctx.hookState.ownerActBefore = (current ?? null) as Record<string, unknown> | null;
+
+                if (current) assertTypeOnUpdate({ current, nextType: data.type });
 
                 if (
                     current &&
@@ -1522,6 +1527,7 @@ export class AccommodationService extends BaseCrudService<
      *
      * @param actor - The authenticated user starting onboarding.
      * @param input - Lean draft input (name, summary, type, destinationId, optional description).
+     *   A complex or hotel (HOS-55) also carries `family` and `unitNoun`, and is born without units.
      * @param ctx - Optional service context. When provided with a transaction, the
      *   operation participates in the existing transaction.
      * @returns A `ServiceOutput` containing the `HostOnboardingResult`.
@@ -1588,7 +1594,10 @@ export class AccommodationService extends BaseCrudService<
                                 ownerId: validatedActor.id as string,
                                 name: domainInput.name as string,
                                 type: String(domainInput.type),
-                                destinationId: domainInput.destinationId as string
+                                destinationId: domainInput.destinationId as string,
+                                family: domainInput.family ?? 'SINGLE',
+                                unitNoun: domainInput.unitNoun ?? null,
+                                plannedUnitCount: domainInput.plannedUnitCount ?? null
                             });
                             if (existingId) {
                                 const existing = await this.model.findOne(
@@ -1838,12 +1847,18 @@ export class AccommodationService extends BaseCrudService<
         const { accommodation, ctx } = args;
         const mediaRowsById = await this._accommodationMediaModel.findByAccommodations({
             accommodationIds: [accommodation.id],
+            owner: 'listing',
             ...(ctx?.tx === undefined ? {} : { tx: ctx.tx })
+        });
+        const withReadyUnit = await findAccommodationsWithReadyUnit({
+            accommodations: [accommodation],
+            tx: ctx?.tx
         });
         const missingRequirements = resolveMissingPublishRequirements({
             input: buildAccommodationPublishReadinessInput({
                 accommodation,
-                mediaRows: mediaRowsById.get(accommodation.id) ?? []
+                mediaRows: mediaRowsById.get(accommodation.id) ?? [],
+                hasReadyUnit: withReadyUnit.has(accommodation.id)
             })
         });
         return { complete: missingRequirements.length === 0, missing: missingRequirements };
@@ -3679,6 +3694,7 @@ export class AccommodationService extends BaseCrudService<
                     const existing = await mediaModel.findAll(
                         {
                             accommodationId: validated.accommodationId,
+                            unitGroupId: null,
                             state: 'visible',
                             deletedAt: null
                         },
@@ -3822,11 +3838,14 @@ export class AccommodationService extends BaseCrudService<
                         port: buildOwnedMediaFeaturedPort({
                             mediaModel,
                             ownerKey: 'accommodationId',
+                            // The cover goes after the last general photo (HOS-55).
+                            galleryScope: { unitGroupId: null },
                             ownerId: validated.accommodationId,
                             media: validated.media,
                             findFeatured: (tx2) =>
                                 mediaModel.findFeatured({
                                     accommodationId: validated.accommodationId,
+                                    owner: 'listing',
                                     tx: tx2
                                 }),
                             deletedById: actor.id
@@ -3935,6 +3954,7 @@ export class AccommodationService extends BaseCrudService<
                     // Reload the remaining visible rows to resequence them.
                     const { items: remaining } = await mediaModel.findByAccommodation({
                         accommodationId: validated.accommodationId,
+                        owner: 'listing',
                         state: 'visible',
                         pageSize: 200,
                         tx
@@ -4019,6 +4039,7 @@ export class AccommodationService extends BaseCrudService<
                 // Load all visible rows to validate and resequence.
                 const { items: visibleRows } = await mediaModel.findByAccommodation({
                     accommodationId: validated.accommodationId,
+                    owner: 'listing',
                     state: 'visible',
                     pageSize: 200,
                     tx: ctx?.tx
@@ -4144,6 +4165,7 @@ export class AccommodationService extends BaseCrudService<
                 const mediaModel = new AccommodationMediaModel();
                 const { items } = await mediaModel.findByAccommodation({
                     accommodationId: validated.accommodationId,
+                    owner: 'listing',
                     state: validated.state ?? 'visible',
                     pageSize: 200,
                     tx: ctx?.tx
@@ -4228,6 +4250,7 @@ export class AccommodationService extends BaseCrudService<
                     // 1. Clear any existing featured row for this accommodation.
                     const existing = await mediaModel.findFeatured({
                         accommodationId: validated.accommodationId,
+                        owner: 'listing',
                         tx
                     });
                     if (existing && existing.id !== validated.mediaId) {
@@ -4576,6 +4599,7 @@ export class AccommodationService extends BaseCrudService<
                     const existing = await mediaModel.findAll(
                         {
                             accommodationId: validated.accommodationId,
+                            unitGroupId: null,
                             state: 'visible',
                             deletedAt: null
                         },

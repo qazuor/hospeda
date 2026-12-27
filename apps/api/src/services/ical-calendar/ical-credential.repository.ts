@@ -29,9 +29,11 @@
  * @module services/ical-calendar/ical-credential.repository
  */
 
-import { accommodationCalendarSyncModel } from '@repo/db';
-import type { OccupancySourceEnum } from '@repo/schemas';
+import { accommodationCalendarSyncModel, type StoredCalendarConnection } from '@repo/db';
+import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
 import { decryptSecret, encryptSecret } from '../../utils/oauth-vault.js';
+import { saveUnlessConnected } from '../calendar-sync/calendar-duplicate-check.js';
+import { assertNotOwnExport, buildIcalFeedDigest } from '../calendar-sync/calendar-feed-digest.js';
 
 /**
  * The subset of {@link OccupancySourceEnum} values valid as an iCal feed
@@ -48,10 +50,16 @@ export type IcalProvider =
  * {@link getIcalCredential}.
  */
 export interface IcalCredential {
+    /** The connection row this credential was read from. */
+    readonly connectionId: string;
+    /** The unit the connection belongs to, or `null` for a common listing. */
+    readonly unitId: string | null;
     /** The decrypted `.ics` feed URL. MUST NOT be logged. */
     readonly feedUrl: string;
     /** Whether this connection is currently active. */
     readonly isActive: boolean;
+    /** Whether the digest of its calendar is stored (HOS-4085). */
+    readonly hasFeedDigest: boolean;
     /** The host (or system actor) that created this connection — used to attribute sync-written occupancy rows. */
     readonly createdById: string;
 }
@@ -62,6 +70,8 @@ export interface IcalCredential {
 export interface GetIcalCredentialInput {
     /** The accommodation to look up. */
     readonly accommodationId: string;
+    /** The unit, or `null` for a common listing. */
+    readonly unitId: string | null;
     /** The iCal provider (`AIRBNB` / `BOOKING` / `OTHER`). */
     readonly provider: IcalProvider;
 }
@@ -72,6 +82,8 @@ export interface GetIcalCredentialInput {
 export interface SaveIcalConnectionInput {
     /** The accommodation being connected. */
     readonly accommodationId: string;
+    /** The unit being connected, or `null` for a common listing. */
+    readonly unitId: string | null;
     /** The iCal provider (`AIRBNB` / `BOOKING` / `OTHER`). */
     readonly provider: IcalProvider;
     /** The plaintext `.ics` feed URL to encrypt and persist. MUST NOT be logged. */
@@ -90,7 +102,7 @@ export interface SaveIcalConnectionInput {
  *
  * @example
  * ```ts
- * const credential = await getIcalCredential({ accommodationId, provider: OccupancySourceEnum.AIRBNB });
+ * const credential = await getIcalCredential({ accommodationId, unitId: null, provider: OccupancySourceEnum.AIRBNB });
  * if (credential?.isActive) {
  *   // Use credential.feedUrl — NEVER log it.
  * }
@@ -99,17 +111,35 @@ export interface SaveIcalConnectionInput {
 export async function getIcalCredential(
     input: GetIcalCredentialInput
 ): Promise<IcalCredential | null> {
-    const { accommodationId, provider } = input;
+    const { accommodationId, unitId, provider } = input;
 
     const row = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
         accommodationId,
+        unitId,
         provider
     });
 
-    if (row === null) {
-        return null;
-    }
+    return row === null ? null : decryptRow(row);
+}
 
+/**
+ * Reads and decrypts the iCal feed credential of ONE connection row.
+ *
+ * @param input.connectionId - The connection to read.
+ * @returns The decrypted {@link IcalCredential}, or `null` when the row does not exist or
+ * is not an iCal connection.
+ */
+export async function getIcalCredentialByConnection(input: {
+    readonly connectionId: string;
+}): Promise<IcalCredential | null> {
+    const row = await accommodationCalendarSyncModel.findById(input.connectionId);
+    return row === null || row.provider === OccupancySourceEnum.GOOGLE_CALENDAR
+        ? null
+        : decryptRow(row);
+}
+
+/** Decrypts the feed URL of a connection row and maps its state. */
+function decryptRow(row: AccommodationCalendarSync): IcalCredential {
     const { plaintext: feedUrl } = decryptSecret({
         ciphertext: row.accessTokenCiphertext,
         iv: row.accessTokenIv,
@@ -117,8 +147,11 @@ export async function getIcalCredential(
     });
 
     return {
+        connectionId: row.id,
+        unitId: row.unitId,
         feedUrl,
         isActive: row.isActive,
+        hasFeedDigest: (row as StoredCalendarConnection).feedDigest !== null,
         createdById: row.createdById
     };
 }
@@ -135,12 +168,17 @@ export async function getIcalCredential(
  * `lastErrorMessage`, so re-pasting a corrected feed URL after a
  * broken-feed failure cleanly restarts the connection's sync state.
  *
+ * The feed is refused when it already feeds another unit of the owner, or when it is one of
+ * the calendars Hospeda exports (HOS-4085).
+ *
  * @param input - The connection details + feed URL to persist.
+ * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` (409) or `CALENDAR_SELF_IMPORT` (422).
  *
  * @example
  * ```ts
  * await saveIcalConnection({
  *   accommodationId,
+ *   unitId: null,
  *   provider: OccupancySourceEnum.AIRBNB,
  *   feedUrl: 'https://www.airbnb.com/calendar/ical/12345.ics?s=abc',
  *   createdById: hostUserId,
@@ -148,22 +186,33 @@ export async function getIcalCredential(
  * ```
  */
 export async function saveIcalConnection(input: SaveIcalConnectionInput): Promise<void> {
-    const { accommodationId, provider, feedUrl, createdById } = input;
+    const { accommodationId, unitId, provider, feedUrl, createdById } = input;
 
+    assertNotOwnExport({ feedUrl });
+    const scope = { accommodationId, unitId, provider };
+    const feedDigest = buildIcalFeedDigest({ provider, feedUrl });
     const encrypted = encryptSecret({ plaintext: feedUrl });
 
-    await accommodationCalendarSyncModel.upsertConnection({
-        accommodationId,
-        provider,
-        externalCalendarId: null,
-        accessTokenCiphertext: encrypted.ciphertext,
-        accessTokenIv: encrypted.iv,
-        accessTokenAuthTag: encrypted.authTag,
-        refreshTokenCiphertext: null,
-        refreshTokenIv: null,
-        refreshTokenAuthTag: null,
-        tokenScope: null,
-        tokenExpiresAt: null,
-        createdById
+    await saveUnlessConnected({
+        scope,
+        feedDigest,
+        save: (tx) =>
+            accommodationCalendarSyncModel.upsertConnection(
+                {
+                    ...scope,
+                    externalCalendarId: null,
+                    accessTokenCiphertext: encrypted.ciphertext,
+                    accessTokenIv: encrypted.iv,
+                    accessTokenAuthTag: encrypted.authTag,
+                    refreshTokenCiphertext: null,
+                    refreshTokenIv: null,
+                    refreshTokenAuthTag: null,
+                    tokenScope: null,
+                    tokenExpiresAt: null,
+                    feedDigest,
+                    createdById
+                },
+                tx
+            )
     });
 }

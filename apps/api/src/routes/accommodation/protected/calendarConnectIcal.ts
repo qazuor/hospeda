@@ -55,6 +55,7 @@ import {
 import { assertOccupancyManageAccess, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 
+import { assertNotOwnExport } from '../../../services/calendar-sync/calendar-feed-digest';
 import { getTodayInMarketTimezone } from '../../../services/calendar-sync/date-range';
 import { syncAccommodationIcalCalendar } from '../../../services/ical-calendar/ical-calendar-sync.service';
 import type { IcalProvider } from '../../../services/ical-calendar/ical-credential.repository';
@@ -146,6 +147,9 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
         // Ownership + MANAGE (throws ServiceError NOT_FOUND / FORBIDDEN).
         await assertOccupancyManageAccess({ actor, accommodationId });
 
+        // Before any request: Hospeda must not even fetch its own export (HOS-4085).
+        assertNotOwnExport({ feedUrl });
+
         const provider = ICAL_PROVIDER_BY_TOKEN[providerToken];
 
         // Probe BEFORE persisting: an unreadable feed never gets saved.
@@ -176,6 +180,7 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
 
         await saveIcalConnection({
             accommodationId,
+            unitId: null,
             provider,
             feedUrl,
             createdById: actor.id
@@ -185,7 +190,7 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
         // connect response — the connection is already saved, and the sync
         // service's own ERROR state + host notification handle it.
         try {
-            await syncAccommodationIcalCalendar({ accommodationId, provider });
+            await syncAccommodationIcalCalendar({ accommodationId, unitId: null, provider });
         } catch (error) {
             apiLogger.warn(
                 {
@@ -201,6 +206,7 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
         // lastSyncAt / lastSyncStatus, not the just-upserted PENDING row.
         const row = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
             accommodationId,
+            unitId: null,
             provider
         });
 

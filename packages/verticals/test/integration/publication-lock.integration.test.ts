@@ -81,7 +81,12 @@ describe('TEST:V6:3 - publication lock with two real connections', () => {
             { published: false, reason: 'LIMIT_REACHED' }
         ]);
         expect(
-            await listingPublicationModel.countPublished({ tx: db, vertical, ownerId: userId })
+            await listingPublicationModel.countPublished({
+                tx: db,
+                vertical,
+                ownerId: userId,
+                families: 'SINGLE'
+            })
         ).toBe(1);
     });
 

@@ -574,6 +574,12 @@ jobs:
       # GUARD:G-R9 (HOS-1476, AC:V6:14). Its own step, like every guard here.
       - name: Check every table hanging from a listing has a PURGED row (GUARD:G-R9)
         run: pnpm check:purged-closed-list
+      # HOS-4023 (HOS-55, AC-3.4). Its own step, like every guard here.
+      - name: Check every accommodation photo read says whose photos it wants (HOS-4023)
+        run: pnpm check:accommodation-media-owner
+      # HOS-4478 (HOS-55, I-10). Its own step, like every guard here.
+      - name: Check one writer of the values a complex or hotel derives from its units (HOS-4478)
+        run: pnpm check:unit-derived-writers
       # GUARD:G-FAC-10 (HOS-1847, AC:4:9). Its own step, like every guard here.
       - name: Check the purge covers every content column of a listing (GUARD:G-FAC-10)
         run: pnpm check:purge-content-columns

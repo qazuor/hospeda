@@ -92,6 +92,8 @@ export type CalendarDisconnectRevocationOutcome =
 export interface DisconnectCalendarConnectionInput {
     /** The accommodation whose connection to disconnect. */
     readonly accommodationId: string;
+    /** The unit of the connection, or `null` for a common listing (HOS-55). */
+    readonly unitId: string | null;
     /** The provider of the connection. */
     readonly provider: OccupancySourceEnum;
     /** Logger for the revocation outcome. */
@@ -115,13 +117,14 @@ export interface DisconnectCalendarConnectionResult {
  * A failure of the deactivation write itself DOES propagate (as before
  * HOS-1377), because then nothing was disconnected.
  *
- * @param input - Accommodation id, provider and logger — see {@link DisconnectCalendarConnectionInput}.
+ * @param input - Accommodation id, unit, provider and logger — see {@link DisconnectCalendarConnectionInput}.
  * @returns Whether it disconnected and what happened at the provider.
  *
  * @example
  * ```ts
  * const { disconnected } = await disconnectCalendarConnection({
  *     accommodationId,
+ *     unitId: null,
  *     provider: OccupancySourceEnum.GOOGLE_CALENDAR,
  *     logger: apiLogger
  * });
@@ -130,22 +133,31 @@ export interface DisconnectCalendarConnectionResult {
 export async function disconnectCalendarConnection(
     input: DisconnectCalendarConnectionInput
 ): Promise<DisconnectCalendarConnectionResult> {
-    const { accommodationId, provider, logger } = input;
+    const { accommodationId, unitId, provider, logger } = input;
 
-    const row = await accommodationCalendarSyncModel.deactivate({ accommodationId, provider });
+    const connection = await accommodationCalendarSyncModel.findByAccommodationAndProvider({
+        accommodationId,
+        unitId,
+        provider
+    });
+    const row =
+        connection === null
+            ? null
+            : await accommodationCalendarSyncModel.deactivate({ connectionId: connection.id });
     if (row === null) {
         return { disconnected: false, revocation: 'skipped' };
     }
+    const logContext = { connectionId: row.id, accommodationId, provider };
 
     const outcome = await askPortToRevoke({
         port: getCalendarConnectionRevocationPort(),
-        accommodationId,
+        connectionId: row.id,
         provider
     });
 
     if (outcome.revoked) {
         logger.info(
-            { accommodationId, provider },
+            logContext,
             '[calendar-disconnect] Revoked calendar credential on host disconnect'
         );
         return { disconnected: true, revocation: 'revoked' };
@@ -153,32 +165,31 @@ export async function disconnectCalendarConnection(
 
     if (ICAL_FEED_PROVIDERS.has(provider)) {
         logger.info(
-            { accommodationId, provider, reason: outcome.reason },
+            { ...logContext, reason: outcome.reason },
             '[calendar-disconnect] iCal feed disconnected; the export URL cannot be revoked by us, the host is asked to rotate it'
         );
         return { disconnected: true, revocation: 'not-revocable' };
     }
 
     logger.error(
-        { accommodationId, provider, reason: outcome.reason },
+        { ...logContext, reason: outcome.reason },
         `[calendar-disconnect] ${REVOCATION_FAILURE_PREFIX}: the connection is disconnected but its credential may still be valid at the provider`
     );
 
     try {
         const stamped = await accommodationCalendarSyncModel.markRevocationFailed({
-            accommodationId,
-            provider,
+            connectionId: row.id,
             errorMessage: `${REVOCATION_FAILURE_PREFIX}: ${outcome.reason}`
         });
         if (stamped === null) {
             logger.error(
-                { accommodationId, provider },
+                logContext,
                 `[calendar-disconnect] ${REVOCATION_FAILURE_PREFIX}: the connection row disappeared before the failure could be stamped on it`
             );
         }
     } catch (error) {
         logger.error(
-            { error, accommodationId, provider },
+            { error, ...logContext },
             '[calendar-disconnect] Could not record the revocation failure on the connection row'
         );
     }

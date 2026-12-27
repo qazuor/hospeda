@@ -45,14 +45,15 @@ vi.mock('../../../src/services/media', () => ({
 
 const calendar = {
     down: true,
-    revokeCalls: [] as { accommodationId: string; provider: string }[],
+    revokeCalls: [] as { connectionId: string; provider: string }[],
     observed: [] as string[]
 };
 const fakeRevocation: CalendarConnectionRevocationPort = {
-    revoke: async ({ accommodationId, provider }) => {
-        calendar.revokeCalls.push({ accommodationId, provider });
+    revoke: async ({ connectionId, provider }) => {
+        calendar.revokeCalls.push({ connectionId, provider });
         const result = await getDb().execute(sql<{ status: string }>`
-            SELECT publication_status AS status FROM accommodations WHERE id = ${accommodationId}::uuid
+            SELECT a.publication_status AS status FROM accommodation_calendar_sync c
+            JOIN accommodations a ON a.id = c.accommodation_id WHERE c.id = ${connectionId}::uuid
         `);
         calendar.observed.push(String(result.rows[0]?.status));
         return calendar.down ? { revoked: false, reason: 'provider down' } : { revoked: true };
@@ -317,7 +318,7 @@ describe('TEST:V9b:3 AC:V9b:3 — production remote deletion adapters and daily 
         expect((await mediaRow(accommodation)).rows).toEqual([]);
         expect(storage.stored.has(accommodation.publicId)).toBe(false);
         expect(calendar.revokeCalls.at(-1)).toEqual({
-            accommodationId: accommodation.listingId,
+            connectionId: accommodation.connectionId,
             provider: 'GOOGLE_CALENDAR'
         });
         expect(
@@ -336,7 +337,10 @@ describe('TEST:V9b:3 AC:V9b:3 — production remote deletion adapters and daily 
         expect(immediateResult).toMatchObject({ purged: true, warnings: [] });
         expect(storage.stored.has(immediate.publicId)).toBe(false);
         expect(calendar.revokeCalls.slice(revocationsBefore)).toEqual([
-            { accommodationId: immediate.listingId, provider: 'GOOGLE_CALENDAR' }
+            {
+                connectionId: immediate.connectionId,
+                provider: 'GOOGLE_CALENDAR'
+            }
         ]);
         expect((await mediaRow(immediate)).rows).toEqual([]);
         expect(
@@ -367,7 +371,7 @@ describe('TEST:V9b:3 AC:V9b:3 — production remote deletion adapters and daily 
         const icalResult = await runPurge(ical);
         expect(icalResult).toMatchObject({ purged: true, warnings: [] });
         expect(calendar.revokeCalls.slice(icalBefore)).toEqual([
-            { accommodationId: ical.listingId, provider: 'AIRBNB' }
+            { connectionId: ical.connectionId, provider: 'AIRBNB' }
         ]);
         expect(
             (

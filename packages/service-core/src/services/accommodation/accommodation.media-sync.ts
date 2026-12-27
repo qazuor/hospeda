@@ -118,6 +118,10 @@ function mapImageFields(
  * All mutations happen on the caller-supplied `tx` so they run inside the same
  * transaction as the accommodation write. A failure rolls back both writes atomically.
  *
+ * **Only for a create.** The replace-all deletes EVERY photo row of the listing, the ones of
+ * its unit groups and common areas included (HOS-55). Its one caller is
+ * `AccommodationService._afterCreate`, when no group exists yet: never call it on an edit.
+ *
  * @param input - {@link SyncAccommodationMediaInput}
  * @throws Re-throws any DB error from model operations (rolls back the transaction).
  */

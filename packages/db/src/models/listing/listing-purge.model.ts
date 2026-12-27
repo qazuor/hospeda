@@ -4,6 +4,7 @@ import { getDb } from '../../client.ts';
 import type { DrizzleClient } from '../../types.ts';
 import { listingModerationModel } from './listing-moderation.model.ts';
 import type { ListingVertical } from './listing-publication.model.ts';
+import { releaseUnitContent } from './listing-purge-units.ts';
 
 /** Rows whose remote asset must be removed after the purge transaction commits. */
 export interface MarkedPurgeMedia {
@@ -85,7 +86,12 @@ const CONTENT_TABLES: Record<ListingVertical, readonly ContentTable[]> = {
         { table: 'accommodation_external_listings', fk: 'accommodation_id' },
         { table: 'accommodation_external_reputation', fk: 'accommodation_id' },
         { table: 'accommodation_occupancy', fk: 'accommodation_id' },
-        { table: 'accommodation_ia_data', fk: 'accommodation_id' }
+        { table: 'accommodation_ia_data', fk: 'accommodation_id' },
+        // HOS-55: after the photos are detached (RELEASE_RESTRICTED_DEPENDENTS). The own
+        // amenities of a group have no column to the listing: they go by cascade.
+        { table: 'accommodation_unit', fk: 'accommodation_id' },
+        { table: 'accommodation_unit_group', fk: 'accommodation_id' },
+        { table: 'accommodation_common_area', fk: 'accommodation_id' }
     ],
     venue: [
         { table: 'accommodation_external_listings', fk: 'venue_id' },
@@ -209,16 +215,17 @@ const CARRY_REMOTE_ASSETS: Record<
 };
 
 /**
- * Deletes the rows that hang from a listing content table by a RESTRICT foreign key, before that
- * table is deleted. HOS-2274: the guest lists (and their entries, which are guest PII) hang from
+ * Deletes or detaches the rows that hang from a listing content table by a foreign key without
+ * cascade, before that table is deleted. HOS-55: the photos of an accommodation outlive its unit
+ * groups and common areas, so they are detached. HOS-2274: the guest lists (and their entries, which are guest PII) hang from
  * `venue_events` with `ON DELETE RESTRICT`, so they must go first or the `venue_events` delete
  * aborts the whole purge. Entries go before lists for the same reason.
  */
-const DELETE_RESTRICTED_DEPENDENTS: Record<
+const RELEASE_RESTRICTED_DEPENDENTS: Record<
     ListingVertical,
     (args: { readonly tx: DrizzleClient; readonly listingId: string }) => Promise<void>
 > = {
-    accommodation: async () => {},
+    accommodation: releaseUnitContent,
     venue: async ({ tx, listingId }) => {
         await tx.execute(sql`
             DELETE FROM venue_guest_list_entry
@@ -303,7 +310,7 @@ export const listingPurgeModel = {
     }): Promise<PurgeListingContentResult> {
         const { tx, vertical, listingId, at } = args;
         await CARRY_REMOTE_ASSETS[vertical]({ tx, listingId });
-        await DELETE_RESTRICTED_DEPENDENTS[vertical]({ tx, listingId });
+        await RELEASE_RESTRICTED_DEPENDENTS[vertical]({ tx, listingId });
         await CLOSE_NOTIFICATION_SUBSCRIPTIONS[vertical]({ tx, listingId, at });
         for (const item of CONTENT_TABLES[vertical]) {
             const entityPredicate =

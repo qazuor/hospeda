@@ -19,6 +19,7 @@ function row(args: {
         name: 'Ficha de prueba',
         publicationStatus: args.status ?? S.PUBLISHED,
         deletionAnnouncedAt: null,
+        family: 'SINGLE',
         enteredCurrentStatus: null,
         lastLift: null,
         openFixRequest: null,

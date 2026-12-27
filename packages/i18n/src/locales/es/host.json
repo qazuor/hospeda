@@ -744,7 +744,8 @@
                 "bedrooms": "habitaciones",
                 "bathrooms": "baños",
                 "description": "la descripción",
-                "mainImage": "la foto principal"
+                "mainImage": "la foto principal",
+                "readyUnit": "una unidad lista"
             },
             "pageDescription": "Editar información de tu propiedad",
             "aiQuestions": {

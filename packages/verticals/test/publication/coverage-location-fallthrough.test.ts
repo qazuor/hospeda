@@ -17,7 +17,8 @@ const fallen = (id: string): PublicationListing => ({
     ownerId: userId,
     publicationStatus: PublicationStatusEnum.UNPUBLISHED_BY_BILLING,
     createdAt: at,
-    inactiveSince: at
+    inactiveSince: at,
+    family: 'SINGLE'
 });
 
 /** A was published most recently, then B, then C: the restore order is A, B, C. */

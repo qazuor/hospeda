@@ -20,14 +20,17 @@ export function getPurgeAfterCommit(): PurgeAfterCommit {
             }
             await listingPurgeModel.deleteMarkedMedia({ vertical, mediaId });
         },
-        async revokeCalendarConnection({ connectionId, accommodationId, provider }) {
+        async revokeCalendarConnection({ connectionId, provider }) {
             const port = getCalendarConnectionRevocationPort();
             if (!port) throw new Error('Calendar revocation port is unavailable');
             const occupancyProvider = Object.values(OccupancySourceEnum).find(
                 (value) => value === provider
             );
             if (!occupancyProvider) throw new Error('Unsupported calendar provider');
-            const result = await port.revoke({ accommodationId, provider: occupancyProvider });
+            const result = await port.revoke({
+                connectionId,
+                provider: occupancyProvider
+            });
             if (result.revoked || provider !== OccupancySourceEnum.GOOGLE_CALENDAR) {
                 await listingPurgeModel.deleteMarkedCalendarConnection({ connectionId });
                 return;

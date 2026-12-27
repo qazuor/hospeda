@@ -45,6 +45,7 @@ vi.mock('@repo/db', () => ({
     AccommodationModel: vi.fn().mockImplementation(function () {
         return { findById: mockFindById };
     }),
+    findFullyOccupiedDates: vi.fn(),
     accommodationOccupancyModel: {
         findByAccommodationAndRange: mockFindByAccommodationAndRange,
         findByAccommodation: mockFindByAccommodation,
@@ -68,6 +69,7 @@ vi.mock('@repo/db', () => ({
 
 import {
     addOccupancy,
+    assertUnitNotRequired,
     batchToggleOccupancy,
     removeOccupancy,
     updateOccupancyEvent
@@ -111,6 +113,7 @@ function makeRow(overrides: Record<string, unknown> = {}) {
     return {
         id: 'occ-1',
         accommodationId: ACCOMMODATION_ID,
+        unitId: null,
         date: '2026-07-10',
         isBlocked: true,
         source: 'MANUAL',
@@ -199,6 +202,7 @@ describe('addOccupancy', () => {
 
         expect(mockBatchUpsertManual).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             dates: ['2026-07-10'],
             createdById: OWNER_ID,
             note: 'off-platform'
@@ -219,6 +223,21 @@ describe('addOccupancy', () => {
 
         expect(result.source).toBe('AIRBNB');
     });
+
+    it('does not read back the row of a unit for the same date (HOS-4087)', async () => {
+        mockBatchUpsertManual.mockResolvedValue([]);
+        mockFindByAccommodation.mockResolvedValue([
+            makeRow({ id: 'unit-row', unitId: 'unit-1' }),
+            makeRow({ id: 'listing-row' })
+        ]);
+
+        const result = await addOccupancy({
+            actor: ownerActor,
+            input: { accommodationId: ACCOMMODATION_ID, date: '2026-07-10' }
+        });
+
+        expect(result.id).toBe('listing-row');
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -227,6 +246,21 @@ describe('addOccupancy', () => {
 
 describe('batchToggleOccupancy', () => {
     const dates = ['2026-07-10', '2026-07-11', '2026-07-12'];
+
+    it('does not return the row of a unit for the requested dates (HOS-4087)', async () => {
+        mockBatchUpsertManual.mockResolvedValue([]);
+        mockFindByAccommodation.mockResolvedValue([
+            makeRow({ id: 'unit-row', unitId: 'unit-1' }),
+            makeRow({ id: 'listing-row' })
+        ]);
+
+        const result = await batchToggleOccupancy({
+            actor: ownerActor,
+            input: { accommodationId: ACCOMMODATION_ID, dates, isBlocked: true }
+        });
+
+        expect(result.map((row) => row.id)).toEqual(['listing-row']);
+    });
 
     it('throws NOT_FOUND when the accommodation does not exist', async () => {
         mockFindById.mockResolvedValue(null);
@@ -264,6 +298,7 @@ describe('batchToggleOccupancy', () => {
 
         expect(mockBatchUpsertManual).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             dates,
             createdById: OWNER_ID,
             note: 'busy week'
@@ -285,6 +320,7 @@ describe('batchToggleOccupancy', () => {
 
         expect(mockDeleteManualByDates).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             dates
         });
         expect(mockBatchUpsertManual).not.toHaveBeenCalled();
@@ -383,6 +419,7 @@ describe('updateOccupancyEvent', () => {
         expect(mockDeleteManualByDates).toHaveBeenCalledWith(
             {
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 // Union of old (07-10..07-12) and new (07-11..07-13) ranges,
                 // deduped — the new range is authoritative (see Fix 2 doc).
                 dates: ['2026-07-10', '2026-07-11', '2026-07-12', '2026-07-13']
@@ -392,6 +429,7 @@ describe('updateOccupancyEvent', () => {
         expect(mockBatchUpsertManual).toHaveBeenCalledWith(
             {
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 dates: ['2026-07-11', '2026-07-12', '2026-07-13'],
                 createdById: OWNER_ID,
                 note: 'moved event'
@@ -428,7 +466,11 @@ describe('updateOccupancyEvent', () => {
 
         expect(mockDeleteManualByDates).toHaveBeenCalledWith(
             // Union of old (07-10) and new (07-11) — both single-day ranges.
-            { accommodationId: ACCOMMODATION_ID, dates: ['2026-07-10', '2026-07-11'] },
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                dates: ['2026-07-10', '2026-07-11']
+            },
             { execute: expect.any(Function) }
         );
         const syncRow = result.find((row) => row.date === '2026-07-10');
@@ -452,12 +494,17 @@ describe('updateOccupancyEvent', () => {
         });
 
         expect(mockDeleteManualByDates).toHaveBeenCalledWith(
-            { accommodationId: ACCOMMODATION_ID, dates: ['2026-07-10', '2026-07-11'] },
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                dates: ['2026-07-10', '2026-07-11']
+            },
             { execute: expect.any(Function) }
         );
         expect(mockBatchUpsertManual).toHaveBeenCalledWith(
             {
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 dates: ['2026-07-10', '2026-07-11'],
                 createdById: OWNER_ID,
                 note: 'updated text'
@@ -480,12 +527,17 @@ describe('updateOccupancyEvent', () => {
 
         expect(mockDeleteManualByDates).toHaveBeenCalledWith(
             // Union of old (07-14) and new (07-15) — both single-day ranges.
-            { accommodationId: ACCOMMODATION_ID, dates: ['2026-07-14', '2026-07-15'] },
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                dates: ['2026-07-14', '2026-07-15']
+            },
             { execute: expect.any(Function) }
         );
         expect(mockBatchUpsertManual).toHaveBeenCalledWith(
             {
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 dates: ['2026-07-15'],
                 createdById: OWNER_ID,
                 note: null
@@ -538,12 +590,17 @@ describe('updateOccupancyEvent', () => {
         // pre-upsert delete, even though it was never part of the OLD range —
         // this is what makes the upsert's conflict-skip a non-issue.
         expect(mockDeleteManualByDates).toHaveBeenCalledWith(
-            { accommodationId: ACCOMMODATION_ID, dates: ['2026-07-10', '2026-07-11'] },
+            {
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null,
+                dates: ['2026-07-10', '2026-07-11']
+            },
             { execute: expect.any(Function) }
         );
         expect(mockBatchUpsertManual).toHaveBeenCalledWith(
             {
                 accommodationId: ACCOMMODATION_ID,
+                unitId: null,
                 dates: ['2026-07-10', '2026-07-11'],
                 createdById: OWNER_ID,
                 note: 'moved and merged'
@@ -703,6 +760,7 @@ describe('removeOccupancy', () => {
 
         expect(mockDeleteManualByDate).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             date: '2026-07-10'
         });
         expect(result).toEqual({ deleted: true });
@@ -727,5 +785,67 @@ describe('removeOccupancy', () => {
             date: '2026-07-10'
         });
         expect(result).toEqual({ deleted: true });
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Listings with several units (HOS-4090)
+// ---------------------------------------------------------------------------
+
+describe('writes without a unit in a multi-unit listing (AC-6.12)', () => {
+    const at = { accommodationId: ACCOMMODATION_ID };
+    const day = '2026-07-10';
+    type WriteActor = typeof ownerActor;
+    const writes: readonly [string, (actor: WriteActor) => Promise<unknown>][] = [
+        ['addOccupancy', (actor) => addOccupancy({ actor, input: { ...at, date: day } })],
+        [
+            'batchToggleOccupancy (block)',
+            (actor) =>
+                batchToggleOccupancy({ actor, input: { ...at, dates: [day], isBlocked: true } })
+        ],
+        [
+            'batchToggleOccupancy (unblock)',
+            (actor) =>
+                batchToggleOccupancy({ actor, input: { ...at, dates: [day], isBlocked: false } })
+        ],
+        [
+            'updateOccupancyEvent',
+            (actor) =>
+                updateOccupancyEvent({
+                    actor,
+                    ...at,
+                    oldStartDate: day,
+                    oldEndDate: day,
+                    newStartDate: day,
+                    newEndDate: day
+                })
+        ],
+        ['removeOccupancy', (actor) => removeOccupancy({ actor, ...at, date: day })]
+    ];
+
+    const expectNothingWritten = () => {
+        expect(mockBatchUpsertManual).not.toHaveBeenCalled();
+        expect(mockDeleteManualByDate).not.toHaveBeenCalled();
+        expect(mockDeleteManualByDates).not.toHaveBeenCalled();
+    };
+
+    it.each(writes)('%s answers UNIT_REQUIRED and writes nothing', async (_name, write) => {
+        for (const family of ['COMPLEX', 'HOTEL']) {
+            mockFindById.mockResolvedValue({ ...ownedAccommodation, family });
+            await expectServiceError(() => write(ownerActor), ServiceErrorCode.UNIT_REQUIRED);
+        }
+        expectNothingWritten();
+    });
+
+    it.each(writes)('%s answers the access error first', async (_name, write) => {
+        mockFindById.mockResolvedValue({ ...ownedAccommodation, family: 'COMPLEX' });
+        for (const actor of [foreignHostActor, noManagePermissionOwnerActor]) {
+            await expectServiceError(() => write(actor), ServiceErrorCode.FORBIDDEN);
+        }
+        expectNothingWritten();
+    });
+
+    it('assertUnitNotRequired lets a common listing through', () => {
+        expect(() => assertUnitNotRequired({ accommodation: ownedAccommodation })).not.toThrow();
     });
 });

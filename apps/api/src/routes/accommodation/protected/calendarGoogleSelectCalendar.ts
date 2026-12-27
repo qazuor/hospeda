@@ -64,7 +64,7 @@ export const protectedCalendarGoogleSelectCalendarRoute = createProtectedRoute({
 
         await assertOccupancyManageAccess({ actor, accommodationId });
 
-        const result = await selectGoogleCalendar({ accommodationId, calendarId });
+        const result = await selectGoogleCalendar({ accommodationId, unitId: null, calendarId });
         switch (result.status) {
             case 'not_connected':
                 throw new ServiceError(

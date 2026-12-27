@@ -66,6 +66,11 @@ export type BuildOwnedMediaFeaturedPortInput<TRow> = {
     readonly ownerKey: string;
     /** Value of that foreign key: the entity gaining the cover. */
     readonly ownerId: string;
+    /**
+     * Extra filter for the gallery the cover belongs to, when the media table also holds
+     * photos of something else: `{ unitGroupId: null }` for accommodations (HOS-55).
+     */
+    readonly galleryScope?: Readonly<Record<string, unknown>>;
     /** Already-validated photo payload from the caller. */
     readonly media: Record<string, unknown>;
     /**
@@ -108,6 +113,7 @@ export function buildOwnedMediaFeaturedPort<TRow extends { readonly id: string }
     mediaModel,
     ownerKey,
     ownerId,
+    galleryScope,
     media,
     findFeatured,
     deletedById
@@ -120,7 +126,7 @@ export function buildOwnedMediaFeaturedPort<TRow extends { readonly id: string }
         // sortOrder already taken whenever that row holds the maximum.
         findMaxVisibleSortOrder: async (tx: DrizzleClient) => {
             const existing = await mediaModel.findAll(
-                { ...owner, state: 'visible', deletedAt: null },
+                { ...owner, ...galleryScope, state: 'visible', deletedAt: null },
                 { pageSize: 1, sortBy: 'sortOrder', sortOrder: 'desc' },
                 undefined,
                 tx

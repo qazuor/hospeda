@@ -31,15 +31,15 @@
  * @module services/accommodation/accommodation-occupancy
  */
 
-import { AccommodationModel, accommodationOccupancyModel } from '@repo/db';
+import { AccommodationModel, accommodationOccupancyModel, findFullyOccupiedDates } from '@repo/db';
 import type {
     Accommodation,
+    AccommodationFamily,
     AccommodationOccupancy,
     AccommodationOccupancyBatchInput,
-    AccommodationOccupancyCreateInput,
-    OccupancySourceEnum
+    AccommodationOccupancyCreateInput
 } from '@repo/schemas';
-import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
+import { OccupancySourceEnum, PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import type { Actor } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
 import { entityNotFoundError } from '../../utils/not-found.js';
@@ -58,6 +58,58 @@ export interface PublicOccupancyEntry {
     readonly date: string;
     readonly isBlocked: boolean;
     readonly source: OccupancySourceEnum;
+}
+
+// ---------------------------------------------------------------------------
+// Listings with several units (HOS-4090)
+// ---------------------------------------------------------------------------
+
+/** Longest range, in days, an owner may read at once in a multi-unit listing. */
+export const MAX_MULTI_UNIT_RANGE_DAYS = 62;
+
+/**
+ * A listing row with its family. The column is `NOT NULL`, but the shared `Accommodation`
+ * type does not declare it; a row that comes without it is treated as multi-unit.
+ */
+type ListingWithFamily = Pick<Accommodation, 'id'> & { readonly family?: AccommodationFamily };
+
+/** Whether the listing has units, each one with its own calendar. */
+const hasUnits = (accommodation: ListingWithFamily): boolean => accommodation.family !== 'SINGLE';
+
+/**
+ * Refuses an operation that does not say which unit it is for, in a listing that has units.
+ * A client that predates the units would otherwise block the wrong thing.
+ *
+ * Call it AFTER the permission and ownership checks: an outsider must not learn the family.
+ *
+ * @param input.accommodation - The listing, already fetched and authorized.
+ * @throws {ServiceError} `UNIT_REQUIRED` (422) when the listing is not `SINGLE`.
+ */
+export function assertUnitNotRequired({
+    accommodation
+}: {
+    readonly accommodation: ListingWithFamily;
+}): void {
+    if (hasUnits(accommodation)) {
+        throw new ServiceError(
+            ServiceErrorCode.UNIT_REQUIRED,
+            'This listing has several units: say which one.'
+        );
+    }
+}
+
+/**
+ * Requires a bounded range to read a multi-unit listing, whose rows multiply by its units.
+ *
+ * @throws {ServiceError} `VALIDATION_ERROR` (400) without a range or beyond the maximum.
+ */
+function assertBoundedRange({ from, to }: { readonly from?: string; readonly to?: string }): void {
+    // The range is half-open, so its length is one less than the inclusive count.
+    if (from && to && daysBetweenInclusive(from, to) - 1 <= MAX_MULTI_UNIT_RANGE_DAYS) return;
+    throw new ServiceError(
+        ServiceErrorCode.VALIDATION_ERROR,
+        `A listing with several units needs "from" and "to", at most ${MAX_MULTI_UNIT_RANGE_DAYS} days apart.`
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -173,10 +225,14 @@ export interface GetOwnerOccupancyForAccommodationInput {
  * Gated by ownership or the inspection permission — no `CAN_USE_CALENDAR`
  * check (see module doc). Writes still require `ACCOMMODATION_UPDATE_ANY`.
  *
+ * In a multi-unit listing every row carries its `unitId`, and the range is mandatory and
+ * limited to {@link MAX_MULTI_UNIT_RANGE_DAYS} days (HOS-4090).
+ *
  * @param input - Actor, accommodation id, and optional half-open date range.
  * @returns The full row set (with `note`/`createdById`/`source` intact — this
  *   is the owner-facing tier, not the public projection).
  * @throws {ServiceError} `NOT_FOUND` when missing, soft-deleted, or inaccessible without `ACCOMMODATION_VIEW_ALL`.
+ *   `VALIDATION_ERROR` when a multi-unit listing is read without a range or beyond its maximum.
  */
 export async function getOwnerOccupancyForAccommodation(
     input: GetOwnerOccupancyForAccommodationInput
@@ -184,6 +240,7 @@ export async function getOwnerOccupancyForAccommodation(
     const { actor, accommodationId, from, to } = input;
     const accommodation = await getAccommodationOrThrow(accommodationId);
     assertOwnerReadAccess(actor, accommodation);
+    if (hasUnits(accommodation)) assertBoundedRange({ from, to });
     return fetchOccupancyRows(accommodationId, from, to);
 }
 
@@ -252,6 +309,9 @@ export interface GetPublicOccupancyForAccommodationInput {
  * this keeps the contract correct if a future phase introduces a `false`
  * "explicitly free" row).
  *
+ * In a multi-unit listing a day is listed only when ALL its operative units are occupied, once
+ * and always as `MANUAL`: the public never learns about a unit (HOS-4090).
+ *
  * @param input - Accommodation id and optional half-open date range.
  * @returns The public-safe occupancy projection.
  * @throws {ServiceError} `NOT_FOUND` when the accommodation does not exist or
@@ -261,7 +321,11 @@ export async function getPublicOccupancyForAccommodation(
     input: GetPublicOccupancyForAccommodationInput
 ): Promise<PublicOccupancyEntry[]> {
     const { accommodationId, from, to } = input;
-    await getAccommodationOrThrow(accommodationId);
+    const accommodation = await getAccommodationOrThrow(accommodationId);
+    if (hasUnits(accommodation)) {
+        const dates = await findFullyOccupiedDates({ accommodationId, from, to });
+        return dates.map((date) => ({ date, isBlocked: true, source: OccupancySourceEnum.MANUAL }));
+    }
     const rows = await fetchOccupancyRows(accommodationId, from, to);
     return rows
         .filter((row) => row.isBlocked)
@@ -270,6 +334,10 @@ export async function getPublicOccupancyForAccommodation(
 
 // ---------------------------------------------------------------------------
 // Writes
+//
+// HOS-55: these are the writes of a COMMON listing, so they name `unitId: null`
+// and their re-reads keep only the rows without a unit. A listing with units is
+// refused by `assertUnitNotRequired` before anything is written (HOS-4090).
 // ---------------------------------------------------------------------------
 
 /**
@@ -295,16 +363,18 @@ export interface AddOccupancyInput {
  *   pre-existing row when the date was already occupied).
  * @throws {ServiceError} `NOT_FOUND` when the accommodation does not exist or
  *   is soft-deleted. `FORBIDDEN` when the actor lacks `ACCOMMODATION_OCCUPANCY_MANAGE`
- *   / ownership. `INTERNAL_ERROR` in the (unreachable in practice) case where
- *   the conflict-skip row cannot be re-read.
+ *   / ownership. `UNIT_REQUIRED` in a multi-unit listing. `INTERNAL_ERROR` in the
+ *   (unreachable in practice) case where the conflict-skip row cannot be re-read.
  */
 export async function addOccupancy(params: AddOccupancyInput): Promise<AccommodationOccupancy> {
     const { actor, input } = params;
     const accommodation = await getAccommodationOrThrow(input.accommodationId);
     assertManageAccess(actor, accommodation);
+    assertUnitNotRequired({ accommodation });
 
     const inserted = await accommodationOccupancyModel.batchUpsertManual({
         accommodationId: input.accommodationId,
+        unitId: null,
         dates: [input.date],
         createdById: actor.id,
         note: input.note ?? null
@@ -319,7 +389,7 @@ export async function addOccupancy(params: AddOccupancyInput): Promise<Accommoda
     const all = await accommodationOccupancyModel.findByAccommodation({
         accommodationId: input.accommodationId
     });
-    const existing = all.find((row) => row.date === input.date);
+    const existing = all.find((row) => row.unitId === null && row.date === input.date);
     if (!existing) {
         // Unreachable in practice (the conflict that skipped the insert
         // implies a row exists), but fail loudly rather than return `undefined`.
@@ -361,7 +431,7 @@ export interface BatchToggleOccupancyInput {
  * @returns The current occupancy rows for the requested dates after the operation.
  * @throws {ServiceError} `NOT_FOUND` when the accommodation does not exist or
  *   is soft-deleted. `FORBIDDEN` when the actor lacks `ACCOMMODATION_OCCUPANCY_MANAGE`
- *   / ownership.
+ *   / ownership. `UNIT_REQUIRED` in a multi-unit listing.
  */
 export async function batchToggleOccupancy(
     params: BatchToggleOccupancyInput
@@ -369,10 +439,12 @@ export async function batchToggleOccupancy(
     const { actor, input } = params;
     const accommodation = await getAccommodationOrThrow(input.accommodationId);
     assertManageAccess(actor, accommodation);
+    assertUnitNotRequired({ accommodation });
 
     if (input.isBlocked) {
         await accommodationOccupancyModel.batchUpsertManual({
             accommodationId: input.accommodationId,
+            unitId: null,
             dates: input.dates,
             createdById: actor.id,
             note: input.note ?? null
@@ -380,6 +452,7 @@ export async function batchToggleOccupancy(
     } else {
         await accommodationOccupancyModel.deleteManualByDates({
             accommodationId: input.accommodationId,
+            unitId: null,
             dates: input.dates
         });
     }
@@ -388,7 +461,7 @@ export async function batchToggleOccupancy(
     const all = await accommodationOccupancyModel.findByAccommodation({
         accommodationId: input.accommodationId
     });
-    return all.filter((row) => requestedDates.has(row.date));
+    return all.filter((row) => row.unitId === null && requestedDates.has(row.date));
 }
 
 /**
@@ -534,7 +607,7 @@ function daysBetweenInclusive(startDate: string, endDate: string): number {
  *   can merge the result into a per-date map without a second round trip.
  * @throws {ServiceError} `NOT_FOUND` when the accommodation does not exist or
  *   is soft-deleted. `FORBIDDEN` when the actor lacks `ACCOMMODATION_OCCUPANCY_MANAGE`
- *   / ownership. `VALIDATION_ERROR` when `oldStartDate > oldEndDate`,
+ *   / ownership. `UNIT_REQUIRED` in a multi-unit listing. `VALIDATION_ERROR` when `oldStartDate > oldEndDate`,
  *   `newStartDate > newEndDate`, or either the OLD or NEW range spans more
  *   than {@link MAX_EVENT_UPDATE_RANGE_DAYS} days.
  */
@@ -545,6 +618,7 @@ export async function updateOccupancyEvent(
         params;
     const accommodation = await getAccommodationOrThrow(accommodationId);
     assertManageAccess(actor, accommodation);
+    assertUnitNotRequired({ accommodation });
 
     if (oldStartDate > oldEndDate) {
         throw new ServiceError(
@@ -588,12 +662,13 @@ export async function updateOccupancyEvent(
         // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
         const tx = txCtx.tx!;
         await accommodationOccupancyModel.deleteManualByDates(
-            { accommodationId, dates: unionDates },
+            { accommodationId, unitId: null, dates: unionDates },
             tx
         );
         await accommodationOccupancyModel.batchUpsertManual(
             {
                 accommodationId,
+                unitId: null,
                 dates: newDates,
                 createdById: actor.id,
                 note: note ?? null
@@ -604,7 +679,7 @@ export async function updateOccupancyEvent(
 
     const unionDatesSet = new Set(unionDates);
     const all = await accommodationOccupancyModel.findByAccommodation({ accommodationId });
-    return all.filter((row) => unionDatesSet.has(row.date));
+    return all.filter((row) => row.unitId === null && unionDatesSet.has(row.date));
 }
 
 /**
@@ -630,15 +705,17 @@ export interface RemoveOccupancyInput {
  * @returns Whether a `MANUAL` row was actually deleted.
  * @throws {ServiceError} `NOT_FOUND` when the accommodation does not exist or
  *   is soft-deleted. `FORBIDDEN` when the actor lacks `ACCOMMODATION_OCCUPANCY_MANAGE`
- *   / ownership.
+ *   / ownership. `UNIT_REQUIRED` in a multi-unit listing.
  */
 export async function removeOccupancy(params: RemoveOccupancyInput): Promise<{ deleted: boolean }> {
     const { actor, accommodationId, date } = params;
     const accommodation = await getAccommodationOrThrow(accommodationId);
     assertManageAccess(actor, accommodation);
+    assertUnitNotRequired({ accommodation });
 
     const deletedCount = await accommodationOccupancyModel.deleteManualByDate({
         accommodationId,
+        unitId: null,
         date
     });
     return { deleted: deletedCount > 0 };

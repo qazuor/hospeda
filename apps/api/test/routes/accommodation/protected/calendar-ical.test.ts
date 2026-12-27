@@ -32,6 +32,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppBindings } from '../../../../src/types';
+import { env } from '../../../../src/utils/env';
 import { apiLogger } from '../../../../src/utils/logger';
 
 vi.mock('../../../../src/utils/listing-access/ports', () => ({
@@ -175,7 +176,8 @@ const SERVICE_ERROR_HTTP_STATUS: Partial<Record<ServiceErrorCode, number>> = {
     [ServiceErrorCode.ENTITLEMENT_REQUIRED]: 403,
     [ServiceErrorCode.UNAUTHORIZED]: 401,
     [ServiceErrorCode.NOT_FOUND]: 404,
-    [ServiceErrorCode.VALIDATION_ERROR]: 400
+    [ServiceErrorCode.VALIDATION_ERROR]: 400,
+    [ServiceErrorCode.CALENDAR_SELF_IMPORT]: 422
 };
 
 function attachTestErrorHandler(app: Hono<AppBindings>): void {
@@ -228,6 +230,7 @@ function makeConnectionRow(overrides: Record<string, unknown> = {}) {
     return {
         id: 'conn-1',
         accommodationId: ACCOMMODATION_ID,
+        unitId: null,
         provider: 'AIRBNB',
         externalCalendarId: null,
         syncToken: null,
@@ -301,6 +304,26 @@ describe('POST /:id/calendar-sync/connect-ical (protected)', () => {
         );
     });
 
+    it('AC-7.5: refuses a calendar exported by Hospeda before fetching it (HOS-4085)', async () => {
+        const app = buildApp(ownerActor, [protectedCalendarConnectIcalRoute]);
+        const host = new URL(env.HOSPEDA_API_URL).hostname;
+        const res = await app.request(`/${ACCOMMODATION_ID}/calendar-sync/connect-ical`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                provider: 'other',
+                feedUrl: `https://${host}/api/v1/public/calendar-exports/synthetic.ics`
+            })
+        });
+
+        expect(res.status).toBe(422);
+        const text = await res.text();
+        expect(JSON.parse(text).error.code).toBe('CALENDAR_SELF_IMPORT');
+        expect(text).not.toContain('synthetic');
+        expect(mockFetchAndParseIcsFeed).not.toHaveBeenCalled();
+        expect(mockSaveIcalConnection).not.toHaveBeenCalled();
+    });
+
     it('triggers an immediate first sync after saving the connection (Fix #5)', async () => {
         const app = buildApp(ownerActor, [protectedCalendarConnectIcalRoute]);
         await app.request(`/${ACCOMMODATION_ID}/calendar-sync/connect-ical`, {
@@ -315,6 +338,7 @@ describe('POST /:id/calendar-sync/connect-ical (protected)', () => {
         expect(mockSyncAccommodationIcalCalendar).toHaveBeenCalledTimes(1);
         expect(mockSyncAccommodationIcalCalendar).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: 'AIRBNB'
         });
         // The sync ran AFTER the connection was saved, and the status row is
@@ -507,7 +531,8 @@ describe('POST /:id/calendar-sync/sync (protected, widened)', () => {
         // POST defaults to 201 (route-factory convention, no successStatusCode override).
         expect(res.status).toBe(201);
         expect(mockSyncAccommodationCalendar).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID
+            accommodationId: ACCOMMODATION_ID,
+            unitId: null
         });
         expect(mockSyncAccommodationIcalCalendar).not.toHaveBeenCalled();
     });
@@ -525,6 +550,7 @@ describe('POST /:id/calendar-sync/sync (protected, widened)', () => {
         expect(body.data).toEqual({ status: 'ok', removed: 0, inserted: 2 });
         expect(mockSyncAccommodationIcalCalendar).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: 'AIRBNB'
         });
         expect(mockSyncAccommodationCalendar).not.toHaveBeenCalled();
@@ -623,10 +649,12 @@ describe('DELETE /:id/calendar-sync/:provider (protected, widened)', () => {
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.data).toEqual({ disconnected: true });
-        expect(mockDeactivate).toHaveBeenCalledWith({
+        expect(mockFindByAccommodationAndProvider).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: expectedProvider
         });
+        expect(mockDeactivate).toHaveBeenCalledWith({ connectionId: 'conn-1' });
     });
 
     it('rejects an unknown provider token at the schema layer (400)', async () => {
@@ -673,7 +701,7 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
         // Assert
         expect(res.status).toBe(200);
         expect(mockRevoke).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
+            connectionId: 'conn-1',
             provider: 'GOOGLE_CALENDAR'
         });
         expect(mockMarkRevocationFailed).not.toHaveBeenCalled();
@@ -694,8 +722,7 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
         const body = await res.json();
         expect(body.data).toEqual({ disconnected: true });
         expect(mockMarkRevocationFailed).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
-            provider: 'GOOGLE_CALENDAR',
+            connectionId: 'conn-1',
             errorMessage: 'HOS-663 REVOCATION_FAILED: google responded 503'
         });
     });
@@ -715,7 +742,7 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
         const body = await res.json();
         expect(body.data).toEqual({ disconnected: true });
         expect(mockRevoke).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
+            connectionId: 'conn-1',
             provider: 'AIRBNB'
         });
         expect(mockMarkRevocationFailed).not.toHaveBeenCalled();
@@ -723,7 +750,7 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
 
     it('does not call the provider when there was no connection to disconnect', async () => {
         // Arrange
-        mockDeactivate.mockResolvedValue(null);
+        mockFindByAccommodationAndProvider.mockResolvedValue(null);
         const app = buildApp(ownerActor, [protectedCalendarDisconnectRoute]);
 
         // Act

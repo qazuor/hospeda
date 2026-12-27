@@ -210,15 +210,21 @@ describe('enforcePhotoLimit row-count — T-016', () => {
 
             const visible = await mediaModel.findByAccommodation({
                 accommodationId,
+                owner: 'listing',
                 state: 'visible',
                 tx
             });
             const archived = await mediaModel.findByAccommodation({
                 accommodationId,
+                owner: 'listing',
                 state: 'archived',
                 tx
             });
-            const all = await mediaModel.findByAccommodation({ accommodationId, tx });
+            const all = await mediaModel.findByAccommodation({
+                accommodationId,
+                owner: 'listing',
+                tx
+            });
 
             // featured (1) + gallery (2) = 3 visible; archived NOT counted.
             expect(visible.total).toBe(3);
@@ -232,6 +238,7 @@ describe('enforcePhotoLimit row-count — T-016', () => {
             const { accommodationId } = await seedAccommodation(tx);
             const visible = await mediaModel.findByAccommodation({
                 accommodationId,
+                owner: 'listing',
                 state: 'visible',
                 tx
             });
@@ -258,6 +265,7 @@ describe('enforcePhotoLimit row-count — T-016', () => {
 
             const visible = await mediaModel.findByAccommodation({
                 accommodationId,
+                owner: 'listing',
                 state: 'visible',
                 tx
             });

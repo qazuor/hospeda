@@ -417,6 +417,7 @@ export const seedAccommodations = createSeedFactory({
             // The seed assumes a fresh DB, but this guard protects against accidental re-runs.
             const { total: existingCount } = await mediaModel.findByAccommodation({
                 accommodationId,
+                owner: 'all',
                 pageSize: 1
             });
 

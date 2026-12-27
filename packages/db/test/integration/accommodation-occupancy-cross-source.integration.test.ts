@@ -71,6 +71,7 @@ describe('AccommodationOccupancyModel — cross-provider collision fix (HOS-162)
             const airbnbResult = await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.AIRBNB,
                     fromDate: '2027-01-01',
                     rows: [{ date: '2027-01-15', externalEventId: 'airbnb-event-1' }],
@@ -83,6 +84,7 @@ describe('AccommodationOccupancyModel — cross-provider collision fix (HOS-162)
             const bookingResult = await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.BOOKING,
                     fromDate: '2027-01-01',
                     rows: [{ date: '2027-01-15', externalEventId: 'booking-event-1' }],
@@ -110,6 +112,7 @@ describe('AccommodationOccupancyModel — cross-provider collision fix (HOS-162)
             await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.AIRBNB,
                     fromDate: '2027-02-01',
                     rows: [{ date: '2027-02-20', externalEventId: 'airbnb-event-2' }],
@@ -120,6 +123,7 @@ describe('AccommodationOccupancyModel — cross-provider collision fix (HOS-162)
             await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.BOOKING,
                     fromDate: '2027-02-01',
                     rows: [{ date: '2027-02-20', externalEventId: 'booking-event-2' }],
@@ -133,6 +137,7 @@ describe('AccommodationOccupancyModel — cross-provider collision fix (HOS-162)
             const result = await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.AIRBNB,
                     fromDate: '2027-02-01',
                     rows: [],
@@ -149,18 +154,27 @@ describe('AccommodationOccupancyModel — cross-provider collision fix (HOS-162)
         });
     });
 
-    it('deleteManualByDate removes only the MANUAL row, leaving a GOOGLE_CALENDAR row on the same date intact', async () => {
+    it.each([
+        'deleteManualByDate',
+        'deleteManualByDates'
+    ] as const)('%s removes only the MANUAL row, leaving a GOOGLE_CALENDAR row on the same date intact', async (method) => {
         await withTestTransaction(async (tx) => {
             const { owner, accommodation } = await seedAccommodation(tx, 'manual-vs-google');
             const model = new AccommodationOccupancyModel();
 
             await model.batchUpsertManual(
-                { accommodationId: accommodation.id, dates: ['2027-03-10'], createdById: owner.id },
+                {
+                    accommodationId: accommodation.id,
+                    unitId: null,
+                    dates: ['2027-03-10'],
+                    createdById: owner.id
+                },
                 tx
             );
             await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.GOOGLE_CALENDAR,
                     fromDate: '2027-03-01',
                     rows: [{ date: '2027-03-10', externalEventId: 'gcal-event-3' }],
@@ -175,10 +189,11 @@ describe('AccommodationOccupancyModel — cross-provider collision fix (HOS-162)
             );
             expect(rowsBefore).toHaveLength(2);
 
-            const deletedCount = await model.deleteManualByDate(
-                { accommodationId: accommodation.id, date: '2027-03-10' },
-                tx
-            );
+            const scope = { accommodationId: accommodation.id, unitId: null };
+            const deletedCount =
+                method === 'deleteManualByDate'
+                    ? await model.deleteManualByDate({ ...scope, date: '2027-03-10' }, tx)
+                    : await model.deleteManualByDates({ ...scope, dates: ['2027-03-10'] }, tx);
             expect(deletedCount).toBe(1);
 
             const rowsAfter = await model.findByAccommodation(

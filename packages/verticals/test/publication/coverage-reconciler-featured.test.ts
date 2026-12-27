@@ -61,6 +61,7 @@ function harness(
         reader: {
             summarize: async () => ({
                 published,
+                publishedAnyFamily: published,
                 unpublishedByBilling: 0,
                 archived: 0,
                 archivedReturnable: 0

@@ -253,6 +253,44 @@ describe('HOS-1640 MP4 preview reads (real DB)', () => {
         });
     });
 
+    it('HOS-55: a published complex takes no place and is not listed', async () => {
+        // Arrange
+        const { seeded, userId, ids } = await seedListings();
+        const pro = await seedPlanChangeTargetWithLimit({
+            sourcePlanVersionId: seeded.planVersionId,
+            targetLimit: 3
+        });
+        await getServiceTestDb()
+            .update(accommodations)
+            .set({ family: 'COMPLEX', unitNoun: 'CABIN' })
+            .where(inArray(accommodations.id, [ids.published, ids.newest]));
+
+        // Act
+        const result = await readLateManualPaymentReturn({
+            tx: getServiceTestDb(),
+            subject: {
+                id: seeded.predecessor.id,
+                userId,
+                vertical: VerticalEnum.ACCOMMODATION,
+                planVersionId: pro.planVersionId
+            },
+            now,
+            ports: ports(ids.incomplete)
+        });
+
+        // Assert
+        if (result.presence.kind !== 'LISTINGS') throw new Error('expected listings');
+        expect(outcomes(result.presence.listings)).toEqual({
+            [ids.middle]: 'RETURNS',
+            [ids.oldest]: 'RETURNS',
+            [ids.archivedPublic]: 'RETURNS',
+            [ids.archivedDraft]: 'ARCHIVED_DRAFT',
+            [ids.moderated]: 'MODERATED',
+            [ids.purged]: 'PURGED',
+            [ids.incomplete]: 'INCOMPLETE'
+        });
+    });
+
     it('B1: a candidate at the same place as an earlier one is LOCATION_CONFLICT and the slot goes on', async () => {
         // Arrange
         const { seeded, userId, ids } = await seedListings();

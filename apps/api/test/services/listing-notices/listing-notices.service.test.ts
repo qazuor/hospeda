@@ -122,6 +122,7 @@ describe('HOS-1997 the quota read is best effort', () => {
         id,
         publicationStatus: 'UNPUBLISHED_BY_BILLING',
         deletionAnnouncedAt: null,
+        family: 'SINGLE',
         enteredCurrentStatus: null,
         openFixRequest: null,
         lastLift: {

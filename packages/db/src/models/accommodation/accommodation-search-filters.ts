@@ -37,6 +37,7 @@ import {
     buildGeoRadiusClause,
     buildOccupancyAvailabilityClause
 } from './accommodation-search-filter-clauses.ts';
+import { buildUnitGroupMatchClause } from './unit-group-match-clause.ts';
 
 /**
  * Search input plus the server-side-only `publishedOnly` switch.
@@ -57,6 +58,55 @@ const EXTRA_INFO_BOUNDS = [
     ['minBathrooms', 'bathrooms', '>='],
     ['maxBathrooms', 'bathrooms', '<=']
 ] as const;
+
+/**
+ * The conditions that describe the place a guest sleeps in, read from the
+ * listing's own columns. They judge common (`SINGLE`) listings only: a complex or
+ * hotel is judged by its units, in `buildUnitGroupMatchClause`.
+ */
+function buildSingleListingConditions(params: AccommodationSearchFilterInput): SQL<unknown>[] {
+    const clauses: SQL<unknown>[] = [...buildBasePriceConditions(params.minPrice, params.maxPrice)];
+    if (params.currency) {
+        // H-167: stored accommodation prices default to ARS. Treat legacy JSONB
+        // prices without an explicit currency as ARS, matching the write contract.
+        clauses.push(
+            sql`COALESCE(${accommodations.price}->>'currency', 'ARS') = ${params.currency}`
+        );
+    }
+    for (const [param, key, operator] of EXTRA_INFO_BOUNDS) {
+        const value = params[param];
+        if (value !== undefined) {
+            clauses.push(
+                sql`(${accommodations.extraInfo}->>${sql.raw(`'${key}'`)})::int ${sql.raw(operator)} ${value}`
+            );
+        }
+    }
+    // HOS-2017: only an explicit `false` filters. A listing "has a price" when
+    // the JSONB base price is present.
+    if (params.includeNoPrice === false) {
+        clauses.push(sql`(${accommodations.price}->>'price') IS NOT NULL`);
+    }
+    if (params.amenities && params.amenities.length > 0) {
+        // Intersection semantics: accommodation must have ALL provided amenity IDs.
+        clauses.push(buildAmenityIntersectionClause(params.amenities));
+    }
+    if (params.anyAmenityGroups && params.anyAmenityGroups.length > 0) {
+        // OR within each inner array (any variant counts), AND across groups
+        // (each toggle is enforced independently). An empty inner array means
+        // "the toggle was active but none of its canonical slugs exist in the
+        // catalog" — match nothing, not everything.
+        for (const group of params.anyAmenityGroups) {
+            clauses.push(group.length === 0 ? sql<unknown>`FALSE` : buildAnyAmenityClause(group));
+        }
+    }
+    // HOS-43 — occupancy availability. Needs BOTH dates; a lone checkIn or
+    // checkOut is ignored so pre-HOS-43 callers keep working.
+    if (params.checkIn && params.checkOut) {
+        clauses.push(buildOccupancyAvailabilityClause(params.checkIn, params.checkOut));
+    }
+
+    return clauses;
+}
 
 /**
  * Builds every WHERE condition of the accommodation listing, soft-delete first.
@@ -83,14 +133,6 @@ export function buildAccommodationSearchConditions({
         );
     } else if (params.type) {
         clauses.push(eq(accommodations.type, params.type));
-    }
-    clauses.push(...buildBasePriceConditions(params.minPrice, params.maxPrice));
-    if (params.currency) {
-        // H-167: stored accommodation prices default to ARS. Treat legacy JSONB
-        // prices without an explicit currency as ARS, matching the write contract.
-        clauses.push(
-            sql`COALESCE(${accommodations.price}->>'currency', 'ARS') = ${params.currency}`
-        );
     }
     if (params.createdAfter) {
         clauses.push(gte(accommodations.createdAt, params.createdAfter));
@@ -121,41 +163,16 @@ export function buildAccommodationSearchConditions({
     if (params.isFeatured !== undefined) {
         clauses.push(eq(accommodations.featuredByEntitlement, params.isFeatured));
     }
-    for (const [param, key, operator] of EXTRA_INFO_BOUNDS) {
-        const value = params[param];
-        if (value !== undefined) {
-            clauses.push(
-                sql`(${accommodations.extraInfo}->>${sql.raw(`'${key}'`)})::int ${sql.raw(operator)} ${value}`
-            );
-        }
-    }
     if (params.minRating !== undefined) {
         clauses.push(gte(accommodations.averageRating, params.minRating));
     }
     if (params.maxRating !== undefined) {
         clauses.push(lte(accommodations.averageRating, params.maxRating));
     }
-    // HOS-2017: only an explicit `false` filters. A listing "has a price" when
-    // the JSONB base price is present; "has reviews" when `reviews_count > 0`
-    // (NOT NULL, default 0, kept in sync with the review aggregates).
-    if (params.includeNoPrice === false) {
-        clauses.push(sql`(${accommodations.price}->>'price') IS NOT NULL`);
-    }
+    // HOS-2017: only an explicit `false` filters. A listing "has reviews" when
+    // `reviews_count > 0` (NOT NULL, default 0, kept in sync with the aggregates).
     if (params.includeNoReviews === false) {
         clauses.push(gt(accommodations.reviewsCount, 0));
-    }
-    if (params.amenities && params.amenities.length > 0) {
-        // Intersection semantics: accommodation must have ALL provided amenity IDs.
-        clauses.push(buildAmenityIntersectionClause(params.amenities));
-    }
-    if (params.anyAmenityGroups && params.anyAmenityGroups.length > 0) {
-        // OR within each inner array (any variant counts), AND across groups
-        // (each toggle is enforced independently). An empty inner array means
-        // "the toggle was active but none of its canonical slugs exist in the
-        // catalog" — match nothing, not everything.
-        for (const group of params.anyAmenityGroups) {
-            clauses.push(group.length === 0 ? sql<unknown>`FALSE` : buildAnyAmenityClause(group));
-        }
     }
     if (params.allowsPets === true) {
         clauses.push(buildAllowsPetsClause());
@@ -199,10 +216,18 @@ export function buildAccommodationSearchConditions({
         clauses.push(buildGeoRadiusClause(params.latitude, params.longitude, params.radius));
     }
 
-    // HOS-43 — occupancy availability. Needs BOTH dates; a lone checkIn or
-    // checkOut is ignored so pre-HOS-43 callers keep working.
-    if (params.checkIn && params.checkOut) {
-        clauses.push(buildOccupancyAvailabilityClause(params.checkIn, params.checkOut));
+    // HOS-55 — one OR for all the unit filters together, never one per filter: a
+    // complex whose cheap unit is small and whose large unit is expensive must not
+    // match (AC-11.1). Skipped when nothing asks about units, so an owner still sees
+    // a draft complex that has no published unit yet.
+    const singleConditions = buildSingleListingConditions(params);
+    if (params.publishedOnly || singleConditions.length > 0) {
+        clauses.push(
+            or(
+                and(eq(accommodations.family, 'SINGLE'), ...singleConditions),
+                buildUnitGroupMatchClause({ params })
+            ) as SQL<unknown>
+        );
     }
 
     return clauses;

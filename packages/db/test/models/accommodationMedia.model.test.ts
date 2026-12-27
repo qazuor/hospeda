@@ -187,7 +187,8 @@ describe('AccommodationMediaModel', () => {
 
             // Act
             const result = await model.findByAccommodation({
-                accommodationId: ACCOMMODATION_ID
+                accommodationId: ACCOMMODATION_ID,
+                owner: 'listing'
             });
 
             // Assert
@@ -229,6 +230,7 @@ describe('AccommodationMediaModel', () => {
             // Act
             const result = await model.findByAccommodation({
                 accommodationId: ACCOMMODATION_ID,
+                owner: 'listing',
                 state: 'archived'
             });
 
@@ -268,6 +270,7 @@ describe('AccommodationMediaModel', () => {
             // Act
             await model.findByAccommodation({
                 accommodationId: ACCOMMODATION_ID,
+                owner: 'listing',
                 page: 3,
                 pageSize: 10
             });
@@ -308,7 +311,8 @@ describe('AccommodationMediaModel', () => {
 
             // Act
             const result = await model.findByAccommodation({
-                accommodationId: ACCOMMODATION_ID
+                accommodationId: ACCOMMODATION_ID,
+                owner: 'listing'
             });
 
             // Assert
@@ -347,7 +351,10 @@ describe('AccommodationMediaModel', () => {
             spy.mockReturnValue(db);
 
             // Act
-            await model.findByAccommodation({ accommodationId: ACCOMMODATION_ID });
+            await model.findByAccommodation({
+                accommodationId: ACCOMMODATION_ID,
+                owner: 'listing'
+            });
 
             // Assert
             expect(logQuery).toHaveBeenCalledWith(
@@ -372,7 +379,7 @@ describe('AccommodationMediaModel', () => {
 
             // Act & Assert
             await expect(
-                model.findByAccommodation({ accommodationId: ACCOMMODATION_ID })
+                model.findByAccommodation({ accommodationId: ACCOMMODATION_ID, owner: 'listing' })
             ).rejects.toThrow(DbError);
         });
 
@@ -411,6 +418,7 @@ describe('AccommodationMediaModel', () => {
             // Act
             await model.findByAccommodation({
                 accommodationId: ACCOMMODATION_ID,
+                owner: 'listing',
                 tx: txMock as unknown as Parameters<typeof model.findByAccommodation>[0]['tx']
             });
 
@@ -442,7 +450,10 @@ describe('AccommodationMediaModel', () => {
             spy.mockReturnValue(db);
 
             // Act
-            const result = await model.findFeatured({ accommodationId: ACCOMMODATION_ID });
+            const result = await model.findFeatured({
+                accommodationId: ACCOMMODATION_ID,
+                owner: 'listing'
+            });
 
             // Assert
             expect(result).not.toBeNull();
@@ -465,7 +476,10 @@ describe('AccommodationMediaModel', () => {
             spy.mockReturnValue(db);
 
             // Act
-            const result = await model.findFeatured({ accommodationId: ACCOMMODATION_ID });
+            const result = await model.findFeatured({
+                accommodationId: ACCOMMODATION_ID,
+                owner: 'listing'
+            });
 
             // Assert
             expect(result).toBeNull();
@@ -487,7 +501,7 @@ describe('AccommodationMediaModel', () => {
             spy.mockReturnValue(db);
 
             // Act
-            await model.findFeatured({ accommodationId: ACCOMMODATION_ID });
+            await model.findFeatured({ accommodationId: ACCOMMODATION_ID, owner: 'listing' });
 
             // Assert
             expect(limitFn).toHaveBeenCalledWith(1);
@@ -508,7 +522,7 @@ describe('AccommodationMediaModel', () => {
             spy.mockReturnValue(db);
 
             // Act
-            await model.findFeatured({ accommodationId: ACCOMMODATION_ID });
+            await model.findFeatured({ accommodationId: ACCOMMODATION_ID, owner: 'listing' });
 
             // Assert
             expect(logQuery).toHaveBeenCalledWith(
@@ -534,9 +548,9 @@ describe('AccommodationMediaModel', () => {
             spy.mockReturnValue(db);
 
             // Act & Assert
-            await expect(model.findFeatured({ accommodationId: ACCOMMODATION_ID })).rejects.toThrow(
-                DbError
-            );
+            await expect(
+                model.findFeatured({ accommodationId: ACCOMMODATION_ID, owner: 'listing' })
+            ).rejects.toThrow(DbError);
         });
 
         it('should use the provided tx instead of the global db', async () => {
@@ -559,6 +573,7 @@ describe('AccommodationMediaModel', () => {
             // Act
             await model.findFeatured({
                 accommodationId: ACCOMMODATION_ID,
+                owner: 'listing',
                 tx: txMock as unknown as Parameters<typeof model.findFeatured>[0]['tx']
             });
 

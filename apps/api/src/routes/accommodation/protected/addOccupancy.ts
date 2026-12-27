@@ -50,7 +50,8 @@ export const protectedAddOccupancyRoute = createProtectedRoute({
     description:
         'Creates (or idempotently returns the existing) source=MANUAL occupancy row ' +
         'for a single date. Requires ACCOMMODATION_OCCUPANCY_MANAGE, ownership, and a ' +
-        "live CAN_USE_CALENDAR entitlement on the accommodation owner's plan.",
+        "live CAN_USE_CALENDAR entitlement on the accommodation owner's plan. " +
+        'Answers 422 UNIT_REQUIRED in a listing with several units.',
     tags: ['Accommodations'],
     requestParams: {
         id: AccommodationIdSchema

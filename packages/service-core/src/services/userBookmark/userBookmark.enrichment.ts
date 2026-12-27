@@ -155,6 +155,7 @@ export async function enrichBookmarksWithEntityInfo(
         accommodationIds.length > 0
             ? accommodationMediaModel.findByAccommodations({
                   accommodationIds,
+                  owner: 'listing',
                   state: 'visible',
                   tx
               })

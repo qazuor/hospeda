@@ -91,7 +91,12 @@ export async function startHostOnboardingDraft(input: {
     const result = await accommodationService.createForOnboarding(actor, body);
 
     if (result.error) {
-        throw new ServiceError(result.error.code, result.error.message);
+        throw new ServiceError(
+            result.error.code,
+            result.error.message,
+            result.error.details,
+            result.error.reason
+        );
     }
 
     const data = result.data;

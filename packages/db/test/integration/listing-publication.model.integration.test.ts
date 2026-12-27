@@ -84,7 +84,12 @@ describe.each([
                 )
             ).toEqual(expect.arrayContaining([first.id, second.id]));
             expect(
-                await listingPublicationModel.countPublished({ tx, vertical, ownerId: user.id })
+                await listingPublicationModel.countPublished({
+                    tx,
+                    vertical,
+                    ownerId: user.id,
+                    families: 'SINGLE'
+                })
             ).toBe(0);
 
             const at = new Date('2026-10-10T12:00:00.000Z');
@@ -121,7 +126,12 @@ describe.each([
                 correlationId: crypto.randomUUID()
             });
             expect(
-                await listingPublicationModel.countPublished({ tx, vertical, ownerId: user.id })
+                await listingPublicationModel.countPublished({
+                    tx,
+                    vertical,
+                    ownerId: user.id,
+                    families: 'SINGLE'
+                })
             ).toBe(1);
             const after = await listingPublicationModel.readListing({
                 tx,

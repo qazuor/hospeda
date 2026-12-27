@@ -99,6 +99,7 @@ const TODAY = new Date(2026, 6, 15);
 const MANUAL_ROW = {
     id: 'occ-manual-1',
     accommodationId: ACC_ID,
+    unitId: null,
     date: '2026-07-20',
     isBlocked: true,
     source: OccupancySourceEnum.MANUAL,
@@ -112,6 +113,7 @@ const MANUAL_ROW = {
 const GOOGLE_ROW = {
     id: 'occ-google-1',
     accommodationId: ACC_ID,
+    unitId: null,
     date: '2026-07-22',
     isBlocked: true,
     source: OccupancySourceEnum.GOOGLE_CALENDAR,
@@ -130,6 +132,7 @@ const GOOGLE_ROW = {
 const GOOGLE_BIRTHDAY_ROW = {
     id: 'occ-google-bday',
     accommodationId: ACC_ID,
+    unitId: null,
     date: '2026-07-23',
     isBlocked: true,
     source: OccupancySourceEnum.GOOGLE_CALENDAR,
@@ -146,6 +149,7 @@ const GOOGLE_BIRTHDAY_ROW = {
 const AIRBNB_ROW_SAME_DATE_AS_MANUAL = {
     id: 'occ-airbnb-1',
     accommodationId: ACC_ID,
+    unitId: null,
     date: '2026-07-20',
     isBlocked: true,
     source: OccupancySourceEnum.AIRBNB,
@@ -159,6 +163,7 @@ const AIRBNB_ROW_SAME_DATE_AS_MANUAL = {
 const BOOKING_ROW = {
     id: 'occ-booking-1',
     accommodationId: ACC_ID,
+    unitId: null,
     date: '2026-07-24',
     isBlocked: true,
     source: OccupancySourceEnum.BOOKING,

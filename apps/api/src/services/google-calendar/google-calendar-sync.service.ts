@@ -67,6 +67,8 @@ import { accommodationCalendarSyncModel, accommodationOccupancyModel } from '@re
 import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { addCalendarMonths } from '@repo/utils';
 import { apiLogger } from '../../utils/logger.js';
+import { completeFeedDigest } from '../calendar-sync/calendar-duplicate-check.js';
+import { buildGoogleFeedDigest } from '../calendar-sync/calendar-feed-digest.js';
 import {
     enumerateHalfOpenDates,
     getMonthStartInMarketTimezone,
@@ -79,6 +81,7 @@ import {
 import {
     GoogleCalendarApiError,
     type GoogleCalendarEvent,
+    getCalendarListEntry,
     listEvents
 } from './google-calendar-client.js';
 import { getGoogleCredential } from './google-calendar-credential.repository.js';
@@ -234,24 +237,29 @@ const fetchAllPages = async (params: {
     return { events };
 };
 
+/** The connection a run works on, with its listing for the logs. */
+interface ConnectionRef {
+    readonly accommodationId: string;
+    readonly connectionId: string;
+}
+
 /**
  * Records a failed sync on the connection's sync-state columns and returns the
  * matching error result. Never throws.
  *
- * @param accommodationId - The accommodation whose sync failed.
+ * @param connection - The connection whose sync failed.
  * @param kind - Failure classification for the caller.
  * @param message - Human-readable failure detail.
  * @returns The `error` {@link CalendarSyncResult}.
  */
 const recordFailure = async (
-    accommodationId: string,
+    connection: ConnectionRef,
     kind: 'terminal' | 'transient' | 'api' | 'unknown',
     message: string
 ): Promise<CalendarSyncResult> => {
     try {
         await accommodationCalendarSyncModel.updateSyncState({
-            accommodationId,
-            provider: PROVIDER,
+            connectionId: connection.connectionId,
             lastSyncAt: new Date(),
             lastSyncStatus: CalendarSyncStatusEnum.ERROR,
             lastErrorMessage: message
@@ -259,7 +267,7 @@ const recordFailure = async (
     } catch (persistError) {
         apiLogger.error(
             {
-                accommodationId,
+                ...connection,
                 error: persistError instanceof Error ? persistError.message : String(persistError)
             },
             'google-calendar-sync: failed to persist ERROR sync state'
@@ -269,26 +277,43 @@ const recordFailure = async (
 };
 
 /**
+ * Digest of the calendar a connection reads. The `primary` alias names a different calendar
+ * in each account, so it is resolved to its real id first (HOS-4085).
+ *
+ * @returns The digest, or `null` when Google does not know the calendar.
+ */
+const resolveGoogleDigest = async (input: {
+    readonly accessToken: string;
+    readonly calendarId: string;
+}): Promise<string | null> => {
+    if (input.calendarId !== 'primary') return buildGoogleFeedDigest(input);
+    const entry = await getCalendarListEntry(input);
+    return entry === null ? null : buildGoogleFeedDigest({ calendarId: entry.id });
+};
+
+/**
  * Runs one Google Calendar → occupancy sync for a single accommodation as a
  * declarative full-window reconcile (see module doc).
  *
  * @param params.accommodationId - The accommodation whose connection to sync.
+ * @param params.unitId - The unit of the connection, or `null` for a common listing.
  * @returns A discriminated {@link CalendarSyncResult}. Never throws for
  * operational failures — the outcome is also persisted on the connection.
  *
  * @example
  * ```ts
- * const result = await syncAccommodationCalendar({ accommodationId });
+ * const result = await syncAccommodationCalendar({ accommodationId, unitId: null });
  * if (result.status === 'error') { // host may need to reconnect
  * }
  * ```
  */
 export const syncAccommodationCalendar = async (params: {
     accommodationId: string;
+    unitId: string | null;
 }): Promise<CalendarSyncResult> => {
-    const { accommodationId } = params;
+    const { accommodationId, unitId } = params;
 
-    const credential = await getGoogleCredential({ accommodationId });
+    const credential = await getGoogleCredential({ accommodationId, unitId });
     if (credential === null) {
         return { status: 'skipped', reason: 'no-connection' };
     }
@@ -300,17 +325,18 @@ export const syncAccommodationCalendar = async (params: {
     }
 
     const calendarId = credential.externalCalendarId;
+    const connection = { accommodationId, connectionId: credential.connectionId };
 
     // 1. Obtain a valid access token (refreshes transparently).
     let accessToken: string;
     try {
-        accessToken = await getValidGoogleToken({ accommodationId });
+        accessToken = await getValidGoogleToken({ connectionId: credential.connectionId });
     } catch (error) {
         if (error instanceof GoogleTokenRefreshError) {
-            return recordFailure(accommodationId, error.kind, error.message);
+            return recordFailure(connection, error.kind, error.message);
         }
         return recordFailure(
-            accommodationId,
+            connection,
             'unknown',
             error instanceof Error ? error.message : String(error)
         );
@@ -352,10 +378,10 @@ export const syncAccommodationCalendar = async (params: {
             // 401/403 => the grant was revoked at Google; the host must
             // reconnect. Anything else is a retryable API failure.
             const kind = error.status === 401 || error.status === 403 ? 'terminal' : 'api';
-            return recordFailure(accommodationId, kind, error.message);
+            return recordFailure(connection, kind, error.message);
         }
         return recordFailure(
-            accommodationId,
+            connection,
             'unknown',
             error instanceof Error ? error.message : String(error)
         );
@@ -432,6 +458,7 @@ export const syncAccommodationCalendar = async (params: {
     try {
         const written = await accommodationOccupancyModel.replaceFutureSyncOccupancy({
             accommodationId,
+            unitId,
             source: PROVIDER,
             fromDate,
             rows,
@@ -442,12 +469,15 @@ export const syncAccommodationCalendar = async (params: {
             onlyIfCalendarId: calendarId
         });
         if (written.aborted === true) {
-            return { status: 'skipped', reason: 'calendar-changed' };
+            return {
+                status: 'skipped',
+                reason: written.unitDeleted === true ? 'unit-deleted' : 'calendar-changed'
+            };
         }
         ({ removed, inserted } = written);
     } catch (error) {
         return recordFailure(
-            accommodationId,
+            connection,
             'unknown',
             error instanceof Error ? error.message : String(error)
         );
@@ -456,12 +486,20 @@ export const syncAccommodationCalendar = async (params: {
     // 6. Persist success. No syncToken — incremental sync is intentionally
     //    dropped (see module doc).
     await accommodationCalendarSyncModel.updateSyncState({
-        accommodationId,
-        provider: PROVIDER,
+        connectionId: credential.connectionId,
         lastSyncAt: new Date(),
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastErrorMessage: null
     });
+
+    if (!credential.hasFeedDigest) {
+        await completeFeedDigest({
+            ...connection,
+            provider: PROVIDER,
+            externalCalendarId: calendarId,
+            resolveDigest: () => resolveGoogleDigest({ accessToken, calendarId })
+        });
+    }
 
     return {
         status: 'ok',

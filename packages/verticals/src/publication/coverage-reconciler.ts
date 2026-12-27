@@ -59,7 +59,7 @@ export async function runDailyCoverageReconciler(args: {
                 }
                 const limit = await args.ports.liveLimit(pair);
                 const shouldRun =
-                    (!coverage.covered && summary.published > 0) ||
+                    (!coverage.covered && summary.publishedAnyFamily > 0) ||
                     (coverage.covered && limit !== null && summary.published > limit) ||
                     (coverage.covered &&
                         limit !== null &&

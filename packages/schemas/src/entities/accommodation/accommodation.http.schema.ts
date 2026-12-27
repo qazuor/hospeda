@@ -18,6 +18,10 @@ import { PriceCurrencyEnum } from '../../enums/currency.enum.js';
 import { AccommodationTypeEnumSchema, PriceCurrencyEnumSchema } from '../../enums/index.js';
 import { phoneNumberSchema, stripShapeDefaults } from '../../utils/utils.js';
 import { AccommodationAmenityAttributesListSchema } from '../amenity/amenity.schema.js';
+import {
+    AccommodationFamilyCreateShape,
+    withFamilyCreateRule
+} from './accommodation.family-create.schema.js';
 import { clearablePostalField } from './accommodation.location.schema.js';
 import { HttpMediaCreateSchema, HttpMediaUpdateSchema } from './accommodation.media.http.schema.js';
 import { DRAFT_DESCRIPTION_PLACEHOLDER } from './accommodation.publish-requirements.js';
@@ -185,10 +189,10 @@ export type AccommodationSearchHttp = z.infer<typeof AccommodationSearchHttpSche
  */
 
 /**
- * HTTP-compatible accommodation creation schema
- * Handles form data and JSON input for creating accommodations via HTTP
+ * The fields of a common listing's creation. The edit (`AccommodationUpdateHttpSchema`) is built
+ * from here and not from `AccommodationCreateHttpSchema`: an edit never carries the family.
  */
-export const AccommodationCreateHttpSchema = z.object({
+const AccommodationCreateHttpFieldsSchema = z.object({
     name: z.string().min(1, { message: 'zodError.accommodation.name.required' }).max(200),
     /**
      * Summary — optional short description (SPEC-208 additive).
@@ -315,6 +319,28 @@ export const AccommodationCreateHttpSchema = z.object({
     youtube: safeExternalUrl('zodError.common.social.youtube.invalid').nullish()
 });
 
+const { maxGuests, bedrooms, bathrooms, basePrice } = AccommodationCreateHttpFieldsSchema.shape;
+
+/**
+ * HTTP-compatible accommodation creation schema
+ * Handles form data and JSON input for creating accommodations via HTTP
+ *
+ * A complex or hotel (HOS-55) is created without price, capacity, bedrooms nor bathrooms, which
+ * come from its units. In a common listing they stay required. `currency` has a default, so one
+ * sent for a complex or hotel cannot be told apart and is ignored.
+ */
+export const AccommodationCreateHttpSchema = withFamilyCreateRule({
+    schema: AccommodationCreateHttpFieldsSchema.extend({
+        ...AccommodationFamilyCreateShape,
+        maxGuests: maxGuests.optional(),
+        bedrooms: bedrooms.optional(),
+        bathrooms: bathrooms.optional(),
+        basePrice: basePrice.optional()
+    }),
+    derivedFields: ['maxGuests', 'bedrooms', 'bathrooms', 'basePrice'],
+    requiredInSingle: { maxGuests, bedrooms, bathrooms, basePrice }
+});
+
 export type AccommodationCreateHttp = z.infer<typeof AccommodationCreateHttpSchema>;
 
 /**
@@ -332,8 +358,13 @@ export type AccommodationCreateHttp = z.infer<typeof AccommodationCreateHttpSche
  *
  * The resulting record is always born `publicationStatus: DRAFT` (the model
  * sets it; no HTTP input carries it — HOS-1641).
+ *
+ * These are the fields without the family rule, for whoever needs to pick some of
+ * them. Validate a draft with {@link AccommodationCreateDraftHttpSchema}.
  */
-export const AccommodationCreateDraftHttpSchema = z.object({
+export const AccommodationCreateDraftHttpFieldsSchema = z.object({
+    ...AccommodationFamilyCreateShape,
+
     // --- Required essentials ---
     name: z
         .string()
@@ -388,7 +419,7 @@ export const AccommodationCreateDraftHttpSchema = z.object({
      * Base nightly price. Maps to `price.price`.
      *
      * H-111: whole pesos only, no cents — see the identical `.int()` note on
-     * `AccommodationCreateHttpSchema.basePrice` for why.
+     * `AccommodationCreateHttpFieldsSchema.basePrice` for why.
      */
     basePrice: z.coerce
         .number()
@@ -435,6 +466,15 @@ export const AccommodationCreateDraftHttpSchema = z.object({
         .optional()
 });
 
+/**
+ * {@link AccommodationCreateDraftHttpFieldsSchema} plus what each family requires and rejects
+ * (HOS-55): a complex or hotel names its units and has no price, capacity nor rooms of its own.
+ */
+export const AccommodationCreateDraftHttpSchema = withFamilyCreateRule({
+    schema: AccommodationCreateDraftHttpFieldsSchema,
+    derivedFields: ['maxGuests', 'bedrooms', 'bathrooms', 'beds', 'basePrice', 'currency']
+});
+
 export type AccommodationCreateDraftHttp = z.infer<typeof AccommodationCreateDraftHttpSchema>;
 
 /**
@@ -443,7 +483,7 @@ export type AccommodationCreateDraftHttp = z.infer<typeof AccommodationCreateDra
  */
 // Zod 4 .partial() keeps .default(); strip them so absent keys = no change (SPEC-217).
 export const AccommodationUpdateHttpSchema = z
-    .object(stripShapeDefaults(AccommodationCreateHttpSchema.shape))
+    .object(stripShapeDefaults(AccommodationCreateHttpFieldsSchema.shape))
     .partial()
     .omit({
         ownerId: true // Owner cannot be changed after creation
@@ -806,6 +846,26 @@ function stripNormalisedMediaPhotos(
 }
 
 /**
+ * The family fields of a complex or hotel. Nothing for a common listing: its input stays the one it
+ * was before the families existed, and the column default is `SINGLE`.
+ */
+function httpToDomainFamily({
+    family,
+    unitNoun,
+    plannedUnitCount
+}: Pick<AccommodationCreateDraftHttp, 'family' | 'unitNoun' | 'plannedUnitCount'>): Pick<
+    AccommodationCreateInput,
+    'family' | 'unitNoun' | 'plannedUnitCount'
+> {
+    if (family === undefined || family === 'SINGLE') return {};
+    return {
+        family,
+        ...(unitNoun === undefined ? {} : { unitNoun }),
+        ...(plannedUnitCount === undefined ? {} : { plannedUnitCount })
+    };
+}
+
+/**
  * Convert HTTP create data to domain create input
  * Transforms HTTP form/JSON data to domain object with proper nested structures
  */
@@ -836,11 +896,13 @@ export const httpToDomainAccommodationCreate = (
         }
     },
 
-    // Price mapping from flat HTTP fields to nested domain structure
-    price: {
-        price: httpData.basePrice,
-        currency: httpData.currency
-    },
+    // HOS-55: family, word and planned count of a complex or hotel
+    ...httpToDomainFamily(httpData),
+
+    // Price mapping from flat HTTP fields to nested domain structure. A complex or hotel has none.
+    ...(httpData.basePrice === undefined
+        ? {}
+        : { price: { price: httpData.basePrice, currency: httpData.currency } }),
 
     // Contact info mapping from flat HTTP fields to nested ContactInfoSchema.
     // Omit each key when its HTTP field is undefined (matches the draft-create
@@ -890,9 +952,10 @@ export const httpToDomainAccommodationCreate = (
 
     // Extra info mapping from flat HTTP fields to nested domain structure
     extraInfo: {
-        capacity: httpData.maxGuests,
-        bedrooms: httpData.bedrooms,
-        bathrooms: httpData.bathrooms,
+        // Absent only in a complex or hotel (HOS-55): the schema requires them in a common listing
+        ...(httpData.maxGuests === undefined ? {} : { capacity: httpData.maxGuests }),
+        ...(httpData.bedrooms === undefined ? {} : { bedrooms: httpData.bedrooms }),
+        ...(httpData.bathrooms === undefined ? {} : { bathrooms: httpData.bathrooms }),
         extraInfo: [] // Default empty array
     },
     // HOS-2060: the minimum stay is a policy. `minNights: 1` keeps a new
@@ -963,6 +1026,9 @@ export const httpToDomainAccommodationCreateDraft = (
     type: httpData.type,
     destinationId: httpData.destinationId,
     ownerId,
+
+    // --- HOS-55: family, word and planned count of a complex or hotel ---
+    ...httpToDomainFamily(httpData),
 
     // --- Forced server-side overrides ---
     reviewsCount: 0,

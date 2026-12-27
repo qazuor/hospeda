@@ -44,6 +44,7 @@ export async function getAccommodationMediaForReader(
 
     const { items } = await new AccommodationMediaModel().findByAccommodation({
         accommodationId: parsed.data.accommodationId,
+        owner: 'listing',
         state: parsed.data.state ?? 'visible',
         pageSize: 200
     });

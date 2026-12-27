@@ -82,6 +82,17 @@ vi.mock(
     }
 );
 
+const mockCompleteFeedDigest = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/services/calendar-sync/calendar-duplicate-check.js', () => ({
+    completeFeedDigest: mockCompleteFeedDigest
+}));
+vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
+    assertNotOwnExport: vi.fn(),
+    buildIcalFeedDigest: ({ provider, feedUrl }: { provider: string; feedUrl: string }) =>
+        `digest:${provider}:${feedUrl}`,
+    buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
+}));
+
 vi.mock('@repo/db', () => ({
     accommodationCalendarSyncModel: { updateSyncState: mockUpdateSyncState },
     accommodationOccupancyModel: {
@@ -99,12 +110,15 @@ const ACCOMMODATION_ID = 'acc-1';
 const FROZEN_NOW = new Date('2026-03-15T15:00:00.000Z');
 
 const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredential => ({
+    connectionId: 'conn-1',
+    unitId: null,
     accessToken: 'cached',
     refreshToken: 'refresh',
     expiresAt: new Date(FROZEN_NOW.getTime() + 60 * 60 * 1000),
     externalCalendarId: 'primary',
     syncToken: null,
     isActive: true,
+    hasFeedDigest: true,
     createdById: 'host-1',
     ...overrides
 });
@@ -242,7 +256,8 @@ describe('H-131 — a birthday is not a booking', () => {
             });
 
             const result = await syncAccommodationCalendar({
-                accommodationId: ACCOMMODATION_ID
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
             });
 
             expect(writtenRows()).toHaveLength(0);
@@ -261,7 +276,7 @@ describe('H-131 — a birthday is not a booking', () => {
                 ]
             });
 
-            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             const dates = writtenRows().map((r) => r.date);
             // The booking blocks 01-03; the 04 checkout day stays free.
@@ -278,7 +293,8 @@ describe('H-131 — a birthday is not a booking', () => {
             });
 
             const result = await syncAccommodationCalendar({
-                accommodationId: ACCOMMODATION_ID
+                accommodationId: ACCOMMODATION_ID,
+                unitId: null
             });
 
             expect(result).toMatchObject({ eventsExcluded: 1 });
@@ -289,7 +305,7 @@ describe('H-131 — a birthday is not a booking', () => {
         it('bounds the request with a timeMax so recurrences cannot expand forever', async () => {
             mockListEvents.mockResolvedValue({ items: [] });
 
-            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             const call = firstListEventsCall();
             expect(call.timeMax).toBeTypeOf('string');
@@ -302,7 +318,7 @@ describe('H-131 — a birthday is not a booking', () => {
         it('opens the window at the first of the current month (HOS-3115) and closes it 24 months after today', async () => {
             mockListEvents.mockResolvedValue({ items: [] });
 
-            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             const call = firstListEventsCall();
             // timeMin reaches back to the 1st of the month (HOS-3115); timeMax stays
@@ -318,7 +334,7 @@ describe('H-131 — a birthday is not a booking', () => {
         it('keeps the window wide enough for a booking well over a year out', async () => {
             mockListEvents.mockResolvedValue({ items: [] });
 
-            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID });
+            await syncAccommodationCalendar({ accommodationId: ACCOMMODATION_ID, unitId: null });
 
             const timeMax = Date.parse(firstListEventsCall().timeMax as string);
             // A reservation 18 months ahead must still fall inside the window.

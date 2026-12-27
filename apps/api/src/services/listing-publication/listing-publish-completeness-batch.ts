@@ -3,7 +3,8 @@
  * @description The batch twin of `evaluateListingPublishCompleteness`
  * (`listing-publish-completeness.ts`): the same publish rules over MANY listings
  * of one vertical, with ONE media query instead of one per listing (HOS-2331,
- * the owner summary's "incomplete" and "missing photos" items).
+ * the owner summary's "incomplete" and "missing photos" items). Complexes and
+ * hotels add three queries more, however many there are (HOS-55).
  *
  * The rules are not restated here. Accommodation uses
  * `buildAccommodationPublishReadinessInput` + `resolveMissingPublishRequirements`,
@@ -21,7 +22,10 @@ import {
     type Venue,
     VerticalEnum
 } from '@repo/schemas';
-import { buildAccommodationPublishReadinessInput } from '@repo/service-core';
+import {
+    buildAccommodationPublishReadinessInput,
+    findAccommodationsWithReadyUnit
+} from '@repo/service-core';
 import { loadListingMediaMany } from '../listing-media';
 
 /** The listings of one vertical to evaluate, as stored. */
@@ -56,13 +60,18 @@ export async function evaluateListingsPublishCompleteness(
     switch (input.vertical) {
         case VerticalEnum.ACCOMMODATION: {
             const rows = await accommodationMediaModel.findByAccommodations({
-                accommodationIds: ids
+                accommodationIds: ids,
+                owner: 'listing'
+            });
+            const withReadyUnit = await findAccommodationsWithReadyUnit({
+                accommodations: input.listings
             });
             for (const accommodation of input.listings) {
                 const missing = resolveMissingPublishRequirements({
                     input: buildAccommodationPublishReadinessInput({
                         accommodation,
-                        mediaRows: rows.get(accommodation.id) ?? []
+                        mediaRows: rows.get(accommodation.id) ?? [],
+                        hasReadyUnit: withReadyUnit.has(accommodation.id)
                     })
                 });
                 if (missing.length > 0) incomplete.set(accommodation.id, missing);

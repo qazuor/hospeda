@@ -121,6 +121,7 @@ describe('resolveVisibleGalleryCount (HOS-372)', () => {
         expect(count).toBe(7);
         expect(accommodationMediaModel.findByAccommodation).toHaveBeenCalledWith({
             accommodationId: ENTITY_ID,
+            owner: 'listing',
             state: 'visible',
             isFeatured: false
         });

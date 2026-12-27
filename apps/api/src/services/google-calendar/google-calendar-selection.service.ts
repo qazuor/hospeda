@@ -27,6 +27,8 @@ import {
     OccupancySourceEnum
 } from '@repo/schemas';
 import { apiLogger } from '../../utils/logger.js';
+import { saveUnlessConnected } from '../calendar-sync/calendar-duplicate-check.js';
+import { buildGoogleFeedDigest } from '../calendar-sync/calendar-feed-digest.js';
 import {
     GoogleCalendarApiError,
     getCalendarListEntry,
@@ -106,9 +108,15 @@ const resolveSelectedId = (
     return calendars.some((c) => c.id === stored) ? stored : null;
 };
 
-/** Reads the active connection's stored calendar id, or `null` when not connected. */
-const loadActiveConnection = async (accommodationId: string) => {
-    const credential = await getGoogleCredential({ accommodationId });
+/**
+ * Reads the active connection of a unit, or of a common listing (`unitId: null`), or `null`
+ * when not connected. The rest of the operation uses the `connectionId` of the credential.
+ */
+const loadActiveConnection = async (scope: {
+    readonly accommodationId: string;
+    readonly unitId: string | null;
+}) => {
+    const credential = await getGoogleCredential(scope);
     if (credential === null || !credential.isActive) {
         return null;
     }
@@ -125,12 +133,12 @@ export const listGoogleCalendars = async (params: {
     accommodationId: string;
 }): Promise<ListGoogleCalendarsResult> => {
     const { accommodationId } = params;
-    const credential = await loadActiveConnection(accommodationId);
+    const credential = await loadActiveConnection({ accommodationId, unitId: null });
     if (credential === null) {
         return { status: 'not_connected' };
     }
     try {
-        const accessToken = await getValidGoogleToken({ accommodationId });
+        const accessToken = await getValidGoogleToken({ connectionId: credential.connectionId });
         const calendars = await listCalendars({ accessToken });
         return {
             status: 'ok',
@@ -155,22 +163,26 @@ export const listGoogleCalendars = async (params: {
  * calendar's days blocked. `MANUAL` and other providers' rows are untouched.
  *
  * @param params.accommodationId - The accommodation whose connection changes.
+ * @param params.unitId - The unit of the connection, or `null` for a common listing.
  * @param params.calendarId - The id of one of the account's calendars.
  * @returns The new selection plus the sync result, or a failure.
+ * @throws {ServiceError} `CALENDAR_ALREADY_CONNECTED` (409) when that calendar already feeds
+ *   another unit of the owner; the previous selection stays as it was (HOS-4085).
  */
 export const selectGoogleCalendar = async (params: {
     accommodationId: string;
+    unitId: string | null;
     calendarId: string;
 }): Promise<SelectGoogleCalendarResult> => {
-    const { accommodationId, calendarId } = params;
-    const credential = await loadActiveConnection(accommodationId);
+    const { accommodationId, unitId, calendarId } = params;
+    const credential = await loadActiveConnection({ accommodationId, unitId });
     if (credential === null) {
         return { status: 'not_connected' };
     }
 
     let calendars: GoogleCalendarOption[];
     try {
-        const accessToken = await getValidGoogleToken({ accommodationId });
+        const accessToken = await getValidGoogleToken({ connectionId: credential.connectionId });
         calendars = await listCalendars({ accessToken });
     } catch (error) {
         return {
@@ -187,15 +199,25 @@ export const selectGoogleCalendar = async (params: {
     const currentId = resolveSelectedId(credential.externalCalendarId, calendars);
     const unchanged = currentId === chosen.id;
 
-    await accommodationCalendarSyncModel.updateExternalCalendarId({
-        accommodationId,
-        provider: PROVIDER,
-        externalCalendarId: chosen.id
+    const feedDigest = buildGoogleFeedDigest({ calendarId: chosen.id });
+    await saveUnlessConnected({
+        scope: { accommodationId, unitId, provider: PROVIDER },
+        feedDigest,
+        save: (tx) =>
+            accommodationCalendarSyncModel.updateExternalCalendarId(
+                {
+                    connectionId: credential.connectionId,
+                    externalCalendarId: chosen.id,
+                    feedDigest
+                },
+                tx
+            )
     });
 
     if (!unchanged) {
         await accommodationOccupancyModel.replaceFutureSyncOccupancy({
             accommodationId,
+            unitId,
             source: PROVIDER,
             fromDate: ALL_TIME_FROM_DATE,
             rows: [],
@@ -203,7 +225,7 @@ export const selectGoogleCalendar = async (params: {
         });
     }
 
-    const sync = await syncAccommodationCalendar({ accommodationId });
+    const sync = await syncAccommodationCalendar({ accommodationId, unitId });
     return { status: 'ok', calendarId: chosen.id, calendarName: chosen.name, sync };
 };
 
@@ -221,6 +243,7 @@ export const selectGoogleCalendar = async (params: {
  * is deleted: deleting history on a network blip would be permanent.
  *
  * @param params.accommodationId - The accommodation being reconnected.
+ * @param params.unitId - The unit being reconnected, or `null` for a common listing.
  * @param params.accessToken - The access token of the NEW connection.
  * @param params.existingCalendarId - The id stored before the reconnect, if any.
  * @param params.createdById - The host attributed to the purge write.
@@ -228,11 +251,12 @@ export const selectGoogleCalendar = async (params: {
  */
 export const resolveReconnectCalendarId = async (params: {
     accommodationId: string;
+    unitId: string | null;
     accessToken: string;
     existingCalendarId: string | null;
     createdById: string;
 }): Promise<string> => {
-    const { accommodationId, accessToken, existingCalendarId, createdById } = params;
+    const { accommodationId, unitId, accessToken, existingCalendarId, createdById } = params;
     if (existingCalendarId === null || existingCalendarId === PRIMARY_CALENDAR_ALIAS) {
         return PRIMARY_CALENDAR_ALIAS;
     }
@@ -247,6 +271,7 @@ export const resolveReconnectCalendarId = async (params: {
     }
     await accommodationOccupancyModel.replaceFutureSyncOccupancy({
         accommodationId,
+        unitId,
         source: PROVIDER,
         fromDate: ALL_TIME_FROM_DATE,
         rows: [],
@@ -272,22 +297,33 @@ export interface GoogleConnectionDescription {
  * Never throws: a Google or token failure only leaves the name `null`.
  *
  * @param params.accommodationId - The accommodation.
+ * @param params.unitId - The unit of the connection, or `null` for a common listing.
+ * @param params.connectionId - The connection to describe.
  * @param params.lastSyncStatus - The connection's last sync outcome.
  * @param params.lastSyncAt - When the last sync ran, if ever.
  * @param params.externalCalendarId - The stored calendar id.
  */
 export const describeGoogleConnection = async (params: {
     accommodationId: string;
+    unitId: string | null;
+    connectionId: string;
     lastSyncStatus: CalendarSyncStatusEnum;
     lastSyncAt: Date | null;
     externalCalendarId: string | null;
 }): Promise<GoogleConnectionDescription> => {
-    const { accommodationId, lastSyncStatus, lastSyncAt, externalCalendarId } = params;
+    const {
+        accommodationId,
+        unitId,
+        connectionId,
+        lastSyncStatus,
+        lastSyncAt,
+        externalCalendarId
+    } = params;
 
     let externalCalendarName: string | null = null;
     if (externalCalendarId !== null) {
         const lookup = (async (): Promise<string | null> => {
-            const accessToken = await getValidGoogleToken({ accommodationId });
+            const accessToken = await getValidGoogleToken({ connectionId });
             const entry = await getCalendarListEntry({
                 accessToken,
                 calendarId: externalCalendarId,
@@ -309,7 +345,7 @@ export const describeGoogleConnection = async (params: {
     let noOccupancyFound = false;
     if (lastSyncStatus === CalendarSyncStatusEnum.OK && lastSyncAt !== null) {
         const rows = await accommodationOccupancyModel.findByAccommodation({ accommodationId });
-        noOccupancyFound = !rows.some((row) => row.source === PROVIDER);
+        noOccupancyFound = !rows.some((row) => row.unitId === unitId && row.source === PROVIDER);
     }
 
     return { externalCalendarId, externalCalendarName, noOccupancyFound };

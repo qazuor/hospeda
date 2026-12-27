@@ -1,5 +1,6 @@
 import type { CoverageSource } from '@repo/billing-verticals-contract';
 import { CoverageResponseSchema, coverageSourceClassOf } from '@repo/billing-verticals-contract';
+import type { AccommodationFamily } from '@repo/schemas';
 import { PublicationStatusEnum, TrialStatusEnum, VerticalEnum } from '@repo/schemas';
 import { expect, vi } from 'vitest';
 import type {
@@ -37,7 +38,12 @@ export function makeHarness(
             string,
             { readonly key: string | null; readonly exempt: boolean }
         >;
-        readonly listings?: readonly PublicationListing[];
+        /** The owner's listings; `family` defaults to `SINGLE` (HOS-55). */
+        readonly listings?: readonly (Omit<PublicationListing, 'family'> & {
+            readonly family?: AccommodationFamily;
+        })[];
+        /** Family of the listing `readListing` answers; `SINGLE` by default. */
+        readonly family?: AccommodationFamily;
         readonly publicationInstants?: ReadonlyMap<string, Date>;
         readonly incompleteListingIds?: readonly string[];
         readonly sources?: readonly CoverageSource[];
@@ -80,19 +86,19 @@ export function makeHarness(
             ownerId: args.ownerId ?? userId,
             publicationStatus: status,
             createdAt: at,
-            inactiveSince: args.inactiveSince ?? at
+            inactiveSince: args.inactiveSince ?? at,
+            family: args.family
         }
     ];
     const statuses = new Map(records.map((row) => [row.id, row.publicationStatus]));
-    let publishedCount = records.filter(
-        (row) => row.publicationStatus === PublicationStatusEnum.PUBLISHED
-    ).length;
+    const families = new Map(records.map((row) => [row.id, row.family ?? 'SINGLE']));
     const listing: PublicationListing = {
         id: listingId,
         ownerId: args.ownerId ?? userId,
         publicationStatus: status,
         createdAt: at,
-        inactiveSince: args.inactiveSince ?? at
+        inactiveSince: args.inactiveSince ?? at,
+        family: args.family ?? 'SINGLE'
     };
     const calls: string[] = [];
     const ownerActReads: Parameters<PublicationTransaction['readLastOwnerActAt']>[0][] = [];
@@ -256,14 +262,19 @@ export function makeHarness(
         async insertFixRequestEvent() {
             calls.push('fixRequestEvent');
         },
-        async countPublished() {
-            return publishedCount;
+        async countPublished({ families: counted }) {
+            return [...statuses].filter(
+                ([id, current]) =>
+                    current === PublicationStatusEnum.PUBLISHED &&
+                    (counted === 'ANY' || (families.get(id) ?? 'SINGLE') === 'SINGLE')
+            ).length;
         },
         async listByOwner() {
             expect(locked).toBe(true);
             calls.push('list');
             return records.map((row) => ({
                 ...row,
+                family: row.family ?? ('SINGLE' as const),
                 publicationStatus: statuses.get(row.id) ?? row.publicationStatus
             }));
         },
@@ -305,8 +316,6 @@ export function makeHarness(
             }
             statuses.set(targetId, to);
             if (targetId === listingId) status = to;
-            if (from === PublicationStatusEnum.PUBLISHED) publishedCount -= 1;
-            if (to === PublicationStatusEnum.PUBLISHED) publishedCount += 1;
             calls.push('set');
             return true;
         },

@@ -17,7 +17,8 @@ const row = (n: number, publicationStatus: PublicationStatusEnum): PublicationLi
     ownerId: userId,
     publicationStatus,
     createdAt: new Date(at.getTime() - n * 1000),
-    inactiveSince: at
+    inactiveSince: at,
+    family: 'SINGLE'
 });
 
 const listings = [

@@ -19,7 +19,8 @@ export type ListingPhotoLimitRequest = {
 
 /**
  * Counts the visible gallery photos of a listing, excluding the cover (HOS-791),
- * in any moderation state: exactly what step 7 counts for a gallery write.
+ * in any moderation state: exactly what step 7 counts for a gallery write. The photos of a
+ * common area count; the ones of a unit group do not, they have their own cap (HOS-55, AC-3.5).
  *
  * @param input.vertical - The listing vertical.
  * @param input.listingId - The listing id.
@@ -46,6 +47,7 @@ export async function countListingGalleryPhotos({
     }
     const { total } = await accommodationMediaModel.findByAccommodation({
         accommodationId: listingId,
+        owner: 'listing',
         ...filter
     });
     return { used: total };

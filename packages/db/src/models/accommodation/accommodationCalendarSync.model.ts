@@ -10,6 +10,14 @@ import { accommodationCalendarSync } from '../../schemas/accommodation/accommoda
 import type { DrizzleClient } from '../../types.ts';
 import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
+import {
+    type ConnectionScope,
+    selectConnectionByScope,
+    type UpsertConnectionInput,
+    upsertConnectionByScope
+} from './calendar-sync-unit-queries.ts';
+
+export type { ConnectionScope, UpsertConnectionInput };
 
 /**
  * Model for the `accommodation_calendar_sync` table (HOS-157 Phase 2 — Google
@@ -24,8 +32,9 @@ import { logError, logQuery } from '../../utils/logger.ts';
  * Extends `BaseModelImpl` for the generic CRUD surface, plus six
  * domain-specific methods:
  *
- * - {@link findByAccommodationAndProvider} — the primary lookup, keyed by the
- *   `(accommodationId, provider)` unique index.
+ * - {@link findByAccommodationAndProvider} — the primary lookup, keyed by
+ *   `(accommodationId, unitId, provider)` (HOS-4084). Every write on a row that was
+ *   already read takes its `connectionId` instead, so it cannot reach another unit's.
  * - {@link upsertConnection} — idempotent connect/reconnect, backs the OAuth
  *   callback (a later layer).
  * - {@link updateSyncState} — called after every sync run; never touches
@@ -51,34 +60,25 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
     }
 
     /**
-     * Finds the connection row for an accommodation + provider pair, if any.
+     * Finds the connection row of one unit, or of a common listing, with one
+     * provider, if any.
      *
      * @param params.accommodationId - The accommodation to look up.
+     * @param params.unitId - The unit, or `null` for a common listing (HOS-55).
      * @param params.provider - The calendar provider (Phase 2: `GOOGLE_CALENDAR`).
      * @param tx - Optional transaction client.
      * @returns The connection row, or `null` if none exists.
      */
     async findByAccommodationAndProvider(
-        params: { accommodationId: string; provider: OccupancySourceEnum },
+        params: ConnectionScope,
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
-        const { accommodationId, provider } = params;
+        const { accommodationId, unitId, provider } = params;
         const db = this.getClient(tx);
-        const logContext = { accommodationId, provider };
+        const logContext = { accommodationId, unitId, provider };
 
         try {
-            const rows = await db
-                .select()
-                .from(accommodationCalendarSync)
-                .where(
-                    and(
-                        eq(accommodationCalendarSync.accommodationId, accommodationId),
-                        eq(accommodationCalendarSync.provider, provider)
-                    )
-                )
-                .limit(1);
-
-            const row = (rows[0] as AccommodationCalendarSync | undefined) ?? null;
+            const row = await selectConnectionByScope({ db, scope: params });
             try {
                 logQuery(this.entityName, 'findByAccommodationAndProvider', logContext, row);
             } catch {}
@@ -101,15 +101,17 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * Creates or re-establishes a calendar connection for an accommodation +
      * provider pair.
      *
-     * Idempotent on `(accommodationId, provider)` via
+     * Idempotent on `(accommodationId, unitId, provider)` via
      * `onConflictDoUpdate` — a re-connect (host re-runs the OAuth consent
      * flow) overwrites the tokens and calendar id in place rather than
      * failing on the unique index or creating a duplicate row. Reconnecting
      * resets `lastSyncStatus` back to `PENDING` and clears `syncToken` /
      * `lastErrorMessage` (a fresh connection has no incremental sync state
-     * yet) and sets `isActive` back to `true`.
+     * yet) and sets `isActive` back to `true`. It also replaces the feed digest and
+     * clears the account one (HOS-4084), which may belong to another feed or account.
      *
      * @param params.accommodationId - The accommodation being connected.
+     * @param params.unitId - The unit, or `null` for a common listing (HOS-55).
      * @param params.provider - The calendar provider (Phase 2: `GOOGLE_CALENDAR`).
      * @param params.externalCalendarId - The Google calendar id (e.g. `'primary'`).
      * @param params.accessTokenCiphertext - Already-encrypted access token.
@@ -120,6 +122,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * @param params.refreshTokenAuthTag - Refresh token encryption auth tag, if issued.
      * @param params.tokenScope - OAuth scope(s) granted, as reported by Google.
      * @param params.tokenExpiresAt - Access token expiry, as reported by Google.
+     * @param params.feedDigest - Digest of the calendar (HOS-4085), if already known.
      * @param params.createdById - The host (or system actor) establishing the connection.
      * @param tx - Optional transaction client.
      * @returns The upserted connection row.
@@ -128,83 +131,28 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
         params: UpsertConnectionInput,
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync> {
-        const {
-            accommodationId,
-            provider,
-            externalCalendarId,
-            accessTokenCiphertext,
-            accessTokenIv,
-            accessTokenAuthTag,
-            refreshTokenCiphertext,
-            refreshTokenIv,
-            refreshTokenAuthTag,
-            tokenScope,
-            tokenExpiresAt,
-            createdById
-        } = params;
+        const { accommodationId, unitId, provider } = params;
         const db = this.getClient(tx);
-        const logContext = { accommodationId, provider };
-        const now = new Date();
-
-        const sharedColumns = {
-            externalCalendarId: externalCalendarId ?? null,
-            accessTokenCiphertext,
-            accessTokenIv,
-            accessTokenAuthTag,
-            refreshTokenCiphertext: refreshTokenCiphertext ?? null,
-            refreshTokenIv: refreshTokenIv ?? null,
-            refreshTokenAuthTag: refreshTokenAuthTag ?? null,
-            tokenScope: tokenScope ?? null,
-            tokenExpiresAt: tokenExpiresAt ?? null
-        };
+        const logContext = { accommodationId, unitId, provider };
 
         try {
-            const rows = await db
-                .insert(accommodationCalendarSync)
-                .values({
-                    accommodationId,
-                    provider,
-                    ...sharedColumns,
-                    lastSyncStatus: 'PENDING',
-                    isActive: true,
-                    createdById,
-                    createdAt: now,
-                    updatedAt: now
-                })
-                .onConflictDoUpdate({
-                    target: [
-                        accommodationCalendarSync.accommodationId,
-                        accommodationCalendarSync.provider
-                    ],
-                    set: {
-                        ...sharedColumns,
-                        // A fresh (re-)connection has no incremental sync state yet.
-                        syncToken: null,
-                        lastSyncStatus: 'PENDING',
-                        lastErrorMessage: null,
-                        isActive: true,
-                        updatedAt: now
-                    }
-                })
-                .returning();
-
-            const row = rows[0];
+            const row = await upsertConnectionByScope({ db, tx, connection: params });
             if (!row) {
                 throw new Error(
-                    `upsertConnection returned no row for accommodation=${accommodationId} provider=${provider} — unexpected database state`
+                    `upsertConnection returned no row for accommodation=${accommodationId} unit=${unitId} provider=${provider} — unexpected database state`
                 );
             }
 
             try {
                 logQuery(this.entityName, 'upsertConnection', logContext, row);
             } catch {}
-            return row as AccommodationCalendarSync;
+            return row;
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
             try {
                 logError(this.entityName, 'upsertConnection', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'upsertConnection', logContext, err.message);
+            throw new DbError(this.entityName, 'upsertConnection', logContext, err.message, err);
         }
     }
 
@@ -213,8 +161,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * token column. Called by the sync service after every attempt
      * (success or failure).
      *
-     * @param params.accommodationId - The accommodation whose connection ran a sync.
-     * @param params.provider - The calendar provider.
+     * @param params.connectionId - The connection row to write.
      * @param params.syncToken - The new incremental sync token, when the run advanced it.
      *   Omit (`undefined`) to leave the stored token unchanged.
      * @param params.lastSyncAt - Timestamp of this sync attempt.
@@ -228,16 +175,9 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
         params: UpdateSyncStateInput,
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
-        const {
-            accommodationId,
-            provider,
-            syncToken,
-            lastSyncAt,
-            lastSyncStatus,
-            lastErrorMessage
-        } = params;
+        const { connectionId, syncToken, lastSyncAt, lastSyncStatus, lastErrorMessage } = params;
         const db = this.getClient(tx);
-        const logContext = { accommodationId, provider, lastSyncStatus };
+        const logContext = { connectionId, lastSyncStatus };
 
         try {
             const rows = await db
@@ -249,12 +189,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                     ...(lastErrorMessage === undefined ? {} : { lastErrorMessage }),
                     updatedAt: new Date()
                 })
-                .where(
-                    and(
-                        eq(accommodationCalendarSync.accommodationId, accommodationId),
-                        eq(accommodationCalendarSync.provider, provider)
-                    )
-                )
+                .where(eq(accommodationCalendarSync.id, connectionId))
                 .returning();
 
             const row = (rows[0] as AccommodationCalendarSync | undefined) ?? null;
@@ -276,8 +211,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * touching any sync-state column (`syncToken`, `lastSyncAt`,
      * `lastSyncStatus`, `lastErrorMessage`).
      *
-     * @param params.accommodationId - The accommodation whose token was refreshed.
-     * @param params.provider - The calendar provider.
+     * @param params.connectionId - The connection row to write.
      * @param params.accessTokenCiphertext - The newly-encrypted access token.
      * @param params.accessTokenIv - Access token encryption IV.
      * @param params.accessTokenAuthTag - Access token encryption auth tag.
@@ -291,8 +225,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      */
     async updateTokens(params: UpdateTokensInput, tx?: DrizzleClient): Promise<void> {
         const {
-            accommodationId,
-            provider,
+            connectionId,
             accessTokenCiphertext,
             accessTokenIv,
             accessTokenAuthTag,
@@ -303,7 +236,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             tokenExpiresAt
         } = params;
         const db = this.getClient(tx);
-        const logContext = { accommodationId, provider };
+        const logContext = { connectionId };
 
         try {
             await db
@@ -319,12 +252,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                     ...(tokenExpiresAt === undefined ? {} : { tokenExpiresAt }),
                     updatedAt: new Date()
                 })
-                .where(
-                    and(
-                        eq(accommodationCalendarSync.accommodationId, accommodationId),
-                        eq(accommodationCalendarSync.provider, provider)
-                    )
-                );
+                .where(eq(accommodationCalendarSync.id, connectionId));
 
             try {
                 logQuery(this.entityName, 'updateTokens', logContext, null);
@@ -343,39 +271,36 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * its sync state to `PENDING` (HOS-3112). The previous run's outcome belongs
      * to the OLD calendar, so it must not be shown for the new one.
      *
-     * @param params.accommodationId - The accommodation whose connection changes.
-     * @param params.provider - The calendar provider.
+     * @param params.connectionId - The connection row to write.
      * @param params.externalCalendarId - The new external calendar id.
+     * @param params.feedDigest - Digest of the new calendar (HOS-4085). Omitted, the stored
+     *   one is cleared, because it belongs to the old calendar.
      * @param tx - Optional transaction client.
      * @returns The updated row, or `null` if no matching connection exists.
      */
     async updateExternalCalendarId(
         params: {
-            accommodationId: string;
-            provider: OccupancySourceEnum;
+            connectionId: string;
             externalCalendarId: string;
+            feedDigest?: string | null;
         },
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
-        const { accommodationId, provider, externalCalendarId } = params;
+        const { connectionId, externalCalendarId, feedDigest = null } = params;
         const db = this.getClient(tx);
-        const logContext = { accommodationId, provider, externalCalendarId };
+        const logContext = { connectionId, externalCalendarId };
 
         try {
             const rows = await db
                 .update(accommodationCalendarSync)
                 .set({
                     externalCalendarId,
+                    feedDigest,
                     lastSyncStatus: CalendarSyncStatusEnum.PENDING,
                     lastErrorMessage: null,
                     updatedAt: new Date()
                 })
-                .where(
-                    and(
-                        eq(accommodationCalendarSync.accommodationId, accommodationId),
-                        eq(accommodationCalendarSync.provider, provider)
-                    )
-                )
+                .where(eq(accommodationCalendarSync.id, connectionId))
                 .returning();
 
             const row = (rows[0] as AccommodationCalendarSync | undefined) ?? null;
@@ -388,7 +313,13 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
             try {
                 logError(this.entityName, 'updateExternalCalendarId', logContext, err);
             } catch {}
-            throw new DbError(this.entityName, 'updateExternalCalendarId', logContext, err.message);
+            throw new DbError(
+                this.entityName,
+                'updateExternalCalendarId',
+                logContext,
+                err.message,
+                err
+            );
         }
     }
 
@@ -404,29 +335,23 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * Use this over {@link deleteConnection} when the disconnect should be
      * auditable/reversible (e.g. host-initiated disconnect from the UI).
      *
-     * @param params.accommodationId - The accommodation to disconnect.
-     * @param params.provider - The calendar provider.
+     * @param params.connectionId - The connection row to write.
      * @param tx - Optional transaction client.
      * @returns The updated row, or `null` if no matching connection exists.
      */
     async deactivate(
-        params: { accommodationId: string; provider: OccupancySourceEnum },
+        params: { connectionId: string },
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
-        const { accommodationId, provider } = params;
+        const { connectionId } = params;
         const db = this.getClient(tx);
-        const logContext = { accommodationId, provider };
+        const logContext = { connectionId };
 
         try {
             const rows = await db
                 .update(accommodationCalendarSync)
                 .set({ isActive: false, updatedAt: new Date() })
-                .where(
-                    and(
-                        eq(accommodationCalendarSync.accommodationId, accommodationId),
-                        eq(accommodationCalendarSync.provider, provider)
-                    )
-                )
+                .where(eq(accommodationCalendarSync.id, connectionId))
                 .returning();
 
             const row = (rows[0] as AccommodationCalendarSync | undefined) ?? null;
@@ -468,28 +393,19 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * Any caller added later must run the port first and only delete once the
      * revocation outcome has been recorded somewhere that outlives this row.
      *
-     * @param params.accommodationId - The accommodation to disconnect.
-     * @param params.provider - The calendar provider.
+     * @param params.connectionId - The connection row to write.
      * @param tx - Optional transaction client.
      * @returns The number of rows deleted (0 or 1).
      */
-    async deleteConnection(
-        params: { accommodationId: string; provider: OccupancySourceEnum },
-        tx?: DrizzleClient
-    ): Promise<number> {
-        const { accommodationId, provider } = params;
+    async deleteConnection(params: { connectionId: string }, tx?: DrizzleClient): Promise<number> {
+        const { connectionId } = params;
         const db = this.getClient(tx);
-        const logContext = { accommodationId, provider };
+        const logContext = { connectionId };
 
         try {
             const rows = await db
                 .delete(accommodationCalendarSync)
-                .where(
-                    and(
-                        eq(accommodationCalendarSync.accommodationId, accommodationId),
-                        eq(accommodationCalendarSync.provider, provider)
-                    )
-                )
+                .where(eq(accommodationCalendarSync.id, connectionId))
                 .returning();
 
             try {
@@ -628,19 +544,18 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
      * forensic query that FOUND this bug relied on. Truthfulness of that column
      * is worth a second method.
      *
-     * @param params.accommodationId - The accommodation whose connection failed to revoke.
-     * @param params.provider - The calendar provider.
+     * @param params.connectionId - The connection row to write.
      * @param params.errorMessage - The already-composed, credential-free reason to persist.
      * @param tx - Optional transaction client.
      * @returns The updated row, or `null` if no matching connection exists.
      */
     async markRevocationFailed(
-        params: { accommodationId: string; provider: OccupancySourceEnum; errorMessage: string },
+        params: { connectionId: string; errorMessage: string },
         tx?: DrizzleClient
     ): Promise<AccommodationCalendarSync | null> {
-        const { accommodationId, provider, errorMessage } = params;
+        const { connectionId, errorMessage } = params;
         const db = this.getClient(tx);
-        const logContext = { accommodationId, provider };
+        const logContext = { connectionId };
 
         try {
             const rows = await db
@@ -650,12 +565,7 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
                     lastErrorMessage: errorMessage,
                     updatedAt: new Date()
                 })
-                .where(
-                    and(
-                        eq(accommodationCalendarSync.accommodationId, accommodationId),
-                        eq(accommodationCalendarSync.provider, provider)
-                    )
-                )
+                .where(eq(accommodationCalendarSync.id, connectionId))
                 .returning();
 
             const row = (rows[0] as AccommodationCalendarSync | undefined) ?? null;
@@ -742,26 +652,9 @@ export class AccommodationCalendarSyncModel extends BaseModelImpl<AccommodationC
 // Supplementary types
 // ---------------------------------------------------------------------------
 
-/** Input shape for {@link AccommodationCalendarSyncModel.upsertConnection}. */
-export interface UpsertConnectionInput {
-    readonly accommodationId: string;
-    readonly provider: OccupancySourceEnum;
-    readonly externalCalendarId?: string | null;
-    readonly accessTokenCiphertext: string;
-    readonly accessTokenIv: string;
-    readonly accessTokenAuthTag: string;
-    readonly refreshTokenCiphertext?: string | null;
-    readonly refreshTokenIv?: string | null;
-    readonly refreshTokenAuthTag?: string | null;
-    readonly tokenScope?: string | null;
-    readonly tokenExpiresAt?: Date | null;
-    readonly createdById: string;
-}
-
 /** Input shape for {@link AccommodationCalendarSyncModel.updateSyncState}. */
 export interface UpdateSyncStateInput {
-    readonly accommodationId: string;
-    readonly provider: OccupancySourceEnum;
+    readonly connectionId: string;
     readonly syncToken?: string | null;
     readonly lastSyncAt: Date;
     readonly lastSyncStatus: CalendarSyncStatusEnum;
@@ -770,8 +663,7 @@ export interface UpdateSyncStateInput {
 
 /** Input shape for {@link AccommodationCalendarSyncModel.updateTokens}. */
 export interface UpdateTokensInput {
-    readonly accommodationId: string;
-    readonly provider: OccupancySourceEnum;
+    readonly connectionId: string;
     readonly accessTokenCiphertext: string;
     readonly accessTokenIv: string;
     readonly accessTokenAuthTag: string;
