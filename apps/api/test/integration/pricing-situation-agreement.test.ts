@@ -273,4 +273,28 @@ describe('HOS-3443 pricing situation reports a live agreement child', () => {
         expect(result.response.status).toBe(200);
         expect(result.body.data).toEqual({ situation: 'FIRST_USE', trialDays: 30 });
     });
+
+    it('a terminated agreement does not count: the child is not live', async () => {
+        const agreement = await seedAgreement({
+            tx: getDb(),
+            lines: [{ vertical: 'accommodation' }],
+            state: 'CANCELLED',
+            paymentMethod: 'CARD'
+        });
+        const result = await read(agreement.userId, 'accommodation');
+        expect(result.response.status).toBe(200);
+        expect(result.body.data).toEqual({ situation: 'FIRST_USE', trialDays: 30 });
+    });
+
+    it("an agreement in one vertical does not mask another vertical's situation", async () => {
+        const agreement = await seedAgreement({
+            tx: getDb(),
+            lines: [{ vertical: 'venue' }],
+            state: 'ACTIVE',
+            paymentMethod: 'CARD'
+        });
+        const result = await read(agreement.userId, 'accommodation');
+        expect(result.response.status).toBe(200);
+        expect(result.body.data).toEqual({ situation: 'FIRST_USE', trialDays: 30 });
+    });
 });

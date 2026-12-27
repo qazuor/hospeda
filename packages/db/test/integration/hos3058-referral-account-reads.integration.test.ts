@@ -438,6 +438,30 @@ describe('HOS-3058 ReferralEligibilityReader.readCourtesyPauseFact', () => {
         });
     });
 
+    it("does not see another user's agreement child", async () => {
+        await withTestTransaction(async (tx) => {
+            const owner = (await insertUser(tx, 'Ana')).id;
+            const stranger = (await insertUser(tx, 'Bea')).id;
+            await insertAgreementChild(tx, {
+                userId: owner,
+                vertical: 'accommodation',
+                status: 'ACTIVE'
+            });
+
+            const facts = await new ReferralEligibilityReader().readFacts({
+                userId: stranger,
+                now: NOW,
+                tx
+            });
+
+            expect(facts).toEqual({
+                hasPayingSubscription: false,
+                hasRunningTrial: false,
+                hasAgreement: false
+            });
+        });
+    });
+
     it.each([
         ['an open CUSTOMER_REQUEST pause', 'PAUSED', 'PRINCIPAL', 'CUSTOMER_REQUEST', false],
         ['a closed COURTESY pause', 'PAUSED', 'PRINCIPAL', 'COURTESY', true],

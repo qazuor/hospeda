@@ -56,10 +56,10 @@ export interface ReferralAttributionDeps {
         readonly refereeUserId: string;
     }) => Promise<unknown>;
     /**
-     * Reads the agreement-only facts of a code's owner (HOS-3434). Absent, the
-     * agreement-only check is skipped (unit tests that do not care about it).
+     * Reads the agreement-only facts of a code's owner (HOS-3434). Always wired:
+     * production uses the shared eligibility reader; tests inject their own.
      */
-    readonly readOwnerReferralFacts?: (input: {
+    readonly readOwnerReferralFacts: (input: {
         readonly userId: string;
         readonly now: Date;
     }) => Promise<AgreementOnlyReferrerFacts>;
@@ -132,11 +132,11 @@ async function findActiveReferralCode(input: {
     }
     // HOS-3434: a code whose owner has only an agreement attributes nobody. The
     // full D2 eligibility (paying or in trial) is still checked at reward time.
-    const facts = await input.deps.readOwnerReferralFacts?.({
+    const facts = await input.deps.readOwnerReferralFacts({
         userId: referralCode.userId,
         now: input.deps.now()
     });
-    if (facts && isAgreementOnlyReferrer(facts)) {
+    if (isAgreementOnlyReferrer(facts)) {
         return { ownerUserId: null };
     }
     return { ownerUserId: referralCode.userId };
