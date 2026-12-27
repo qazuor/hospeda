@@ -240,7 +240,8 @@
     "pricePerNight": "per night",
     "readMore": "Read more",
     "required": "Required",
-    "reviews": "reviews",
+    "reviewsCount_one": "{{count}} review",
+    "reviewsCount_other": "{{count}} reviews",
     "search": "Search",
     "seeAll": "See all →",
     "sort": "Sort",
@@ -394,6 +395,9 @@
     "close": "Close",
     "deleting": "Deleting...",
     "anonymous": "User",
+    "ratingStars": {
+        "label": "Rating: {{value}} out of {{max}}"
+    },
     "qrSheet": {
         "pillHeadline": "Scan to discover",
         "help": "An A4 sheet with your listing’s sticker (19 cm, with cut marks) to print, cut out and put on your door or counter.",
@@ -420,6 +424,13 @@
         "favoriteUsage": "Favorites: {{count}} of {{max}}",
         "favoritesUnlimited": "Unlimited favorites",
         "planUntil": "{{plan}} until {{date}}",
+        "plansWithIncluded": "{{plans}} · Includes {{included}}",
+        "verticalPlan": {
+            "accommodation": "Accommodation {{plan}}",
+            "venue": "Food & nightlife {{plan}}",
+            "experience": "Experiences {{plan}}",
+            "partner": "Partners {{plan}}"
+        },
         "upgradePlan": "Upgrade to {{plan}}"
     },
     "promotions": {

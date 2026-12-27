@@ -29,17 +29,13 @@
             "upgradeHint_one": "Com {{plan}} você compara até {{count}}.",
             "upgradeHint_other": "Com {{plan}} você compara até {{count}}."
         },
-        "toast": {
-            "added": "Adicionado à comparação",
-            "removed": "Removido da comparação",
-            "view": "Comparar agora"
-        },
         "upsell": {
             "title": "Comparação de hospedagens",
             "message_one": "Comparar hospedagens está disponível no plano {{plans}}.",
             "message_other": "Comparar hospedagens está disponível nos planos {{plans}}.",
             "messageNoPlans": "Comparar hospedagens não está incluído no seu plano atual.",
-            "cta": "Ver planos"
+            "cta": "Ver planos",
+            "signInCta": "Entre ou crie sua conta grátis"
         },
         "limit": {
             "title": "Você atingiu o máximo",
@@ -448,6 +444,9 @@
         "sectionTabs": {
             "label": "Seções da hospedagem",
             "photos": "Fotos",
+            "booking": "Reservar",
+            "menu": "Cardápio",
+            "events": "Agenda",
             "details": "Detalhes",
             "amenities": "Comodidades",
             "location": "Localização",
@@ -463,6 +462,8 @@
             "bar": {
                 "dockMenu": "Cardápio",
                 "dockChat": "Chat",
+                "dockInquire": "Consulta",
+                "dockMore": "Mais",
                 "dockSave": "Salvar",
                 "dockShare": "Compartilhar",
                 "dockCompare": "Comparar",
@@ -471,6 +472,7 @@
                     "viewMenu": "Ver cardápio",
                     "whatsapp": "Enviar mensagem no WhatsApp",
                     "call": "Ligar",
+                    "more": "Mais ações",
                     "favoriteAdd": "Salvar nos favoritos",
                     "favoriteRemove": "Remover dos favoritos",
                     "share": "Compartilhar",
@@ -585,13 +587,15 @@
         "checkIn": "Check-in",
         "checkOut": "Check-out",
         "stars": "estrelas",
-        "reviewsLabel": "avaliações",
         "quickFacts": {
             "scrollLabel": "Dados da hospedagem",
             "capacity": "Capacidade",
-            "bedrooms": "Quartos",
-            "beds": "Camas",
-            "bathrooms": "Banheiros",
+            "bedrooms_one": "Quarto",
+            "bedrooms_other": "Quartos",
+            "beds_one": "Cama",
+            "beds_other": "Camas",
+            "bathrooms_one": "Banheiro",
+            "bathrooms_other": "Banheiros",
             "minNights": "Mínimo de noites",
             "maxNights": "Máximo de noites",
             "guests_one": "{{count}} hóspede",

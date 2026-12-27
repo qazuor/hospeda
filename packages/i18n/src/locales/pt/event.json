@@ -17,6 +17,7 @@
         "nearbyStays": "Veja onde se hospedar por perto."
     },
     "annualAgenda": {
+        "heading": "Agenda do ano",
         "title": "Festas e eventos de Entre Ríos {{year}}",
         "nav": "Calendários anuais de eventos",
         "breadcrumb": "Calendário de {{year}}",

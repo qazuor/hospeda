@@ -29,17 +29,13 @@
             "upgradeHint_one": "With {{plan}} you compare up to {{count}}.",
             "upgradeHint_other": "With {{plan}} you compare up to {{count}}."
         },
-        "toast": {
-            "added": "Added to comparison",
-            "removed": "Removed from comparison",
-            "view": "Compare now"
-        },
         "upsell": {
             "title": "Accommodation comparison",
             "message_one": "Accommodation comparison is available on the {{plans}} plan.",
             "message_other": "Accommodation comparison is available on the {{plans}} plans.",
             "messageNoPlans": "Accommodation comparison is not included in your current plan.",
-            "cta": "View plans"
+            "cta": "View plans",
+            "signInCta": "Sign in or create your free account"
         },
         "limit": {
             "title": "You've reached the maximum",
@@ -448,6 +444,9 @@
         "sectionTabs": {
             "label": "Listing sections",
             "photos": "Photos",
+            "booking": "Book",
+            "menu": "Menu",
+            "events": "Events",
             "details": "Details",
             "amenities": "Amenities",
             "location": "Location",
@@ -463,6 +462,8 @@
             "bar": {
                 "dockMenu": "Menu",
                 "dockChat": "Chat",
+                "dockInquire": "Inquiry",
+                "dockMore": "More",
                 "dockSave": "Save",
                 "dockShare": "Share",
                 "dockCompare": "Compare",
@@ -471,6 +472,7 @@
                     "viewMenu": "View menu",
                     "whatsapp": "Message on WhatsApp",
                     "call": "Call",
+                    "more": "More actions",
                     "favoriteAdd": "Save to favorites",
                     "favoriteRemove": "Remove from favorites",
                     "share": "Share",
@@ -585,13 +587,15 @@
         "checkIn": "Check-in",
         "checkOut": "Check-out",
         "stars": "stars",
-        "reviewsLabel": "reviews",
         "quickFacts": {
             "scrollLabel": "Accommodation facts",
             "capacity": "Capacity",
-            "bedrooms": "Bedrooms",
-            "beds": "Beds",
-            "bathrooms": "Bathrooms",
+            "bedrooms_one": "Bedroom",
+            "bedrooms_other": "Bedrooms",
+            "beds_one": "Bed",
+            "beds_other": "Beds",
+            "bathrooms_one": "Bathroom",
+            "bathrooms_other": "Bathrooms",
             "minNights": "Minimum nights",
             "maxNights": "Maximum nights",
             "guests_one": "{{count}} guest",

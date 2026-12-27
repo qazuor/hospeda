@@ -5,7 +5,7 @@
         "named": "Your current plan: {{plan}}",
         "manage": "Manage my plan",
         "upgrade": "Upgrade to {{plan}}",
-        "offer": "{{free}} or {{paid}} from {{price}}",
+        "offer": "{{free}} or {{paid}} from {{price}} /month",
         "compare": "Compare {{free}} and {{paid}}",
         "granted": "Granted plan, no expiry"
     },

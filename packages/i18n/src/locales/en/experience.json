@@ -234,7 +234,7 @@
         "empty": "You haven't issued any certificates yet.",
         "error": "We couldn't issue the certificate. Please try again in a moment.",
         "downloadError": "We couldn't generate the certificate. Please try again in a moment.",
-        "locked": "Certificates are available from the Experiences Professional plan upwards."
+        "locked": "Your current plan does not include certificates."
     },
     "collections": {
         "names": {
@@ -292,11 +292,6 @@
             "upgradeHintUnlimited": "With {{plan}} you compare unlimited.",
             "upgradeHint_one": "With {{plan}} you compare up to {{count}}.",
             "upgradeHint_other": "With {{plan}} you compare up to {{count}}."
-        },
-        "toast": {
-            "added": "Added to comparison",
-            "removed": "Removed from comparison",
-            "view": "Compare now"
         },
         "upsell": {
             "title": "Experience comparison",

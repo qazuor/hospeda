@@ -2,7 +2,10 @@
     "discovery": {
         "similarVenues": "Lugares similares",
         "similarExperiences": "Experiencias similares",
-        "topRated": "Mejor puntuados"
+        "topRated": {
+            "venue": "Locales mejor puntuados",
+            "experience": "Experiencias mejor puntuadas"
+        }
     },
     "brochure": {
         "qrHint": "Escaneá el código para ver la ficha completa, con fotos y opiniones.",
@@ -16,10 +19,11 @@
     "departures": {
         "title": "Salidas programadas",
         "upcoming": "Próximas salidas",
-        "presentation": "Publica las fechas y horas de tus próximas salidas con un plan que incluya esta función. La agenda es informativa y no recibe reservas.",
-        "locked": "Publica tus próximas salidas con un plan que incluya esta función.",
+        "presentation": "Publicá las fechas y horas de tus próximas salidas con un plan que incluya esta función. La agenda es informativa y no recibe reservas.",
+        "locked": "Publicá tus próximas salidas con un plan que incluya esta función.",
         "count": "{{count}} de {{limit}}",
-        "unlimited": "{{count}} sin límite",
+        "unlimited_one": "{{count}} salida · sin límite",
+        "unlimited_other": "{{count}} salidas · sin límite",
         "dateTime": "Fecha y hora (Argentina)",
         "capacity": "Capacidad informativa",
         "notes": "Notas privadas",
@@ -27,6 +31,7 @@
         "scheduled": "Programada",
         "full": "Completa",
         "cancelled": "Cancelada",
+        "done": "Realizada",
         "add": "Agregar salida",
         "edit": "Editar salida",
         "cancel": "Cancelar salida",
@@ -38,6 +43,13 @@
         "empty": "Todavía no hay salidas cargadas."
     },
     "owner": {
+        "messages": {
+            "title": {
+                "venue": "Mensajes de clientes",
+                "experience": "Mensajes de viajeros",
+                "accommodation": "Mensajes de huéspedes"
+            }
+        },
         "actions": {
             "unpublishConfirm": {
                 "venue": "¿Despublicar este local? Dejará de aparecer en el sitio.",
@@ -102,7 +114,6 @@
                 "htmlBody": "Pegá el código en el HTML de tu sitio, dentro de <body>, donde quieras que aparezca. Si tu constructor no tiene una opción «HTML» o «Insertar código», usá el botón «Descargar imagen», subí la imagen y ponele la dirección del enlace."
             }
         },
-        "nav": "Mi comercio",
         "purgeAddons": {
             "title": "Se pierden con la ficha, sin devolución:",
             "clockRuns": "El complemento no se pasa a otra ficha y su plazo sigue corriendo.",
@@ -118,19 +129,27 @@
             "retry": "Reintentar"
         },
         "list": {
+            "promotionsNotice": {
+                "venue": "Elegí el local para ver sus promociones",
+                "experience": "Elegí la experiencia para ver sus promociones"
+            },
+            "unpublishedReason": "Tu plan las bajó del sitio: no está activo o ya usaste todo el cupo. Tus datos siguen guardados.",
+            "seePlans": "Ver planes",
             "buckets": {
+                "unpublished": "Sin publicar",
+                "moderated": "Moderadas",
                 "published": "Publicadas",
                 "drafts": "Borradores",
                 "archived": "Archivadas",
                 "deleted": "Borradas"
             },
-            "title": "Mi comercio",
+            "title": "Mis locales",
             "subtitle": {
-                "venue": "Gestioná la información de tus comercios publicados.",
+                "venue": "Gestioná la información de tus locales publicados.",
                 "experience": "Gestioná la información de tus experiencias publicadas."
             },
             "empty": {
-                "venue": "Todavía no tenés comercios. Creá tu primera ficha para empezar.",
+                "venue": "Todavía no tenés locales. Creá tu primera ficha para empezar.",
                 "experience": "Todavía no tenés experiencias. Creá tu primera ficha para empezar."
             },
             "edit": "Editar",
@@ -139,11 +158,11 @@
                 "experience": "Experiencia"
             },
             "emptyCta": {
-                "venue": "Agregar comercio",
+                "venue": "Agregar local",
                 "experience": "Agregar experiencia"
             },
             "createCta": {
-                "venue": "Agregar comercio",
+                "venue": "Agregar local",
                 "experience": "Agregar experiencia"
             },
             "state": {
@@ -193,9 +212,8 @@
                 "downloaded": "Listo, lo descargamos.",
                 "qrAlt": "Código QR que lleva a la carta de {{name}}",
                 "encodes": "Lleva a: {{url}}",
-                "locked": "El QR de la carta y sus estadísticas de escaneo están disponibles en el plan Premium de Comer y salir.",
+                "locked": "Tu plan actual no incluye el QR de la carta ni sus estadísticas de escaneo.",
                 "lockedPreTrial": "El QR de la carta y sus estadísticas de escaneo se habilitan cuando publiques tu ficha.",
-                "seePlans": "Ver planes",
                 "error": "No pudimos cargar los escaneos del QR. Probá de nuevo más tarde.",
                 "empty": "Todavía no tuvo escaneos en este período."
             },
@@ -225,7 +243,7 @@
             },
             "loadError": {
                 "title": {
-                    "venue": "No pudimos cargar tus comercios",
+                    "venue": "No pudimos cargar tus locales",
                     "experience": "No pudimos cargar tus experiencias"
                 },
                 "body": "Hubo un problema al leer tus fichas. Siguen ahí: probá de nuevo en un momento.",
@@ -267,7 +285,7 @@
                 "practicalInfo": "Lo práctico de la salida",
                 "price": "Cuánto cuesta",
                 "amenities": {
-                    "venue": "Qué ofrece tu comercio",
+                    "venue": "Qué ofrece tu local",
                     "experience": "Qué ofrece tu experiencia"
                 }
             },
@@ -301,7 +319,7 @@
                 "translations": "Traducciones",
                 "faqs": "Preguntas frecuentes",
                 "name": {
-                    "venue": "Nombre del comercio",
+                    "venue": "Nombre del local",
                     "experience": "Nombre de la experiencia"
                 },
                 "destination": "Ciudad / Destino",
@@ -461,7 +479,7 @@
                 "management": "Gestión"
             },
             "breadcrumb": {
-                "listings": "Mis comercios"
+                "listings": "Mis fichas"
             },
             "pageDescription": "Editar la información de tu ficha",
             "hub": {
@@ -551,6 +569,7 @@
             }
         },
         "checklist": {
+            "title": "Para publicar te falta:",
             "field": {
                 "name": "Nombre",
                 "summary": "Resumen",
@@ -568,7 +587,7 @@
             "publishCta": "Publicar y pagar",
             "publishing": "Iniciando pago...",
             "incompleteError": "Todavía faltan datos para publicar.",
-            "alreadySubscribedError": "Este comercio ya tiene una suscripción activa.",
+            "alreadySubscribedError": "Esta ficha ya tiene una suscripción activa.",
             "checkoutError": "No pudimos iniciar el pago. Probá de nuevo.",
             "invalidPlanError": "El plan elegido ya no está disponible. Recargá la página e intentá de nuevo.",
             "publishCtaFree": "Publicar",
@@ -592,7 +611,7 @@
             },
             "fields": {
                 "name": {
-                    "venue": "Nombre del comercio",
+                    "venue": "Nombre del local",
                     "experience": "Nombre de la experiencia"
                 },
                 "type": "Categoría",
@@ -602,12 +621,12 @@
                 "destinationEmpty": "Todavía no hay ciudades / destinos cargados. Contactanos para poder completar este campo."
             },
             "submit": {
-                "venue": "Crear comercio",
+                "venue": "Crear local",
                 "experience": "Crear experiencia"
             },
             "submitting": "Creando...",
             "error": {
-                "venue": "No pudimos crear el comercio. Probá de nuevo.",
+                "venue": "No pudimos crear el local. Probá de nuevo.",
                 "experience": "No pudimos crear la experiencia. Probá de nuevo."
             }
         },
@@ -626,11 +645,11 @@
         },
         "publish": {
             "republishConfirmTitle": {
-                "venue": "¿Publicar de nuevo este comercio?",
+                "venue": "¿Publicar de nuevo este local?",
                 "experience": "¿Publicar de nuevo esta experiencia?"
             },
             "confirmTitle": {
-                "venue": "¿Publicar este comercio?",
+                "venue": "¿Publicar este local?",
                 "experience": "¿Publicar esta experiencia?"
             },
             "choosePlan": {
@@ -714,11 +733,13 @@
             }
         },
         "engagement": {
+            "dailyDetail": "Ver detalle por día",
+            "unmeasuredDays_one": "{{count}} día sin medir.",
+            "unmeasuredDays_other": "{{count}} días sin medir.",
             "title": "Contactos y favoritos",
             "listing": "Publicación",
             "error": "No pudimos cargar los números. Probá de nuevo más tarde.",
             "locked": "Con las estadísticas avanzadas ves cuántas veces tocaron tus canales de contacto y cuántas personas guardaron tu publicación. Las podés sumar con un complemento o con un plan que las incluye. Los números se van juntando igual: cuando las activás ves también lo anterior.",
-            "seePlans": "Ver planes",
             "clicksTitle": "Toques en tus canales de contacto",
             "clicksTotal": "toques en total",
             "clicksNote": "Cuenta toques en el botón o el enlace, no garantiza que la persona se haya comunicado. Varios toques de la misma persona en media hora cuentan como uno.",
@@ -730,7 +751,7 @@
             "periodSaves": "personas que lo guardaron en el período",
             "periodSavesHelp": "Cuenta a cada persona una vez, aunque después lo haya sacado de sus favoritos.",
             "upsellAddon": "Sumar {{name}} por {{price}} al mes",
-            "upsellPlan": "Pasarte a {{plan}}"
+            "upsellFeature": "Estadísticas avanzadas"
         }
     },
     "notices": {

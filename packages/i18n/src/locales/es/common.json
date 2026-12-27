@@ -240,7 +240,8 @@
     "pricePerNight": "por noche",
     "readMore": "Ver más",
     "required": "Requerido",
-    "reviews": "reseñas",
+    "reviewsCount_one": "{{count}} reseña",
+    "reviewsCount_other": "{{count}} reseñas",
     "search": "Buscar",
     "seeAll": "Ver todos →",
     "sort": "Ordenar",
@@ -394,6 +395,9 @@
     "close": "Cerrar",
     "deleting": "Eliminando...",
     "anonymous": "Usuario",
+    "ratingStars": {
+        "label": "Calificación: {{value}} de {{max}}"
+    },
     "qrSheet": {
         "pillHeadline": "Escaneá para conocer",
         "help": "Una hoja A4 con el calco de tu ficha (19 cm, con marcas de corte), para imprimir, recortar y pegar en la puerta o el mostrador.",
@@ -420,6 +424,13 @@
         "favoriteUsage": "Favoritos: {{count}} de {{max}}",
         "favoritesUnlimited": "Favoritos ilimitados",
         "planUntil": "{{plan}} hasta {{date}}",
+        "plansWithIncluded": "{{plans}} · Incluye {{included}}",
+        "verticalPlan": {
+            "accommodation": "Alojamiento {{plan}}",
+            "venue": "Comer y salir {{plan}}",
+            "experience": "Experiencias {{plan}}",
+            "partner": "Aliados {{plan}}"
+        },
         "upgradePlan": "Mejorar a {{plan}}"
     },
     "promotions": {
