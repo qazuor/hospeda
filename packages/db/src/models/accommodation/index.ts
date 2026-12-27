@@ -14,3 +14,4 @@ export * from './amenity.model.ts';
 export * from './feature.model.ts';
 export * from './rAccommodationAmenity.model.ts';
 export * from './rAccommodationFeature.model.ts';
+export * from './unit-group-match-clause.ts';
