@@ -21,7 +21,7 @@
 
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * jsdom ships no IntersectionObserver, and the sticky `EntityPageHeader`
@@ -45,10 +45,12 @@ beforeAll(() => {
     }
 });
 
+const { addToastMock } = vi.hoisted(() => ({ addToastMock: vi.fn() }));
+
 vi.mock('@/components/shared/UnsavedChangesGuard', () => ({ UnsavedChangesGuard: () => null }));
 
 vi.mock('@/components/ui/ToastProvider', () => ({
-    useToast: () => ({ addToast: () => undefined })
+    useToast: () => ({ addToast: addToastMock })
 }));
 
 vi.mock('@/hooks/use-user-permissions', () => ({
@@ -62,6 +64,7 @@ vi.mock('@/features/billing/use-effective-set', () => ({
 import { FieldTypeEnum, LayoutTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
 import { EntityCreatePageBase } from '@/components/entity-pages/EntityCreatePageBase';
+import { ApiError } from '@/lib/errors/api-error';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -198,5 +201,81 @@ describe('EntityCreatePageBase — API validation errors on screen', () => {
         // the absence check on its own), and costs nothing on the happy path.
         expect(screen.getByRole('button', { name: 'Crear entidad' })).toBeInTheDocument();
         expect(screen.queryByTestId('form-error-summary')).toBeNull();
+    });
+});
+
+describe('EntityCreatePageBase — API errors are never technical (HOS-3904)', () => {
+    beforeEach(() => {
+        addToastMock.mockClear();
+    });
+
+    /**
+     * Renders the page and presses Create while the mutation rejects with
+     * `error`. No `zodSchema`: the single field is optional, so the failure
+     * comes from the API, exactly like production.
+     */
+    async function submitWithApiError(error: ApiError) {
+        const mutateAsync = vi.fn().mockRejectedValue(error);
+        render(
+            <EntityCreatePageBase
+                config={{
+                    entityType: 'post',
+                    title: 'Nuevo post',
+                    description: 'Crear un post',
+                    entityName: 'post',
+                    entityNamePlural: 'posts',
+                    basePath: '/posts',
+                    successToastTitle: 'ok',
+                    successToastMessage: 'ok',
+                    errorToastTitle: 'error',
+                    errorMessage: 'error',
+                    submitLabel: 'Crear',
+                    savingLabel: 'Creando…'
+                }}
+                createConsolidatedConfig={() => ({ sections: [basicSection] })}
+                createMutation={{ mutateAsync, isPending: false }}
+                onNavigate={() => undefined}
+            />
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Crear entidad' }));
+        expect(mutateAsync).toHaveBeenCalledOnce();
+        return addToastMock.mock.calls.at(-1)?.[0] as { title: string; message: string };
+    }
+
+    it('a 409 business refusal keeps its rule text and carries the requestId footer', async () => {
+        const error = new ApiError('The listing slug already exists', {
+            status: 409,
+            body: {
+                success: false,
+                error: { code: 'ALREADY_EXISTS', message: 'The listing slug already exists' },
+                metadata: { requestId: 'req-abc-123' }
+            }
+        });
+
+        const toast = await submitWithApiError(error);
+
+        // AC-F1-5.8: the refusal says WHAT happened (the rule's own text, real
+        // catalog), and the response's requestId rides at the foot.
+        expect(toast.message).toContain('Ese recurso ya existe.');
+        expect(toast.message).toContain('Código: req-abc-123');
+        expect(toast.message).not.toContain('slug already exists');
+    });
+
+    it('a 500 never echoes the raw English message (AC-F1-5.7)', async () => {
+        const error = new ApiError('Database connection refused at 10.0.0.4:5432', {
+            status: 500,
+            body: {
+                success: false,
+                error: { code: 'INTERNAL_ERROR', message: 'Database connection refused' }
+            }
+        });
+
+        const toast = await submitWithApiError(error);
+
+        expect(toast.message).toBe(
+            'Algo salió mal del lado nuestro. Intentá de nuevo en un momento.'
+        );
+        expect(toast.message).not.toContain('Database');
     });
 });

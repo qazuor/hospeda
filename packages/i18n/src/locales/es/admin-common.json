@@ -172,6 +172,15 @@
         }
     },
     "toastErrors": {
+        "requestIdFooter": "Código: {{requestId}}",
+        "status": {
+            "sessionExpired": "Se venció tu sesión. Ingresá de nuevo.",
+            "forbidden": "No tenés permiso para hacer esto.",
+            "notFound": "No encontramos lo que buscabas. Puede que lo hayan borrado.",
+            "conflict": "Otra persona cambió esto o ya existe. Recargá y probá de nuevo.",
+            "rateLimit": "Hiciste muchas acciones seguidas. Esperá un momento.",
+            "server": "Algo falló de nuestro lado. Ya quedó registrado."
+        },
         "cancelled": {
             "title": "Solicitud cancelada",
             "description": "La solicitud fue cancelada."
