@@ -47,16 +47,25 @@ function world({
 }: World = {}) {
     const proposalModel = {
         findById: vi.fn(async ({ id }: { id: string }) =>
-            found && id === PROPOSAL ? { id: PROPOSAL, number: 7, outcome, erasedAt: null } : null
+            found && id === PROPOSAL
+                ? { id: PROPOSAL, number: 7, outcome, outcomeVersionId: LATEST, erasedAt: null }
+                : null
         ),
         lockById: vi.fn(async ({ id }: { id: string }) =>
-            found && id === PROPOSAL ? { id: PROPOSAL, number: 7, outcome, erasedAt: null } : null
+            found && id === PROPOSAL
+                ? { id: PROPOSAL, number: 7, outcome, outcomeVersionId: LATEST, erasedAt: null }
+                : null
         ),
         setOutcome: vi.fn(async (_input: unknown) => true),
         clearOutcome: vi.fn(async (_input: unknown) => true),
         touchActivity: vi.fn(async (_input: unknown) => true)
     };
     const versionModel = {
+        // A newer version first: the undone one is found by id, not by position.
+        listByProposal: vi.fn(async () => [
+            { id: 'newer', versionNumber: 2 },
+            { id: LATEST, versionNumber: 1 }
+        ]),
         findDraft: vi.fn(async () => (draft ? { versionNumber: 2 } : null)),
         findLatestIssued: vi.fn(async () =>
             issued ? { id: LATEST, ...issued, status: 'ISSUED' } : null
@@ -277,7 +286,7 @@ describe('CommercialProposalService.clearOutcome', () => {
 
         const result = await service.clearOutcome({ actor, id: PROPOSAL }, { tx: TX });
 
-        expect(result.data).toEqual({ id: PROPOSAL, number: 7 });
+        expect(result.data).toEqual({ id: PROPOSAL, number: 7, versionNumber: 1 });
         expect(proposalModel.clearOutcome).toHaveBeenCalledExactlyOnceWith({
             id: PROPOSAL,
             tx: TX
@@ -298,6 +307,17 @@ describe('CommercialProposalService.clearOutcome', () => {
         expect(await refused(service.clearOutcome({ actor, id: PROPOSAL }, { tx: TX }))).toBe(
             reason
         );
+        expect(proposalModel.clearOutcome).not.toHaveBeenCalled();
+    });
+
+    it('refuses with a typed error when the answered version is missing', async () => {
+        const { service, proposalModel, versionModel } = world({ outcome: 'ACCEPTED' });
+        versionModel.listByProposal.mockResolvedValue([{ id: 'newer', versionNumber: 2 }]);
+
+        const result = await service.clearOutcome({ actor, id: PROPOSAL }, { tx: TX });
+
+        expect(result.error?.code).toBe('INTERNAL_ERROR');
+        expect(result.error?.message).toBe('The answered version of the proposal is missing');
         expect(proposalModel.clearOutcome).not.toHaveBeenCalled();
     });
 

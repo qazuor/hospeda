@@ -9,6 +9,7 @@ export * from './proposal-detail.js';
 export * from './proposal-documents.js';
 export * from './proposal-draft-content.js';
 export * from './proposal-drafts.js';
+export * from './proposal-email-preview.js';
 export * from './proposal-erasure.js';
 export * from './proposal-issue.js';
 export * from './proposal-linked-user.js';

@@ -13,11 +13,14 @@ import {
     adminDiscardProposalDraftRoute,
     adminSaveProposalDraftRoute
 } from './drafts';
+import { adminPreviewProposalEmailRoute } from './email-preview';
 import { adminIssueProposalRoute } from './issue';
 import { adminSetProposalLinkedUserRoute } from './linked-user';
 import { adminListProposalsRoute } from './list';
 import { adminProposalOptionsRoute } from './options';
+import { adminClearProposalOutcomeRoute, adminSetProposalOutcomeRoute } from './outcome';
 import { adminGetProposalPdfRoute } from './pdf';
+import { adminCreateProposalVersionRoute } from './versions';
 
 /** `/api/v1/admin/commercial-proposals`. */
 export const commercialProposalAdminRoutes = createRouter()
@@ -27,6 +30,10 @@ export const commercialProposalAdminRoutes = createRouter()
     .route('/', adminSaveProposalDraftRoute)
     .route('/', adminDiscardProposalDraftRoute)
     .route('/', adminIssueProposalRoute)
+    .route('/', adminCreateProposalVersionRoute)
+    .route('/', adminSetProposalOutcomeRoute)
+    .route('/', adminClearProposalOutcomeRoute)
     .route('/', adminSetProposalLinkedUserRoute)
     .route('/', adminGetProposalPdfRoute)
+    .route('/', adminPreviewProposalEmailRoute)
     .route('/', adminProposalDetailRoute);

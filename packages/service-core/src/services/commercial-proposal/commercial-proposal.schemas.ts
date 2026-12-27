@@ -7,6 +7,7 @@
 
 import {
     CommercialProposalDraftUpdateInputSchema,
+    CommercialProposalEmailPreviewInputSchema,
     CommercialProposalIssueInputSchema,
     CommercialProposalLinkedUserInputSchema,
     CommercialProposalOutcomeInputSchema
@@ -44,4 +45,11 @@ export const versionPdfSchema = z
 /** Input of the account link. */
 export const linkedUserSchema = CommercialProposalLinkedUserInputSchema.extend({
     id: z.string().uuid()
+});
+
+/** Input of the email preview of a version. */
+export const emailPreviewSchema = CommercialProposalEmailPreviewInputSchema.extend({
+    id: z.string().uuid(),
+    // Same int4 bound as `versionPdfSchema`.
+    versionNumber: z.number().int().positive().max(2147483647)
 });
