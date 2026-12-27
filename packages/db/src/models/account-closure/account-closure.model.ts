@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { DrizzleClient } from '../../types.ts';
 import type { ListingVertical } from '../listing/listing-publication.model.ts';
+import { notificationLogModel } from '../notification-log/notificationLog.model.ts';
 import {
     ACCOUNT_CLOSURE_CONTACT_KEYS,
     APPLICATION_EMAIL_PSEUDONYM_PREFIX,
@@ -228,7 +229,10 @@ export const accountClosureModel = {
      * (g) pseudonymises the `users` row: mailbox, display, first and last name, slug (a copy of
      *     the name), and every phone and mailbox in `contact_info`; writes `deleted_at` and
      *     `deleted_by_id`. Writing `deleted_at` fires `trg_softdelete_bookmarks_on_users`
-     *     (`extras/003`), which deletes the bookmarks OTHER accounts saved on this one.
+     *     (`extras/003`), which deletes the bookmarks OTHER accounts saved on this one;
+     * (h) replaces the address in its bounced mails by a fingerprint, also for a bounce still to
+     *     come (HOS-4494). It lives here, and `fingerprintAddress` is required, so that no way of
+     *     closing an account can leave it out; the key of the fingerprint belongs to the API.
      *
      * It does NOT touch, by DEC-DATA-005📌5: the audit log (`domain_event`, actor and subject by
      * id), payments, the payer name and mailbox copied on each `receipt` (the law requires
@@ -245,8 +249,9 @@ export const accountClosureModel = {
         readonly userId: string;
         readonly actorId: string;
         readonly at: Date;
+        readonly fingerprintAddress: (input: { readonly address: string }) => string;
     }): Promise<CloseAccountResult> {
-        const { tx, userId, actorId, at } = args;
+        const { tx, userId, actorId, at, fingerprintAddress } = args;
         const current = await tx.execute(sql`SELECT email FROM users WHERE id = ${userId}`);
         const currentRow = current.rows[0];
         if (!currentRow) {
@@ -323,6 +328,13 @@ export const accountClosureModel = {
                 reason: `expected 1 live account row, updated ${updated.rows.length}`
             });
         }
+
+        await notificationLogModel.forgetClosedAccountAddress({
+            tx,
+            recipient: oldEmail,
+            recipientFingerprint: fingerprintAddress({ address: oldEmail }),
+            at
+        });
 
         return {
             replacedApplicationIds: applications.rows.map((row) => String(row.id)),

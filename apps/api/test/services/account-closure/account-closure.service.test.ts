@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => {
         lockPartnerPresence: vi.fn(),
         closeAccount: vi.fn(),
         pseudonymise: vi.fn(),
-        forgetClosedAccountAddress: vi.fn(),
         relayLock: vi.fn(),
         insert: vi.fn(),
         canCharge: vi.fn(),
@@ -52,12 +51,6 @@ vi.mock('@repo/db', () => ({
             mocks.lockKeys.push(args.key);
         }
     },
-    notificationLogModel: {
-        forgetClosedAccountAddress: (...args: unknown[]) => {
-            mocks.calls.push('forgetClosedAccountAddress');
-            return mocks.forgetClosedAccountAddress(...args);
-        }
-    },
     domainEventModel: {
         insert: (...args: unknown[]) => {
             mocks.calls.push('insert');
@@ -92,6 +85,7 @@ vi.mock(
 vi.mock('../../../src/utils/logger', () => ({ apiLogger: { info: vi.fn(), warn: vi.fn() } }));
 
 import { AccountClosureService } from '../../../src/services/account-closure/account-closure.service';
+import { fingerprintAddress } from '../../../src/services/email-outbox/bounced-address-log';
 
 const JUAN = '11111111-1111-4111-8111-111111111111';
 const ADMIN = '22222222-2222-4222-8222-222222222222';
@@ -247,7 +241,6 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
             'canCharge',
             'closeAccount',
             'pseudonymise',
-            'forgetClosedAccountAddress',
             'insert',
             'insert'
         ]);
@@ -255,20 +248,13 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         // closure transaction.
         expect(mocks.relayLock).toHaveBeenCalledWith({ tx: { tx: true } });
         expect(mocks.pseudonymise).toHaveBeenCalledWith({ tx: { tx: true }, userId: JUAN });
-        // HOS-4494: the bounced address is replaced in the closure transaction.
-        expect(mocks.forgetClosedAccountAddress).toHaveBeenCalledWith({
-            tx: { tx: true },
-            recipient: 'juan@example.com',
-            recipientFingerprint: 'fingerprint:juan@example.com',
-            at: new Date('2026-10-12T12:00:00.000Z')
-        });
         expect(mocks.lockKeys).toEqual([
             `trial-start:${JUAN}:accommodation`,
             `trial-start:${JUAN}:venue`,
             `trial-start:${JUAN}:experience`
         ]);
         expect(mocks.closeAccount).toHaveBeenCalledWith(
-            expect.objectContaining({ userId: JUAN, actorId: ADMIN })
+            expect.objectContaining({ userId: JUAN, actorId: ADMIN, fingerprintAddress })
         );
         const [accountEvent, applicationEvent] = mocks.insert.mock.calls.map(([event]) => event);
         expect(accountEvent).toMatchObject({

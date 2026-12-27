@@ -9,8 +9,7 @@ import {
     type DrizzleClient,
     domainEventModel,
     getDb,
-    listingPublicationModel,
-    notificationLogModel
+    listingPublicationModel
 } from '@repo/db';
 import { type AccountClosurePreview, ServiceErrorCode, VerticalEnum } from '@repo/schemas';
 import {
@@ -216,16 +215,10 @@ export class AccountClosureService {
                 tx,
                 userId,
                 actorId: actor.id,
-                at
+                at,
+                fingerprintAddress
             });
             await this.pseudonymiseIntegrationData({ tx, userId });
-            // HOS-4494: bounces outlive the account, also the ones still to come.
-            await notificationLogModel.forgetClosedAccountAddress({
-                tx,
-                recipient: read.email,
-                recipientFingerprint: fingerprintAddress({ address: read.email }),
-                at
-            });
             await domainEventModel.insert({
                 tx,
                 eventType: 'account.closed_on_request',
