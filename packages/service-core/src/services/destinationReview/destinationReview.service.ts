@@ -30,6 +30,7 @@ import {
     DestinationReviewUpdateInputSchema,
     type EntityFilters,
     LifecycleStatusEnum,
+    MODERATION_ALREADY_RESOLVED_REASON,
     ModerationStatusEnum,
     ServiceErrorCode
 } from '@repo/schemas';
@@ -61,6 +62,19 @@ import type { DestinationReviewHookState } from './destinationReview.types';
 
 /** Entity-specific filter fields for destination review admin search. */
 type DestinationReviewEntityFilters = EntityFilters<typeof DestinationReviewAdminSearchSchema>;
+
+/** Input of a moderation decision over a destination review. */
+export interface DestinationReviewModerateInput {
+    /** UUID of the review to moderate. */
+    readonly id: string;
+    readonly decision: ModerationStatusEnum.APPROVED | ModerationStatusEnum.REJECTED;
+    /** Free-text reason. */
+    readonly reason?: string;
+    /** The state the caller saw; when the review left it, the decision is a conflict. */
+    readonly expectedState?: ModerationStatusEnum;
+    /** The moderating actor. */
+    readonly actor: Actor;
+}
 
 /**
  * Service for managing destination reviews.
@@ -782,8 +796,10 @@ export class DestinationReviewService extends BaseCrudService<
      * @param input.id - UUID of the review to moderate.
      * @param input.decision - `APPROVED` or `REJECTED`.
      * @param input.reason - Optional free-text reason (required for REJECTED by convention).
+     * @param input.expectedState - Optional state the caller saw; see
+     *   {@link moderateReviewWithOutcome}.
      * @param input.actor - The moderating actor.
-     * @returns The updated review, or an error output.
+     * @returns The review as it is now, or an error output.
      *
      * @example
      * ```ts
@@ -795,48 +811,68 @@ export class DestinationReviewService extends BaseCrudService<
      * });
      * ```
      */
-    public async moderateReview(input: {
-        readonly id: string;
-        readonly decision: ModerationStatusEnum.APPROVED | ModerationStatusEnum.REJECTED;
-        readonly reason?: string;
-        readonly actor: Actor;
-    }): Promise<ServiceOutput<DestinationReview>> {
-        const { id, decision, reason, actor } = input;
+    public async moderateReview(
+        input: DestinationReviewModerateInput
+    ): Promise<ServiceOutput<DestinationReview>> {
+        const result = await this.moderateReviewWithOutcome(input);
+        if (result.error) return { error: result.error };
+        return { data: result.data.review };
+    }
+
+    /**
+     * Same as {@link moderateReview}, and also reports whether THIS call is the one that
+     * moved the review into the decision (HOS-4141). `applyModeration` settles it in the
+     * database, never with an unlocked read followed by a write.
+     *
+     * With `expectedState`, a review that is no longer in that state is a conflict:
+     * `ALREADY_EXISTS` with reason `MODERATION_ALREADY_RESOLVED` and
+     * `details.currentState`, and nothing is written. Without it, repeating the decision
+     * the review already has still saves the new reason, moderator and date. In neither
+     * case is anything recalculated or revalidated.
+     *
+     * @param input - Moderation decision input.
+     * @returns The review as it is now and whether this call changed its state.
+     */
+    public async moderateReviewWithOutcome(
+        input: DestinationReviewModerateInput
+    ): Promise<ServiceOutput<{ review: DestinationReview; transitioned: boolean }>> {
+        const { id, decision, reason, expectedState, actor } = input;
         try {
             checkCanModerateDestinationReview(actor);
 
-            const existing = await this.model.findById(id);
-            if (!existing) {
+            const outcome = await this.model.applyModeration({
+                id,
+                decision,
+                moderatedById: actor.id,
+                reason,
+                expectedState
+            });
+            if (!outcome) {
                 throw new ServiceError(
                     ServiceErrorCode.NOT_FOUND,
                     `Destination review not found: ${id}`
                 );
             }
-
-            const updated = await this.model.update(
-                { id },
-                {
-                    moderationState: decision,
-                    moderatedById: actor.id,
-                    moderatedAt: new Date(),
-                    moderationReason: reason ?? null
+            const { row: review, changed } = outcome;
+            if (!changed) {
+                if (expectedState !== undefined) {
+                    throw new ServiceError(
+                        ServiceErrorCode.ALREADY_EXISTS,
+                        'Moderation already resolved',
+                        { currentState: review.moderationState },
+                        MODERATION_ALREADY_RESOLVED_REASON
+                    );
                 }
-            );
-
-            if (!updated) {
-                throw new ServiceError(
-                    ServiceErrorCode.NOT_FOUND,
-                    `Destination review not found after update: ${id}`
-                );
+                return { data: { review, transitioned: false } };
             }
 
-            // Public stats only count APPROVED reviews, so every moderation
-            // decision must re-aggregate and refresh the destination page.
+            // Public stats only count APPROVED reviews, so every state change
+            // must re-aggregate and refresh the destination page.
             // Best-effort: a stats/revalidation failure must not undo the
             // moderation decision (the review row is already committed).
             try {
-                await this.recalculateAndUpdateDestinationStats(updated.destinationId);
-                const destinationSlug = await this._resolveDestinationSlug(updated.destinationId);
+                await this.recalculateAndUpdateDestinationStats(review.destinationId);
+                const destinationSlug = await this._resolveDestinationSlug(review.destinationId);
                 this._scheduleDestinationRevalidation(destinationSlug);
             } catch (statsErr) {
                 this.logger.warn(
@@ -844,10 +880,17 @@ export class DestinationReviewService extends BaseCrudService<
                 );
             }
 
-            return { data: updated };
+            return { data: { review, transitioned: true } };
         } catch (err) {
             if (err instanceof ServiceError) {
-                return { error: { code: err.code, message: err.message } };
+                return {
+                    error: {
+                        code: err.code,
+                        message: err.message,
+                        details: err.details,
+                        reason: err.reason
+                    }
+                };
             }
             const message = err instanceof Error ? err.message : String(err);
             return { error: { code: ServiceErrorCode.INTERNAL_ERROR, message } };

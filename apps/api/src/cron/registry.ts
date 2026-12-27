@@ -63,7 +63,6 @@ import {
     refreshExternalReputationJob,
     searchIndexRefreshJob,
     sessionRecordingRetentionJob,
-    socialPublishDispatchJob,
     subscriptionGraceReminderJob,
     subscriptionPauseEndJob,
     subscriptionRenewalNoticeJob,
@@ -155,7 +154,6 @@ export const cronJobs: CronJobDefinition[] = [
     // that survives it (HOS-1063 A-6, R-4).
     viewMonthlyRollupJob,
     refreshExternalReputationJob,
-    socialPublishDispatchJob,
     pollApifyReputationRunsJob,
     listingCoverageReconcilerJob,
     listingInactivityArchiveJob,

@@ -312,7 +312,7 @@ describe('Auth lockout edge cases [SPEC-026 T-026 / GAP-015]', () => {
         expect(signInLockedRes.status).toBe(429);
 
         // Act: the forgot-password endpoint uses a separate lockout key
-        // (email + IP composite key, different from the pure-email sign-in key)
+        // (its own `forgot-password:` prefix)
         // so it should NOT be affected by the sign-in lockout.
         const forgotRes = await forgotPassword({ app, email: TEST_EMAIL });
 
@@ -380,7 +380,7 @@ describe('Auth lockout edge cases [SPEC-026 T-026 / GAP-015]', () => {
         const resendLockedRes = await sendVerificationEmail({ app, email: TEST_EMAIL });
         expect(resendLockedRes.status).toBe(429);
 
-        // Act: sign-in uses a pure email key (no prefix, no IP) so a resend lockout
+        // Act: sign-in uses its own `signin:` keys so a resend lockout
         // must NOT carry over to the sign-in counter.
         const signInRes = await signIn({ app, email: TEST_EMAIL, password: WRONG_PASSWORD });
 

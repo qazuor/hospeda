@@ -35,7 +35,7 @@ import { RoleEnum } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { rawConfig } from '@/config/ia/index';
-import { AdminIAConfigSchema } from '@/config/ia/schema';
+import { AdminIAConfigSchema, resolveLabel } from '@/config/ia/schema';
 import { KNOWN_DATA_TOUR_IDS, type TourRole } from '@/config/ia/tour.schema';
 import { tours } from '@/config/ia/tours';
 
@@ -86,7 +86,6 @@ function makeValidConfig(): ConfigInput {
                 ]
             }
         },
-        tabs: {},
         createActions: {},
         roles: {
             [RoleEnum.HOST]: {
@@ -341,13 +340,13 @@ describe('Welcome tour catalog (SPEC-174 T-007)', () => {
     });
 
     it('each enabled role has exactly one welcome tour in the catalog', () => {
-        const enabledRoles = [RoleEnum.HOST, RoleEnum.EDITOR, RoleEnum.ADMIN, RoleEnum.SUPER_ADMIN];
+        const enabledRoles = [RoleEnum.ADMIN, RoleEnum.SUPER_ADMIN];
 
         for (const role of enabledRoles) {
             const welcomeToursForRole = Object.values(tours).filter((t) => {
                 if (t.kind !== 'welcome') return false;
                 // t.roles is TourRole[] (inferred from the catalog — no 'all' is used).
-                // RoleEnum values overlap with TourRole string values for the 4 enabled roles,
+                // RoleEnum values overlap with TourRole string values for the enabled roles,
                 // so casting to readonly string[] for the includes() call is safe here.
                 return (t.roles as readonly string[]).includes(role as string);
             });
@@ -358,21 +357,10 @@ describe('Welcome tour catalog (SPEC-174 T-007)', () => {
         }
     });
 
-    it('no disabled role (SPONSOR, CLIENT_MANAGER) has a welcome tour', () => {
-        const disabledRoles = [RoleEnum.SPONSOR, RoleEnum.CLIENT_MANAGER];
-
-        for (const role of disabledRoles) {
-            const welcomeToursForRole = Object.values(tours).filter(
-                (t) =>
-                    t.kind === 'welcome' &&
-                    Array.isArray(t.roles) &&
-                    (t.roles as readonly string[]).includes(role as string)
-            );
-            expect(
-                welcomeToursForRole,
-                `Expected no welcome tour for disabled role '${role}'`
-            ).toHaveLength(0);
-        }
+    it('limits every welcome and contextual tour to admin roles', () => {
+        expect(new Set(Object.values(tours).flatMap((tour) => tour.roles))).toEqual(
+            new Set(['ADMIN', 'SUPER_ADMIN'])
+        );
     });
 
     it('all welcome tour step targets are center or in KNOWN_DATA_TOUR_IDS', () => {
@@ -422,33 +410,17 @@ describe('Welcome tour catalog (SPEC-174 T-007)', () => {
         }
     });
 
-    it('all welcome tour steps have es, en, and pt labels', () => {
+    it('all welcome tour steps have a title and a body', () => {
         const welcomeTours = Object.values(tours).filter((t) => t.kind === 'welcome');
         for (const tour of welcomeTours) {
             for (const step of tour.steps) {
                 expect(
-                    step.title.es,
-                    `Tour '${tour.id}' step '${step.id}' missing es title`
+                    resolveLabel({ label: step.title }),
+                    `Tour '${tour.id}' step '${step.id}' has no title`
                 ).toBeTruthy();
                 expect(
-                    step.title.en,
-                    `Tour '${tour.id}' step '${step.id}' missing en title`
-                ).toBeTruthy();
-                expect(
-                    step.title.pt,
-                    `Tour '${tour.id}' step '${step.id}' missing pt title`
-                ).toBeTruthy();
-                expect(
-                    step.body.es,
-                    `Tour '${tour.id}' step '${step.id}' missing es body`
-                ).toBeTruthy();
-                expect(
-                    step.body.en,
-                    `Tour '${tour.id}' step '${step.id}' missing en body`
-                ).toBeTruthy();
-                expect(
-                    step.body.pt,
-                    `Tour '${tour.id}' step '${step.id}' missing pt body`
+                    resolveLabel({ label: step.body }),
+                    `Tour '${tour.id}' step '${step.id}' has no body`
                 ).toBeTruthy();
             }
         }

@@ -15,8 +15,8 @@ export const userTagModerationQueryKeys = {
 
 /** Extended USER tag with owner info for moderation view. */
 export interface UserTagWithOwner extends Tag {
-    readonly ownerDisplayName?: string;
-    readonly ownerEmail?: string;
+    readonly ownerDisplayName?: string | null;
+    readonly ownerEmail?: string | null;
     /**
      * Every role the tag's owner holds (HOS-296).
      *

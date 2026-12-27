@@ -35,7 +35,7 @@ describe('HOS-2519 email previews sidebar entry', () => {
         const link = findEmailPreviewsLink();
 
         expect(link.route).toBe('/platform/emails');
-        expect(link.label.es).toBe('Emails');
+        expect(link.label).toBe('Emails');
     });
 
     it('is gated on exactly NOTIFICATION_TEMPLATE_PREVIEW and hides without it', () => {

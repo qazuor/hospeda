@@ -345,6 +345,7 @@ const bucketCounts = Object.fromEntries(Object.entries(buckets).map(([key, rows]
                             <OwnerListingCard listing={listing} locale={locale}
                                 publishAffordance={affordance}
                                 notices={noticesByVertical.get(listing.vertical)?.byListingId.get(listing.id)}
+                                trialRunning={noticesByVertical.get(listing.vertical)?.trialRunning ?? null}
                             />
                         );
                     })}

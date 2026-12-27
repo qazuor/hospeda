@@ -16,11 +16,11 @@
  * ```
  */
 
-import { anonymizeEmail } from '@repo/utils';
-import type { BrowserOptions, ErrorEvent } from '@sentry/react';
+import type { BrowserOptions, ErrorEvent, EventHint } from '@sentry/react';
 import * as Sentry from '@sentry/react';
 import { env } from '@/env';
 import { adminLogger } from '../../utils/logger';
+import { sanitizeBreadcrumb, sanitizeEvent, sanitizeSpan } from './sanitize-event';
 
 /**
  * Sentry configuration options
@@ -34,10 +34,6 @@ export interface SentryConfig {
     readonly release: string | undefined;
     /** Sample rate for traces (0.0 - 1.0) */
     readonly tracesSampleRate: number;
-    /** Sample rate for session replays on error (0.0 - 1.0) */
-    readonly replaysOnErrorSampleRate: number;
-    /** Sample rate for session replays (0.0 - 1.0) */
-    readonly replaysSessionSampleRate: number;
 }
 
 /**
@@ -59,10 +55,7 @@ function getSentryConfig(): SentryConfig {
         // (SPEC-146).
         release: env.VITE_SENTRY_RELEASE || 'development',
         // Performance monitoring
-        tracesSampleRate: 0.1, // 10% of transactions
-        // Session replay
-        replaysOnErrorSampleRate: 1.0, // 100% when error occurs
-        replaysSessionSampleRate: 0.1 // 10% of sessions
+        tracesSampleRate: 0.1 // 10% of transactions
     };
 }
 
@@ -89,8 +82,8 @@ const DENIED_HEADER_FRAGMENTS: string[] = [
  *
  * v11 defaults collect cookies, request/response bodies, user info and URL
  * query params. The admin sends NONE of those: no cookies, no auth headers, no
- * HTTP bodies, no automatic user info (the user is set manually via
- * `setSentryUser` with an anonymized email) and no URL query params.
+ * HTTP bodies, no automatic user info (`setSentryUser`
+ * attaches only the id) and no URL query params.
  *
  * Exported so tests pin it.
  */
@@ -108,20 +101,12 @@ export const SENTRY_DATA_COLLECTION: NonNullable<BrowserOptions['dataCollection'
 };
 
 /**
- * Strip the query string and fragment from a URL-like string.
- */
-function stripQueryAndFragment(url: string): string {
-    const index = url.search(/[?#]/);
-    return index === -1 ? url : url.slice(0, index);
-}
-
-/**
- * `beforeSend` scrubber: drops sensitive headers and, as defense in depth on
- * top of `dataCollection`, never ships a query string or fragment.
+ * `beforeSend` scrubber: drops the credential headers and hands the event to
+ * `sanitizeEvent`, which takes personal data out of the rest (HOS-3918).
  *
  * Exported so it is unit-testable independently of `Sentry.init()`.
  */
-export function applyBeforeSend(event: ErrorEvent): ErrorEvent {
+export function applyBeforeSend(event: ErrorEvent, hint?: EventHint): ErrorEvent {
     if (event.request?.headers) {
         const {
             Authorization: _auth,
@@ -132,17 +117,7 @@ export function applyBeforeSend(event: ErrorEvent): ErrorEvent {
         event.request.headers = cleanHeaders;
     }
 
-    if (event.request) {
-        if ('query_string' in event.request) {
-            const { query_string: _queryString, ...safeRequest } = event.request;
-            event.request = safeRequest;
-        }
-        if (typeof event.request.url === 'string') {
-            event.request.url = stripQueryAndFragment(event.request.url);
-        }
-    }
-
-    return event;
+    return sanitizeEvent({ event, hint });
 }
 
 /**
@@ -157,8 +132,8 @@ const PROJECT_TAGS = {
  * Check if Sentry should be initialized
  */
 function shouldInitializeSentry(): boolean {
-    // @sentry/react targets the browser. Its integrations (browserTracing,
-    // replay) reach for `window`/DOM APIs and the SDK is not safe to init in
+    // @sentry/react targets the browser. Its integrations (browserTracing)
+    // reach for `window`/DOM APIs and the SDK is not safe to init in
     // Nitro's node-server SSR bundle. Server-side error tracking should go
     // through the API's own Sentry middleware, not the React SDK.
     if (typeof window === 'undefined') {
@@ -202,6 +177,9 @@ export function initSentry(): void {
     }
 
     const config = getSentryConfig();
+    const apiOrigin = new URL(env.VITE_API_URL).origin;
+    // Sentry matches strings by substring; require the entire API origin instead.
+    const escapedApiOrigin = apiOrigin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
     Sentry.init({
         dsn: config.dsn,
@@ -215,39 +193,24 @@ export function initSentry(): void {
 
         // Performance Monitoring
         tracesSampleRate: config.tracesSampleRate,
+        tracePropagationTargets: [new RegExp(`^${escapedApiOrigin}(?:[/?#]|$)`)],
 
-        // Session Replay
-        replaysSessionSampleRate: config.replaysSessionSampleRate,
-        replaysOnErrorSampleRate: config.replaysOnErrorSampleRate,
-
-        // Integrations
-        integrations: [
-            Sentry.browserTracingIntegration(),
-            Sentry.replayIntegration({
-                // Privacy hardening (production launch, real users' PII):
-                // mask all text content for privacy
-                maskAllText: true,
-                // Block all media (images, videos) — may include user uploads
-                // (accommodation photos, avatars) or other sensitive content
-                blockAllMedia: true
-            })
-        ],
+        // No Session Replay: its recording keeps the address of the page, with the text or email
+        // that was searched, and the SDK gives no way to clean it (HOS-3918).
+        integrations: [Sentry.browserTracingIntegration()],
 
         // v11 `dataCollection` defaults are permissive. Pin the restrictive
         // v10 posture explicitly.
         dataCollection: SENTRY_DATA_COLLECTION,
 
-        // Filter out sensitive data (headers, query string, fragment)
+        // Filter out credentials and personal data
         beforeSend: applyBeforeSend,
 
-        // Filter breadcrumbs
-        beforeBreadcrumb(breadcrumb) {
-            // Filter out noisy console logs
-            if (breadcrumb.category === 'console' && breadcrumb.level === 'debug') {
-                return null;
-            }
-            return breadcrumb;
-        }
+        // Page loads and requests: v11 streams spans and `beforeSend` never sees them
+        beforeSendSpan: sanitizeSpan,
+
+        // Same cleaning for what the SDK records of the session
+        beforeBreadcrumb: (breadcrumb) => sanitizeBreadcrumb(breadcrumb)
     });
 
     isInitialized = true;
@@ -264,24 +227,13 @@ export function isSentryInitialized(): boolean {
 /**
  * Set user context in Sentry.
  *
- * The email is anonymized (domain-only) before being attached to the Sentry
- * scope — never the raw address — so Sentry issues never leak PII while
- * still letting support cross-reference the user id.
+ * Only the id is attached (HOS-3918): it is enough to find the account in the
+ * panel, and neither the name nor the email leave.
  */
-export function setSentryUser(
-    user: { id: string; email?: string; username?: string } | null
-): void {
+export function setSentryUser(user: { readonly id: string } | null): void {
     if (!isInitialized) return;
 
-    if (user) {
-        Sentry.setUser({
-            id: user.id,
-            email: user.email ? anonymizeEmail(user.email) : undefined,
-            username: user.username
-        });
-    } else {
-        Sentry.setUser(null);
-    }
+    Sentry.setUser(user ? { id: user.id } : null);
 }
 
 /**

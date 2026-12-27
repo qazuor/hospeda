@@ -14,6 +14,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createAppLogsColumns } from './app-logs.columns';
 
 /** Inferred item type from the canonical schema. */
@@ -36,7 +37,7 @@ export const appLogsConfig: EntityConfig<AppLogItem> = {
     apiEndpoint: '/api/v1/admin/logs',
 
     // Routes — read-only list, no detail/edit pages
-    basePath: '/platform/ops/logs',
+    basePath: ADMIN_ROUTES.appLogs.list,
 
     // Schemas: `z.coerce.date()` fields handle ISO strings returned over HTTP
     // TYPE-WORKAROUND: AppLogEntrySchema carries Zod-branded effects; the structural

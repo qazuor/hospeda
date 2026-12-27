@@ -30,6 +30,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { QrCodeForm } from '../QrCodeForm';
 import { diffRenderOptions } from '../qr-code-form.payload';
 
+const guard = vi.hoisted(() => ({ isDirty: undefined as undefined | (() => boolean) }));
+vi.mock('@/components/shared/UnsavedChangesGuard', () => ({
+    UnsavedChangesGuard: ({ isDirty }: { isDirty: () => boolean }) => {
+        guard.isDirty = isDirty;
+        return null;
+    }
+}));
+
 const RED = '#ff0000';
 
 /** A code stored red, exactly as the API would hand one back. */
@@ -419,5 +427,31 @@ describe('QrCodeForm — a refused submit says so', () => {
 
         await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
         expect(screen.queryByTestId('qr-code-form-error')).toBeNull();
+    });
+});
+
+describe('QrCodeForm — unsaved changes (HOS-3930)', () => {
+    it('tells the guard about an edited field or tag, and forgets a field once undone', () => {
+        const hasTagChanges = vi.fn(() => false);
+        render(
+            <QrCodeForm
+                mode="edit"
+                initialData={redQrCode()}
+                onSubmit={vi.fn()}
+                onCancel={vi.fn()}
+                hasTagChanges={hasTagChanges}
+            />
+        );
+        const label = screen.getByDisplayValue('Cartelera plaza Ramírez');
+        expect(guard.isDirty?.()).toBe(false);
+
+        fireEvent.change(label, { target: { value: 'Otra cartelera' } });
+        expect(guard.isDirty?.()).toBe(true);
+
+        fireEvent.change(label, { target: { value: 'Cartelera plaza Ramírez' } });
+        expect(guard.isDirty?.()).toBe(false);
+
+        hasTagChanges.mockReturnValue(true);
+        expect(guard.isDirty?.()).toBe(true);
     });
 });

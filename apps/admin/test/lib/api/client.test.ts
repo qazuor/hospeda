@@ -18,7 +18,6 @@ describe('fetchApi', () => {
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
         vi.stubEnv('VITE_API_URL', 'http://api.test/');
-        vi.stubEnv('VITE_DEBUG_ACTOR_ID', '');
     });
 
     afterEach(() => {
@@ -39,6 +38,21 @@ describe('fetchApi', () => {
         expect(url).toBe('http://api.test/api/v1/protected/whats-new');
         expect(init.credentials).toBe('include');
         expect(new Headers(init.headers).get(AUTH_SURFACE_HEADER)).toBe('admin');
+    });
+
+    it('never sends the x-actor-id or x-user-id impersonation headers (SEC-20)', async () => {
+        // Arrange
+        vi.stubEnv('VITE_DEBUG_ACTOR_ID', 'user-123');
+        fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ ok: 1 }), { status: 200 }));
+
+        // Act
+        await fetchApi({ path: '/api/v1/admin/users' });
+
+        // Assert
+        const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+        const headers = new Headers(init.headers);
+        expect(headers.get('x-actor-id')).toBeNull();
+        expect(headers.get('x-user-id')).toBeNull();
     });
 
     it('keeps the JSON body, method and caller headers', async () => {

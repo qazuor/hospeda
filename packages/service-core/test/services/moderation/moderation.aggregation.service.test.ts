@@ -9,8 +9,7 @@
  *  - Zero counts: returns { total: 0, byEntity: all zeros }.
  *
  * Mock strategy:
- *  - @repo/db: mock the four model singletons (accommodationModel, destinationModel,
- *    eventModel, postModel) so each `.count()` call is controllable without a
+ *  - @repo/db: mock the three model singletons (destinationModel, eventModel, postModel) so each `.count()` call is controllable without a
  *    real DB connection. Uses vi.hoisted() to avoid TDZ errors in vi.mock factories.
  *
  * AAA pattern throughout.
@@ -18,20 +17,16 @@
 
 // ---- vi.hoisted + vi.mock — must precede all imports ----------------------
 
-const { mockAccommodationModel, mockDestinationModel, mockEventModel, mockPostModel } = vi.hoisted(
-    () => ({
-        mockAccommodationModel: { count: vi.fn() },
-        mockDestinationModel: { count: vi.fn() },
-        mockEventModel: { count: vi.fn() },
-        mockPostModel: { count: vi.fn() }
-    })
-);
+const { mockDestinationModel, mockEventModel, mockPostModel } = vi.hoisted(() => ({
+    mockDestinationModel: { count: vi.fn() },
+    mockEventModel: { count: vi.fn() },
+    mockPostModel: { count: vi.fn() }
+}));
 
 vi.mock('@repo/db', async (importOriginal) => {
     const actual = await importOriginal<typeof import('@repo/db')>();
     return {
         ...actual,
-        accommodationModel: mockAccommodationModel,
         destinationModel: mockDestinationModel,
         eventModel: mockEventModel,
         postModel: mockPostModel
@@ -71,20 +66,13 @@ function makeUnprivilegedActor() {
 
 // Default counts returned when tests do not override them.
 const DEFAULT_COUNTS = {
-    accommodations: 3,
     destinations: 5,
     posts: 2,
     events: 1
 };
 
 /** Sets each mock model's count to the provided values. */
-function seedCounts(counts: {
-    accommodations: number;
-    destinations: number;
-    posts: number;
-    events: number;
-}): void {
-    mockAccommodationModel.count.mockResolvedValue(counts.accommodations);
+function seedCounts(counts: { destinations: number; posts: number; events: number }): void {
     mockDestinationModel.count.mockResolvedValue(counts.destinations);
     mockPostModel.count.mockResolvedValue(counts.posts);
     mockEventModel.count.mockResolvedValue(counts.events);
@@ -117,10 +105,9 @@ describe('ModerationAggregationService.getPendingCount', () => {
             // Assert
             expectSuccess(result);
             expect(result.data?.total).toBe(
-                expected.accommodations + expected.destinations + expected.posts + expected.events
+                expected.destinations + expected.posts + expected.events
             );
             expect(result.data?.byEntity).toEqual({
-                accommodations: expected.accommodations,
                 destinations: expected.destinations,
                 posts: expected.posts,
                 events: expected.events
@@ -136,10 +123,6 @@ describe('ModerationAggregationService.getPendingCount', () => {
             await service.getPendingCount(actor);
 
             // Assert — each model receives the correct filter
-            expect(mockAccommodationModel.count).toHaveBeenCalledWith(
-                { moderationState: PENDING, deletedAt: null },
-                expect.anything()
-            );
             expect(mockDestinationModel.count).toHaveBeenCalledWith(
                 { moderationState: PENDING, deletedAt: null },
                 expect.anything()
@@ -154,10 +137,10 @@ describe('ModerationAggregationService.getPendingCount', () => {
             );
         });
 
-        it('total equals the arithmetic sum of the four entity counts', async () => {
+        it('total equals the arithmetic sum of the three entity counts', async () => {
             // Arrange
             const actor = makeModerationActor();
-            seedCounts({ accommodations: 10, destinations: 20, posts: 5, events: 7 });
+            seedCounts({ destinations: 30, posts: 5, events: 7 });
 
             // Act
             const result = await service.getPendingCount(actor);
@@ -170,7 +153,7 @@ describe('ModerationAggregationService.getPendingCount', () => {
         it('returns total = 0 when all entities have zero PENDING items', async () => {
             // Arrange
             const actor = makeModerationActor();
-            seedCounts({ accommodations: 0, destinations: 0, posts: 0, events: 0 });
+            seedCounts({ destinations: 0, posts: 0, events: 0 });
 
             // Act
             const result = await service.getPendingCount(actor);
@@ -179,7 +162,6 @@ describe('ModerationAggregationService.getPendingCount', () => {
             expectSuccess(result);
             expect(result.data?.total).toBe(0);
             expect(result.data?.byEntity).toEqual({
-                accommodations: 0,
                 destinations: 0,
                 posts: 0,
                 events: 0
@@ -198,9 +180,9 @@ describe('ModerationAggregationService.getPendingCount', () => {
             await service.getPendingCount(actor, ctx);
 
             // Assert — each count call receives { tx: fakeTx }
-            expect(mockAccommodationModel.count).toHaveBeenCalledWith(expect.any(Object), {
-                tx: fakeTx
-            });
+            for (const model of [mockDestinationModel, mockPostModel, mockEventModel]) {
+                expect(model.count).toHaveBeenCalledWith(expect.any(Object), { tx: fakeTx });
+            }
         });
     });
 
@@ -226,8 +208,7 @@ describe('ModerationAggregationService.getPendingCount', () => {
             // Act
             await service.getPendingCount(actor);
 
-            // Assert — none of the four model count methods were called
-            expect(mockAccommodationModel.count).not.toHaveBeenCalled();
+            // Assert — none of the three model count methods were called
             expect(mockDestinationModel.count).not.toHaveBeenCalled();
             expect(mockPostModel.count).not.toHaveBeenCalled();
             expect(mockEventModel.count).not.toHaveBeenCalled();
@@ -255,7 +236,7 @@ describe('ModerationAggregationService.getPendingCount', () => {
         it('returns INTERNAL_ERROR when a model count throws an unexpected Error', async () => {
             // Arrange
             const actor = makeModerationActor();
-            mockAccommodationModel.count.mockRejectedValue(new Error('DB connection lost'));
+            mockPostModel.count.mockRejectedValue(new Error('DB connection lost'));
 
             // Act
             const result = await service.getPendingCount(actor);

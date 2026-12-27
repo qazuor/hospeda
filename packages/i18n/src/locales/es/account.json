@@ -37,7 +37,6 @@
         "nothingPending": "Nada pendiente en esta ficha",
         "messages": "Mensajes de huéspedes",
         "reviewsToAnswer": "Reseñas para responder",
-        "noInboxNote": "Hoy los mensajes y las reseñas existen sólo para alojamientos.",
         "editListing": "Editar la ficha",
         "allSections_one": "Ver todas las secciones ({{count}})",
         "allSections_other": "Ver todas las secciones ({{count}})",
@@ -780,6 +779,7 @@
                 "limitReachedTrial": "Llegaste al límite de interacciones de tu prueba.",
                 "nearLimitMixed": "Ya usaste el 80% de tus interacciones.",
                 "limitReachedMixed": "Llegaste al límite de tus interacciones.",
+                "addExtraPack": "Sumar más interacciones",
                 "seePlans": "Ver planes"
             },
             "notInPlan": {
@@ -2491,7 +2491,7 @@
         "back": {
             "account": "Volver a mi cuenta",
             "messages": "Volver a mis consultas",
-            "ownerMessages": "Volver a las consultas de mis propiedades",
+            "ownerMessages": "Volver a las consultas de mis publicaciones",
             "listings": "Volver a mis publicaciones",
             "properties": "Volver a mis propiedades",
             "events": "Volver a mis eventos",

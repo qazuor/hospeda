@@ -21,6 +21,7 @@ import { useTranslations } from '@/hooks/use-translations';
 import { initUmami } from '@/lib/analytics/umami-client';
 import { useSession } from '@/lib/auth-client';
 import { GlobalErrorBoundary } from '@/lib/error-boundaries';
+import { BASE_TITLE, getDocumentTitle } from '@/lib/nav/document-title';
 import { initSentry } from '@/lib/sentry';
 import '@repo/feedback/styles.css';
 
@@ -78,50 +79,6 @@ function NotFoundComponent() {
     );
 }
 
-const BASE_TITLE = 'Hospeda Admin';
-
-/**
- * Derives a document title from the validated IA config.
- *
- * Strategy: find the first section whose `defaultRoute` or `route` is a
- * prefix of the current pathname, then return `sectionLabel · Hospeda Admin`.
- * Falls back to `BASE_TITLE` when no section matches (e.g. `/me/profile`).
- *
- * Uses the 'es' locale label from the config (Argentina market default).
- * This avoids coupling the title to the i18n bundle or SECTION_LABELS map,
- * deriving it from the same authoritative config that drives the navigation.
- */
-/**
- * Derives a document title from the validated IA config.
- *
- * Strategy: find the section whose `defaultRoute` or `route` is the longest
- * prefix of the current pathname, then return `sectionLabel · Hospeda Admin`.
- * Falls back to `BASE_TITLE` when no section matches (e.g. `/me/profile`).
- *
- * Uses the 'es' locale label (Argentina market default). This avoids coupling
- * the title to the old SECTION_LABELS map — the IA config is the single
- * source of truth for section labels.
- */
-const titleForPath = (pathname: string): string => {
-    let bestLabel: string | undefined;
-    let bestScore = -1;
-
-    for (const section of Object.values(validatedConfig.sections)) {
-        for (const candidate of [section.defaultRoute ?? section.route, section.route]) {
-            if (!candidate) continue;
-            if (pathname === candidate || pathname.startsWith(`${candidate}/`)) {
-                const score = candidate.length;
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestLabel = section.label.es;
-                }
-            }
-        }
-    }
-
-    return bestLabel ? `${bestLabel} · ${BASE_TITLE}` : BASE_TITLE;
-};
-
 export const Route = createRootRoute({
     head: () => ({
         meta: [
@@ -149,7 +106,10 @@ function DocumentTitle() {
 
     useEffect(() => {
         if (typeof document !== 'undefined') {
-            document.title = titleForPath(pathname);
+            document.title = getDocumentTitle({
+                pathname,
+                sections: validatedConfig.sections
+            });
         }
     }, [pathname]);
 
@@ -201,7 +161,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 
     return (
         <html
-            lang={env.VITE_DEFAULT_LOCALE}
+            lang="es"
             data-app="admin"
         >
             <head>
@@ -261,7 +221,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                             <FeedbackErrorBoundary
                                 appSource="admin"
                                 apiUrl={env.VITE_API_URL}
-                                feedbackPageUrl={`${env.VITE_SITE_URL}/${env.VITE_DEFAULT_LOCALE}/feedback`}
+                                feedbackPageUrl={`${env.VITE_SITE_URL}/es/feedback`}
                                 deployVersion={env.VITE_APP_VERSION}
                                 userId={session?.user.id}
                                 userEmail={session?.user.email}
@@ -283,7 +243,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                     <FeedbackErrorBoundary
                         appSource="admin"
                         apiUrl={env.VITE_API_URL}
-                        feedbackPageUrl={`${env.VITE_SITE_URL}/${env.VITE_DEFAULT_LOCALE}/feedback`}
+                        feedbackPageUrl={`${env.VITE_SITE_URL}/es/feedback`}
                         deployVersion={env.VITE_APP_VERSION}
                     >
                         <AdminFeedbackHeadlessHost

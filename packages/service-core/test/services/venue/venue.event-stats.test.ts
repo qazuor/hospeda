@@ -145,7 +145,7 @@ describe('getVenueEventStats', () => {
 
         expect(mockEventFindAll).toHaveBeenCalledWith(
             { venueId: VENUE_ID },
-            { pageSize: 500 },
+            { pageSize: 200 },
             undefined,
             undefined
         );

@@ -59,6 +59,7 @@ vi.mock('../../src/utils/env', async (importOriginal) => ({
 }));
 
 import { buildBaseAuthOptions } from '../../src/lib/auth-base-options';
+import { WEB_SESSION_POLICY } from '../../src/lib/auth-session-policy';
 
 const SITE = 'https://hospeda.com.ar';
 const ADMIN = 'https://admin.hospeda.com.ar';
@@ -68,7 +69,8 @@ const webInput = {
     secret: 'a-secret-with-at-least-thirty-two-chars',
     basePath: '/api/auth',
     cookiePrefix: 'better-auth',
-    accountLifecycle: true
+    accountLifecycle: true,
+    sessionPolicy: WEB_SESSION_POLICY
 } as const;
 
 const baUrl = (redirectTo: string): string =>

@@ -40,8 +40,9 @@
 
 import {
     AccommodationOccupancyEventUpdateSchema,
+    AccommodationVideoModerationBodySchema,
+    AdminPromoCodeCreateRequestSchema,
     CreateBillingPlanSchema,
-    CreateSocialDraftSchema,
     EventAdminCreateBodySchema,
     EventPatchInputSchema,
     EventUpdateInputSchema,
@@ -49,7 +50,6 @@ import {
     ExperienceOwnerCreateInputCheckedSchema,
     HostTradeBenefitUsageProviderCreateBodySchema,
     HostTradeOwnerUpdateSchema,
-    ScheduleSocialPostSchema,
     UpdateNewsletterPreferencesInputSchema,
     updateContentModerationThresholdSchema,
     updatePartnerMentionSchema
@@ -105,22 +105,11 @@ const CASES: ReadonlyArray<{
         accepted: { ...buildPlan(), hasTrial: true, trialDays: 14 }
     },
     {
-        route: 'ai/social/drafts.ts',
-        rule: "image.mode 'openai_file_refs' requires a non-empty root openaiFileIdRefs",
-        schema: CreateSocialDraftSchema,
-        violating: { ...buildDraft(), image: { mode: 'openai_file_refs' }, openaiFileIdRefs: [] },
-        accepted: {
-            ...buildDraft(),
-            image: { mode: 'openai_file_refs' },
-            openaiFileIdRefs: [
-                {
-                    id: 'file-abc123',
-                    name: 'photo.jpg',
-                    mime_type: 'image/jpeg',
-                    download_link: 'https://files.example.com/file-abc123'
-                }
-            ]
-        }
+        route: 'accommodation/admin/videoModeration.ts',
+        rule: 'a rejection needs a reason',
+        schema: AccommodationVideoModerationBodySchema,
+        violating: { decision: 'REJECTED' },
+        accepted: { decision: 'REJECTED', rejectionReason: 'The video shows another place.' }
     },
     {
         route: 'event/admin/create.ts',
@@ -162,15 +151,11 @@ const CASES: ReadonlyArray<{
         accepted: { benefitType: 'PERCENTAGE', benefitValue: 15 }
     },
     {
-        route: 'social/admin/posts/schedule.ts',
-        rule: 'a WEEKLY recurrence must name a weekday',
-        schema: ScheduleSocialPostSchema,
-        violating: { ...buildSchedule(), recurrenceType: 'WEEKLY' },
-        accepted: {
-            ...buildSchedule(),
-            recurrenceType: 'WEEKLY',
-            recurrenceParamsJson: { weekday: 'MONDAY' }
-        }
+        route: 'billing-promo/admin/create.ts',
+        rule: 'allVerticals excludes a vertical list',
+        schema: AdminPromoCodeCreateRequestSchema,
+        violating: { ...buildPromoCode(), allVerticals: true, verticals: ['accommodation'] },
+        accepted: { ...buildPromoCode(), allVerticals: true, verticals: null }
     },
     {
         route: 'newsletter/protected/preferences.ts',
@@ -262,28 +247,20 @@ function buildPlan() {
     };
 }
 
-/** A GPT social draft body that satisfies every field-level rule. */
-function buildDraft() {
-    return {
-        draftId: 'draft-1',
-        operatorPin: '123456',
-        title: 'A social draft',
-        captionBase: 'A social draft body long enough to be plausible.',
-        content: 'A social draft body long enough to be plausible.',
-        targets: [{ platform: 'INSTAGRAM', publishFormat: 'FEED_POST' }]
-    };
-}
-
 /** A provider benefit-usage declaration that satisfies every field-level rule. */
 function buildUsage() {
     return { servicedAt: '2030-03-01' };
 }
 
-/** A social post schedule body that satisfies every field-level rule. */
-function buildSchedule() {
+/** An admin promo code body that satisfies every field-level rule. */
+function buildPromoCode() {
     return {
-        scheduledAt: '2030-03-01T12:00:00.000Z',
-        timezone: 'America/Argentina/Buenos_Aires'
+        code: 'GUARD-PROBE',
+        effect: { kind: 'TRIAL_EXTENSION', extensionDays: 7 },
+        totalQuota: null,
+        validUntil: null,
+        stackable: false,
+        usableWithAnotherActive: false
     };
 }
 
@@ -347,7 +324,7 @@ describe('HOS-425 — which routes actually change behaviour', () => {
     // judgement, and the PR's verdict table depends on it being true — so it is
     // measured here rather than asserted in prose.
     const ALREADY_ENFORCED = new Set([
-        'social/admin/posts/schedule.ts',
+        'billing-promo/admin/create.ts',
         'partners/admin/mentions/update.ts'
     ]);
 

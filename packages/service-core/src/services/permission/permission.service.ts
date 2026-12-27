@@ -1,6 +1,6 @@
 import type { RRolePermissionModel, RUserPermissionModel } from '@repo/db';
 import { UserModel } from '@repo/db';
-import type { RolePermissionAssignment, UserIdType, UserPermissionAssignment } from '@repo/schemas';
+import type { UserIdType } from '@repo/schemas';
 import {
     type PermissionAssignmentOutput,
     type PermissionRemovalOutput,
@@ -276,10 +276,6 @@ export class PermissionService extends BaseService {
 
     /**
      * Gets all permissions assigned to a role.
-     * @param actor The actor performing the action
-     * @param input { role }
-     * @param ctx - Optional service context carrying transaction and hookState.
-     * @returns ServiceOutput<PermissionsQueryOutput>
      */
     public async getPermissionsForRole(
         actor: Actor,
@@ -298,19 +294,19 @@ export class PermissionService extends BaseService {
                         'You do not have permission to view permissions.'
                     );
                 }
-                const { items } = await this.rolePermissionModel.findAll({ role });
-                const permissions = items.map((a: RolePermissionAssignment) => a.permission);
-                return { permissions };
+                const rows = await this.rolePermissionModel.findAllRows({
+                    where: { role },
+                    maxRows: 2000,
+                    sortBy: 'permission',
+                    tx: ctx?.tx
+                });
+                return { permissions: rows.map((row) => row.permission) };
             }
         });
     }
 
     /**
      * Gets all permissions assigned to a user.
-     * @param actor The actor performing the action
-     * @param input { userId }
-     * @param ctx - Optional service context carrying transaction and hookState.
-     * @returns ServiceOutput<PermissionsQueryOutput>
      */
     public async getPermissionsForUser(
         actor: Actor,
@@ -329,10 +325,13 @@ export class PermissionService extends BaseService {
                         'You do not have permission to view permissions.'
                     );
                 }
-                const user = userId as UserIdType;
-                const { items } = await this.userPermissionModel.findAll({ userId: user });
-                const permissions = items.map((a: UserPermissionAssignment) => a.permission);
-                return { permissions };
+                const rows = await this.userPermissionModel.findAllRows({
+                    where: { userId },
+                    maxRows: 2000,
+                    sortBy: 'permission',
+                    tx: ctx?.tx
+                });
+                return { permissions: rows.map((row) => row.permission) };
             }
         });
     }
@@ -438,10 +437,6 @@ export class PermissionService extends BaseService {
 
     /**
      * Gets all roles that have a given permission.
-     * @param actor The actor performing the action
-     * @param input { permission }
-     * @param ctx - Optional service context carrying transaction and hookState.
-     * @returns ServiceOutput<RolesQueryOutput>
      */
     public async getRolesForPermission(
         actor: Actor,
@@ -460,19 +455,19 @@ export class PermissionService extends BaseService {
                         'You do not have permission to view permissions.'
                     );
                 }
-                const { items } = await this.rolePermissionModel.findAll({ permission });
-                const roles = items.map((a: RolePermissionAssignment) => a.role);
-                return { roles };
+                const rows = await this.rolePermissionModel.findAllRows({
+                    where: { permission },
+                    maxRows: 2000,
+                    sortBy: 'role',
+                    tx: ctx?.tx
+                });
+                return { roles: rows.map((row) => row.role) };
             }
         });
     }
 
     /**
      * Gets all users that have a given permission.
-     * @param actor The actor performing the action
-     * @param input { permission }
-     * @param ctx - Optional service context carrying transaction and hookState.
-     * @returns ServiceOutput<UsersQueryOutput>
      */
     public async getUsersForPermission(
         actor: Actor,
@@ -491,9 +486,13 @@ export class PermissionService extends BaseService {
                         'You do not have permission to view permissions.'
                     );
                 }
-                const { items } = await this.userPermissionModel.findAll({ permission });
-                const users = items.map((a: UserPermissionAssignment) => a.userId);
-                return { users };
+                const rows = await this.userPermissionModel.findAllRows({
+                    where: { permission },
+                    maxRows: 10000,
+                    sortBy: 'userId',
+                    tx: ctx?.tx
+                });
+                return { users: rows.map((row) => row.userId) };
             }
         });
     }

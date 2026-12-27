@@ -3,7 +3,7 @@
  *
  * Verifies:
  *  - Handler returns `{ total, byEntity }` on service success.
- *  - `total` equals the sum of the four byEntity values.
+ *  - `total` equals the sum of the three byEntity values.
  *  - Handler throws ServiceError when service returns an error.
  *  - Handler propagates FORBIDDEN when actor lacks ACCOMMODATION_MODERATION_CHANGE.
  *  - Handler is registered on the correct path (`/pending-count`).
@@ -87,7 +87,12 @@ vi.mock('../../../src/utils/logger', () => ({
 // Imports (after mocks)
 // ---------------------------------------------------------------------------
 
-import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import {
+    ModerationPendingCountSchema,
+    PermissionEnum,
+    RoleEnum,
+    ServiceErrorCode
+} from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import type { Context } from 'hono';
 import { getActorFromContext } from '../../../src/utils/actor';
@@ -156,9 +161,8 @@ describe('adminModerationPendingCountRoute handler — SPEC-155 T-010', () => {
         it('returns the byEntity breakdown from the service', async () => {
             // Arrange
             const serviceData = {
-                total: 17,
+                total: 12,
                 byEntity: {
-                    accommodations: 5,
                     destinations: 3,
                     posts: 7,
                     events: 2
@@ -176,10 +180,10 @@ describe('adminModerationPendingCountRoute handler — SPEC-155 T-010', () => {
             expect(result).toEqual(serviceData);
         });
 
-        it('total equals the sum of the four byEntity values', async () => {
+        it('total equals the sum of the three byEntity values', async () => {
             // Arrange
-            const byEntity = { accommodations: 10, destinations: 4, posts: 6, events: 3 };
-            const total = 10 + 4 + 6 + 3;
+            const byEntity = { destinations: 4, posts: 6, events: 3 };
+            const total = 4 + 6 + 3;
             mockGetPendingCount.mockResolvedValue({
                 data: { total, byEntity },
                 error: undefined
@@ -195,8 +199,8 @@ describe('adminModerationPendingCountRoute handler — SPEC-155 T-010', () => {
             };
 
             // Assert
-            const { accommodations, destinations, posts, events } = result.byEntity;
-            expect(result.total).toBe(accommodations + destinations + posts + events);
+            const { destinations, posts, events } = result.byEntity;
+            expect(result.total).toBe(destinations + posts + events);
         });
 
         it('returns zero total when no items are pending', async () => {
@@ -204,7 +208,7 @@ describe('adminModerationPendingCountRoute handler — SPEC-155 T-010', () => {
             mockGetPendingCount.mockResolvedValue({
                 data: {
                     total: 0,
-                    byEntity: { accommodations: 0, destinations: 0, posts: 0, events: 0 }
+                    byEntity: { destinations: 0, posts: 0, events: 0 }
                 },
                 error: undefined
             });
@@ -215,12 +219,12 @@ describe('adminModerationPendingCountRoute handler — SPEC-155 T-010', () => {
             // Act
             const result = (await handler(ctx, {}, {})) as {
                 total: number;
-                byEntity: { accommodations: number };
+                byEntity: { destinations: number };
             };
 
             // Assert
             expect(result.total).toBe(0);
-            expect(result.byEntity.accommodations).toBe(0);
+            expect(result.byEntity.destinations).toBe(0);
         });
 
         it('calls getPendingCount with the resolved actor', async () => {
@@ -230,7 +234,7 @@ describe('adminModerationPendingCountRoute handler — SPEC-155 T-010', () => {
             mockGetPendingCount.mockResolvedValue({
                 data: {
                     total: 1,
-                    byEntity: { accommodations: 1, destinations: 0, posts: 0, events: 0 }
+                    byEntity: { destinations: 1, posts: 0, events: 0 }
                 },
                 error: undefined
             });
@@ -247,12 +251,12 @@ describe('adminModerationPendingCountRoute handler — SPEC-155 T-010', () => {
             expect(calledWithActor).toEqual(specificActor);
         });
 
-        it('returns all four entity keys in byEntity', async () => {
+        it('the response contract names three entities and no accommodations', async () => {
             // Arrange
             mockGetPendingCount.mockResolvedValue({
                 data: {
-                    total: 4,
-                    byEntity: { accommodations: 1, destinations: 1, posts: 1, events: 1 }
+                    total: 3,
+                    byEntity: { destinations: 1, posts: 1, events: 1 }
                 },
                 error: undefined
             });
@@ -267,10 +271,12 @@ describe('adminModerationPendingCountRoute handler — SPEC-155 T-010', () => {
             };
 
             // Assert
-            expect(result.byEntity).toHaveProperty('accommodations');
-            expect(result.byEntity).toHaveProperty('destinations');
-            expect(result.byEntity).toHaveProperty('posts');
-            expect(result.byEntity).toHaveProperty('events');
+            expect(result.byEntity).toEqual({ destinations: 1, posts: 1, events: 1 });
+            expect(Object.keys(ModerationPendingCountSchema.shape.byEntity.shape).sort()).toEqual([
+                'destinations',
+                'events',
+                'posts'
+            ]);
         });
     });
 

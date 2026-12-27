@@ -288,6 +288,12 @@ export const ApiEnvBaseSchema = z.object({
      * constant time to avoid leaking it via timing.
      */
     HOSPEDA_INTERNAL_REQUEST_SECRET: z.string().default(''),
+    /**
+     * Service token `hops` sends as a bearer to `/api/v1/admin/cron/*` (HOS-4504).
+     * No other route accepts it. Empty (default) disables it and leaves the
+     * session flow alone. Min 32 characters when set (see `env.ts`).
+     */
+    HOSPEDA_OPS_API_TOKEN: z.string().default(''),
 
     // Rate Limiting - auth / public / admin / protected tiers
     API_RATE_LIMIT_AUTH_ENABLED: boolEnv(true),
@@ -350,9 +356,6 @@ export const ApiEnvBaseSchema = z.object({
      * entries exist so the vars are validated at startup and stay visible to
      * the registry cross-check + generated .env.example (HOS-186). Defaults
      * mirror env-config-helpers.ts exactly; keep the two in sync.
-     *
-     * The webhook bucket also backs the `ai-inbound` and `make-callback`
-     * tiers (see getEndpointType) — tuning it moves all three.
      */
     API_RATE_LIMIT_WEBHOOK_ENABLED: boolEnv(true),
     API_RATE_LIMIT_WEBHOOK_WINDOW_MS: z.coerce.number().default(60000),
@@ -650,6 +653,22 @@ export const ApiEnvBaseSchema = z.object({
     HOSPEDA_UMAMI_DATABASE_URL: blankAsUndefined(z.string().min(1)),
     HOSPEDA_SENTRY_RELEASE: z.string().optional(),
     HOSPEDA_SENTRY_PROJECT: z.string().optional(),
+    // Reading Sentry for the admin panel (HOS-3796). All optional: without them the API starts
+    // and the panel says Sentry is not configured. Never reuse the build's SENTRY_AUTH_TOKEN.
+    /** Sentry API token with only the `event:read` permission (secret). */
+    HOSPEDA_SENTRY_API_TOKEN: blankAsUndefined(z.string().trim().min(1)),
+    /** Sentry organization slug. */
+    HOSPEDA_SENTRY_ORG_SLUG: blankAsUndefined(z.string().trim().min(1)),
+    /** Sentry project slugs to read, comma-separated; spaces and empty entries are dropped. */
+    HOSPEDA_SENTRY_PROJECT_SLUGS: z
+        .string()
+        .optional()
+        .transform((value) =>
+            (value ?? '')
+                .split(',')
+                .map((slug) => slug.trim())
+                .filter((slug) => slug !== '')
+        ),
     // Healthchecks.io free cron monitors (HOS-1742). Both vars are required for
     // a ping; with either missing the helper is a deliberate no-op.
     /** Healthchecks.io project ping key (secret). */
@@ -848,27 +867,11 @@ export const ApiEnvBaseSchema = z.object({
     /** Pexels API key for stock image search proxy */
     HOSPEDA_PEXELS_API_KEY: z.string().optional(),
 
-    // Social Automation (SPEC-254)
-    /**
-     * AES-256-GCM master key for the social credentials vault (HOS-64 G-4).
-     * Separate blast radius from HOSPEDA_AI_VAULT_MASTER_KEY — do not reuse.
-     * `.optional()` at the base-schema level so non-production envs (local/test)
-     * can run without it. In PRODUCTION the key is REQUIRED — enforced by the
-     * cross-field `.superRefine` in env.ts (NODE_ENV === 'production' + missing →
-     * validation error), mirroring HOSPEDA_AI_VAULT_MASTER_KEY. Without it the
-     * vault crypto throws at runtime and every social credential save/rotate
-     * fails with a generic 500 (the bug this guard prevents).
-     */
-    HOSPEDA_SOCIAL_VAULT_MASTER_KEY: z
-        .string()
-        .min(32, 'HOSPEDA_SOCIAL_VAULT_MASTER_KEY must be at least 32 characters')
-        .optional(),
-
     // Outbound integrations (HOS-2780)
     /**
      * Master key of the outbound integrations vault: encrypts each client's signing
      * secret and derives the pepper of the client API key hashes. Separate blast
-     * radius from the AI and social vault keys. Optional at boot: it is needed only
+     * radius from the AI vault key. Optional at boot: it is needed only
      * once an integration client exists (creating or rotating one, signing a
      * delivery, authenticating a feed call), and those paths fail closed without it.
      */

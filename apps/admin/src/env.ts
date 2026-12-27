@@ -162,7 +162,6 @@ export const validateAdminEnv = (): AdminEnv => {
             VITE_SUPPORTED_LOCALES: import.meta.env.VITE_SUPPORTED_LOCALES || 'es,en,pt',
             VITE_DEFAULT_LOCALE: import.meta.env.VITE_DEFAULT_LOCALE || 'es',
             VITE_DEBUG_LAZY_SECTIONS: import.meta.env.VITE_DEBUG_LAZY_SECTIONS,
-            VITE_DEBUG_ACTOR_ID: import.meta.env.VITE_DEBUG_ACTOR_ID,
             VITE_ENABLE_LOGGING: import.meta.env.VITE_ENABLE_LOGGING,
             NODE_ENV:
                 import.meta.env.NODE_ENV || (import.meta.env.PROD ? 'production' : 'development'),

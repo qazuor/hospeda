@@ -20,7 +20,7 @@ const { findAllMock } = vi.hoisted(() => ({ findAllMock: vi.fn() }));
 
 vi.mock('@repo/db', () => ({
     RRolePermissionModel: vi.fn(function () {
-        return { findAll: findAllMock };
+        return { findAllRows: findAllMock };
     })
 }));
 
@@ -30,7 +30,8 @@ vi.mock('../../src/utils/logger', () => ({
 
 import {
     getPermissionsForRoles,
-    invalidateRolePermissionsCache
+    invalidateRolePermissionsCache,
+    readPermissionsForRolesUncached
 } from '../../src/utils/role-permissions-cache';
 
 /** Per-role permission fixtures, deliberately overlapping on `ACCESS_API_PUBLIC`. */
@@ -44,9 +45,25 @@ describe('role-permissions-cache — getPermissionsForRoles (HOS-296)', () => {
     beforeEach(() => {
         invalidateRolePermissionsCache();
         findAllMock.mockReset();
-        findAllMock.mockImplementation(async (filter: { role: string }) => ({
-            items: (PERMISSIONS_BY_ROLE[filter.role] ?? []).map((permission) => ({ permission }))
-        }));
+        findAllMock.mockImplementation(async ({ where }: { where: { role: string } }) =>
+            (PERMISSIONS_BY_ROLE[where.role] ?? []).map((permission) => ({ permission }))
+        );
+    });
+
+    it('returns all 308 ADMIN permissions on cold, warm, and uncached reads', async () => {
+        const permissions = Object.values(PermissionEnum).slice(0, 308);
+        findAllMock.mockResolvedValue(permissions.map((permission) => ({ permission })));
+        const input = { roles: [RoleEnum.ADMIN] };
+
+        expect(await getPermissionsForRoles(input)).toEqual(permissions);
+        expect(await getPermissionsForRoles(input)).toEqual(permissions);
+        expect(findAllMock).toHaveBeenCalledExactlyOnceWith({
+            where: { role: RoleEnum.ADMIN },
+            maxRows: 2000,
+            sortBy: 'permission'
+        });
+        expect(await readPermissionsForRolesUncached(input)).toEqual(permissions);
+        expect(findAllMock).toHaveBeenCalledTimes(2);
     });
 
     it('returns the union of every held role, de-duplicated', async () => {
@@ -121,6 +138,14 @@ describe('role-permissions-cache — getPermissionsForRoles (HOS-296)', () => {
         expect(permissions).toEqual([]);
     });
 
+    it('propagates a failed uncached read', async () => {
+        const error = new Error('db down');
+        findAllMock.mockRejectedValueOnce(error);
+        await expect(readPermissionsForRolesUncached({ roles: [RoleEnum.ADMIN] })).rejects.toBe(
+            error
+        );
+    });
+
     it('does NOT cache the degraded union — the next call recovers', async () => {
         // Arrange — first HOST lookup fails, every later one succeeds.
         findAllMock.mockRejectedValueOnce(new Error('db down'));
@@ -139,9 +164,11 @@ describe('role-permissions-cache — getPermissionsForRoles (HOS-296)', () => {
 
     it('does not cache a union whose OTHER role resolved fine', async () => {
         // Arrange — USER resolves, HOST fails. The partial union must not stick.
-        findAllMock.mockImplementationOnce(async (filter: { role: string }) => ({
-            items: (PERMISSIONS_BY_ROLE[filter.role] ?? []).map((permission) => ({ permission }))
-        }));
+        findAllMock.mockResolvedValueOnce(
+            (PERMISSIONS_BY_ROLE[RoleEnum.USER] as PermissionEnum[]).map((permission) => ({
+                permission
+            }))
+        );
         findAllMock.mockRejectedValueOnce(new Error('db down'));
 
         // Act

@@ -40,7 +40,7 @@ import { resolveVenuePublicWhatsapp } from '../venue/venue.whatsapp';
 import { listingOffersChannel } from './entityInteraction.channels';
 
 /** Upper bound on the agenda rows one read pulls back (above `VENUE_EVENTS_MAX_TOTAL_ENTRIES`). */
-const EVENTS_READ_PAGE_SIZE = 500;
+const EVENTS_READ_PAGE_SIZE = 200;
 
 /** Why an interaction was not recorded. Never exposed over HTTP. */
 export type InteractionDropReason =

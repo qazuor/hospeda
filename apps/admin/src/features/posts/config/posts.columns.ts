@@ -20,6 +20,7 @@ import type {
     ModerationStatePatch,
     PublishStatePatch
 } from '@/features/content/hooks/useContentStateMutations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { PostCategoryBadge } from '../components/PostCategoryBadge';
 import { PostSponsorshipCell } from '../components/PostSponsorshipCell';
 import { RelatedEntitiesCell } from '../components/RelatedEntitiesCell';
@@ -63,7 +64,7 @@ export const createPostsColumns = (
                 color: BadgeColor.INDIGO
             },
             linkHandler: (row) => ({
-                to: '/posts/$id',
+                to: ADMIN_ROUTES.posts.detail,
                 params: { id: row.id }
             })
         },
@@ -88,7 +89,7 @@ export const createPostsColumns = (
             linkHandler: (row) =>
                 row.author?.id
                     ? {
-                          to: '/access/users/$id',
+                          to: ADMIN_ROUTES.users.detail,
                           params: { id: row.author.id }
                       }
                     : undefined

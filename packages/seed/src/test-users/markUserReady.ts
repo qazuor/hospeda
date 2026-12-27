@@ -139,12 +139,11 @@ export async function markUserReady(params: MarkUserReadyParams): Promise<MarkUs
         }
     };
 
-    // The admin change-password gate (apps/api/src/routes/auth/me.ts) reads
-    // `adminInfo.passwordChangeRequired` (JSONB), NOT the `mustChangePassword`
-    // column. The seeded super admin is created with that flag = `true` (forced
-    // first-login change — by design for prod, see superAdminLoader.ts). To make
-    // it "ready" in dev we must clear that JSONB flag too; clearing only the
-    // `mustChangePassword` column is not enough. Read-modify-write preserves
+    // The admin change-password gate (apps/api/src/routes/auth/me.ts) reads the
+    // `mustChangePassword` column OR the old `adminInfo.passwordChangeRequired`
+    // copy (JSONB, HOS-4431). The seeded super admin is created with both on
+    // (forced first-login change — by design for prod, see superAdminLoader.ts).
+    // To make it "ready" in dev both must be cleared. Read-modify-write preserves
     // sibling adminInfo keys (notes, favorite). Only touched when the flag is
     // actually set, so users without adminInfo are left untouched.
     const currentAdminInfo = (existing as Record<string, unknown>).adminInfo as

@@ -143,12 +143,8 @@ describe('OwnerListingCard.astro — HOS-2688 QR entry instead of the QR block',
     });
 
     it('gives venue/experience a menu for it even without the edit entry', () => {
-        expect(propertyCardSource).toContain(
-            "...(qrCodeEntry ? [{ id: 'qr-code', ...qrCodeEntry }] : [])"
-        );
-        expect(propertyCardSource).toMatch(
-            /\{listing && listingMenuItems\.length > 0 && \(\s*<Menu[\s\S]*?items=\{listingMenuItems\}/
-        );
+        expect(propertyCardSource).toContain('qrCode={qrCodeEntry}');
+        expect(propertyCardSource).toContain('{hasAnyAction && (');
     });
 
     it('passes the one-time notice to a first publish only, never to a republish', () => {
@@ -181,7 +177,7 @@ describe('PropertyCard.astro — actions per publication state (HOS-1641)', () =
         expect(propertyCardSource).toContain(
             'const hasAnyAction = hasAnyPropertyCardAction({ actions });'
         );
-        expect(propertyCardSource).toMatch(/\{property && hasAnyAction && \(\s*<PropertyCardMenu/);
+        expect(propertyCardSource).toMatch(/\{hasAnyAction && \(\s*<PropertyCardMenu/);
     });
 
     it('HOS-2483: ONE primary action — Publish when offered, else Edit, else nothing', () => {
@@ -193,7 +189,7 @@ describe('PropertyCard.astro — actions per publication state (HOS-1641)', () =
 
     it.each([
         ['edit', 'edit={showPublish && actions.edit ?'],
-        ['viewOnSite', 'viewOnSite={actions.viewOnSite ?'],
+        ['viewOnSite', 'viewOnSite={property && actions.viewOnSite ?'],
         ['unpublish', 'unpublish={actions.unpublish ?'],
         ['delete', 'remove={actions.delete ?']
     ])('gates the %s menu entry on its own flag', (_flag, gate) => {
@@ -259,8 +255,29 @@ describe('PropertyCard.astro — the publish affordance fails closed (HOS-1668)'
         );
     });
 
-    it('keeps the accommodation-specific unpublish prop unchanged', () => {
-        expect(propertyCardSource).toContain('accommodationId: property.id,');
+    it('offers unpublish and delete to every vertical through one menu (P-005)', () => {
+        expect(propertyCardSource.match(/<PropertyCardMenu/g)).toHaveLength(1);
+        expect(propertyCardSource).toContain('{hasAnyAction && (');
+        expect(propertyCardSource).not.toContain('{property && hasAnyAction && (');
+        expect(propertyCardSource.match(/listingId: entity\.id,\n\s*vertical,/g)).toHaveLength(2);
+    });
+
+    it('asks a confirmation that names the venue or experience (P-005)', () => {
+        for (const action of ['unpublishConfirm', 'deleteConfirm']) {
+            for (const vertical of ['venue', 'experience']) {
+                expect(propertyCardSource).toContain(`listing.owner.actions.${action}.${vertical}`);
+            }
+        }
+    });
+
+    it('hands the trial state of the vertical to the venue and experience cards', () => {
+        const page = readFileSync(
+            resolve(__dirname, '../../../src/pages/[lang]/mi-cuenta/comercio/index.astro'),
+            'utf8'
+        );
+        expect(page).toContain(
+            'trialRunning={noticesByVertical.get(listing.vertical)?.trialRunning ?? null}'
+        );
     });
 });
 

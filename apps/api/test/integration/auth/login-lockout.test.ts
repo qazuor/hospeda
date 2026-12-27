@@ -15,7 +15,10 @@ process.env.HOSPEDA_AUTH_LOCKOUT_MAX_ATTEMPTS = '3';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
-import { clearLockoutStore } from '../../../src/middlewares/auth-lockout';
+import {
+    clearLockoutStore,
+    SIGN_IN_ACCOUNT_LOCKOUT_FACTOR
+} from '../../../src/middlewares/auth-lockout';
 import type { AppOpenAPI } from '../../../src/types';
 import { validateApiEnv } from '../../../src/utils/env';
 import { forceVerifyEmail } from '../../e2e/helpers/auth-helpers';
@@ -26,6 +29,12 @@ const MAX_ATTEMPTS = 3;
 
 /** Sign-in endpoint path */
 const SIGN_IN_PATH = '/api/auth/sign-in/email';
+
+/** The admin panel's own sign-in endpoint (separate Better Auth instance). */
+const ADMIN_SIGN_IN_PATH = '/api/admin-auth/sign-in/email';
+
+/** Origin of the admin panel, the only one its instance trusts. */
+const ADMIN_ORIGIN = 'http://localhost:3000';
 
 /** Sign-up endpoint path */
 const SIGN_UP_PATH = '/api/auth/sign-up/email';
@@ -54,20 +63,31 @@ const WRONG_PASSWORD = 'WrongPassword999!';
  * @param params.app - Hono app instance
  * @param params.email - Email to sign in with
  * @param params.password - Password to sign in with
+ * @param params.ip - Client address the request comes from
+ * @param params.surface - App the sign-in is for
  * @returns The fetch Response
  */
 async function signIn({
     app,
     email,
-    password
+    password,
+    ip = '203.0.113.1',
+    surface = 'web'
 }: {
     app: AppOpenAPI;
     email: string;
     password: string;
+    ip?: string;
+    surface?: 'web' | 'admin';
 }): Promise<Response> {
-    return app.request(SIGN_IN_PATH, {
+    const admin = surface === 'admin';
+    return app.request(admin ? ADMIN_SIGN_IN_PATH : SIGN_IN_PATH, {
         method: 'POST',
-        headers: BASE_HEADERS,
+        headers: {
+            ...BASE_HEADERS,
+            'x-forwarded-for': ip,
+            ...(admin ? { origin: ADMIN_ORIGIN } : {})
+        },
         body: JSON.stringify({ email, password })
     });
 }
@@ -244,4 +264,134 @@ describe('Auth Login Lockout Integration', () => {
             expect(res.status, `Post-reset attempt ${i + 1} should not be 429`).not.toBe(429);
         }
     });
+
+    // ── HOS-4424: failing with somebody's email must not lock that person out ──
+
+    /** Fails `times` sign-ins with the test email. */
+    const fail = async ({
+        times,
+        ip,
+        surface
+    }: {
+        times: number;
+        ip: string;
+        surface?: 'web' | 'admin';
+    }) => {
+        const statuses: number[] = [];
+        for (let i = 0; i < times; i++) {
+            const res = await signIn({
+                app,
+                email: TEST_EMAIL,
+                password: WRONG_PASSWORD,
+                ip,
+                surface
+            });
+            statuses.push(res.status);
+        }
+        return statuses;
+    };
+
+    it.each([
+        'web',
+        'admin'
+    ] as const)('AC-F5-10.1: the owner signs in to %s from another connection while a stranger is locked', async (surface) => {
+        // Arrange
+        const stranger = await fail({ times: MAX_ATTEMPTS + 1, ip: '198.51.100.1', surface });
+
+        // Act
+        const owner = await signIn({
+            app,
+            email: TEST_EMAIL,
+            password: TEST_PASSWORD,
+            ip: '203.0.113.7',
+            surface
+        });
+
+        // Assert
+        expect(stranger.at(-1)).toBe(429);
+        expect(owner.status).toBe(200);
+    });
+
+    it('AC-F5-10.1: failures on the web do not count for the admin', async () => {
+        // Arrange: same connection on both apps.
+        const ip = '203.0.113.7';
+        const web = await fail({ times: MAX_ATTEMPTS + 1, ip });
+
+        // Act
+        const admin = await signIn({
+            app,
+            email: TEST_EMAIL,
+            password: TEST_PASSWORD,
+            ip,
+            surface: 'admin'
+        });
+
+        // Assert
+        expect(web.at(-1)).toBe(429);
+        expect(admin.status).toBe(200);
+    });
+
+    it('AC-F5-10.2: many connections failing on one account lock it for everyone', async () => {
+        // Arrange: ten connections, none of them over its own threshold alone.
+        const cap = MAX_ATTEMPTS * SIGN_IN_ACCOUNT_LOCKOUT_FACTOR;
+        for (let i = 0; i < cap / MAX_ATTEMPTS; i++) {
+            const statuses = await fail({ times: MAX_ATTEMPTS, ip: `198.51.100.${i}` });
+            expect(statuses).not.toContain(429);
+        }
+
+        // Act
+        const res = await signIn({
+            app,
+            email: TEST_EMAIL,
+            password: TEST_PASSWORD,
+            ip: '203.0.113.7'
+        });
+
+        // Assert: locked for the rest of the 15-minute window.
+        expect(res.status).toBe(429);
+        const body = await res.json();
+        expect(body.error.code).toBe('ACCOUNT_LOCKED');
+        expect(body.error.retryAfter).toBeGreaterThan(14 * 60 - 60);
+        expect(body.error.retryAfter).toBeLessThanOrEqual(15 * 60);
+    }, 120_000);
+
+    it('AC-F5-10.2: failures from an address that changes every time still reach the cap', async () => {
+        // Arrange: whatever the address header says, even if it is not an address.
+        const malformed = ['not-an-ip', '999.1.1.1', '::::', 'a:b:c', '%3A', '-', '*'];
+        const cap = MAX_ATTEMPTS * SIGN_IN_ACCOUNT_LOCKOUT_FACTOR;
+        const statuses: number[] = [];
+
+        // Act: one failure per address, so no single one reaches its own limit.
+        for (let i = 0; i < cap; i++) {
+            const ip = malformed[i] ?? `198.51.100.${i}`;
+            statuses.push(...(await fail({ times: 1, ip })));
+        }
+        const next = await signIn({
+            app,
+            email: TEST_EMAIL,
+            password: TEST_PASSWORD,
+            ip: 'yet-another-address'
+        });
+
+        // Assert
+        expect(statuses).toEqual(Array(cap).fill(401));
+        expect(next.status).toBe(429);
+    }, 120_000);
+
+    it('a successful sign-in clears the account-wide counter too', async () => {
+        // Arrange: one failure short of the account-wide cap.
+        for (let i = 0; i < SIGN_IN_ACCOUNT_LOCKOUT_FACTOR - 1; i++) {
+            await fail({ times: MAX_ATTEMPTS, ip: `198.51.100.${i}` });
+        }
+        await fail({ times: MAX_ATTEMPTS - 1, ip: '198.51.100.100' });
+
+        // Act
+        const ok = await signIn({ app, email: TEST_EMAIL, password: TEST_PASSWORD });
+        await fail({ times: 1, ip: '198.51.100.101' });
+        const after = await signIn({ app, email: TEST_EMAIL, password: TEST_PASSWORD });
+
+        // Assert
+        expect(ok.status).toBe(200);
+        expect(after.status).toBe(200);
+    }, 120_000);
 });

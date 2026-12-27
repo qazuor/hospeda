@@ -38,6 +38,7 @@
 import { AddIcon, LoaderIcon } from '@repo/icons';
 import { ModerationStatusEnum } from '@repo/schemas';
 import * as React from 'react';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
 import { Button } from '@/components/ui/button';
 import { ListingGalleryAlerts } from '@/features/listing/components/ListingGalleryAlerts';
 import { ListingGalleryGridItem } from '@/features/listing/components/ListingGalleryGridItem';
@@ -159,7 +160,9 @@ export function ListingGalleryManager({
     const {
         data: allMedia = [],
         isLoading: isMediaLoading,
-        isError
+        isError,
+        error,
+        refetch
     } = useListingMediaList(vertical, entityId);
     // Gate on BOTH queries — see `isEntityLoading` JSDoc above for why.
     const isLoading = isMediaLoading || isEntityLoading;
@@ -389,14 +392,11 @@ export function ListingGalleryManager({
 
             {/* Load error */}
             {isError && !isLoading && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-destructive/50 bg-destructive/10 p-4"
-                >
-                    <p className="text-destructive text-sm">
-                        {t('admin-pages.gallery.errors.loadFailed')}
-                    </p>
-                </div>
+                <QueryErrorState
+                    error={error}
+                    title={t('admin-pages.gallery.errors.loadFailed')}
+                    onRetry={() => void refetch()}
+                />
             )}
 
             <ListingGalleryAlerts

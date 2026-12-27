@@ -54,12 +54,13 @@ describe('validatedConfig integration proof (T-019)', () => {
         COLD_IMPORT_TIMEOUT_MS
     );
 
-    it('should expose validatedConfig as an object with the 7 top-level keys (including tours — SPEC-174 T-007)', async () => {
+    it('should expose validatedConfig as an object with the 6 top-level keys (including tours — SPEC-174 T-007)', async () => {
         const { validatedConfig } = await import('@/config/ia/validate');
         expect(validatedConfig).toHaveProperty('sections');
         expect(validatedConfig).toHaveProperty('sidebars');
         expect(validatedConfig).toHaveProperty('dashboards');
-        expect(validatedConfig).toHaveProperty('tabs');
+        expect(Object.keys(validatedConfig)).toHaveLength(6);
+        expect(validatedConfig).not.toHaveProperty('tabs');
         expect(validatedConfig).toHaveProperty('createActions');
         expect(validatedConfig).toHaveProperty('roles');
         expect(validatedConfig).toHaveProperty('tours');
@@ -87,7 +88,6 @@ describe('validate.ts error formatting', () => {
             dashboards: {
                 dash: { widgets: [{ id: 'w', type: 'kpi', label: { es: 'W', en: 'W', pt: 'W' } }] }
             },
-            tabs: {},
             createActions: {},
             roles: {},
             tours: {} // SPEC-174 T-006: tours field now required
@@ -135,7 +135,6 @@ describe('validate.ts error formatting', () => {
             dashboards: {
                 d: { widgets: [{ id: 'w', type: 'kpi', label: { es: 'W', en: 'W', pt: 'W' } }] }
             },
-            tabs: {},
             createActions: {},
             roles: {},
             tours: {} // SPEC-174 T-006: tours field now required

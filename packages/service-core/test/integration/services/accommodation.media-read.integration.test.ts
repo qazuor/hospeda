@@ -97,11 +97,12 @@ afterAll(async () => {
 describe('accommodation media read switch — T-015 (golden shape stability)', () => {
     it('T-015-a: round-trips featured + gallery (ordered) + archived from the table', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
             await syncAccommodationMedia({
                 accommodationId,
                 media: FULL_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -132,11 +133,12 @@ describe('accommodation media read switch — T-015 (golden shape stability)', (
 
     it('T-015-b: gallery is sourced from the table, NOT the stale JSONB media', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
             await syncAccommodationMedia({
                 accommodationId,
                 media: FULL_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -199,12 +201,13 @@ describe('enforcePhotoLimit row-count — T-016', () => {
 
     it('T-016-a: visible count includes featured + gallery and EXCLUDES archived', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
             // FULL_MEDIA = 1 featured + 2 gallery (visible) + 1 archived.
             await syncAccommodationMedia({
                 accommodationId,
                 media: FULL_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -241,7 +244,7 @@ describe('enforcePhotoLimit row-count — T-016', () => {
 
     it('T-016-c: gallery-only (no featured) counts every gallery photo as visible', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
             const galleryOnly = {
                 gallery: [
                     img('https://cdn.example.com/g0.jpg'),
@@ -253,6 +256,7 @@ describe('enforcePhotoLimit row-count — T-016', () => {
                 accommodationId,
                 media: galleryOnly,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 

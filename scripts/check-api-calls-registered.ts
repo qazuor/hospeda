@@ -6,7 +6,7 @@
  * a static path check, not a method, auth, runtime, or response check.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,12 +32,6 @@ export const KNOWN_UNREGISTERED_CALLS: readonly KnownCall[] = [
     {
         file: 'apps/admin/src/components/entity-form/fields/entity-selects/utils/post-sponsorship-api.utils.ts',
         route: '/api/v1/admin/post-sponsorships',
-        owner: 'unknown',
-        reason: 'Existing client path has no registered API route; outside this cleanup.'
-    },
-    {
-        file: 'apps/admin/src/features/accommodations/hooks/useAccommodationQuery.ts',
-        route: '/api/v1/admin/accommodations/validate/unique',
         owner: 'unknown',
         reason: 'Existing client path has no registered API route; outside this cleanup.'
     },
@@ -247,7 +241,10 @@ export function scanRepository(root = ROOT): {
     })
         .split('\0')
         .filter(
-            (file) => /\.(?:ts|tsx|astro)$/.test(file) && !/(?:\.test\.|\/__tests__\/)/.test(file)
+            (file) =>
+                /\.(?:ts|tsx|astro)$/.test(file) &&
+                !/(?:\.test\.|\/__tests__\/)/.test(file) &&
+                existsSync(join(root, file))
         );
     const calls = files.flatMap((file) =>
         extractApiCalls({ file, source: readFileSync(join(root, file), 'utf8') })

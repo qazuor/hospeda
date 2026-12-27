@@ -12,6 +12,7 @@ import { SocialNetworksCell } from '@/components/entity-list/SocialNetworksCell'
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WhatsAppLinkCell } from '@/components/entity-list/WhatsAppLinkCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     useDeleteEventOrganizerMutation,
     useUpdateEventOrganizerMutation
@@ -50,7 +51,7 @@ export const createEventOrganizersColumns = (
             enableSorting: true,
             columnType: ColumnType.ENTITY,
             entityOptions: { entityType: EntityType.EVENT_ORGANIZER },
-            linkHandler: (row) => ({ to: `/events/organizers/${row.id}` }),
+            linkHandler: (row) => ({ to: `${ADMIN_ROUTES.eventOrganizers.list}/${row.id}` }),
             startVisibleOnTable: true,
             startVisibleOnGrid: true
         },
@@ -159,7 +160,7 @@ export const createEventOrganizersColumns = (
                     createElement(
                         Link,
                         {
-                            to: '/events/organizers/$id/edit' as never,
+                            to: ADMIN_ROUTES.eventOrganizers.edit as never,
                             params: { id: row.id } as never,
                             className:
                                 'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

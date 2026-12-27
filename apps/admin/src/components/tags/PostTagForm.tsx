@@ -2,6 +2,7 @@ import type { CreatePostTagInput, UpdatePostTagInput } from '@repo/schemas';
 import { CreatePostTagSchema, LifecycleStatusEnum, TagColorEnum } from '@repo/schemas';
 import { useForm } from '@tanstack/react-form';
 import { useEffect } from 'react';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +14,8 @@ import {
     SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { useTranslations } from '@/hooks/use-translations';
 import { PostTagColorBadge } from './PostTagColorBadge';
 
 /** Color options for the color select. */
@@ -98,6 +101,8 @@ export function nameToSlug(name: string): string {
  * @see SPEC-086 Phase 7 / T-029
  */
 export function PostTagForm(props: PostTagFormProps) {
+    const { addToast } = useToast();
+    const { t } = useTranslations();
     const isCreate = props.mode === 'create';
 
     const form = useForm<FormValues>({
@@ -131,12 +136,23 @@ export function PostTagForm(props: PostTagFormProps) {
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                form.handleSubmit();
+                void form.handleSubmit().catch(() => {
+                    addToast({
+                        message: t('admin-common.errorBoundary.generic.description'),
+                        variant: 'error'
+                    });
+                });
             }}
             className="space-y-6"
             noValidate
             aria-label={isCreate ? 'Crear PostTag' : 'Editar PostTag'}
         >
+            <UnsavedChangesGuard
+                isDirty={() =>
+                    JSON.stringify(form.state.values) !== JSON.stringify(form.options.defaultValues)
+                }
+                isSaving={() => form.state.isSubmitting}
+            />
             {/* Name */}
             <form.Field name="name">
                 {(field) => (

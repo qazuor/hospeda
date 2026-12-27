@@ -32,8 +32,18 @@ describe('AttractionService.getAttractionsForDestination', () => {
     let ctx: ServiceConfig;
 
     beforeEach(() => {
-        model = createTypedModelMock(AttractionModel, ['findAll', 'findOne']);
-        relatedModel = createTypedModelMock(RDestinationAttractionModel, ['findAll']);
+        model = createTypedModelMock(AttractionModel, ['findAll', 'findOne', 'findByIds']);
+        relatedModel = createTypedModelMock(RDestinationAttractionModel, [
+            'findAll',
+            'findAllRows'
+        ]);
+        asMock(model.findByIds).mockImplementation(
+            async (ids: readonly string[]) => (await model.findAll({ id: ids })).items
+        );
+        asMock(relatedModel.findAllRows).mockImplementation(
+            async ({ where }: { where: Record<string, unknown> }) =>
+                (await relatedModel.findAll(where))?.items ?? []
+        );
         destinationModel = createTypedModelMock(DestinationModel, ['findOne']);
         ctx = { logger: createLoggerMock() };
         service = new AttractionService(ctx, model, relatedModel, destinationModel);
@@ -75,6 +85,28 @@ describe('AttractionService.getAttractionsForDestination', () => {
         });
         expect(result.data?.attractions).toEqual([]);
         expect(result.error).toBeUndefined();
+    });
+
+    it('returns all 25 attractions in descending weight order', async () => {
+        const attractions = Array.from({ length: 25 }, (_, displayWeight) => ({
+            ...attraction1,
+            id: getMockId('feature', `large-${displayWeight}`),
+            displayWeight
+        }));
+        const links = attractions.map(({ id }) => ({ destinationId, attractionId: id }));
+        asMock(destinationModel.findOne).mockResolvedValue(destination);
+        asMock(relatedModel.findAll).mockResolvedValue({ items: links.slice(0, 20) });
+        asMock(model.findAll).mockResolvedValue({ items: attractions.slice(0, 20) });
+        asMock(relatedModel.findAllRows).mockResolvedValue(links);
+        asMock(model.findByIds).mockImplementation(async (ids: readonly string[]) =>
+            attractions.filter(({ id }) => ids.includes(id))
+        );
+        const result = await service.getAttractionsForDestination(actorWithPerms, {
+            destinationId,
+            page: 1,
+            pageSize: 20
+        });
+        expect(result.data?.attractions).toEqual([...attractions].reverse());
     });
 
     it('should return attractions sorted by displayWeight DESC', async () => {

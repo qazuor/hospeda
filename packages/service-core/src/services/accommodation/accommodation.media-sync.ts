@@ -59,6 +59,11 @@ export interface SyncAccommodationMediaInput {
     readonly media: Media | undefined | null;
     /** Media model injected by the service (injectable for testing). */
     readonly mediaModel: AccommodationMediaModel;
+    /**
+     * Who loads the photos (HOS-4144): the server's actor, never a value of the payload.
+     * Stored on every row this call inserts.
+     */
+    readonly uploadedById: string;
     /** Active Drizzle transaction client (must be the same tx as the accommodation write). */
     readonly tx: DrizzleClient;
 }
@@ -125,6 +130,7 @@ export async function syncAccommodationMedia({
     accommodationId,
     media,
     mediaModel,
+    uploadedById,
     tx
 }: SyncAccommodationMediaInput): Promise<void> {
     // undefined → leave existing rows untouched (no-op contract).
@@ -162,6 +168,7 @@ export async function syncAccommodationMedia({
         rows.push({
             accommodationId,
             ...mapImageFields(media.featuredImage, defaultModerationState),
+            uploadedById,
             state: 'visible',
             isFeatured: true,
             sortOrder: 0,
@@ -181,6 +188,7 @@ export async function syncAccommodationMedia({
             rows.push({
                 accommodationId,
                 ...mapImageFields(photo, defaultModerationState),
+                uploadedById,
                 state: 'visible',
                 isFeatured: false,
                 sortOrder,
@@ -198,6 +206,7 @@ export async function syncAccommodationMedia({
             rows.push({
                 accommodationId,
                 ...mapImageFields(photo, defaultModerationState),
+                uploadedById,
                 state: 'archived',
                 isFeatured: false,
                 sortOrder: index, // 0-based, independent sequence

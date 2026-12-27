@@ -388,6 +388,8 @@ export type DestinationSelectFieldConfig = BaseEntitySelectFieldConfig & {
 export type UserSelectFieldConfig = BaseEntitySelectFieldConfig & {
     roleFilter?: string[]; // Filter by specific roles
     statusFilter?: string[]; // Filter by user status
+    /** Offers «Mostrar todos los usuarios» under the list, which lifts `roleFilter`. */
+    allowShowAll?: boolean;
 };
 
 /**

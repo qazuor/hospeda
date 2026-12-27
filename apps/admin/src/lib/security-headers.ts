@@ -21,13 +21,21 @@
  * future change overrides the API's values away from these defaults via its
  * env vars, this file will NOT follow — that drift is an accepted tradeoff
  * of keeping this fix env-var-free.
+ *
+ * HOS-4428 adds the two headers that stop any other page from showing the panel
+ * in a frame. They are enforced now, on their own: the full content policy is
+ * still sent as `Content-Security-Policy-Report-Only`, a different header, by
+ * `../middleware.ts`. The email previews are `srcDoc` frames INSIDE the panel,
+ * which are not navigations to a panel URL, so neither header affects them.
  */
 
-/** Header name → value applied to every response, mirroring apps/api's security middleware defaults. */
+/** Header name → value applied to every response the admin app produces. */
 export const SECURITY_HEADER_VALUES = {
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'strict-origin-when-cross-origin'
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "frame-ancestors 'none'"
 } as const;
 
 /**

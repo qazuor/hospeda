@@ -846,11 +846,6 @@
             "level": "Create level",
             "package": "Create package"
         },
-        "errors": {
-            "loadSponsorships": "Could not load sponsorships. Verify the API is running.",
-            "loadLevels": "Could not load levels. Verify the API is running.",
-            "loadPackages": "Could not load packages. Verify the API is running."
-        },
         "configured": "Configured"
     },
     "notificationLogs": {
@@ -1078,7 +1073,6 @@
         "title": "Owner Promotions",
         "description": "Manage special promotions offered by accommodation owners",
         "confirmDelete": "Are you sure you want to delete the promotion",
-        "loadError": "Could not load promotions. Verify the API is running.",
         "columns": {
             "title": "Title",
             "owner": "Owner",
@@ -2806,8 +2800,6 @@
         "allVerticals": "All verticals",
         "allStatuses": "All statuses",
         "loading": "Loading subscriptions…",
-        "error": "The subscriptions could not be loaded.",
-        "retry": "Retry",
         "empty": "No subscriptions match these filters.",
         "deletedOwner": "Deleted account",
         "unknownValue": "—",

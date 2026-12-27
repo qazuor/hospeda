@@ -1,3 +1,5 @@
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+
 /**
  * Fixed list of example contexts for the "Effective bar per context" panel.
  * These represent the content entity types that go through moderation.
@@ -17,6 +19,6 @@ export type ModerationExampleContext = (typeof MODERATION_EXAMPLE_CONTEXTS)[numb
  */
 export const moderationThresholdsConfig = {
     apiEndpoint: '/api/v1/admin/content-moderation/thresholds',
-    basePath: '/content/moderation-thresholds',
+    basePath: ADMIN_ROUTES.moderationThresholds.list,
     exampleContexts: MODERATION_EXAMPLE_CONTEXTS
 };

@@ -10,7 +10,6 @@ import {
     loadEventLocationsByIds,
     loadEventOrganizersByIds,
     loadEventsByIds,
-    loadPostSponsorshipsByIds,
     loadUsersByIds
 } from '@/components/entity-form/fields/entity-selects/utils';
 import type { GalleryImage } from '@/components/entity-form/fields/GalleryField';
@@ -180,7 +179,6 @@ const EntityViewSectionComponent = React.forwardRef<HTMLDivElement, EntityViewSe
                         field.type === FieldTypeEnum.EVENT_LOCATION_SELECT ||
                         field.type === FieldTypeEnum.EVENT_ORGANIZER_SELECT ||
                         field.type === FieldTypeEnum.POST_SELECT ||
-                        field.type === FieldTypeEnum.POST_SPONSORSHIP_SELECT ||
                         field.type === FieldTypeEnum.FEATURE_SELECT ||
                         field.type === FieldTypeEnum.AMENITY_SELECT ||
                         field.type === FieldTypeEnum.TAG_SELECT
@@ -211,8 +209,6 @@ const EntityViewSectionComponent = React.forwardRef<HTMLDivElement, EntityViewSe
                         loadByIdsFn = loadEventLocationsByIds;
                     } else if (field.type === FieldTypeEnum.EVENT_ORGANIZER_SELECT) {
                         loadByIdsFn = loadEventOrganizersByIds;
-                    } else if (field.type === FieldTypeEnum.POST_SPONSORSHIP_SELECT) {
-                        loadByIdsFn = loadPostSponsorshipsByIds;
                     }
 
                     if (!loadByIdsFn) continue;
@@ -334,7 +330,6 @@ const EntityViewSectionComponent = React.forwardRef<HTMLDivElement, EntityViewSe
                 case FieldTypeEnum.EVENT_LOCATION_SELECT:
                 case FieldTypeEnum.EVENT_ORGANIZER_SELECT:
                 case FieldTypeEnum.POST_SELECT:
-                case FieldTypeEnum.POST_SPONSORSHIP_SELECT:
                 case FieldTypeEnum.FEATURE_SELECT:
                 case FieldTypeEnum.AMENITY_SELECT:
                 case FieldTypeEnum.TAG_SELECT:

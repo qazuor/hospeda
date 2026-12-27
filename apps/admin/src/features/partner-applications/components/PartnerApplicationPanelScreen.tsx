@@ -6,6 +6,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslations } from '@/hooks/use-translations';
 import { useHasPermission } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { usePartnerApplicationPanel } from '../hooks/usePartnerApplicationPanel';
 import { PartnerApplicationRowActions } from './PartnerApplicationRowActions';
 
@@ -106,7 +107,7 @@ export function PartnerApplicationPanelScreen() {
                                         <td>
                                             {item.partner && canManagePartners ? (
                                                 <Link
-                                                    to="/partners/$id"
+                                                    to={ADMIN_ROUTES.partners.detail}
                                                     params={{ id: item.partner.id }}
                                                 >
                                                     {item.partner.name}

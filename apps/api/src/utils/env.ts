@@ -118,25 +118,6 @@ const ApiEnvSchema = ApiEnvBaseSchema.superRefine((data, ctx) => {
                 'HOSPEDA_AI_VAULT_MASTER_KEY is required in production (vault crypto cannot decrypt AI provider credentials without it)'
         });
     }
-    // Social credential vault master key is REQUIRED in production: the vault
-    // crypto throws when the key is missing, so without it the API boots but
-    // every social credential save/rotate fails at runtime with a generic 500.
-    // Mirrors the AI vault guard above so the deploy fails fast at startup
-    // instead of silently breaking the social automation surface (HOS-64 was
-    // registered "optional until the vault migration runs"; the feature is now
-    // live, so the key is prod-required).
-    if (
-        data.NODE_ENV === 'production' &&
-        (!data.HOSPEDA_SOCIAL_VAULT_MASTER_KEY ||
-            data.HOSPEDA_SOCIAL_VAULT_MASTER_KEY.trim() === '')
-    ) {
-        ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: ['HOSPEDA_SOCIAL_VAULT_MASTER_KEY'],
-            message:
-                'HOSPEDA_SOCIAL_VAULT_MASTER_KEY is required in production (vault crypto cannot encrypt/decrypt social credentials without it)'
-        });
-    }
     // OAuth cross-validation: require secret when client ID is set
     if (data.HOSPEDA_GOOGLE_CLIENT_ID && !data.HOSPEDA_GOOGLE_CLIENT_SECRET) {
         ctx.addIssue({
@@ -162,6 +143,14 @@ const ApiEnvSchema = ApiEnvBaseSchema.superRefine((data, ctx) => {
             code: z.ZodIssueCode.custom,
             path: ['HOSPEDA_INTERNAL_REQUEST_SECRET'],
             message: 'HOSPEDA_INTERNAL_REQUEST_SECRET must be at least 32 characters when set'
+        });
+    }
+    // HOS-4504: same floor for the ops token. Empty means the feature is disabled.
+    if (data.HOSPEDA_OPS_API_TOKEN && data.HOSPEDA_OPS_API_TOKEN.length < 32) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['HOSPEDA_OPS_API_TOKEN'],
+            message: 'HOSPEDA_OPS_API_TOKEN must be at least 32 characters when set'
         });
     }
     // MCP server (HOS-2184): the resource URL is the OAuth token audience, so

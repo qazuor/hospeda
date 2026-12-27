@@ -12,9 +12,11 @@ import { adminCreatePartnerSchema, createPartnerSchema, LifecycleStatusEnum } fr
 import { useForm } from '@tanstack/react-form';
 import * as React from 'react';
 import type { z } from 'zod';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui-wrapped/Button';
 import { usePartnerTypeOptions } from '@/hooks/use-partner-types';
 import { isApiError } from '@/lib/errors';
+import { hasFormChanges } from '@/lib/form-changes';
 import { PartnerClaimEmailField } from './PartnerClaimEmailField';
 
 // ---------------------------------------------------------------------------
@@ -26,10 +28,7 @@ type PartnerFormSubmitValues = PartnerFormValues & { readonly claimEmail?: strin
 
 /** Props accepted by {@link PartnerForm}. */
 export interface PartnerFormProps {
-    /**
-     * Initial field values.  Pass the existing entity when editing;
-     * omit (or pass `undefined`) when creating.
-     */
+    /** Initial field values: the existing entity when editing, omitted when creating. */
     readonly initialData?:
         | (Partial<Omit<PartnerFormValues, 'typeId'>> & {
               /** Nullable on rows the HOS-2336 release-N backfill has not reached. */
@@ -93,10 +92,6 @@ function extractConflictField(message: string): string | null {
     const match = message.match(/with this (\w+) already exists/i);
     return match?.[1] ?? null;
 }
-
-// ---------------------------------------------------------------------------
-// Option lists
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // Small field wrapper
@@ -273,6 +268,10 @@ export function PartnerForm({
             aria-label="Formulario de partner"
             noValidate
         >
+            <UnsavedChangesGuard
+                isDirty={() => hasFormChanges({ form })}
+                isSaving={() => form.state.isSubmitting || isSubmitting}
+            />
             <div className="space-y-6">
                 {/* ---- Identity ---- */}
                 <section aria-labelledby="partner-identity-heading">

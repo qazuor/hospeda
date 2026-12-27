@@ -1,22 +1,26 @@
 import { useTranslations } from '@repo/i18n';
 import { LoaderIcon } from '@repo/icons';
 import type { PermissionEnum } from '@repo/schemas';
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { ZodSchema } from 'zod';
 import { EntityFormProvider, EntityFormSection, FormModeEnum } from '@/components/entity-form';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
+import { omitEmptyContactBlocks } from '@/components/entity-form/utils/social-networks-payload.utils';
 import { unflattenValues } from '@/components/entity-form/utils/unflatten-values.utils';
 import { EntityPageHeader } from '@/components/entity-header/EntityPageHeader';
 import { EntityErrorBoundary } from '@/components/error-boundaries';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Card, CardContent } from '@/components/ui-wrapped/Card';
 import type { ConsolidatedSectionConfig } from '@/features/accommodations/types/consolidated-config.types';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { parseApiValidationErrors } from '@/lib/errors';
+import { reportError } from '@/lib/errors/error-reporter';
 import { adminLogger } from '@/utils/logger';
 import type { EntityCreateConfig } from './EntityCreateContent';
 import { FormErrorSummary } from './FormErrorSummary';
+import { validateCreatePayload } from './utils/validate-create-payload';
 
 /**
  * Props for EntityCreatePageBase.
@@ -38,7 +42,14 @@ export interface EntityCreatePageBaseProps {
     readonly configDeps?: readonly unknown[];
     /** Optional wrapper around the form content (e.g., PlanLimitGate). */
     readonly formWrapper?: (children: React.ReactNode) => React.ReactNode;
+    /** Schema of the API body. Checked against what is sent, after `toPayload`. */
     readonly zodSchema?: ZodSchema;
+    /**
+     * Shapes the nested form values into the request body. Any change the page
+     * makes to the values goes here and not inside `createMutation`, so that
+     * validation sees the body the API will get. May throw to refuse the save.
+     */
+    readonly toPayload?: (values: Record<string, unknown>) => Record<string, unknown>;
 }
 
 /**
@@ -69,15 +80,25 @@ export function EntityCreatePageBase({
     onNavigate,
     configDeps = [],
     formWrapper,
-    zodSchema
+    zodSchema,
+    toPayload
 }: EntityCreatePageBaseProps) {
     const { addToast } = useToast();
     const { t } = useTranslations();
     const tAny = t as (key: string, params?: Record<string, unknown>) => string;
 
-    const [values, setValues] = useState<Record<string, unknown>>({});
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isSaving, setIsSaving] = useState(false);
+    const leavingAfterSave = useRef(false);
+    const summaryRef = useRef<HTMLDivElement>(null);
+    const focusSummary = useRef(false);
+
+    useEffect(() => {
+        if (focusSummary.current && Object.keys(errors).length > 0) {
+            summaryRef.current?.focus();
+            focusSummary.current = false;
+        }
+    }, [errors]);
 
     const { sections, entityConfig } = useMemo(() => {
         const consolidatedConfig = createConsolidatedConfig();
@@ -116,8 +137,27 @@ export function EntityCreatePageBase({
                 }
             }
         };
-        // biome-ignore lint/correctness/useExhaustiveDependencies: spread configDeps deliberately to mirror EntityCreateContent's contract
     }, [config, createConsolidatedConfig, ...configDeps]);
+
+    const [initialValues] = useState<Record<string, unknown>>(() =>
+        Object.fromEntries(
+            sections.flatMap(({ fields }) =>
+                fields.flatMap(({ id, defaultValue }) =>
+                    defaultValue === undefined ? [] : [[id, defaultValue]]
+                )
+            )
+        )
+    );
+    const [values, setValues] = useState(initialValues);
+    const isDirty = () =>
+        !leavingAfterSave.current &&
+        Object.entries(values).some(([id, value]) => {
+            const initial = initialValues[id];
+            // Clearing a previously blank input can emit an empty value rather than undefined.
+            if (initial === undefined && (value === '' || value === null)) return false;
+            if (initial === undefined && Array.isArray(value) && value.length === 0) return false;
+            return JSON.stringify(value) !== JSON.stringify(initial);
+        });
 
     const userPermissions = useUserPermissions();
 
@@ -136,7 +176,26 @@ export function EntityCreatePageBase({
     const handleSave = async () => {
         setIsSaving(true);
         try {
-            const payload = unflattenValues(values);
+            const nested = omitEmptyContactBlocks({ payload: unflattenValues(values) });
+            const payload = toPayload ? toPayload(nested) : nested;
+            let validationErrors: Record<string, string>;
+            try {
+                validationErrors = validateCreatePayload({
+                    payload,
+                    values,
+                    sections,
+                    schema: zodSchema,
+                    t: tAny
+                });
+            } catch (error) {
+                reportError({ error, context: { action: 'entity-create-validation' } });
+                validationErrors = { _form: t('admin-common.validationError.internal') };
+            }
+            setErrors(validationErrors);
+            if (Object.keys(validationErrors).length > 0) {
+                focusSummary.current = true;
+                return;
+            }
             adminLogger.debug(`[${config.entityType}Create] Saving values`, payload);
             const result = await createMutation.mutateAsync(payload);
 
@@ -152,6 +211,7 @@ export function EntityCreatePageBase({
                 redirectMode === 'edit'
                     ? `${config.basePath}/${newId}/edit`
                     : `${config.basePath}/${newId}`;
+            leavingAfterSave.current = true;
             onNavigate(targetPath);
         } catch (error) {
             adminLogger.error(`Failed to create ${config.entityType}`, error);
@@ -215,7 +275,7 @@ export function EntityCreatePageBase({
                     <EntityFormProvider
                         config={entityConfig}
                         mode={FormModeEnum.CREATE}
-                        initialValues={{}}
+                        initialValues={initialValues}
                         userPermissions={userPermissions as PermissionEnum[]}
                         onSave={handleSave}
                         // Route programmatic provider writes (e.g. the AI
@@ -226,6 +286,10 @@ export function EntityCreatePageBase({
                         onFieldChange={handleFieldChange}
                         zodSchema={zodSchema}
                     >
+                        <UnsavedChangesGuard
+                            isDirty={isDirty}
+                            isSaving={() => isSaving || leavingAfterSave.current}
+                        />
                         <EntityPageHeader
                             mode="create"
                             title={config.title}
@@ -238,6 +302,7 @@ export function EntityCreatePageBase({
                         />
 
                         <form
+                            noValidate
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 handleSave();
@@ -249,6 +314,7 @@ export function EntityCreatePageBase({
                                         its field has no slot to render one
                                         (H-28). */}
                                     <FormErrorSummary
+                                        summaryRef={summaryRef}
                                         errors={errors}
                                         sections={sections}
                                     />

@@ -149,6 +149,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -175,6 +176,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -198,6 +200,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOCKOUT,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 attemptNumber: 5,
@@ -369,6 +372,7 @@ describe('audit-logger', () => {
             const before = new Date().toISOString();
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -439,6 +443,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -454,8 +459,6 @@ describe('audit-logger', () => {
                 Record<string, unknown>,
                 string
             ];
-            expect(loggedEntry.email).toBe('test@example.com');
-            expect(loggedEntry.ip).toBe('1.2.3.4');
             expect(loggedEntry.reason).toBe('invalid_credentials');
             expect(loggedEntry.attemptNumber).toBe(1);
             expect(loggedEntry.locked).toBe(false);
@@ -486,6 +489,7 @@ describe('audit-logger', () => {
 
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -504,6 +508,7 @@ describe('audit-logger', () => {
 
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -732,6 +737,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'user@example.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -749,7 +755,6 @@ describe('audit-logger', () => {
             ];
             expect(loggedEntry.attemptNumber).toBe(3);
             expect(loggedEntry.locked).toBe(false);
-            expect(loggedEntry.email).toBe('user@example.com');
         });
 
         it('should handle arrays of primitives without modification', () => {
@@ -818,6 +823,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -833,6 +839,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -853,6 +860,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOCKOUT,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4',
                 attemptNumber: 5,
@@ -945,6 +953,7 @@ describe('audit-logger', () => {
             // Arrange
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -1043,7 +1052,7 @@ describe('audit-logger', () => {
             ];
             // Sensitive field must be redacted in the breadcrumb data just as in the log
             expect(breadcrumb.data.password).toBe('[REDACTED]');
-            expect(breadcrumb.data.email).toBe('user@example.com');
+            expect(breadcrumb.data.auditEvent).toBe(AuditEventType.AUTH_LOGIN_SUCCESS);
         });
 
         it('should include a numeric Unix timestamp in the breadcrumb', () => {
@@ -1075,6 +1084,7 @@ describe('audit-logger', () => {
 
             const entry = {
                 auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                surface: 'web' as const,
                 email: 'test@example.com',
                 ip: '1.2.3.4'
             } as const;
@@ -1222,6 +1232,7 @@ describe('audit-logger — queryable persistence (SPEC-162)', () => {
 
             auditLog({
                 auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'web' as const,
                 email: 'a@b.com',
                 ip: '1.2.3.4',
                 reason: 'invalid_credentials',
@@ -1233,6 +1244,50 @@ describe('audit-logger — queryable persistence (SPEC-162)', () => {
             const record = persister.mock.calls[0]?.[0] as { logType: string; severity: string };
             expect(record.logType).toBe('security');
             expect(record.severity).toBe('critical');
+        });
+
+        it('keeps the email and IP in the record only, not in the log or breadcrumb', () => {
+            const persister = vi.fn();
+            registerAuditLogPersister(persister);
+
+            auditLog({
+                auditEvent: AuditEventType.AUTH_LOGIN_FAILED,
+                surface: 'admin',
+                email: 'staff@example.com',
+                ip: '1.2.3.4',
+                reason: 'invalid_credentials',
+                attemptNumber: 1,
+                locked: false
+            });
+            auditLog({
+                auditEvent: AuditEventType.ROUTE_MUTATION,
+                actorId: 'anonymous',
+                actorRole: 'guest',
+                method: 'POST',
+                path: '/api/v1/admin/users',
+                statusCode: 201,
+                requestBody: { user: { contactEmail: 'staff@example.com', name: 'Ana' } }
+            });
+
+            expect(persister.mock.calls[0]?.[0]).toMatchObject({
+                targetId: 'staff@example.com',
+                ip: '1.2.3.4',
+                data: { email: 'staff@example.com', ip: '1.2.3.4', surface: 'admin' }
+            });
+            expect(persister.mock.calls[1]?.[0].data.requestBody.user.contactEmail).toBe(
+                'staff@example.com'
+            );
+            const logged = getAuditInfoMock().mock.calls;
+            expect(logged[0]?.[0]).toMatchObject({
+                surface: 'admin',
+                reason: 'invalid_credentials',
+                email: '[REDACTED]',
+                ip: '[REDACTED]'
+            });
+            for (const calls of [logged, mockAddBreadcrumb.mock.calls]) {
+                expect(calls).toHaveLength(2);
+                expect(JSON.stringify(calls)).not.toMatch(/staff@example\.com|1\.2\.3\.4/);
+            }
         });
 
         it('does not call any persister when none is registered', () => {
@@ -1255,6 +1310,7 @@ describe('audit-logger — queryable persistence (SPEC-162)', () => {
             expect(() =>
                 auditLog({
                     auditEvent: AuditEventType.AUTH_LOGIN_SUCCESS,
+                    surface: 'web' as const,
                     email: 'a@b.com',
                     ip: '1.2.3.4'
                 })

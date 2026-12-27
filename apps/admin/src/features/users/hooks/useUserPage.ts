@@ -6,6 +6,7 @@ import type { SectionConfig } from '@/components/entity-form/types/section-confi
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createUserConsolidatedConfig } from '../config';
 import { useUpdateUserMutation, useUserQuery } from './useUserQuery';
 
@@ -67,9 +68,9 @@ export const useUserPage = (entityId: string) => {
     const switchToEdit = () => setMode('edit');
 
     // Navigation
-    const goToList = () => navigate({ to: '/access/users' });
-    const goToView = () => navigate({ to: `/access/users/${entityId}` });
-    const goToEdit = () => navigate({ to: `/access/users/${entityId}/edit` });
+    const goToList = () => navigate({ to: ADMIN_ROUTES.users.list });
+    const goToView = () => navigate({ to: `${ADMIN_ROUTES.users.list}/${entityId}` });
+    const goToEdit = () => navigate({ to: `${ADMIN_ROUTES.users.list}/${entityId}/edit` });
 
     // Get sections based on current mode
     const getSections = (): SectionConfig[] => {

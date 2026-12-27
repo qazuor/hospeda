@@ -72,6 +72,9 @@ class GenericMockModel {
     async findAll(_filters?: unknown) {
         return { items: [], total: 0 };
     }
+    async findAllRows(_input: unknown) {
+        return [];
+    }
     async findAllWithRelations(_relations: unknown, _where?: unknown) {
         return { items: [], total: 0 };
     }
@@ -1080,6 +1083,9 @@ export function createDbMock() {
 
         // Mock RRolePermissionModel (used by role-permissions-cache.ts)
         RRolePermissionModel: class MockRRolePermissionModel {
+            async findAllRows(_input: unknown) {
+                return [];
+            }
             async findAll(_filters: unknown, _opts?: unknown) {
                 return { items: [], total: 0 };
             }
@@ -1093,6 +1099,9 @@ export function createDbMock() {
 
         // Mock RUserPermissionModel
         RUserPermissionModel: class MockRUserPermissionModel {
+            async findAllRows(_input: unknown) {
+                return [];
+            }
             async findAll(_filters: unknown, _opts?: unknown) {
                 return { items: [], total: 0 };
             }
@@ -1704,27 +1713,6 @@ export function createDbMock() {
         SponsorshipLevelModel: GenericMockModel,
         SponsorshipModel: GenericMockModel,
         SponsorshipPackageModel: GenericMockModel,
-        // Social automation models (SPEC-254). Route modules instantiate the
-        // social services eagerly at import time, so the app cannot load under
-        // the @repo/db mock unless every social model is a constructable stub.
-        SocialAiRequestModel: GenericMockModel,
-        SocialAssetModel: GenericMockModel,
-        SocialAudienceModel: GenericMockModel,
-        SocialAuditLogModel: GenericMockModel,
-        SocialCampaignModel: GenericMockModel,
-        SocialContentBatchModel: GenericMockModel,
-        SocialHashtagModel: GenericMockModel,
-        SocialHashtagSetModel: GenericMockModel,
-        SocialPlatformFormatModel: GenericMockModel,
-        SocialPlatformModel: GenericMockModel,
-        SocialPostFooterModel: GenericMockModel,
-        SocialPostHashtagModel: GenericMockModel,
-        SocialPostMediaModel: GenericMockModel,
-        SocialPostModel: GenericMockModel,
-        SocialPostTargetMediaModel: GenericMockModel,
-        SocialPostTargetModel: GenericMockModel,
-        SocialPublishLogModel: GenericMockModel,
-        SocialSettingModel: GenericMockModel,
 
         // SPEC-286 T-005: AlertSubscriptionService instantiates
         // `new TouristPriceAlertModel()` at construction time when the

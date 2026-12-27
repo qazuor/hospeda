@@ -79,7 +79,7 @@ const GATED_TOUR: Tour = {
     id: 'host.misAlojamientos',
     roles: ['HOST'],
     kind: 'contextual',
-    route: '/me/accommodations',
+    route: '/accommodations',
     version: 1,
     trigger: 'auto-first-visit',
     showWelcomeModal: false,

@@ -32,6 +32,14 @@ describe('ExchangeRateFetcher', () => {
         ...overrides
     });
 
+    function mockCachedRate({ rate }: { readonly rate: ExchangeRate }) {
+        vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [rate], total: 1 });
+    }
+
+    function mockManualRate({ rate }: { readonly rate: ExchangeRate }) {
+        vi.mocked(mockExchangeRateModel.findManualOverrides).mockResolvedValue([rate]);
+    }
+
     beforeEach(() => {
         // Mock DolarApiClient
         mockDolarApiClient = {
@@ -46,7 +54,8 @@ describe('ExchangeRateFetcher', () => {
         // Mock ExchangeRateModel
         mockExchangeRateModel = {
             create: vi.fn(),
-            findAll: vi.fn()
+            findAll: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+            findManualOverrides: vi.fn().mockResolvedValue([])
         } as unknown as ExchangeRateModel;
 
         const deps: ExchangeRateFetcherDeps = {
@@ -91,7 +100,6 @@ describe('ExchangeRateFetcher', () => {
             vi.mocked(mockExchangeRateApiClient.fetchLatestRates).mockResolvedValue(
                 exchangeRateApiResult
             );
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [], total: 0 });
             vi.mocked(mockExchangeRateModel.create).mockResolvedValue(createMockRate());
 
             // Act
@@ -133,7 +141,6 @@ describe('ExchangeRateFetcher', () => {
             vi.mocked(mockExchangeRateApiClient.fetchLatestRates).mockResolvedValue(
                 exchangeRateApiResult
             );
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [], total: 0 });
             vi.mocked(mockExchangeRateModel.create).mockResolvedValue(createMockRate());
 
             // Act
@@ -176,10 +183,7 @@ describe('ExchangeRateFetcher', () => {
                 errors: [],
                 fetchedAt: new Date()
             });
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({
-                items: [manualOverride],
-                total: 1
-            });
+            mockManualRate({ rate: manualOverride });
 
             // Act
             const result = await fetcher.fetchAndStore();
@@ -187,6 +191,7 @@ describe('ExchangeRateFetcher', () => {
             // Assert
             expect(result.stored).toBe(0);
             expect(result.fromManualOverride).toBe(1);
+            expect(mockExchangeRateModel.findManualOverrides).toHaveBeenCalledOnce();
             expect(mockExchangeRateModel.create).not.toHaveBeenCalled();
         });
 
@@ -220,10 +225,9 @@ describe('ExchangeRateFetcher', () => {
                 errors: [],
                 fetchedAt: new Date()
             });
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({
-                items: [expiredManualOverride],
-                total: 1
-            });
+            vi.mocked(mockExchangeRateModel.findManualOverrides).mockResolvedValue([
+                expiredManualOverride
+            ]);
             vi.mocked(mockExchangeRateModel.create).mockResolvedValue(createMockRate());
 
             // Act
@@ -249,7 +253,6 @@ describe('ExchangeRateFetcher', () => {
                 errors: [],
                 fetchedAt: new Date()
             });
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [], total: 0 });
 
             // Act
             const result = await fetcher.fetchAndStore();
@@ -275,7 +278,6 @@ describe('ExchangeRateFetcher', () => {
                 errors: [],
                 fetchedAt: new Date()
             });
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [], total: 0 });
 
             // Act
             await fetcher.fetchAndStore();
@@ -297,7 +299,6 @@ describe('ExchangeRateFetcher', () => {
                 errors: [],
                 fetchedAt: new Date()
             });
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [], total: 0 });
 
             // Act
             const result = await fetcher.fetchAndStore();
@@ -332,7 +333,6 @@ describe('ExchangeRateFetcher', () => {
                 errors: [],
                 fetchedAt: new Date()
             });
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [], total: 0 });
             vi.mocked(mockExchangeRateModel.create).mockRejectedValue(new Error('Database error'));
 
             // Act
@@ -356,10 +356,7 @@ describe('ExchangeRateFetcher', () => {
                 rate: 1500
             });
 
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({
-                items: [manualOverride],
-                total: 1
-            });
+            mockManualRate({ rate: manualOverride });
 
             // Act
             const result = await fetcher.getRate({
@@ -372,6 +369,7 @@ describe('ExchangeRateFetcher', () => {
             expect(result).toBeDefined();
             expect(result?.rate).toBe(1500);
             expect(result?.source).toBe(ExchangeRateSourceEnum.MANUAL);
+            expect(mockExchangeRateModel.findAll).not.toHaveBeenCalled();
         });
 
         it('should return fresh cached rate if no manual override', async () => {
@@ -381,9 +379,7 @@ describe('ExchangeRateFetcher', () => {
                 rate: 1000
             });
 
-            vi.mocked(mockExchangeRateModel.findAll)
-                .mockResolvedValueOnce({ items: [], total: 0 }) // No manual overrides
-                .mockResolvedValueOnce({ items: [cachedRate], total: 1 }); // Cached rates
+            mockCachedRate({ rate: cachedRate });
 
             // Act
             const result = await fetcher.getRate({
@@ -395,6 +391,15 @@ describe('ExchangeRateFetcher', () => {
             // Assert
             expect(result).toBeDefined();
             expect(result?.rate).toBe(1000);
+            expect(mockExchangeRateModel.findAll).toHaveBeenCalledExactlyOnceWith(
+                {
+                    fromCurrency: PriceCurrencyEnum.USD,
+                    toCurrency: PriceCurrencyEnum.ARS,
+                    rateType: ExchangeRateTypeEnum.BLUE,
+                    isManualOverride: false
+                },
+                { page: 1, pageSize: 1, sortBy: 'fetchedAt', sortOrder: 'desc' }
+            );
         });
 
         it('should return stale rate as fallback', async () => {
@@ -404,9 +409,7 @@ describe('ExchangeRateFetcher', () => {
                 rate: 900
             });
 
-            vi.mocked(mockExchangeRateModel.findAll)
-                .mockResolvedValueOnce({ items: [], total: 0 }) // No manual overrides
-                .mockResolvedValueOnce({ items: [staleRate], total: 1 }); // Cached rates
+            mockCachedRate({ rate: staleRate });
 
             // Act
             const result = await fetcher.getRate({
@@ -421,9 +424,6 @@ describe('ExchangeRateFetcher', () => {
         });
 
         it('should return null if no rate found', async () => {
-            // Arrange
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [], total: 0 });
-
             // Act
             const result = await fetcher.getRate({
                 fromCurrency: PriceCurrencyEnum.USD,
@@ -449,9 +449,10 @@ describe('ExchangeRateFetcher', () => {
                 rate: 1000
             });
 
-            vi.mocked(mockExchangeRateModel.findAll)
-                .mockResolvedValueOnce({ items: [expiredManualOverride], total: 1 })
-                .mockResolvedValueOnce({ items: [cachedRate], total: 1 });
+            vi.mocked(mockExchangeRateModel.findManualOverrides).mockResolvedValue([
+                expiredManualOverride
+            ]);
+            mockCachedRate({ rate: cachedRate });
 
             // Act
             const result = await fetcher.getRate({
@@ -475,9 +476,7 @@ describe('ExchangeRateFetcher', () => {
                 rate: 1000
             });
 
-            vi.mocked(mockExchangeRateModel.findAll)
-                .mockResolvedValueOnce({ items: [], total: 0 })
-                .mockResolvedValueOnce({ items: [freshRate], total: 1 });
+            mockCachedRate({ rate: freshRate });
 
             // Act
             const result = await fetcher.getRateWithFallback({
@@ -499,9 +498,7 @@ describe('ExchangeRateFetcher', () => {
                 rate: 900
             });
 
-            vi.mocked(mockExchangeRateModel.findAll)
-                .mockResolvedValueOnce({ items: [], total: 0 })
-                .mockResolvedValueOnce({ items: [staleRate], total: 1 });
+            mockCachedRate({ rate: staleRate });
 
             // Act
             const result = await fetcher.getRateWithFallback({
@@ -524,10 +521,7 @@ describe('ExchangeRateFetcher', () => {
                 rate: 1500
             });
 
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({
-                items: [manualOverride],
-                total: 1
-            });
+            mockManualRate({ rate: manualOverride });
 
             // Act
             const result = await fetcher.getRateWithFallback({
@@ -541,9 +535,6 @@ describe('ExchangeRateFetcher', () => {
         });
 
         it('should indicate not_found quality when no rate exists', async () => {
-            // Arrange
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [], total: 0 });
-
             // Act
             const result = await fetcher.getRateWithFallback({
                 fromCurrency: PriceCurrencyEnum.USD,
@@ -579,7 +570,6 @@ describe('ExchangeRateFetcher', () => {
                 errors: [],
                 fetchedAt: new Date()
             });
-            vi.mocked(mockExchangeRateModel.findAll).mockResolvedValue({ items: [], total: 0 });
 
             // Act
             await fetcher.fetchAndStore();

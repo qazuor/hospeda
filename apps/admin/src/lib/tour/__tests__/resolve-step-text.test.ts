@@ -62,6 +62,10 @@ describe('resolveStepText', () => {
         expect(resolveStepText({ field: ES_ONLY_LABEL, locale: 'pt' })).toBe('Solo español');
     });
 
+    it.each(['es', 'en', 'pt', 'fr'])('returns a plain string as is for locale "%s"', (locale) => {
+        expect(resolveStepText({ field: 'Bienvenido', locale })).toBe('Bienvenido');
+    });
+
     // -------------------------------------------------------------------------
     // Fallback to es — unknown locale
     // -------------------------------------------------------------------------

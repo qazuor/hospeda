@@ -1,12 +1,18 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
 import { experienceVideoAssets } from '../../schemas/experience/experience_video_asset.dbschema.ts';
+import { experiences } from '../../schemas/experience/experiences.dbschema.ts';
+import { users } from '../../schemas/user/user.dbschema.ts';
+import { venues } from '../../schemas/venue/venue.dbschema.ts';
 import {
     type SelectVenueVideoAsset,
     venueVideoAssets
 } from '../../schemas/venue/venue_video_asset.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
-import type { VideoModerationDecision } from '../accommodation/accommodationVideoAsset.model.ts';
+import type {
+    VideoModerationDecision,
+    VideoModerationOutcome
+} from '../accommodation/accommodationVideoAsset.model.ts';
 
 /**
  * Row of an own-MP4 asset of a venue or an experience (HOS-3066). Both tables share their
@@ -33,7 +39,10 @@ type ListingVideoAssetTable = typeof venueVideoAssets;
  * @param videoAssetTable - The vertical's asset table.
  * @returns The model bound to that table.
  */
-function createListingVideoAssetModel(videoAssetTable: ListingVideoAssetTable) {
+function createListingVideoAssetModel(
+    videoAssetTable: ListingVideoAssetTable,
+    listingTable: typeof venues | typeof experiences
+) {
     return {
         /**
          * Atomically reserves the single live slot of a listing, BEFORE any provider call.
@@ -162,25 +171,45 @@ function createListingVideoAssetModel(videoAssetTable: ListingVideoAssetTable) {
         async listPendingReview(input: {
             readonly limit: number;
             readonly offset: number;
-        }): Promise<readonly ListingVideoAssetRow[]> {
-            return getDb()
-                .select()
-                .from(videoAssetTable)
-                .where(
-                    and(
-                        eq(videoAssetTable.moderationState, 'PENDING'),
-                        eq(videoAssetTable.processingState, 'READY'),
-                        isNull(videoAssetTable.deletedAt)
-                    )
-                )
-                .orderBy(asc(videoAssetTable.createdAt))
-                .limit(input.limit)
-                .offset(input.offset);
+            readonly tx?: DrizzleClient;
+        }) {
+            const db = input.tx ?? getDb();
+            const pending = and(
+                eq(videoAssetTable.moderationState, 'PENDING'),
+                eq(videoAssetTable.processingState, 'READY'),
+                isNull(videoAssetTable.deletedAt)
+            );
+            const [rows, totals] = await Promise.all([
+                db
+                    .select({
+                        asset: videoAssetTable,
+                        listing: {
+                            id: listingTable.id,
+                            name: listingTable.name,
+                            slug: listingTable.slug
+                        },
+                        owner: { id: users.id, displayName: users.displayName }
+                    })
+                    .from(videoAssetTable)
+                    .innerJoin(listingTable, eq(listingTable.id, videoAssetTable.listingId))
+                    .innerJoin(users, eq(users.id, listingTable.ownerId))
+                    .where(pending)
+                    .orderBy(asc(videoAssetTable.createdAt), asc(videoAssetTable.id))
+                    .limit(input.limit)
+                    .offset(input.offset),
+                db.select({ total: count() }).from(videoAssetTable).where(pending)
+            ]);
+            return { rows, total: totals[0]?.total ?? 0 };
         },
 
         /**
-         * Records a review decision. Applies only to a live, ready asset of that listing: an
-         * in-flight delete wins the race and the decision is a no-op (`null`).
+         * Records a review decision. Applies only to a live, ready asset of that listing: an in-flight delete
+         * wins the race and answers `missing`.
+         *
+         * With `expectedState` it is ONE conditional write: it only matches while the asset still is in
+         * the state the caller saw and differs from the decision. So of N concurrent decisions taken
+         * over the same state exactly one writes, and the others answer `conflict` with the state the
+         * asset is in now (HOS-4143). Without it the last decision applies.
          */
         async recordModeration(input: {
             readonly id: string;
@@ -188,10 +217,18 @@ function createListingVideoAssetModel(videoAssetTable: ListingVideoAssetTable) {
             readonly decision: VideoModerationDecision;
             readonly reviewerId: string;
             readonly rejectionReason: string | null;
+            readonly expectedState?: VideoModerationDecision;
             readonly tx?: DrizzleClient;
-        }): Promise<ListingVideoAssetRow | null> {
+        }): Promise<VideoModerationOutcome<ListingVideoAssetRow>> {
             const now = new Date();
-            const rows = await (input.tx ?? getDb())
+            const db = input.tx ?? getDb();
+            const reviewable = and(
+                eq(videoAssetTable.id, input.id),
+                eq(videoAssetTable.listingId, input.listingId),
+                eq(videoAssetTable.processingState, 'READY'),
+                isNull(videoAssetTable.deletedAt)
+            );
+            const [updated] = await db
                 .update(videoAssetTable)
                 .set({
                     moderationState: input.decision,
@@ -201,15 +238,24 @@ function createListingVideoAssetModel(videoAssetTable: ListingVideoAssetTable) {
                     updatedAt: now
                 })
                 .where(
-                    and(
-                        eq(videoAssetTable.id, input.id),
-                        eq(videoAssetTable.listingId, input.listingId),
-                        eq(videoAssetTable.processingState, 'READY'),
-                        isNull(videoAssetTable.deletedAt)
-                    )
+                    input.expectedState === undefined
+                        ? reviewable
+                        : and(
+                              reviewable,
+                              eq(videoAssetTable.moderationState, input.expectedState),
+                              ne(videoAssetTable.moderationState, input.decision)
+                          )
                 )
                 .returning();
-            return rows[0] ?? null;
+            if (updated) return { kind: 'updated', row: updated };
+            const [current] = await db
+                .select({ moderationState: videoAssetTable.moderationState })
+                .from(videoAssetTable)
+                .where(reviewable)
+                .limit(1);
+            return current
+                ? { kind: 'conflict', currentState: current.moderationState }
+                : { kind: 'missing' };
         },
 
         /**
@@ -331,8 +377,10 @@ function createListingVideoAssetModel(videoAssetTable: ListingVideoAssetTable) {
 export type ListingVideoAssetModel = ReturnType<typeof createListingVideoAssetModel>;
 
 /** Hosted videos of venue listings (`venue_video_asset`). */
-export const venueVideoAssetModel: ListingVideoAssetModel =
-    createListingVideoAssetModel(venueVideoAssets);
+export const venueVideoAssetModel: ListingVideoAssetModel = createListingVideoAssetModel(
+    venueVideoAssets,
+    venues
+);
 
 /**
  * Hosted videos of experience listings (`experience_video_asset`). The cast only renames the
@@ -340,5 +388,6 @@ export const venueVideoAssetModel: ListingVideoAssetModel =
  */
 export const experienceVideoAssetModel: ListingVideoAssetModel = createListingVideoAssetModel(
     // DRIZZLE-LIMITATION: pgTable types carry the table name, so two tables built from the same column builders are distinct types.
-    experienceVideoAssets as unknown as ListingVideoAssetTable
+    experienceVideoAssets as unknown as ListingVideoAssetTable,
+    experiences
 );

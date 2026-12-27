@@ -318,7 +318,7 @@ export class VenueGuestListService extends VenueGuestListOwnerOps {
     /**
      * Public status of one date: open / full / closing instant. NEVER a count.
      * An event that is not the venue's, or a venue that is not published, is a 404;
-     * an event without a list answers "closed".
+     * an event without a list is a 404 too, which the public page renders as nothing.
      */
     async publicStatus(input: {
         readonly venueId: string;
@@ -359,7 +359,8 @@ export class VenueGuestListService extends VenueGuestListOwnerOps {
                     )
                 )
                 .limit(1);
-            if (!list) return { data: closedStatus };
+            // No list is not a closed list: 404, so the public page renders nothing for it.
+            if (!list) throw notFound('venueEventGuestList');
             const event = toTiming(row.event);
             const now = this.clock();
             if (admitOccurrenceDate({ event, date, now }) !== 'OK') return { data: closedStatus };

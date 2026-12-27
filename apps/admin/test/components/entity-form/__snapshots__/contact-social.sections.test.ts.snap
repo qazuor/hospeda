@@ -1,0 +1,627 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`preserves every field in the organizer contact configuration 1`] = `
+{
+  "description": "Datos de contacto del organizador",
+  "fields": [
+    {
+      "description": "Email personal del contacto",
+      "id": "contactInfo.personalEmail",
+      "label": "Email Personal",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "contacto@ejemplo.com",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "email",
+      },
+    },
+    {
+      "description": "Email de trabajo o institucional",
+      "id": "contactInfo.workEmail",
+      "label": "Email de Trabajo",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "info@organizacion.com",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "email",
+      },
+    },
+    {
+      "description": "Número de teléfono móvil",
+      "id": "contactInfo.mobilePhone",
+      "label": "Teléfono Móvil",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "+54 9 11 1234-5678",
+      "required": true,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "tel",
+      },
+    },
+    {
+      "description": "Número de teléfono fijo",
+      "id": "contactInfo.homePhone",
+      "label": "Teléfono Fijo",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "+54 3442 12-3456",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "tel",
+      },
+    },
+    {
+      "description": "Número de teléfono de trabajo",
+      "id": "contactInfo.workPhone",
+      "label": "Teléfono de Trabajo",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "+54 3442 98-7654",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "tel",
+      },
+    },
+    {
+      "description": "URL del sitio web del organizador",
+      "id": "contactInfo.website",
+      "label": "Sitio Web",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "https://www.ejemplo.com",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "url",
+      },
+    },
+  ],
+  "id": "contact",
+  "layout": "GRID",
+  "modes": [
+    "view",
+    "edit",
+    "create",
+  ],
+  "permissions": {
+    "edit": [
+      "eventOrganizer.update",
+    ],
+    "view": [
+      "eventOrganizer.view",
+    ],
+  },
+  "title": "Información de Contacto",
+}
+`;
+
+exports[`preserves every field in the organizer social configuration 1`] = `
+{
+  "description": "Perfiles en redes sociales del organizador",
+  "fields": [
+    {
+      "description": "URL del perfil de Facebook",
+      "id": "socialNetworks.facebook",
+      "label": "Facebook",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "https://facebook.com/organizador",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "url",
+      },
+    },
+    {
+      "description": "URL del perfil de Instagram",
+      "id": "socialNetworks.instagram",
+      "label": "Instagram",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "https://instagram.com/organizador",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "url",
+      },
+    },
+    {
+      "description": "URL del perfil de Twitter/X",
+      "id": "socialNetworks.twitter",
+      "label": "Twitter / X",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "https://twitter.com/organizador",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "url",
+      },
+    },
+    {
+      "description": "URL del perfil de LinkedIn",
+      "id": "socialNetworks.linkedIn",
+      "label": "LinkedIn",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "https://linkedin.com/company/organizador",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "url",
+      },
+    },
+    {
+      "description": "URL del canal de YouTube",
+      "id": "socialNetworks.youtube",
+      "label": "YouTube",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "https://youtube.com/@organizador",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "url",
+      },
+    },
+    {
+      "description": "URL del perfil de TikTok",
+      "id": "socialNetworks.tiktok",
+      "label": "TikTok",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "eventOrganizer.update",
+        ],
+        "view": [
+          "eventOrganizer.view",
+        ],
+      },
+      "placeholder": "https://tiktok.com/@organizador",
+      "required": false,
+      "type": "TEXT",
+      "typeConfig": {
+        "autocomplete": "url",
+      },
+    },
+  ],
+  "id": "social",
+  "layout": "GRID",
+  "modes": [
+    "view",
+    "edit",
+    "create",
+  ],
+  "permissions": {
+    "edit": [
+      "eventOrganizer.update",
+    ],
+    "view": [
+      "eventOrganizer.view",
+    ],
+  },
+  "title": "Redes Sociales",
+}
+`;
+
+exports[`preserves every field in the sponsor contact configuration 1`] = `
+{
+  "description": "Datos de contacto del patrocinador",
+  "fields": [
+    {
+      "description": "Correo electrónico personal",
+      "id": "contactInfo.personalEmail",
+      "label": "Email Personal",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "contacto@ejemplo.com",
+      "required": false,
+      "type": "EMAIL",
+      "typeConfig": {},
+    },
+    {
+      "description": "Correo electrónico comercial",
+      "id": "contactInfo.workEmail",
+      "label": "Email de Trabajo",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "empresa@ejemplo.com",
+      "required": false,
+      "type": "EMAIL",
+      "typeConfig": {},
+    },
+    {
+      "description": "Número de teléfono móvil",
+      "id": "contactInfo.mobilePhone",
+      "label": "Teléfono Móvil",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "+54 9 11 1234-5678",
+      "required": false,
+      "type": "PHONE",
+      "typeConfig": {},
+    },
+    {
+      "description": "Número de teléfono de oficina",
+      "id": "contactInfo.workPhone",
+      "label": "Teléfono de Trabajo",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "+54 343 123-4567",
+      "required": false,
+      "type": "PHONE",
+      "typeConfig": {},
+    },
+    {
+      "description": "URL del sitio web",
+      "id": "contactInfo.website",
+      "label": "Sitio Web",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "https://www.ejemplo.com",
+      "required": false,
+      "type": "URL",
+      "typeConfig": {},
+    },
+  ],
+  "id": "contact",
+  "layout": "GRID",
+  "modes": [
+    "view",
+    "edit",
+    "create",
+  ],
+  "permissions": {
+    "edit": [
+      "postSponsor.update",
+    ],
+    "view": [
+      "postSponsor.view",
+    ],
+  },
+  "title": "Información de Contacto",
+}
+`;
+
+exports[`preserves every field in the sponsor social configuration 1`] = `
+{
+  "description": "Perfiles en redes sociales",
+  "fields": [
+    {
+      "description": "URL del perfil de Facebook",
+      "id": "socialNetworks.facebook",
+      "label": "Facebook",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "https://facebook.com/patrocinador",
+      "required": false,
+      "type": "URL",
+      "typeConfig": {},
+    },
+    {
+      "description": "URL del perfil de Instagram",
+      "id": "socialNetworks.instagram",
+      "label": "Instagram",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "https://instagram.com/patrocinador",
+      "required": false,
+      "type": "URL",
+      "typeConfig": {},
+    },
+    {
+      "description": "URL del perfil de Twitter",
+      "id": "socialNetworks.twitter",
+      "label": "Twitter / X",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "https://twitter.com/patrocinador",
+      "required": false,
+      "type": "URL",
+      "typeConfig": {},
+    },
+    {
+      "description": "URL del perfil de LinkedIn",
+      "id": "socialNetworks.linkedIn",
+      "label": "LinkedIn",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "https://linkedin.com/company/patrocinador",
+      "required": false,
+      "type": "URL",
+      "typeConfig": {},
+    },
+    {
+      "description": "URL del canal de YouTube",
+      "id": "socialNetworks.youtube",
+      "label": "YouTube",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "https://youtube.com/@patrocinador",
+      "required": false,
+      "type": "URL",
+      "typeConfig": {},
+    },
+    {
+      "description": "URL del perfil de TikTok",
+      "id": "socialNetworks.tiktok",
+      "label": "TikTok",
+      "modes": [
+        "view",
+        "edit",
+        "create",
+      ],
+      "permissions": {
+        "edit": [
+          "postSponsor.update",
+        ],
+        "view": [
+          "postSponsor.view",
+        ],
+      },
+      "placeholder": "https://tiktok.com/@patrocinador",
+      "required": false,
+      "type": "URL",
+      "typeConfig": {},
+    },
+  ],
+  "id": "social",
+  "layout": "GRID",
+  "modes": [
+    "view",
+    "edit",
+    "create",
+  ],
+  "permissions": {
+    "edit": [
+      "postSponsor.update",
+    ],
+    "view": [
+      "postSponsor.view",
+    ],
+  },
+  "title": "Redes Sociales",
+}
+`;

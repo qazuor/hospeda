@@ -2,6 +2,8 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { BadgeColor, EntityType } from '@/components/table/DataTable';
+import { CONTENT_MODERATION_FILTER } from '@/features/content/config/content-state-options';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Destination, DestinationListItemSchema } from '../schemas/destinations.schemas';
 import { createDestinationsColumns } from './destinations.columns';
 
@@ -20,11 +22,13 @@ export const destinationsConfig: EntityConfig<Destination> = {
     // Filter bar configuration (defaultValue: 'CITY' on destinationType replaces legacy defaultFilters)
     filterBarConfig: {
         filters: [
+            { ...CONTENT_MODERATION_FILTER, options: [...CONTENT_MODERATION_FILTER.options] },
             {
                 paramKey: 'destinationType',
                 labelKey: 'admin-filters.destinationType.label',
                 type: 'select',
                 defaultValue: 'CITY',
+                suppressDefaultWhen: 'moderationState',
                 order: 1,
                 options: [
                     { value: 'COUNTRY', labelKey: 'admin-filters.destinationType.country' },
@@ -74,7 +78,7 @@ export const destinationsConfig: EntityConfig<Destination> = {
     },
 
     // Routes
-    basePath: '/destinations',
+    basePath: ADMIN_ROUTES.destinations.list,
     detailPath: '/destinations/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -112,7 +116,7 @@ export const destinationsConfig: EntityConfig<Destination> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/destinations/new'
+        createButtonPath: ADMIN_ROUTES.destinations.create
     },
 
     // Columns

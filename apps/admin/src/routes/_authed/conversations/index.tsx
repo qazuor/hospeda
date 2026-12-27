@@ -77,7 +77,7 @@ function ConversationsIndexPage() {
         accommodationId: search.accommodationId
     };
 
-    const { data, isLoading } = useConversations(filters);
+    const { data, isLoading, error, refetch } = useConversations(filters);
 
     const items = data?.items ?? [];
     const total = data?.pagination.total ?? 0;
@@ -206,6 +206,8 @@ function ConversationsIndexPage() {
                 pageSize={search.pageSize}
                 onPageChange={handlePageChange}
                 isLoading={isLoading}
+                error={error ?? undefined}
+                onRetry={() => void refetch()}
             />
         </div>
     );

@@ -266,3 +266,28 @@ describe('TEST:B13a:3c AC:B13a:4 the delete confirmation names the lost add-ons'
         );
     });
 });
+
+describe('DeleteButton refused deletions (P-005)', () => {
+    beforeEach(() => {
+        purgeMock.mockReset();
+        purgePreviewMock.mockReset();
+        purgePreviewMock.mockResolvedValue(previewWith());
+    });
+
+    it('tells a venue owner to cancel the confirmed reservations first', async () => {
+        purgeMock.mockResolvedValue({
+            ok: false,
+            error: { status: 409, message: 'x', reason: 'HAS_CONFIRMED_RESERVATIONS' }
+        });
+        renderButton('venue');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+        fireEvent.click(await findEnabledConfirm());
+
+        expect(
+            await screen.findByText(
+                'El local tiene reservas confirmadas. Cancelalas antes de eliminarlo.'
+            )
+        ).toBeInTheDocument();
+    });
+});

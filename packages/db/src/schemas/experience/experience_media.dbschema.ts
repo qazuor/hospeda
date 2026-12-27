@@ -1,5 +1,5 @@
 import type { ImageAttribution } from '@repo/schemas';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
     boolean,
     index,
@@ -12,6 +12,7 @@ import {
     uuid
 } from 'drizzle-orm/pg-core';
 import { ModerationStatusPgEnum } from '../enums.dbschema.ts';
+import { users } from '../user/user.dbschema.ts';
 import { experiences } from './experiences.dbschema.ts';
 
 /**
@@ -128,6 +129,17 @@ export const experienceMedia = pgTable(
          * Null while the photo is `visible`.
          */
         archivedAt: timestamp('archived_at', { withTimezone: true }),
+        /**
+         * User who loaded the photo (HOS-4145). Null for photos loaded before the column
+         * existed ("no data"), or when that user was deleted. Internal: never public.
+         */
+        uploadedById: uuid('uploaded_by_id').references(() => users.id, { onDelete: 'set null' }),
+        /** Staff member who last approved or rejected the photo. Internal: never public. */
+        reviewedById: uuid('reviewed_by_id').references(() => users.id, { onDelete: 'set null' }),
+        /** Instant of the last review decision. Internal: never public. */
+        reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+        /** Why the photo was rejected. Internal: never public. */
+        rejectionReason: text('rejection_reason'),
         // -------------------------------------------------------------------------
         // Standard audit / lifecycle columns
         // -------------------------------------------------------------------------
@@ -153,7 +165,11 @@ export const experienceMedia = pgTable(
             'experienceMedia_experienceId_state_sortOrder_idx'
         ).on(table.experienceId, table.state, table.sortOrder),
         /** Soft-delete filter index. */
-        experienceMedia_deletedAt_idx: index('experienceMedia_deletedAt_idx').on(table.deletedAt)
+        experienceMedia_deletedAt_idx: index('experienceMedia_deletedAt_idx').on(table.deletedAt),
+        /** Partial index of the photo review queue: visible, live, PENDING rows by age (HOS-4145). */
+        experienceMedia_pendingReview_idx: index('experienceMedia_pendingReview_idx')
+            .on(table.createdAt)
+            .where(sql`moderation_state = 'PENDING' AND deleted_at IS NULL AND state = 'visible'`)
     })
 );
 

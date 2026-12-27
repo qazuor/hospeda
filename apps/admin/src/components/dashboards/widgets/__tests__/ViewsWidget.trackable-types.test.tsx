@@ -41,7 +41,7 @@ const adminWidget: Widget = {
     label: { es: 'Vistas de plataforma', en: 'Platform views', pt: 'Visualizações' },
     scope: 'all',
     onMissing: 'hide',
-    config: { source: 'admin.views.summary', viewsVariant: 'admin-summary', accent: 'sky' }
+    config: { source: 'admin.views.summary', accent: 'sky' }
 };
 
 function renderWidget({ locale }: { readonly locale: 'es' | 'en' | 'pt' }) {

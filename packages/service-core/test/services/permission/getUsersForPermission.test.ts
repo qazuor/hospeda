@@ -19,7 +19,7 @@ describe('PermissionService.getUsersForPermission', () => {
 
     beforeEach(() => {
         rolePermissionModelMock = createModelMock([]);
-        userPermissionModelMock = createModelMock(['findAll']);
+        userPermissionModelMock = createModelMock(['findAllRows']);
         loggerMock = createLoggerMock();
         service = new PermissionService(
             { logger: loggerMock },
@@ -33,12 +33,10 @@ describe('PermissionService.getUsersForPermission', () => {
     });
 
     it('should return users for permission when valid', async () => {
-        userPermissionModelMock.findAll.mockResolvedValue({
-            items: [
-                { userId: getMockId('user', 'user-1'), permission: PermissionEnum.USER_CREATE },
-                { userId: getMockId('user', 'user-2'), permission: PermissionEnum.USER_CREATE }
-            ]
-        });
+        userPermissionModelMock.findAllRows.mockResolvedValue([
+            { userId: getMockId('user', 'user-1'), permission: PermissionEnum.USER_CREATE },
+            { userId: getMockId('user', 'user-2'), permission: PermissionEnum.USER_CREATE }
+        ]);
         const result = await service.getUsersForPermission(actor, validInput);
         expect(result.data).toEqual({
             users: [getMockId('user', 'user-1'), getMockId('user', 'user-2')]
@@ -61,7 +59,7 @@ describe('PermissionService.getUsersForPermission', () => {
     });
 
     it('should return INTERNAL_ERROR if model throws', async () => {
-        userPermissionModelMock.findAll.mockRejectedValue(new Error('DB error'));
+        userPermissionModelMock.findAllRows.mockRejectedValue(new Error('DB error'));
         const result = await service.getUsersForPermission(actor, validInput);
         expect(result.error?.code).toBe(ServiceErrorCode.INTERNAL_ERROR);
         expect(result.data).toBeUndefined();

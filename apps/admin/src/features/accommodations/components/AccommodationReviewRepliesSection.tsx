@@ -10,6 +10,7 @@
 
 import type { AccommodationReviewReplyAdminItem } from '@repo/schemas';
 import { useState } from 'react';
+import { ModerationReasonInput } from '@/components/moderation/ModerationReasonInput';
 import { Button } from '@/components/ui/button';
 import {
     type AccommodationReviewReplyFilters,
@@ -18,6 +19,7 @@ import {
     useAccommodationReviewRepliesQueue,
     useModerateAccommodationReviewReply
 } from '@/hooks/use-accommodation-review-reply-moderation';
+import { useModerationReason } from '@/hooks/use-moderation-reason';
 import { useTranslations } from '@/hooks/use-translations';
 
 const PAGE_SIZE = 20;
@@ -207,8 +209,12 @@ interface ReplyModerationRowProps {
  */
 function ReplyModerationRow({ reply, submitting, onDecide }: ReplyModerationRowProps) {
     const { t } = useTranslations();
-    const [reason, setReason] = useState('');
-    const trimmed = reason.trim();
+    const reasonField = useModerationReason();
+
+    function handleDecision(decision: ModerationDecision) {
+        const input = reasonField.decide(decision);
+        if (input) onDecide(input);
+    }
 
     const reviewText = reply.reviewTitle ?? reply.reviewContent;
 
@@ -238,25 +244,17 @@ function ReplyModerationRow({ reply, submitting, onDecide }: ReplyModerationRowP
                 </p>
             ) : null}
 
-            <div className="flex flex-col gap-2 md:flex-row md:items-center">
-                <input
-                    aria-label={t('admin-pages.accommodations.reviews.replies.reasonAria')}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm md:w-72"
+            <div className="flex flex-col gap-2 md:flex-row md:items-start">
+                <ModerationReasonInput
                     disabled={submitting}
-                    onChange={(event) => setReason(event.target.value)}
+                    field={reasonField}
+                    label={t('admin-pages.accommodations.reviews.replies.reasonAria')}
                     placeholder={t('admin-pages.accommodations.reviews.replies.reasonPlaceholder')}
-                    type="text"
-                    value={reason}
                 />
                 <div className="flex gap-2">
                     <Button
                         disabled={submitting || reply.moderationState === 'APPROVED'}
-                        onClick={() =>
-                            onDecide({
-                                decision: 'APPROVED',
-                                reason: trimmed === '' ? undefined : trimmed
-                            })
-                        }
+                        onClick={() => handleDecision('APPROVED')}
                         size="sm"
                         variant="default"
                     >
@@ -264,12 +262,7 @@ function ReplyModerationRow({ reply, submitting, onDecide }: ReplyModerationRowP
                     </Button>
                     <Button
                         disabled={submitting || reply.moderationState === 'REJECTED'}
-                        onClick={() =>
-                            onDecide({
-                                decision: 'REJECTED',
-                                reason: trimmed === '' ? undefined : trimmed
-                            })
-                        }
+                        onClick={() => handleDecision('REJECTED')}
                         size="sm"
                         variant="destructive"
                     >

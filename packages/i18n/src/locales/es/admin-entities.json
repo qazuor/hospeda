@@ -1,4 +1,8 @@
 {
+    "formErrors": {
+        "unrecognizedKeys": "El formulario mandó datos que la API no acepta: {{keys}}. Avisá a soporte técnico.",
+        "undeclaredField": "El dato \"{{field}}\" (no está en esta pantalla)"
+    },
     "ratingDimensions": {
         "landscape": "Paisaje",
         "attractions": "Atracciones",
@@ -411,7 +415,7 @@
         },
         "restore": {
             "title": "Restaurar {entity}",
-            "message": "¿Deseas restaurar este {entity}?",
+            "message": "¿Querés restaurar «{name}»? Vuelve a estar en uso como antes de borrarse.",
             "confirm": "Sí, restaurar",
             "cancel": "Cancelar"
         },
@@ -436,6 +440,8 @@
         "deletedFeminine": "{entity} eliminada exitosamente",
         "archived": "{entity} archivado exitosamente",
         "restored": "{entity} restaurado exitosamente",
+        "activeAgain": "Está activo de nuevo",
+        "activeAgainFeminine": "Está activa de nuevo",
         "published": "{entity} publicado exitosamente",
         "unpublished": "{entity} despublicado exitosamente",
         "approved": "{entity} aprobado exitosamente",
@@ -444,6 +450,7 @@
             "create": "Error al crear {entity}",
             "update": "Error al actualizar {entity}",
             "delete": "Error al eliminar {entity}",
+            "restore": "Error al restaurar {entity}",
             "load": "Error al cargar {entity}",
             "notFound": "{entity} no encontrado"
         },
@@ -523,6 +530,7 @@
         }
     },
     "states": {
+        "deleted": "Borrado",
         "lifecycle": {
             "draft": "Borrador",
             "active": "Activo",
@@ -871,7 +879,9 @@
         },
         "owner": {
             "placeholder": "Seleccionar un propietario...",
-            "unknown": "Usuario Desconocido"
+            "unknown": "Usuario Desconocido",
+            "showAll": "Mostrar todos los usuarios",
+            "noResultsFiltered": "No hay dueños con ese nombre. Probá con \"Mostrar todos los usuarios\"."
         }
     },
     "peek": {

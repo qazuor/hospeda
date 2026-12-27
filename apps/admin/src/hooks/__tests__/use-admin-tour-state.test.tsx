@@ -145,7 +145,7 @@ describe('useAdminTourState', () => {
             });
 
             // Assert — data populated
-            expect(result.current.error).toBeNull();
+            expect(result.current.readError).toBeNull();
         });
 
         it(`calls GET /api/v1/protected/users/${USER_ID}`, async () => {
@@ -183,7 +183,7 @@ describe('useAdminTourState', () => {
             });
 
             // Assert
-            expect(result.current.error).toBeInstanceOf(Error);
+            expect(result.current.readError).toBeInstanceOf(Error);
         });
     });
 

@@ -29,6 +29,7 @@ import { ownerListPath, ownerListSectionKey } from '@/lib/listing/owner-list-ver
 import { resolveComercioQrPage } from '@/lib/listing/resolve-listing-qr-page';
 
 import { guardVenueOrExperienceArea } from '@/lib/account/publisher-access';
+import { readReviewsInitialFilter } from '@/lib/account/reviews-initial-filter';
 
 export const prerender = false;
 const denied = guardVenueOrExperienceArea({ astro: Astro });
@@ -56,6 +57,8 @@ const breadcrumbParents = listing && editorPath
 	? [sectionCrumb, { label: listing.name, path: editorPath }]
 	: [sectionCrumb];
 const retryHref = Astro.url.pathname + Astro.url.search;
+// The hub row «Reseñas para responder» links here with ?filtro=sin-responder.
+const initialFilter = readReviewsInitialFilter({ url: Astro.url });
 ---
 
 <AccountLayout locale={locale} title={title} description={description} activeSection={accountSection}>
@@ -69,6 +72,7 @@ const retryHref = Astro.url.pathname + Astro.url.search;
 			vertical={listing.vertical}
 			listingId={listing.id}
 			locale={locale}
+			initialFilter={initialFilter}
 		/>
 	) : (
 		<Alert locale={locale} tone="danger" title={t('account.listingReviews.errorTitle')}>

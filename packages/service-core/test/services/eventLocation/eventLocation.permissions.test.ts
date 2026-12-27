@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     checkCanCreateEventLocation,
     checkCanDeleteEventLocation,
+    checkCanRestoreEventLocation,
     checkCanUpdateEventLocation
 } from '../../../src/services/eventLocation/eventLocation.permissions';
 import type { Actor } from '../../../src/types';
@@ -32,6 +33,19 @@ describe('eventLocation permissions', () => {
     });
     it('throws if actor lacks permission on delete', () => {
         expect(() => checkCanDeleteEventLocation(actorWithoutPerm)).toThrow();
+    });
+    it('allows restore with only EVENT_LOCATION_RESTORE', () => {
+        const restorer: Actor = {
+            id: '7',
+            roles: [RoleEnum.ADMIN],
+            permissions: [PermissionEnum.EVENT_LOCATION_RESTORE]
+        };
+        expect(() => checkCanRestoreEventLocation(restorer)).not.toThrow();
+    });
+    it('throws on restore if actor only has EVENT_LOCATION_UPDATE', () => {
+        expect(() => checkCanRestoreEventLocation(actorWithPerm)).toThrow(
+            'Permission denied to restore event location'
+        );
     });
     it('throws if actor is USER without permission', () => {
         const user: Actor = { id: '3', roles: [RoleEnum.USER], permissions: [] };

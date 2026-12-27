@@ -173,6 +173,19 @@ const HOST_PROMOTIONS_CLAUSES = [
 export const HOST_DASHBOARD_NAV_ITEM_ID = 'hostDashboard';
 
 /**
+ * The owner inbox entry. One inbox covers accommodations, venues and experiences
+ * (conversations link to exactly one of the three), so every business group
+ * declares it and {@link getNavForSurface} keeps only the first visible one.
+ */
+const OWNER_MESSAGES_ITEM = {
+    id: 'ownerMessages',
+    i18nKey: 'conversations.inbox.ownerInboxTitle',
+    href: 'mi-cuenta/consultas-propietario',
+    icon: ChatIcon,
+    surfaces: FULL_SURFACES
+} as const satisfies NavItem;
+
+/**
  * Single source of truth for the `/mi-cuenta/*` navigation, grouped per the
  * hybrid-by-roles IA (HOS-131 spec §6.1). Consumed exclusively through
  * `getNavForSurface` — never iterate this constant directly from a component.
@@ -308,16 +321,11 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 surfaces: FULL_SURFACES
             },
             {
-                // Owner inquiries exist only for accommodations
-                // (`conversations.accommodation_id` is the sole listing link), so
-                // the entry follows host eligibility, not the bare inbox grant that
-                // venue and experience owners also hold.
-                id: 'ownerMessages',
+                // Follows host eligibility, not the bare inbox grant: that grant
+                // alone must not create a host group. Venue and experience groups
+                // carry the same entry, and it renders only once.
+                ...OWNER_MESSAGES_ITEM,
                 ...PUBLISHER_ACCESS.host,
-                i18nKey: 'conversations.inbox.ownerInboxTitle',
-                href: 'mi-cuenta/consultas-propietario',
-                icon: ChatIcon,
-                surfaces: FULL_SURFACES,
                 tourTarget: 'messages'
             },
             {
@@ -390,6 +398,13 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 surfaces: FULL_SURFACES
             },
             {
+                ...OWNER_MESSAGES_ITEM,
+                requiredAllOf: [
+                    PUBLISHER_ACCESS.venue.requiredPermissions,
+                    PUBLISHER_ACCESS.inbox.requiredPermissions
+                ]
+            },
+            {
                 // HOS-2770: NOT the host group's `/mi-cuenta/promociones/` — that page
                 // holds the accommodation promos and showed a paying venue owner the
                 // accommodation plans upsell. Venue promos live in each venue's editor;
@@ -434,6 +449,13 @@ export const ACCOUNT_NAV_GROUPS: readonly NavGroup[] = [
                 href: ownerReviewsPath({ vertical: 'experience' }),
                 icon: StarIcon,
                 surfaces: FULL_SURFACES
+            },
+            {
+                ...OWNER_MESSAGES_ITEM,
+                requiredAllOf: [
+                    PUBLISHER_ACCESS.experience.requiredPermissions,
+                    PUBLISHER_ACCESS.inbox.requiredPermissions
+                ]
             },
             {
                 // HOS-2705: experience promos live in each experience's editor, like
@@ -641,7 +663,8 @@ export interface GetNavForSurfaceResult {
  *
  * A group is included only if it passes `visibility` AND has at least one
  * item that (a) is registered for `surface` and (b) also passes `visibility`.
- * Groups/items with no `requiredPermission` are always visible.
+ * Groups/items with no `requiredPermission` are always visible. An item id
+ * declared by several groups is listed once, in the first visible one.
  *
  * @param params - `{ surface, visibility }` (RO-RO).
  * @returns `{ groups }` — the filtered, surface-scoped navigation groups.
@@ -650,10 +673,16 @@ export function getNavForSurface({
     surface,
     visibility
 }: GetNavForSurfaceParams): GetNavForSurfaceResult {
+    const listed = new Set<string>();
     const groups = ACCOUNT_NAV_GROUPS.filter((group) => visibility(group))
         .map((group) => ({
             ...group,
-            items: group.items.filter((item) => item.surfaces.includes(surface) && visibility(item))
+            items: group.items.filter((item) => {
+                const admitted =
+                    item.surfaces.includes(surface) && visibility(item) && !listed.has(item.id);
+                if (admitted) listed.add(item.id);
+                return admitted;
+            })
         }))
         .filter((group) => group.items.length > 0);
 

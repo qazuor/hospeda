@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Amenity, AmenityListItemSchema } from '../schemas/amenities.schemas';
 import { createAmenitiesColumns } from './amenities.columns';
 
@@ -85,7 +86,7 @@ export const amenitiesConfig: EntityConfig<Amenity> = {
     },
 
     // Routes
-    basePath: '/content/accommodation-amenities',
+    basePath: ADMIN_ROUTES.amenities.list,
     detailPath: '/content/accommodation-amenities/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -123,7 +124,7 @@ export const amenitiesConfig: EntityConfig<Amenity> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/content/accommodation-amenities/new'
+        createButtonPath: ADMIN_ROUTES.amenities.create
     },
 
     // Columns

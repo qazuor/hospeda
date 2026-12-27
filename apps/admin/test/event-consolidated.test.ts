@@ -10,7 +10,7 @@
  * Mirrors the structure of `apps/admin/test/accommodation-consolidated.test.ts`.
  */
 
-import { PermissionEnum } from '@repo/schemas';
+import { EventCategoryEnum, PermissionEnum } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import {
     FieldTypeEnum,
@@ -24,6 +24,29 @@ const mockT = vi.fn((key: string) => key) as ReturnType<
 >['t'];
 
 describe('EventConsolidatedConfig', () => {
+    it('keeps the category codes as values and displays Spanish labels', () => {
+        const category = createEventConsolidatedConfig(mockT)
+            .sections.find((section) => section.id === 'basic-info')
+            ?.fields.find((field) => field.id === 'category');
+        const config = category?.typeConfig as
+            | { readonly options: readonly { readonly value: string; readonly label: string }[] }
+            | undefined;
+
+        expect(config?.options).toHaveLength(9);
+        expect(config?.options.map(({ value }) => value)).toEqual(Object.values(EventCategoryEnum));
+        expect(config?.options.map(({ label }) => label)).toEqual([
+            'Música',
+            'Cultura',
+            'Deportes',
+            'Gastronomía',
+            'Festival',
+            'Naturaleza',
+            'Teatro',
+            'Taller',
+            'Otro'
+        ]);
+    });
+
     describe('createEventConsolidatedConfig — FR-1 / FR-5', () => {
         it('exposes the basic-info section', () => {
             const config = createEventConsolidatedConfig(mockT);
@@ -82,6 +105,17 @@ describe('EventConsolidatedConfig', () => {
             expect(features).toContain(RichTextFeatureEnum.QUOTE);
             expect(features).toContain(RichTextFeatureEnum.LINK);
         });
+    });
+
+    it('never asks for a destination: the location decides it (HOS-3879)', () => {
+        const fields = createEventConsolidatedConfig(mockT).sections.flatMap(
+            (section) => section.fields
+        );
+
+        expect(fields.map(({ id }) => id)).not.toContain('destinationId');
+        expect(fields.find(({ id }) => id === 'locationId')?.description).toContain(
+            'El destino del evento es el de la ubicación'
+        );
     });
 
     describe('edition succession field (HOS-3086)', () => {

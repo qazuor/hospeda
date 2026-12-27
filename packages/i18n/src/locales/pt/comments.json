@@ -26,10 +26,6 @@
         "restore": "Restaurar",
         "hardDelete": "Excluir definitivamente"
     },
-    "homeCard": {
-        "title": "Comentários recentes",
-        "empty": "Não há comentários recentes"
-    },
     "list": {
         "loading": "Carregando comentários…",
         "error": "Erro ao carregar os comentários. Tente novamente.",

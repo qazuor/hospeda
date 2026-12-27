@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     type LocationExceptionVertical,
     readLocationExceptionError,
@@ -56,7 +57,8 @@ function CardBody({ vertical, listingId }: ListingLocationExceptionCardProps) {
     const [dialog, setDialog] = useState<'revoke' | 'grant' | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [conflictListingId, setConflictListingId] = useState<string | null>(null);
-    const listingPath = vertical === 'venues' ? '/venues' : '/accommodations';
+    const listingPath =
+        vertical === 'venues' ? ADMIN_ROUTES.venues.list : ADMIN_ROUTES.accommodations.list;
     const grantorName = data?.events.find(
         (event) =>
             event.actorId === data.by && (event.action === 'APPROVED' || event.action === 'GRANTED')

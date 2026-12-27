@@ -209,9 +209,10 @@ describe('searchOwnerHelp', () => {
 
     describe('audience', () => {
         it('keeps the topics for everyone and for that kind of owner', () => {
-            // Assert: "inquiries" is for hosts only.
+            // Assert: "inquiries" is for whoever owns a listing: the inbox covers the three verticals.
             expect(ids('responder mensajes de huéspedes', 'host')).toContain('inquiries');
-            expect(ids('responder mensajes de huéspedes', 'venue')).not.toContain('inquiries');
+            expect(ids('responder mensajes de huéspedes', 'venue')).toContain('inquiries');
+            expect(ids('responder mensajes de huéspedes', 'experience')).toContain('inquiries');
             expect(ids('responder mensajes de huéspedes', 'provider')).not.toContain('inquiries');
         });
 

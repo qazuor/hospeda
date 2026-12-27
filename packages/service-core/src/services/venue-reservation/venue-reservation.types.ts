@@ -72,6 +72,8 @@ export interface VenueReservationDayList {
     readonly items: readonly VenueReservationOwnerView[];
     /** How many of the day's reservations are still `REQUESTED`. */
     readonly pendingCount: number;
+    /** Every date from today (Argentina) on with `REQUESTED` rows, soonest first. */
+    readonly pendingByDate: readonly { readonly date: string; readonly count: number }[];
 }
 
 /** A guest's own reservations. */
