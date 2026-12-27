@@ -289,6 +289,13 @@ describe('IntegrationEventSchema', () => {
         }
     });
 
+    it('AC-15.8: requires a vertical on subscription.plan_changed (never agreement)', () => {
+        const result = IntegrationEventSchema.safeParse(
+            envelope('subscription.plan_changed', { subject: { userId: ID, vertical: null } })
+        );
+        expect(result.success).toBe(false);
+    });
+
     it('requires a null vertical on user events and a null user on catalog.changed', () => {
         expect(
             IntegrationEventSchema.safeParse(
@@ -329,6 +336,217 @@ describe('IntegrationEventSchema', () => {
             })
         );
         expect(result.success).toBe(false);
+    });
+});
+
+describe('ACUERDO events (HOS-2211, AC-15.1, AC-15.8)', () => {
+    const AGREEMENT = {
+        agreementId: ID,
+        agreementVersionId: OTHER_ID,
+        tradeName: 'Grupo del Río',
+        amountMinor: 1500,
+        currency: 'ARS',
+        cycleMonths: 1,
+        lines: [
+            {
+                vertical: 'accommodation',
+                planId: ID,
+                planName: 'Pro',
+                planVersionId: OTHER_ID,
+                complements: [{ slug: 'fotos', name: 'Fotos', quantity: 2 }]
+            }
+        ],
+        items: ['Photo session']
+    } as const;
+
+    it('accepts subscription.created with class ACUERDO, null vertical, plan and addon', () => {
+        const data = {
+            ...VALID_DATA['subscription.created'],
+            class: 'ACUERDO',
+            plan: null,
+            addon: null,
+            agreement: AGREEMENT
+        };
+        const result = IntegrationEventSchema.safeParse(
+            envelope('subscription.created', { subject: { userId: ID, vertical: null }, data })
+        );
+        expect(result.error?.issues ?? []).toEqual([]);
+        expect(result.success).toBe(true);
+    });
+
+    it('requires the agreement block and null plan/addon for class ACUERDO', () => {
+        const withPlan = {
+            ...VALID_DATA['subscription.created'],
+            class: 'ACUERDO',
+            agreement: AGREEMENT
+        };
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('subscription.created', {
+                    subject: { userId: ID, vertical: null },
+                    data: withPlan
+                })
+            ).success
+        ).toBe(false);
+        const withoutAgreement = {
+            ...VALID_DATA['subscription.created'],
+            class: 'ACUERDO',
+            plan: null,
+            addon: null
+        };
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('subscription.created', {
+                    subject: { userId: ID, vertical: null },
+                    data: withoutAgreement
+                })
+            ).success
+        ).toBe(false);
+    });
+
+    it('refuses an agreement block on a non-ACUERDO class', () => {
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('subscription.created', {
+                    data: { ...VALID_DATA['subscription.created'], agreement: AGREEMENT }
+                })
+            ).success
+        ).toBe(false);
+    });
+
+    it('requires addon to be null for class ACUERDO', () => {
+        const data = {
+            ...VALID_DATA['subscription.created'],
+            class: 'ACUERDO',
+            plan: null,
+            addon: {
+                addonId: ID,
+                slug: 'fotos',
+                name: 'Fotos',
+                chargeKind: 'UNA_VEZ',
+                cycle: null,
+                priceMinor: 100
+            },
+            agreement: AGREEMENT
+        };
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('subscription.created', { subject: { userId: ID, vertical: null }, data })
+            ).success
+        ).toBe(false);
+    });
+
+    it('rejects a non-positive agreement amount, cycle and complement quantity', () => {
+        const cases: readonly Record<string, unknown>[] = [
+            { amountMinor: 0 },
+            { amountMinor: -1 },
+            { amountMinor: 1.5 },
+            { cycleMonths: 0 },
+            { cycleMonths: -1 },
+            {
+                lines: [
+                    {
+                        ...AGREEMENT.lines[0],
+                        complements: [{ slug: 'fotos', name: 'Fotos', quantity: 0 }]
+                    }
+                ]
+            },
+            {
+                lines: [
+                    {
+                        ...AGREEMENT.lines[0],
+                        complements: [{ slug: 'fotos', name: 'Fotos', quantity: -1 }]
+                    }
+                ]
+            }
+        ];
+        for (const patch of cases) {
+            const data = {
+                ...VALID_DATA['subscription.created'],
+                class: 'ACUERDO',
+                plan: null,
+                addon: null,
+                agreement: { ...AGREEMENT, ...patch }
+            };
+            expect(
+                IntegrationEventSchema.safeParse(
+                    envelope('subscription.created', {
+                        subject: { userId: ID, vertical: null },
+                        data
+                    })
+                ).success,
+                JSON.stringify(patch)
+            ).toBe(false);
+        }
+    });
+
+    it('keeps the agreement block, its lines and complements closed', () => {
+        const cases: readonly Record<string, unknown>[] = [
+            { agreement: { ...AGREEMENT, leaked: 1 } },
+            { agreement: { ...AGREEMENT, lines: [{ ...AGREEMENT.lines[0], leaked: 1 }] } },
+            {
+                agreement: {
+                    ...AGREEMENT,
+                    lines: [
+                        {
+                            ...AGREEMENT.lines[0],
+                            complements: [{ ...AGREEMENT.lines[0].complements[0], leaked: 1 }]
+                        }
+                    ]
+                }
+            }
+        ];
+        for (const patch of cases) {
+            const data = {
+                ...VALID_DATA['subscription.created'],
+                class: 'ACUERDO',
+                plan: null,
+                addon: null,
+                ...patch
+            };
+            expect(
+                IntegrationEventSchema.safeParse(
+                    envelope('subscription.created', {
+                        subject: { userId: ID, vertical: null },
+                        data
+                    })
+                ).success,
+                JSON.stringify(patch)
+            ).toBe(false);
+        }
+    });
+
+    it('allows a null vertical on payment.credited only for subscriptionClass ACUERDO', () => {
+        const agreement = {
+            ...VALID_DATA['payment.credited'],
+            subscriptionClass: 'ACUERDO',
+            plan: null,
+            addonInstanceId: null
+        };
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('payment.credited', {
+                    subject: { userId: ID, vertical: null },
+                    data: agreement
+                })
+            ).success
+        ).toBe(true);
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('payment.credited', {
+                    subject: { userId: ID, vertical: null },
+                    data: { ...agreement, plan: PLAN }
+                })
+            ).success
+        ).toBe(false);
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('payment.credited', {
+                    subject: { userId: ID, vertical: null },
+                    data: { ...agreement, addonInstanceId: ID }
+                })
+            ).success
+        ).toBe(false);
     });
 });
 
@@ -380,7 +598,7 @@ describe('payments without a covered period (addendum, owner decision 2026-12-05
     it.each([
         'payment.refunded',
         'payment.chargeback_reversed'
-    ] as const)('%s allows a null vertical only when it names no subscription', (type) => {
+    ] as const)('%s accepts a null vertical whether or not it names a subscription', (type) => {
         // Arrange
         const subject = { userId: ID, vertical: null };
 
@@ -390,21 +608,27 @@ describe('payments without a covered period (addendum, owner decision 2026-12-05
         );
         const withSubscription = IntegrationEventSchema.safeParse(envelope(type, { subject }));
 
-        // Assert
+        // Assert — these events carry no class, so the envelope cannot tell a
+        // payer from a mistake: the schema accepts null and the translators keep
+        // the rule (AC-15.8).
         expect(withoutSubscription.error?.issues ?? []).toEqual([]);
-        expect(withSubscription.success).toBe(false);
+        expect(withSubscription.error?.issues ?? []).toEqual([]);
     });
 
-    it('keeps a null vertical invalid for payment.credited and payment.released', () => {
-        for (const type of ['payment.credited', 'payment.released'] as const) {
-            const result = IntegrationEventSchema.safeParse(
-                envelope(type, {
+    it('keeps a null vertical invalid for payment.credited and valid for payment.released', () => {
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('payment.credited', {
                     subject: { userId: ID, vertical: null },
-                    data: { ...VALID_DATA[type], subscriptionId: null }
+                    data: { ...VALID_DATA['payment.credited'], subscriptionId: null }
                 })
-            );
-            expect(result.success, type).toBe(false);
-        }
+            ).success
+        ).toBe(false);
+        expect(
+            IntegrationEventSchema.safeParse(
+                envelope('payment.released', { subject: { userId: ID, vertical: null } })
+            ).success
+        ).toBe(true);
     });
 
     it('never allows a null user on a payment without subscription', () => {

@@ -198,14 +198,14 @@ describe('agreement amount effectiveness', () => {
                 })
             ).toEqual({ kind: 'NOT_COMPARABLE', reason: 'NO_VERSION' });
     });
-    it('preserves CARD month-end clamping and refuses the unimplemented MANUAL calendar', () => {
+    it('preserves CARD month-end clamping and routes MANUAL through the calendar', () => {
         const periodStart = new Date('2028-01-31T12:30:00Z');
         expect(agreementPeriodEnd({ paymentMethod: 'CARD', cycleMonths: 1, periodStart })).toEqual({
             periodEnd: new Date('2028-02-29T12:30:00Z')
         });
-        expect(() =>
+        expect(
             agreementPeriodEnd({ paymentMethod: 'MANUAL', cycleMonths: 1, periodStart })
-        ).toThrow('not implemented');
+        ).toEqual({ periodEnd: new Date('2028-03-01T03:00:00Z') });
     });
 });
 

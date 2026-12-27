@@ -56,6 +56,11 @@ function readJson(file: string): unknown {
     return JSON.parse(readFileSync(join(EXAMPLES_DIR, file), 'utf8'));
 }
 
+/** An event file names its type, except a second example of a type (`.agreement`). */
+function typeFromFile(file: string): string {
+    return file.replace(/\.json$/, '').replace(/\.agreement$/, '');
+}
+
 describe('integration examples (docs/examples)', () => {
     it('holds the catalog example and one example per event type of PR 2 and PR 3', () => {
         // Arrange
@@ -69,7 +74,7 @@ describe('integration examples (docs/examples)', () => {
     it('names every event file after a catalog event type', () => {
         for (const file of eventFiles) {
             expect(INTEGRATION_EVENT_TYPES as readonly string[], file).toContain(
-                file.replace(/\.json$/, '')
+                typeFromFile(file)
             );
         }
     });
@@ -80,7 +85,7 @@ describe('integration examples (docs/examples)', () => {
 
         // Assert
         expect(parsed.error?.issues ?? [], file).toEqual([]);
-        expect(parsed.data?.type).toBe(file.replace(/\.json$/, ''));
+        expect(parsed.data?.type).toBe(typeFromFile(file));
         expect(parsed.data?.historical).toBe(false);
     });
 
