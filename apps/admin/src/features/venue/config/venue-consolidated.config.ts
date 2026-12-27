@@ -29,6 +29,7 @@ import {
     createListingOperationalSection,
     createListingPoliciesSection
 } from '@/features/listing';
+import { createListingAddressFields } from '@/features/listing/config/listingAddressFields';
 import { getVenueBusinessLineOptions, hasBusinessLineChoice } from './venue-business-lines';
 
 // ---------------------------------------------------------------------------
@@ -179,85 +180,35 @@ const VENUE_LOCATION_PERMISSIONS: {
  *
  * @returns A `ConsolidatedSectionConfig` for the address fields.
  */
-function createVenueLocationSection(): ConsolidatedSectionConfig {
-    const textField = ({
-        key,
-        label,
-        description,
-        placeholder,
-        minLength,
-        maxLength
-    }: {
-        readonly key: 'street' | 'number' | 'floor' | 'apartment';
-        readonly label: string;
-        readonly description: string;
-        readonly placeholder: string;
-        readonly minLength: number;
-        readonly maxLength: number;
-    }): ConsolidatedFieldConfig => ({
-        id: `location.${key}`,
-        type: FieldTypeEnum.TEXT,
-        required: false,
-        modes: ['view', 'edit', 'create'],
-        label,
-        description,
-        placeholder,
-        permissions: VENUE_LOCATION_PERMISSIONS,
-        typeConfig: { minLength, maxLength }
-    });
-
+function createVenueLocationSection(
+    t: ReturnType<typeof useTranslations>['t']
+): ConsolidatedSectionConfig {
     return {
         id: 'venue-location',
-        title: 'Ubicación',
-        description: 'Dirección del local. Se muestra en la ficha pública.',
+        title: t('admin-entities.fields.venueLocation.title'),
+        description: t('admin-entities.fields.venueLocation.description'),
         layout: LayoutTypeEnum.GRID,
         modes: ['view', 'edit', 'create'],
         permissions: VENUE_LOCATION_PERMISSIONS,
         fields: [
-            textField({
-                key: 'street',
-                label: 'Calle',
-                description: 'Nombre de la calle',
-                placeholder: 'Av. Costanera',
-                minLength: 2,
-                maxLength: 50
-            }),
-            textField({
-                key: 'number',
-                label: 'Número',
-                description: 'Altura. Dejalo vacío si es s/n',
-                placeholder: '1234',
-                minLength: 1,
-                maxLength: 10
-            }),
-            textField({
-                key: 'floor',
-                label: 'Piso',
-                description: 'Piso del edificio (opcional)',
-                placeholder: '3',
-                minLength: 1,
-                maxLength: 10
-            }),
-            textField({
-                key: 'apartment',
-                label: 'Departamento o local',
-                description: 'Unidad (opcional)',
-                placeholder: 'B',
-                minLength: 1,
-                maxLength: 10
-            }),
+            ...createListingAddressFields({ t, permissions: VENUE_LOCATION_PERMISSIONS }).fields,
             {
                 id: 'location.coordinates',
                 type: FieldTypeEnum.COORDINATES,
                 required: false,
                 modes: ['view', 'edit', 'create'],
-                label: 'Coordenadas',
-                description:
-                    'Punto en el mapa. Arrastrá el marcador o hacé click para ubicarlo. También podés ingresar latitud y longitud manualmente.',
+                label: t('admin-entities.fields.listingCoordinates.label'),
+                description: t('admin-entities.fields.listingCoordinates.description'),
                 permissions: VENUE_LOCATION_PERMISSIONS,
                 typeConfig: {
                     type: 'COORDINATES',
-                    addressFields: { street: 'location.street', number: 'location.number' },
+                    // HOS-806: the city comes from the selected destination, so
+                    // the search cannot land in another town.
+                    addressFields: {
+                        street: 'location.street',
+                        number: 'location.number',
+                        destinationId: 'destinationId'
+                    },
                     geocodingCountryCodes: ['ar']
                 }
             }
@@ -290,7 +241,7 @@ export const createVenueConsolidatedConfig = (
     sections: [
         createListingIdentitySection('venue', t),
         createVenueSpecificSection(t),
-        createVenueLocationSection(),
+        createVenueLocationSection(t),
         createListingPoliciesSection({ vertical: 'venue', t }).section,
         createListingOperationalSection('venue')
     ],

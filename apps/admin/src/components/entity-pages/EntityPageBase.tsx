@@ -6,6 +6,7 @@ import { EntityFormProvider, FormModeEnum } from '@/components/entity-form';
 import { useEntityFormContext } from '@/components/entity-form/context/EntityFormContext';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
 import { NoChangesToSaveError } from '@/components/entity-form/utils/changed-fields.utils';
+import { getFieldValueIds } from '@/components/entity-form/utils/field-value-ids.utils';
 import { prepareFormValues } from '@/components/entity-form/utils/unflatten-values.utils';
 import {
     EntityPageHeader,
@@ -201,7 +202,7 @@ export const EntityPageBase = <T = Record<string, unknown>>({
                 return sectionConfig.fields;
             });
             return buildEntityUpdatePayload({
-                fieldIds: allFields.map((field) => field.id),
+                fieldIds: allFields.flatMap((field) => getFieldValueIds({ field }).ids),
                 values,
                 initialValues: preparedValues,
                 nullWhenClearedFieldIds: allFields
