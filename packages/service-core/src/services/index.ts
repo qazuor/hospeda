@@ -135,6 +135,7 @@ export {
     childDisagrees,
     childStepFor,
     emitAgreementCoverageChanges,
+    findLiveAgreementVerticals,
     isAgreementChildRow,
     isTerminalAgreementStatus,
     lockAgreementScope,

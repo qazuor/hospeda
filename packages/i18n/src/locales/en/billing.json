@@ -1314,6 +1314,7 @@
     },
     "agreements": {
         "errors": {
+            "AGREEMENT_ADDONS_NOT_AVAILABLE": "Your plan was agreed directly with Hospeda and does not take separate add-ons. If something is missing, write to us.",
             "VERTICAL_IN_AGREEMENT": "You already have a plan agreed with Hospeda that covers this vertical. If you want to change something, write to us."
         },
         "blocked": {

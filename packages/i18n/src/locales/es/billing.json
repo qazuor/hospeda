@@ -1314,6 +1314,7 @@
     },
     "agreements": {
         "errors": {
+            "AGREEMENT_ADDONS_NOT_AVAILABLE": "Tu plan lo acordaste directamente con Hospeda y no admite complementos aparte. Si te falta algo, escribinos.",
             "VERTICAL_IN_AGREEMENT": "Ya tenés un plan acordado con Hospeda que incluye esta vertical. Si querés cambiar algo, escribinos."
         },
         "blocked": {
