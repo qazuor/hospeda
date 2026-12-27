@@ -420,7 +420,7 @@ export async function creditPayment(
                 await qualifyReferralIsolated({
                     port: ports.referralQualification,
                     tx,
-                    paymentId: payment.id,
+                    charge: { source: 'PAYMENT', id: payment.id },
                     subscription,
                     isFirstCharge: firstPayment,
                     creditedAt: ports.clock.now()
