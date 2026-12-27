@@ -290,8 +290,9 @@ const emailUnverifiedDeclarations: ApiStaticRule = {
         // HOS-2265: +1 (venue/protected/eventStats.ts). HOS-2275: +2 (getReservationSettings.ts and getReservations.ts).
         // HOS-2278: +1 (venue/protected/getBirthdayBenefit.ts).
         // HOS-354: +1 (listing-preview/protected/preview-link.ts, status read).
-        if (count('READ_OWN', true) !== 30)
-            violations.push(`expected 30 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
+        // HOS-4469: +1 (accommodation/protected/units/getUnits.ts).
+        if (count('READ_OWN', true) !== 31)
+            violations.push(`expected 31 GET READ_OWN routes, found ${count('READ_OWN', true)}`);
         const readOwn = rows
             .filter(({ text }) => isGet(text) && access(text) === 'READ_OWN')
             .map(({ file }) => file);

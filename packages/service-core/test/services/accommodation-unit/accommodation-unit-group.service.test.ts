@@ -5,7 +5,7 @@
  */
 import type { SelectAccommodationUnit, SelectAccommodationUnitGroup } from '@repo/db';
 import { AccommodationUnitGroupModel, AccommodationUnitModel } from '@repo/db';
-import { ServiceErrorCode, type UnitGroupInput } from '@repo/schemas';
+import { PublicationStatusEnum, ServiceErrorCode, type UnitGroupInput } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccommodationUnitGroupService } from '../../../src/services/accommodation-unit/accommodation-unit-group.service';
 import { recomputeUnitDerivedFields } from '../../../src/services/accommodation-unit/recompute-unit-derived-fields';
@@ -106,7 +106,8 @@ function useFamily(family: 'COMPLEX' | 'HOTEL') {
         id: accommodationId,
         ownerId: actor.id,
         family,
-        unitNoun: family === 'HOTEL' ? 'ROOM' : 'CABIN'
+        unitNoun: family === 'HOTEL' ? 'ROOM' : 'CABIN',
+        publicationStatus: PublicationStatusEnum.DRAFT
     });
 }
 

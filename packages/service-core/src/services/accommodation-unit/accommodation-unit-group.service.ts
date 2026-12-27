@@ -9,13 +9,10 @@ import {
     type AccommodationUnitModel,
     accommodations,
     accommodationUnitGroupModel,
-    accommodationUnitGroups,
     accommodationUnitModel,
     accommodationUnits,
-    and,
     type DrizzleClient,
     eq,
-    isNull,
     type SelectAccommodationUnit,
     type SelectAccommodationUnitGroup,
     withTransaction
@@ -38,10 +35,13 @@ import { recomputeUnitDerivedFields } from './recompute-unit-derived-fields';
 import { resolveNextUnitNames } from './unit-default-names';
 import { readUnitGroupAmenityIds, syncUnitGroupAmenities } from './unit-group-amenities';
 import {
+    assertUnitCount,
     type LockedUnitListing,
+    lockUnitGroup,
     lockUnitListing,
     MAX_UNIT_GROUPS_PER_LISTING,
     MAX_UNITS_PER_LISTING,
+    UNIT_GROUP_ENTITY_NAME,
     unitRefusal
 } from './unit-listing-lock';
 
@@ -119,16 +119,6 @@ function assertCurrency({
     }
 }
 
-function assertCount({ count, max }: { readonly count: number; readonly max: number }): void {
-    if (count > max) {
-        throw unitRefusal({
-            code: ServiceErrorCode.UNIT_COUNT_EXCEEDED,
-            message: `The listing would go over its maximum of ${max}`,
-            details: { max }
-        });
-    }
-}
-
 /**
  * The groups of a complex or hotel. Every operation names its listing and runs in one transaction
  * that locks it first, so the counts, the names and the currency it reads cannot change under it.
@@ -141,7 +131,7 @@ export class AccommodationUnitGroupService extends BaseService {
     private readonly unitModel: AccommodationUnitModel;
 
     constructor(config: ServiceConfig, models?: Partial<AccommodationUnitGroupServiceModels>) {
-        super(config, 'accommodationUnitGroup');
+        super(config, UNIT_GROUP_ENTITY_NAME);
         this.groupModel = models?.groupModel ?? accommodationUnitGroupModel;
         this.unitModel = models?.unitModel ?? accommodationUnitModel;
     }
@@ -181,8 +171,11 @@ export class AccommodationUnitGroupService extends BaseService {
                         accommodationId,
                         tx
                     });
-                    assertCount({ count: groups.length + 1, max: MAX_UNIT_GROUPS_PER_LISTING });
-                    assertCount({ count: units.length + unitCount, max: MAX_UNITS_PER_LISTING });
+                    assertUnitCount({ count: groups.length + 1, max: MAX_UNIT_GROUPS_PER_LISTING });
+                    assertUnitCount({
+                        count: units.length + unitCount,
+                        max: MAX_UNITS_PER_LISTING
+                    });
 
                     const audit = { createdById: actor.id, updatedById: actor.id };
                     const group = await this.groupModel.create(
@@ -258,7 +251,7 @@ export class AccommodationUnitGroupService extends BaseService {
             execute: ({ accommodationId, groupId, data, amenityIds }, actor) =>
                 withTransaction(async (tx) => {
                     const listing = await lockUnitListing({ accommodationId, actor, tx });
-                    const saved = await this.lockGroup({ accommodationId, groupId, tx });
+                    const saved = await lockUnitGroup({ accommodationId, groupId, tx });
                     const changes = await this.resolveChanges({ listing, saved, data, tx });
                     const amenitiesChanged =
                         amenityIds !== undefined &&
@@ -365,31 +358,6 @@ export class AccommodationUnitGroupService extends BaseService {
                     return { unitNoun };
                 })
         });
-    }
-
-    /** Locks a live group of the listing. One of another listing does not exist. */
-    private async lockGroup({
-        accommodationId,
-        groupId,
-        tx
-    }: {
-        readonly accommodationId: string;
-        readonly groupId: string;
-        readonly tx: DrizzleClient;
-    }): Promise<SelectAccommodationUnitGroup> {
-        const [group] = await tx
-            .select()
-            .from(accommodationUnitGroups)
-            .where(
-                and(
-                    eq(accommodationUnitGroups.id, groupId),
-                    eq(accommodationUnitGroups.accommodationId, accommodationId),
-                    isNull(accommodationUnitGroups.deletedAt)
-                )
-            )
-            .for('update');
-        if (!group) throw entityNotFoundError({ entityName: this.entityName });
-        return group;
     }
 
     /** Checks an edit against the group as it would be left, and keeps only what changes. */

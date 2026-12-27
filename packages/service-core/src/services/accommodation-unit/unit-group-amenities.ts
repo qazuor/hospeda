@@ -46,6 +46,33 @@ export async function readUnitGroupAmenityIds({
     return rows.map(({ amenityId }) => amenityId);
 }
 
+/**
+ * Reads the amenities of many groups in one query.
+ *
+ * @param input.unitGroupIds - The groups. None answers an empty map without a query
+ * @param input.tx - The transaction
+ * @returns The amenity ids by group, in a stable order. A group without any is not a key
+ */
+export async function readAmenityIdsByUnitGroup({
+    unitGroupIds,
+    tx
+}: {
+    readonly unitGroupIds: readonly string[];
+    readonly tx: DrizzleClient;
+}): Promise<ReadonlyMap<string, readonly string[]>> {
+    const byGroup = new Map<string, string[]>();
+    if (unitGroupIds.length === 0) return byGroup;
+    const rows = await tx
+        .select()
+        .from(rAccommodationUnitGroupAmenity)
+        .where(inArray(rAccommodationUnitGroupAmenity.unitGroupId, [...unitGroupIds]))
+        .orderBy(rAccommodationUnitGroupAmenity.amenityId);
+    for (const { unitGroupId, amenityId } of rows) {
+        byGroup.set(unitGroupId, [...(byGroup.get(unitGroupId) ?? []), amenityId]);
+    }
+    return byGroup;
+}
+
 /** Refuses the amenities the whole establishment already has, and names them. */
 async function assertNotOfTheWholeListing({
     accommodationId,

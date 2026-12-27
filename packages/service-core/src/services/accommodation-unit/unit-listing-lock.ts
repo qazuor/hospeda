@@ -6,7 +6,15 @@
  *
  * @module services/accommodation-unit/unit-listing-lock
  */
-import { accommodations, and, type DrizzleClient, eq, isNull } from '@repo/db';
+import {
+    accommodations,
+    accommodationUnitGroups,
+    and,
+    type DrizzleClient,
+    eq,
+    isNull,
+    type SelectAccommodationUnitGroup
+} from '@repo/db';
 import { type AccommodationFamily, ServiceErrorCode, type UnitNoun } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../types';
 import { maskForeignRowRefusal } from '../../utils';
@@ -20,12 +28,17 @@ export const MAX_UNIT_GROUPS_PER_LISTING = 50;
 /** How many live units a listing may have, among all its groups. */
 export const MAX_UNITS_PER_LISTING = 300;
 
+/** The name of a group in the "not found" answers. */
+export const UNIT_GROUP_ENTITY_NAME = 'accommodationUnitGroup';
+
 /** A complex or hotel whose row is locked by the transaction. */
 export interface LockedUnitListing {
     readonly id: string;
     readonly ownerId: string;
     readonly family: Exclude<AccommodationFamily, 'SINGLE'>;
     readonly unitNoun: UnitNoun;
+    /** A `PublicationStatusEnum` value; the column is typed as text. */
+    readonly publicationStatus: string;
 }
 
 /**
@@ -46,6 +59,29 @@ export function unitRefusal({
     readonly details?: Readonly<Record<string, unknown>>;
 }): ServiceError {
     return new ServiceError(code, message, details, code);
+}
+
+/**
+ * Refuses a change that leaves the listing with more groups or units than it may have.
+ *
+ * @param input.count - How many it would have
+ * @param input.max - Its maximum
+ * @throws {ServiceError} `UNIT_COUNT_EXCEEDED`
+ */
+export function assertUnitCount({
+    count,
+    max
+}: {
+    readonly count: number;
+    readonly max: number;
+}): void {
+    if (count > max) {
+        throw unitRefusal({
+            code: ServiceErrorCode.UNIT_COUNT_EXCEEDED,
+            message: `The listing would go over its maximum of ${max}`,
+            details: { max }
+        });
+    }
 }
 
 /**
@@ -76,7 +112,8 @@ export async function lockUnitListing({
             id: accommodations.id,
             ownerId: accommodations.ownerId,
             family: accommodations.family,
-            unitNoun: accommodations.unitNoun
+            unitNoun: accommodations.unitNoun,
+            publicationStatus: accommodations.publicationStatus
         })
         .from(accommodations)
         .where(and(eq(accommodations.id, accommodationId), isNull(accommodations.deletedAt)))
@@ -92,7 +129,7 @@ export async function lockUnitListing({
             entityName: ACCOMMODATION_ENTITY_NAME
         });
     }
-    const { family, unitNoun } = listing;
+    const { id, ownerId, family, unitNoun, publicationStatus } = listing;
     // A CHECK of the table ties both: only a common listing has no word for its units.
     if (family === 'SINGLE' || unitNoun === null) {
         throw unitRefusal({
@@ -100,5 +137,38 @@ export async function lockUnitListing({
             message: 'A common listing has no units'
         });
     }
-    return { id: listing.id, ownerId: listing.ownerId, family, unitNoun };
+    return { id, ownerId, family, unitNoun, publicationStatus };
+}
+
+/**
+ * Locks a live group of a listing the transaction already holds. One of another listing does not
+ * exist, even when both have the same owner.
+ *
+ * @param input.accommodationId - The locked listing
+ * @param input.groupId - The group
+ * @param input.tx - The transaction of the change
+ * @throws {ServiceError} `NOT_FOUND`
+ */
+export async function lockUnitGroup({
+    accommodationId,
+    groupId,
+    tx
+}: {
+    readonly accommodationId: string;
+    readonly groupId: string;
+    readonly tx: DrizzleClient;
+}): Promise<SelectAccommodationUnitGroup> {
+    const [group] = await tx
+        .select()
+        .from(accommodationUnitGroups)
+        .where(
+            and(
+                eq(accommodationUnitGroups.id, groupId),
+                eq(accommodationUnitGroups.accommodationId, accommodationId),
+                isNull(accommodationUnitGroups.deletedAt)
+            )
+        )
+        .for('update');
+    if (!group) throw entityNotFoundError({ entityName: UNIT_GROUP_ENTITY_NAME });
+    return group;
 }
