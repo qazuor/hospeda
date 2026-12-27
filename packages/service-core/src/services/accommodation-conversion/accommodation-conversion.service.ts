@@ -253,10 +253,11 @@ export class AccommodationConversionService {
 
     /**
      * Saves the plan, moving to `PREPARED` from any open status. Saving over a
-     * `SENT` or `ACCEPTED` conversion clears the owner's acceptance; `updatedById`
-     * records who prepared it.
+     * `SENT` or `ACCEPTED` conversion clears the owner's acceptance; `preparedById`
+     * and `preparedAt` record who prepared it, and are never overwritten by a later
+     * move.
      *
-     * @param actor - The preparing admin.
+     * @param actor - The preparing admin (must carry `ACCOMMODATION_CONVERT`).
      * @param conversionId - The conversion.
      * @param input - The plan and its hash (the hash is computed by the preview).
      * @param tx - Optional transaction client.

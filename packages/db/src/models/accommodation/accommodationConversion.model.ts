@@ -213,7 +213,7 @@ export class AccommodationConversionModel extends BaseModelImpl<SelectAccommodat
             readonly from: SelectAccommodationConversion['status'];
             readonly to: SelectAccommodationConversion['status'];
             readonly patch?: Record<string, unknown>;
-            readonly expectedPlanHash?: string | null;
+            readonly expectedPlanHash?: string;
         },
         tx: DrizzleClient
     ): Promise<SelectAccommodationConversion | null> {
