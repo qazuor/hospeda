@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
+import { getDb } from '../../client.ts';
 import type { DrizzleClient } from '../../types.ts';
 import type { ListingVertical } from '../listing/listing-publication.model.ts';
 import { notificationLogModel } from '../notification-log/notificationLog.model.ts';
@@ -124,6 +125,28 @@ export const accountClosureModel = {
             deletedAt: toNullableDate(row.deleted_at),
             isSystemAccount: row.is_system_account === true
         };
+    },
+
+    /**
+     * Tells whether the account was closed, by what the closure itself wrote: the append-only
+     * `account.closed_on_request` event of action 24, or the pseudonym of THIS account (derived
+     * from its id) in the mailbox. The second covers the removal of an account nobody claimed,
+     * which writes no event; the first one still answers if the mailbox was replaced later. The
+     * event keeps the id as text, so it is compared with the row's own id, in any case.
+     */
+    async isClosed(args: {
+        readonly userId: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<boolean> {
+        const result = await (args.tx ?? getDb()).execute(sql`
+            SELECT 1 FROM users
+            WHERE id = ${args.userId}
+              AND (lower(email) = ${buildAccountEmailPseudonym({ userId: args.userId }).email}
+                OR EXISTS (
+                    SELECT 1 FROM domain_event
+                    WHERE event_type = 'account.closed_on_request'
+                      AND entity_type = 'user' AND lower(entity_id) = users.id::text))`);
+        return result.rows.length > 0;
     },
 
     /**

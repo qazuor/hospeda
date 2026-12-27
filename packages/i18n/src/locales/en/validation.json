@@ -574,6 +574,11 @@
             "entityId": {
                 "invalidUuid": "The entity ID must be a valid UUID"
             }
+        },
+        "credential": {
+            "baseURL": {
+                "invalid": "The provider address must be an http or https URL, without a user or password"
+            }
         }
     },
     "allianceLead": {
@@ -4451,6 +4456,9 @@
         "moderate": {
             "decision": {
                 "invalid": "Decision must be APPROVED or REJECTED"
+            },
+            "reason": {
+                "requiredOnReject": "Write the reason for the rejection"
             }
         },
         "dimension": {

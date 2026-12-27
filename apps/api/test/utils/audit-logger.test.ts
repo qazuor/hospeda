@@ -227,7 +227,8 @@ describe('audit-logger', () => {
             const entry = {
                 auditEvent: AuditEventType.AUTH_PASSWORD_CHANGED,
                 actorId: 'user-123',
-                ip: '1.2.3.4'
+                ip: '1.2.3.4',
+                revokedCount: 0
             } as const;
 
             // Act
@@ -971,7 +972,8 @@ describe('audit-logger', () => {
             const entry = {
                 auditEvent: AuditEventType.AUTH_PASSWORD_CHANGED,
                 actorId: 'user-123',
-                ip: '1.2.3.4'
+                ip: '1.2.3.4',
+                revokedCount: 0
             } as const;
 
             // Act

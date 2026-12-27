@@ -148,7 +148,9 @@ export type ChangePasswordInput = z.infer<typeof ChangePasswordInputSchema>;
  */
 export const ChangePasswordResponseSchema = z.object({
     success: z.boolean(),
-    message: z.string()
+    message: z.string(),
+    /** Other sessions of the account closed by the change, of the web and the panel. */
+    otherSessionsClosed: z.number().int().min(0)
 });
 
 export type ChangePasswordResponse = z.infer<typeof ChangePasswordResponseSchema>;
