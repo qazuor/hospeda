@@ -89,16 +89,15 @@ export async function readAgreementAmountAt(input: {
         tx: input.tx ?? getDb(),
         agreementId: input.agreementId
     });
-    const initial = versions.find(
-        (version) => version.changeKind === 'INITIAL' && version.status !== 'WITHDRAWN'
-    );
-    if (!initial) return null;
+    // Any version of the chain in force identifies it: the rule finds the first one from there.
+    const anchor = versions.find((version) => version.status !== 'WITHDRAWN');
+    if (!anchor) return null;
     const found = agreementVersionAt({
         versions,
         payer: {
-            paymentMethod: initial.paymentMethod === 'MANUAL' ? 'MANUAL' : 'CARD',
-            createdAt: initial.createdAt,
-            agreementVersionId: initial.id
+            paymentMethod: anchor.paymentMethod === 'MANUAL' ? 'MANUAL' : 'CARD',
+            createdAt: anchor.createdAt,
+            agreementVersionId: anchor.id
         },
         at: input.at,
         purpose: { kind: 'INSTALLMENT' }
