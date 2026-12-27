@@ -2869,6 +2869,7 @@
             "floor": "Andar",
             "apartment": "Apartamento ou loja",
             "venueMapLabel": "Mapa com a localização do seu estabelecimento",
+            "experienceAddressHint": "O endereço é opcional. Se você preencher, ele será publicado no seu anúncio; não informe o da sua casa se não quiser mostrá-lo. A cidade vem do destino que você escolheu em Informações básicas.",
             "meetingPointTitle": "Ponto de encontro",
             "meetingPoint": "Onde a experiência começa",
             "meetingPointHint": "Pode ser um endereço ou uma referência do lugar.",

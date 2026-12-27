@@ -106,6 +106,12 @@ export interface EntityFormProviderProps {
     config: EntityConfig;
     /** Initial form values */
     initialValues?: Record<string, unknown>;
+    /**
+     * Values the context exposes instead of the provider's own store, for a
+     * parent that owns them (the create page, HOS-806). Without it, a field
+     * reading a sibling there never sees what was typed.
+     */
+    values?: Record<string, unknown>;
     /** User permissions */
     userPermissions: PermissionEnum[];
     /** Initial form mode */

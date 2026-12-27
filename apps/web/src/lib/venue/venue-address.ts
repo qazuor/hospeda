@@ -14,6 +14,7 @@ import type { VenueDetailLocation } from '@/data/types';
 
 /**
  * Formats the street line of an address: "Av. San Martín 123, piso 2, depto B".
+ * Shared by the venue and the experience pages (HOS-806).
  *
  * @param params.location - The venue's address, or `null`.
  * @param params.floorLabel - Localized word for "floor".
@@ -25,7 +26,10 @@ export function formatVenueStreetLine({
     floorLabel,
     apartmentLabel
 }: {
-    readonly location: VenueDetailLocation | null;
+    readonly location: Pick<
+        VenueDetailLocation,
+        'street' | 'number' | 'floor' | 'apartment'
+    > | null;
     readonly floorLabel: string;
     readonly apartmentLabel: string;
 }): string {
