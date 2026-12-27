@@ -147,7 +147,7 @@ describe('the features-added notice: what it says (AC-17.9)', () => {
         ['a provisioned account nobody claimed', now, null, true],
         ['a provisioned account already claimed', now, now, false],
         ['an account the customer opened', null, null, false]
-    ])('%s: accountUnclaimed is %4$s', async (_name, provisionedAt, claimedAt, unclaimed) => {
+    ])('marks the account as unclaimed or not: %s', async (_name, provisionedAt, claimedAt, unclaimed) => {
         await withServiceTestTransaction(async (tx) => {
             const agreement = await seedAgreement({ tx });
             await tx
