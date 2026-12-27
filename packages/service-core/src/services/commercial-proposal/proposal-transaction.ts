@@ -49,7 +49,7 @@ export async function withLockedProposal<T>({
             throw proposalError({ reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_NOT_FOUND });
         }
         assertNotErased(proposal);
-        // A converted proposal cannot be renewed, answered or undone (phase 5).
+        // A converted proposal cannot be renewed, answered, undone or relinked.
         if (refuseConverted && proposal.agreementId) {
             throw proposalError({
                 reason: COMMERCIAL_PROPOSAL_REASONS.PROPOSAL_ALREADY_CONVERTED
