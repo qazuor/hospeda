@@ -48,12 +48,12 @@ describe('check-agreement-children-never-call-provider', () => {
         ],
         [
             'a copy of the provider',
-            'export async function f(child: Row, ports: Ports) { const gateway = ports.provider; await gateway.pause({ authorizationId: child.id }); }',
+            'export async function f(child: Row, ports: Ports) { const gateway = ports.provider; await gateway.pause(child); }',
             'pause'
         ],
         [
             'a renamed destructuring',
-            'export async function f(child: Row, ports: Ports) { const { provider: gateway } = ports; await gateway.resume({ authorizationId: child.id }); }',
+            'export async function f(child: Row, ports: Ports) { const { provider: gateway } = ports; await gateway.resume(child); }',
             'resume'
         ],
         [
@@ -172,6 +172,10 @@ describe('check-agreement-children-never-call-provider', () => {
         [
             'a destructured input',
             'export async function f({ authorizationId }: Input, ports: Ports) { await ports.provider.cancel({ authorizationId }); }'
+        ],
+        [
+            'an input built before the call',
+            'export async function f(row: Row, ports: Ports) { const input = { authorizationId: row.providerLink.providerId }; await ports.provider.cancel(input); }'
         ],
         [
             'the charge of a payment',
