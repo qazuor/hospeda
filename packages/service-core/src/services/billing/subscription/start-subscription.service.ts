@@ -29,6 +29,7 @@ import type {
     AgreementSuspensionNoticeContent,
     ArrearsSuspensionNoticeContent
 } from './arrears-suspension-notice';
+import { assertNoAgreementTouristLineForVipPlan } from './assert-no-agreement-tourist-line-for-vip-plan';
 import { assertPlanNotAlreadyGranted } from './assert-plan-not-already-granted';
 import { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
 import { resolveAuthorizationAmount } from './authorization-amount';
@@ -62,6 +63,7 @@ import {
     storedCreationRefusal
 } from './resolve-live-commitment';
 
+export { assertNoAgreementTouristLineForVipPlan } from './assert-no-agreement-tourist-line-for-vip-plan';
 export { assertTouristVipPurchaseAllowed } from './assert-tourist-vip-purchase-allowed';
 export { closeDeclinedAttempts } from './close-declined-attempts';
 
@@ -150,6 +152,8 @@ export type BillingChoice = {
     readonly planSlug: string;
     /** Payment methods the plan version accepts (HOS-2196). */
     readonly paymentMethods: readonly string[];
+    /** Whether the plan version inherits Tourist VIP (D26, AC-7.10). */
+    readonly inheritsTouristVip: boolean;
     /** Label MercadoPago shows to the payer (HOS-1993); never the internal plan name. */
     readonly providerReason: string;
 };
@@ -166,7 +170,8 @@ export async function readBillingChoice(input: {
             planId: plans.id,
             planName: plans.name,
             planSlug: plans.slug,
-            paymentMethods: planVersions.paymentMethods
+            paymentMethods: planVersions.paymentMethods,
+            inheritsTouristVip: planVersions.inheritsTouristVip
         })
         .from(billingOptions)
         .innerJoin(planVersions, eq(planVersions.id, billingOptions.planVersionId))
@@ -380,6 +385,11 @@ async function startCardSubscription(
         vertical: choice.vertical,
         userId: input.userId,
         touristVipInheritance: ports.touristVipInheritance
+    });
+    // D26 / AC-7.10: a VIP-inheriting plan cannot be bought next to a live agreement tourist child.
+    await assertNoAgreementTouristLineForVipPlan({
+        userId: input.userId,
+        inheritsTouristVip: choice.inheritsTouristVip
     });
     if (args.refuseGrantedPlan) await assertPlanNotAlreadyGranted({ userId: input.userId, choice });
 

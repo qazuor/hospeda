@@ -17,6 +17,7 @@ import { openManualInstallmentInTx } from './manual-installment-opening';
 import { enqueueManualInstallmentUnpaidNotice } from './manual-installment-unpaid-notice';
 import { commitmentTaken } from './resolve-live-commitment';
 import {
+    assertNoAgreementTouristLineForVipPlan,
     assertPlanForSale,
     assertTouristVipPurchaseAllowed,
     closeDeclinedAttempts,
@@ -75,6 +76,11 @@ export async function startManualSubscription(
         vertical: choice.vertical,
         userId: parsed.userId,
         touristVipInheritance: ports.touristVipInheritance
+    });
+    // D26 / AC-7.10: a VIP-inheriting plan cannot be bought next to a live agreement tourist child.
+    await assertNoAgreementTouristLineForVipPlan({
+        userId: parsed.userId,
+        inheritsTouristVip: choice.inheritsTouristVip
     });
     // AC-7.6: before any cleanup and before the reuse decision, which would answer COMMITMENT_TAKEN.
     await assertVerticalNotInAgreement({

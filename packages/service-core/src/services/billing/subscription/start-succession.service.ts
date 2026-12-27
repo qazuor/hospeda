@@ -20,6 +20,7 @@ import { floorToWholeSecond } from './first-charge-precision.js';
 import { readCycleDeadlines } from './plan-change-cycle-deadlines.js';
 import { assertSelfServiceCardCheckout } from './plan-payment-methods.js';
 import {
+    assertNoAgreementTouristLineForVipPlan,
     assertPlanForSale,
     assertTouristVipPurchaseAllowed,
     authorizePendingSubscription,
@@ -133,6 +134,11 @@ export async function startSuccession(
         vertical: choice.vertical,
         userId: input.userId,
         touristVipInheritance: ports.touristVipInheritance
+    });
+    // D26 / AC-7.10: a VIP-inheriting plan cannot be bought next to a live agreement tourist child.
+    await assertNoAgreementTouristLineForVipPlan({
+        userId: input.userId,
+        inheritsTouristVip: choice.inheritsTouristVip
     });
 
     const admitted = await admitSuccessionPredecessor(
