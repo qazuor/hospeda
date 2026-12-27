@@ -314,10 +314,13 @@ describe('CommercialProposalService.clearOutcome', () => {
         const { service, proposalModel, versionModel } = world({ outcome: 'ACCEPTED' });
         versionModel.listByProposal.mockResolvedValue([{ id: 'newer', versionNumber: 2 }]);
 
-        const result = await service.clearOutcome({ actor, id: PROPOSAL }, { tx: TX });
-
-        expect(result.error?.code).toBe('INTERNAL_ERROR');
-        expect(result.error?.message).toBe('The answered version of the proposal is missing');
+        // Inside a caller's transaction the refusal is thrown, so it rolls back.
+        await expect(
+            service.clearOutcome({ actor, id: PROPOSAL }, { tx: TX })
+        ).rejects.toMatchObject({
+            code: 'INTERNAL_ERROR',
+            message: 'The answered version of the proposal is missing'
+        });
         expect(proposalModel.clearOutcome).not.toHaveBeenCalled();
     });
 
