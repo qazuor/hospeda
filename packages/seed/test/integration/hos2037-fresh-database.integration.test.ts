@@ -21,6 +21,7 @@ import {
     OWNER_PLAN_REMOVED_TOURIST_ENTITLEMENT_KEYS,
     OWNER_PLAN_REMOVED_TOURIST_LIMIT_KEYS
 } from '../../src/catalog/next-version-entitlements.js';
+import { UNIT_PLANS } from '../../src/catalog/unit-plans.js';
 import { repoRoot, scratchDatabase } from './support/scratch-database.js';
 
 const database = scratchDatabase({ name: 'hospeda_it_hos2037_fresh' });
@@ -179,7 +180,12 @@ describe('HOS-2037 fresh database (migrate, seed, data-migrate)', () => {
         // data-migrations add, so a lost or altered pre-existing row fails the equality:
         // - 0187 (HOS-2282): venue Pro and Premium (asserted per version above);
         // - 0223 (HOS-2705): venue Basico and the three experience plans.
-        const after = await promotionCatalogRows(scratch);
+        // The six plans 0259 (HOS-55) creates copy the grants of the common plan of their tier,
+        // which `hos55-unit-plans-hidden.integration.test.ts` checks, so they are left out.
+        const unitPlanSlugs = UNIT_PLANS.map(({ slug }) => slug);
+        const after = (await promotionCatalogRows(scratch)).filter(
+            (row) => !unitPlanSlugs.includes(row.split('|')[1] ?? '')
+        );
         const expectedAdded = [
             'experience|experience-basico|entitlement|create_promotions|null',
             'experience|experience-basico|limit|max_active_promotions|2',
