@@ -612,6 +612,7 @@ one pure function, `resolveProposalStatus` (new), with an injected clock. In ord
 | Accept | `ISSUED` | Stores the outcome |
 | Reject | `ISSUED`, `EXPIRED` | Stores the outcome |
 | Undo answer | `ACCEPTED`, `REJECTED` | Clears the outcome |
+| Link or unlink the account | Any except `CONVERTED` and `ERASED` | Changes only the link. Does not count as activity |
 | Convert (phase 5) | `ACCEPTED`, whatever the date | Opens the prefilled wizard |
 | Erase (job only) | Any except `CONVERTED` and `ERASED`, after 24 months without activity | Section 17.1 |
 
@@ -652,7 +653,7 @@ Base path `/api/v1/admin/commercial-proposals` (new), in
 | `GET /{id}` | Detail, versions, sends, catalog warnings. From phase 4a, the default subject and message in the version's language | |
 | `PUT /{id}/draft` | Save the draft (`expectedUpdatedAt`) | Content reasons, `PROPOSAL_NO_DRAFT`, `PROPOSAL_DRAFT_CHANGED` |
 | `DELETE /{id}/draft` | Discard the draft | `PROPOSAL_NO_DRAFT` |
-| `PUT /{id}/linked-user` | Link or unlink an account | `PROPOSAL_USER_NOT_FOUND` |
+| `PUT /{id}/linked-user` | Link or unlink an account. Not on a converted proposal | `PROPOSAL_ALREADY_CONVERTED`, `PROPOSAL_USER_NOT_FOUND` |
 | `POST /{id}/issue` | Issue (`expectedUpdatedAt`) | `PROPOSAL_NO_DRAFT`, `PROPOSAL_DRAFT_CHANGED`, `PROPOSAL_PDF_TOO_LARGE` |
 | `POST /{id}/versions` | New version or renewal | `PROPOSAL_DRAFT_EXISTS`, `PROPOSAL_ALREADY_CONVERTED` |
 | `GET /{id}/versions/{number}/pdf` | Stored PDF, or a watermarked draft | |
@@ -832,6 +833,8 @@ Text in Portuguese:
   text node.
 - **Header injection**: reply-to and sender come from the session, and email goes out as JSON, not
   raw headers. The subject rejects line breaks and control characters.
+- Subject and message reject text the database cannot store, a NUL or a lone surrogate, with 400 and
+  before any write.
 - **Price leaks**: the catalog reader selects no prices, and the content schema has no field that
   could hold a list price or a price per vertical.
 - **Personal data**: a prospect's name and email may belong to someone with no account. They appear
@@ -1012,3 +1015,4 @@ emails, reused). Only the PR that completes the issue carries `Closes HOS-3250`.
 | 2026-12-25 | First version. |
 | 2026-12-26 | Parent epic HOS-3258 and its umbrella branch. Access by permission, not by role (P16, AC-5.4). Customer resolved at conversion, account created only by the agreement's offer (P17, AC-6.1, AC-6.7, AC-6.8). Suggested Partner line in a new proposal (P18, AC-1.11). V2 items listed. Migration numbers taken at implementation. |
 | 2026-12-26 | AC-5.4 split by target: a user grant works from the next request; a role grant works after the role-permissions cache is refreshed, and any future role-grant screen or endpoint must invalidate it. |
+| 2026-12-27 | The account of a converted proposal cannot be linked or unlinked (section 11, section 12): it is refused like every other change to a converted proposal. The subject and the message of an email reject text the database cannot store. |
