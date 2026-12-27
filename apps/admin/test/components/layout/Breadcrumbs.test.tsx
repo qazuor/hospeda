@@ -65,17 +65,49 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
         pathnameHolder.current = '/billing/promo-codes';
         render(<Breadcrumbs />);
         expect(screen.getByText('Inicio')).toBeInTheDocument();
-        // `/billing` serves no page: it reads as the section.
+        // `/billing` serves no page: it reads as the section of the screen.
         expect(screen.getAllByText('Comercial').length).toBeGreaterThan(0);
         expect(screen.getByText('Códigos promocionales')).toBeInTheDocument();
+    });
+
+    it('a sidebar link reads as its own name even where the section lands on it (H2)', () => {
+        pathnameHolder.current = '/access/users';
+        render(<Breadcrumbs />);
+        expect(screen.getByText('Inicio')).toBeInTheDocument();
+        // `/access` serves no page: the section of the current screen.
+        expect(screen.getByText('Comunidad')).toBeInTheDocument();
+        // The menu link wins for its own route: the menu says «Todos los
+        // usuarios», so the crumb does too — not the section's name again.
+        expect(screen.getByText('Todos los usuarios')).toBeInTheDocument();
+        expect(screen.getAllByText('Comunidad')).toHaveLength(1);
+    });
+
+    it('a first segment shared by several sections reads as the section of the screen (H2)', () => {
+        pathnameHolder.current = '/platform/ops/logs';
+        render(<Breadcrumbs />);
+        expect(screen.getByText('Inicio')).toBeInTheDocument();
+        // `/platform` also hosts a Catálogo link: it follows the screen.
+        expect(screen.getByText('Plataforma')).toBeInTheDocument();
+        expect(screen.queryByText('Catálogo')).not.toBeInTheDocument();
+        expect(screen.getByText('Operaciones del sistema')).toBeInTheDocument();
+        expect(screen.getByText('Logs de aplicación')).toBeInTheDocument();
+    });
+
+    it('the platform configuration page reads section, group and link names (H2)', () => {
+        pathnameHolder.current = '/platform/configuration/seo';
+        render(<Breadcrumbs />);
+        expect(screen.getByText('Plataforma')).toBeInTheDocument();
+        expect(screen.queryByText('Catálogo')).not.toBeInTheDocument();
+        expect(screen.getByText('Configuración general')).toBeInTheDocument();
+        expect(screen.getByText('SEO defaults')).toBeInTheDocument();
     });
 
     it('a detail id shows the generic detail label without entity context', () => {
         pathnameHolder.current = '/access/users/00000000-0000-4000-8000-000000000001';
         render(<Breadcrumbs />);
-        // `/access/users` is where the Comunidad section lands (the prefix
-        // and the landing route both read as the section).
-        expect(screen.getAllByText('Comunidad').length).toBeGreaterThan(0);
+        // `/access` reads as the section; `/access/users` as the menu link.
+        expect(screen.getAllByText('Comunidad')).toHaveLength(1);
+        expect(screen.getByText('Todos los usuarios')).toBeInTheDocument();
         expect(screen.getByText('Detalle')).toBeInTheDocument();
     });
 
@@ -89,7 +121,9 @@ describe('Breadcrumbs read the menu names (HOS-4241)', () => {
     it('a suffix page shows the translated suffix, and the id the detail label', () => {
         pathnameHolder.current = `/accommodations/${UUID}/gallery`;
         render(<Breadcrumbs />);
-        expect(screen.getAllByText('Catálogo').length).toBeGreaterThan(0);
+        // `/accommodations` is a sidebar link's own route: the menu name wins
+        // over the section that lands there.
+        expect(screen.getByText('Listado')).toBeInTheDocument();
         expect(screen.getByText('Detalle')).toBeInTheDocument();
         expect(screen.getByText('Galería')).toBeInTheDocument();
     });

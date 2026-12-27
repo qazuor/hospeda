@@ -99,48 +99,53 @@ export function buildNavigationIndex({
 
     for (const section of Object.values(config.sections)) {
         const sectionLabel = resolveLabel({ label: section.label });
-        // The section itself is a screen: its default route is where the menu opens it.
+        if (section.sidebar === null) continue;
+        const sidebar = config.sidebars[section.sidebar];
+        if (!sidebar) continue;
+        // The permitted links first (HOS-4208 review H1): the section entry
+        // only lands in the palette when at least one of its sidebar links
+        // passes the user's gate, and it opens the first of them — a section
+        // whose landing route the user cannot open must not offer it.
+        const permitted: {
+            readonly id: string;
+            readonly label: string;
+            readonly route: string;
+            readonly icon?: string;
+            readonly aliases?: readonly string[];
+        }[] = [];
+        const collect = (items: typeof sidebar.items): void => {
+            for (const item of items) {
+                if (item.type === 'separator') continue;
+                if (item.type === 'group') {
+                    collect(item.items);
+                    continue;
+                }
+                if (!isPermissionGateGranted({ gate: item.permissions, userPermissions })) continue;
+                permitted.push({
+                    id: item.id,
+                    label: resolveLabel({ label: item.label }),
+                    route: item.route,
+                    icon: item.icon,
+                    aliases: item.aliases
+                });
+            }
+        };
+        collect(sidebar.items);
+        if (permitted.length === 0) continue;
         pushScreen({
             id: `section:${section.id}`,
             label: sectionLabel,
             section: sectionLabel,
-            route: section.defaultRoute ?? section.route
+            route: permitted[0].route
         });
-        if (section.sidebar === null) continue;
-        const sidebar = config.sidebars[section.sidebar];
-        if (!sidebar) continue;
-        for (const item of sidebar.items) {
-            if (item.type === 'separator') continue;
-            if (item.type === 'group') {
-                for (const child of item.items) {
-                    if (child.type === 'separator') continue;
-                    if (
-                        !isPermissionGateGranted({
-                            gate: child.permissions,
-                            userPermissions
-                        })
-                    ) {
-                        continue;
-                    }
-                    pushScreen({
-                        id: child.id,
-                        label: resolveLabel({ label: child.label }),
-                        section: sectionLabel,
-                        route: child.route,
-                        icon: child.icon,
-                        aliases: child.aliases
-                    });
-                }
-                continue;
-            }
-            if (!isPermissionGateGranted({ gate: item.permissions, userPermissions })) continue;
+        for (const link of permitted) {
             pushScreen({
-                id: item.id,
-                label: resolveLabel({ label: item.label }),
+                id: link.id,
+                label: link.label,
                 section: sectionLabel,
-                route: item.route,
-                icon: item.icon,
-                aliases: item.aliases
+                route: link.route,
+                icon: link.icon,
+                aliases: link.aliases
             });
         }
     }

@@ -91,6 +91,26 @@ describe('CommandPalette (HOS-4208)', () => {
         });
     });
 
+    it('forgets the search text when it closes (M4)', async () => {
+        render(<CommandPalette />);
+        openWithShortcut();
+        const input = await screen.findByPlaceholderText(
+            'Buscá una pantalla, una persona o una ficha'
+        );
+        await userEvent.type(input, 'ISR');
+        expect(input).toHaveValue('ISR');
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        });
+        // Reopening starts from a clean box, not from the old text.
+        openWithShortcut();
+        const reopened = await screen.findByPlaceholderText(
+            'Buscá una pantalla, una persona o una ficha'
+        );
+        expect(reopened).toHaveValue('');
+    });
+
     it('the trigger button opens the palette and shows the shortcut of the platform', async () => {
         const view = render(<CommandPalette />);
         const trigger = screen.getByRole('button', { name: 'Buscar' });

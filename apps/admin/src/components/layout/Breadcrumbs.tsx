@@ -59,10 +59,14 @@ export const isEntityId = (segment: string): boolean => {
  * Resolves the label of one crumb. Order (HOS-4241):
  *
  * 1. the entity's own name (entity context on an id-like last segment);
- * 2. the menu index (`route → name`, sections and their structural prefixes);
- * 3. the detail-route patterns (e.g. a subscription id → «Suscripción»);
- * 4. a generic detail label for any other id-like last segment;
- * 5. the trailing-segment dictionary (suffixes like `edit`, `gallery`).
+ * 2. the menu index (`route → name`: a link wins for its own route, deeper
+ *    structural prefixes read as the group they live under);
+ * 3. the first segment of a structural prefix reads as the section of the
+ *    screen being shown, so `/platform/ops/logs` reads «Plataforma» and never
+ *    the first section that registered under `/platform`;
+ * 4. the detail-route patterns (e.g. a subscription id → «Suscripción»);
+ * 5. a generic detail label for any other id-like last segment;
+ * 6. the trailing-segment dictionary (suffixes like `edit`, `gallery`).
  *
  * Nothing that reaches the end is shown raw to the user in production: the
  * capitalized segment survives only as the visible last resort, and the
@@ -70,7 +74,8 @@ export const isEntityId = (segment: string): boolean => {
  */
 export const getLabelForPath = (
     path: string,
-    entityContext?: EntityBreadcrumbContext
+    entityContext?: EntityBreadcrumbContext,
+    currentPath?: string
 ): LabelResult => {
     // Check if this is an entity detail path (contains an ID-like segment)
     const segments = path.split('/').filter(Boolean);
@@ -86,6 +91,18 @@ export const getLabelForPath = (
     // The menu's name for the route (or for the section prefix it lives under).
     const menuLabel = MENU_LABELS.get(path);
     if (menuLabel !== undefined) return { type: 'text', value: menuLabel };
+
+    // A shared first segment follows the section of the current screen (H2 of
+    // the F6.13 review): the index leaves first segments open on purpose.
+    if (
+        currentPath !== undefined &&
+        path !== currentPath &&
+        currentPath.startsWith(`${path}/`) &&
+        segments.length === 1
+    ) {
+        const sectionLabel = MENU_LABELS.sectionLabelFor(currentPath);
+        if (sectionLabel !== undefined) return { type: 'text', value: sectionLabel };
+    }
 
     // Detail-route patterns whose last segment is a dynamic id (e.g.
     // `/billing/subscriptions/<uuid>` shows «Suscripción», not the uuid).
@@ -160,7 +177,7 @@ export const Breadcrumbs = ({ entityContext }: BreadcrumbsProps = {}) => {
                     )}
                 </li>
                 {paths.map((p, index) => {
-                    const label = getLabelForPath(p, entityContext);
+                    const label = getLabelForPath(p, entityContext, location.pathname);
                     const displayText =
                         label.type === 'i18n' ? t(label.key as TranslationKey) : label.value;
                     const registered = isRegisteredPath({ path: p, routePaths });

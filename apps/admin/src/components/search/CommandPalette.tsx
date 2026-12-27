@@ -88,6 +88,12 @@ export function CommandPalette() {
         return () => document.removeEventListener('keydown', handleKeyDown);
     }, [handleKeyDown]);
 
+    // Closing the palette forgets the search text (review M4): reopening
+    // starts from a clean box, whichever door closed it.
+    useEffect(() => {
+        if (!open) setQuery('');
+    }, [open]);
+
     const handleOpenChange = useCallback((nextOpen: boolean) => {
         if (nextOpen) {
             commandPaletteStore.open();

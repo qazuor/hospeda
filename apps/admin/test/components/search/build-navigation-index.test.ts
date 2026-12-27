@@ -22,7 +22,12 @@ import { validatedConfig } from '@/config/ia/validate';
 /** SUPER_ADMIN holds every permission (source: rolePermissions.seed.ts). */
 const SUPER_ADMIN_PERMISSIONS: readonly PermissionEnum[] = Object.values(PermissionEnum);
 
-/** A real subset of the ADMIN bundle (source: rolePermissions.seed.ts). */
+/**
+ * A real subset of the ADMIN bundle (source: rolePermissions.seed.ts): it
+ * holds the panel gate, the catalog and events views, the billing inspection
+ * gates — and NOT `OWNER_PROMOTION_VIEW`, which SPEC-164 keeps SUPER_ADMIN
+ * only, so «Comercial» cannot open its landing promotion list.
+ */
 const ADMIN_PERMISSIONS: readonly PermissionEnum[] = expandPermissions({
     expressions: [
         'ACCESS_PANEL_ADMIN',
@@ -36,7 +41,9 @@ const ADMIN_PERMISSIONS: readonly PermissionEnum[] = expandPermissions({
         'REVALIDATION_TRIGGER',
         'REVALIDATION_CONFIG_VIEW',
         'TAG_SYSTEM_VIEW',
-        'TAG_INTERNAL_VIEW'
+        'TAG_INTERNAL_VIEW',
+        'BILLING_SUBSCRIPTION_INSPECT',
+        'BILLING_SETTINGS_VIEW'
     ]
 });
 
@@ -113,6 +120,49 @@ describe('build-navigation-index (HOS-4208)', () => {
         expect(index.screens.some((screen) => screen.id === 'critical-settings')).toBe(false);
         // ADMIN holds EVENT_VIEW_ALL: the events list is offered.
         expect(index.screens.some((screen) => screen.id === 'eventos-list')).toBe(true);
+    });
+
+    it('a section opens its first permitted link, with the ADMIN bundle of the seed (H1)', () => {
+        const index = buildNavigationIndex({
+            config: validatedConfig,
+            userPermissions: ADMIN_PERMISSIONS
+        });
+        // The seed ADMIN holds the billing inspection gates but NOT
+        // OWNER_PROMOTION_VIEW (SPEC-164), so «Comercial» cannot offer its
+        // landing promotion list: it opens its first permitted link instead.
+        expect(ADMIN_PERMISSIONS.includes(PermissionEnum.OWNER_PROMOTION_VIEW)).toBe(false);
+        expect(ADMIN_PERMISSIONS.includes(PermissionEnum.BILLING_SUBSCRIPTION_INSPECT)).toBe(true);
+        const comercial = findScreen(index.screens, 'section:comercial');
+        expect(comercial.route).not.toBe('/billing/owner-promotions');
+        expect(comercial.route).toBe('/billing/subscriptions');
+        expect(index.screens.some((screen) => screen.id === 'owner-promotions')).toBe(false);
+        // With SUPER_ADMIN every link is permitted: the section opens the
+        // sidebar's first one, which is the landing promotion list.
+        const superComercial = findScreen(
+            buildNavigationIndex({
+                config: validatedConfig,
+                userPermissions: SUPER_ADMIN_PERMISSIONS
+            }).screens,
+            'section:comercial'
+        );
+        expect(superComercial.route).toBe('/billing/owner-promotions');
+    });
+
+    it('a section without any permitted link is not listed (H1)', () => {
+        const index = buildNavigationIndex({
+            config: validatedConfig,
+            userPermissions: ADMIN_PERMISSIONS
+        });
+        // The ADMIN subset holds no ANALYTICS_VIEW: «Análisis» has no link it
+        // may open, so the palette does not list the section either.
+        expect(ADMIN_PERMISSIONS.includes(PermissionEnum.ANALYTICS_VIEW)).toBe(false);
+        expect(index.screens.some((screen) => screen.id === 'section:analisis')).toBe(false);
+    });
+
+    it('with zero permissions the palette offers nothing (H1)', () => {
+        const empty = buildNavigationIndex({ config: validatedConfig, userPermissions: [] });
+        expect(empty.screens).toHaveLength(0);
+        expect(empty.actions).toHaveLength(0);
     });
 
     it('an action without permission is not offered, with either bundle (AC-F6-4.2)', () => {
