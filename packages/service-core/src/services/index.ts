@@ -135,6 +135,7 @@ export * from './billing/grant/permanent-grant-s13.js';
 export * from './billing/grant/permanent-grant-s20.js';
 export * from './billing/insights/business-mrr.service.js';
 export * from './billing/insights/insights-month.js';
+export * from './billing/insights/list-trials.service.js';
 export * from './billing/insights/manual-installment-due-at.js';
 export * from './billing/insights/money-events.js';
 export * from './billing/insights/mrr.js';
