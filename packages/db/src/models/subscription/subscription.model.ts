@@ -116,7 +116,7 @@ export interface LiveCommitment {
     readonly providerLink: SelectProviderLink | null;
 }
 
-/** One principal authorization whose stored window has expired, with its provider mandate if any. */
+/** One principal or agreement payer whose stored window has expired, with its provider mandate if any. */
 export interface ExpiredAuthorizationWindow {
     readonly subscription: SelectSubscription;
     readonly providerLink: SelectProviderLink | null;
@@ -341,7 +341,9 @@ export class SubscriptionModel {
             .leftJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
             .where(
                 and(
-                    eq(subscriptions.class, 'PRINCIPAL'),
+                    inArray(subscriptions.class, ['PRINCIPAL', 'ACUERDO']),
+                    // A child of an agreement carries no window: only its payer expires.
+                    ne(subscriptions.paymentMethod, 'AGREEMENT'),
                     eq(subscriptions.status, 'PENDING_AUTHORIZATION'),
                     lte(subscriptions.authorizationWindowEndsAt, input.now)
                 )
