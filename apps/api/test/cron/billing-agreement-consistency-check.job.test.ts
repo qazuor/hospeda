@@ -1,34 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CronJobContext } from '../../src/cron/types.js';
 
-const { mockRun, mockClock, mockReader, mockCoveragePorts, mockBuildPorts } = vi.hoisted(() => {
-    const coveragePorts = { listing: vi.fn() };
-    return {
-        mockRun: vi.fn(),
-        mockClock: { now: vi.fn(() => new Date('2031-12-04T13:00:00.000Z')) },
-        mockReader: { findTrial: vi.fn() },
-        mockCoveragePorts: coveragePorts,
-        mockBuildPorts: vi.fn(() => ({ ports: coveragePorts }))
-    };
-});
+const { mockRun, mockClock } = vi.hoisted(() => ({
+    mockRun: vi.fn(),
+    mockClock: { now: vi.fn(() => new Date('2031-12-04T13:00:00.000Z')) }
+}));
 
 vi.mock('@repo/service-core', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/service-core')>()),
     runAgreementConsistencyCheck: mockRun
 }));
 vi.mock('../../src/utils/clock.js', () => ({ getClock: () => ({ clock: mockClock }) }));
-// The real reader and coverage ports read `@repo/db`, which the API test setup mocks whole.
-vi.mock('../../src/utils/listing-access/bootstrap-coverage-reader.js', () => ({
-    createBootstrapCoverageReader: () => mockReader
-}));
-vi.mock('../../src/utils/listing-access/billing-coverage.js', () => ({
-    buildBillingCoveragePorts: mockBuildPorts
-}));
 
 import { billingAgreementConsistencyCheckJob } from '../../src/cron/jobs/billing-agreement-consistency-check.job.js';
 import { cronJobs } from '../../src/cron/registry.js';
 import { CRON_SCHEDULES } from '../../src/cron/schedules.manifest.js';
 import { getCoverageNotices } from '../../src/utils/listing-access/coverage-notices.js';
+import { readListingsInVertical } from '../../src/utils/listing-publication/listings-in-vertical-reader.js';
 
 const context = (dryRun = false): CronJobContext => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -78,14 +66,13 @@ describe('HOS-3601 billing-agreement-consistency-check cron', () => {
         });
     });
 
-    it('wires the production listing port and the one coverage-notice registry', async () => {
+    it('wires the production listing reader and the one coverage-notice registry', async () => {
         await billingAgreementConsistencyCheckJob.handler(context());
 
         expect(mockRun).toHaveBeenCalledTimes(1);
         const [input, ports] = mockRun.mock.calls[0] ?? [];
         expect(input).toEqual({ now: mockClock.now(), dryRun: false });
-        expect(mockBuildPorts).toHaveBeenCalledWith({ reader: mockReader });
-        expect(ports.listing).toBe(mockCoveragePorts.listing);
+        expect(ports.listingsInVertical).toBe(readListingsInVertical);
         expect(ports.coverageNotices).toBe(getCoverageNotices());
     });
 
@@ -93,7 +80,7 @@ describe('HOS-3601 billing-agreement-consistency-check cron', () => {
         const result = await billingAgreementConsistencyCheckJob.handler(context(true));
         expect(mockRun).toHaveBeenCalledWith(
             { now: mockClock.now(), dryRun: true },
-            expect.objectContaining({ listing: expect.any(Function) })
+            expect.objectContaining({ listingsInVertical: expect.any(Function) })
         );
         expect(result).toMatchObject({
             success: true,
@@ -113,7 +100,7 @@ describe('HOS-3601 billing-agreement-consistency-check cron', () => {
         const result = await billingAgreementConsistencyCheckJob.handler(context());
         expect(mockRun).toHaveBeenCalledWith(
             { now: mockClock.now(), dryRun: false },
-            expect.objectContaining({ listing: expect.any(Function) })
+            expect.objectContaining({ listingsInVertical: expect.any(Function) })
         );
         expect(result).toMatchObject({
             success: true,
@@ -141,6 +128,23 @@ describe('HOS-3601 billing-agreement-consistency-check cron', () => {
         );
         const result = await billingAgreementConsistencyCheckJob.handler(context());
         expect(result).toMatchObject({ success: false, processed: 1, errors: 1 });
+    });
+
+    it('an orphaned child that could not be closed alone fails the run', async () => {
+        mockRun.mockResolvedValueOnce(
+            summary({
+                orphanedChildren: {
+                    subscriptionIds: [],
+                    failedPayerIds: ['00000000-0000-4000-8000-0000000000cc']
+                }
+            })
+        );
+        const result = await billingAgreementConsistencyCheckJob.handler(context());
+        expect(result).toMatchObject({
+            success: false,
+            errors: 1,
+            details: { failedPayerIds: ['00000000-0000-4000-8000-0000000000cc'] }
+        });
     });
 
     it('counts a failed add-on or Tourist VIP mark in errors and does not report success', async () => {

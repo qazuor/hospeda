@@ -118,6 +118,7 @@ export {
     type AgreementConsistencyCheckInput,
     type AgreementConsistencyCheckPorts,
     type AgreementConsistencyCheckResult,
+    type AgreementListingReader,
     type AgreementRefusalReason,
     type AgreementScopeLock,
     type AgreementSubscriptionState,

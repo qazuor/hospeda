@@ -1,8 +1,7 @@
 import { runAgreementConsistencyCheck } from '@repo/service-core';
 import { getClock } from '../../utils/clock.js';
-import { buildBillingCoveragePorts } from '../../utils/listing-access/billing-coverage.js';
-import { createBootstrapCoverageReader } from '../../utils/listing-access/bootstrap-coverage-reader.js';
 import { getCoverageNotices } from '../../utils/listing-access/coverage-notices.js';
+import { readListingsInVertical } from '../../utils/listing-publication/listings-in-vertical-reader.js';
 import type { CronJobDefinition } from '../types.js';
 
 /**
@@ -11,8 +10,8 @@ import type { CronJobDefinition } from '../types.js';
  * verticals. Non-exclusive by design: two overlapping runs are harmless because the row locks
  * serialize them and an open reconciliation mark accumulates instead of duplicating. It never
  * calls the provider in this phase, so the MP stagger guard reserves minute 38 through its pending
- * list, not this job. It wires the real `listing` port (check (b) fails loudly without it) and
- * the real coverage notices, so a closed child still reaches the coverage listeners.
+ * list, not this job. It wires the real listing reader (check (b) fails loudly without it)
+ * and the real coverage notices, so a closed child still reaches the coverage listeners.
  */
 export const billingAgreementConsistencyCheckJob: CronJobDefinition = {
     name: 'billing-agreement-consistency-check',
@@ -25,15 +24,15 @@ export const billingAgreementConsistencyCheckJob: CronJobDefinition = {
     handler: async (ctx) => {
         const { logger, startedAt, dryRun } = ctx;
         try {
-            const { listing } = buildBillingCoveragePorts({
-                reader: createBootstrapCoverageReader()
-            }).ports;
             const result = await runAgreementConsistencyCheck(
                 {
                     now: getClock().clock.now(),
                     dryRun
                 },
-                { listing, coverageNotices: getCoverageNotices() }
+                {
+                    listingsInVertical: readListingsInVertical,
+                    coverageNotices: getCoverageNotices()
+                }
             );
             const checks = [
                 result.misalignedChildren,

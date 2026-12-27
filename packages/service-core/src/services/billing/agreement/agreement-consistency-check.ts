@@ -11,8 +11,9 @@
  * back alone, is counted and is selected again by the next run. The mark-only checks (b) and (e)
  * read unlocked and open their subject mark on what they read, without re-reading under a lock.
  */
-import { VerticalSchema, type VerticalsForBilling } from '@repo/billing-verticals-contract';
+import { VerticalSchema } from '@repo/billing-verticals-contract';
 import {
+    type AgreementAddonTargetRow,
     type AgreementPayerChildRow,
     and,
     asc,
@@ -30,7 +31,12 @@ import {
     subscriptions
 } from '@repo/db';
 import { createLogger } from '@repo/logger';
-import { ServiceErrorCode, type VerticalValue } from '@repo/schemas';
+import {
+    LISTING_VERTICALS,
+    type ListingVertical,
+    ServiceErrorCode,
+    type VerticalValue
+} from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
 import type { CoverageNotices } from '../payment/payment-ports';
@@ -58,14 +64,20 @@ export interface AgreementConsistencyCheckInput {
     readonly db?: DrizzleClient;
 }
 
-/** After-commit dependencies of {@link runAgreementConsistencyCheck}. */
+/** Which of these listings exist in one vertical, answered by a single read. */
+export type AgreementListingReader = (input: {
+    readonly vertical: ListingVertical;
+    readonly listingIds: readonly string[];
+}) => Promise<readonly string[]>;
+
+/** Dependencies of {@link runAgreementConsistencyCheck}. */
 export interface AgreementConsistencyCheckPorts {
     readonly coverageNotices?: CoverageNotices;
     /**
-     * Resolves a `LISTING` add-on's target to its vertical (check (b)). When a live `LISTING`
-     * target exists and this port is missing, check (b) fails the whole run instead of skipping.
+     * Reads the `LISTING` add-on targets of check (b). When a live `LISTING` target exists and
+     * this port is missing, check (b) fails the whole run instead of skipping.
      */
-    readonly listing?: VerticalsForBilling['listing'];
+    readonly listingsInVertical?: AgreementListingReader;
 }
 
 /** What one check did, or would do on a dry run. */
@@ -253,13 +265,58 @@ async function openSubjectMark(
     });
 }
 
+/** The children whose vertical holds a listing one of these add-ons targets, one read per vertical. */
+async function matchListingTargets(input: {
+    readonly targets: readonly AgreementAddonTargetRow[];
+    readonly childOf: (key: { ownerId: string; vertical: string }) => string | undefined;
+    readonly readListings?: AgreementListingReader;
+}): Promise<{ readonly childIds: readonly string[]; readonly unreadChildIds: readonly string[] }> {
+    const { targets, childOf, readListings } = input;
+    if (targets.length === 0) return { childIds: [], unreadChildIds: [] };
+    if (!readListings)
+        throw new ServiceError(
+            ServiceErrorCode.INTERNAL_ERROR,
+            'Agreement consistency check (b) cannot resolve a LISTING add-on without a listing reader',
+            undefined,
+            'AGREEMENT_CONSISTENCY_LISTING_PORT_MISSING'
+        );
+    const childIds: string[] = [];
+    const unreadChildIds: string[] = [];
+    for (const vertical of LISTING_VERTICALS) {
+        const candidates = targets.flatMap(({ ownerId, targetId }) => {
+            const childId = childOf({ ownerId, vertical });
+            return childId && targetId ? [{ childId, listingId: targetId }] : [];
+        });
+        if (candidates.length === 0) continue;
+        try {
+            const found = new Set(
+                await readListings({
+                    vertical,
+                    listingIds: [...new Set(candidates.map(({ listingId }) => listingId))]
+                })
+            );
+            for (const { childId, listingId } of candidates)
+                if (found.has(listingId)) childIds.push(childId);
+        } catch (error) {
+            unreadChildIds.push(...candidates.map(({ childId }) => childId));
+            logger.error(
+                { error, vertical },
+                'Agreement consistency check could not read the listings of a vertical; retried next run',
+                { capture: true }
+            );
+        }
+    }
+    return { childIds, unreadChildIds };
+}
+
 /**
  * Check (b), AC-6.17: every live `VERTICAL_SUBSCRIPTION`/`LISTING` add-on that targets a child,
  * or a title of a child's vertical, opens MOT:28 on that child. `USER`-scope add-ons are never
  * selected, and nothing is cancelled. A `VERTICAL_SUBSCRIPTION` target is matched by the vertical
  * of its anchored subscription (an old, ended title of the same vertical and customer matches
- * too); a `LISTING` target is resolved through the caller's `listing` port, which is required when
- * one exists. Each subject mark opens in its own transaction and rolls back alone.
+ * too); the `LISTING` targets are read together, once per vertical that has a child to mark. A
+ * vertical whose listings cannot be read reports its children as failed and stops nothing else.
+ * Each subject mark opens in its own transaction and rolls back alone.
  */
 async function runAddonOnChildCheck(input: {
     readonly db: DrizzleClient;
@@ -269,40 +326,27 @@ async function runAddonOnChildCheck(input: {
     const targets = await findLiveAgreementAddonTargets({ db: input.db });
     const children = await findLiveAgreementChildren({ db: input.db });
     const childByOwnerVertical = new Map(
-        children.map((child) => [`${child.userId}|${child.vertical}`, child])
+        children.map((child) => [`${child.userId}|${child.vertical}`, child.childId])
     );
+    const childOf = (key: { ownerId: string; vertical: string }) =>
+        childByOwnerVertical.get(`${key.ownerId}|${key.vertical}`);
     const matched = new Set<string>();
-    for (const target of targets) {
-        if (target.scopeType === 'VERTICAL_SUBSCRIPTION') {
-            if (!target.targetVertical) continue;
-            const child = childByOwnerVertical.get(`${target.ownerId}|${target.targetVertical}`);
-            if (child) matched.add(child.childId);
-            continue;
-        }
-        if (!target.targetId) continue;
-        if (!input.ports.listing) {
-            throw new ServiceError(
-                ServiceErrorCode.INTERNAL_ERROR,
-                'Agreement consistency check (b) cannot resolve a LISTING add-on without a listing port',
-                undefined,
-                'AGREEMENT_CONSISTENCY_LISTING_PORT_MISSING'
-            );
-        }
-        try {
-            const { vertical } = await input.ports.listing({ listingId: target.targetId });
-            const child = childByOwnerVertical.get(`${target.ownerId}|${vertical}`);
-            if (child) matched.add(child.childId);
-        } catch (error) {
-            logger.error(
-                { error, addonInstanceId: target.addonInstanceId },
-                'Agreement consistency check could not resolve a LISTING add-on target',
-                { capture: true }
-            );
-        }
+    for (const { scopeType, ownerId, targetVertical } of targets) {
+        if (scopeType !== 'VERTICAL_SUBSCRIPTION' || !targetVertical) continue;
+        const childId = childOf({ ownerId, vertical: targetVertical });
+        if (childId) matched.add(childId);
     }
-    if (input.dryRun) return { subscriptionIds: [...matched], failedPayerIds: [] };
+    const listings = await matchListingTargets({
+        targets: targets.filter(({ scopeType }) => scopeType === 'LISTING'),
+        childOf,
+        readListings: input.ports.listingsInVertical
+    });
+    for (const childId of listings.childIds) matched.add(childId);
+    // A child another add-on already matched is marked now; only the undecided ones failed.
+    const unread = [...new Set(listings.unreadChildIds)].filter((id) => !matched.has(id));
+    if (input.dryRun) return { subscriptionIds: [...matched], failedPayerIds: unread };
     const subscriptionIds: string[] = [];
-    const failedPayerIds: string[] = [];
+    const failedPayerIds: string[] = [...unread];
     for (const childId of matched) {
         try {
             await openSubjectMark(
@@ -418,7 +462,7 @@ async function runCheck(input: {
  * @param input.now - The instant of the run
  * @param input.dryRun - Report only
  * @param input.db - The client; defaults to `getDb()`
- * @param ports - The coverage notices sent after each commit
+ * @param ports - The listing reader of check (b) and the coverage notices sent after each commit
  * @returns What each check did, or would do
  */
 export async function runAgreementConsistencyCheck(
