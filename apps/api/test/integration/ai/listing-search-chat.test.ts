@@ -524,6 +524,52 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             expect(generateObjectCalls[0]?.systemPrompt).toContain('tourist experiences');
         });
 
+        it('does not force a rental type on an outing and meters once (HOS-4510)', async () => {
+            // Arrange
+            nextGenerateObject.current = {
+                confidence: 0.9,
+                entities: { experienceType: 'KAYAK_RENTAL' }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({
+                    vertical: 'experience',
+                    ...saying('kayak al atardecer en el río')
+                })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(filters.params).toEqual({ q: 'kayak' });
+            expect(generateObjectCalls).toHaveLength(1);
+            expect(mockRecordAiUsage).toHaveBeenCalledTimes(1);
+        });
+
+        it('sends the broader alternative in the same filters frame (HOS-4510)', async () => {
+            // Arrange
+            nextGenerateObject.current = {
+                confidence: 0.9,
+                entities: { experienceType: 'BOAT_TRIP' }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({ vertical: 'experience', ...saying('paseo en lancha') })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(AiListingSearchFiltersEventSchema.safeParse(filters).success).toBe(true);
+            expect(filters.params).toEqual({ type: 'BOAT_TRIP' });
+            expect(filters).toHaveProperty('broadenedParams', { q: 'lancha' });
+            expect(mockRecordAiUsage).toHaveBeenCalledTimes(1);
+        });
+
         it('never emits a slot of another vertical', async () => {
             // Arrange: a venue slot in an experience answer.
             nextGenerateObject.current = {

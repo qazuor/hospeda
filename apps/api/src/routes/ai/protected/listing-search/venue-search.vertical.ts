@@ -34,6 +34,7 @@ export const VENUE_SEARCH_VERTICAL: ListingSearchVerticalDefinition = {
         'businessLine',
         'priceRange'
     ],
+    extractionRules: [],
     subject: 'places to eat and go out (restaurants, bars, cafés, nightlife)',
     mapToParams: mapVenueParams,
     paramsSchema: VenueSearchHttpSchema

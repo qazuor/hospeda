@@ -14,6 +14,11 @@
  * 3. **No inferred features** (HOS-3256). A feature the user did not name, or
  *    that only repeats the applied type, is discarded: it neither filters nor
  *    degrades into `q`.
+ * 4. **No unasked rentals** (HOS-4510). A `*_RENTAL` type is dropped unless the
+ *    user asked to rent; the activity word becomes `q` when there is none.
+ *
+ * It also offers ONE broader alternative of the params (no type / category,
+ * the key word as text) for the client to try when the search answers zero.
  *
  * @module apps/api/routes/ai/protected/listing-search/listing-search.mapper
  */
@@ -21,6 +26,7 @@
 import { AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS, type AiListingSearchIntent } from '@repo/schemas';
 import { type ListingCatalog, resolveCatalogSlugs } from './listing-search.catalog.js';
 import { splitNamedFeatureSlugs } from './listing-search.named-features.js';
+import { asksToRent, isRentalType, pickActivityWord } from './listing-search.rental-guard.js';
 import type {
     ListingSearchParams,
     ListingSearchVerticalDefinition
@@ -44,6 +50,8 @@ export interface ResolveListingTurnInput {
     readonly userTexts: readonly string[];
     /** Features already applied in earlier turns of the conversation. */
     readonly carriedFeatureSlugs?: readonly string[];
+    /** Type already applied in an earlier turn (it passed the rental guard). */
+    readonly carriedType?: string;
 }
 
 /** Output of {@link resolveListingTurn}. */
@@ -63,6 +71,10 @@ export interface ResolveListingTurnOutput {
     readonly unappliedTerms: readonly string[];
     /** Unapplied terms beyond the listed cap (0 when none). */
     readonly unappliedTermsOmitted: number;
+    /** Rental type discarded because the user did not ask to rent (HOS-4510). */
+    readonly droppedRentalType?: string;
+    /** Broader params to try when `params` answers zero; absent when none. */
+    readonly broadenedParams?: ListingSearchParams;
     /** Param keys the vertical's list schema rejected (dropped). */
     readonly rejectedParams: readonly string[];
 }
@@ -141,6 +153,32 @@ export function validateListingParams(input: {
     return { params, rejected };
 }
 
+/** Params that narrow a search by category; the broader retry drops them. */
+const CATEGORY_PARAMS: ReadonlySet<string> = new Set(['type', 'businessLine']);
+
+/**
+ * Builds the broader alternative of a search (HOS-4510): same filters without
+ * the type / category, with the key word as free text.
+ *
+ * @returns `undefined` when the search is not restricted by type or text, there
+ *   is no key word, or nothing would change.
+ */
+function broadenListingParams(input: {
+    readonly params: ListingSearchParams;
+    readonly keyWord: string | undefined;
+    readonly definition: ListingSearchVerticalDefinition;
+}): ListingSearchParams | undefined {
+    const { params, keyWord, definition } = input;
+    const keys = Object.keys(params);
+    const hasCategory = keys.some((key) => CATEGORY_PARAMS.has(key));
+    if (keyWord === undefined || (!hasCategory && params.q === undefined)) return undefined;
+    if (!hasCategory && params.q === keyWord) return undefined;
+    const rest = Object.fromEntries(
+        Object.entries(params).filter(([key]) => !CATEGORY_PARAMS.has(key))
+    );
+    return validateListingParams({ definition, params: { ...rest, q: keyWord } }).params;
+}
+
 /**
  * Resolves the slot bag of one turn into the applied intent and the params.
  *
@@ -153,11 +191,20 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         slugs: input.intent.amenitySlugs,
         rows: catalog.amenities
     });
+    const { experienceType } = input.intent;
+    const droppedRentalType =
+        experienceType !== undefined &&
+        isRentalType(experienceType) &&
+        experienceType !== input.carriedType &&
+        !asksToRent(input.userTexts)
+            ? experienceType
+            : undefined;
+    const appliedExperienceType = droppedRentalType === undefined ? experienceType : undefined;
     const namedFeatures = splitNamedFeatureSlugs({
         slugs: input.intent.featureSlugs ?? [],
         userTexts: input.userTexts,
         carriedSlugs: input.carriedFeatureSlugs,
-        appliedType: input.intent.venueType ?? input.intent.experienceType
+        appliedType: input.intent.venueType ?? appliedExperienceType
     });
     const features = resolveCatalogSlugs({
         slugs: namedFeatures.named,
@@ -174,11 +221,13 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         amenitySlugs: _amenitySlugs,
         featureSlugs: _featureSlugs,
         city,
+        experienceType: _experienceType,
         ...rest
     } = input.intent;
     const intent: { -readonly [K in keyof AiListingSearchIntent]: AiListingSearchIntent[K] } = {
         ...rest
     };
+    if (appliedExperienceType !== undefined) intent.experienceType = appliedExperienceType;
     if (amenities.resolved.length > 0) intent.amenitySlugs = [...amenities.resolved];
     if (features.resolved.length > 0) intent.featureSlugs = [...features.resolved];
     if (city !== undefined) {
@@ -186,7 +235,20 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         else intent.city = city;
     }
 
-    const picked = pickQuery({ q: intent.q, terms: degradedTerms });
+    const keyWord = pickActivityWord({
+        userTexts: input.userTexts,
+        city: intent.city,
+        // A word that names an applied feature already filters on its own.
+        isCovered: (word) =>
+            splitNamedFeatureSlugs({
+                slugs: intent.featureSlugs ?? [],
+                userTexts: [word]
+            }).named.length > 0
+    });
+    const picked = pickQuery({
+        q: intent.q ?? (droppedRentalType === undefined ? undefined : keyWord),
+        terms: degradedTerms
+    });
     if (picked.q === undefined) delete intent.q;
     else intent.q = picked.q;
 
@@ -200,9 +262,13 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         })
     });
 
+    const broadenedParams = broadenListingParams({ params, keyWord, definition });
+
     return {
         intent,
         params,
+        ...(droppedRentalType === undefined ? {} : { droppedRentalType }),
+        ...(broadenedParams === undefined ? {} : { broadenedParams }),
         inferredFeatureSlugs: namedFeatures.inferred,
         degradedTerms,
         unappliedTerms: picked.unapplied,

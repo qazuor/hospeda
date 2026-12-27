@@ -42,6 +42,8 @@ export interface ListingPreviewResult {
      * relaxed retry (HOS-3016). `null` on every other turn and for venue/experience.
      */
     readonly typeFallback: readonly string[] | null;
+    /** Venue / experience: the rows come from the broader search (HOS-4510). */
+    readonly broadened: boolean;
 }
 
 /** Splits a `type` search value (single value or CSV) into its enum values. */
@@ -140,18 +142,22 @@ function withoutTypeParam(href: string): string {
  * in order. For accommodation, when the exact query matches nothing but asked for a
  * `type`, it retries without the type and reports the fallback (HOS-3016 / Decision B),
  * so the preview always equals the first rows of the "see all" link next to it.
+ * For venue and experience, an empty result is retried once against `broadenedHref`
+ * (HOS-4510). The retry is a public list query, so it spends no AI quota.
  *
- * @returns The preview rows, the effective href, and the accommodation type fallback
+ * @returns The preview rows, the effective href, and which fallback produced them
  *   (if any), or `null` when the listing request failed.
  */
 export async function loadListingPreview({
     href,
     vertical,
-    locale
+    locale,
+    broadenedHref = null
 }: {
     readonly href: string;
     readonly vertical: AiSearchVertical;
     readonly locale: SupportedLocale;
+    readonly broadenedHref?: string | null;
 }): Promise<ListingPreviewResult | null> {
     const url = new URL(href, LISTING_ORIGIN);
     if (vertical === 'accommodation') {
@@ -184,24 +190,41 @@ export async function loadListingPreview({
                 .slice(0, 3)
                 .map((item) => toPreviewItem({ item: { ...item }, vertical, locale })),
             href: effectiveHref,
-            typeFallback
+            typeFallback,
+            broadened: false
         };
     }
 
-    const result =
-        vertical === 'venue'
-            ? await venueApi.list(readVenueListingQuery({ url }).query)
-            : await experiencesApi.list(readExperienceListingQuery({ url }).query);
+    const list = (listingHref: string) => {
+        const listingUrl = new URL(listingHref, LISTING_ORIGIN);
+        return vertical === 'venue'
+            ? venueApi.list(readVenueListingQuery({ url: listingUrl }).query)
+            : experiencesApi.list(readExperienceListingQuery({ url: listingUrl }).query);
+    };
+
+    const result = await list(href);
     if (!result.ok) return null;
+    let items = result.data.items;
+    let effectiveHref = href;
+    let broadened = false;
+    if (items.length === 0 && broadenedHref !== null) {
+        const retry = await list(broadenedHref);
+        if (retry.ok && retry.data.items.length > 0) {
+            items = retry.data.items;
+            effectiveHref = broadenedHref;
+            broadened = true;
+        }
+    }
     return {
-        items: result.data.items.slice(0, 3).map((item) =>
+        items: items.slice(0, 3).map((item) =>
             toPreviewItem({
                 item: { ...item },
                 vertical,
                 locale
             })
         ),
-        href,
-        typeFallback: null
+        href: effectiveHref,
+        typeFallback: null,
+        broadened
     };
 }
