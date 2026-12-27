@@ -12,6 +12,7 @@ import { PermissionEnum } from '@repo/schemas';
 import { createFileRoute, redirect, type SearchSchemaInput } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
+import { PersonFilterChip } from '@/components/entity-list/filters/PersonFilterChip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -46,6 +47,7 @@ const searchSchema = z.object({
     pageSize: z.coerce.number().int().min(1).max(100).default(20).catch(20),
     conversationStatus: conversationStatusSchema.optional().catch(undefined),
     search: z.string().optional().catch(undefined),
+    guestUserId: z.uuid().optional().catch(undefined),
     // Deep links saved with `?accommodationId=` are accepted and ignored: the
     // API does not filter the inbox by accommodation yet (F7, bandeja).
     accommodationId: z.string().optional().catch(undefined)
@@ -180,7 +182,8 @@ function ConversationsIndexPage() {
         page: search.page,
         pageSize: search.pageSize,
         conversationStatus: search.conversationStatus,
-        search: search.search
+        search: search.search,
+        guestUserId: search.guestUserId
     };
 
     const { data, isLoading, error, refetch } = useConversations(filters);
@@ -218,12 +221,25 @@ function ConversationsIndexPage() {
                 ...withoutLegacySearchKeys(prev),
                 conversationStatus: undefined,
                 search: undefined,
+                guestUserId: undefined,
                 page: 1
             })
         });
     };
 
-    const hasActiveFilters = Boolean(search.conversationStatus || search.search);
+    const handleRemoveGuest = () => {
+        navigate({
+            search: (prev: z.infer<typeof searchSchema>) => ({
+                ...withoutLegacySearchKeys(prev),
+                guestUserId: undefined,
+                page: 1
+            })
+        });
+    };
+
+    const hasActiveFilters = Boolean(
+        search.conversationStatus || search.search || search.guestUserId
+    );
 
     return (
         <div className="flex flex-col gap-6">
@@ -296,6 +312,8 @@ function ConversationsIndexPage() {
                         className="w-[220px]"
                     />
                 </div>
+
+                {search.guestUserId && <PersonFilterChip onRemove={handleRemoveGuest} />}
 
                 {/* Clear filters */}
                 {hasActiveFilters && (

@@ -54,6 +54,13 @@ export const ConversationAdminSearchSchema = AdminSearchBaseSchema.extend({
         .optional()
         .describe('Filter by owner (host)'),
 
+    /** Filter by registered guest: the account id, never its email (HOS-4169). */
+    guestUserId: z
+        .string()
+        .uuid({ message: 'zodError.admin.search.conversation.guestUserId.uuid' })
+        .optional()
+        .describe('Filter by registered guest'),
+
     /** Filter by guest email address. */
     guestEmail: z
         .string()

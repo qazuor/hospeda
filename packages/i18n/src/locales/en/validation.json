@@ -428,6 +428,9 @@
                 "guestEmail": {
                     "email": "El guest email debe ser un email válido"
                 },
+                "guestUserId": {
+                    "uuid": "The guest identifier is not valid"
+                },
                 "ownerId": {
                     "uuid": "El owner id debe ser un UUID válido"
                 }

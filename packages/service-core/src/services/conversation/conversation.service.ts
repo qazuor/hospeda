@@ -202,6 +202,7 @@ const ListForOwnerInputSchema = z.object({
     status: z.string().optional(),
     search: z.string().optional(),
     searchGuestEmails: z.boolean().optional(),
+    guestUserId: z.string().uuid().optional(),
     accommodationId: z.string().uuid().optional()
 });
 
@@ -1158,6 +1159,8 @@ export class ConversationService extends BaseService {
              * (HOS-3951); the admin conversations route passes `true`.
              */
             searchGuestEmails?: boolean;
+            /** Only the conversations of this registered guest, inside the scope. */
+            guestUserId?: string;
             accommodationId?: string;
         },
         ctx?: ServiceContext
@@ -1207,7 +1210,8 @@ export class ConversationService extends BaseService {
                         pageSize: validated.pageSize,
                         status: validated.status,
                         search: validated.search,
-                        searchGuestEmails: validated.searchGuestEmails
+                        searchGuestEmails: validated.searchGuestEmails,
+                        guestUserId: validated.guestUserId
                     }
                 );
                 return {
