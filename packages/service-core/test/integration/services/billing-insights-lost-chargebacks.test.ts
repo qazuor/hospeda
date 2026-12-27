@@ -58,6 +58,9 @@ describe('a lost chargeback', () => {
                     amountMinor: 700_000
                 }
             ]);
+            expect((await adjustmentsIn(tx, '2026-05', [paymentId, won])).lostChargebacks).toEqual(
+                []
+            );
             expect((await adjustmentsIn(tx, '2026-07', [paymentId, won])).lostChargebacks).toEqual(
                 []
             );
