@@ -1,0 +1,125 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+    origin: vi.fn(),
+    originCycle: vi.fn(),
+    target: vi.fn(),
+    queued: vi.fn(),
+    credit: vi.fn(),
+    surplus: vi.fn(),
+    deadlines: vi.fn(),
+    hasCreditedCharge: vi.fn()
+}));
+
+vi.mock('@repo/db', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@repo/db')>()),
+    getDb: () => ({})
+}));
+vi.mock('../../../../src/services/billing/subscription/request-plan-change-support.js', () => ({
+    readPlanChangeOrigin: mocks.origin,
+    readPlanChangeOriginCycle: mocks.originCycle,
+    readPlanChangeTarget: mocks.target,
+    readScheduledPlanChange: mocks.queued,
+    readSuccessorCredit: mocks.credit
+}));
+vi.mock('../../../../src/services/billing/subscription/downgrade-surplus-preview.js', () => ({
+    previewDowngradeSurplus: mocks.surplus
+}));
+vi.mock('../../../../src/services/billing/deadlines/billing-deadlines.service.js', () => ({
+    getCurrentBillingDeadlines: mocks.deadlines
+}));
+vi.mock('../../../../src/services/billing/subscription/successor-window-credit.js', () => ({
+    readHasCreditedCharge: mocks.hasCreditedCharge
+}));
+
+import { previewPlanChange } from '../../../../src/services/billing/subscription/preview-plan-change.service';
+
+const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+const NOW = new Date('2026-12-27T12:00:00.000Z');
+const NEXT_CHARGE = new Date('2027-01-13T12:00:00.000Z');
+const input = { userId: id(1), subscriptionId: id(2), billingOptionId: id(3) };
+const changeDirection = vi.fn();
+const preview = () =>
+    previewPlanChange(input, { clock: { now: () => NOW }, changeDirection } as never);
+const subscription = {
+    status: 'ACTIVE',
+    paymentMethod: 'CARD',
+    vertical: 'accommodation',
+    planVersionId: id(4),
+    billingOptionId: id(5),
+    nextChargeAt: NEXT_CHARGE
+};
+const target = {
+    id: id(3),
+    planVersionId: id(6),
+    amount: 1800000,
+    currency: 'ARS',
+    cycle: 'monthly',
+    vertical: 'accommodation'
+};
+
+describe('previewPlanChange (P-133, P-134)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.origin.mockResolvedValue({ subscription, providerId: 'pre-1' });
+        mocks.originCycle.mockResolvedValue('monthly');
+        mocks.target.mockResolvedValue(target);
+        mocks.queued.mockResolvedValue(null);
+        mocks.credit.mockResolvedValue({ creditDays: 10, unusedMinor: 1 });
+        mocks.surplus.mockResolvedValue({ applicable: true, surplusCount: 2 });
+        mocks.deadlines.mockResolvedValue({
+            version: 1,
+            values: { '10': { cardHours: 24 }, '15': { hoursRemaining: 1 } }
+        });
+        mocks.hasCreditedCharge.mockResolvedValue({ hasCreditedCharge: true });
+        changeDirection.mockResolvedValue({ direction: 'DOWN' });
+    });
+
+    it('dates a same-cycle downgrade at the next charge and counts the listings that go down', async () => {
+        expect(await preview()).toEqual({
+            outcome: 'DOWNGRADE',
+            amountMinor: 1800000,
+            effectiveAt: NEXT_CHARGE,
+            listingsToUnpublish: 2
+        });
+    });
+
+    it('sends an upgrade through authorization, first charged after the unused credit', async () => {
+        changeDirection.mockResolvedValue({ direction: 'UP' });
+
+        expect(await preview()).toEqual({
+            outcome: 'SUCCESSION',
+            amountMinor: 1800000,
+            firstChargeAt: new Date('2027-01-06T12:00:00.000Z')
+        });
+        expect(mocks.surplus).not.toHaveBeenCalled();
+    });
+
+    it('sends a downgrade to another billing period through authorization too', async () => {
+        mocks.target.mockResolvedValue({ ...target, cycle: 'annual' });
+
+        expect(await preview()).toMatchObject({ outcome: 'SUCCESSION' });
+    });
+
+    it('asks no direction for the same plan in another period', async () => {
+        mocks.target.mockResolvedValue({ ...target, planVersionId: id(4), cycle: 'annual' });
+
+        expect(await preview()).toMatchObject({ outcome: 'SUCCESSION' });
+        expect(changeDirection).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['a subscription that is not active', { status: 'GRACE_PERIOD' }],
+        ['a manual payer', { paymentMethod: 'MANUAL' }],
+        ['a downgrade without a known charge date', { nextChargeAt: null }],
+        ['the option already held', { billingOptionId: id(3) }],
+        ['another vertical', { vertical: 'venue' }]
+    ])('tells nothing for %s', async (_label, change) => {
+        mocks.origin.mockResolvedValue({
+            subscription: { ...subscription, ...change },
+            providerId: 'pre-1'
+        });
+
+        expect(await preview()).toEqual({ outcome: 'UNAVAILABLE' });
+    });
+});

@@ -18,6 +18,7 @@ const LISTING = '33333333-3333-4333-8333-333333333333';
 const mocks = vi.hoisted(() => ({
     getById: vi.fn(),
     update: vi.fn(),
+    count: vi.fn(),
     effectiveSet: vi.fn()
 }));
 
@@ -28,6 +29,7 @@ vi.mock('@repo/service-core', async (importOriginal) => {
         OwnerPromotionService: class {
             getById = mocks.getById;
             update = mocks.update;
+            count = mocks.count;
         }
     };
 });
@@ -125,5 +127,45 @@ describe('PATCH /owner-promotions/:id without create_promotions', () => {
 
         expect(response.status).toBe(403);
         expect(mocks.update).not.toHaveBeenCalled();
+    });
+});
+
+describe('PATCH /owner-promotions/:id, activating at the max_active_promotions cap', () => {
+    beforeEach(() => {
+        mocks.count.mockResolvedValue({ data: { count: 1 } });
+        mocks.effectiveSet.mockImplementation(
+            async ({ userId, vertical }: { userId: string; vertical: VerticalEnum }) =>
+                rehydrateEffectiveSet({
+                    version: 1,
+                    userId,
+                    vertical,
+                    hasLiveNonTrialTitle: true,
+                    inheritsTouristVip: false,
+                    entries: [
+                        { key: 'create_promotions', value: 1, strategy: 'MAX' as const },
+                        { key: 'max_active_promotions', value: 1, strategy: 'MAX' as const }
+                    ]
+                })
+        );
+    });
+
+    it.each([
+        ['a paused', { lifecycleState: 'INACTIVE' }],
+        ['a draft', { lifecycleState: 'DRAFT' }]
+    ])('refuses to activate %s promotion with LIMIT_REACHED', async (_label, stored) => {
+        mocks.getById.mockResolvedValue({ data: { ...promotion, ...stored } });
+
+        const response = await patch({ lifecycleState: 'ACTIVE' });
+
+        expect(response.status).toBe(403);
+        expect((await response.json()).error.code).toBe('LIMIT_REACHED');
+        expect(mocks.update).not.toHaveBeenCalled();
+    });
+
+    it('still edits a promotion that already holds its slot', async () => {
+        const response = await patch({ title: 'Otra' });
+
+        expect(response.status).toBe(200);
+        expect(mocks.update).toHaveBeenCalledTimes(1);
     });
 });

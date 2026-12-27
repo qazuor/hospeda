@@ -3,31 +3,23 @@
  * Returns paginated list of reviews for a specific accommodation.
  * Each review includes `user: { name, image }` from the users table.
  */
-import { getDb, users } from '@repo/db';
 import {
     AccommodationIdSchema,
     AccommodationReviewPublicSchema,
-    AccommodationReviewsByAccommodationHttpSchema
+    AccommodationReviewsByAccommodationHttpSchema,
+    PublicReviewAuthorSchema
 } from '@repo/schemas';
 import {
     AccommodationReviewReplyService,
     AccommodationReviewService,
     ServiceError
 } from '@repo/service-core';
-import { inArray } from 'drizzle-orm';
 import type { Context } from 'hono';
-import { z } from 'zod';
 import { getActorFromContext } from '../../../../utils/actor';
 import { apiLogger } from '../../../../utils/logger';
 import { extractPaginationParams, getPaginationResponse } from '../../../../utils/pagination';
-import { resolveReviewerDisplayName } from '../../../../utils/reviewer-display-name';
+import { fetchPublicReviewAuthors } from '../../../../utils/public-review-authors';
 import { createPublicListRoute } from '../../../../utils/route-factory';
-
-/** Safe user fields exposed in public review responses. */
-interface PublicUserInfo {
-    readonly name: string | null;
-    readonly image: string | null;
-}
 
 /**
  * Response shape for this endpoint: review fields + a deliberately-narrower
@@ -39,10 +31,7 @@ const PublicReviewWithUserSchema = AccommodationReviewPublicSchema.omit({
     user: true,
     accommodation: true
 }).extend({
-    user: z.object({
-        name: z.string().nullable(),
-        image: z.string().nullable()
-    })
+    user: PublicReviewAuthorSchema
 });
 
 /**
@@ -75,51 +64,10 @@ export const publicListAccommodationReviewsRoute = createPublicListRoute({
 
         const reviews = result.data.accommodationReviews || [];
 
-        // Batch-fetch user info for all reviews
-        const userIds = [
-            ...new Set(
-                reviews
-                    .map((r) => (r as Record<string, unknown>).userId as string | undefined)
-                    .filter((id): id is string => typeof id === 'string')
-            )
-        ];
-
-        const userMap = new Map<string, PublicUserInfo>();
-        if (userIds.length > 0) {
-            /**
-             * @remarks getDb() is used directly here to batch-fetch a narrow set of
-             * non-sensitive user fields (displayName, firstName, lastName, image) for
-             * multiple user IDs in a single query. UserService._canView() enforces that
-             * only the user themselves or actors with USER_READ_ALL can retrieve a user
-             * record, making it incompatible with this public batch enrichment pattern.
-             */
-            const db = getDb();
-            const userRows = await db
-                .select({
-                    id: users.id,
-                    displayName: users.displayName,
-                    firstName: users.firstName,
-                    lastName: users.lastName,
-                    image: users.image,
-                    profile: users.profile
-                })
-                .from(users)
-                .where(inArray(users.id, userIds));
-
-            for (const u of userRows) {
-                const name = resolveReviewerDisplayName({ reviewer: u });
-                // The dedicated `users.image` column is currently unpopulated
-                // for seeded users; the canonical avatar lives in
-                // `profile.avatar` (see `routes/user/public/getBySlug.ts`).
-                // Prefer `image` when present so social-login data still wins.
-                const profileAvatar =
-                    (u.profile as { avatar?: string | null } | null)?.avatar ?? null;
-                // Treat empty strings as null so the UI falls back to initials
-                // instead of attempting to render an empty <img src="">.
-                const image = u.image || profileAvatar || null;
-                userMap.set(u.id, { name, image });
-            }
-        }
+        // Batch-fetch the public author of every review
+        const userMap = await fetchPublicReviewAuthors({
+            userIds: reviews.map((r) => (r as Record<string, unknown>).userId as string | undefined)
+        });
 
         // AC-005: strip admin-only fields (lifecycleState, audit fields, adminInfo)
         // before the response leaves the public tier. The route factory now

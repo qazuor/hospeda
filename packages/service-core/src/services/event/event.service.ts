@@ -124,7 +124,8 @@ export class EventService extends BaseCrudService<
         // (entityType + entityId composite reference) and Drizzle's relational
         // query API cannot resolve polymorphic relations natively. Tags must
         // be loaded via a separate query in callers that need them.
-        return { author: true, organizer: true, location: true };
+        // Nested destination: list cards show the event's city (SPEC-095).
+        return eventCardListRelations();
     }
 
     /** Load the location's destination on single-event reads for the city projection. */
@@ -728,7 +729,7 @@ export class EventService extends BaseCrudService<
     ): Promise<PaginatedListOutput<Event>> {
         if (!result?.items) return result;
         const items = await attachComposedEventMediaList({
-            items: result.items,
+            items: result.items.map((event) => projectEventLocationCity(event)),
             mediaModel: this.eventMediaModel,
             tx: ctx?.tx
         });

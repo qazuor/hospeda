@@ -338,6 +338,38 @@ describe('GET /public/venues/slug/:slug: featured-event add-on (HOS-2288)', () =
     });
 });
 
+describe('GET /public/venues/slug/:slug: agenda order (next occurrence)', () => {
+    it('orders one-off and weekly events by when they happen next, whatever the owner order', async () => {
+        // NOON is Tuesday 2026-11-17 in AR. Past one-offs are not published.
+        serve([
+            event({ title: 'En diez dias', date: '2026-11-27' }),
+            event({ title: 'Jueves', recurrence: 'weekly', date: null, weekday: 4 }),
+            event({ title: 'Ayer', date: '2026-11-16' }),
+            event({ title: 'Lunes', recurrence: 'weekly', date: null, weekday: 1 }),
+            event({ title: 'Manana', date: '2026-11-18' }),
+            event({ title: 'Hoy', date: '2026-11-17' })
+        ]);
+
+        expect(await getTitles()).toEqual(['Hoy', 'Manana', 'Jueves', 'Lunes', 'En diez dias']);
+    });
+
+    it('counts today by the AR calendar, even after the start and past UTC midnight', async () => {
+        serve([
+            event({ title: 'Miercoles', date: '2026-11-18' }),
+            event({
+                title: 'Martes semanal',
+                recurrence: 'weekly',
+                date: null,
+                weekday: 2,
+                startTime: '21:00'
+            })
+        ]);
+        vi.setSystemTime(new Date('2026-11-18T01:30:00Z')); // 22:30 AR, still Tuesday
+
+        expect(await getTitles()).toEqual(['Martes semanal', 'Miercoles']);
+    });
+});
+
 describe('GET /public/venues/slug/:slug: past one-off events (HOS-2254)', () => {
     it('TEST:AC-1 hides a one-off event that ended yesterday and keeps a future one', async () => {
         serve([

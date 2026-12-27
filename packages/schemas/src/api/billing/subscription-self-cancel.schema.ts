@@ -96,7 +96,9 @@ export const OwnSubscriptionsResponseSchema = z.object({
                     /** HOS-2344: the pending successor S40 can cancel. */
                     successorId: z.string().uuid().optional(),
                     /** HOS-2344: the successor's applied MP checkout, to resume it; null when none. */
-                    checkoutUrl: z.url().nullable().optional()
+                    checkoutUrl: z.url().nullable().optional(),
+                    /** The plan, list price and cycle the open checkout is for. */
+                    target: OwnSubscriptionPlanSchema.optional()
                 })
                 .nullable(),
             /**
@@ -150,6 +152,20 @@ export const OwnSubscriptionsResponseSchema = z.object({
             balanceMonths: z.number().int().nonnegative()
         })
     ),
+    /**
+     * The last subscription that ended in each vertical where the owner has none left, so the
+     * page can say when it ended and offer to subscribe again. Absent when there is none.
+     */
+    endedSubscriptions: z
+        .array(
+            z.object({
+                subscriptionId: z.string().uuid(),
+                vertical: z.string(),
+                endedAt: z.string().datetime(),
+                plan: OwnSubscriptionPlanSchema.pick({ slug: true, name: true })
+            })
+        )
+        .optional(),
     /** Recent declined signups with no live subscription in their vertical (HOS-2064). */
     declinedSignups: z
         .array(

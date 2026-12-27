@@ -1277,6 +1277,8 @@ with a customer-request pause. Early owner resume still refuses a courtesy pause
 
 `POST /{subscriptionId}/pause` takes a strict `{ months: 1..4 }` body and returns `PAUSED`, `pauseId`, `expectedEndAt`, and `complements`. `POST /{subscriptionId}/resume` takes a strict empty body and returns `RESUMED` with `nextCharge`. Both POST routes require a verified email. All three resolve ownership before calling the service; an alien id returns 404. The POST routes use the typed S8/S10 rejection mapping above and record `BILLING_MUTATION` only on success, without an administrative action id. A courtesy pause returns 409 `PAUSE_NOT_CUSTOMER_REQUEST` before any provider call.
 
+`GET /api/v1/protected/billing-subscription/{subscriptionId}/plan-change-preview?billingOptionId=` requires `BILLING_VIEW_OWN` and permits an unverified email for `READ_OWN`. It writes nothing and never calls the provider. It answers `SUCCESSION` (amount and first charge), `DOWNGRADE` (amount, effective date and how many published listings go down) or `UNAVAILABLE` when the change would be refused; the reason is given by the `POST /plan-change` itself. An alien id or an unknown option returns 404.
+
 ### Administrative temporary courtesy grant and previews (ACC:1, HOS-1592)
 
 `GET /api/v1/admin/billing-subscription/{subscriptionId}/courtesy/grant-preview?months=N`,
