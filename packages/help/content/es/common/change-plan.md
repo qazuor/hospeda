@@ -78,9 +78,9 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 
 ## Qué esperar
 
-- Si tu suscripción terminó, queda una tarjeta con la fecha. «Volver a suscribirme» aparece cuando Mercado Pago confirma que cortó el cobro. Antes ves «Volver a comprobar». Si igual elegís un plan desde la página de planes, el formulario te avisa que podrías pagar dos veces.
-- Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.
-- Si el correo con el que vas a pagar lleva un «+», el formulario te avisa antes de enviar que Mercado Pago no lo acepta.
+- Si tu suscripción terminó, queda una tarjeta con la fecha. «Volver a suscribirme» aparece cuando Mercado Pago confirma que cortó el cobro. Antes ves «Volver a comprobar». Si contratás igual desde los planes, el formulario te avisa que podrías pagar dos veces.
+- Si ya pagaste antes, el formulario puede mostrarte el correo de Mercado Pago que usaste la última vez. Si Mercado Pago dice que tu e-mail no coincide, entraste con otra cuenta: tocá «Usar otro email» y cargá el correcto.
+- Si tu correo lleva un «+», el formulario te avisa antes de enviar que Mercado Pago no lo acepta.
 - El recibo se abre solo con la cuenta que hizo el pago y no es una factura.
 
 ## Qué NO esperar
@@ -110,7 +110,7 @@ Por unos días, «Suscripción» muestra el aviso con la causa y el botón para 
 
 ### Volví de Mercado Pago y no veo mi plan {#volvi-de-mercado-pago}
 
-Al volver de Mercado Pago, «Suscripción» oculta las acciones de la tarjeta mientras se verifica el pago. Cuando se confirma, la página se actualiza sola una vez. Si pasan unos 2 minutos sin confirmación, ves un aviso y las acciones vuelven a estar disponibles. Si ya pagaste, no canceles el intento: la confirmación puede tardar unos minutos más.
+«Suscripción» oculta las acciones de la tarjeta mientras se verifica el pago. Cuando se confirma, la página se actualiza sola una vez. Si pasan unos 2 minutos sin confirmación, ves un aviso y las acciones vuelven a estar disponibles. Si ya pagaste, no canceles el intento: la confirmación puede tardar unos minutos más.
 
 ### Mi plan no incluye el calendario {#sin-calendario}
 
