@@ -40,6 +40,18 @@ export function maskEmail(email: string): string {
 }
 
 /**
+ * Removes every trailing `/` of a string by index. A loop, not `/\/+$/`: the
+ * regex is quadratic on a long run of slashes (CodeQL `js/polynomial-redos`).
+ */
+function stripTrailingSlashes(value: string): string {
+    let end = value.length;
+    while (end > 0 && value.charCodeAt(end - 1) === 47) {
+        end -= 1;
+    }
+    return value.slice(0, end);
+}
+
+/**
  * Builds the web opt-out page URL of a token: `/{locale}/correos/baja/?token=...`.
  *
  * @param input.siteUrl - Web origin, with or without trailing slash
@@ -52,6 +64,6 @@ export function buildDirectEmailOptOutUrl(input: {
     readonly token: string;
     readonly locale?: string;
 }): string {
-    const origin = input.siteUrl.replace(/\/+$/, '');
+    const origin = stripTrailingSlashes(input.siteUrl);
     return `${origin}/${input.locale ?? 'es'}/correos/baja/?token=${encodeURIComponent(input.token)}`;
 }
