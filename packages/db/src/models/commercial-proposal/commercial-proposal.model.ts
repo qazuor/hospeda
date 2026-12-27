@@ -182,6 +182,11 @@ export class CommercialProposalModel {
      * when `agreement_id` is still NULL, so a second conversion is a no-op, and
      * reports whether it did.
      *
+     * Call it only from a transition of `withLockedProposal` (service-core),
+     * which locks the row and refuses an erased or converted proposal. This
+     * method checks neither: on an erased one only the table's CHECK stops the
+     * write, and that failure reaches the client as a 500.
+     *
      * @param input - The id, the agreement, the instant and who, with an
      *   optional transaction
      * @returns `true` when this call stored the conversion
