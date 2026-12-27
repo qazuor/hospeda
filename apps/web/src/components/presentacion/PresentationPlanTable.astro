@@ -1,0 +1,55 @@
+---
+/**
+ * @file PresentationPlanTable.astro
+ * @description Plan table of a vertical presentation, read from the public plan catalog
+ * (`lib/presentacion/plan-table.ts`). When the catalog could not be read it points to the
+ * pricing page instead of printing figures nobody checked.
+ */
+import type { PublicPlanData } from '@/lib/billing/fetch-plans';
+import { getPlanName } from '@/lib/billing-i18n';
+import { createTranslations, type SupportedLocale } from '@/lib/i18n';
+import { PRESENTATION_PLAN_ROWS, type PresentationVertical, resolvePresentationCell } from '@/lib/presentacion/plan-table';
+import PlanTabs from './PlanTabs.astro';
+
+interface Props {
+	readonly locale: SupportedLocale;
+	/** Unique id within the page; names the plan tabs. */
+	readonly id: string;
+	readonly vertical: PresentationVertical;
+	/** Sellable plans in display order; empty when the catalog could not be read. */
+	readonly plans: readonly PublicPlanData[];
+	readonly pricingUrl: string;
+}
+
+const { locale, id, vertical, plans, pricingUrl } = Astro.props;
+const { t } = createTranslations(locale);
+const names = plans.map((plan) => getPlanName({ plan, t }));
+---
+
+{plans.length === 0 ? (
+	<p class="subhead">El detalle de cada plan está siempre al día en <a href={pricingUrl}>la página de precios</a>.</p>
+) : (
+	<PlanTabs id={id} plans={names} selected={Math.min(1, plans.length - 1)}>
+		<div class="tablewrap">
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">&nbsp;</th>
+						{names.map((name) => <th scope="col">{name}</th>)}
+					</tr>
+				</thead>
+				<tbody>
+					{PRESENTATION_PLAN_ROWS[vertical].map((row) => (
+						<tr>
+							<td>{row.label}</td>
+							{plans.map((plan) => {
+								const cell = resolvePresentationCell({ row, plan });
+								return <td class:list={{ mono: cell.figure }}>{cell.text}</td>;
+							})}
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	</PlanTabs>
+)}
