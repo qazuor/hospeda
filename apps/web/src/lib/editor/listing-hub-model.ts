@@ -10,9 +10,11 @@
  * - tiles resolve through the vertical's editor registry, never through a route
  *   written here, and a tile whose section the registry does not offer (hidden
  *   by business lines, not released) is dropped, not linked;
- * - the inbox row exists only for a vertical with an inbox (venue and
- *   experience have none, NG-3, AC-30) and only for someone who may open it;
+ * - every vertical has an inbox (conversations link to an accommodation, a venue
+ *   or an experience), so the messages row is shown to an owner who may open it;
  *   it carries no count because no per-listing count exists today;
+ * - reviews to answer live in «Para atender» for every vertical: accommodation in
+ *   the account-wide page, venue and experience in the listing's own page;
  * - decisions come from permissions, never from roles.
  *
  * @module lib/editor/listing-hub-model
@@ -89,10 +91,8 @@ export function buildListingReservationsPagePath({
     return `mi-cuenta/comercio/venue/${listingId}/reservas`;
 }
 
-/** How one vertical's hub differs: its inbox, its promotions and its dashboard. */
+/** How one vertical's hub differs: its promotions, reservations and dashboard. */
 interface ListingHubVerticalConfig {
-    /** The vertical has an owner inbox. Venue and experience do not (NG-3). */
-    readonly hasInbox: boolean;
     /**
      * Where «Promociones» leads: an account page (gated by an area), a section
      * of this listing's editor, or `null` when the vertical has none.
@@ -117,7 +117,6 @@ interface ListingHubVerticalConfig {
 /** Per-vertical hub configuration. */
 export const LISTING_HUB_CONFIG: Readonly<Record<ListingHubVertical, ListingHubVerticalConfig>> = {
     accommodation: {
-        hasInbox: true,
         promotions: { kind: 'page', path: 'mi-cuenta/promociones', area: 'promotions' },
         reservationsSectionId: null,
         dashboard: {
@@ -127,7 +126,6 @@ export const LISTING_HUB_CONFIG: Readonly<Record<ListingHubVertical, ListingHubV
         }
     },
     venue: {
-        hasInbox: false,
         promotions: { kind: 'section', sectionId: 'promotions' },
         reservationsSectionId: 'reservations',
         dashboard: {
@@ -137,7 +135,6 @@ export const LISTING_HUB_CONFIG: Readonly<Record<ListingHubVertical, ListingHubV
         }
     },
     experience: {
-        hasInbox: false,
         promotions: { kind: 'section', sectionId: 'promotions' },
         reservationsSectionId: null,
         dashboard: {
@@ -178,12 +175,6 @@ export interface ListingHubModel {
     readonly blockOrder: typeof LISTING_HUB_BLOCK_ORDER;
     readonly toAttend: {
         readonly rows: readonly ListingHubRow[];
-        /**
-         * i18n key of a short note, for a vertical with no inbox and no reviews
-         * to answer (board `C-hv-3`). It is information, not a pending item, so
-         * it does not count against `isEmpty`.
-         */
-        readonly noteKey?: string;
         /** Nothing to attend: no row and no notice. */
         readonly isEmpty: boolean;
     };
@@ -270,7 +261,7 @@ export function buildListingHubModel({
     });
 
     const toAttendRows: ListingHubRow[] = [];
-    if (viewerOwnsListing && config.hasInbox) {
+    if (viewerOwnsListing) {
         if (canAccessPublisherArea({ area: 'inbox', permissions })) {
             toAttendRows.push({
                 id: 'ownerMessages',
@@ -279,13 +270,19 @@ export function buildListingHubModel({
                 icon: ChatIcon
             });
         }
-        // Same gate as the «Reseñas recibidas» nav entry (the host area). No
-        // count: the pending number is account-wide, never per listing.
-        if (canAccessPublisherArea({ area: 'host', permissions })) {
+        // Same gate as the reviews page itself (the vertical's area; accommodation
+        // uses the host area of «Reseñas recibidas»). No plan gate: reading is
+        // free and the page handles the reply entitlement. No count.
+        const reviewsArea = vertical === 'accommodation' ? 'host' : vertical;
+        if (canAccessPublisherArea({ area: reviewsArea, permissions })) {
+            const reviewsPath =
+                vertical === 'accommodation'
+                    ? LISTING_HUB_REVIEWS_TO_ANSWER_PATH
+                    : `${buildListingReviewsPagePath({ vertical, listingId: entityId })}?filtro=sin-responder`;
             toAttendRows.push({
                 id: 'reviewsToAnswer',
                 labelKey: 'account.hub.reviewsToAnswer',
-                href: buildUrl({ locale, path: LISTING_HUB_REVIEWS_TO_ANSWER_PATH }),
+                href: buildUrl({ locale, path: reviewsPath }),
                 icon: StarIcon
             });
         }
@@ -314,7 +311,8 @@ export function buildListingHubModel({
         }
     ];
     if (viewerOwnsListing && vertical !== 'accommodation') {
-        // Only the owner can answer: the reply routes answer 404 to anyone else.
+        // Every review, answered or not; the «Para atender» row opens the same page
+        // filtered. Only the owner can answer: the reply routes answer 404 to others.
         tools.push({
             id: 'reviews',
             labelKey: 'account.hub.tool.reviews',
@@ -384,7 +382,6 @@ export function buildListingHubModel({
         blockOrder: LISTING_HUB_BLOCK_ORDER,
         toAttend: {
             rows: toAttendRows,
-            ...(config.hasInbox ? {} : { noteKey: 'account.hub.noInboxNote' }),
             isEmpty: toAttendRows.length === 0 && !hasNotices
         },
         editListing: {

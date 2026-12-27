@@ -38,6 +38,16 @@
         "empty": "No departures have been added yet."
     },
     "owner": {
+        "actions": {
+            "unpublishConfirm": {
+                "venue": "Unpublish this venue? It will no longer appear on the site.",
+                "experience": "Unpublish this experience? It will no longer appear on the site."
+            },
+            "deleteConfirm": {
+                "venue": "Delete this venue? Its content is erased, it leaves the site and it can't be recovered.",
+                "experience": "Delete this experience? Its content is erased, it leaves the site and it can't be recovered."
+            }
+        },
         "downloads": {
             "label": "Download",
             "forListing": "Download files for {{name}}"
@@ -755,7 +765,7 @@
             "nothingDeleted": "Nothing was deleted: the listing is archived and is not shown on the site.",
             "recurring_one": "You have {{count}} recurring add-on on this listing: it is not charged again while the listing is archived, and it ends when the period you already paid for is over. If you take the listing out of the archive before that date, the add-on stays active and renews as usual.",
             "recurring_other": "You have {{count}} recurring add-ons on this listing: they are not charged again while the listing is archived, and they end when the period you already paid for is over. If you take the listing out of the archive before that date, the add-ons stay active and renew as usual.",
-            "canSeeAndExport": "You can still see it and export it.",
+            "canSeeAndExport": "You can still see it in your account.",
             "returnsOnItsOwn": "It comes back on its own when you regain coverage, or when your quota allows it again, if there is room for it.",
             "backToDraft": "You can bring it back to draft whenever you want, at no cost.",
             "deletionDate": "If it stays archived, its content is deleted from {{date}}."
@@ -763,7 +773,7 @@
         "moderated": {
             "title": "Listing moderated",
             "hidden": "It is not shown on the site until an admin lifts the moderation.",
-            "canDo": "Meanwhile you can see it, export it, edit it and delete it, but not publish it.",
+            "canDo": "Meanwhile you can edit it and delete it, but not publish it.",
             "recurring_one": "You have {{count}} recurring add-on on this listing: it keeps being charged until you cancel it.",
             "recurring_other": "You have {{count}} recurring add-ons on this listing: they keep being charged until you cancel them.",
             "withdrawLink": "Cancel these add-ons"
