@@ -164,6 +164,42 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5562
+    {
+        id: '2026-12-27-promotion-end-date-shows-last-valid-day',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'Las promociones muestran bien su fecha de fin',
+            en: 'Promotions now show the right end date',
+            pt: 'As promoções agora mostram a data final correta'
+        },
+        body: {
+            es: 'En las promociones, «Hasta el…» ahora indica el último día en que valen, según la hora de Argentina. Antes podía mostrar un día de más.',
+            en: 'On promotions, «Until…» now shows the last day they are valid, in Argentina time. It could previously show one day too many.',
+            pt: 'Nas promoções, «Até…» agora indica o último dia em que valem, no horário da Argentina. Antes podia mostrar um dia a mais.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
+    // origin: #5565
+    {
+        id: '2026-12-27-ai-search-no-unrequested-features',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        section: 'traveler',
+        title: {
+            es: 'La búsqueda con IA ya no suma filtros que no pediste',
+            en: 'AI search no longer adds filters you did not ask for',
+            pt: 'A busca com IA não adiciona mais filtros que você não pediu'
+        },
+        body: {
+            es: 'Al buscar experiencias o lugares para comer y salir con la IA, ya no se agregan características que no nombraste y que podían dejarte sin resultados.',
+            en: 'When you use AI search for experiences or places to eat and go out, it no longer adds features you did not mention, which could leave you with no results.',
+            pt: 'Ao buscar experiências ou lugares para comer e sair com a IA, ela não adiciona mais características que você não mencionou e que podiam deixar a busca sem resultados.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5564
     {
         id: '2026-12-27-cron-jobs-from-terminal',
