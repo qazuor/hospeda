@@ -63,6 +63,27 @@ describe('AuditLogEntryModel', () => {
             expect(conditions).toHaveLength(2);
         });
 
+        const filters = {
+            entity: 'accommodations',
+            action: 'restore',
+            targetId: 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22',
+            subjectId: 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a33'
+        } as const;
+
+        it.each([
+            ['entity', { entity: filters.entity }],
+            ['action', { action: filters.action }],
+            ['the id touched', { targetId: filters.targetId }],
+            ['the account', { subjectId: filters.subjectId }],
+            ['all of them combined', filters]
+        ])('filters by %s, and by nothing else (HOS-3787)', async (_name, filter) => {
+            const findAll = vi.spyOn(model, 'findAll').mockResolvedValue({ items: [], total: 0 });
+
+            await model.listEntries({ logType: 'audit', ...filter });
+
+            expect(findAll.mock.calls[0]?.[0]).toEqual({ logType: 'audit', ...filter });
+        });
+
         it('passes no conditions when no date range is given', async () => {
             const findAll = vi.spyOn(model, 'findAll').mockResolvedValue({ items: [], total: 0 });
 

@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import type { ToursRecordSchema } from './tour.schema';
 import { welcomeTours } from './welcome-tours';
 
@@ -19,7 +20,7 @@ export const tours = {
         id: 'admin.catalogo',
         roles: ['ADMIN', 'SUPER_ADMIN'],
         kind: 'contextual',
-        route: '/accommodations',
+        route: ADMIN_ROUTES.accommodations.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -79,7 +80,7 @@ export const tours = {
         id: 'admin.editorial',
         roles: ['ADMIN', 'SUPER_ADMIN'],
         kind: 'contextual',
-        route: '/posts',
+        route: ADMIN_ROUTES.posts.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -139,7 +140,7 @@ export const tours = {
         id: 'admin.comunidad',
         roles: ['ADMIN', 'SUPER_ADMIN'],
         kind: 'contextual',
-        route: '/access/users',
+        route: ADMIN_ROUTES.users.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -204,7 +205,7 @@ export const tours = {
         id: 'admin.plataforma',
         roles: ['ADMIN'],
         kind: 'contextual',
-        route: '/platform/configuration/seo',
+        route: ADMIN_ROUTES.seoConfiguration.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -265,7 +266,7 @@ export const tours = {
         id: 'admin.analisis',
         roles: ['ADMIN'],
         kind: 'contextual',
-        route: '/analytics/usage',
+        route: ADMIN_ROUTES.usageAnalytics.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -330,7 +331,7 @@ export const tours = {
         id: 'superAdmin.plataforma',
         roles: ['SUPER_ADMIN'],
         kind: 'contextual',
-        route: '/platform/configuration/seo',
+        route: ADMIN_ROUTES.seoConfiguration.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,
@@ -391,7 +392,7 @@ export const tours = {
         id: 'superAdmin.analisis',
         roles: ['SUPER_ADMIN'],
         kind: 'contextual',
-        route: '/analytics/usage',
+        route: ADMIN_ROUTES.usageAnalytics.list,
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,

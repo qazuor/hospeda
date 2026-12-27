@@ -91,4 +91,31 @@ describe('cspMiddleware — H-170 baseline security headers', () => {
             SECURITY_HEADER_VALUES['Strict-Transport-Security']
         );
     });
+
+    it.each([
+        'router',
+        'serverFn'
+    ] as const)('blocks framing from any page, next to the report-only policy (handlerType=%s)', async (handlerType) => {
+        // Arrange
+        const server = cspMiddleware.options.server;
+        if (!server) {
+            throw new Error('cspMiddleware.options.server is not defined');
+        }
+
+        // Act
+        const { headers } = extractResponse(
+            await server({
+                request: new Request('http://localhost:3000/'),
+                pathname: '/',
+                context: undefined,
+                next: createDownstreamNext(handlerType),
+                handlerType
+            })
+        );
+
+        // Assert (HOS-4428): literal values, and nothing else is enforced yet.
+        expect(headers.get('x-frame-options')).toBe('DENY');
+        expect(headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+        expect(headers.get('content-security-policy-report-only')).toContain('script-src');
+    });
 });

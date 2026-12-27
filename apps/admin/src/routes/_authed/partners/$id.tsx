@@ -1,6 +1,7 @@
 import { PartnerContentReviewStateEnum, PermissionEnum } from '@repo/schemas';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
+import { DetailErrorState } from '@/components/shared/DetailErrorState';
 import { PartnerBillingSetupCard } from '@/features/partners/components/PartnerBillingSetupCard';
 import { PartnerEmptyPresenceCard } from '@/features/partners/components/PartnerEmptyPresenceCard';
 import { PartnerMentionsSection } from '@/features/partners/components/PartnerMentionsSection';
@@ -35,7 +36,14 @@ function PartnerViewPage() {
     }
 
     if (!query.data) {
-        return <div className="p-6">No encontramos el partner.</div>;
+        return (
+            <div className="p-6">
+                <DetailErrorState
+                    error={query.error}
+                    onRetry={() => void query.refetch()}
+                />
+            </div>
+        );
     }
 
     const partner = query.data;

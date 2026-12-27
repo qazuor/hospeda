@@ -157,6 +157,7 @@ describe('ListingReviewRepliesSection', () => {
             />
         );
 
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Es publicidad' } });
         fireEvent.click(screen.getByText('admin-pages.listingReviewReplies.reject'));
 
         expect(mocks.mutate).toHaveBeenCalledWith(

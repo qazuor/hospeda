@@ -15,6 +15,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createAuditLogsColumns } from './audit-logs.columns';
 
 /** Inferred item type from the canonical schema. */
@@ -123,7 +124,7 @@ export const auditLogsConfig: EntityConfig<AuditLogItem> = makeAuditLogsConfig({
     name: 'auditLogs',
     entityKey: 'auditLog',
     apiEndpoint: '/api/v1/admin/audit-logs',
-    basePath: '/platform/ops/audit-logs'
+    basePath: ADMIN_ROUTES.auditLogs.list
 });
 
 /** EntityConfig for the security-log viewer (auth events). */
@@ -131,7 +132,7 @@ export const securityLogsConfig: EntityConfig<AuditLogItem> = makeAuditLogsConfi
     name: 'securityLogs',
     entityKey: 'securityLog',
     apiEndpoint: '/api/v1/admin/security-logs',
-    basePath: '/platform/ops/security-logs'
+    basePath: ADMIN_ROUTES.securityLogs.list
 });
 
 const auditPage = createEntityListPage(auditLogsConfig);

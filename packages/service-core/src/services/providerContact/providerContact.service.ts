@@ -33,6 +33,12 @@ export type ProviderContactDropReason =
     | 'OWNER_INTERACTION'
     | 'DB_ERROR';
 
+/**
+ * Upper bound for the owner-scoped provider read (HOS-3963). Beyond this bound
+ * `findAllRows` fails loud instead of capping the public counter silently.
+ */
+const OWNER_TRADES_MAX_ROWS = 2000;
+
 /** Typed result of {@link ProviderContactService.recordContactClick}. */
 export interface RecordProviderContactResult {
     readonly recorded: boolean;
@@ -129,8 +135,14 @@ export class ProviderContactService {
         readonly ownerUserId: string;
         readonly now?: Date;
     }): Promise<ProviderContactStats | null> {
-        const owned = await this.tradeModel.findAll({ ownerUserId: input.ownerUserId });
-        const ids = owned.items.filter((trade) => !trade.deletedAt).map((trade) => trade.id);
+        // The owner's provider set is bounded, so read it whole instead of
+        // letting the default page size cap the counter at 20 (HOS-3963);
+        // `findAllRows` has no soft-delete default, so the condition is explicit.
+        const owned = await this.tradeModel.findAllRows({
+            where: { ownerUserId: input.ownerUserId, deletedAt: null },
+            maxRows: OWNER_TRADES_MAX_ROWS
+        });
+        const ids = owned.map((trade) => trade.id);
         if (ids.length === 0) return null;
         const [total, start] = await Promise.all([
             this.model.getLifetimeContactTotal({

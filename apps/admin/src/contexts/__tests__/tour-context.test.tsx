@@ -112,7 +112,7 @@ const mockMarkSeen = vi.fn();
 vi.mock('@/hooks/use-admin-tour-state', () => ({
     useAdminTourState: () => ({
         isLoading: false,
-        error: null,
+        readError: null,
         hasSeen: () => false,
         markSeen: mockMarkSeen
     })
@@ -145,7 +145,7 @@ const { WELCOME_TOUR, CONTEXTUAL_TOUR } = vi.hoisted(() => {
         id: 'host.misAlojamientos',
         roles: ['HOST'],
         kind: 'contextual',
-        route: '/me/accommodations',
+        route: '/accommodations',
         version: 1,
         trigger: 'auto-first-visit',
         showWelcomeModal: false,

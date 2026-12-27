@@ -10,7 +10,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resolveTrialValues } from '../../../verticals/src/effective-set/trial-ratchet.js';
 import type { PlanCatalogReader } from '../../../verticals/src/plan-catalog/catalog-reader.js';
-import { up } from '../../src/data-migrations/0257-hos55-unit-trial-limits.js';
+import { up } from '../../src/data-migrations/0261-hos55-unit-trial-limits.js';
 import { scratchDatabase } from './support/scratch-database.js';
 
 const database = scratchDatabase({ name: 'hospeda_it_hos55_unit_trial' });
@@ -96,7 +96,7 @@ async function trialOf(vertical: string) {
     return Object.fromEntries(grants.map(({ key, value }) => [key, value]));
 }
 
-describe('0257 — unit limits of the accommodation trial on a real database', () => {
+describe('0261 — unit limits of the accommodation trial on a real database', () => {
     it('adds only the three keys to the resolved accommodation trial and is idempotent', async () => {
         // Arrange
         const before = await storedLimits();

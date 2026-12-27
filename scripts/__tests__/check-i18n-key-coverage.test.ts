@@ -116,13 +116,13 @@ describe('resolvesToATranslation', () => {
     });
 
     it('accepts a plural base key when both CLDR variants exist', () => {
-        const known = new Set(['social.audiences.results_one', 'social.audiences.results_other']);
-        expect(resolvesToATranslation({ key: 'social.audiences.results', known })).toBe(true);
+        const known = new Set(['search.results.count_one', 'search.results.count_other']);
+        expect(resolvesToATranslation({ key: 'search.results.count', known })).toBe(true);
     });
 
     it('rejects a plural base key when only one variant exists', () => {
-        const known = new Set(['social.audiences.results_one']);
-        expect(resolvesToATranslation({ key: 'social.audiences.results', known })).toBe(false);
+        const known = new Set(['search.results.count_one']);
+        expect(resolvesToATranslation({ key: 'search.results.count', known })).toBe(false);
     });
 
     it('rejects a key that is absent', () => {

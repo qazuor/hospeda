@@ -1,11 +1,11 @@
 /**
  * @file update.test.ts
  *
- * Tests for UserService.update method.
+ * Tests for UserService.update and visibility update permissions.
  * Covers: success (self, super admin), forbidden, not found, validation, internal error, edge cases.
  */
 import { UserModel } from '@repo/db';
-import { RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, VisibilityEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock } from 'vitest';
 import { UserService } from '../../../src/services/user/user.service';
 import { createActor } from '../../factories/actorFactory';
@@ -49,7 +49,11 @@ describe('UserService.update', () => {
 
     it('should allow self-update (success)', async () => {
         // Arrange
-        const actor = getActor(RoleEnum.USER, user.id);
+        const actor = createActor({
+            id: user.id,
+            roles: [RoleEnum.ADMIN],
+            permissions: [PermissionEnum.USER_READ_ALL]
+        });
         asMock(userModelMock.findById).mockResolvedValue(user);
         asMock(userModelMock.update).mockResolvedValue({ ...user, ...updateInput });
         // Act
@@ -59,9 +63,13 @@ describe('UserService.update', () => {
         expect(result.data?.displayName).toBe('Updated Name');
     });
 
-    it('should allow super admin to update any user (success)', async () => {
+    it('allows USER_UPDATE_ANY to update another user without a read grant', async () => {
         // Arrange
-        const actor = getActor(RoleEnum.SUPER_ADMIN, getMockId('user') as string);
+        const actor = createActor({
+            id: getMockId('user', 'operator') as string,
+            roles: [RoleEnum.SUPER_ADMIN],
+            permissions: [PermissionEnum.USER_UPDATE_ANY]
+        });
         asMock(userModelMock.findById).mockResolvedValue(user);
         asMock(userModelMock.update).mockResolvedValue({ ...user, ...updateInput });
         // Act
@@ -69,15 +77,34 @@ describe('UserService.update', () => {
         // Assert
         expectSuccess(result);
         expect(result.data?.displayName).toBe('Updated Name');
+        expect(userModelMock.update).toHaveBeenCalledOnce();
     });
 
-    it('should return FORBIDDEN if actor is not self or super admin', async () => {
+    it('returns FORBIDDEN without writing when the operator only has USER_READ_ALL', async () => {
         // Arrange
-        const actor = getActor(RoleEnum.USER, getMockId('user', 'other-user') as string);
+        const actor = createActor({
+            id: getMockId('user', 'other-user') as string,
+            roles: [RoleEnum.ADMIN],
+            permissions: [PermissionEnum.USER_READ_ALL]
+        });
         asMock(userModelMock.findById).mockResolvedValue(user);
         // Act
         const result = await service.update(actor, user.id, updateInput);
         // Assert
+        expectForbiddenError(result);
+        expect(userModelMock.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects visibility changes by a read-only operator without writing', async () => {
+        const actor = createActor({
+            id: getMockId('user', 'other-user') as string,
+            roles: [RoleEnum.ADMIN],
+            permissions: [PermissionEnum.USER_READ_ALL]
+        });
+        asMock(userModelMock.findById).mockResolvedValue(user);
+
+        const result = await service.updateVisibility(actor, user.id, VisibilityEnum.PUBLIC);
+
         expectForbiddenError(result);
         expect(userModelMock.update).not.toHaveBeenCalled();
     });

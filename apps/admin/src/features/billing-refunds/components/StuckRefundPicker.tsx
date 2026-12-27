@@ -23,7 +23,7 @@ export type StuckRefundPickerProps = {
 
 /** Renders the native selector of stuck refunds. */
 export function StuckRefundPicker({ refunds, value, onChange, selectRef }: StuckRefundPickerProps) {
-    const { t, locale } = useTranslations();
+    const { t } = useTranslations();
     const id = useId();
     const now = new Date();
     return (
@@ -42,7 +42,7 @@ export function StuckRefundPicker({ refunds, value, onChange, selectRef }: Stuck
                         key={refund.refundId}
                         value={refund.refundId}
                     >
-                        {stuckRefundOptionLabel({ refund, locale, now, t })}
+                        {stuckRefundOptionLabel({ refund, now, t })}
                     </option>
                 ))}
             </select>

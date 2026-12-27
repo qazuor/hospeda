@@ -2,7 +2,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEntityApi } from '@/components/entity-list/api/createEntityApi';
 import { accommodationsConfig } from '@/features/accommodations/config/accommodations.config';
-import { meAccommodationsConfig } from '@/features/accommodations/config/me-accommodations.config';
 import { fetchApi } from '@/lib/api/client';
 import { mockAccommodation } from '../fixtures/accommodation.fixture';
 
@@ -37,10 +36,7 @@ const historical = {
     location: { street: 'A' }
 };
 
-const cases = [
-    { name: 'accommodationsConfig', config: accommodationsConfig },
-    { name: 'meAccommodationsConfig', config: meAccommodationsConfig }
-] as const;
+const cases = [{ name: 'accommodationsConfig', config: accommodationsConfig }] as const;
 
 describe('TEST:1770:4 admin accommodation lists keep historical rows', () => {
     beforeEach(() => vi.mocked(fetchApi).mockReset());

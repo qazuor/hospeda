@@ -19,7 +19,7 @@ describe('ProviderContactService (HOS-920)', () => {
     const getLifetimeContactTotal = vi.fn();
     const getMeasurementStart = vi.fn();
     const findOne = vi.fn();
-    const findAll = vi.fn();
+    const findAllRows = vi.fn();
     const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() };
     let service: ProviderContactService;
 
@@ -34,7 +34,7 @@ describe('ProviderContactService (HOS-920)', () => {
                 getLifetimeContactTotal,
                 getMeasurementStart
             } as unknown as EntityInteractionModel,
-            tradeModel: { findOne, findAll } as unknown as HostTradeModel
+            tradeModel: { findOne, findAllRows } as unknown as HostTradeModel
         });
     });
 
@@ -100,15 +100,18 @@ describe('ProviderContactService (HOS-920)', () => {
 
     describe('getOwnerContactStats', () => {
         it('sums only the caller-owned listings and reports when measuring began', async () => {
-            findAll.mockResolvedValue({
-                items: [activeTrade, { ...activeTrade, id: 'trade-2' }]
-            });
+            // HOS-3963: the owner set is read whole through a bounded
+            // `findAllRows`, with soft-deleted rows excluded in the query.
+            findAllRows.mockResolvedValue([activeTrade, { ...activeTrade, id: 'trade-2' }]);
             getLifetimeContactTotal.mockResolvedValue(9);
             getMeasurementStart.mockResolvedValue(new Date('2026-12-01T10:00:00.000Z'));
 
             const stats = await service.getOwnerContactStats({ ownerUserId: OWNER_ID });
 
-            expect(findAll).toHaveBeenCalledWith({ ownerUserId: OWNER_ID });
+            expect(findAllRows).toHaveBeenCalledWith({
+                where: { ownerUserId: OWNER_ID, deletedAt: null },
+                maxRows: 2000
+            });
             expect(getLifetimeContactTotal).toHaveBeenCalledWith({
                 entityType: 'HOST_TRADE',
                 kind: 'PROVIDER_CONTACT_CLICK',
@@ -118,7 +121,7 @@ describe('ProviderContactService (HOS-920)', () => {
         });
 
         it('returns null when the caller owns no provider listing', async () => {
-            findAll.mockResolvedValue({ items: [] });
+            findAllRows.mockResolvedValue([]);
 
             const stats = await service.getOwnerContactStats({ ownerUserId: VIEWER_ID });
 

@@ -857,11 +857,6 @@
             "level": "Criar nível",
             "package": "Criar pacote"
         },
-        "errors": {
-            "loadSponsorships": "Não foi possível carregar os patrocínios. Verifique se a API está funcionando.",
-            "loadLevels": "Não foi possível carregar os níveis. Verifique se a API está funcionando.",
-            "loadPackages": "Não foi possível carregar os pacotes. Verifique se a API está funcionando."
-        },
         "configured": "Configurado"
     },
     "notificationLogs": {
@@ -1089,7 +1084,6 @@
         "title": "Promoções de Proprietários",
         "description": "Gerencie promoções especiais oferecidas por proprietários de hospedagens",
         "confirmDelete": "Você tem certeza que deseja excluir a promoção",
-        "loadError": "Não foi possível carregar as promoções. Verifique se a API está funcionando.",
         "columns": {
             "title": "Título",
             "owner": "Proprietário",
@@ -2811,8 +2805,6 @@
         "allVerticals": "Todas as verticais",
         "allStatuses": "Todos os status",
         "loading": "Carregando assinaturas…",
-        "error": "Não foi possível carregar as assinaturas.",
-        "retry": "Tentar novamente",
         "empty": "Não há assinaturas para estes filtros.",
         "deletedOwner": "Conta excluída",
         "unknownValue": "—",

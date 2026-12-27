@@ -34,7 +34,7 @@ vi.mock('@repo/icons', async (importOriginal) => ({
 // Helpers
 // ---------------------------------------------------------------------------
 
-const ALL_VARIANTS: WidgetVariant[] = ['kpi', 'list', 'chart', 'checklist', 'status'];
+const ALL_VARIANTS: WidgetVariant[] = ['kpi', 'list', 'chart', 'status'];
 
 // ---------------------------------------------------------------------------
 // WidgetSkeleton
@@ -74,13 +74,6 @@ describe('WidgetSkeleton', () => {
         // chart: 1 header + 7 bars + 7 ticks = 15 muted elements
         const mutesDivs = container.querySelectorAll('.bg-muted');
         expect(mutesDivs.length).toBeGreaterThanOrEqual(15);
-    });
-
-    it('renders the checklist inner shape (header + progress + 5 rows)', () => {
-        const { container } = render(<WidgetSkeleton variant="checklist" />);
-        // checklist: 1 header + 1 progress + 5 rows × 2 items = 12 muted elements
-        const mutesDivs = container.querySelectorAll('.bg-muted');
-        expect(mutesDivs.length).toBeGreaterThanOrEqual(12);
     });
 
     it('renders the status inner shape (label + badge + description)', () => {
@@ -191,18 +184,6 @@ describe('WidgetEmpty', () => {
             />
         );
         expect(screen.getByTestId('list-widget-empty')).toHaveTextContent('Sin datos');
-    });
-
-    it('renders "Sin datos disponibles" for checklist variant', () => {
-        render(
-            <WidgetEmpty
-                variant="checklist"
-                text="Sin datos disponibles"
-            />
-        );
-        expect(screen.getByTestId('checklist-widget-empty')).toHaveTextContent(
-            'Sin datos disponibles'
-        );
     });
 });
 

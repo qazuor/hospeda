@@ -1,6 +1,10 @@
-import type { AdminSubscriptionListItemHttp, VerticalEnum } from '@repo/schemas';
+import {
+    type AdminSubscriptionListItemHttp,
+    AdminSubscriptionListItemHttpSchema,
+    type VerticalEnum
+} from '@repo/schemas';
 import { useQuery } from '@tanstack/react-query';
-import { fetchApi } from '@/lib/api/client';
+import { fetchApi, paginatedSchema } from '@/lib/api/client';
 
 /** Subscription status as exposed by the list contract. */
 export type AdminSubscriptionStatus = AdminSubscriptionListItemHttp['status'];
@@ -18,6 +22,8 @@ export interface AdminSubscriptionsResponse {
     readonly items: readonly AdminSubscriptionListItemHttp[];
     readonly pagination: AdminSubscriptionsPagination;
 }
+
+const AdminSubscriptionsPageSchema = paginatedSchema(AdminSubscriptionListItemHttpSchema);
 
 /** Filters accepted by the administrative subscription list. */
 export interface AdminSubscriptionsFilters {
@@ -75,10 +81,12 @@ export function useAdminSubscriptions(filters: AdminSubscriptionsFilters) {
     return useQuery({
         queryKey: adminSubscriptionsQueryKey(filters),
         queryFn: async (): Promise<AdminSubscriptionsResponse> => {
-            const response = await fetchApi<{ data: AdminSubscriptionsResponse }>({
-                path: buildAdminSubscriptionsPath(filters)
+            const { data } = await fetchApi({
+                path: buildAdminSubscriptionsPath(filters),
+                route: '/api/v1/admin/billing-subscription',
+                schema: AdminSubscriptionsPageSchema
             });
-            return response.data.data;
+            return data;
         },
         retry: false
     });

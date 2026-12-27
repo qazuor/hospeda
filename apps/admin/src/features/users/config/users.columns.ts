@@ -2,18 +2,26 @@ import { EditIcon } from '@repo/icons';
 import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import {
     type InlineStateOption,
     InlineStateSelectCell
 } from '@/components/entity-list/InlineStateSelectCell';
 import { MailLinkCell } from '@/components/entity-list/MailLinkCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, CompoundLayout, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { AuthProviderBadge } from '../components/AuthProviderBadge';
 import { UserRelationsSummaryCell } from '../components/UserRelationsSummaryCell';
-import { useDeleteUserMutation, useUpdateUserMutation } from '../hooks/useUserQuery';
+import {
+    useDeleteUserMutation,
+    useRestoreUserMutation,
+    useUpdateUserMutation
+} from '../hooks/useUserQuery';
 import type { User } from '../schemas/users.schemas';
+import { isPseudonymizedEmail } from '../utils/is-pseudonymized-email';
 
 // HOS-296: the inline-edit "role" column used to live here (ROLE_OPTIONS +
 // a `role` accessorKey column). `role` is gone from `UserListItemSchema` — the
@@ -74,7 +82,7 @@ export const createUsersColumns = (t: ColumnTFunction): readonly ColumnConfig<Us
             color: BadgeColor.PINK
         },
         linkHandler: (row) => ({
-            to: '/access/users/$id',
+            to: ADMIN_ROUTES.users.detail,
             params: { id: row.id }
         })
     },
@@ -215,24 +223,26 @@ export const createUsersColumns = (t: ColumnTFunction): readonly ColumnConfig<Us
         enableSorting: true,
         columnType: ColumnType.WIDGET,
         widgetRenderer: (row) =>
-            createElement(InlineStateSelectCell, {
-                entityId: row.id,
-                entityName:
-                    row.displayName ||
-                    `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim() ||
-                    row.slug ||
-                    row.email ||
-                    '',
-                entityLabelKey: 'admin-entities.entities.user.singular',
-                field: 'lifecycleState',
-                currentValue: row.lifecycleState,
-                successMessageKey: 'admin-entities.messages.stateChanged',
-                options: LIFECYCLE_OPTIONS(t),
-                permission: PermissionEnum.USER_LIFECYCLE_CHANGE,
-                useUpdateMutation: useUpdateUserMutation,
-                confirmValues: ['ARCHIVED'],
-                confirmCopyKey: 'archive'
-            })
+            row.deletedAt
+                ? createElement(DeletedRowBadge)
+                : createElement(InlineStateSelectCell, {
+                      entityId: row.id,
+                      entityName:
+                          row.displayName ||
+                          `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim() ||
+                          row.slug ||
+                          row.email ||
+                          '',
+                      entityLabelKey: 'admin-entities.entities.user.singular',
+                      field: 'lifecycleState',
+                      currentValue: row.lifecycleState,
+                      successMessageKey: 'admin-entities.messages.stateChanged',
+                      options: LIFECYCLE_OPTIONS(t),
+                      permission: PermissionEnum.USER_LIFECYCLE_CHANGE,
+                      useUpdateMutation: useUpdateUserMutation,
+                      confirmValues: ['ARCHIVED'],
+                      confirmCopyKey: 'archive'
+                  })
     },
     {
         id: 'createdAt',
@@ -247,18 +257,20 @@ export const createUsersColumns = (t: ColumnTFunction): readonly ColumnConfig<Us
         accessorKey: 'id',
         enableSorting: false,
         columnType: ColumnType.WIDGET,
-        widgetRenderer: (row) =>
+        widgetRenderer: (row) => {
             // SPEC-117 D-USERS.2 — Edit row action.
             // SPEC-117 D-USERS.5 — Delete row action with confirmation dialog.
-            // Cast bypasses TanStack Router's strict path-param overload typing;
-            // route is known to exist (apps/admin/src/routes/_authed/access/users/$id_.edit.tsx).
-            createElement(
+            // HOS-3811 — a deleted row offers Restore instead of Delete, unless the
+            // account was closed on request (ACC:24): its personal data is gone and the
+            // mailbox is a pseudonym, so there is nothing to bring back.
+            const closedOnRequest = isPseudonymizedEmail({ email: row.email });
+            return createElement(
                 Fragment,
                 null,
                 createElement(
                     Link,
                     {
-                        to: '/access/users/$id/edit' as never,
+                        to: ADMIN_ROUTES.users.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -266,17 +278,32 @@ export const createUsersColumns = (t: ColumnTFunction): readonly ColumnConfig<Us
                     } as never,
                     createElement(EditIcon, { size: 16 })
                 ),
-                createElement(DeleteRowButton, {
-                    entityId: row.id,
-                    entityName:
-                        row.displayName ||
-                        `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim() ||
-                        row.slug,
-                    entityLabel: t('admin-entities.entities.user.singular'),
-                    permission: PermissionEnum.USER_DELETE,
-                    useDeleteMutation: useDeleteUserMutation,
-                    variant: 'icon'
-                })
-            )
+                row.deletedAt
+                    ? closedOnRequest
+                        ? null
+                        : createElement(RestoreRowButton, {
+                              entityId: row.id,
+                              entityName:
+                                  row.displayName ||
+                                  `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim() ||
+                                  row.slug,
+                              entityLabel: t('admin-entities.entities.user.singular'),
+                              permission: PermissionEnum.USER_RESTORE,
+                              useRestoreMutation: useRestoreUserMutation,
+                              variant: 'icon'
+                          })
+                    : createElement(DeleteRowButton, {
+                          entityId: row.id,
+                          entityName:
+                              row.displayName ||
+                              `${row.firstName ?? ''} ${row.lastName ?? ''}`.trim() ||
+                              row.slug,
+                          entityLabel: t('admin-entities.entities.user.singular'),
+                          permission: PermissionEnum.USER_DELETE,
+                          useDeleteMutation: useDeleteUserMutation,
+                          variant: 'icon'
+                      })
+            );
+        }
     }
 ];

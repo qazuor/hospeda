@@ -12,6 +12,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_HOME_PATH } from '@/lib/nav/admin-home-path';
 
 export interface RoutePermissionGuardProps {
     /** Permissions required to access this route (OR logic - any one suffices) */
@@ -31,7 +32,7 @@ export interface RoutePermissionGuardProps {
 export function RoutePermissionGuard({
     permissions,
     requireAll = false,
-    redirectTo = '/dashboard',
+    redirectTo = ADMIN_HOME_PATH,
     children
 }: RoutePermissionGuardProps) {
     const { isLoading } = useAuthContext();

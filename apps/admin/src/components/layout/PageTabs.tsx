@@ -123,19 +123,6 @@ export const accommodationTabs: TabConfig[] = [
 
 export const destinationTabs: TabConfig[] = [
     { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
-    {
-        id: 'attractions',
-        label: 'Atracciones',
-        labelKey: 'admin-tabs.attractions',
-        href: '/attractions'
-    },
-    {
-        id: 'accommodations',
-        label: 'Alojamientos',
-        labelKey: 'admin-tabs.accommodations',
-        href: '/accommodations'
-    },
-    { id: 'events', label: 'Eventos', labelKey: 'admin-tabs.events', href: '/events' },
     { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' },
     {
         id: 'faqs',
@@ -152,8 +139,7 @@ export const userTabs: TabConfig[] = [
         label: 'Permisos',
         labelKey: 'admin-tabs.permissions',
         href: '/permissions'
-    },
-    { id: 'activity', label: 'Actividad', labelKey: 'admin-tabs.activity', href: '/activity' }
+    }
 ];
 
 export const eventTabs: TabConfig[] = [
@@ -161,8 +147,6 @@ export const eventTabs: TabConfig[] = [
     // HOS-390: photos live in `event_media`, not the entity's JSONB blob, so
     // they get their own tab instead of fields on the edit form.
     { id: 'gallery', label: 'Galería', labelKey: 'admin-tabs.gallery', href: '/gallery' },
-    { id: 'tickets', label: 'Entradas', labelKey: 'admin-tabs.tickets', href: '/tickets' },
-    { id: 'attendees', label: 'Asistentes', labelKey: 'admin-tabs.attendees', href: '/attendees' },
     { id: 'seo', label: 'SEO', labelKey: 'admin-tabs.seo', href: '/seo' }
 ];
 
@@ -181,13 +165,11 @@ export const postTabs: TabConfig[] = [
 ];
 
 export const eventLocationTabs: TabConfig[] = [
-    { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
-    { id: 'events', label: 'Eventos', labelKey: 'admin-tabs.events', href: '/events' }
+    { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' }
 ];
 
 export const eventOrganizerTabs: TabConfig[] = [
     { id: 'overview', label: 'General', labelKey: 'admin-tabs.overview', href: '' },
-    { id: 'events', label: 'Eventos', labelKey: 'admin-tabs.events', href: '/events' },
     { id: 'contact', label: 'Contacto', labelKey: 'admin-tabs.contact', href: '/contact' }
 ];
 

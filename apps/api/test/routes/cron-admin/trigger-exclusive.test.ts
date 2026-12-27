@@ -67,7 +67,7 @@ describe('exclusive manual cron trigger', () => {
             completion: completion.promise
         });
         const response = await triggerCronJobHandler(
-            {} as never,
+            { get: () => undefined } as never,
             { jobName: 'exclusive-demo' },
             {},
             { dryRun: true }
@@ -93,7 +93,12 @@ describe('exclusive manual cron trigger', () => {
     it('returns a conflict carrying the holder run ID when the lock is busy', async () => {
         runCronJob.mockResolvedValue({ started: false, holderRunId: 'run-holder' });
         await expect(
-            triggerCronJobHandler({} as never, { jobName: 'exclusive-demo' }, {}, {})
+            triggerCronJobHandler(
+                { get: () => undefined } as never,
+                { jobName: 'exclusive-demo' },
+                {},
+                {}
+            )
         ).rejects.toMatchObject({
             statusCode: 409,
             code: 'CONFLICT',
@@ -104,7 +109,7 @@ describe('exclusive manual cron trigger', () => {
     it('rejects newCycle for a job that does not opt in', async () => {
         await expect(
             triggerCronJobHandler(
-                {} as never,
+                { get: () => undefined } as never,
                 { jobName: 'exclusive-demo' },
                 {},
                 { newCycle: true }
@@ -122,7 +127,7 @@ describe('exclusive manual cron trigger', () => {
         });
         await expect(
             triggerCronJobHandler(
-                {} as never,
+                { get: () => undefined } as never,
                 { jobName: 'exclusive-demo' },
                 {},
                 { newCycle: true }

@@ -17,6 +17,7 @@ import {
     type AnnouncementVariant
 } from '@repo/schemas';
 import { useCallback, useState } from 'react';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,6 +53,7 @@ export interface AnnouncementFormProps {
     readonly cancelHref?: string;
     /** Called on submit with a valid AnnouncementItem ready to persist. */
     readonly onSubmit: (item: AnnouncementItem) => void;
+    readonly isSaving?: () => boolean;
 }
 
 const EMPTY: AnnouncementFormState = {
@@ -117,12 +119,13 @@ export function AnnouncementForm(props: AnnouncementFormProps) {
     const { t } = useTranslations();
     const { initial, itemId, submitting, submitLabel, cancelHref, onSubmit } = props;
 
-    const [state, setState] = useState<AnnouncementFormState>(() => ({
+    const [baseline] = useState<AnnouncementFormState>(() => ({
         ...EMPTY,
         ...initial,
         startsAt: toDatetimeLocal(initial?.startsAt) || initial?.startsAt || EMPTY.startsAt,
         endsAt: toDatetimeLocal(initial?.endsAt) || initial?.endsAt || EMPTY.endsAt
     }));
+    const [state, setState] = useState(baseline);
     const [errorKey, setErrorKey] = useState<'requiredText' | 'endBeforeStart' | 'invalid' | null>(
         null
     );
@@ -164,6 +167,12 @@ export function AnnouncementForm(props: AnnouncementFormProps) {
             onSubmit={handleSubmit}
             data-testid="announcement-form"
         >
+            {props.isSaving && (
+                <UnsavedChangesGuard
+                    isDirty={() => JSON.stringify(state) !== JSON.stringify(baseline)}
+                    isSaving={props.isSaving}
+                />
+            )}
             <div className="grid gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="textEs">

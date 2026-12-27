@@ -164,10 +164,11 @@ describe('features-content — brochure cupo spot-checks', () => {
 // ─── Próximamente ───────────────────────────────────────────────────────────
 
 describe('features-content — próximamente items', () => {
-    it('has exactly 6 items', () => {
+    it('has exactly 5 items', () => {
         // HOS-19 removed the shipped `whatsapp-listing` entry (WhatsApp contact
         // is now live on the accommodation detail page, no longer "coming soon").
-        expect(SOON_ITEMS).toHaveLength(6);
+        // HOS-3257 removed `review-replies`: owners already answer reviews.
+        expect(SOON_ITEMS).toHaveLength(5);
     });
 
     it('every item has a unique id', () => {

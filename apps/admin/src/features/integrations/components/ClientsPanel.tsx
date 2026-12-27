@@ -6,6 +6,7 @@ import { PermissionGate } from '@/components/auth/PermissionGate';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { pickAgeUnit } from '../format-age';
 import { useIntegrationClients } from '../hooks/useIntegrations';
 import type { WireClientListItem } from '../types';
@@ -32,7 +33,7 @@ export function ClientsPanel() {
                 header: t('admin-integrations.clients.columns.name'),
                 cell: ({ row }) => (
                     <Link
-                        to="/platform/integrations/$id"
+                        to={ADMIN_ROUTES.integrations.detail}
                         params={{ id: row.original.id }}
                         className="font-medium text-primary hover:underline"
                     >

@@ -234,6 +234,9 @@ export function checkCanViewEvent(actor: Actor, event: Event): void {
 
     // Public events: anyone can view
     if (event.visibility === VisibilityEnum.PUBLIC) return;
+    // The author always reads their own event, whatever its visibility: the
+    // editor loads through this check. Deleted rows were already refused above.
+    if (actor.id === event.authorId) return;
     // Private/restricted: only with the relevant view permission. EVENT_VIEW_ALL
     // is accepted here too so the soft-deleted exemption above is self-sufficient
     // and does not silently rely on seed roles bundling EVENT_VIEW_ALL with

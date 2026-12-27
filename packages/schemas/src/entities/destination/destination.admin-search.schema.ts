@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
 import { createBooleanQueryParam } from '../../common/boolean-params.js';
-import { DestinationTypeEnumSchema } from '../../enums/index.js';
+import { DestinationTypeEnumSchema, ModerationStatusEnumSchema } from '../../enums/index.js';
 
 /**
  * Admin search schema for destinations.
@@ -33,6 +33,7 @@ import { DestinationTypeEnumSchema } from '../../enums/index.js';
  * ```
  */
 export const DestinationAdminSearchSchema = AdminSearchBaseSchema.extend({
+    moderationState: ModerationStatusEnumSchema.optional(),
     /** Filter by parent destination UUID */
     parentDestinationId: z
         .string()

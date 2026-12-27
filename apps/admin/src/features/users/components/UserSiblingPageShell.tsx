@@ -23,6 +23,7 @@ import { PageTabs, userTabs } from '@/components/layout/PageTabs';
 import { useUserHeaderProps } from '@/features/users/hooks/useUserHeaderProps';
 import { useDeleteUserMutation, useUserQuery } from '@/features/users/hooks/useUserQuery';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 export interface UserSiblingPageShellProps {
     readonly userId: string;
@@ -86,14 +87,14 @@ export function UserSiblingPageShell({ userId, children }: UserSiblingPageShellP
             permission={PermissionEnum.USER_DELETE}
             useDeleteMutation={useDeleteUserMutation}
             variant="responsive"
-            onDeleted={() => navigate({ to: '/access/users' })}
+            onDeleted={() => navigate({ to: ADMIN_ROUTES.users.list })}
         />
     );
 
     const headerTabs = (
         <PageTabs
             tabs={userTabs}
-            basePath={`/access/users/${userId}`}
+            basePath={`${ADMIN_ROUTES.users.list}/${userId}`}
             className="!mb-0 !border-b-0"
         />
     );

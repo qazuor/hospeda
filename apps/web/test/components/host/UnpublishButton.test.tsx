@@ -19,8 +19,8 @@ vi.mock('../../../src/components/host/UnpublishButton.module.css', () => ({
 
 const unpublishMock = vi.fn();
 vi.mock('../../../src/lib/api/endpoints-protected', () => ({
-    accommodationEditApi: {
-        unpublish: (args: { id: string }) => unpublishMock(args)
+    publishApi: {
+        unpublish: (args: { vertical: string; id: string }) => unpublishMock(args)
     }
 }));
 
@@ -60,7 +60,7 @@ function renderConfirming({
     });
     render(
         <UnpublishButton
-            accommodationId="acc-1"
+            listingId="acc-1"
             locale="es"
             label="Despublicar"
             confirmText="¿Despublicar esta propiedad?"
@@ -113,7 +113,7 @@ describe('TEST:V8a:7 UnpublishButton — rows 2 and 25 in the confirmation', () 
         // Arrange
         render(
             <UnpublishButton
-                accommodationId="acc-1"
+                listingId="acc-1"
                 locale="es"
                 label="Despublicar"
                 confirmText="¿Despublicar esta propiedad?"
@@ -148,5 +148,33 @@ describe('TEST:B13b:2 AC:B13b:2 — la confirmación nombra los destaques recurr
         expect(screen.queryAllByTestId('unpublish-recurring-note')).toHaveLength(0);
         expect(screen.queryAllByTestId('unpublish-recurring-addon')).toHaveLength(0);
         expect(screen.queryAllByTestId('unpublish-recurring-withdraw-link')).toHaveLength(0);
+    });
+});
+
+describe('UnpublishButton by vertical (P-005)', () => {
+    afterEach(() => vi.clearAllMocks());
+
+    it.each([
+        'venue',
+        'experience'
+    ] as const)('unpublishes a %s through its own route', (vertical) => {
+        unpublishMock.mockResolvedValue({ ok: false, error: { status: 500, message: 'x' } });
+        render(
+            <UnpublishButton
+                listingId="l-1"
+                vertical={vertical}
+                locale="es"
+                label="Despublicar"
+                confirmText="¿Despublicar?"
+                confirmYes="Sí, despublicar"
+                confirmNo="Cancelar"
+                errorText="No se pudo despublicar."
+                startConfirming
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Sí, despublicar' }));
+
+        expect(unpublishMock).toHaveBeenCalledWith({ vertical, id: 'l-1' });
     });
 });

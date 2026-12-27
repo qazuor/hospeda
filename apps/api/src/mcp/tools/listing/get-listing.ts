@@ -357,6 +357,7 @@ export const getListingTool = defineTool({
         }
         const context = await buildListingContext({
             row: owned.row,
+            vertical: input.vertical,
             amenities: detail.data.amenities,
             features: detail.data.features
         });

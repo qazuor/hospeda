@@ -3,6 +3,7 @@ import { loadHostTradeCategoryFilterOptions } from '@/components/entity-form/fie
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type HostTradeListItem, HostTradeListItemSchema } from '../schemas/host-trades.schemas';
 import { createHostTradesColumns } from './host-trades.columns';
 
@@ -64,7 +65,7 @@ export const hostTradesConfig: EntityConfig<HostTradeListItem> = {
     },
 
     // Routes
-    basePath: '/platform/host-trades',
+    basePath: ADMIN_ROUTES.hostTrades.list,
     detailPath: '/platform/host-trades/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -94,7 +95,7 @@ export const hostTradesConfig: EntityConfig<HostTradeListItem> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/platform/host-trades/new'
+        createButtonPath: ADMIN_ROUTES.hostTrades.create
     },
 
     // Columns

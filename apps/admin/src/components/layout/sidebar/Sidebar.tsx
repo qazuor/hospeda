@@ -15,6 +15,7 @@ import type { TranslationKey } from '@repo/i18n';
 import { CloseIcon } from '@repo/icons';
 import { useSidebarContext } from '@/contexts/sidebar-context';
 import { useUnreadCount } from '@/features/conversations/hooks/useUnreadCount';
+import { useActiveNavItem } from '@/hooks/use-current-section';
 import { useCurrentSidebar } from '@/hooks/use-current-sidebar';
 import { useTranslations } from '@/hooks/use-translations';
 import type { VisibleGroupItem, VisibleLinkItem } from '@/hooks/use-visible-sidebar-items';
@@ -52,6 +53,7 @@ function SidebarInner({
     // Filter + annotate items via the NEW permission system.
     const rawItems = sidebar?.items ?? [];
     const visibleItems = useVisibleSidebarItems({ items: rawItems });
+    const activeItemId = useActiveNavItem()?.itemId;
 
     if (!sidebar) {
         return null;
@@ -133,6 +135,7 @@ function SidebarInner({
                                     <SidebarGroup
                                         key={item.id}
                                         item={item as VisibleGroupItem}
+                                        activeItemId={activeItemId}
                                         onItemClick={closeMobile}
                                     />
                                 );
@@ -143,6 +146,7 @@ function SidebarInner({
                                 <SidebarItem
                                     key={item.id}
                                     item={linkItem}
+                                    isActive={linkItem.id === activeItemId}
                                     unreadCount={linkItem._unreadCount}
                                     onClick={closeMobile}
                                 />

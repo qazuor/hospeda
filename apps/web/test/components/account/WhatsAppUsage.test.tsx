@@ -195,9 +195,11 @@ describe('WhatsAppUsage — HOS-2783 breakdown', () => {
         expect(screen.getByText(/Llegaste al límite de interacciones de tu prueba\./)).toBeTruthy();
         const link = screen.getByRole('link', { name: 'Ver planes' });
         expect(link.getAttribute('href')).toContain('/planes/anfitriones');
+        // A trial alone has no monthly quota for the pack to raise
+        expect(screen.queryByRole('link', { name: 'Sumar más interacciones' })).toBeNull();
     });
 
-    it('warns at 80% of a mixed total with the neutral copy and no plans link', () => {
+    it('warns at 80% of a mixed total with the neutral copy, the pack and no plans link', () => {
         // Act
         renderUsage({
             count: 0,
@@ -213,6 +215,7 @@ describe('WhatsAppUsage — HOS-2783 breakdown', () => {
         // Assert
         expect(screen.getByText('Ya usaste el 80% de tus interacciones.')).toBeTruthy();
         expect(screen.queryByRole('link', { name: 'Ver planes' })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Sumar más interacciones' })).toBeTruthy();
     });
 
     it('warns at 80% of a monthly quota with the monthly copy and no title or breakdown', () => {
@@ -233,7 +236,114 @@ describe('WhatsAppUsage — HOS-2783 breakdown', () => {
 
         // Assert
         expect(container.textContent).toBe(
-            '40 de 50 interacciones este mesAtención: Ya usaste el 80% de tus interacciones de este mes.'
+            '40 de 50 interacciones este mesAtención: Ya usaste el 80% de tus interacciones de este mes. Sumar más interacciones'
         );
+    });
+});
+
+describe('WhatsAppUsage — near-limit links (HOS-3253 follow-up)', () => {
+    it('at the limit of a plan quota links only the extra pack, preselected in the store', () => {
+        // Act
+        renderUsage({
+            count: 300,
+            limit: 300,
+            remaining: 0,
+            period: { kind: 'calendar_month', endsAt: MONTH_END },
+            terms: [
+                monthly(0, [
+                    { sourceKind: 'PLAN', vertical: 'accommodation', name: 'Premium', limit: 300 }
+                ])
+            ]
+        });
+
+        // Assert: the plan already includes the assistant, so no plans link
+        expect(screen.getByText(/Llegaste al límite de interacciones de este mes\./)).toBeTruthy();
+        const pack = screen.getByRole('link', { name: 'Sumar más interacciones' });
+        expect(pack.getAttribute('href')).toBe(
+            '/es/mi-cuenta/complementos/?product=extra-whatsapp-interactions-150'
+        );
+        expect(screen.queryByRole('link', { name: 'Ver planes' })).toBeNull();
+    });
+
+    it('near the limit of an add-on-only quota links the pack and the plans of its vertical', () => {
+        // Act
+        renderUsage({
+            count: 120,
+            limit: 150,
+            remaining: 30,
+            period: { kind: 'calendar_month', endsAt: MONTH_END },
+            terms: [
+                monthly(
+                    30,
+                    [
+                        {
+                            sourceKind: 'ADDON',
+                            vertical: 'venue',
+                            name: 'Asistente por WhatsApp',
+                            limit: 150
+                        }
+                    ],
+                    150
+                )
+            ]
+        });
+
+        // Assert
+        expect(
+            screen.getByText(/Ya usaste el 80% de tus interacciones de este mes\./)
+        ).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Sumar más interacciones' })).toBeTruthy();
+        const plans = screen.getByRole('link', { name: 'Ver planes' });
+        expect(plans.getAttribute('href')).toContain('/planes/');
+        expect(plans.getAttribute('href')).not.toContain('/planes/anfitriones');
+    });
+
+    it('offers no plans link when the add-on sits next to a courtesy or grant', () => {
+        // Act
+        renderUsage({
+            count: 0,
+            limit: 450,
+            remaining: 0,
+            period: { kind: 'calendar_month', endsAt: MONTH_END },
+            terms: [
+                monthly(
+                    0,
+                    [
+                        {
+                            sourceKind: 'PERMANENT_GRANT',
+                            vertical: 'accommodation',
+                            name: null,
+                            limit: 300
+                        },
+                        { sourceKind: 'ADDON', vertical: 'accommodation', name: null, limit: 150 }
+                    ],
+                    450
+                )
+            ]
+        });
+
+        // Assert
+        expect(screen.getByRole('link', { name: 'Sumar más interacciones' })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Ver planes' })).toBeNull();
+    });
+
+    it('shows no links while under 80%', () => {
+        // Act
+        renderUsage({
+            count: 10,
+            limit: 150,
+            remaining: 140,
+            period: { kind: 'calendar_month', endsAt: MONTH_END },
+            terms: [
+                monthly(
+                    140,
+                    [{ sourceKind: 'ADDON', vertical: 'accommodation', name: null, limit: 150 }],
+                    150
+                )
+            ]
+        });
+
+        // Assert
+        expect(screen.queryAllByRole('link')).toHaveLength(0);
     });
 });

@@ -175,6 +175,7 @@ vi.mock('@repo/logger', () => {
         SESSION_SIGNOUT: 'session.signout',
         USER_ADMIN_MUTATION: 'user.admin.mutation',
         ROUTE_MUTATION: 'route.mutation',
+        ADMIN_MUTATION: 'admin.mutation',
         MCP_TOOL_CALL: 'mcp.tool.call',
         MCP_CONNECTION_REVOKED: 'mcp.connection.revoked',
         WHATSAPP_LINK_REVIEW_RESOLVED: 'whatsapp.link_review.resolved'
@@ -427,6 +428,16 @@ vi.mock('../src/lib/sandbox-account', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../src/lib/sandbox-account')>()),
     readSandboxAccountFlag: async () => false,
     resolveSandboxAccountFlag: async () => false
+}));
+
+// Every admin route that modifies writes to the audit register (HOS-3792), and
+// refuses the change when it cannot (HOS-3785). Route suites have no database, so
+// the write answers "recorded" by default. The register's own suites
+// (`test/middlewares/admin-mutation-audit*.test.ts`) mock it again or read the real
+// module with `vi.importActual`. A plain function, not `vi.fn`:
+// `vi.resetAllMocks()` must not turn it off.
+vi.mock('../src/middlewares/admin-mutation-audit.store', () => ({
+    recordAdminMutation: async () => ({ id: '00000000-0000-4000-8000-00000000a0d1' })
 }));
 
 // Global test cleanup

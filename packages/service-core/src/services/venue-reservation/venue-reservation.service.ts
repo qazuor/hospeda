@@ -731,10 +731,16 @@ export class VenueReservationService {
             const pendingCount = rows.filter(
                 (row) => row.status === VenueReservationStatusEnum.REQUESTED
             ).length;
+            // Cross-date: a request for another night must not be invisible from this day.
+            const pendingByDate = await this.reservations.countPendingByDate({
+                venueId,
+                fromDate: toBuenosAiresDate({ instant: this.now() })
+            });
             return {
                 data: {
                     date,
                     pendingCount,
+                    pendingByDate,
                     items: rows.map((row) =>
                         projectOwnerView({
                             row,

@@ -6,6 +6,7 @@ import type { SectionConfig } from '@/components/entity-form/types/section-confi
 import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
 import { useTranslations } from '@/hooks/use-translations';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createEventConsolidatedConfig } from '../config';
 import { useEventQuery, useUpdateEventMutation } from './useEventQuery';
 
@@ -67,9 +68,9 @@ export const useEventPage = (entityId: string) => {
     const switchToEdit = () => setMode('edit');
 
     // Navigation
-    const goToList = () => navigate({ to: '/events' });
-    const goToView = () => navigate({ to: `/events/${entityId}` });
-    const goToEdit = () => navigate({ to: `/events/${entityId}/edit` });
+    const goToList = () => navigate({ to: ADMIN_ROUTES.events.list });
+    const goToView = () => navigate({ to: `${ADMIN_ROUTES.events.list}/${entityId}` });
+    const goToEdit = () => navigate({ to: `${ADMIN_ROUTES.events.list}/${entityId}/edit` });
 
     // Get sections based on current mode
     const getSections = (): SectionConfig[] => {

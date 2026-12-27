@@ -104,9 +104,14 @@ locales/
 │   ├── admin-tabs.json        # Admin panel tab labels
 │   ├── account.json           # User account pages
 │   └── review.json            # Review components
-├── en/                    # English (same structure)
-└── pt/                    # Portuguese (same structure)
+├── en/                    # English (same structure, without admin-*)
+└── pt/                    # Portuguese (same structure, without admin-*)
 ```
+
+**The admin panel is Spanish only (HOS-3674).** Write the texts of an `admin-*` namespace
+only in `es`; `check-locales` ignores whatever `en` and `pt` still hold for it, and `t()`
+falls back to `es`. The rule is the `admin-` prefix, not a list: every other namespace, web
+or email, needs all three languages or CI fails.
 
 ### Translation File Format
 
@@ -230,7 +235,7 @@ t('common.buttons.invalid'); // ✗ TypeScript error
 2. **Use consistent keys** - follow naming conventions
 3. **Provide fallbacks** - always have English translations
 4. **Avoid hardcoding text** - use translation keys everywhere
-5. **Keep translations in sync** - ensure all keys exist in all locales
+5. **Keep translations in sync** - ensure all keys exist in all locales (`admin-*`: only `es`)
 6. **Use variables** for dynamic content
 7. **Test both locales** - ensure UI works in all languages
 8. **Respect locale formats** - dates, numbers, currencies

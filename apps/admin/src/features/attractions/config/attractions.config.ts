@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { type Attraction, AttractionListItemSchema } from '../schemas/attractions.schemas';
 import { createAttractionsColumns } from './attractions.columns';
 
@@ -32,7 +33,7 @@ export const attractionsConfig: EntityConfig<Attraction> = {
     },
 
     // Routes
-    basePath: '/content/destination-attractions',
+    basePath: ADMIN_ROUTES.attractions.list,
     detailPath: '/content/destination-attractions/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -70,7 +71,7 @@ export const attractionsConfig: EntityConfig<Attraction> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/content/destination-attractions/new'
+        createButtonPath: ADMIN_ROUTES.attractions.create
     },
 
     // Columns

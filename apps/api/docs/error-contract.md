@@ -75,7 +75,7 @@ keep the order and document it, rather than move the gate after auth.
 | Price alert requested for an accommodation with no price («Precio a consultar», HOS-2671) | **422** | `PRICE_ALERT_NO_PRICE` |
 | Card signup refused by the payment provider (S1, `POST /protected/billing/subscriptions`; HOS-2728): `reason: PROVIDER_REJECTED`, `details.cause` is `PAYER_EMAIL_NOT_ACCEPTED` (RP21 with test credentials, RP22 `User bad request` with production ones) or `PAYER_SITE_MISMATCH` (RP23, HOS-3021) only for a measured refusal, else `CREATION_FAILED` | **422** | `VALIDATION_ERROR` |
 | State conflict | **409** | `ALREADY_EXISTS` |
-| Moderation already resolved (HOS-4141, `POST /admin/destinations/reviews/:id/moderate`): the body carries `expectedState` and the item is no longer in that state, or already is in the decided one. `error.reason = MODERATION_ALREADY_RESOLVED`, public `error.details.currentState`. Nothing is written, recalculated or revalidated. Without `expectedState` this never happens | **409** | `ALREADY_EXISTS` |
+| Moderation already resolved (`POST /admin/destinations/reviews/:id/moderate` HOS-4141, `POST /admin/accommodations/reviews/:id/moderate` HOS-4137, `PATCH /admin/{accommodations,venues,experiences}/:id/videos/:assetId/moderation` HOS-4143): the body carries `expectedState` and the item is no longer in that state, or already is in the decided one. `error.reason = MODERATION_ALREADY_RESOLVED`, public `error.details.currentState`. Nothing is written, recalculated, revalidated or notified. Without `expectedState` this never happens | **409** | `ALREADY_EXISTS` |
 | Venue guest list refusal (HOS-3195): `LIST_FULL`, `LIST_CLOSED`, `INVALID_TRANSITION`, `CANCEL_WINDOW_CLOSED`, `EVENT_HAS_ACTIVE_ENTRIES`; `error.reason` is the same identifier. `ALREADY_REGISTERED` keeps `ALREADY_EXISTS` | **409** | the reason itself |
 | Provisioning retry on a lead that is not `approved` (`details.reason = LEAD_NOT_APPROVED`) | **409** | `ALREADY_EXISTS` |
 | New self-service paid signups paused (S1 checkout; first publish that would start a trial: reason FIRST_PUBLISH_PAUSED) | **409** | `NEW_PAID_SIGNUPS_FROZEN` |
@@ -136,6 +136,13 @@ cannot be used to probe permissions. The allowed operations are `VERIFY_EMAIL`,
 `REACTIVATE_LISTING`, `DELETE_LISTING`, `REGULARIZE_CHARGE`, and `CLOSE_ACCOUNT`.
 They are declared by `emailUnverifiedOperation` on `createProtectedRoute` and `createProtectedListRoute`. For `CHANGE_EMAIL`, the Partner link is read through `PartnerService.getOwn`; a failed lookup returns 503.
 For an unverified account, an operation on the list runs without the staff permissions in `UNVERIFIED_STAFF_BYPASS_PERMISSIONS` (`apps/api/src/middlewares/step2-staff-bypass.ts`), so a foreign resource answers exactly as it does for an account without that permission.
+
+An account that must change its password (`users.must_change_password`) receives
+**403** `PASSWORD_CHANGE_REQUIRED` on every `/api/v1/protected/*` and, since HOS-4427,
+every `/api/v1/admin/*` route, before the permission check. The only exempt route of
+both tiers is `POST /api/v1/protected/auth/change-password`; reading the session and
+signing out live outside them. The gate is `mustChangePasswordGate`
+(`apps/api/src/middlewares/must-change-password.ts`).
 
 ### The one-address rule (HOS-1810)
 
@@ -412,6 +419,8 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `ALREADY_EXISTS` with `reason: 'DUPLICATE_LOCATION'` | `{ reason: 'DUPLICATE_LOCATION', existingListingId }` | The owner editor links to the listing that already holds the address. The id is always one of the caller's own listings: a duplicate held by another owner never produces this error. |
 | `ALREADY_EXISTS` with `reason: 'MODERATION_ALREADY_RESOLVED'` | `{ currentState }` | The admin moderation queue says that someone else already decided and shows the state the item is in now (HOS-4141). Admin-only routes; no user data travels. |
 | `ALREADY_EXISTS` with `reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT'` | `{ reason: 'LOCATION_EXCEPTION_REVOKE_CONFLICT', existingListingId }` | The admin form links to the owner's other published listing that would share the address once the exception is removed. Admin-only route; the id is the same owner's. |
+| `VALIDATION_ERROR` with `reason: 'AI_PROVIDER_URL_NOT_ALLOWED'` | `{ field: 'metadata.baseURL', reason }` | The admin AI credential form shows the refusal next to the address (HOS-4435). It never says what the name resolves to nor which check failed. Admin-only routes: saving, rotating the key, listing the models and previewing them, because the stored address is checked again before the key is sent. |
+| `VALIDATION_ERROR` with `reason: 'AI_KEY_REQUIRED_FOR_NEW_HOST'` | `{ field: 'plaintextKey', reason }` | The same form asks for the key again when the credential moves to another server (HOS-4435). No part of the stored key travels. |
 | `VALIDATION_ERROR` with `reason: 'BUSINESS_LINES_INVALID'` | `{ field: 'businessLines', reason }` | `apps/web/src/lib/forms/field-errors.ts` maps `details.reason` to the business-line selector's message; without it production falls back to the generic banner instead of naming the rejected rule. |
 | `VALIDATION_ERROR` with `reason: 'SECTION_ABSENT'` | `{ reason: 'SECTION_ABSENT', section }` | The admin create form needs the absent section identifier to explain which section the selected business lines do not offer. |
 | `VALIDATION_ERROR` with `reason: 'NO_SOURCE_TEXT'` | `{ reason: 'NO_SOURCE_TEXT' }` | "Traducir con IA" on a field whose Spanish source is empty (HOS-2658 AC-20). The translations section tells the owner to write the Spanish first instead of showing a generic error. Gated on the code AND the exact top-level reason; carries no listing data. |
@@ -1122,6 +1131,43 @@ proposal (DEC-RF-002).
 
 A non-uuid `markId`, a body without an integer `expectedVersion` ≥ 1, an extra key, a repeated payment pair, or an empty or over-2000-character note is a 400 from the schema. The mark is read before the subject, so an unknown mark is 404 for an actor with the permission, as in actions 8 and 14; 403 can come from the route factory (permission) or the service (system actor, actor = subject). `MARK_HAS_UNRESOLVED_PAYMENTS` is a hung payment attached to the mark, unresolved, and not named in the request; `MARK_PAYMENT_NOT_HUNG` is a named payment that is not an unresolved hung payment on that mark; `MARK_VERSION_CONFLICT` means the mark changed since the person read it (for example, a new hung payment arrived): reread and confirm again. `MARK_CLOSES_ONLY_BY_REFUND` is a request that names payments to resolve without refund on a page-charge mark of a one-time addon (`DIVERGENCIA_DE_MONTO`, `COBRO_DUPLICADO`, `ORDEN_PAGADA_SIN_INSTANCIA`): since HOS-2179 D1 that mark holds the charge's own payment, which closes only through a refund (owner decision, option 3). It can be lifted once the refund settles that payment (or a chargeback resolves it); the list marks it with `liftRequiresRefund: true` until then. `CHARGEBACK_OUTCOME_REQUIRED` is a `CONTRACARGO` mark lifted without `chargebackOutcome` (`UPHELD`: the chargeback stands; `REVERSED`: the bank reversed it in Hospeda's favour), and `CHARGEBACK_OUTCOME_NOT_ALLOWED` is an outcome sent for any other reason (HOS-2780 D-6). Both are 422 business rules, like `MARK_PAYMENT_NOT_HUNG`: the body shape is valid and whether an outcome is required depends on the stored mark's reason, so the service answers it right after reading the mark, before the lifted, payment and version checks. An outcome outside those two values is a 400 from the schema. No rejection writes anything.
 
+## Deleting, banning and demoting a privileged account (HOS-4437)
+
+`DELETE /api/v1/admin/users/{id}` follows the same rule as `POST .../{id}/ban`. After
+permission (403), shape (400) and existence (404, also for an account already deleted):
+
+| Situation | Status | `error.code` | `error.reason` |
+|---|---|---|---|
+| Target = actor | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_SELF` / `CANNOT_BAN_SELF` |
+| Target holds `USER_BLOCK` or `USER_BLOCK_PRIVILEGED` and the actor lacks `USER_BLOCK_PRIVILEGED` | **403** | `FORBIDDEN` | `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` |
+| Target is the last active SUPER_ADMIN | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_LAST_SUPER_ADMIN` / `CANNOT_BAN_LAST_SUPER_ADMIN` |
+
+`DELETE /api/v1/admin/users/{id}/roles/SUPER_ADMIN` on that same account answers **400**
+`VALIDATION_ERROR` with `LAST_SUPER_ADMIN_REVOKE`, next to the `LAST_ROLE_REVOKE` of the
+same endpoint. Active means not deleted and not under an active ban. The four operations
+(the fourth is action 24, below) count inside their transaction with the same row lock
+(`packages/service-core/src/services/user/user.last-super-admin.ts`), so two simultaneous
+requests cannot leave the panel without a SUPER_ADMIN. `users.lifecycle_state` is not part
+of the rule: it does not decide who can sign in.
+
+`POST /api/v1/admin/users/{id}/restore` applies the second row of the table, right after
+existence (404): a deleted account keeps its roles, so restoring a privileged one gives
+that power back.
+
+## A closed account does not come back (HOS-4501)
+
+Action 24 (below) and the removal of an account nobody claimed replace its mailbox and
+delete its credentials for good. After permission, shape, existence and the
+privileged-target rule, these answer **409** `ALREADY_EXISTS` with
+`error.reason: ACCOUNT_CLOSED`, and write nothing:
+
+- `POST /api/v1/admin/users/{id}/restore`;
+- `PUT` and `PATCH /api/v1/admin/users/{id}` with an `email` other than the current one.
+
+What decides is what the closure wrote (the `account.closed_on_request` event, or the
+pseudonym of that account), read by `accountClosureModel.isClosed`. An account deleted
+any other way is still restored.
+
 ## Action 24 (V8a.3, HOS-1494)
 
 `GET` and `POST /api/v1/admin/users/{id}/close-on-request`: administrative
@@ -1139,6 +1185,7 @@ there never reveals whether the account exists.
 | Target holds an effective permission the actor lacks (an ADMIN closing a SUPER_ADMIN) | **403** | `FORBIDDEN` | `SUBJECT_OUTRANKS_ACTOR` |
 | `POST` reason missing, blank or over 2000 characters | **400** | `VALIDATION_ERROR` | — |
 | Account does not exist, or is already closed (`deleted_at` set) | **404** | `NOT_FOUND` | — |
+| Target is the last active SUPER_ADMIN (HOS-4437; two of them closing each other at once) | **422** | `VALIDATION_ERROR` | `CANNOT_DELETE_LAST_SUPER_ADMIN` |
 | `canCharge` (`puedeCobrarle`) answers yes | **422** | `VALIDATION_ERROR` | `ACCOUNT_CAN_STILL_BE_CHARGED` |
 | A listing with `deleted_at IS NULL` is outside `PURGED` | **422** | `VALIDATION_ERROR` | `ACCOUNT_HAS_LISTINGS` |
 | The live partner presence still holds content | **422** | `VALIDATION_ERROR` | `ACCOUNT_HAS_PARTNER_PRESENCE` |

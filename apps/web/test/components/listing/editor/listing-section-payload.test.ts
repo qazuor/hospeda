@@ -140,9 +140,24 @@ describe('every PATCH key has exactly one owning section', () => {
         ).toEqual([]);
     });
 
-    it('should not let two sections claim the same key', () => {
-        const duplicates = owned.filter((key, index) => owned.indexOf(key) !== index);
+    // Per vertical: the map is the union across verticals, and `location` is a
+    // venue page of its own but part of the experience meeting-point page
+    // (HOS-806). A listing only ever renders its own vertical's sections.
+    it.each([
+        'venue',
+        'experience'
+    ] as const)('should not let two %s sections claim the same key', (vertical) => {
+        const perVertical = (
+            LISTING_SECTIONS[vertical] as ReadonlyArray<{
+                readonly id: string;
+                readonly fields: readonly string[];
+            }>
+        )
+            .filter((section) => section.id in LISTING_SECTION_PAYLOAD_KEYS)
+            .flatMap((section) => section.fields);
+        const duplicates = perVertical.filter((key, index) => perVertical.indexOf(key) !== index);
 
+        expect(perVertical.length).toBeGreaterThan(0);
         expect(
             duplicates,
             `these PATCH keys are claimed by more than one section: ${duplicates.join(', ')}`

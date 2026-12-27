@@ -863,6 +863,7 @@
             "loading": "Carregando reservas...",
             "pendingCount_one": "{{count}} solicitação pendente",
             "pendingCount_other": "{{count}} solicitações pendentes",
+            "pendingDays": "Dias com solicitações pendentes",
             "empty": "Não há reservas para este dia.",
             "groupTime": "Chegada {{time}}",
             "people_one": "{{count}} pessoa",

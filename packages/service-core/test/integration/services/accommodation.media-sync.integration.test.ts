@@ -106,13 +106,14 @@ describe('syncAccommodationMedia — T-011', () => {
     // -------------------------------------------------------------------------
     it('T-011-a: inserts featured, gallery, and archived rows with correct fields', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
 
             // Act
             await syncAccommodationMedia({
                 accommodationId,
                 media: FULL_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -162,13 +163,14 @@ describe('syncAccommodationMedia — T-011', () => {
     // -------------------------------------------------------------------------
     it('T-011-b: second sync replaces all rows with no duplicates', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
 
             // First sync: FULL_MEDIA (4 rows)
             await syncAccommodationMedia({
                 accommodationId,
                 media: FULL_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -177,6 +179,7 @@ describe('syncAccommodationMedia — T-011', () => {
                 accommodationId,
                 media: UPDATED_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -203,13 +206,14 @@ describe('syncAccommodationMedia — T-011', () => {
     // -------------------------------------------------------------------------
     it('T-011-c: media===undefined leaves existing rows untouched', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
 
             // Seed some rows first
             await syncAccommodationMedia({
                 accommodationId,
                 media: FULL_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -224,6 +228,7 @@ describe('syncAccommodationMedia — T-011', () => {
                 accommodationId,
                 media: undefined,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -245,13 +250,14 @@ describe('syncAccommodationMedia — T-011', () => {
     // -------------------------------------------------------------------------
     it('T-011-d: media===null deletes all rows for the accommodation', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
 
             // Seed some rows first
             await syncAccommodationMedia({
                 accommodationId,
                 media: FULL_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -266,6 +272,7 @@ describe('syncAccommodationMedia — T-011', () => {
                 accommodationId,
                 media: null,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -283,12 +290,13 @@ describe('syncAccommodationMedia — T-011', () => {
     // -------------------------------------------------------------------------
     it('T-011-e: gallery-only media assigns sort_order starting at 0', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
 
             await syncAccommodationMedia({
                 accommodationId,
                 media: GALLERY_ONLY_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -314,12 +322,13 @@ describe('syncAccommodationMedia — T-011', () => {
     // -------------------------------------------------------------------------
     it('T-011-f: only the featuredImage row has isFeatured=true', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
 
             await syncAccommodationMedia({
                 accommodationId,
                 media: FULL_MEDIA,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -340,7 +349,7 @@ describe('syncAccommodationMedia — T-011', () => {
     // -------------------------------------------------------------------------
     it('T-011-g: media with no photo keys inserts no rows (only videos etc.)', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
 
             const emptyMedia = {} as unknown as Media;
 
@@ -348,6 +357,7 @@ describe('syncAccommodationMedia — T-011', () => {
                 accommodationId,
                 media: emptyMedia,
                 mediaModel,
+                uploadedById: userId,
                 tx
             });
 
@@ -378,13 +388,19 @@ describe('syncAccommodationMedia — T-011', () => {
 
     it('T-011-h: a photo sent without moderationState is persisted APPROVED', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
             const media = {
                 featuredImage: unmoderated('https://cdn.example.com/h-featured.jpg'),
                 gallery: [unmoderated('https://cdn.example.com/h-gal.jpg')]
             } as unknown as Media;
 
-            await syncAccommodationMedia({ accommodationId, media, mediaModel, tx });
+            await syncAccommodationMedia({
+                accommodationId,
+                media,
+                mediaModel,
+                uploadedById: userId,
+                tx
+            });
 
             const states = await readStates(tx, accommodationId);
             expect(states.get('https://cdn.example.com/h-featured.jpg')).toBe('APPROVED');
@@ -394,7 +410,7 @@ describe('syncAccommodationMedia — T-011', () => {
 
     it('T-011-i: an explicit moderationState wins over the default', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
             const media = {
                 gallery: [
                     { url: 'https://cdn.example.com/i-pending.jpg', moderationState: 'PENDING' },
@@ -402,7 +418,13 @@ describe('syncAccommodationMedia — T-011', () => {
                 ]
             } as unknown as Media;
 
-            await syncAccommodationMedia({ accommodationId, media, mediaModel, tx });
+            await syncAccommodationMedia({
+                accommodationId,
+                media,
+                mediaModel,
+                uploadedById: userId,
+                tx
+            });
 
             const states = await readStates(tx, accommodationId);
             expect(states.get('https://cdn.example.com/i-pending.jpg')).toBe('PENDING');
@@ -412,14 +434,21 @@ describe('syncAccommodationMedia — T-011', () => {
 
     it('T-011-j: inside an action-15 scope a photo without moderationState stays PENDING', async () => {
         await withServiceTestTransaction(async (tx) => {
-            const { accommodationId } = await seedAccommodation(tx);
+            const { accommodationId, userId } = await seedAccommodation(tx);
             const media = {
                 gallery: [unmoderated('https://cdn.example.com/j-gal.jpg')]
             } as unknown as Media;
 
             await runWithAdministrativeAuthorization({
                 authorization: { action: 'ACC_15', subjectId: 'owner-id' },
-                run: () => syncAccommodationMedia({ accommodationId, media, mediaModel, tx })
+                run: () =>
+                    syncAccommodationMedia({
+                        accommodationId,
+                        media,
+                        mediaModel,
+                        uploadedById: userId,
+                        tx
+                    })
             });
 
             const states = await readStates(tx, accommodationId);

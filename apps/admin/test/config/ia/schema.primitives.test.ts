@@ -2,7 +2,9 @@
  * Tests for schema.ts — Core Primitives
  *
  * Covers:
- * - I18nLabelSchema: valid tri-locale objects, rejection of missing/empty locales
+ * - I18nLabelSchema: a non-empty string or a full tri-locale object; rejection of
+ *   empty strings and of missing/empty locales
+ * - resolveLabel: the Spanish text of either form
  * - PermissionExpressionSchema: exact values, prefix wildcards, universal wildcard,
  *   rejection of lowercase / malformed wildcards / empty string
  * - PermissionGateSchema: rejection of empty array, acceptance of ≥1 valid expression
@@ -14,7 +16,8 @@ import {
     I18nLabelSchema,
     OnMissingSchema,
     PermissionExpressionSchema,
-    PermissionGateSchema
+    PermissionGateSchema,
+    resolveLabel
 } from '@/config/ia/schema';
 
 // ============================================================================
@@ -23,6 +26,10 @@ import {
 
 describe('I18nLabelSchema', () => {
     describe('when given valid input', () => {
+        it('should accept a non-empty string', () => {
+            expect(I18nLabelSchema.safeParse('Inicio').success).toBe(true);
+        });
+
         it('should accept a fully populated tri-locale label', () => {
             // Arrange
             const input = { es: 'Inicio', en: 'Home', pt: 'Início' };
@@ -47,6 +54,10 @@ describe('I18nLabelSchema', () => {
     });
 
     describe('when given invalid input', () => {
+        it('should reject an empty string', () => {
+            expect(I18nLabelSchema.safeParse('').success).toBe(false);
+        });
+
         it('should reject an object missing the es locale', () => {
             // Arrange
             const input = { en: 'Home', pt: 'Início' };
@@ -123,6 +134,16 @@ describe('I18nLabelSchema', () => {
             // Assert
             expect(result.success).toBe(false);
         });
+    });
+});
+
+describe('resolveLabel', () => {
+    it('returns a string label as is', () => {
+        expect(resolveLabel({ label: 'Inicio' })).toBe('Inicio');
+    });
+
+    it('returns the Spanish text of the object form', () => {
+        expect(resolveLabel({ label: { es: 'Inicio', en: 'Home', pt: 'Início' } })).toBe('Inicio');
     });
 });
 

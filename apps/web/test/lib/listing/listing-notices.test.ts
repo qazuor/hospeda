@@ -122,7 +122,7 @@ describe('buildListingNoticeViews — one view per kind (HOS-1492)', () => {
         expect(text).toContain(
             'Tenés 2 complementos recurrentes sobre esta ficha: no se vuelven a cobrar mientras esté archivada y terminan cuando se cumpla el período que ya pagaste. Si la sacás del archivo antes de esa fecha, siguen activos y se renuevan como siempre.'
         );
-        expect(text).toContain('La seguís viendo y podés exportarla.');
+        expect(text).toContain('La seguís viendo en tu cuenta.');
         expect(text).toContain('Vuelve sola cuando recuperes la cobertura');
         expect(text).toContain('Vuelven primero las fichas que publicaste más recientemente');
         expect(text).toContain('Podés traerla a borrador cuando quieras, sin pagar.');
@@ -159,9 +159,7 @@ describe('buildListingNoticeViews — one view per kind (HOS-1492)', () => {
         // Assert
         expect(text).toContain('Motivo: Fotos ajenas');
         expect(text).toContain('No se ve en el sitio hasta que un admin levante la moderación.');
-        expect(text).toContain(
-            'Mientras tanto podés verla, exportarla, editarla y borrarla, pero no publicarla.'
-        );
+        expect(text).toContain('Mientras tanto podés editarla y borrarla, pero no publicarla.');
         expect(text).toContain(
             'Tenés 1 complemento recurrente sobre esta ficha: se sigue cobrando hasta que lo des de baja.'
         );

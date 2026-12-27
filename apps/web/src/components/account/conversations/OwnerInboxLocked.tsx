@@ -10,7 +10,7 @@ import { LockedState, Section } from '@/components/account/ui';
 import { helpArticlePath } from '@/lib/help/help-tokens';
 import { createT, type SupportedLocale } from '@/lib/i18n';
 
-/** Help article about the owner inbox (`packages/help/content/es/host/inquiries.md`). */
+/** Help article about the owner inbox (`packages/help/content/es/common/inquiries.md`). */
 const OWNER_INBOX_HELP_ARTICLE = 'inquiries';
 
 /** Props of {@link OwnerInboxLocked}. */

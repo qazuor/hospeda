@@ -7,7 +7,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEntityApi } from '@/components/entity-list/api/createEntityApi';
 import { accommodationsConfig } from '@/features/accommodations/config/accommodations.config';
-import { meAccommodationsConfig } from '@/features/accommodations/config/me-accommodations.config';
 import { experienceListConfig } from '@/features/experience/config/experience.config';
 import { venueListConfig } from '@/features/venue/config/venue.config';
 import { fetchApi } from '@/lib/api/client';
@@ -78,19 +77,6 @@ const cases = [
         name: 'accommodationsConfig',
         schema: accommodationsConfig.listItemSchema,
         endpoint: '/api/v1/admin/accommodations',
-        normal: accommodationNormal,
-        purged: {
-            ...accommodationNormal,
-            ...BLANKED,
-            id: UUID_B,
-            price: null,
-            location: null
-        }
-    },
-    {
-        name: 'meAccommodationsConfig',
-        schema: meAccommodationsConfig.listItemSchema,
-        endpoint: '/api/v1/protected/accommodations',
         normal: accommodationNormal,
         purged: {
             ...accommodationNormal,

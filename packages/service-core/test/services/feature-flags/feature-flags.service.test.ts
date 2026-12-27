@@ -1,6 +1,9 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, type vi } from 'vitest';
-import { FeatureFlagService } from '../../../src/services/feature-flags/feature-flags.service';
+import {
+    clearFeatureFlagCache,
+    FeatureFlagService
+} from '../../../src/services/feature-flags/feature-flags.service';
 import type { Actor } from '../../../src/types';
 import type { StandardModelMock } from '../../utils/modelMockFactory';
 import { createModelMock } from '../../utils/modelMockFactory';
@@ -429,6 +432,55 @@ describe('FeatureFlagService', () => {
     });
 
     describe('deleteFlag()', () => {
+        it('invalidates a live flag evaluated during deletion', async () => {
+            const flag = { ...mockFlag, key: 'delete-during-read' };
+            clearFeatureFlagCache(flag.key);
+            mockModel.findById.mockResolvedValue(flag);
+            mockModel.findByKey.mockResolvedValue(flag);
+            mockModel.softDelete.mockImplementation(async () => {
+                expect(await service.evaluateFlag(flag.key)).toBe(true);
+                mockModel.findByKey.mockResolvedValue(null);
+            });
+
+            await service.deleteFlag(actor, flag.id);
+
+            expect(await service.evaluateFlag(flag.key)).toBe(false);
+        });
+
+        it('forgets the cached flag when the delete was saved but its reply was lost', async () => {
+            const flag = { ...mockFlag, key: 'delete-reply-lost' };
+            clearFeatureFlagCache(flag.key);
+            mockModel.findById.mockResolvedValue(flag);
+            mockModel.findByKey.mockResolvedValue(flag);
+            expect(await service.evaluateFlag(flag.key)).toBe(true);
+            mockModel.softDelete.mockImplementationOnce(async () => {
+                mockModel.findByKey.mockResolvedValue(null);
+                throw new Error('connection lost');
+            });
+
+            await expect(service.deleteFlag(actor, flag.id)).rejects.toThrow('connection lost');
+
+            expect(await service.evaluateFlag(flag.key)).toBe(false);
+        });
+
+        it('does not cache a pre-delete read that resolves after deletion', async () => {
+            const flag = { ...mockFlag, key: 'delete-before-read-resolves' };
+            clearFeatureFlagCache(flag.key);
+            let resolveRead: (value: typeof flag) => void = () => {};
+            const promise = new Promise<typeof flag>((resolve) => {
+                resolveRead = resolve;
+            });
+            mockModel.findById.mockResolvedValue(flag);
+            mockModel.findByKey.mockReturnValueOnce(promise).mockResolvedValue(null);
+
+            const inFlight = service.evaluateFlag(flag.key);
+            await service.deleteFlag(actor, flag.id);
+            resolveRead(flag);
+            await inFlight;
+
+            expect(await service.evaluateFlag(flag.key)).toBe(false);
+        });
+
         it('deletes flag when it exists', async () => {
             mockModel.findById.mockResolvedValue(mockFlag);
             mockModel.softDelete.mockResolvedValue(undefined);

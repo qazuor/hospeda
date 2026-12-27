@@ -25,7 +25,7 @@ export const conversationQueryKeys = {
 /**
  * Fetch the paginated conversations list with optional filters.
  *
- * @param filters - Optional query parameters (status, accommodationId, etc.)
+ * @param filters - Optional query parameters (conversationStatus, search, etc.)
  * @returns TanStack Query result with ConversationListResponse data
  */
 export function useConversations(filters?: ConversationListFilters) {

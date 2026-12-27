@@ -26,6 +26,7 @@ vi.mock('@repo/db', () => ({
 }));
 
 import { buildBaseAuthOptions } from '../../src/lib/auth-base-options';
+import { WEB_SESSION_POLICY } from '../../src/lib/auth-session-policy';
 import { userCreateAfter, userCreateBefore } from '../../src/lib/auth-user-hooks';
 
 const webInput = {
@@ -33,7 +34,8 @@ const webInput = {
     secret: 'a-secret-with-at-least-thirty-two-chars',
     basePath: '/api/auth',
     cookiePrefix: 'better-auth',
-    accountLifecycle: true
+    accountLifecycle: true,
+    sessionPolicy: WEB_SESSION_POLICY
 } as const;
 
 describe('buildBaseAuthOptions', () => {
@@ -117,6 +119,8 @@ describe('buildBaseAuthOptions', () => {
         // Assert
         expect(typeof withLifecycle.sendResetPassword).toBe('function');
         expect(typeof withLifecycle.onPasswordReset).toBe('function');
+        expect(withLifecycle.revokeSessionsOnPasswordReset).toBe(true);
+        expect(without.revokeSessionsOnPasswordReset).toBeUndefined();
         expect('sendResetPassword' in without).toBe(false);
         expect('onPasswordReset' in without).toBe(false);
         expect(without.enabled).toBe(true);

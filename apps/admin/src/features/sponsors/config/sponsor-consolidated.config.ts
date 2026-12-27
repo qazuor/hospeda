@@ -1,5 +1,6 @@
 import type { useTranslations } from '@repo/i18n';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     createBasicInfoConsolidatedSection,
     createContactConsolidatedSection,
@@ -39,6 +40,6 @@ export const createSponsorConsolidatedConfig = (
         entityType: 'sponsor',
         entityName: t('admin-entities.entities.sponsor.singular'),
         entityNamePlural: t('admin-entities.entities.sponsor.plural'),
-        baseRoute: '/sponsors'
+        baseRoute: ADMIN_ROUTES.sponsors.list
     }
 });

@@ -34,11 +34,22 @@ const CATALOG: ListingCatalog = {
     features: [{ id: VEGAN_ID, slug: 'vegan_options' }]
 };
 
+/** A message that names every feature these mapping cases emit. */
+const NAMING_QUERY = [
+    'opciones veganas',
+    'pet spa',
+    'menu sin sal',
+    'wifi 6',
+    'nope',
+    ...Array.from({ length: 20 }, (_, i) => `nope ${i}`)
+].join(', ');
+
 /** Runs the pure half of the pipeline for one vertical. */
 function run(input: {
     readonly vertical: 'venue' | 'experience';
     readonly entities: Record<string, unknown>;
     readonly destinationId?: string;
+    readonly query?: string;
 }) {
     const definition = LISTING_SEARCH_VERTICALS[input.vertical];
     const normalized = normalizeListingModelOutput({
@@ -50,7 +61,8 @@ function run(input: {
         intent: normalized.intent,
         droppedTerms: normalized.droppedTerms,
         catalog: CATALOG,
-        destinationId: input.destinationId
+        destinationId: input.destinationId,
+        userTexts: [input.query ?? NAMING_QUERY]
     });
 }
 

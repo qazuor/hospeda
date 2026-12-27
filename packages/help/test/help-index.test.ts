@@ -69,7 +69,11 @@ const MIGRATION: Readonly<Record<string, readonly [readonly string[], string, re
             ['accommodation', 'experience', 'venue']
         ],
         'ai-assistants': [['experience', 'host', 'partner', 'provider', 'venue'], 'common', []],
-        inquiries: [['host'], 'host', ['accommodation']],
+        inquiries: [
+            ['experience', 'host', 'venue'],
+            'common',
+            ['accommodation', 'experience', 'venue']
+        ],
         calendar: [['host'], 'host', ['accommodation']],
         'provider-directory': [['host'], 'host', []],
         'benefit-usage': [['host'], 'host', []],

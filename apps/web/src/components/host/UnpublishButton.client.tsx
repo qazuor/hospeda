@@ -6,7 +6,7 @@
  * Flow:
  *  1. Idle  → shows the "Despublicar" button.
  *  2. Click → swaps to inline confirmation: "¿Confirmar? [Sí] [No]".
- *  3. Confirm (Sí) → calls POST /api/v1/protected/accommodations/:id/unpublish,
+ *  3. Confirm (Sí) → calls POST /api/v1/protected/{vertical}/:id/unpublish,
  *                    disables UI while pending.
  *  4. Success → reloads the page via window.location.reload().
  *  5. Error   → shows inline error message, re-enables the button.
@@ -16,7 +16,7 @@
  * ```astro
  * <UnpublishButton
  *   client:load
- *   accommodationId={property.id}
+ *   listingId={property.id}
  *   locale={locale}
  *   label={t('host.properties.card.actions.unpublish', 'Despublicar')}
  *   confirmText={t('host.properties.card.actions.unpublishConfirm', '...')}
@@ -27,7 +27,7 @@
  */
 
 import { type JSX, useState } from 'react';
-import { accommodationEditApi } from '@/lib/api/endpoints-protected';
+import { type PublishVerticalSlug, publishApi } from '@/lib/api/endpoints-protected';
 import type { SupportedLocale } from '@/lib/i18n';
 import styles from './UnpublishButton.module.css';
 
@@ -42,8 +42,10 @@ type UnpublishState = 'idle' | 'confirming' | 'pending' | 'error';
  * Props for the UnpublishButton component.
  */
 export interface UnpublishButtonProps {
-    /** The accommodation ID to unpublish. */
-    readonly accommodationId: string;
+    /** The ID of the listing to unpublish. */
+    readonly listingId: string;
+    /** Which vertical the listing belongs to. @default 'accommodation' */
+    readonly vertical?: PublishVerticalSlug;
     /** Current locale — not used for logic but accepted for consistency with other islands. */
     readonly locale: SupportedLocale;
     /** Label for the main danger button (already-translated string). */
@@ -101,7 +103,8 @@ export interface UnpublishButtonProps {
  * @param props - See `UnpublishButtonProps`.
  */
 export function UnpublishButton({
-    accommodationId,
+    listingId,
+    vertical = 'accommodation',
     locale: _locale,
     label,
     confirmText,
@@ -139,7 +142,7 @@ export function UnpublishButton({
         setApiError(null);
         onPendingChange?.(true);
 
-        const result = await accommodationEditApi.unpublish({ id: accommodationId });
+        const result = await publishApi.unpublish({ vertical, id: listingId });
 
         if (!result.ok) {
             setApiError(errorText);

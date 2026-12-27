@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { McpActivityCoverageNote } from '../components/McpActivityCoverageNote';
 import { createMcpActivityColumns } from './mcp-activity.columns';
 
@@ -35,7 +36,7 @@ export const mcpActivityConfig: EntityConfig<McpActivityListItem> = {
     entityType: EntityType.TAG, // Closest available generic type; no LOG type exists
 
     apiEndpoint: '/api/v1/admin/mcp-activity',
-    basePath: '/platform/ops/mcp-activity',
+    basePath: ADMIN_ROUTES.mcpActivity.list,
 
     listItemSchema: McpActivityListItemSchema,
 

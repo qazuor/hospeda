@@ -104,6 +104,12 @@ vi.mock('@repo/db', async (importOriginal) => {
     };
 });
 
+// The query builder above stores nothing, and a change that cannot be recorded is refused
+// (HOS-3785), so the audit write is replaced too.
+vi.mock('../../../src/middlewares/admin-mutation-audit.store', () => ({
+    recordAdminMutation: async () => ({ id: '00000000-0000-4000-8000-00000000a0d1' })
+}));
+
 // Silence logger noise in tests (required because logger is imported at
 // module scope by many src/ files including the auth middleware).
 vi.mock('@repo/logger', () => {

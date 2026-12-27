@@ -32,7 +32,8 @@ import {
 	comparisonScrollsOnMobile,
 	getActivePlans,
 	getComparisonGroups,
-	getVisibleRows
+	getVisibleRows,
+	isGroupRendered
 } from '@/components/billing/plan-comparison-table.helpers';
 import type { PricingAudience } from '@/lib/billing-i18n';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -83,8 +84,7 @@ const isAccommodationAudience = audience === 'owner' || audience === 'tourist';
 // sortOrder-sorted, and the teaser below covers the complex plans (HOS-1032).
 const activePlans = getActivePlans({ plans, audience });
 const scrollsOnMobile = comparisonScrollsOnMobile({ planCount: activePlans.length });
-const groups = getComparisonGroups(audience);
-
+const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({ group, plans: activePlans, touristVipPlan }));
 ---
 
 <div class="comparison-scroll" data-comparison-scroll>

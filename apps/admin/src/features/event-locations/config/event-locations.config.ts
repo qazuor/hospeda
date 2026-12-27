@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     type EventLocation,
     EventLocationListItemSchema
@@ -9,7 +10,7 @@ import {
 import { createEventLocationsColumns } from './event-locations.columns';
 
 export const eventLocationsConfig: EntityConfig<EventLocation> = {
-    name: 'eventLocations',
+    name: 'event-locations',
     entityKey: 'eventLocation',
     entityType: EntityType.EVENT_LOCATION,
 
@@ -29,7 +30,7 @@ export const eventLocationsConfig: EntityConfig<EventLocation> = {
     },
 
     // Routes
-    basePath: '/events/locations',
+    basePath: ADMIN_ROUTES.eventLocations.list,
     detailPath: '/events/locations/[id]',
 
     // Schemas - Use type assertion for Zod version compatibility
@@ -67,7 +68,7 @@ export const eventLocationsConfig: EntityConfig<EventLocation> = {
     layoutConfig: {
         showBreadcrumbs: true,
         showCreateButton: true,
-        createButtonPath: '/events/locations/new'
+        createButtonPath: ADMIN_ROUTES.eventLocations.create
     },
 
     // Columns

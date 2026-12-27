@@ -19,6 +19,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { I18nLabel } from '@/config/ia/primitives';
 import type { RoleConfig, Section } from '@/config/ia/schema';
 
 // ---------------------------------------------------------------------------
@@ -62,9 +63,10 @@ vi.mock('@/hooks/use-translations', () => ({
     useTranslations: () => ({ t: (k: string) => k, locale: 'es' })
 }));
 
-vi.mock('@/hooks/use-localized-label', () => ({
-    useLocalizedLabel: (label: { es: string; en: string; pt: string }) => label.es
-}));
+vi.mock('@/hooks/use-localized-label', async () => {
+    const { resolveLabel } = await import('@/config/ia/primitives');
+    return { useLocalizedLabel: (label: I18nLabel) => resolveLabel({ label }) };
+});
 
 // ---------------------------------------------------------------------------
 // Mock icons
@@ -163,7 +165,6 @@ vi.mock('@/config/ia/validate', () => ({
             }
         },
         dashboards: {},
-        tabs: {},
         createActions: {
             newAccommodation: {
                 id: 'newAccommodation',
@@ -222,9 +223,9 @@ import { BottomNav } from '@/components/layout/mobile-nav/BottomNav';
 function buildRoleConfig(bottomNav: string[] | null, fab: string | null = null): RoleConfig {
     return {
         enabled: true,
-        label: { es: 'Host', en: 'Host', pt: 'Anfitrião' },
+        label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
         mainMenu: ['inicio', 'catalogo'],
-        dashboard: 'hostDashboard',
+        dashboard: 'adminBaseDashboard',
         topbar: { showSearch: false, showQuickCreate: null, accountInMenu: true },
         mobile: { bottomNav, fab },
         labelOverrides: {}

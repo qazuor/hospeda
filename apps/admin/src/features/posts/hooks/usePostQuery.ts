@@ -75,6 +75,18 @@ async function deletePost(id: string) {
 }
 
 /**
+ * Restore a deleted post. The API answers 200 too when somebody else had already
+ * restored it (HOS-3816).
+ */
+async function restorePost(id: string) {
+    await fetchApi<{ success: boolean }>({
+        path: `/api/v1/admin/posts/${id}/restore`,
+        method: 'POST'
+    });
+    return true;
+}
+
+/**
  * Hook to fetch a single post by ID
  */
 export const usePostQuery = (id: string, options?: { enabled?: boolean }) => {
@@ -149,6 +161,27 @@ export const useDeletePostMutation = () => {
         },
         onError: (error, id) => {
             adminLogger.error('[PostMutation] Failed to delete post', { id, error });
+        }
+    });
+};
+
+/**
+ * Hook to restore a deleted post
+ */
+export const useRestorePostMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: string) => restorePost(id),
+        meta: { errorNotice: 'silent' },
+        onSuccess: (_data, id) => {
+            adminLogger.debug('[PostMutation] Post restored successfully', { id });
+
+            queryClient.invalidateQueries({ queryKey: postQueryKeys.detail(id) });
+            queryClient.invalidateQueries({ queryKey: postQueryKeys.lists() });
+        },
+        onError: (error, id) => {
+            adminLogger.error('[PostMutation] Failed to restore post', { id, error });
         }
     });
 };

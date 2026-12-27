@@ -390,21 +390,16 @@ export function AuthProvider({ children, initialAuthState }: AuthProviderProps) 
     ]);
 
     /**
-     * Attach the authenticated user (id + anonymized email) to Sentry so
-     * error events can be cross-referenced with a user id during support/bug
-     * triage, without ever attaching a real email address. Clears the Sentry
-     * user context on logout (`isAuthenticated` flips back to false).
+     * Attach the id of the authenticated user to Sentry, and nothing else of
+     * that person, so error events can be cross-referenced with an account
+     * during support/bug triage. Clears the Sentry user context on logout (`isAuthenticated` flips back to false).
      * No-ops when Sentry is not initialized (dev, or missing DSN).
      */
     useEffect(() => {
         if (!isSentryInitialized()) return;
 
         if (authState.isAuthenticated && authState.user) {
-            setSentryUser({
-                id: authState.user.id,
-                email: authState.user.email,
-                username: authState.user.displayName
-            });
+            setSentryUser({ id: authState.user.id });
         } else {
             setSentryUser(null);
         }

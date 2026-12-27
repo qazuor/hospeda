@@ -3,6 +3,7 @@
         "apps/admin/src/features/alliance-leads/__tests__/no-stale-provisioning-claims.test.ts",
         "apps/admin/test/features/partner-applications/PartnerApplicationActionDialog.test.tsx",
         "apps/admin/test/features/users/role-label-catalog-coverage.test.ts",
+        "apps/admin/test/guards/no-flashy-toast.guard.test.ts",
         "apps/admin/test/lib/breadcrumb-labels.test.ts",
         "apps/admin/test/lib/permission-category-groups.test.ts",
         "apps/api/test/cron/conversation-email-urls.test.ts",
@@ -46,6 +47,7 @@
         "apps/web/test/components/alliance/AllianceLead.styles.test.ts",
         "apps/web/test/components/auth/OAuthConsent.client.test.tsx",
         "apps/web/test/components/billing/PricingCardsGrid.tourist-trial.test.ts",
+        "apps/web/test/components/billing/plan-comparison-card-coverage.test.ts",
         "apps/web/test/components/billing/plan-comparison-catalog-rows.test.ts",
         "apps/web/test/components/billing/plan-description-upcoming-parity.test.ts",
         "apps/web/test/components/billing/pricing-card-catalogue.guard.test.ts",
@@ -129,6 +131,7 @@
         "packages/config/src/__tests__/env-examples.guard.test.ts",
         "packages/config/src/__tests__/env-registry-json.guard.test.ts",
         "packages/config/src/__tests__/env-required-in-prod.guard.test.ts",
+        "packages/config/test/admin-panel-paths.test.ts",
         "packages/db/test/integration/purged-closed-list-from-empty.test.ts",
         "packages/db/test/models/restore-keeps-lifecycle.guard.test.ts",
         "packages/db/test/schemas/business-lines.guard.test.ts",
@@ -140,6 +143,7 @@
         "packages/i18n/test/venue-collection-copy-i18n.test.ts",
         "packages/i18n/test/venue-collection-empty-i18n.test.ts",
         "packages/i18n/test/venue-type-i18n.test.ts",
+        "packages/notifications/test/templates/admin-panel-links.test.tsx",
         "packages/notifications/test/templates/email-components.guard.test.ts",
         "packages/payments/test/probe-manifest.test.ts",
         "packages/portal-routes/test/editor-pages.test.ts",
@@ -365,11 +369,13 @@
         },
         "admin": {
             "test": [
+                "$TURBO_ROOT$/pnpm-lock.yaml",
                 "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
                 "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
                 "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**"
             ],
             "test:coverage": [
+                "$TURBO_ROOT$/pnpm-lock.yaml",
                 "$TURBO_ROOT$/apps/api/src/routes/alliance/**",
                 "$TURBO_ROOT$/packages/service-core/src/services/newsletter/**",
                 "$TURBO_ROOT$/packages/service-core/test/services/newsletter/**"

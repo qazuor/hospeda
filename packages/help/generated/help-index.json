@@ -1,5 +1,5 @@
 {
-  "contentHash": "33a81c439e505e21278f645a9e3a994eeacfe15c6aae750e9bd45e1009eb886b",
+  "contentHash": "a77f9d3bde8b2c558369dccfeda75420541c73a114437e0695d549b4bfe7b752",
   "locales": {
     "es": [
       {
@@ -209,7 +209,7 @@
         "reviewedAt": "2026-12-26",
         "sections": {
           "canDo": "Conectar un asistente de IA a tu cuenta y desconectarlo cuando quieras, desde {{link:aiAssistants|Asistentes de IA}}.\n\nCon un asistente conectado podés, por ejemplo, {{article:reviews|leer tus reseñas}} o {{article:inquiries|responder consultas}}.\n\nTambién podés vincular tu WhatsApp para usar el asistente de Hospeda desde el chat, en la sección «Asistente por WhatsApp» de la misma pantalla. Consulta tus publicaciones, reseñas y consultas, y hace cambios en tus publicaciones después de que los confirmás.",
-          "expect": "- Al desconectarlo pierde el acceso de inmediato, y podés volver a conectarlo.\n- El asistente viene incluido en tu plan, sin costo extra y sin límite de uso. Si tu cuenta tiene solo el plan gratuito, el asistente te avisa y te muestra los planes, y en Mi cuenta → Asistentes de IA vas a ver el mismo aviso.\n- Antes de hacer cualquier cambio, el asistente por WhatsApp te muestra una vista previa con los botones «Enviar» y «Cancelar». No pasa nada hasta que tocás «Enviar»; con «Cancelar» no se hace el cambio, y si tardás demasiado la acción vence y tenés que pedirla de nuevo.\n- El asistente por WhatsApp viene en los planes que lo incluyen o se suma con un complemento, y tiene un límite mensual de interacciones. Una interacción es una respuesta completa del asistente: tocar «Enviar» o «Cancelar» no cuenta. En «Asistentes de IA» ves cuántas usaste, te avisamos cuando te acercás al tope y, si llegás, el asistente te lo dice una vez y retoma el mes siguiente. Si no lo tenés, «Ver el complemento» te lleva a sumarlo; si ya lo tenés, otro complemento suma interacciones.\n- Durante la prueba gratis el asistente por WhatsApp tiene su propio límite de interacciones para toda la prueba: no se renueva al empezar el mes y, si la prueba se extiende, lo que ya usaste sigue contando. Si llegás al tope, el asistente te lo dice una vez y te muestra los planes. Si además tenés un plan pago en otra vertical, primero se usa lo de la prueba y después lo del plan; en «Asistentes de IA» ves cuántas te quedan de cada uno.",
+          "expect": "- Al desconectarlo pierde el acceso de inmediato, y podés volver a conectarlo.\n- El asistente viene incluido en tu plan, sin costo extra y sin límite de uso. Si tu cuenta tiene solo el plan gratuito, el asistente te avisa y te muestra los planes, y en Mi cuenta → Asistentes de IA vas a ver el mismo aviso.\n- Antes de hacer cualquier cambio, el asistente por WhatsApp te muestra una vista previa con los botones «Enviar» y «Cancelar». No pasa nada hasta que tocás «Enviar»; con «Cancelar» no se hace el cambio, y si tardás demasiado la acción vence y tenés que pedirla de nuevo.\n- El asistente por WhatsApp viene en los planes que lo incluyen o se suma con un complemento, y tiene un límite mensual de interacciones. Una interacción es una respuesta completa del asistente: tocar «Enviar» o «Cancelar» no cuenta. En «Asistentes de IA» ves cuántas usaste, te avisamos cuando te acercás al tope y, si llegás, el asistente te lo dice una vez y retoma el mes siguiente. Si no lo tenés, «Ver el complemento» te lleva a sumarlo; si ya lo tenés, el aviso del tope te lleva al complemento que suma más.\n- Durante la prueba gratis el asistente por WhatsApp tiene su propio límite de interacciones para toda la prueba: no se renueva al empezar el mes y, si la prueba se extiende, lo que ya usaste sigue contando. Si llegás al tope, el asistente te lo dice una vez y te muestra los planes. Si además tenés un plan pago en otra vertical, primero se usa lo de la prueba y después lo del plan; en «Asistentes de IA» ves cuántas te quedan de cada uno.",
           "howTo": {
             "after": "",
             "steps": [
@@ -749,24 +749,24 @@
           "addons",
           "fix-request"
         ],
-        "reviewedAt": "2026-12-10",
+        "reviewedAt": "2026-12-26",
         "sections": {
-          "canDo": "Eliminar una propiedad desde su tarjeta en {{link:list:accommodation|Mis alojamientos}}.\n\nPara un comercio o una experiencia, {{link:contact|escribinos}}.",
+          "canDo": "Eliminar una publicación desde su tarjeta en {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}.",
           "expect": "- Antes de confirmar ves los complementos que se pierden con la publicación, sin devolución (mirá {{article:addons|los complementos}}).\n- El borrado es definitivo: textos, fotos y preguntas se borran.",
           "howTo": {
             "after": "",
             "steps": [
-              "Entrá a «Mis alojamientos» y buscá la tarjeta de la propiedad.",
+              "Entrá a «Mis alojamientos», «Mis locales» o «Mis experiencias» y buscá la tarjeta de la publicación.",
               "Abrí el menú «Más acciones» de la tarjeta (el botón de los tres puntos) y elegí «Eliminar». El sitio te pide confirmar y, si la publicación tiene complementos, te muestra cuáles se pierden con ella, sin devolución.",
               "Confirmá con «Sí, eliminar». El borrado es definitivo: el contenido se borra y la publicación no vuelve.",
               "Si lo que querés es sacarla del sitio por un tiempo, es mejor despublicarla (mirá «Pausar y volver a publicar»).",
-              "En comercios y experiencias el portal no ofrece el botón «Eliminar»: contactanos y lo vemos."
+              "Un local con reservas confirmadas no se puede eliminar: cancelalas primero."
             ]
           },
-          "notExpect": "- Recuperar una publicación eliminada.\n- Un botón «Eliminar» en comercios y experiencias.",
+          "notExpect": "- Recuperar una publicación eliminada.\n- Eliminar un local que todavía tiene reservas confirmadas.",
           "troubleshooting": "### Solo quiero sacarla un tiempo {#por-un-tiempo}\n\nNo la elimines: {{article:pause-resume|despublicala}}.\n\n### Está moderada y no sé si borrarla {#moderada}\n\nPrimero mirá {{article:fix-request|qué significa la moderación}}."
         },
-        "summary": "Cómo se elimina una propiedad, qué se pierde y qué pasa en comercios y experiencias.",
+        "summary": "Cómo se elimina una propiedad, un local o una experiencia y qué se pierde.",
         "title": "Eliminar una publicación",
         "translation": null,
         "verticals": [
@@ -1008,10 +1008,10 @@
           "delete-listing",
           "pause-resume"
         ],
-        "reviewedAt": "2026-12-24",
+        "reviewedAt": "2026-12-26",
         "sections": {
           "canDo": "Ver el aviso de arreglo o de moderación en {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}, corregir desde el editor y avisar a Hospeda.",
-          "expect": "- Con un pedido de arreglo la publicación sigue a la vista mientras corregís.\n- «Ya lo corregí» avisa al equipo; el pedido lo cierra Hospeda.\n- Una publicación moderada se puede ver, exportar y editar, pero no publicar.",
+          "expect": "- Con un pedido de arreglo la publicación sigue a la vista mientras corregís.\n- «Ya lo corregí» avisa al equipo; el pedido lo cierra Hospeda.\n- Una publicación moderada se puede editar y borrar, pero no publicar.",
           "howTo": {
             "after": "",
             "steps": [
@@ -1019,7 +1019,7 @@
               "El aviso puede traer una fecha sugerida para corregirlo. Tu publicación sigue a la vista mientras tanto.",
               "Corregí lo que se pidió desde el editor.",
               "Tocá «Ya lo corregí» para avisar a Hospeda. Eso no cierra el pedido ni publica nada: lo revisa el equipo.",
-              "Si la publicación quedó moderada («Ficha moderada»), no se ve en el sitio hasta que un administrador levante la moderación. Mientras tanto podés verla, exportarla y editarla, pero no publicarla. En alojamientos también podés borrarla; en comercios y experiencias el portal no tiene el botón «Eliminar»."
+              "Si la publicación quedó moderada («Ficha moderada»), no se ve en el sitio hasta que un administrador levante la moderación. Mientras tanto podés editarla y borrarla, pero no publicarla."
             ]
           },
           "notExpect": "- Levantar la moderación vos mismo.\n- Que «Ya lo corregí» publique la ficha o cierre el pedido.",
@@ -1202,7 +1202,9 @@
       },
       {
         "audiences": [
-          "host"
+          "experience",
+          "host",
+          "venue"
         ],
         "covers": [
           "tool:get_inquiry",
@@ -1218,7 +1220,7 @@
         "entryFor": [
           "page:mi-cuenta/consultas-propietario"
         ],
-        "folder": "host",
+        "folder": "common",
         "id": "inquiries",
         "keywords": [
           "consulta",
@@ -1240,7 +1242,7 @@
           "ai-assistants",
           "calendar"
         ],
-        "reviewedAt": "2026-12-15",
+        "reviewedAt": "2026-12-26",
         "sections": {
           "canDo": "Leer y responder en {{link:inquiries|Mensajes de huéspedes}} las conversaciones de tus alojamientos, locales y experiencias.",
           "expect": "- Las conversaciones con mensajes sin leer tienen una marca.\n- Un asistente redacta la respuesta y te la muestra antes de enviarla (mirá {{article:ai-assistants|cómo conectarlo}}).",
@@ -1260,7 +1262,9 @@
         "title": "Responder las consultas de los huéspedes",
         "translation": null,
         "verticals": [
-          "accommodation"
+          "accommodation",
+          "experience",
+          "venue"
         ]
       },
       {
@@ -1500,7 +1504,7 @@
           "publish-requirements",
           "ai-assistants"
         ],
-        "reviewedAt": "2026-12-24",
+        "reviewedAt": "2026-12-26",
         "sections": {
           "canDo": "Cargar los días y horarios en que atendés, en {{link:section:venue:horarios|Horarios del comercio}} o {{link:section:experience:horarios|Horarios de la experiencia}}. Cada día puede tener uno o más turnos.",
           "expect": "- Si la hora de cierre es anterior a la de apertura, el turno termina después de la medianoche.\n- Un comercio necesita al menos un día abierto con un turno para publicarse. En una experiencia los horarios son opcionales. Mirá {{article:publish-requirements|qué hace falta para publicar}}.\n- En los comercios, los horarios alimentan el cartel «Abierto ahora» de la ficha y de las tarjetas del listado.\n- Un asistente de IA conectado a tu cuenta también puede cargar tus horarios. Mirá {{article:ai-assistants|cómo conectar un asistente}}.",
@@ -1759,22 +1763,22 @@
           "addons",
           "change-plan"
         ],
-        "reviewedAt": "2026-12-24",
+        "reviewedAt": "2026-12-26",
         "sections": {
-          "canDo": "Despublicar una propiedad desde {{link:list:accommodation|Mis alojamientos}} y volver a publicarla cuando quieras.\n\nLas publicaciones de {{link:list:venue|Mis locales}} y {{link:list:experience|Mis experiencias}} se pausan y reanudan con un asistente de IA.",
+          "canDo": "Despublicar una publicación desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}} y volver a publicarla cuando quieras.",
           "expect": "- Al despublicar, la publicación vuelve a borrador y deja de verse en el sitio.\n- Podés despublicar o pausar aunque no tengas un plan vigente. Volver a publicar sí lo pide.\n- Volver a publicar exige cumplir {{article:publish-requirements|los requisitos}} otra vez.\n- Los destaques recurrentes se siguen cobrando hasta que los des de baja en {{link:addons|Complementos}}.",
           "howTo": {
             "after": "",
             "steps": [
-              "Entrá a «Mis alojamientos» y buscá la tarjeta de la propiedad publicada.",
-              "Abrí el menú «Más acciones» de la tarjeta (el botón de los tres puntos), elegí «Despublicar» y confirmá con «Sí, despublicar»: la propiedad deja de aparecer en el sitio.",
+              "Entrá a «Mis alojamientos», «Mis locales» o «Mis experiencias» y buscá la tarjeta publicada.",
+              "Abrí el menú «Más acciones» de la tarjeta (el botón de los tres puntos), elegí «Despublicar» y confirmá con «Sí, despublicar»: la publicación deja de aparecer en el sitio.",
               "Despublicar no frena la prueba gratis si la tenés en curso, y los destaques recurrentes se siguen cobrando hasta que los des de baja en «Complementos».",
               "Para volver a publicarla, tocá «Publicar» en la misma tarjeta (queda como borrador) y confirmá. Tiene que cumplir los requisitos de publicación.",
               "Si el sitio la despublicó por tu plan, la tarjeta dice «Sin publicar por tu plan» y el botón es «Publicar de nuevo»; puede llevarte a elegir un plan.",
-              "En comercios y experiencias el portal no tiene botón de pausa: podés pedirle a este asistente que pause o reanude la publicación."
+              "También podés pedirle a este asistente que pause o reanude la publicación."
             ]
           },
-          "notExpect": "- Que despublicar frene la prueba gratis o el cobro de tu suscripción.\n- Un botón de pausa en el portal para comercios y experiencias.",
+          "notExpect": "- Que despublicar frene la prueba gratis o el cobro de tu suscripción.",
           "troubleshooting": "### La tarjeta dice que no está publicada por mi plan {#sin-plan}\n\nEl sitio la despublicó por tu plan. Usá «Publicar de nuevo» o revisá {{article:change-plan|cómo cambiar tu plan}}.\n\n### Quiero sacarla para siempre {#para-siempre}\n\nEso es {{article:delete-listing|eliminar la publicación}}, y no tiene vuelta atrás."
         },
         "summary": "Cómo sacar una publicación del sitio sin borrarla y cómo volver a publicarla.",
@@ -2009,7 +2013,7 @@
           "change-plan",
           "fix-request"
         ],
-        "reviewedAt": "2026-12-24",
+        "reviewedAt": "2026-12-26",
         "sections": {
           "canDo": "Ver qué le falta a tu publicación y completarlo desde {{link:list:accommodation|Mis alojamientos}}, {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}.\n\nPedir una excepción a la regla de una dirección desde {{link:section:accommodation:ubicacion|Ubicación del alojamiento}} o {{link:section:venue:ubicacion|Ubicación del comercio}}.",
           "expect": "- El editor marca cada sección incompleta y la tarjeta de la publicación también.\n- Publicar pide un plan activo o la prueba gratis; si no te corresponde la prueba, te lleva a elegir un plan.\n- Un pedido de excepción lo revisa Hospeda y te responde por email.",
@@ -2142,7 +2146,7 @@
           "inquiries",
           "listing-stats"
         ],
-        "reviewedAt": "2026-12-16",
+        "reviewedAt": "2026-12-26",
         "sections": {
           "canDo": "Ver las reseñas que recibieron tus alojamientos y responderlas desde {{link:page:receivedReviews|Reseñas recibidas}}, en el área anfitrión de tu cuenta. Las de un local o una experiencia se ven y se responden desde la herramienta «Reseñas» de esa publicación. También podés leerlas con un asistente de IA conectado (mirá {{article:ai-assistants|cómo conectarlo}}), y responder las de tus alojamientos, locales y experiencias desde el chat. Desde el chat de la IA podés filtrarlas por publicación, rubro, puntaje, fecha, estado o «sin responder»; el asistente de WhatsApp trae todas y solo filtra «sin responder».",
           "expect": "- Una sola respuesta por reseña, visible en la ficha pública debajo de la reseña.\n- Si editás la respuesta, vuelve a pasar por el filtro automático y se marca como «editada».\n- Cada reseña muestra su estado: publicada, en revisión o rechazada.\n- Solo las publicadas se ven en el sitio.",
@@ -2441,7 +2445,7 @@
           "listing-stats",
           "venue-followers"
         ],
-        "reviewedAt": "2026-12-25",
+        "reviewedAt": "2026-12-26",
         "sections": {
           "canDo": "Abrir una lista de invitados en un evento de tu agenda, para que tus clientes se anoten desde la ficha de tu comercio. Es una función de los comercios de noche: no está disponible para los que solo son gastronómicos.\n\nVos ves el nombre y cuántas personas van. Nunca ves el email de nadie.",
           "expect": "- El cupo cuenta personas, no reservas: una persona con dos acompañantes ocupa tres lugares. En un evento semanal el cupo vale por cada fecha.\n- La lista se cierra cuando se llena o a la hora que elegiste, lo que pase primero. También podés cerrarla a mano con «Lista abierta».\n- Quien se anota queda confirmado al instante. No hay solicitudes para aprobar.\n- La persona puede cancelar hasta dos horas antes del comienzo, y a vos te llega un aviso por email. Si cancelás vos, a ella le llega un aviso.\n- Anotarse no cuesta nada y no pide pago ni seña. Para anotarse hay que tener una cuenta con el email verificado.\n- Tu plan fija el cupo máximo que podés configurar: {{limit:max_venue_guest_list_size:venue}}. Se compara con el cupo que cargás, no con la cantidad de personas anotadas.\n- La lista no descuenta lugares de tus reservas: tiene su propio cupo.\n- El contador de ausencias de tu comercio es solo tuyo y es informativo: no bloquea a nadie ni cambia nada solo.\n- Los nombres de las personas se borran noventa días después de la fecha del evento. Si exportás la lista, guardá el archivo por tu cuenta antes de ese plazo.",

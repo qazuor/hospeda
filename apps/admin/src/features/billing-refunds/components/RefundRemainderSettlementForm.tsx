@@ -19,12 +19,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
 import { isApiError } from '@/lib/errors';
+import { formatMinorUnits, parseMajorToMinor } from '@/lib/format-helpers';
 import {
     Action14Field,
     type Action14Rejection,
     readAction14Rejection
 } from '../../billing-reconciliation/components/action14-shared';
 import { useSettleRefundRemainder } from '../hooks/useSettleRefundRemainder';
+import { formatTypedRefundAmount, RefundAmountField } from './RefundAmountField';
 import { StuckRefundPicker, type StuckRefundPickerProps } from './StuckRefundPicker';
 
 /**
@@ -83,7 +85,7 @@ export function RefundRemainderSettlementForm({
 }: {
     readonly picker?: StuckRefundPickerProps;
 } = {}) {
-    const { t, locale } = useTranslations();
+    const { t } = useTranslations();
     const mutation = useSettleRefundRemainder();
     const [refundId, setRefundId] = useState('');
     const [amount, setAmount] = useState('');
@@ -107,16 +109,18 @@ export function RefundRemainderSettlementForm({
     useEffect(() => {
         if (!idIsValid) setConfirming(false);
     }, [idIsValid]);
+    const amountMinor = parseMajorToMinor({ text: amount });
     const body: RefundRemainderSettlementRequest = {
-        amount: Math.round(Number(amount) * 100),
+        amount: amountMinor ?? 0,
         reference: reference.trim(),
         ...(note.trim() ? { note: note.trim() } : {})
     };
     const valid =
+        amountMinor !== null &&
         RefundIdSchema.safeParse(trimmedId).success &&
         RefundRemainderSettlementRequestSchema.safeParse(body).success;
-    const money = (minor: number) =>
-        new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(minor / 100);
+    // The answer names no currency, so its amounts carry no symbol.
+    const money = (minor: number) => formatMinorUnits({ amountMinor: minor, currency: null });
     const confirm = async () => {
         setErrorKey(null);
         try {
@@ -153,7 +157,7 @@ export function RefundRemainderSettlementForm({
                         <div className="space-y-2">
                             <p data-testid="refund-remainder-confirmation">
                                 {t('admin-billing.proposedRefunds.remainder.confirmText', {
-                                    amount: money(body.amount),
+                                    amount: formatTypedRefundAmount({ amountMinor: body.amount }),
                                     reference: body.reference,
                                     refundId: trimmedId
                                 })}
@@ -184,11 +188,10 @@ export function RefundRemainderSettlementForm({
                                     onChange={setRefundId}
                                 />
                             )}
-                            <Action14Field
+                            <RefundAmountField
                                 label={t('admin-billing.proposedRefunds.remainder.amount')}
                                 value={amount}
                                 onChange={setAmount}
-                                type="number"
                             />
                             <Action14Field
                                 label={t('admin-billing.proposedRefunds.remainder.reference')}

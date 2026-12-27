@@ -19,8 +19,9 @@ import type { NewsletterCampaign, NewsletterCampaignLocaleFilterEnum } from '@re
 import { renderTiptapContent } from '@repo/utils';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TiptapDocument } from '@/components/newsletter/RichTextEditor';
+import type { RichTextEditorHandle, TiptapDocument } from '@/components/newsletter/RichTextEditor';
 import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import {
     useCancelCampaign,
@@ -120,6 +121,7 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
 
     // ── TanStack Form ────────────────────────────────────────────────────────
     const form = useCampaignEditorForm({ campaign, onSubmit: handleSaveDraft });
+    const editorRef = useRef<RichTextEditorHandle>(null);
 
     // ── Preview debounce ─────────────────────────────────────────────────────
     const schedulePreviewUpdate = useCallback((bodyJson: unknown) => {
@@ -303,6 +305,16 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
     // ── Render ────────────────────────────────────────────────────────────────
     return (
         <div className="flex flex-col gap-6">
+            {isCreate && (
+                <UnsavedChangesGuard
+                    isDirty={() =>
+                        campaignSnapshot({ value: form.state.values }) !==
+                            lastSavedSnapshotRef.current ||
+                        editorRef.current?.hasPendingChanges() === true
+                    }
+                    isSaving={() => form.state.isSubmitting}
+                />
+            )}
             {/* Title bar */}
             <div className="flex items-center gap-3">
                 <h2 className="font-bold text-2xl">
@@ -346,6 +358,7 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                 {/* ── Left column: editor (60% = 3/5) ── */}
                 <div className="flex flex-col gap-5 lg:col-span-3">
                     <CampaignEditorFields
+                        editorRef={editorRef}
                         form={form}
                         isReadOnly={isReadOnly}
                         isSending={isSending}
@@ -378,7 +391,12 @@ export function CampaignEditor({ mode, campaign }: CampaignEditorProps) {
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => form.handleSubmit()}
+                            onClick={() => {
+                                editorRef.current?.flush();
+                                void form.handleSubmit().catch(() => {
+                                    // The mutation cache already reports API errors.
+                                });
+                            }}
                             disabled={isSending}
                             data-testid="save-draft-btn"
                         >

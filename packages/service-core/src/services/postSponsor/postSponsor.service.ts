@@ -23,7 +23,11 @@ import type {
     ServiceOutput
 } from '../../types';
 import { normalizeCreateInput, normalizeUpdateInput } from './postSponsor.normalizers';
-import { checkCanAdminList, checkCanManagePostSponsor } from './postSponsor.permissions';
+import {
+    checkCanAdminList,
+    checkCanManagePostSponsor,
+    checkCanRestorePostSponsor
+} from './postSponsor.permissions';
 
 /**
  * Service for managing PostSponsor entities.
@@ -70,7 +74,7 @@ export class PostSponsorService extends BaseCrudService<
         checkCanManagePostSponsor(actor);
     }
     protected _canRestore(actor: Actor, _entity: PostSponsor): void {
-        checkCanManagePostSponsor(actor);
+        checkCanRestorePostSponsor(actor);
     }
     protected _canView(actor: Actor, _entity: PostSponsor): void {
         checkCanManagePostSponsor(actor);

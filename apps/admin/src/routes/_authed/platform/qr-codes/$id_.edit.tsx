@@ -105,6 +105,10 @@ function QrCodeEditForm({
                 onCancel={() => navigate({ to: '/platform/qr-codes/$id', params: { id } })}
                 isSaving={updateMutation.isPending || setTagsMutation.isPending}
                 tagIds={tagIds}
+                hasTagChanges={() =>
+                    tagIds.length !== initialTagIds.length ||
+                    tagIds.some((id) => !initialTagIds.includes(id))
+                }
                 onTagIdsChange={setTagIds}
             />
         </div>

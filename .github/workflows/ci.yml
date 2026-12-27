@@ -791,6 +791,12 @@ jobs:
       # frozen at ALLOWLIST_CEILING and only shrinks. Reads ~2200 files in under 1 s.
       - name: Check one test location per module (HOS-2864)
         run: pnpm check:one-test-location
+      # HOS-3703 (F3.83): new tests belong in <package>/test/. The ~530 tests
+      # already living outside are frozen in scripts/guards/
+      # test-location-allowlist.json — a shrink-only list read from the
+      # CI_BASELINE_SHA the Guards jobs resolve.
+      - name: Check new tests live in <package>/test/ (HOS-3703)
+        run: pnpm check:new-test-location
 
   # ------------------------------------------------------------------
   # Guards (2/2). The second half of the Guards job, split in two by
@@ -846,6 +852,13 @@ jobs:
       # the pnpm install.
       - name: Check business line decisions and readers (GUARD:G-FAC-03)
         run: pnpm check:business-line-decisions
+      # F6.1b (HOS-4177). Its own step, like every guard here. Everything that links to an
+      # admin panel screen names an address the panel serves (the map, the menu, the list
+      # basePaths), nothing names a retired prefix, and the emails and alerts of the API
+      # and the notifications package take their panel address from ADMIN_PANEL_PATHS.
+      # Its header lists what it cannot see.
+      - name: Check admin panel links name served addresses (HOS-4177)
+        run: pnpm check:admin-paths
       # HOS-2808 (CI epic HOS-2799, T-7.5). Its own step, like every guard here. Every admin
       # route `beforeLoad` declares a real PermissionEnum member (or a named access gate),
       # and the routes the retired per-route tests pinned keep their permission and screen.

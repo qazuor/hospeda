@@ -9,8 +9,7 @@ import type { StuckRefund, StuckRefundListResponse } from '@repo/schemas';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useTranslations } from '@/hooks/use-translations';
-import { formatDateWithTime } from '@/lib/format-helpers';
-import { formatProposedRefundAmount } from '../refund-amount';
+import { formatDateWithTime, formatMinorUnits } from '@/lib/format-helpers';
 import { formatStuckRefundAge } from '../stuck-refund-format';
 
 const BASE = 'admin-billing.proposedRefunds.stuck';
@@ -135,10 +134,9 @@ function StuckRefundRow({
         >
             <p className="font-semibold">
                 {t('admin-billing.proposedRefunds.amount')}:{' '}
-                {formatProposedRefundAmount({
+                {formatMinorUnits({
                     amountMinor: refund.amountMinor,
-                    currency: refund.currency,
-                    locale
+                    currency: refund.currency
                 })}
             </p>
             <p>
@@ -169,10 +167,9 @@ function StuckRefundRow({
             {refund.acceptedAmountMinor > 0 ? (
                 <p data-testid="stuck-refund-accepted">
                     {t(`${BASE}.accepted`, {
-                        amount: formatProposedRefundAmount({
+                        amount: formatMinorUnits({
                             amountMinor: refund.acceptedAmountMinor,
-                            currency: refund.currency,
-                            locale
+                            currency: refund.currency
                         })
                     })}
                 </p>

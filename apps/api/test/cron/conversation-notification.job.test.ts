@@ -654,6 +654,31 @@ describe('Conversation Notification Cron Job', () => {
             expect(result.processed).toBe(0);
             expect(result.errors).toBeGreaterThan(0);
         });
+
+        it('advances and keeps the claim when the provider took the email without confirming it', async () => {
+            const schedule = seedResolvableSchedule({
+                scheduleId: 'sched-unconfirmed',
+                conversationId: 'conv-unconfirmed',
+                accommodationId: 'acc-unconfirmed',
+                ownerId: 'owner-unconfirmed',
+                recipientEmail: 'owner-unconfirmed@example.com'
+            });
+            mockFindDue.mockResolvedValue({ data: [schedule], error: null });
+            const fakeRedis = createFakeRedis();
+            fakeRedisState.client = fakeRedis;
+            mockSendEmail.mockResolvedValue({
+                success: false,
+                error: 'HTTP 200 without a message id',
+                failure: 'uncertain',
+                unconfirmed: true
+            });
+
+            const result = await conversationNotificationJob.handler(mockContext);
+
+            expect(fakeRedis.del).not.toHaveBeenCalled();
+            expect(mockAdvanceSchedule).toHaveBeenCalledTimes(1);
+            expect(result.processed).toBe(1);
+        });
     });
 
     // -------------------------------------------------------------------------

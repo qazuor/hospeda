@@ -72,6 +72,17 @@ describe('healthcheckResponse (SPEC-209 AC-1.1 / T-005)', () => {
         }
     });
 
+    it('blocks framing on /healthz too (HOS-4428)', () => {
+        // Act
+        const { headers } = healthcheckResponse(
+            new Request('http://localhost/healthz')
+        ) as Response;
+
+        // Assert
+        expect(headers.get('x-frame-options')).toBe('DENY');
+        expect(headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+    });
+
     it('returns 200 for /healthz with a query string (pathname still matches)', async () => {
         // Arrange — probe URLs sometimes carry query params (e.g. Kubernetes liveness)
         const request = new Request('http://localhost/healthz?x=1');

@@ -430,9 +430,11 @@ export class AiProviderUnconfiguredError extends AiEngineError {
     /** The provider id that has no resolvable credential. */
     readonly providerId: string;
 
-    constructor(input: { readonly providerId: string }) {
+    /** @param input - `detail` replaces the message when the credential exists but is refused. */
+    constructor(input: { readonly providerId: string; readonly detail?: string }) {
         super(
-            `AI provider '${input.providerId}' is not configured (no resolvable credential). Store a key via the admin credentials API.`,
+            input.detail ??
+                `AI provider '${input.providerId}' is not configured (no resolvable credential). Store a key via the admin credentials API.`,
             'PROVIDER_UNCONFIGURED'
         );
         this.name = 'AiProviderUnconfiguredError';
