@@ -8,7 +8,7 @@ import { createEntityQueryKeys } from '@/lib/query-keys/factory';
  * Query keys for event organizer queries. The name is the one of `eventOrganizersConfig`:
  * with any other, invalidating the lists here would not reach the list on screen (HOS-3810).
  */
-export const eventOrganizerQueryKeys = createEntityQueryKeys('eventOrganizers');
+export const eventOrganizerQueryKeys = createEntityQueryKeys('event-organizers');
 
 /**
  * Fetch a single event organizer by ID
