@@ -18,6 +18,7 @@ import {
     childSkipNow,
     childSkipPorts,
     childSkipRow,
+    expectRefusedOnlyForChild,
     fakeFactDb,
     ownerOf
 } from './support/agreement-child-skip-fixtures.ts';
@@ -159,11 +160,11 @@ describe.each(CHILD_SKIP_CASES)('billing facts of $name (HOS-3542)', ({ paymentM
         vi.spyOn(subscriptionModel, 'abandonReplacedPendingAuthorization').mockResolvedValue({
             wrote: true
         } as never);
-        const act = cancelPendingAttempt({ subscriptionId: row.id, userId: row.userId }, ports);
-        // A child never reaches the emitter: the act itself belongs to its payer (HOS-3578).
-        if (paymentMethod === 'AGREEMENT')
-            await expect(act).rejects.toMatchObject({ reason: 'AGREEMENT_CHILD_ACT_ON_PAYER' });
-        else expect((await act).outcome).toBe('ABANDONED');
+        await expectRefusedOnlyForChild({
+            row,
+            act: cancelPendingAttempt({ subscriptionId: row.id, userId: row.userId }, ports),
+            outcome: 'ABANDONED'
+        });
         expect(kindsFor(ports.billingFacts.emit, row.id)).toEqual(
             expected('CHECKOUT_ABANDONED', facts)
         );
@@ -173,14 +174,11 @@ describe.each(CHILD_SKIP_CASES)('billing facts of $name (HOS-3542)', ({ paymentM
         const row = childSkipRow({ paymentMethod, status: 'ACTIVE' });
         const ports = childSkipPorts();
         state.db = fakeFactDb(new Map([[subscriptions, [row]]]));
-        const act = cancelActiveSubscription(
-            { actor: ownerOf(row), subscriptionId: row.id },
-            ports
-        );
-        // A child never reaches the emitter: the act itself belongs to its payer (HOS-3578).
-        if (paymentMethod === 'AGREEMENT')
-            await expect(act).rejects.toMatchObject({ reason: 'AGREEMENT_CHILD_ACT_ON_PAYER' });
-        else expect((await act).outcome).toBe('SCHEDULED');
+        await expectRefusedOnlyForChild({
+            row,
+            act: cancelActiveSubscription({ actor: ownerOf(row), subscriptionId: row.id }, ports),
+            outcome: 'SCHEDULED'
+        });
         expect(kindsFor(ports.billingFacts.emit, row.id)).toEqual(
             expected('CANCEL_SCHEDULED', facts)
         );

@@ -5,6 +5,7 @@ export * from './agreement-consistency-check.ts';
 export * from './agreement-errors.ts';
 export * from './agreement-notice-subject.ts';
 export * from './agreement-scope-lock.ts';
+export * from './cancel-agreement-payer.ts';
 export * from './emit-agreement-coverage-changes.ts';
 export * from './live-agreement-child-reads.ts';
 export * from './manual-agreement-calendar.ts';

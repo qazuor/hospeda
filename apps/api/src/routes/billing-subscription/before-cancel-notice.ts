@@ -60,7 +60,10 @@ async function readScheduledCancellationFacts(input: { readonly subscriptionId: 
     };
 }
 
-/** What the attempt-cancelled notice of an agreement payer names (HOS-3556); empty otherwise. */
+/**
+ * What the attempt-cancelled (HOS-3556) and first-charge-declined (HOS-3555) notices of an
+ * agreement payer name; empty for any other subscription.
+ */
 async function readAgreementAttemptFacts(input: { readonly subscriptionId: string }) {
     const notice = await readAgreementNoticeSubject({
         tx: getDb(),
@@ -143,7 +146,9 @@ export const beforeCancelNotice: BeforeCancelNotice = {
                 ? await readScheduledCancellationFacts({ subscriptionId })
                 : {};
         const agreementFacts =
-            kind === 'ATTEMPT_CANCELLED' ? await readAgreementAttemptFacts({ subscriptionId }) : {};
+            kind === 'ATTEMPT_CANCELLED' || kind === 'FIRST_CHARGE_DECLINED'
+                ? await readAgreementAttemptFacts({ subscriptionId })
+                : {};
         await emailOutboxModel.enqueue({
             recipientUserId: userId,
             recipientEmail: recipient.email,

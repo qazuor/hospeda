@@ -1,11 +1,15 @@
 import type { Clock } from '@repo/billing-verticals-contract';
-import type { DrizzleClient } from '@repo/db';
+import type { DrizzleClient, SelectSubscription } from '@repo/db';
 import { eq, getDb, providerLinks, subscriptions } from '@repo/db';
 import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from '@repo/verticals';
 import { z } from 'zod';
 import type { Actor } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor';
 import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
+import {
+    type AgreementScopeLock,
+    lockAgreementScopeForPayer
+} from '../agreement/agreement-scope-lock.ts';
 import type { RefundSource } from '../refund/refund-source';
 import {
     type RevocablePayment,
@@ -61,6 +65,11 @@ export interface RevocationReading {
     readonly cardPayer: boolean;
     readonly payment: RevocablePayment;
     readonly windowEndsAt: Date;
+    /** Only for the act on an agreement payer: its row before the write, and its scope lock. */
+    readonly agreement: {
+        readonly payer: SelectSubscription;
+        readonly scopeLock: AgreementScopeLock;
+    } | null;
 }
 
 /**
@@ -78,6 +87,11 @@ export async function readRevocation(input: {
     readonly lock: boolean;
 }): Promise<RevocationReading> {
     const { tx } = input;
+    // The act may end an agreement, which goes before its payer in the global lock order. It
+    // locks nothing for any other row, whose refusals stay the ones below.
+    const scopeLock = input.lock
+        ? await lockAgreementScopeForPayer({ tx, payerSubscriptionId: input.subscriptionId })
+        : null;
     // a. the row, locked by the act
     const query = tx
         .select()
@@ -101,9 +115,9 @@ export async function readRevocation(input: {
     });
     if (!step.allowed) throw reject('ADMINISTRATIVE_ACTION_FORBIDDEN', 'Forbidden');
 
-    // c. only the contract (I-1), only from the four origins
+    // c. only the contract (I-1) or an agreement payer, only from the four origins
     assertNotAgreementChild(subscription);
-    if (subscription.class !== 'PRINCIPAL')
+    if (subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO')
         throw reject('REVOCATION_NOT_PRINCIPAL', 'Only a principal subscription is revoked');
     if (!isRevocationOrigin(subscription.status))
         throw reject(
@@ -135,7 +149,8 @@ export async function readRevocation(input: {
         paymentMethod: subscription.paymentMethod,
         cardPayer: subscription.paymentMethod === 'CARD',
         payment,
-        windowEndsAt
+        windowEndsAt,
+        agreement: scopeLock ? { payer: subscription, scopeLock } : null
     };
 }
 

@@ -278,8 +278,8 @@
         "reason": "S7 moves SUSPENDED, which emits no source, to ACTIVE or CANCEL_SCHEDULED, which emit one (03-contrato-de-cobertura.md:468, 472-473, the nine states); the coverage notice ADDED is emitted after commit."
     },
     {
-        "file": "packages/service-core/src/services/billing/notice/process-provider-notice.service.ts",
-        "symbol": "processProviderNotice",
+        "file": "packages/service-core/src/services/billing/notice/mirror-cancelled-on-active.ts",
+        "symbol": "mirrorProviderCancellationOnActive",
         "table": "subscriptions",
         "effect": "turns-off",
         "via": "notice",
@@ -510,6 +510,14 @@
         "reason": "AC:B8a:7 ends a CANCEL_SCHEDULED principal immediately after a credited chargeback; emitServiceEndRemoved sends the coverage notice after commit."
     },
     {
+        "file": "packages/service-core/src/services/billing/subscription/service-end-s12-chargeback.ts",
+        "symbol": "applyS12ByChargebackOnPayer",
+        "table": "subscriptions",
+        "effect": "neutral",
+        "via": null,
+        "reason": "S12 by chargeback closes an ACUERDO payer, which emits no coverage source (HOS-3567); propagatePayerTransition turns its children off and emitAgreementCoverageChanges emits their notices after commit."
+    },
+    {
         "file": "packages/service-core/src/services/billing/subscription/service-end-s12.ts",
         "symbol": "applyS12ToComplement",
         "table": "subscriptions",
@@ -615,19 +623,11 @@
     },
     {
         "file": "packages/service-core/src/services/billing/subscription/cancellation-crossing-charge.ts",
-        "symbol": "writeCrossingExtensionOnPrincipal",
+        "symbol": "writeCrossingExtension",
         "table": "subscriptions",
         "effect": "turns-on",
         "via": "notice",
-        "reason": "C2 extends service_ends_at with max on a PRINCIPAL CANCEL_SCHEDULED row. That row emits its subscription source through subscription-sources.ts:69-76; the CHANGED coverage notice is sent after commit."
-    },
-    {
-        "file": "packages/service-core/src/services/billing/subscription/cancellation-crossing-charge.ts",
-        "symbol": "writeCrossingExtensionOnComplement",
-        "table": "subscriptions",
-        "effect": "neutral",
-        "via": null,
-        "reason": "A COMPLEMENTO emits no subscription source and its addon instance does not change; S12 orphanhood on the principal turns it off."
+        "reason": "C2 extends service_ends_at with max on a CANCEL_SCHEDULED row. A PRINCIPAL, and each child an ACUERDO payer moves with it (S50), emits its subscription source through subscription-sources.ts; the CHANGED coverage notices are sent after commit. A COMPLEMENTO emits no subscription source and its addon instance does not change."
     },
     {
         "file": "packages/db/src/models/subscription/subscription.model.ts",

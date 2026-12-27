@@ -53,7 +53,7 @@ export function outboxBeforeCancelNotice(
                 occurrence: buildEventOccurrence({ eventId: occurrenceId ?? subscriptionId })
             });
             const agreement =
-                kind === 'ATTEMPT_CANCELLED'
+                kind === 'ATTEMPT_CANCELLED' || kind === 'FIRST_CHARGE_DECLINED'
                     ? await readAgreementNoticeSubject({
                           tx: db,
                           payerSubscriptionId: subscriptionId

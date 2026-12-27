@@ -43,22 +43,40 @@ export async function linkedAgreement(
         readonly start?: Date;
         /** Whether the customer already approved the preapproval; `true` unless pending. */
         readonly approved?: boolean;
+        /** Delivers each provider notice once and at once, for the tests that consume one. */
+        readonly promptNotices?: boolean;
     } = {}
 ) {
-    const { start, approved, ...seed } = input;
+    const { start, approved, promptNotices = false, ...seed } = input;
     const db = getServiceTestDb();
     const clock = agreementClock(start);
     const agreement = await db.transaction((tx) => seedAgreement({ tx, ...seed }));
     seededUsers.push(agreement.userId);
-    const provider = new FakePaymentProvider({
-        clock,
-        idNamespace: crypto.randomUUID(),
-        honestAbout: [
-            { lie: 'M1', why: 'the fixture needs the authorization creation to land' },
-            { lie: 'M8', why: 'the credited charge must be approved immediately' }
-        ],
-        withoutBehaviour: [{ behaviour: 'RP12', why: 'the card validation charge is not ours' }]
-    });
+    // Two literals: the guard of the fake only accepts lies named in place.
+    const provider = promptNotices
+        ? new FakePaymentProvider({
+              clock,
+              idNamespace: crypto.randomUUID(),
+              honestAbout: [
+                  { lie: 'M1', why: 'the fixture needs the authorization creation to land' },
+                  { lie: 'M8', why: 'the credited charge must be approved immediately' },
+                  { lie: 'M6', why: 'the cancellation must produce one delivery' }
+              ],
+              withoutBehaviour: [
+                  { behaviour: 'RP12', why: 'the card validation charge is not ours' }
+              ]
+          })
+        : new FakePaymentProvider({
+              clock,
+              idNamespace: crypto.randomUUID(),
+              honestAbout: [
+                  { lie: 'M1', why: 'the fixture needs the authorization creation to land' },
+                  { lie: 'M8', why: 'the credited charge must be approved immediately' }
+              ],
+              withoutBehaviour: [
+                  { behaviour: 'RP12', why: 'the card validation charge is not ours' }
+              ]
+          });
     const amount = { amountMinor: seed.amountMinor ?? 1500, currency: 'ARS' as const };
     const { authorizationId } = await provider.authorize({
         reference: agreement.payerId,
@@ -122,7 +140,7 @@ export async function creditedCharge(
 }
 
 const DAY_MS = 86_400_000;
-const threeLines = [
+export const threeLines = [
     { vertical: 'venue' },
     { vertical: 'accommodation' },
     { vertical: 'partner' }
