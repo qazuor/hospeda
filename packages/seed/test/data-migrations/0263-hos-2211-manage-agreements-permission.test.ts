@@ -1,11 +1,11 @@
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { describe, expect, it } from 'vitest';
-import * as migration from '../../src/data-migrations/0260-hos-3250-commercial-proposal-permission.js';
+import * as migration from '../../src/data-migrations/0263-hos-2211-manage-agreements-permission.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
 import { ROLE_PERMISSIONS } from '../../src/required/rolePermissions.seed.js';
 
-const actor: Actor = { id: 'actor-hos3250-seed-test', role: RoleEnum.SUPER_ADMIN, permissions: [] };
+const actor: Actor = { id: 'actor-hos2211-seed-test', role: RoleEnum.SUPER_ADMIN, permissions: [] };
 
 function buildCtx(inserted: unknown[]): { ctx: SeedMigrationCtx; values: () => unknown[] } {
     let captured: unknown[] = [];
@@ -23,21 +23,21 @@ function buildCtx(inserted: unknown[]): { ctx: SeedMigrationCtx; values: () => u
     };
 }
 
-describe('HOS-3250 commercial proposal permission seed (AC-5.4)', () => {
+describe('HOS-2211 commercial agreements permission seed (AC-10.5)', () => {
     it('is required, additive, and grants the permission to SUPER_ADMIN only', () => {
         expect(migration.meta.group).toBe('required');
         expect(migration.meta.destructive).toBe(false);
         expect(migration.GRANTS).toEqual([
             {
                 role: RoleEnum.SUPER_ADMIN,
-                permission: PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE
+                permission: PermissionEnum.BILLING_MANAGE_AGREEMENTS
             }
         ]);
     });
 
     it('baseline gives it to SUPER_ADMIN and to no other role (dual-write)', () => {
         for (const [role, permissions] of Object.entries(ROLE_PERMISSIONS)) {
-            const has = permissions.includes(PermissionEnum.COMMERCIAL_PROPOSAL_MANAGE);
+            const has = permissions.includes(PermissionEnum.BILLING_MANAGE_AGREEMENTS);
             expect(has, role).toBe(role === RoleEnum.SUPER_ADMIN);
         }
     });

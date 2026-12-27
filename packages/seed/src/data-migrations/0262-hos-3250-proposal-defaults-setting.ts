@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Data migration: 0261-hos-3250-proposal-defaults-setting
+ * Data migration: 0262-hos-3250-proposal-defaults-setting
  *
  * HOS-3250: creates the `commercial.proposalDefaults` platform setting with the
  * default validity and the general conditions the owner gave on 2026-12-26.
@@ -18,7 +18,7 @@ import { COMMERCIAL_PROPOSAL_DEFAULTS } from '@repo/schemas';
 import type { SeedMigrationCtx, SeedMigrationModule, SeedMigrationResult } from './types.js';
 
 export const meta = {
-    name: '0261-hos-3250-proposal-defaults-setting',
+    name: '0262-hos-3250-proposal-defaults-setting',
     group: 'required',
     destructive: false
 } as const satisfies SeedMigrationModule['meta'];
