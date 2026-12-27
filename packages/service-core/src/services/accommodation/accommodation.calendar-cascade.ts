@@ -374,6 +374,7 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
                     stillActive: false,
                     outcome: {
                         revoked: false as const,
+                        closedLocally: false as const,
                         reason: 'connection row had no provider'
                     }
                 };
