@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
     PostAuthorPublicSchema,
+    PostProtectedSchema,
     PostPublicSchema
 } from '../../../src/entities/post/post.access.schema.js';
+import { createValidEvent } from '../../fixtures/event.fixtures.js';
 import { createValidPost } from '../../fixtures/post.fixtures.js';
 
 /**
@@ -177,5 +179,56 @@ describe('PostPublicSchema — author relation is the narrowed public projection
         if (result.success) {
             expect(result.data.author).toBeNull();
         }
+    });
+});
+
+/**
+ * HOS-3904 revision H8: `PostProtectedSchema.relatedEvent` used the full
+ * `EventProtectedSchema`, which carries the event owner's `contactInfo`
+ * (personal email + phone). The post author is NOT necessarily the event
+ * owner, so whoever creates a post linked to somebody else's event used to
+ * receive that owner's personal contact data. Same fail-closed pattern as
+ * `AccommodationProtectedCardSchema` for the related accommodation.
+ */
+describe('PostProtectedSchema — the related event exposes no owner contact', () => {
+    const eventRow = {
+        ...createValidEvent(),
+        location: {
+            id: '550e8400-e29b-41d4-a716-446655440000',
+            slug: 'palacio-san-jose',
+            destinationId: '550e8400-e29b-41d4-a716-446655440001',
+            placeName: 'Palacio San José',
+            coordinates: { lat: '-32.1833', long: '-58.6667' },
+            street: 'Ruta Provincial N.º 39',
+            number: '128',
+            lifecycleState: 'ACTIVE',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            createdById: null,
+            updatedById: null
+        },
+        contactInfo: {
+            mobilePhone: '+5493442555555',
+            personalEmail: 'event-owner@personal.test',
+            website: null,
+            whatsapp: null
+        }
+    };
+
+    it('strips contactInfo from relatedEvent even when the JOIN returns the whole row', () => {
+        const result = PostProtectedSchema.parse({ ...createValidPost(), relatedEvent: eventRow });
+
+        expect(result.relatedEvent).toBeDefined();
+        expect(result.relatedEvent).not.toHaveProperty('contactInfo');
+        expect(JSON.stringify(result.relatedEvent)).not.toContain('event-owner@personal.test');
+        expect(JSON.stringify(result.relatedEvent)).not.toContain('+5493442555555');
+    });
+
+    it('keeps the public fields of the related event intact', () => {
+        const result = PostProtectedSchema.parse({ ...createValidPost(), relatedEvent: eventRow });
+
+        expect(result.relatedEvent?.id).toBe(eventRow.id);
+        expect(result.relatedEvent?.slug).toBe(eventRow.slug);
+        expect(result.relatedEvent?.name).toEqual(eventRow.name);
     });
 });
