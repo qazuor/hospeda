@@ -36,6 +36,7 @@ import { entityNotFoundError } from '../../utils/not-found';
 import { hasPermission } from '../../utils/permission';
 import { departureStatusFor, hasBookingLead } from '../experience-reservation/rules';
 import { remainingSeats } from './experience-departure.capacity';
+import { hasStarted, refuseStarted } from './experience-departure.past';
 import { weeklyCopies } from './experience-departure.repeat';
 import { guideProjection } from './experience-guide.service';
 
@@ -279,6 +280,8 @@ export class ExperienceDepartureService extends BaseCrudService<
             methodName: 'cancelByStaff',
             input,
             privateLogInput: { experienceId: input.experienceId, departureId: input.departureId },
+            // The result carries each traveller's contact data: log counts only.
+            logOutput: ({ cancelled }) => ({ cancelled: cancelled.length }),
             schema: ExperienceDepartureParamsSchema.extend({
                 reason: AdminExperienceDepartureCancelSchema.shape.reason
             }),
@@ -304,6 +307,7 @@ export class ExperienceDepartureService extends BaseCrudService<
                         );
                     }
                     const now = new Date();
+                    if (hasStarted({ startsAt: existing.startsAt, now })) refuseStarted();
                     await this.model.update(
                         where,
                         { status: 'CANCELLED', updatedById: actor.id, updatedAt: now },
@@ -392,6 +396,11 @@ export class ExperienceDepartureService extends BaseCrudService<
             methodName: 'patchOwn',
             input,
             privateLogInput: { experienceId: input.experienceId, departureId: input.departureId },
+            // The notices carry each traveller's contact data: log counts only.
+            logOutput: ({ notices }) => ({
+                cancelled: notices?.cancelled.length ?? 0,
+                rescheduled: notices?.rescheduled.length ?? 0
+            }),
             schema: ExperienceDepartureParamsSchema.extend({ data: this.updateSchema }),
             execute: async ({ experienceId, departureId, data }, actor) =>
                 withTransaction(async (tx) => {
@@ -413,6 +422,14 @@ export class ExperienceDepartureService extends BaseCrudService<
                         status: patch.status ?? existing.status
                     };
                     const now = new Date();
+                    const moving = next.startsAt.getTime() !== existing.startsAt.getTime();
+                    const rewrites =
+                        moving ||
+                        (next.status === 'CANCELLED' && existing.status !== 'CANCELLED') ||
+                        (patch.capacity !== undefined && patch.capacity !== existing.capacity);
+                    if (rewrites && hasStarted({ startsAt: existing.startsAt, now })) {
+                        refuseStarted();
+                    }
                     if (!counts(existing, now) && counts(next, now)) {
                         await this.gate.enforce({
                             userId: actor.id,
@@ -428,9 +445,7 @@ export class ExperienceDepartureService extends BaseCrudService<
                     const capacity =
                         patch.capacity === undefined ? existing.capacity : patch.capacity;
                     const cancelling = next.status === 'CANCELLED';
-                    const notifies = cancelling
-                        ? existing.status !== 'CANCELLED'
-                        : next.startsAt.getTime() !== existing.startsAt.getTime();
+                    const notifies = cancelling ? existing.status !== 'CANCELLED' : moving;
                     const refusal = input.notifyingRefusal;
                     if (refusal && notifies && tallies.has(departureId)) {
                         throw new ServiceError(
@@ -593,7 +608,10 @@ export class ExperienceDepartureService extends BaseCrudService<
                 withTransaction(async (tx) => {
                     await this.assertOwner({ actor, experienceId, tx });
                     await this.model.lockOwner({ ownerId: actor.id, tx });
-                    if (await this.reservations.lockDeparture({ departureId, tx })) {
+                    const locked = await this.reservations.lockDeparture({ departureId, tx });
+                    // A started departure is deletable with its reservations: the delete
+                    // is soft and they keep their status and stay readable. No mails.
+                    if (locked && !hasStarted({ startsAt: locked.startsAt, now: new Date() })) {
                         const tallies = await this.reservations.tallies({
                             departureIds: [departureId],
                             tx

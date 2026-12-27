@@ -89,6 +89,7 @@ describe('ExperienceReservationService', () => {
         vi.spyOn(reservations, 'create').mockResolvedValue(row);
         vi.spyOn(reservations, 'update').mockResolvedValue(row);
         vi.spyOn(reservations, 'findOne').mockResolvedValue(row);
+        vi.spyOn(reservations, 'lockReservation').mockResolvedValue(row);
         vi.spyOn(reservations, 'listRecords').mockResolvedValue([record]);
     });
 
@@ -178,6 +179,89 @@ describe('ExperienceReservationService', () => {
             expect.objectContaining({ status: 'FULL' }),
             expect.anything()
         );
+    });
+
+    const decideAsOwner = (action: 'ACCEPT' | 'CANCEL_BY_OWNER', target = service) =>
+        target.decide({
+            actor: { ...actor, id: ownerId },
+            experienceId,
+            reservationId,
+            action
+        });
+
+    it('answers 404 when the owner decides on a reservation of another experience', async () => {
+        const foreign = { ...row, experienceId: '12000000-0000-4000-8000-000000000009' };
+        // Honors the filter like the database does: without `experienceId` it matches.
+        vi.spyOn(reservations, 'findOne').mockImplementation(async (where) => {
+            const wanted = (where as { experienceId?: string }).experienceId;
+            return wanted === undefined || wanted === foreign.experienceId ? foreign : null;
+        });
+        vi.spyOn(reservations, 'lockReservation').mockResolvedValue(foreign);
+
+        const result = await decideAsOwner('ACCEPT');
+
+        expect(result.error?.code).toBe(ServiceErrorCode.NOT_FOUND);
+        expect(reservations.update).not.toHaveBeenCalled();
+    });
+
+    it('reopens a FULL departure when a confirmed reservation is cancelled (AC-5)', async () => {
+        const confirmed = { ...row, status: 'CONFIRMED' as const };
+        vi.spyOn(reservations, 'lockDeparture').mockResolvedValue({
+            ...departure,
+            status: 'FULL'
+        });
+        vi.spyOn(reservations, 'findOne').mockResolvedValue(confirmed);
+        vi.spyOn(reservations, 'lockReservation').mockResolvedValue(confirmed);
+        vi.spyOn(reservations, 'tallies').mockResolvedValue(
+            new Map([[departureId, { confirmed: 5, pending: 0 }]])
+        );
+
+        const result = await decideAsOwner('CANCEL_BY_OWNER');
+
+        expect(result.data?.releasedSeats).toBe(true);
+        expect(departures.update).toHaveBeenCalledWith(
+            { id: departureId },
+            expect.objectContaining({ status: 'SCHEDULED' }),
+            expect.anything()
+        );
+    });
+
+    it('checks the answer deadline against the time after the locks', async () => {
+        let clock = now;
+        vi.spyOn(reservations, 'lockReservation').mockImplementation(async () => {
+            clock = row.expiresAt;
+            return row;
+        });
+        const slow = new ExperienceReservationService(reservations, departures, () => clock);
+
+        const result = await decideAsOwner('ACCEPT', slow);
+
+        expect(result.error?.reason).toBe('INVALID_TRANSITION');
+        expect(reservations.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses an owner cancellation once the departure started', async () => {
+        const confirmed = { ...row, status: 'CONFIRMED' as const };
+        vi.spyOn(reservations, 'lockDeparture').mockResolvedValue({ ...departure, startsAt: now });
+        vi.spyOn(reservations, 'findOne').mockResolvedValue(confirmed);
+        vi.spyOn(reservations, 'lockReservation').mockResolvedValue(confirmed);
+
+        const result = await decideAsOwner('CANCEL_BY_OWNER');
+
+        expect(result.error?.reason).toBe('DEPARTURE_STARTED');
+        expect(reservations.update).not.toHaveBeenCalled();
+    });
+
+    it('checks the booking lead against the locked departure', async () => {
+        vi.spyOn(reservations, 'lockDeparture').mockResolvedValue({
+            ...departure,
+            startsAt: now
+        });
+
+        const result = await request();
+
+        expect(result.error?.reason).toBe('OUTSIDE_BOOKING_WINDOW');
+        expect(reservations.create).not.toHaveBeenCalled();
     });
 
     it('answers 404 for a foreign experience and for a foreign reservation', async () => {

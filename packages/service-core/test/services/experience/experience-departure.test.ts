@@ -148,6 +148,105 @@ describe('Experience departure service', () => {
         expect(cascade).toHaveBeenCalledWith(expect.objectContaining({ note: 'Storm' }));
     });
 
+    it('keeps guest contact data out of the completion logs', async () => {
+        const record = {
+            reservation: {
+                status: 'CONFIRMED',
+                contactName: 'Guest Name',
+                contactPhone: '+5493442999999',
+                note: 'Guest note'
+            }
+        } as unknown as Awaited<ReturnType<typeof reservations.listRecords>>[number];
+        const staff = { ...actor, permissions: [PermissionEnum.EXPERIENCE_EDIT_ALL] };
+        const debug = vi.spyOn(serviceLogger, 'debug');
+        find.mockResolvedValue(row(future, 'SCHEDULED'));
+        vi.spyOn(model, 'update').mockResolvedValue(row(future, 'CANCELLED'));
+        vi.spyOn(reservations, 'listRecords').mockResolvedValue([record]);
+
+        const byStaff = await service.cancelByStaff({
+            actor: staff,
+            experienceId,
+            departureId,
+            reason: 'The listing was reported'
+        });
+        const byOwner = await service.patchOwn({
+            actor,
+            experienceId,
+            departureId,
+            data: { status: 'CANCELLED' }
+        });
+
+        expect(byStaff.data?.cancelled).toHaveLength(1);
+        expect(byOwner.data?.notices?.cancelled).toHaveLength(1);
+        const logged = JSON.stringify(debug.mock.calls);
+        expect(logged).toContain('experienceDeparture.cancelByStaff');
+        expect(logged).toContain('experienceDeparture.patchOwn');
+        expect(logged).not.toMatch(/Guest Name|3442999999|Guest note/);
+    });
+
+    it.each([
+        ['cancel', { status: 'CANCELLED' as const }],
+        ['move', { startsAt: '2099-11-01T18:00:00.000Z' }],
+        ['resize', { capacity: 20 }]
+    ])('refuses to %s a departure that already started', async (_name, data) => {
+        vi.spyOn(reservations, 'lockDeparture').mockResolvedValue(row(past, 'SCHEDULED'));
+        find.mockResolvedValue(row(past, 'SCHEDULED'));
+        const update = vi.spyOn(model, 'update');
+
+        const result = await service.patchOwn({ actor, experienceId, departureId, data });
+
+        expect(result.error?.reason).toBe('DEPARTURE_STARTED');
+        expect(update).not.toHaveBeenCalled();
+        expect(reservations.cancelLiveForDeparture).not.toHaveBeenCalled();
+    });
+
+    it('still edits the notes of a departure that already started', async () => {
+        find.mockResolvedValue(row(past, 'SCHEDULED'));
+        vi.spyOn(model, 'update').mockResolvedValue(row(past, 'SCHEDULED'));
+
+        const result = await service.patchOwn({
+            actor,
+            experienceId,
+            departureId,
+            data: { notes: 'After the outing' }
+        });
+
+        expect(result.error).toBeUndefined();
+    });
+
+    it('refuses a staff cancellation of a departure that already started', async () => {
+        find.mockResolvedValue(row(past, 'SCHEDULED'));
+        const update = vi.spyOn(model, 'update');
+
+        const result = await service.cancelByStaff({
+            actor: { ...actor, permissions: [PermissionEnum.EXPERIENCE_EDIT_ALL] },
+            experienceId,
+            departureId,
+            reason: 'The listing was reported'
+        });
+
+        expect(result.error?.reason).toBe('DEPARTURE_STARTED');
+        expect(update).not.toHaveBeenCalled();
+        expect(reservations.cancelLiveForDeparture).not.toHaveBeenCalled();
+    });
+
+    it('deletes a started departure that holds confirmed reservations without touching them', async () => {
+        vi.spyOn(reservations, 'lockDeparture').mockResolvedValue(row(past, 'SCHEDULED'));
+        vi.spyOn(reservations, 'tallies').mockResolvedValue(
+            new Map([[departureId, { confirmed: 3, pending: 1 }]])
+        );
+        const remove = vi.spyOn(model, 'softDelete').mockResolvedValue(1);
+        const touch = vi.spyOn(reservations, 'update');
+
+        const result = await service.deleteOwn({ actor, experienceId, departureId });
+
+        // No cancellation and no records returned: there is nothing to mail about.
+        expect(result.data).toEqual({ deleted: true });
+        expect(remove).toHaveBeenCalled();
+        expect(reservations.cancelLiveForDeparture).not.toHaveBeenCalled();
+        expect(touch).not.toHaveBeenCalled();
+    });
+
     it('refuses deleting a departure that holds live reservations', async () => {
         find.mockResolvedValue(row(future, 'SCHEDULED'));
         vi.spyOn(reservations, 'tallies').mockResolvedValue(
@@ -206,11 +305,8 @@ describe('Experience departure service', () => {
         expect(create).toHaveBeenCalledTimes(expected ? 0 : 1);
     });
 
-    it.each([
-        row(past, 'SCHEDULED'),
-        row(future, 'CANCELLED')
-    ])('rechecks the limit if an update adds a slot', async (old) => {
-        find.mockResolvedValue(old);
+    it('rechecks the limit if an update adds a slot', async () => {
+        find.mockResolvedValue(row(future, 'CANCELLED'));
         gate.enforce.mockRejectedValue(
             new ServiceError(ServiceErrorCode.LIMIT_REACHED, 'Limit reached')
         );

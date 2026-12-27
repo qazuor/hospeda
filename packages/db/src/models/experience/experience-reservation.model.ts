@@ -55,6 +55,20 @@ export class ExperienceReservationModel extends BaseModelImpl<ExperienceReservat
         return row ?? null;
     }
 
+    /**
+     * Locks one reservation row and returns its current state. The expiry sweep
+     * does not take the departure lock, so a decision must hold this one.
+     * Take {@link lockDeparture} first.
+     */
+    async lockReservation({ reservationId, tx }: { reservationId: string; tx: DrizzleClient }) {
+        const [row] = await tx
+            .select()
+            .from(this.table)
+            .where(and(eq(this.table.id, reservationId), isNull(this.table.deletedAt)))
+            .for('update');
+        return row ?? null;
+    }
+
     /** Confirmed seats and pending requests per departure. */
     async tallies({
         departureIds,

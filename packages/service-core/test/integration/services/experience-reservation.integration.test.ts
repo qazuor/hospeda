@@ -16,6 +16,7 @@ import {
     withTransaction
 } from '@repo/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ExperienceDepartureService } from '../../../src/services/experience/experience-departure.service';
 import { ExperienceReservationService } from '../../../src/services/experience-reservation/experience-reservation.service';
 import type { Actor } from '../../../src/types';
 import { closeServiceTestPool, getServiceTestDb } from './helpers';
@@ -133,6 +134,97 @@ describe('departure reservations (real DB)', () => {
         expect(results.find((result) => result.error)?.error?.reason).toBe('NO_AVAILABILITY');
         const tallies = await model.tallies({ departureIds: [departureId] });
         expect(tallies.get(departureId)).toEqual({ confirmed: 3, pending: 1 });
+    });
+
+    it('does not overwrite an expiry that commits while the owner is confirming', async () => {
+        const actor = { id: ids.owner, roles: [], permissions: [] } as unknown as Actor;
+        const db = getServiceTestDb();
+        const pending = (
+            await db
+                .select()
+                .from(experienceDepartureReservations)
+                .where(inArray(experienceDepartureReservations.id, reservationIds))
+        ).find((row) => row.status === 'REQUESTED')!;
+        // Free the seats, so only the status can refuse the confirmation.
+        await db
+            .update(experienceDepartures)
+            .set({ capacity: 20 })
+            .where(eq(experienceDepartures.id, departureId));
+        let decision: ReturnType<typeof service.decide> | undefined;
+
+        await withTransaction(async (tx) => {
+            await tx
+                .update(experienceDepartureReservations)
+                .set({ status: 'EXPIRED' })
+                .where(eq(experienceDepartureReservations.id, pending.id));
+            decision = service.decide({
+                actor,
+                experienceId,
+                reservationId: pending.id,
+                action: 'ACCEPT'
+            });
+            // Let the decision reach the locked row before the expiry commits.
+            await new Promise((resolve) => setTimeout(resolve, 500));
+        });
+
+        expect((await decision)?.error?.reason).toBe('INVALID_TRANSITION');
+        const [after] = await db
+            .select()
+            .from(experienceDepartureReservations)
+            .where(eq(experienceDepartureReservations.id, pending.id));
+        expect(after?.status).toBe('EXPIRED');
+        await db
+            .update(experienceDepartureReservations)
+            .set({ status: 'REQUESTED' })
+            .where(eq(experienceDepartureReservations.id, pending.id));
+        await db
+            .update(experienceDepartures)
+            .set({ capacity: 4 })
+            .where(eq(experienceDepartures.id, departureId));
+    });
+
+    it('keeps the reservations readable after deleting a started departure', async () => {
+        const db = getServiceTestDb();
+        const [past] = await db
+            .insert(experienceDepartures)
+            .values({ experienceId, capacity: 4, startsAt: new Date(Date.now() - 24 * HOUR) })
+            .returning();
+        const [confirmed] = await db
+            .insert(experienceDepartureReservations)
+            .values({
+                departureId: past!.id,
+                experienceId,
+                userId: ids.guests[0]!,
+                partySize: 2,
+                status: 'CONFIRMED',
+                contactName: 'Ana',
+                contactPhone: '+5493442000000',
+                shortCode: randomUUID().slice(0, 8),
+                expiresAt: new Date(Date.now() + HOUR)
+            })
+            .returning();
+
+        const departures = new ExperienceDepartureService(
+            {},
+            {
+                enforce: async () => undefined,
+                allowance: async () => ({ enabled: true, limit: null })
+            }
+        );
+
+        const deleted = await departures.deleteOwn({
+            actor: { id: ids.owner, roles: [], permissions: [] },
+            experienceId,
+            departureId: past!.id
+        });
+
+        expect(deleted.data).toEqual({ deleted: true });
+        const [record] = await model.listRecords({ ids: [confirmed!.id] });
+
+        expect(record?.reservation.status).toBe('CONFIRMED');
+        await db
+            .delete(experienceDepartureReservations)
+            .where(eq(experienceDepartureReservations.id, confirmed!.id));
     });
 
     it('moves the deadline with the outing, expires once and anonymizes old rows', async () => {

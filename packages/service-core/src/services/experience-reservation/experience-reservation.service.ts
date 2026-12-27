@@ -32,6 +32,7 @@ import {
 import type { Actor, ServiceOutput } from '../../types';
 import { ServiceError } from '../../types';
 import { hasPermission } from '../../utils/permission';
+import { hasStarted, refuseStarted } from '../experience/experience-departure.past';
 import { generateShortCode } from '../venue-reservation/short-code';
 import { toAdminView, toGuestView, toOwnerView } from './projections';
 import {
@@ -152,13 +153,6 @@ export class ExperienceReservationService {
                 limit
             });
             if (!visible.some((row) => row.id === departure.id)) disabled();
-            if (!hasBookingLead({ now: requestedAt, startsAt: departure.startsAt })) {
-                refuse(
-                    ServiceErrorCode.VALIDATION_ERROR,
-                    REASONS.OUTSIDE_BOOKING_WINDOW,
-                    'The departure is too soon to request'
-                );
-            }
             const contactName = body.contactName ?? actor.name?.trim();
             if (!contactName) {
                 throw new ServiceError(
@@ -174,6 +168,14 @@ export class ExperienceReservationService {
                     tx
                 });
                 if (!locked || locked.status === 'CANCELLED') return disabled();
+                // Read from the locked row: the owner may have moved the outing meanwhile.
+                if (!hasBookingLead({ now: requestedAt, startsAt: locked.startsAt })) {
+                    refuse(
+                        ServiceErrorCode.VALIDATION_ERROR,
+                        REASONS.OUTSIDE_BOOKING_WINDOW,
+                        'The departure is too soon to request'
+                    );
+                }
                 if (
                     await this.reservations.hasLive({
                         userId: actor.id,
@@ -417,10 +419,11 @@ export class ExperienceReservationService {
         action: ExperienceReservationAction;
         note?: string;
     }): Promise<ExperienceReservationResult & { releasedSeats: boolean }> {
-        const now = this.now();
         const previous = await withTransaction(async (tx) => {
             const departure = await this.reservations.lockDeparture({ departureId, tx });
-            const row = await this.reservations.findOne({ id: reservationId }, tx);
+            const row = await this.reservations.lockReservation({ reservationId, tx });
+            // Read after both locks, so a wait cannot leave a stale deadline check.
+            const now = this.now();
             if (!departure || !row) notFound('Reservation');
             const invalid = () =>
                 conflict(REASONS.INVALID_TRANSITION, 'The reservation cannot change that way');
@@ -434,6 +437,9 @@ export class ExperienceReservationService {
                 !isWithinGuestCancel({ now, startsAt: departure.startsAt })
             ) {
                 conflict(REASONS.TOO_LATE_TO_CANCEL, 'It is too late to cancel this reservation');
+            }
+            if (action === 'CANCEL_BY_OWNER' && hasStarted({ startsAt: departure.startsAt, now })) {
+                refuseStarted();
             }
             const cancelling = action === 'CANCEL_BY_GUEST' || action === 'CANCEL_BY_OWNER';
             await this.reservations.update(
