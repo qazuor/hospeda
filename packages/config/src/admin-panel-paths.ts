@@ -27,9 +27,31 @@ export const ADMIN_PANEL_PATHS = {
         path: () => '/platform/alliance-leads',
         menuPath: 'Catálogo → Leads de aliados'
     },
+    billingSettings: {
+        path: () => '/billing/settings',
+        menuPath: 'Comercial → Configuración'
+    },
     cloudinaryUsage: {
         path: () => '/platform/ops/cloudinary',
         menuPath: 'Plataforma → Uso de Cloudinary'
+    },
+    partner: {
+        path: ({ id }: { readonly id: string }) =>
+            `/partners/${segment({ name: 'id', value: id })}`,
+        menuPath: 'Comercial → Partners'
+    },
+    proposedRefunds: {
+        path: () => '/billing/reconciliation/refunds',
+        menuPath: 'Comercial → Devoluciones propuestas'
+    },
+    reconciliation: {
+        path: () => '/billing/reconciliation',
+        menuPath: 'Comercial → Conciliación'
+    },
+    reconciliationMark: {
+        path: ({ id }: { readonly id: string }) =>
+            `/billing/reconciliation/${segment({ name: 'id', value: id })}/events`,
+        menuPath: 'Comercial → Conciliación'
     },
     subscription: {
         path: ({ id }: { readonly id: string }) =>
@@ -45,10 +67,22 @@ export const ADMIN_PANEL_PATHS = {
 /** The name of a panel screen. */
 export type AdminPanelScreenName = keyof typeof ADMIN_PANEL_PATHS;
 
+/** The screens whose address needs the id of the record it opens. */
+export type AdminPanelScreenWithId = 'partner' | 'reconciliationMark' | 'subscription';
+
 /** A screen with the values its address needs. */
 export type AdminPanelTarget =
-    | { readonly screen: Exclude<AdminPanelScreenName, 'subscription'> }
-    | { readonly screen: 'subscription'; readonly id: string };
+    | { readonly screen: Exclude<AdminPanelScreenName, AdminPanelScreenWithId> }
+    | { readonly screen: AdminPanelScreenWithId; readonly id: string };
+
+/** Narrows a target to one whose address needs the id it carries. */
+function takesId(target: AdminPanelTarget): target is Extract<AdminPanelTarget, { id: string }> {
+    return (
+        target.screen === 'partner' ||
+        target.screen === 'reconciliationMark' ||
+        target.screen === 'subscription'
+    );
+}
 
 /** Arguments of {@link buildAdminPanelUrl}. */
 export interface BuildAdminPanelUrlArgs {
@@ -73,10 +107,9 @@ export interface BuildAdminPanelUrlArgs {
  * ```
  */
 export function buildAdminPanelUrl({ adminUrl, target }: BuildAdminPanelUrlArgs): string {
-    const path =
-        target.screen === 'subscription'
-            ? ADMIN_PANEL_PATHS.subscription.path({ id: target.id })
-            : ADMIN_PANEL_PATHS[target.screen].path();
+    const path = takesId(target)
+        ? ADMIN_PANEL_PATHS[target.screen].path({ id: target.id })
+        : ADMIN_PANEL_PATHS[target.screen].path();
     // A loop, not `/\/+$/`: the regex is quadratic on a long run of slashes.
     let end = adminUrl.length;
     while (adminUrl[end - 1] === '/') end -= 1;

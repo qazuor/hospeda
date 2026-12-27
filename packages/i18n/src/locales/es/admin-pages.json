@@ -1015,18 +1015,6 @@
                 "eventsError": "No pudimos cargar los eventos de este usuario.",
                 "postsError": "No pudimos cargar los posts de este usuario."
             },
-            "activity": {
-                "accountCreated": "Cuenta Creada",
-                "accountCreatedDesc": "Cuando el usuario se registró",
-                "lastUpdated": "Última Actualización",
-                "lastUpdatedDesc": "Cambio de perfil más reciente",
-                "activityHistory": "Historial de Actividad",
-                "activityHistoryDesc": "Acciones y eventos recientes del usuario",
-                "noActivity": "No hay historial de actividad disponible",
-                "noActivityDesc": "El seguimiento de actividad no está implementado aún. Cuando esté disponible, esta sección mostrará el historial de inicio de sesión, interacciones con contenido y acciones administrativas realizadas por este usuario.",
-                "comingSoon": "Próximamente",
-                "comingSoonDesc": "El seguimiento del historial de actividad incluirá historial de inicio de sesión, direcciones IP, información del dispositivo, eventos de creación/edición de contenido, cambios de permisos y acciones administrativas. Esto proporcionará una pista de auditoría completa para las actividades del usuario."
-            },
             "permissions": {
                 "currentRole": "Rol Actual",
                 "currentRoleDesc": "Rol asignado a este usuario",
@@ -1519,35 +1507,6 @@
         "changePassword": {
             "title": "Cambiar contraseña",
             "subtitle": "Actualizá tu contraseña para mantener tu cuenta segura"
-        },
-        "stubs": {
-            "twoFactorAuth": {
-                "title": "Autenticación en dos factores",
-                "subtitle": "Una capa extra de seguridad al iniciar sesión"
-            },
-            "activeSessions": {
-                "title": "Sesiones activas",
-                "subtitle": "Mirá y cerrá las sesiones abiertas en otros dispositivos"
-            },
-            "loginHistory": {
-                "title": "Historial de inicios de sesión",
-                "subtitle": "Registro de accesos recientes a tu cuenta"
-            },
-            "changeEmail": {
-                "title": "Cambiar email",
-                "subtitle": "Actualizá la dirección asociada a tu cuenta"
-            }
-        }
-    },
-    "data": {
-        "title": "Mis datos",
-        "comingSoon": {
-            "title": "Pronto vas a poder gestionar tus datos desde acá",
-            "description": "Estamos preparando la sección para exportar tu información, pausar tu cuenta y solicitar la eliminación de tus datos según las normativas vigentes."
-        },
-        "supportContact": {
-            "label": "Por ahora, escribinos a:",
-            "email": "soporte@hospeda.com.ar"
         }
     },
     "announcements": {
@@ -2713,6 +2672,13 @@
             "previous": "Anterior",
             "next": "Siguiente",
             "status": "Página {{page}} de {{total}}"
+        }
+    },
+    "destinations": {
+        "related": {
+            "accommodations": "Ver los alojamientos de este destino",
+            "events": "Ver los eventos de este destino",
+            "attractions": "Ver el catálogo de atracciones"
         }
     }
 }
