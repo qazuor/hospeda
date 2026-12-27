@@ -68,6 +68,12 @@ export function createPublicationTestAdapter(args: {
                 await args.onLocked?.();
                 const port: import('../../../src/publication/publication-types').PublicationTransaction =
                     {
+                        // The units have their own suite on the API ports, `unit-cap-race.integration.test.ts`.
+                        lockUnits: async () => [],
+                        countPublishedUnits: async () => 0,
+                        readUnitLimit: async () => 0,
+                        writeUnitStatuses: async () => undefined,
+                        recomputeDerivedFields: async () => undefined,
                         async purgeListingContent(input) {
                             return listingPurgeModel.purgeListingContent({ ...input, tx });
                         },

@@ -165,6 +165,7 @@ import { NEARBY_POI_DEFAULT_LIMIT } from '../point-of-interest/point-of-interest
 import { PointOfInterestService } from '../point-of-interest/point-of-interest.service';
 import { grantRole } from '../user-role/user-role.service.js';
 import { cascadeCalendarConnectionsOnAccommodationDelete } from './accommodation.calendar-cascade';
+import { checkCanEditContent } from './accommodation.content-permission';
 import { assertFamilyOnCreate, assertTypeOnUpdate } from './accommodation.family-rules';
 import {
     flattenAccommodationJoinRelations,
@@ -183,7 +184,6 @@ import {
 } from './accommodation.normalizers';
 import { acquireOnboardingLockAndFindRecentDraftId } from './accommodation.onboarding-dedupe';
 import {
-    checkAction15CanUpdate,
     checkCanAdminList,
     checkCanAdminView,
     checkCanCreate,
@@ -590,12 +590,10 @@ export class AccommodationService extends BaseCrudService<
      * @inheritdoc
      */
     protected _canUpdate(actor: Actor, entity: Accommodation): void {
-        // Every `_canUpdate` caller writes content (the row, its FAQ, media and
-        // IA data), so an explicitly authorized action 15 may pass (ACC:15,
-        // HOS-1493). `_canUpdateVisibility` calls `checkCanUpdate` directly,
-        // which action 15 never satisfies.
-        if (checkAction15CanUpdate(actor, entity)) return;
-        checkCanUpdate(actor, entity);
+        // Every `_canUpdate` caller writes content, so an explicitly authorized
+        // action 15 may pass. `_canUpdateVisibility` calls `checkCanUpdate`
+        // directly, which action 15 never satisfies.
+        checkCanEditContent(actor, entity);
     }
     /**
      * @inheritdoc

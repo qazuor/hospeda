@@ -580,6 +580,9 @@ jobs:
       # HOS-4478 (HOS-55, I-10). Its own step, like every guard here.
       - name: Check one writer of the values a complex or hotel derives from its units (HOS-4478)
         run: pnpm check:unit-derived-writers
+      # HOS-4480 (HOS-55). Its own step, like every guard here.
+      - name: Check one writer of the status of a complex or hotel unit (HOS-4480)
+        run: pnpm check:unit-status-writers
       # GUARD:G-FAC-10 (HOS-1847, AC:4:9). Its own step, like every guard here.
       - name: Check the purge covers every content column of a listing (GUARD:G-FAC-10)
         run: pnpm check:purge-content-columns
