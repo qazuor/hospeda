@@ -52,6 +52,33 @@ export class AgreementModel {
             .for('update');
     }
 
+    /** Every version of the agreement, without a lock and in no particular order. */
+    async findVersions({ agreementId, tx }: AgreementInput) {
+        return tx
+            .select()
+            .from(agreementVersions)
+            .where(eq(agreementVersions.agreementId, agreementId));
+    }
+
+    /** Keep the agreement from changing until the transaction ends, without writing it. */
+    async shareAgreement({ agreementId, tx }: AgreementInput): Promise<void> {
+        await tx
+            .select({ id: agreements.id })
+            .from(agreements)
+            .where(eq(agreements.id, agreementId))
+            .for('share');
+    }
+
+    /** Read the versions and keep them from changing, in the order of `lockVersions`. */
+    async shareVersions({ agreementId, tx }: AgreementInput) {
+        return tx
+            .select()
+            .from(agreementVersions)
+            .where(eq(agreementVersions.agreementId, agreementId))
+            .orderBy(asc(agreementVersions.id))
+            .for('share');
+    }
+
     /** Read complete terms with deterministic line and benefit ordering. */
     async findVersionWithLines({ versionId, tx }: VersionInput) {
         const [row] = await tx

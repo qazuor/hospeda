@@ -1,7 +1,8 @@
-import { agreementVersions, type DrizzleClient, eq, subscriptions } from '@repo/db';
+import { agreementModel, agreementVersions, type DrizzleClient, eq, subscriptions } from '@repo/db';
 import {
     type AgreementAmountPurpose,
     type AgreementAmountResult,
+    type AgreementAmountVersion,
     agreementAmountAt
 } from './agreement-amount-at.ts';
 
@@ -36,10 +37,7 @@ export async function readAgreementAmount(input: {
         (payer.paymentMethod !== 'CARD' && payer.paymentMethod !== 'MANUAL')
     )
         return { kind: 'NOT_COMPARABLE', reason: 'NO_VERSION' };
-    const versions = await tx
-        .select()
-        .from(agreementVersions)
-        .where(eq(agreementVersions.agreementId, payer.agreementId));
+    const versions = await agreementModel.findVersions({ tx, agreementId: payer.agreementId });
     return agreementAmountAt({
         versions,
         payer: {
@@ -53,20 +51,40 @@ export async function readAgreementAmount(input: {
     });
 }
 
+/** What the retry of a decided decrease depends on, read from one agreement's versions. */
+export interface AgreementAmountRetryFacts {
+    readonly versionStatus: AgreementAmountVersion['status'];
+    readonly versionAmountMinor: number;
+    /** Amount of the version in force; `null` when the agreement has none. */
+    readonly activeAmountMinor: number | null;
+}
+
 /**
- * Whether one version of an agreement is still being applied at the provider: the only state in
- * which the sweep may send its amount again (HOS-3579).
+ * Reads the version an amount decision names and the version in force of its agreement (HOS-3374).
  *
  * @param input.tx - The caller's transaction or connection
- * @param input.versionId - The version an amount decision names
+ * @param input.versionId - The version the decision names
+ * @param input.lock - `share` holds the agreement and then its versions, in the global lock order,
+ *   until the caller's transaction ends: no act can move them meanwhile
+ * @returns The facts, or `null` when the version does not exist
  */
-export async function isAgreementVersionApplying(input: {
+export async function readAgreementAmountRetryFacts(input: {
     readonly tx: DrizzleClient;
     readonly versionId: string;
-}): Promise<boolean> {
-    const [version] = await input.tx
-        .select({ status: agreementVersions.status })
-        .from(agreementVersions)
-        .where(eq(agreementVersions.id, input.versionId));
-    return version?.status === 'APPLYING';
+    readonly lock?: 'share';
+}): Promise<AgreementAmountRetryFacts | null> {
+    const { tx, versionId, lock } = input;
+    const agreementId = await agreementModel.findAgreementIdForVersion({ tx, versionId });
+    if (!agreementId) return null;
+    if (lock) await agreementModel.shareAgreement({ tx, agreementId });
+    const versions = lock
+        ? await agreementModel.shareVersions({ tx, agreementId })
+        : await agreementModel.findVersions({ tx, agreementId });
+    const version = versions.find((row) => row.id === versionId);
+    if (!version) return null;
+    return {
+        versionStatus: version.status,
+        versionAmountMinor: version.amountMinor,
+        activeAmountMinor: versions.find((row) => row.status === 'ACTIVE')?.amountMinor ?? null
+    };
 }

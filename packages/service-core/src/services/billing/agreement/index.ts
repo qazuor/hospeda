@@ -1,6 +1,7 @@
 export * from './abandon-pending-agreement-payer.ts';
 export * from './activate-agreement-payer.ts';
 export * from './agreement-amount-at.ts';
+export * from './agreement-amount-retry-rule.ts';
 export * from './agreement-consistency-check.ts';
 export * from './agreement-errors.ts';
 export * from './agreement-notice-subject.ts';
