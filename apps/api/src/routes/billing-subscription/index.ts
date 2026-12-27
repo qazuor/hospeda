@@ -42,8 +42,7 @@ import { touristVipInheritance } from './tourist-vip-inheritance';
 
 const S1_REJECTIONS_WITH_UNPROCESSABLE_ENTITY_STATUS = new Set<StartSubscriptionRejectionReason>([
     'PLAN_NOT_FOR_SALE',
-    'PLAN_NOT_SELF_SERVICE',
-    'AGREEMENT_TOURIST_VIP_REDUNDANT'
+    'PLAN_NOT_SELF_SERVICE'
 ]);
 
 export const protectedStartSubscriptionRoute = createProtectedRoute({
