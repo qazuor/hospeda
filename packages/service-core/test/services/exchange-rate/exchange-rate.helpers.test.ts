@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     calculateInverseRate,
     convertAmount,
@@ -98,6 +98,16 @@ describe('Exchange Rate Helpers', () => {
     });
 
     describe('isRateStale', () => {
+        // The test and isRateStale each read the clock: 1 ms between the two reads
+        // is enough to make a rate exactly at the limit look stale.
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-01-15T12:00:00.000Z') });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
         it('should return false for fresh rate', () => {
             expect(isRateStale({ fetchedAt: new Date(), maxAgeMinutes: 60 })).toBe(false);
         });
@@ -115,6 +125,11 @@ describe('Exchange Rate Helpers', () => {
                     maxAgeMinutes: 60
                 })
             ).toBe(false);
+        });
+
+        it('should return true for rate one millisecond past max age', () => {
+            const justOverOneHourAgo = new Date(Date.now() - 60 * 60 * 1000 - 1);
+            expect(isRateStale({ fetchedAt: justOverOneHourAgo, maxAgeMinutes: 60 })).toBe(true);
         });
 
         it('should handle different max age values', () => {
