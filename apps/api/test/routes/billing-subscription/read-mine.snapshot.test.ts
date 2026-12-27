@@ -243,7 +243,8 @@ describe('GET /protected/billing-subscription/ after the reader extraction (AC-P
             subscriptionId: SUBSCRIPTION_ID,
             vertical,
             endedAt: new Date('2026-11-10T10:00:00.000Z'),
-            plan: { slug: `${vertical}-pro`, name: 'Pro' }
+            plan: { slug: `${vertical}-pro`, name: 'Pro' },
+            chargesStopped: vertical === 'tourist'
         });
         mocks.readOwnPlanState.mockResolvedValue({ subscriptions: [], deferredCourtesies: [] });
         mocks.readOwnDeclinedSignups.mockResolvedValue({ retry: [], expired: [] });
@@ -262,13 +263,22 @@ describe('GET /protected/billing-subscription/ after the reader extraction (AC-P
             headers: { 'Content-Type': 'application/json', 'user-agent': 'vitest' }
         });
         const body = (await response.json()) as {
-            data: { endedSubscriptions: { vertical: string; endedAt: string }[] };
+            data: {
+                endedSubscriptions: {
+                    vertical: string;
+                    endedAt: string;
+                    chargesStopped?: boolean;
+                }[];
+            };
         };
 
         // Assert
         expect(response.status).toBe(200);
         expect(mocks.readOwnEndedSubscriptions).toHaveBeenCalledWith({ userId: OWNER_ID });
         expect(body.data.endedSubscriptions.map((row) => row.vertical)).toEqual(verticals);
+        expect(body.data.endedSubscriptions.map((row) => row.chargesStopped)).toEqual(
+            verticals.map((vertical) => vertical === 'tourist')
+        );
         expect(body.data.endedSubscriptions[0]?.endedAt).toBe('2026-11-10T10:00:00.000Z');
     });
 

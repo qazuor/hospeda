@@ -171,7 +171,12 @@ export const OwnSubscriptionsResponseSchema = z.object({
                 subscriptionId: z.string().uuid(),
                 vertical: z.string(),
                 endedAt: z.string().datetime(),
-                plan: OwnSubscriptionPlanSchema.pick({ slug: true, name: true })
+                plan: OwnSubscriptionPlanSchema.pick({ slug: true, name: true }),
+                /**
+                 * Whether the provider confirmed that nothing of it, add-ons included, can
+                 * charge again. Absent means unknown and must be read as `false`.
+                 */
+                chargesStopped: z.boolean().optional()
             })
         )
         .optional(),
