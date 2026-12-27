@@ -240,4 +240,7 @@
     top: var(--space-3, 12px);
     right: var(--space-3, 12px);
     z-index: 650;
+    /* The outline button is transparent: without a surface the pins show through. */
+    border-radius: var(--radius-pill);
+    background: var(--core-card);
 }

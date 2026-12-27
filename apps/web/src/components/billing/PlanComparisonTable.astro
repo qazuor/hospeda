@@ -93,7 +93,7 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 </p>}
 <div class="comparison-scroll" data-comparison-scroll>
 <div class="comparison-table__wrapper" data-comparison-viewport role="region" aria-label={t('pricing.comparison.link', 'Comparativa')} tabindex="0">
-	<table class:list={['comparison-table', { 'comparison-table--fits-mobile': !scrollsOnMobile }]} style={`--plan-count: ${activePlans.length}`} role="table">
+	<table class:list={['comparison-table', { 'comparison-table--fits-mobile': !scrollsOnMobile, 'comparison-table--tight': !scrollsOnMobile && activePlans.length > 2 }]} style={`--plan-count: ${activePlans.length}`} role="table">
 		<thead>
 			<tr>
 				<th scope="col" class="comparison-table__label-col">
@@ -418,6 +418,11 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 		/* HOS-2599: Gratis + VIP fit 390px; no 600px floor hides the VIP column. */
 		.comparison-table--fits-mobile { min-width: 0; }
 		.comparison-table--fits-mobile .comparison-table__plan-col { min-width: 0; padding-inline: var(--space-2); }
+		/* Three plans share the phone width: «ARS 35,000» and «Professional» (en, pt) only
+		   fit in a third of it with smaller type and less padding. */
+		.comparison-table--tight { --comparison-price-size: clamp(0.8rem, 3.9vw, 1rem); }
+		.comparison-table--tight .comparison-table__plan-name { font-size: clamp(0.8rem, 3.9vw, 1rem); }
+		.comparison-table--tight .comparison-table__plan-col { padding-inline: var(--space-1); }
 		.comparison-table__wrapper:has(.comparison-table--fits-mobile) {
 			overflow: visible;
 		}
