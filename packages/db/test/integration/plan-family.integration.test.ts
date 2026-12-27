@@ -202,7 +202,31 @@ describe('plan.family CHECK migration (0343) over orphan plans', () => {
             for (const slug of slugs) {
                 expect(message).toContain(slug);
             }
-            expect(message).toContain('immutable');
+            expect(message).toContain('trg_plan_family_immutable');
+        });
+    });
+
+    it('passes once the orphan plan is repaired the way the message says', async () => {
+        await inRolledBackTransaction(async (client) => {
+            await client.query('ALTER TABLE plan DROP CONSTRAINT IF EXISTS ck_plan_family');
+            const slug = `orphan-${randomUUID()}`;
+            await client.query(
+                "INSERT INTO plan (vertical, slug, name) VALUES ('accommodation', $1, 'Orphan fixture')",
+                [slug]
+            );
+
+            await client.query('DROP TRIGGER trg_plan_family_immutable ON plan');
+            await client.query("UPDATE plan SET family = 'SINGLE' WHERE slug = $1", [slug]);
+            for (const statement of readFileSync(CHECK_MIGRATION, 'utf8').split(
+                '--> statement-breakpoint'
+            )) {
+                await client.query(statement);
+            }
+
+            const { rows } = await client.query(
+                "SELECT convalidated FROM pg_constraint WHERE conname = 'ck_plan_family'"
+            );
+            expect(rows).toEqual([{ convalidated: true }]);
         });
     });
 });
