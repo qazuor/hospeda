@@ -1666,6 +1666,17 @@ Rules: "Referrals (D33)". The hold is today's: a second payment, or `referral_pr
   is applied to a child or the payer and the months stay banked. **When** the customer later has an
   ordinary subscription or a running trial, **Then** link, attribution and rewards work again with no
   staff act.
+  The first sweep that keeps a month banked for them sends the `MONTH_BANKED` mail, once per referral
+  as today, with its own reason (owner decision, 2026-12-27; engine and mail reason
+  `AGREEMENT_ONLY`, copy key `notifications.referralProgress.bankReasonAgreementOnly`):
+  - es: "Por qué: tu acuerdo comercial no usa los meses gratis por recomendaciones."
+  - en: "Why: your commercial agreement does not use free months from referrals."
+  - pt: "Por quê: seu acordo comercial não usa os meses grátis por indicações."
+
+  It applies only when the agreement is their only title, by the same predicate as AC-13.9. A
+  customer with no title keeps the "no active subscription" reason, and one with an ordinary
+  subscription, with or without an agreement, keeps the reason of that subscription. The reason is
+  durable and is retried on every run, exactly like `NO_SUBSCRIPTION`.
 - **AC-13.12** **Given** a customer with an agreement and also an ordinary paying subscription in
   another vertical, or a running trial, **When** they open the referral screen or somebody uses their
   code, **Then** nothing in AC-13.9 to AC-13.11 applies: the
