@@ -270,6 +270,24 @@ describe('reservation settings', () => {
 });
 
 describe('reservation panel', () => {
+    it('reports the pending requests of every date from today on (P-001)', async () => {
+        await seed({ reservationDate: '2000-01-01', shortCode: 'PAST0001' });
+        await seed({ reservationDate: '2027-01-05', shortCode: 'NEXT0001' });
+        await seed({ reservationDate: '2027-01-02', shortCode: 'NEXT0002' });
+        await seed({ reservationDate: '2027-01-02', shortCode: 'NEXT0003' });
+        await seed({ reservationDate: '2027-01-03', shortCode: 'DONE0001', status: S.CONFIRMED });
+        await seed({ reservationDate: '2027-01-02', shortCode: 'FOREIGN1', venueId: OTHER_VENUE });
+
+        const response = await app().request(`${base()}/reservations?date=2026-12-26`);
+
+        expect(response.status).toBe(200);
+        const { data } = await response.json();
+        expect(data.pendingByDate).toEqual([
+            { date: '2027-01-02', count: 2 },
+            { date: '2027-01-05', count: 1 }
+        ]);
+    });
+
     it('lists one service day with the no-show count and never the email or the account', async () => {
         // Arrange
         await seed({ shortCode: 'AAAA1111' });

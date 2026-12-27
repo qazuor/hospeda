@@ -3,7 +3,7 @@ import type {
     VenueReservationSetting,
     VenueReservationStatusEnum
 } from '@repo/schemas';
-import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { getDb } from '../../client.ts';
 import { venueReservations } from '../../schemas/venue/venue_reservation.dbschema.ts';
@@ -465,6 +465,39 @@ export class VenueReservationModel extends BaseModelImpl<VenueReservation> {
             )
             .groupBy(venueReservations.userId);
         return new Map(rows.map((row) => [row.userId, Number(row.total)]));
+    }
+
+    /**
+     * Counts a venue's `REQUESTED` reservations per service date, from
+     * `fromDate` on, soonest date first.
+     *
+     * @param params.venueId - The venue.
+     * @param params.fromDate - First service date to include, `YYYY-MM-DD`.
+     * @param params.tx - Optional transaction client.
+     */
+    async countPendingByDate({
+        venueId,
+        fromDate,
+        tx
+    }: {
+        readonly venueId: string;
+        readonly fromDate: string;
+        readonly tx?: DrizzleClient;
+    }): Promise<readonly { readonly date: string; readonly count: number }[]> {
+        const rows = await this.getClient(tx)
+            .select({ date: venueReservations.reservationDate, total: sql<string>`COUNT(*)` })
+            .from(venueReservations)
+            .where(
+                and(
+                    eq(venueReservations.venueId, venueId),
+                    eq(venueReservations.status, 'REQUESTED'),
+                    gte(venueReservations.reservationDate, fromDate),
+                    isNull(venueReservations.deletedAt)
+                )
+            )
+            .groupBy(venueReservations.reservationDate)
+            .orderBy(asc(venueReservations.reservationDate));
+        return rows.map((row) => ({ date: row.date, count: Number(row.total) }));
     }
 
     /**

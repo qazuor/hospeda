@@ -46,10 +46,16 @@ function item(overrides: Partial<OwnerReservation> = {}): OwnerReservation {
     };
 }
 
-function mockDay(items: readonly OwnerReservation[], pendingCount = 1) {
+function mockDay(
+    items: readonly OwnerReservation[],
+    pendingCount = 1,
+    pendingByDate: readonly { date: string; count: number }[] = pendingCount
+        ? [{ date: '2026-12-20', count: pendingCount }]
+        : []
+) {
     api.listReservationDay.mockResolvedValue({
         ok: true,
-        data: { date: '2026-12-20', pendingCount, items }
+        data: { date: '2026-12-20', pendingCount, pendingByDate, items }
     });
 }
 
@@ -103,6 +109,49 @@ describe('VenueReservationsPanel: the day view', () => {
             venueId: 'venue-1',
             date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
         });
+    });
+
+    it('counts the pending requests of every upcoming date and opens each one (P-001)', async () => {
+        // Arrange: nothing pending on the selected day, three on two other dates
+        mockDay([], 0, [
+            { date: '2027-01-02', count: 2 },
+            { date: '2027-01-05', count: 1 }
+        ]);
+        renderPanel();
+
+        // Act
+        const nav = await screen.findByRole('navigation', {
+            name: 'Días con solicitudes pendientes'
+        });
+
+        // Assert
+        expect(screen.getByTestId('reservations-pending-count')).toHaveTextContent(
+            '3 solicitudes pendientes'
+        );
+        const buttons = within(nav).getAllByRole('button');
+        expect(buttons).toHaveLength(2);
+        fireEvent.click(buttons[1] as HTMLElement);
+        await waitFor(() =>
+            expect(api.listReservationDay).toHaveBeenLastCalledWith({
+                venueId: 'venue-1',
+                date: '2027-01-05'
+            })
+        );
+    });
+
+    it('updates the total after accepting a request (P-001)', async () => {
+        mockDay([item()], 1, [{ date: '2027-01-02', count: 2 }]);
+        renderPanel();
+        await screen.findByRole('button', { name: 'Aceptar' });
+        mockDay([], 0, [{ date: '2027-01-02', count: 1 }]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
+
+        await waitFor(() =>
+            expect(screen.getByTestId('reservations-pending-count')).toHaveTextContent(
+                '1 solicitud pendiente'
+            )
+        );
     });
 
     it('shows status in words, the code, the phone and the guest note', async () => {
