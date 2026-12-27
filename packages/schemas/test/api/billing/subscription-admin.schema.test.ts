@@ -24,6 +24,14 @@ describe('HOS-2081 CA-1 un admin con permiso encuentra una suscripción por el e
         );
         expect(AdminSubscriptionListQuerySchema.safeParse({ limit: 10 }).success).toBe(false);
     });
+
+    it('takes one owner by id, and nothing that is not an id (HOS-4165)', () => {
+        const userId = crypto.randomUUID();
+        expect(AdminSubscriptionListQuerySchema.parse({ userId }).userId).toBe(userId);
+        expect(
+            AdminSubscriptionListQuerySchema.safeParse({ userId: 'owner@example.test' }).success
+        ).toBe(false);
+    });
 });
 
 describe('HOS-2081 the admin subscription detail schemas validate ids and strip extra fields', () => {

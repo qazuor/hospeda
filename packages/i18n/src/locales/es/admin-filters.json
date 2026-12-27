@@ -107,6 +107,10 @@
     "verified": {
         "label": "Verificado"
     },
+    "person": {
+        "label": "De una sola persona",
+        "remove": "Quitar el filtro por persona"
+    },
     "ownerId": {
         "label": "Propietario"
     },
