@@ -2,7 +2,10 @@ import { type DrizzleClient, eq, subscriptions } from '@repo/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { agreementPeriodEnd } from '../../../src/services/billing/agreement/manual-agreement-calendar.ts';
 import { readAgreementPeriodTerms } from '../../../src/services/billing/agreement/read-agreement-period-terms.ts';
-import { buildManualReceiptSnapshot } from '../../../src/services/billing/payment/receipt-snapshot.ts';
+import {
+    buildChargedReceiptSnapshot,
+    buildManualReceiptSnapshot
+} from '../../../src/services/billing/payment/receipt-snapshot.ts';
 import { seedAgreement } from './agreement-fixtures.ts';
 import { closeServiceTestPool, withServiceTestTransaction } from './helpers.ts';
 
@@ -92,6 +95,70 @@ describe('agreement period-end readers (HOS-3390)', () => {
                 periodStart: new Date(ENTRY)
             });
             expect(periodEnd.toISOString()).toBe(APR_20);
+        });
+    });
+
+    it('AC-12.52: an annual MANUAL payer ends its period on the next January 1st', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { payerId } = await seedAgreement({
+                tx,
+                paymentMethod: 'MANUAL',
+                cycle: 'annual',
+                lines: [{ vertical: 'venue' }],
+                state: 'ACTIVE'
+            });
+            const payer = await readPayer(tx, payerId);
+            const at = new Date('2026-12-20T15:00:00.000Z');
+            const snapshot = await buildManualReceiptSnapshot({
+                tx,
+                subscription: {
+                    id: payer.id,
+                    class: payer.class,
+                    vertical: payer.vertical,
+                    planVersionId: payer.planVersionId,
+                    billingOptionId: payer.billingOptionId,
+                    agreementVersionId: payer.agreementVersionId
+                },
+                priceAt: at,
+                periodStart: at
+            });
+            expect(snapshot?.period?.end).toBe('2028-01-01T03:00:00.000Z');
+        });
+    });
+
+    it('AC-12.52: a CARD payer receipt ends its period only when coverage was written', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { payerId } = await seedAgreement({
+                tx,
+                paymentMethod: 'CARD',
+                cycle: 'monthly',
+                lines: [{ vertical: 'venue' }],
+                state: 'ACTIVE'
+            });
+            const payer = await readPayer(tx, payerId);
+            const at = new Date('2026-12-20T15:00:00.000Z');
+            const charged = (coverageWritten: boolean) =>
+                buildChargedReceiptSnapshot({
+                    tx,
+                    payment: {
+                        id: crypto.randomUUID(),
+                        amount: 1500,
+                        currency: 'ARS',
+                        addonInstanceId: null
+                    },
+                    subscription: {
+                        id: payer.id,
+                        class: payer.class,
+                        vertical: payer.vertical,
+                        planVersionId: payer.planVersionId,
+                        billingOptionId: payer.billingOptionId,
+                        agreementVersionId: payer.agreementVersionId
+                    },
+                    chargeCreatedAt: at,
+                    coverageWritten
+                });
+            expect((await charged(true))?.period?.end).toBe('2027-01-20T15:00:00.000Z');
+            expect((await charged(false))?.period).toBeNull();
         });
     });
 });
