@@ -4,7 +4,7 @@
  * price or a plan name, and the recipient's name enters as a text node.
  */
 import type { CommercialProposalLocale } from '@repo/schemas';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildDefaultProposalEmail } from '../../../src/services/commercial-proposal/proposal-email-copy';
 import { formatProposalNumber } from '../../../src/services/commercial-proposal/proposal-file-name';
 
@@ -44,6 +44,29 @@ describe('buildDefaultProposalEmail', () => {
         expect(text).toContain(formatProposalNumber(42));
         expect(text).toContain('2026');
         expect(text).toContain(MONTH[locale]);
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it.each([
+        ['es', 'válida hasta el 15 de abril de 2026.'],
+        ['en', 'valid until April 15, 2026.'],
+        ['pt', 'válida até 15 de abril de 2026.']
+    ] as const)('prints the stored calendar day in %s, whatever the process zone', (locale, end) => {
+        for (const zone of ['Pacific/Pago_Pago', 'America/Argentina/Buenos_Aires', 'Asia/Tokyo']) {
+            vi.stubEnv('TZ', zone);
+
+            const result = buildDefaultProposalEmail({
+                locale,
+                recipientName: 'Zulema',
+                number: 42,
+                validUntil: '2026-04-15'
+            });
+
+            expect(textOf(result.bodyJson)).toContain(end);
+        }
     });
 
     it('never mentions a price or a plan name', () => {

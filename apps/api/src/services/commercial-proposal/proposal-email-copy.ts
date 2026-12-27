@@ -8,8 +8,8 @@
  * function does not receive the content, so it cannot leak it (AC-2.8).
  */
 
-import { formatDate } from '@repo/i18n';
 import type { CommercialProposalLocale, TiptapDocument } from '@repo/schemas';
+import { formatProposalCalendarDate } from './proposal-date';
 import { formatProposalNumber } from './proposal-file-name';
 
 /** The default email of one version, safe to hand to the send dialog. */
@@ -68,13 +68,7 @@ export function buildDefaultProposalEmail({
 }): ProposalDefaultEmail {
     const copy = EMAIL_COPY[locale];
     const reference = formatProposalNumber(number);
-    // A date with no time: read as an Argentine instant it would print the
-    // previous day, so it is formatted in UTC.
-    const validUntilText = formatDate({
-        date: new Date(`${validUntil}T00:00:00.000Z`),
-        locale,
-        options: { dateStyle: 'long', timeZone: 'UTC' }
-    });
+    const validUntilText = formatProposalCalendarDate({ date: validUntil, locale });
     return {
         subject: copy.subject(reference),
         bodyJson: {
