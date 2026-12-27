@@ -208,7 +208,7 @@ export const menuTree: readonly MenuItem[] = [
             {
                 titleKey: 'admin-menu.admin.seo',
                 to: '/platform/configuration/seo',
-                permission: PermissionEnum.SEO_MANAGE
+                permission: PermissionEnum.SETTINGS_GENERAL_VIEW
             },
             {
                 titleKey: 'admin-menu.admin.portalSettings',

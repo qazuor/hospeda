@@ -76,6 +76,18 @@ describe('UserService.restoreAccount (HOS-4437)', () => {
         );
     });
 
+    it('refuses a target granted a reserved permission the actor lacks (HOS-4498)', async () => {
+        readTargetPermissions.mockResolvedValue({
+            permissions: new Set([PermissionEnum.ACCOUNT_ACT_AS])
+        });
+
+        const result = await restore();
+
+        expectForbiddenError(result);
+        expect(result.error?.reason).toBe('SUBJECT_OUTRANKS_ACTOR');
+        expect(asMock(model.restore)).not.toHaveBeenCalled();
+    });
+
     it('refuses a closed account, through any caller of `restore` (HOS-4501)', async () => {
         vi.spyOn(accountClosureModel, 'isClosed').mockResolvedValue(true);
 

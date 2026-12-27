@@ -96,13 +96,8 @@ const ADMIN_API_PAGES: ReadonlyArray<GatedPage> = [
     },
     // (HOS-1416: the /platform/ops/webhooks roster entry was removed with the
     // deleted billing webhook-events page.)
-    {
-        label: '/platform/configuration/seo — SEO defaults editor',
-        file: `${ADMIN_SRC_ROOT}/platform/configuration/seo.tsx`,
-        mustReferencePermissions: ['ACCESS_API_ADMIN'],
-        notes: 'Page had no beforeLoad guard at all; HOST could open it via direct URL. Added requireAdminApiAccess so the gate is consistent with the other platform routes.',
-        viaHelper: ADMIN_API_HELPER
-    },
+    // (HOS-4498: /platform/configuration/seo moved to `requireAdminPermission`; its gate is
+    // exercised in test/config/ia/admin-seo-defaults.test.ts.)
     {
         label: '/platform/cache/revalidation — ISR revalidation panel',
         file: `${ADMIN_SRC_ROOT}/platform/cache/revalidation/index.tsx`,
@@ -184,7 +179,7 @@ describe('SPEC-156 permission gate audit (T-043)', () => {
         it('audits all SPEC-156 PR-4 routes that introduce new beforeLoad gates', () => {
             // Defensive checksum so any future task adds itself to the
             // ALL_GATED_PAGES roster instead of silently being skipped.
-            expect(ALL_GATED_PAGES.length).toBe(9);
+            expect(ALL_GATED_PAGES.length).toBe(8);
         });
     });
 });

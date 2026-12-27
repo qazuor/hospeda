@@ -32,10 +32,10 @@ describe('HOS-2075 AI conversation permission seed', () => {
         ]);
     });
 
-    it('baseline gives it to SUPER_ADMIN and to no other role (dual-write)', () => {
+    it('baseline gives it to SUPER_ADMIN and, since HOS-4498, ADMIN (dual-write)', () => {
         for (const [role, permissions] of Object.entries(ROLE_PERMISSIONS)) {
             const has = permissions.includes(PermissionEnum.AI_CONVERSATION_VIEW_ANY);
-            expect(has, role).toBe(role === RoleEnum.SUPER_ADMIN);
+            expect(has, role).toBe(role === RoleEnum.SUPER_ADMIN || role === RoleEnum.ADMIN);
         }
     });
 

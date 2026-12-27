@@ -95,7 +95,8 @@ const DESTRUCTIVE_MODULES: readonly string[] = [
     '0155-hos-2061-venue-experience-catalog-curation',
     '0157-hos-2061-towels-per-vertical',
     '0158-hos-2086-unify-family-feature',
-    '0215-hos-2766-client-manager-no-user-block'
+    '0215-hos-2766-client-manager-no-user-block',
+    '0261-hos-4498-admin-permission-split'
 ];
 
 /**

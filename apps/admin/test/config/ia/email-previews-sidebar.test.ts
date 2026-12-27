@@ -69,7 +69,10 @@ describe('HOS-2519 email previews sidebar entry', () => {
         expect(
             isPermissionGateGranted({
                 gate: link.permissions,
-                userPermissions: [PermissionEnum.SETTINGS_MANAGE, PermissionEnum.SEO_MANAGE]
+                userPermissions: [
+                    PermissionEnum.SETTINGS_MANAGE,
+                    PermissionEnum.SETTINGS_GENERAL_VIEW
+                ]
             })
         ).toBe(false);
     });

@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui-wrapped/Card';
 import { env } from '@/env';
-import { isApiError, parseApiValidationErrors } from '@/lib/errors';
+import { isApiError, parseApiValidationErrors, translateRefusalReason } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { adminLogger } from '@/utils/logger';
 import { FormErrorSummary } from './FormErrorSummary';
@@ -229,11 +229,16 @@ export const EntityEditContent = ({
 
             // A 403 on save is a field this actor may not write — on somebody
             // else's listing, support writes content only (HOS-1493). Say that,
-            // instead of echoing the API's internal message.
+            // instead of echoing the API's internal message. When the refusal is about
+            // the whole record, its translated reason wins (HOS-4498).
             if (isApiError(error) && error.isForbiddenError()) {
                 addToast({
                     title: t('error.form.save-failed'),
-                    message: t('error.form.save-forbidden'),
+                    message: translateRefusalReason({
+                        error,
+                        t,
+                        fallback: t('error.form.save-forbidden')
+                    }),
                     variant: 'error'
                 });
                 return;

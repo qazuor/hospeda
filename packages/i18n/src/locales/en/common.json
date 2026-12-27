@@ -83,6 +83,8 @@
         "RATE_LIMIT_EXCEEDED": "Too many requests. Please wait a few seconds and try again.",
         "VALIDATION_ERROR": "The data you sent is invalid.",
         "ADMIN_AUDIT_UNAVAILABLE": "The action could not be recorded, so it was not done. Try again.",
+        "TARGET_REQUIRES_USER_BLOCK_PRIVILEGED": "This account can block users: only a super administrator can change it.",
+        "SUBJECT_OUTRANKS_ACTOR": "This account holds a reserved permission that you don't have, so you can't change it. Ask a super administrator.",
         "ICAL_FEED_UNREACHABLE": "We couldn't read that calendar. Check that the link is correct and still active, then try again.",
         "ICAL_FEED_NOT_CALENDAR": "That link responded, but it is not a valid iCal (.ics) calendar.",
         "UNAUTHORIZED": "You need to sign in to do this.",

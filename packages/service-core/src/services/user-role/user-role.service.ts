@@ -51,6 +51,7 @@ import {
 } from '@repo/schemas';
 import type { ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
+import { extractPostgresErrorCause } from '../../utils/postgres-error-cause.js';
 import { assertNotLastSuperAdmin } from '../user/user.last-super-admin.js';
 
 /**
@@ -153,6 +154,24 @@ const toErrorOutput = (params: {
     return { error: serviceError };
 };
 
+/** The foreign key of `user_role.user_id`: it fails when the user does not exist. */
+const USER_ROLE_USER_FK = 'user_role_user_id_users_id_fk';
+
+/**
+ * Turns the failed insert for a user that does not exist into NOT_FOUND, the answer
+ * {@link revokeRole} gives. The key decides, so no extra read runs on every grant.
+ *
+ * @param params.error - The caught error.
+ * @param params.userId - User receiving the hat.
+ * @returns NOT_FOUND for the missing user, otherwise the same error.
+ */
+const missingUserAsNotFound = (params: { error: unknown; userId: string }): unknown => {
+    const cause = extractPostgresErrorCause(params.error);
+    return cause?.code === '23503' && cause.constraint === USER_ROLE_USER_FK
+        ? new ServiceError(ServiceErrorCode.NOT_FOUND, `User '${params.userId}' not found.`)
+        : params.error;
+};
+
 /**
  * Grants a role to a user, additively and idempotently (HOS-296 G-1/G-3).
  *
@@ -168,7 +187,7 @@ const toErrorOutput = (params: {
  * @param params.ctx - Optional caller context; `ctx.tx` enlists in their transaction.
  * @returns `ServiceOutput<RoleMutationOutcome>` — `{ data: { changed } }` on
  *   success, where `changed` is `false` for the idempotent no-op; `{ error }`
- *   otherwise.
+ *   otherwise, `NOT_FOUND` when the user does not exist.
  * @throws {ServiceError} Only when `ctx.tx` is supplied — see the module note.
  *
  * @example
@@ -234,7 +253,11 @@ export const grantRole = async (
 
         return { data: { changed } };
     } catch (error) {
-        return toErrorOutput({ error, ctx, fallbackMessage: 'Failed to grant role' });
+        return toErrorOutput({
+            error: missingUserAsNotFound({ error, userId }),
+            ctx,
+            fallbackMessage: 'Failed to grant role'
+        });
     }
 };
 
