@@ -6,12 +6,17 @@
 import { CronRunService } from '@repo/service-core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockHandler, mockRecordCronRun } = vi.hoisted(() => ({
+const { mockAuditLog, mockHandler, mockRecordCronRun } = vi.hoisted(() => ({
+    mockAuditLog: vi.fn(),
     mockHandler: vi.fn(),
     mockRecordCronRun: vi.fn()
 }));
 
 vi.mock('../../../src/cron/record-run', () => ({ recordCronRun: mockRecordCronRun }));
+vi.mock('../../../src/utils/audit-logger', async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    auditLog: mockAuditLog
+}));
 vi.mock('../../../src/cron/registry', () => {
     const job = {
         name: 'demo',
@@ -33,6 +38,13 @@ import { env } from '../../../src/utils/env';
 const TOKEN = 'ops-token-for-tests-with-more-than-32-characters';
 const CRON = '/api/v1/admin/cron';
 const ID = '123e4567-e89b-12d3-a456-426614174000';
+
+/** A session that may trigger crons on its own. */
+const ADMIN_SESSION = {
+    'x-mock-actor-id': '11111111-1111-4111-8111-111111111111',
+    'x-mock-actor-role': 'ADMIN',
+    'x-mock-actor-permissions': JSON.stringify(['access.panelAdmin', 'system.maintenanceMode'])
+};
 
 let app: AppOpenAPI;
 let originalToken: string;
@@ -148,6 +160,23 @@ describe('rejected credentials', () => {
         expect(mockHandler).not.toHaveBeenCalled();
     });
 
+    // Without the session this could not tell a rejection from a fall-through to
+    // the guest actor, which also answers 401.
+    it('rejects a wrong token even next to a valid admin session, and audits it', async () => {
+        const res = await call({
+            path: `${CRON}/demo`,
+            method: 'POST',
+            authorization: `Bearer ${TOKEN}x`,
+            headers: ADMIN_SESSION
+        });
+
+        expect(res.status).toBe(401);
+        expect(mockHandler).not.toHaveBeenCalled();
+        expect(mockAuditLog).toHaveBeenCalledWith(
+            expect.objectContaining({ reason: 'invalid_ops_token', statusCode: 401 })
+        );
+    });
+
     it('answers 401 with no credential at all', async () => {
         const res = await call({ path: CRON });
 
@@ -156,35 +185,29 @@ describe('rejected credentials', () => {
     });
 });
 
-describe('token absent from the API env', () => {
-    beforeEach(() => {
-        env.HOSPEDA_OPS_API_TOKEN = '';
-    });
+describe('admin session', () => {
+    it.each([
+        ['configured', TOKEN],
+        ['absent', '']
+    ])('still triggers with no ops mark when the token is %s', async (_name, token) => {
+        env.HOSPEDA_OPS_API_TOKEN = token;
 
-    it('a bearer opens nothing', async () => {
-        const res = await call({ path: CRON, authorization: `Bearer ${TOKEN}` });
-
-        expect(res.status).toBe(401);
-    });
-
-    it('an admin session still triggers, with no ops mark', async () => {
-        const res = await call({
-            path: `${CRON}/demo`,
-            method: 'POST',
-            headers: {
-                'x-mock-actor-id': '11111111-1111-4111-8111-111111111111',
-                'x-mock-actor-role': 'ADMIN',
-                'x-mock-actor-permissions': JSON.stringify([
-                    'access.panelAdmin',
-                    'system.maintenanceMode'
-                ])
-            }
-        });
+        const res = await call({ path: `${CRON}/demo`, method: 'POST', headers: ADMIN_SESSION });
 
         expect(res.status).toBe(201);
         expect(mockRecordCronRun.mock.calls[0]?.[0].result.details).not.toHaveProperty(
             'triggeredBy'
         );
+    });
+});
+
+describe('token absent from the API env', () => {
+    it('a bearer opens nothing', async () => {
+        env.HOSPEDA_OPS_API_TOKEN = '';
+
+        const res = await call({ path: CRON, authorization: `Bearer ${TOKEN}` });
+
+        expect(res.status).toBe(401);
     });
 });
 
