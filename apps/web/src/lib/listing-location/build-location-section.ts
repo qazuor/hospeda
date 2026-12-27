@@ -172,11 +172,22 @@ export function buildVenueLocation(input: {
     };
 }
 
+/** A text reduced to its words, so casing, accents and punctuation do not differ. */
+function comparable(text: string): string {
+    return text
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+}
+
 /**
  * Location block of an experience: the meeting point and the optional postal
  * address (both free) and, only when the provider's plan grants it, the exact
- * map and the directions (HOS-1048, HOS-1049, HOS-806). Without a meeting
- * point the address alone takes the «Ubicación» heading.
+ * map and the directions (HOS-1048, HOS-1049, HOS-806). With an address the
+ * block is headed «Ubicación»; an address that only repeats the meeting-point
+ * text is not listed twice.
  *
  * @param input - The experience and the locale.
  * @returns The block props, or `null` when there is neither a meeting point nor
@@ -220,10 +231,13 @@ export function buildExperienceLocation(input: {
 
     return {
         locale,
-        heading: meetingPoint
-            ? t('experience.detail.meetingPoint.title', 'Punto de encuentro')
-            : t('experience.detail.address.title', 'Ubicación'),
-        addressLines: [meetingPoint, streetLine].filter((line): line is string => Boolean(line)),
+        heading: streetLine
+            ? t('experience.detail.address.title', 'Ubicación')
+            : t('experience.detail.meetingPoint.title', 'Punto de encuentro'),
+        addressLines: [
+            meetingPoint,
+            meetingPoint && comparable(meetingPoint) === comparable(streetLine) ? '' : streetLine
+        ].filter((line): line is string => Boolean(line)),
         destination: location,
         map:
             enabled && hasCoordinates

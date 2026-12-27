@@ -303,6 +303,22 @@ describe('get_listing', () => {
             expect(outcome).toMatchObject({ ok: true, data: { address: 'Muelle 3 del puerto' } });
         });
 
+        it('never answers with the postal address of an experience (HOS-806)', async () => {
+            // Arrange
+            givenGetById(VerticalEnum.EXPERIENCE, {
+                data: scheduledRow({
+                    meetingPoint: null,
+                    location: { street: 'Urquiza', number: '123' }
+                })
+            });
+
+            // Act
+            const outcome = await run({ vertical: 'experience', id: LISTING_ID });
+
+            // Assert
+            expect(outcome).toMatchObject({ ok: true, data: { address: null } });
+        });
+
         it('reports a null destination when it cannot be read', async () => {
             // Arrange
             givenGetById(VerticalEnum.ACCOMMODATION, { data: accommodationRow() });
