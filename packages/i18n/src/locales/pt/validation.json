@@ -5263,6 +5263,11 @@
         "kind": {
             "notForEntityType": "Este tipo de interação não corresponde à entidade"
         },
+        "unitGroupId": {
+            "forbidden": "O grupo de unidades não corresponde a este tipo de interação",
+            "invalidUuid": "O ID do grupo de unidades deve ser um UUID válido",
+            "required": "O ID do grupo de unidades é obrigatório para este tipo de interação"
+        },
         "venueStats": {
             "window": {
                 "invalid": "O período deve ser de 7, 30 ou 90 dias"

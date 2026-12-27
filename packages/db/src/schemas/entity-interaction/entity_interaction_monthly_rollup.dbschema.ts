@@ -4,7 +4,7 @@
  * Monthly aggregate of `entity_interactions`, written before the TTL purge
  * destroys the rows it summarises (HOS-2256 OQ-6).
  *
- * One row per (entity, kind, event, month). `event_id` is NULL for kinds that
+ * One row per (entity, kind, event, unit group, month). `event_id` is NULL for kinds that
  * carry no event AND for rows whose event was deleted (the FK of the source
  * table is `SET NULL`), so a venue's total for a kind is the SUM over every row
  * of that (entity, kind, month).
@@ -19,9 +19,9 @@
  *
  * `unit_group_id` (HOS-55) follows the same two rules: no foreign key, so that a
  * deleted group does not lower the totals (AC-13.6), and a `coalesce` in the key.
- * Nobody writes it yet: `rollUpMonth` groups without it. Whoever starts writing
- * it on `entity_interactions` must add it to that SELECT, GROUP BY and conflict
- * target together, or the groups of a month would be added into one row.
+ * `rollUpMonth`, its finality check, the catch-up and the purge all compare it
+ * with `IS NOT DISTINCT FROM`: a purge that ignored it would delete the raw rows
+ * of a group nobody summarised.
  *
  * DO NOT MERGE INTO `entity_view_monthly_rollups` (see the long argument in
  * `partner_logo_click_monthly_rollup.dbschema.ts`): two metrics sharing a table
@@ -81,8 +81,8 @@ export const entityInteractionMonthlyRollups = pgTable(
             table.month
         ),
         /**
-         * HOS-55: the same key per unit group. It lives next to the old one, which
-         * `rollUpMonth` still names in its `ON CONFLICT`; the old one goes in U14.9.
+         * HOS-55: the same key per unit group. `rollUpMonth` names it in its
+         * `ON CONFLICT`. The old one stays for the previous release and goes in U14.9.
          */
         entityInteractionMonthlyRollups_unitGroup_key_uq: uniqueIndex(
             'entityInteractionMonthlyRollups_unitGroup_key_uq'
