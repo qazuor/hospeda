@@ -2732,7 +2732,7 @@
         },
         "error": {
             "title": "We could not load this",
-            "description": "Something went wrong while loading this part. Try again in a moment.",
+            "description": "Try again in a moment.",
             "retry": "Try again"
         },
         "saveBar": {

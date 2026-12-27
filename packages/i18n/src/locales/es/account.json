@@ -2732,7 +2732,7 @@
         },
         "error": {
             "title": "No pudimos cargar esto",
-            "description": "Hubo un problema al cargar esta parte. Volvé a intentar en un momento.",
+            "description": "Volvé a intentar en un momento.",
             "retry": "Reintentar"
         },
         "saveBar": {
