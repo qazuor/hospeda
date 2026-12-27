@@ -68,9 +68,11 @@ interface Props {
 	readonly touristVipPlan?: TouristVipPlanCells | null;
 	/** Family this table compares, when the page shows several: names its region (HOS-55). */
 	readonly familyTitle?: string;
+	/** Announce the complex plans under the owner table; off once one is on sale (HOS-55). */
+	readonly showComplexTeaser?: boolean;
 }
 
-const { locale, plans, audience, intlLocale, ctaHref, touristVipPlan = null, familyTitle } = Astro.props;
+const { locale, plans, audience, intlLocale, ctaHref, touristVipPlan = null, familyTitle, showComplexTeaser = true } = Astro.props;
 const { t } = createTranslations(locale);
 
 const unlimitedLabel = t('billing.comparison.unlimited', 'Ilimitado');
@@ -179,7 +181,7 @@ const groups = getComparisonGroups(audience).filter((group) => isGroupRendered({
 	<span class="comparison-table__scroll-hint-arrow">→</span>
 </p>}
 
-{audience === 'owner' && !familyTitle && (
+{audience === 'owner' && showComplexTeaser && (
 	<p class="comparison-table__complex-teaser">
 		{t('billing.comparison.complexTeaser', 'Planes especiales para complejos y hoteles — próximamente')}
 	</p>

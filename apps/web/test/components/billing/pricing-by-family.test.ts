@@ -327,16 +327,35 @@ describe('one comparison table per group (HOS-4111)', () => {
         expect(page).not.toMatch(/billing\.comparison/);
     });
 
-    it('announces the complex plans only until they exist', async () => {
-        const grouped = await renderPage({ plans: PLANS });
-        const common = await renderPage({ plans: COMMON_PLANS });
+    it.each([
+        { families: ['SINGLE'], teasers: 1 },
+        { families: ['SINGLE', 'HOTEL'], teasers: 1 },
+        { families: ['SINGLE', 'COMPLEX'], teasers: 0 },
+        { families: ['SINGLE', 'COMPLEX', 'HOTEL'], teasers: 0 }
+    ])('announces the complex plans $teasers time(s) with $families on sale', async ({
+        families,
+        teasers
+    }) => {
+        const { document } = await renderPage({
+            plans: PLANS.filter((plan) => families.includes(plan.family ?? ''))
+        });
 
-        expect(grouped.document.querySelector('.comparison-table__complex-teaser')).toBeNull();
-        expect(common.document.querySelector('.comparison-table__complex-teaser')).not.toBeNull();
-        expect(common.document.querySelectorAll('table')).toHaveLength(1);
+        const found = [...document.querySelectorAll('.comparison-table__complex-teaser')];
+
+        expect(document.querySelectorAll('table')).toHaveLength(families.length);
+        expect(found).toHaveLength(teasers);
+        // Under the common plans, the group the page opens on.
+        if (families.length > 1 && teasers > 0) {
+            expect(comparison(document, 'single').contains(found[0] ?? null)).toBe(true);
+        }
+    });
+
+    it('adds no unit row while only common plans are on sale', async () => {
+        const { document } = await renderPage({ plans: COMMON_PLANS });
+
         for (const id of UNIT_ROWS) {
             const label = createTranslations('es').t(`billing.comparison.row.${id}`);
-            expect(readRows(common.document).has(label)).toBe(false);
+            expect(readRows(document).has(label)).toBe(false);
         }
     });
 

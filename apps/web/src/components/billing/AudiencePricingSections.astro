@@ -118,6 +118,8 @@ const comparisonAudience = audience === 'partner' ? null : audience;
 /** One table per plan family once there are several (HOS-55), each under the tab of its cards. */
 const comparisonGroups = groupPlansByFamily({ plans });
 const isGrouped = comparisonGroups.length > 1;
+/** The complex plans stay announced until one is on sale, whatever other families are (HOS-55). */
+const announcesComplex = comparisonGroups.every(({ family }) => family !== 'COMPLEX');
 
 ---
 
@@ -173,7 +175,7 @@ const isGrouped = comparisonGroups.length > 1;
                 */}
                 {t('pricing.comparison.sectionTitle')}
             </h2>
-            {isGrouped ? comparisonGroups.map(({ key, plans: familyPlans }) => (
+            {isGrouped ? comparisonGroups.map(({ key, plans: familyPlans }, index) => (
                 <section
                     class="pricing-comparison__family"
                     id={`plan-family-comparison-${key}`}
@@ -191,6 +193,7 @@ const isGrouped = comparisonGroups.length > 1;
                         ctaHref={ctaHref}
                         touristVipPlan={touristVipBenefits?.plan ?? null}
                         familyTitle={t(`pricing.families.${key}.title`)}
+                        showComplexTeaser={announcesComplex && index === 0}
                     />
                 </section>
             )) : (
@@ -201,6 +204,7 @@ const isGrouped = comparisonGroups.length > 1;
                     intlLocale={intlLocale}
                     ctaHref={ctaHref}
                     touristVipPlan={touristVipBenefits?.plan ?? null}
+                    showComplexTeaser={announcesComplex}
                 />
             )}
         </div>
