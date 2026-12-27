@@ -11,6 +11,8 @@ import {
     isNull,
     permanentGrants,
     plans,
+    subscriptionPauses,
+    subscriptions,
     users
 } from '@repo/db';
 import type { Actor } from '../../../types/index.js';
@@ -45,6 +47,7 @@ export interface BusinessMrr {
     readonly temporaryPromosMinor: number;
     /** Distinct customers who pay nothing; one with both benefits counts once in `customers`. */
     readonly free: {
+        /** On a temporary courtesy right now: the pause it opened is still open. */
         readonly courtesy: number;
         readonly permanentGrant: number;
         readonly customers: number;
@@ -109,7 +112,11 @@ async function readPlanNames(input: {
     );
 }
 
-/** Customers with a live courtesy or an unrevoked permanent grant, without team accounts. */
+/**
+ * Customers on a courtesy or with an unrevoked permanent grant, without team accounts. A courtesy
+ * keeps its end date when the customer cancels, so it counts only as coverage reads it: a paused
+ * principal whose open pause is that courtesy.
+ */
 async function readFreeCustomers(input: {
     readonly now: Date;
     readonly db: DrizzleClient;
@@ -119,9 +126,15 @@ async function readFreeCustomers(input: {
         .selectDistinct({ userId: courtesyGrants.beneficiaryUserId })
         .from(courtesyGrants)
         .innerJoin(users, eq(users.id, courtesyGrants.beneficiaryUserId))
+        .innerJoin(subscriptions, eq(subscriptions.id, courtesyGrants.subscriptionId))
+        .innerJoin(subscriptionPauses, eq(subscriptionPauses.subscriptionId, subscriptions.id))
         .where(
             and(
                 eq(users.isInternalAccount, false),
+                eq(subscriptions.class, 'PRINCIPAL'),
+                eq(subscriptions.status, 'PAUSED'),
+                eq(subscriptionPauses.reason, 'COURTESY'),
+                isNull(subscriptionPauses.actualEndAt),
                 isNull(courtesyGrants.balanceMonths),
                 gt(courtesyGrants.endsAt, now)
             )

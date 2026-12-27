@@ -13,6 +13,7 @@ import {
     reconciliationMarkPayments,
     reconciliationMarks,
     refunds,
+    subscriptionPauses,
     users
 } from '@repo/db';
 import { issueReceipt } from '../../../../src/services/billing/payment/issue-receipt.js';
@@ -84,7 +85,10 @@ export async function seedRecurringAddon(
     return subscriptionId;
 }
 
-/** A temporary courtesy over a subscription. A balance means it already stopped running. */
+/**
+ * A temporary courtesy over a subscription, with the pause it opens. A balance means it already
+ * stopped running.
+ */
 export async function seedCourtesy(
     tx: DrizzleClient,
     input: {
@@ -94,15 +98,24 @@ export async function seedCourtesy(
         readonly balanceMonths?: number;
     }
 ): Promise<void> {
+    const startsAt = new Date(input.endsAt.getTime() - 60 * 86_400_000);
     await tx.insert(courtesyGrants).values({
         beneficiaryUserId: input.userId,
         grantedBy: input.userId,
         subscriptionId: input.subscriptionId,
         months: 2,
-        startsAt: new Date(input.endsAt.getTime() - 60 * 86_400_000),
+        startsAt,
         endsAt: input.endsAt,
         reason: 'fixture',
         balanceMonths: input.balanceMonths ?? null
+    });
+    await tx.insert(subscriptionPauses).values({
+        subscriptionId: input.subscriptionId,
+        reason: 'COURTESY',
+        requestedMonths: 2,
+        startsAt,
+        expectedEndAt: input.endsAt,
+        actualEndAt: input.balanceMonths === undefined ? null : startsAt
     });
 }
 

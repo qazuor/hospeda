@@ -1,8 +1,10 @@
-import { type DrizzleClient, eq, subscriptions } from '@repo/db';
+import { type DrizzleClient, eq, setDb, subscriptionPauses, subscriptions } from '@repo/db';
+import { FakePaymentProvider } from '@repo/payments/fake';
 import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import { moneyEventsQuery, readBusinessMrr } from '../../../src/index.js';
-import { closeServiceTestPool, withServiceTestTransaction } from './helpers.js';
+import { cancelPausedSubscription } from '../../../src/services/billing/subscription/cancel-paused-subscription.service.js';
+import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers.js';
 import { seedCoverageUser } from './support/coverage-fixtures.js';
 import {
     seedInsightsPrincipal,
@@ -155,6 +157,84 @@ describe('readBusinessMrr', () => {
 
             expect(mrr.total).toEqual({ mrrMinor: 0, annualRunRateMinor: 0, subscriptions: 0 });
             expect(mrr.free).toEqual({ courtesy: 1, permanentGrant: 2, customers: 2 });
+        });
+    });
+
+    it('AC-F7a-7.4: whoever cancels or loses a courtesy stops being a free customer', async () => {
+        await alone(async (tx) => {
+            const seedOnCourtesy = async () => {
+                const row = await seedInsightsPrincipal(tx, {
+                    status: 'PAUSED',
+                    paymentMethod: 'MANUAL'
+                });
+                await seedCourtesy(tx, {
+                    userId: row.userId,
+                    subscriptionId: row.id,
+                    endsAt: TOMORROW
+                });
+                return row;
+            };
+            const cancelled = await seedOnCourtesy();
+            const suspended = await seedOnCourtesy();
+            expect((await readMrr(tx)).free).toMatchObject({ courtesy: 2, customers: 2 });
+
+            const unexpected = async () => {
+                throw new Error('unexpected add-on read');
+            };
+            const clock = { now: () => NOW };
+            // The real service opens its own transaction: here it becomes a savepoint of the test's.
+            setDb(tx);
+            try {
+                const result = await cancelPausedSubscription(
+                    {
+                        actor: { id: cancelled.userId, roles: [], permissions: [] },
+                        subscriptionId: cancelled.id
+                    },
+                    {
+                        clock,
+                        provider: new FakePaymentProvider({
+                            idNamespace: crypto.randomUUID(),
+                            clock
+                        }),
+                        beforeCancelNotice: { beforeCancel: async () => 'SENT' },
+                        coverageNotices: { emitCoverageChanged: async () => undefined },
+                        orphanhood: { addonPolicy: unexpected, listing: unexpected },
+                        complements: { addonPolicy: unexpected, listing: unexpected }
+                    }
+                );
+                expect(result).toMatchObject({ outcome: 'CANCELLED' });
+            } finally {
+                setDb(getServiceTestDb());
+            }
+            expect((await readMrr(tx)).free).toMatchObject({ courtesy: 1, customers: 1 });
+
+            // A chargeback suspends it and closes the pause, as S6 writes it.
+            await tx
+                .update(subscriptions)
+                .set({ status: 'SUSPENDED' })
+                .where(eq(subscriptions.id, suspended.id));
+            await tx
+                .update(subscriptionPauses)
+                .set({ actualEndAt: NOW })
+                .where(eq(subscriptionPauses.subscriptionId, suspended.id));
+            expect((await readMrr(tx)).free).toMatchObject({ courtesy: 0, customers: 0 });
+        });
+    });
+
+    it('AC-F7a-7.4: a pause the customer asked for is not a courtesy', async () => {
+        await alone(async (tx) => {
+            const row = await seedInsightsPrincipal(tx, { status: 'PAUSED' });
+            await seedCourtesy(tx, {
+                userId: row.userId,
+                subscriptionId: row.id,
+                endsAt: TOMORROW
+            });
+            await tx
+                .update(subscriptionPauses)
+                .set({ reason: 'CUSTOMER_REQUEST' })
+                .where(eq(subscriptionPauses.subscriptionId, row.id));
+
+            expect((await readMrr(tx)).free.courtesy).toBe(0);
         });
     });
 
