@@ -45,6 +45,8 @@ export const AccommodationConversionSchema = z.object({
     note: z.string().max(500).nullable(),
     plan: z.record(z.string(), z.unknown()).nullable(),
     planHash: z.string().max(64).nullable(),
+    preparedById: UserIdSchema.nullable(),
+    preparedAt: z.coerce.date().nullable(),
     acceptedAt: z.coerce.date().nullable(),
     acceptedById: UserIdSchema.nullable(),
     appliedAt: z.coerce.date().nullable(),
