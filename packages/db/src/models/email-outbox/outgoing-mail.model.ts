@@ -25,6 +25,9 @@ interface OutgoingMailQueryRow {
     readonly recipient: string;
     readonly recipient_user_id: string | null;
     readonly subject: string | null;
+    /** The send row's own stored status (`email_outbox.status` / `notification_log.status`). */
+    readonly send_status: string;
+    /** The resolved status of the row, computed by `resolvedStatusExpression`. */
     readonly status: string;
     readonly attempts: number | null;
     readonly created_at: Date;
@@ -50,9 +53,11 @@ export interface OutgoingMailPage {
  * The resolved status of a union row, mirroring `resolveOutgoingMailStatus`
  * (`@repo/schemas/entities/outgoingMail`, HOS-3771): the last notice by its own
  * instant wins; without one, the send status maps per origin — which collapses
- * to one map here, because the origin vocabularies never disagree.
+ * to one map here, because the origin vocabularies never disagree. Exported so
+ * `test/models/outgoing-mail-status-parity.test.ts` can compare this SQL rule
+ * against the schema one (revision 1, M7).
  */
-function resolvedStatusExpression(): SQL {
+export function resolvedStatusExpression(): SQL {
     return sql`CASE
         WHEN d.delivery_event IS NOT NULL THEN CASE d.delivery_event
             WHEN 'delivered' THEN 'delivered'
@@ -62,6 +67,7 @@ function resolvedStatusExpression(): SQL {
             WHEN 'invalid_email' THEN 'bounced'
             WHEN 'spam' THEN 'bounced'
             WHEN 'blocked' THEN 'blocked'
+            WHEN 'error' THEN 'failed'
             ELSE 'failed'
         END
         ELSE CASE m.send_status
@@ -73,6 +79,8 @@ function resolvedStatusExpression(): SQL {
             WHEN 'bounced' THEN 'bounced'
             WHEN 'suppressed' THEN 'suppressed'
             WHEN 'skipped' THEN 'suppressed'
+            WHEN 'failed' THEN 'failed'
+            WHEN 'undeliverable' THEN 'failed'
             ELSE 'failed'
         END
     END`;
@@ -198,7 +206,18 @@ function extractErrorMarker(lastError: string | null): OutboxLastErrorMarker | '
 /** Applies the row shape, including the resendability of the sheet's rule. */
 function toOutgoingMail(row: OutgoingMailQueryRow): OutgoingMail {
     const source = row.source as OutgoingMailSource;
-    const resendable = source === 'queue' && (row.status === 'failed' || row.status === 'sent');
+    // Resendability reads the send row's own status, never the one the last notice
+    // resolved: F7.48 allows resending a `sent` mail, and the mail that bounced is
+    // no longer in the queue, so a resolved `bounced` must not hide the button.
+    const resendable =
+        source === 'queue' && (row.send_status === 'failed' || row.send_status === 'sent');
+    // The marker is the queue's current state, not history: a resent mail keeps
+    // its old `last_error` (markSent does not clean it), so the marker only
+    // leaves the row while the send is still failing or retrying (revision 1, M2).
+    const errorMarker =
+        row.send_status === 'failed' || row.send_status === 'retry'
+            ? extractErrorMarker(row.last_error)
+            : null;
     return {
         id: row.id,
         source,
@@ -214,7 +233,7 @@ function toOutgoingMail(row: OutgoingMailQueryRow): OutgoingMail {
         deliveryEvent: (row.delivery_event as MailDeliveryEventKind | null) ?? null,
         deliveryAt: row.delivery_at ? new Date(row.delivery_at) : null,
         deliveryReason: (row.delivery_reason as MailDeliveryReasonValue | null) ?? null,
-        errorMarker: extractErrorMarker(row.last_error),
+        errorMarker,
         resendable,
         resendBlockedReason: resendable
             ? null
@@ -264,6 +283,7 @@ export class OutgoingMailModel {
                 db.execute<{ total: string | number }>(countQuery(filter)),
                 db.execute<Record<string, unknown>>(pageQuery(filter, offset))
             ]);
+            // DRIZZLE-LIMITATION: db.execute() types rows as the caller's generic; the union raw rows only exist as this local interface.
             const rows = paged.rows as unknown as OutgoingMailQueryRow[];
             const total = Number(counted.rows[0]?.total ?? 0);
             try {

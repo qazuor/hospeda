@@ -140,6 +140,7 @@ async function seedNotice(input: {
         | 'error';
     readonly reasonCode?: string | null;
     readonly occurredAt: Date;
+    readonly receivedAt?: Date;
 }): Promise<string> {
     const db = getTestDb();
     const [row] = await db
@@ -150,7 +151,8 @@ async function seedNotice(input: {
             recipient: input.recipient,
             event: input.event,
             reasonCode: input.reasonCode ?? null,
-            occurredAt: input.occurredAt
+            occurredAt: input.occurredAt,
+            receivedAt: input.receivedAt
         })
         .returning({ id: mailDeliveryEvents.id });
     if (!row) throw new Error('notice missing');
@@ -380,6 +382,41 @@ describe('the last notice by its own time names the status', () => {
         expect(page.items[0]?.deliveryReason).toBe('rejected_as_spam');
     });
 
+    it('when two notices share an occurred_at, the later received_at wins', async () => {
+        // Arrange: Brevo can deliver two notices within the same second. The tie
+        // is broken by `received_at` (M1): the notice received later — seeded
+        // second, so a tie-free scan would read it last — names the status.
+        const outboxId = await seedOutbox({
+            recipient: 'tie@example.com',
+            status: 'sent',
+            providerMessageId: '<msg-tie@brevo>'
+        });
+        const sameInstant = new Date('2026-12-01T12:00:00.000Z');
+        await seedNotice({
+            recipient: 'tie@example.com',
+            messageId: '<msg-tie@brevo>',
+            event: 'deferred',
+            reasonCode: 'temporary',
+            occurredAt: sameInstant,
+            receivedAt: new Date('2026-12-01T12:00:01.000Z')
+        });
+        await seedNotice({
+            recipient: 'tie@example.com',
+            messageId: '<msg-tie@brevo>',
+            event: 'delivered',
+            occurredAt: sameInstant,
+            receivedAt: new Date('2026-12-01T12:00:02.000Z')
+        });
+
+        // Act
+        const page = await listOnce({ page: 1, pageSize: 25 });
+
+        // Assert
+        const mail = page.items.find((item) => item.id === `outbox:${outboxId}`);
+        expect(mail?.status).toBe('delivered');
+        expect(mail?.deliveryEvent).toBe('delivered');
+    });
+
     it('one message id with two recipients does not cross notices', async () => {
         // Arrange: the same message id went to two addresses; only one bounced.
         await seedOutbox({
@@ -447,6 +484,40 @@ describe('the provider text never leaves the base', () => {
         expect(JSON.stringify(page.items)).not.toContain('provider.example');
     });
 
+    it('a sent queue mail hides the stale last_error of an earlier attempt', async () => {
+        // Arrange: a resend succeeded and the queue kept the old `last_error`
+        // (markSent does not clean it); the marker of the failed attempt is
+        // history, not the row's current state.
+        await seedOutbox({
+            recipient: 'stale@example.com',
+            status: 'sent',
+            lastError: 'weird message with https://provider.example/link'
+        });
+
+        // Act
+        const page = await listOnce({ page: 1, pageSize: 25 });
+
+        // Assert
+        expect(page.items[0]?.errorMarker).toBeNull();
+        expect(JSON.stringify(page.items)).not.toContain('provider.example');
+    });
+
+    it('a retrying queue mail still shows its last_error marker', async () => {
+        // Arrange
+        await seedOutbox({
+            recipient: 'retry-marker@example.com',
+            status: 'retry',
+            lastError: 'undeliverable:hard_bounce: 550 5.1.1 see https://brevo.example/bounce?id=y'
+        });
+
+        // Act
+        const page = await listOnce({ page: 1, pageSize: 25 });
+
+        // Assert
+        expect(page.items[0]?.errorMarker).toBe('undeliverable:hard_bounce');
+        expect(JSON.stringify(page.items)).not.toContain('brevo.example');
+    });
+
     it('no row carries the queue payload', async () => {
         // Arrange
         await seedOutbox({ recipient: 'clean@example.com', status: 'pending' });
@@ -488,6 +559,34 @@ describe('the resendability of a row', () => {
         // Assert
         expect(page.items[0]?.resendable).toBe(false);
         expect(page.items[0]?.resendBlockedReason).toBe('not_in_queue');
+    });
+
+    it('a sent queue mail keeps its resend button even when Brevo answered', async () => {
+        // Arrange: the send itself succeeded (queue status `sent`); the provider's
+        // notice for that message id arrives afterwards, the way Brevo sends it.
+        // F7.48 allows resending a sent mail, and a soft bounce (mailbox full) is
+        // exactly the case the resend button exists for.
+        const outboxId = await seedOutbox({
+            recipient: 'Sentbounce@Example.com',
+            status: 'sent',
+            providerMessageId: '<20261201T090000.123456@smtp-relay.mailin.fr>'
+        });
+        await seedNotice({
+            recipient: 'sentbounce@example.com',
+            messageId: '<20261201T090000.123456@smtp-relay.mailin.fr>',
+            event: 'soft_bounce',
+            reasonCode: 'mailbox_full',
+            occurredAt: new Date('2026-12-01T09:05:00.000Z')
+        });
+
+        // Act
+        const page = await listOnce({ page: 1, pageSize: 25 });
+
+        // Assert: the notice names the status, the queue names the button.
+        const mail = page.items.find((item) => item.id === `outbox:${outboxId}`);
+        expect(mail?.status).toBe('bounced');
+        expect(mail?.resendable).toBe(true);
+        expect(mail?.resendBlockedReason).toBeNull();
     });
 
     it('a resend carries the row it resends from', async () => {

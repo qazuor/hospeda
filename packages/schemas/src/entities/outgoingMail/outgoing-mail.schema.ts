@@ -58,9 +58,12 @@ export const OutgoingMailSourceSchema = z.enum(OUTGOING_MAIL_SOURCES);
 
 /**
  * The status a notice names, whatever the send row said. The last notice by its
- * own instant wins; `complained` was stored as `spam`.
+ * own instant wins; `complained` was stored as `spam`. Exported for the parity
+ * test that keeps the SQL copy in `@repo/db` honest (HOS-3771).
  */
-const DELIVERY_EVENT_STATUS: Readonly<Record<MailDeliveryEventKind, OutgoingMailStatus>> = {
+export const OUTGOING_MAIL_DELIVERY_EVENT_STATUS: Readonly<
+    Record<MailDeliveryEventKind, OutgoingMailStatus>
+> = {
     delivered: 'delivered',
     deferred: 'delayed',
     soft_bounce: 'bounced',
@@ -75,8 +78,9 @@ const DELIVERY_EVENT_STATUS: Readonly<Record<MailDeliveryEventKind, OutgoingMail
  * The status of a send without notices, per origin. `queue` reads the outbox's
  * lifecycle; `notification` and `app` read the log's. The vocabularies are
  * closed by CHECK constraints, so the fallback is unreachable from the base.
+ * Exported for the parity test that keeps the SQL copy in `@repo/db` honest.
  */
-const SEND_STATUS_BY_SOURCE: Readonly<
+export const OUTGOING_MAIL_SEND_STATUS_BY_SOURCE: Readonly<
     Record<OutgoingMailSource, Readonly<Record<string, OutgoingMailStatus>>>
 > = {
     queue: {
@@ -116,8 +120,8 @@ export function resolveOutgoingMailStatus(input: {
     readonly sendStatus: string;
     readonly deliveryEvent: MailDeliveryEventKind | null;
 }): OutgoingMailStatus {
-    if (input.deliveryEvent) return DELIVERY_EVENT_STATUS[input.deliveryEvent];
-    return SEND_STATUS_BY_SOURCE[input.source][input.sendStatus] ?? 'failed';
+    if (input.deliveryEvent) return OUTGOING_MAIL_DELIVERY_EVENT_STATUS[input.deliveryEvent];
+    return OUTGOING_MAIL_SEND_STATUS_BY_SOURCE[input.source][input.sendStatus] ?? 'failed';
 }
 
 /** One row of the outgoing-mail list (HOS-3771). Amounts of the mail body never appear. */
