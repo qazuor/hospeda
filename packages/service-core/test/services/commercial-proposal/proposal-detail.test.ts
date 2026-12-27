@@ -225,6 +225,22 @@ describe('CommercialProposalService.getDetail', () => {
         });
     });
 
+    it('leaves the default email null on an erased proposal', async () => {
+        const buildDefaultEmail = vi.fn(() => ({
+            subject: 'x',
+            bodyJson: { type: 'doc', content: [] }
+        }));
+        const built = service({
+            erasedAt: new Date('2026-03-18T00:00:00.000Z'),
+            emailCopy: { buildDefaultEmail }
+        }).service;
+
+        const result = await built.getDetail({ actor, id: PROPOSAL });
+
+        expect(result.data?.defaultEmail).toBeNull();
+        expect(buildDefaultEmail).not.toHaveBeenCalled();
+    });
+
     it('leaves the default email null without an issued version', async () => {
         const buildDefaultEmail = vi.fn(() => ({
             subject: 'x',
