@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const { countGracePeriodForUser, readCandidates } = vi.hoisted(() => ({
+const { countGracePeriodForUser, readCandidates, readDeclinedAgreement } = vi.hoisted(() => ({
     countGracePeriodForUser: vi.fn(),
+    readDeclinedAgreement: vi.fn(async (): Promise<unknown[]> => []),
     readCandidates: vi.fn()
 }));
 
@@ -12,7 +13,9 @@ vi.mock('@repo/db', async (importOriginal) => ({
         select: () => ({
             from: () => ({
                 innerJoin: () => ({
-                    innerJoin: () => ({ where: () => ({ orderBy: readCandidates }) })
+                    innerJoin: () => ({
+                        where: () => ({ orderBy: readCandidates, limit: readDeclinedAgreement })
+                    })
                 })
             })
         })
@@ -94,6 +97,14 @@ describe('countOverdueForUser', () => {
 
         await expect(countOverdueForUser({ userId: 'owner', now: NOW })).resolves.toBe(expected);
         expect(countGracePeriodForUser).toHaveBeenLastCalledWith({ userId: 'owner' });
+    });
+
+    it('HOS-3409 adds one for a declined agreement that is still offered', async () => {
+        countGracePeriodForUser.mockResolvedValue(1);
+        readCandidates.mockResolvedValue([decline]);
+        readDeclinedAgreement.mockResolvedValueOnce([{ id: 'agreement' }]);
+
+        await expect(countOverdueForUser({ userId: 'owner', now: NOW })).resolves.toBe(3);
     });
 });
 

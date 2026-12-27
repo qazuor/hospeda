@@ -24,7 +24,8 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports';
-import { recordCoverageLossIfUncovered } from '../coverage/coverage-loss';
+import { recordCoverageLossForRow } from '../coverage/coverage-loss';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports';
 import {
@@ -327,11 +328,10 @@ export async function revokeSubscription(
             throw reject('REVOCATION_STATE_CHANGED', 'The subscription left its origin state');
         // h2. coberturaPerdidaEn in the same transaction as the drop (AC:B4:4, Coord-285)
         if (reading.userId)
-            await recordCoverageLossIfUncovered({
+            await recordCoverageLossForRow({
                 tx,
-                userId: reading.userId,
-                vertical: reading.vertical ?? '',
-                lostAt: now,
+                row: { class: reading.class, userId: reading.userId, vertical: reading.vertical },
+                now,
                 clock: ports.clock
             });
         // h3. the decision the sweep retries by (AC:B11:6, Coord-286); a manual payer has no call
@@ -371,7 +371,7 @@ export async function revokeSubscription(
 
     const { reading, refundId, cancelled, oneTime } = committed;
     const vertical = VerticalEnumSchema.safeParse(reading.vertical);
-    if (reading.userId && vertical.success)
+    if (reading.userId && vertical.success && !isAgreementChild(reading))
         emitBillingFact({
             sink: ports.billingFacts,
             fact: {

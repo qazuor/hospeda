@@ -5,6 +5,7 @@ import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from
 import { z } from 'zod';
 import type { Actor } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import type { RefundSource } from '../refund/refund-source';
 import {
     type RevocablePayment,
@@ -51,10 +52,12 @@ function isRevocationOrigin(status: string): status is RevocationOrigin {
 /** Everything steps a–f decided, read inside one transaction. */
 export interface RevocationReading {
     readonly subscriptionId: string;
+    readonly class: string;
     readonly userId: string | null;
     readonly vertical: string | null;
     readonly origin: RevocationOrigin;
     readonly authorizationId: string | null;
+    readonly paymentMethod: string | null;
     readonly cardPayer: boolean;
     readonly payment: RevocablePayment;
     readonly windowEndsAt: Date;
@@ -99,6 +102,7 @@ export async function readRevocation(input: {
     if (!step.allowed) throw reject('ADMINISTRATIVE_ACTION_FORBIDDEN', 'Forbidden');
 
     // c. only the contract (I-1), only from the four origins
+    assertNotAgreementChild(subscription);
     if (subscription.class !== 'PRINCIPAL')
         throw reject('REVOCATION_NOT_PRINCIPAL', 'Only a principal subscription is revoked');
     if (!isRevocationOrigin(subscription.status))
@@ -123,10 +127,12 @@ export async function readRevocation(input: {
         .limit(1);
     return {
         subscriptionId: subscription.id,
+        class: subscription.class,
         userId: subscription.userId,
         vertical: subscription.vertical,
         origin: subscription.status,
         authorizationId: link?.providerId ?? null,
+        paymentMethod: subscription.paymentMethod,
         cardPayer: subscription.paymentMethod === 'CARD',
         payment,
         windowEndsAt

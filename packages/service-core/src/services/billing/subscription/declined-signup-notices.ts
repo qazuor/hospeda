@@ -16,13 +16,18 @@
  */
 
 import {
+    agreements,
+    agreementVersions,
     and,
     asc,
     eq,
     getDb,
+    inArray,
     LIVE_SUBSCRIPTION_STATUSES,
+    or,
     plans,
     planVersions,
+    sql,
     subscriptionModel,
     subscriptions
 } from '@repo/db';
@@ -181,16 +186,50 @@ export async function readOwnDeclinedSignupNotices(input: {
     return selectDeclinedSignupNotices({ rows: candidates, now: input.now });
 }
 
-/** Counts grace-period subscriptions and declined signups the owner can still act on. */
+/**
+ * Whether the first charge of the owner's agreement was declined and the agreement still waits
+ * for them (`OFFERED`). It answers for the agreement, not per attempt: an owner has at most one
+ * offered agreement, and each retry leaves its own declined payer behind. The seven-day window of
+ * the signup notices does not apply: it lasts while the agreement is offered (AC-3.21).
+ */
+async function hasDeclinedOfferedAgreement(userId: string): Promise<boolean> {
+    const [declined] = await getDb()
+        .select({ id: agreements.id })
+        .from(agreements)
+        .innerJoin(agreementVersions, eq(agreementVersions.agreementId, agreements.id))
+        .innerJoin(subscriptions, eq(subscriptions.agreementVersionId, agreementVersions.id))
+        .where(
+            and(
+                eq(agreements.customerUserId, userId),
+                eq(agreements.status, 'OFFERED'),
+                eq(subscriptions.class, 'ACUERDO'),
+                eq(subscriptions.paymentMethod, 'CARD'),
+                eq(subscriptions.status, 'CHARGE_DECLINED')
+            )
+        )
+        .limit(1);
+    return declined !== undefined;
+}
+
+/**
+ * Counts grace-period subscriptions and declined signups the owner can still act on. An agreement
+ * counts once at most, through its CARD payer (in grace, or declined while still offered): its
+ * children never count and a MANUAL payer has its own pending item (AC-3.21, D42).
+ *
+ * @param input.userId - The owner; only their own rows are read.
+ * @param input.now - The caller's clock instant.
+ * @returns How many overdue plan payments the owner has.
+ */
 export async function countOverdueForUser(input: {
     readonly userId: string;
     readonly now: Date;
 }): Promise<number> {
-    const [gracePeriodCount, declinedNotices] = await Promise.all([
+    const [gracePeriodCount, declinedNotices, declinedAgreement] = await Promise.all([
         subscriptionModel.countGracePeriodForUser({ userId: input.userId }),
-        readOwnDeclinedSignupNotices(input)
+        readOwnDeclinedSignupNotices(input),
+        hasDeclinedOfferedAgreement(input.userId)
     ]);
-    return gracePeriodCount + declinedNotices.length;
+    return gracePeriodCount + declinedNotices.length + (declinedAgreement ? 1 : 0);
 }
 
 /** Both declined-signup notices of one owner, derived from one snapshot and one instant. */
@@ -235,6 +274,11 @@ export function deriveDeclinedSignupsForPage(input: {
     };
 }
 
+/**
+ * Every PRINCIPAL row of the owner that the declined-signup rules look at. A child of an agreement
+ * is never a signup attempt, so its ended rows are left out and raise no notice. A LIVE child stays
+ * in: it is the vertical's title, and it must keep silencing an older declined signup there.
+ */
 async function readOwnPrincipalCandidates(userId: string): Promise<DeclinedSignupCandidateRow[]> {
     const rows = await getDb()
         .select({
@@ -252,7 +296,16 @@ async function readOwnPrincipalCandidates(userId: string): Promise<DeclinedSignu
         .from(subscriptions)
         .innerJoin(planVersions, eq(planVersions.id, subscriptions.planVersionId))
         .innerJoin(plans, eq(plans.id, planVersions.planId))
-        .where(and(eq(subscriptions.userId, userId), eq(subscriptions.class, 'PRINCIPAL')))
+        .where(
+            and(
+                eq(subscriptions.userId, userId),
+                eq(subscriptions.class, 'PRINCIPAL'),
+                or(
+                    sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'AGREEMENT'`,
+                    inArray(subscriptions.status, [...LIVE_SUBSCRIPTION_STATUSES])
+                )
+            )
+        )
         .orderBy(asc(subscriptions.createdAt), asc(subscriptions.id));
     return rows.flatMap((row) =>
         row.vertical === null ? [] : [{ ...row, vertical: row.vertical }]

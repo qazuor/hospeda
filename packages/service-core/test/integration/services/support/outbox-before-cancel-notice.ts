@@ -6,6 +6,7 @@ import {
     eq,
     users
 } from '@repo/db';
+import { readAgreementNoticeSubject } from '../../../../src/services/billing/agreement/agreement-notice-subject.js';
 import { BEFORE_CANCEL_TEMPLATE_BY_KIND } from '../../../../src/services/billing/subscription/before-cancel-notice-kinds.js';
 import type {
     BeforeCancelNotice,
@@ -51,11 +52,22 @@ export function outboxBeforeCancelNotice(
                 template,
                 occurrence: buildEventOccurrence({ eventId: occurrenceId ?? subscriptionId })
             });
+            const agreement =
+                kind === 'ATTEMPT_CANCELLED'
+                    ? await readAgreementNoticeSubject({
+                          tx: db,
+                          payerSubscriptionId: subscriptionId
+                      })
+                    : null;
             await emailOutboxModel.enqueue({
                 recipientUserId: userId,
                 recipientEmail: recipient.email,
                 template,
-                payload: { subscriptionId, ...(content ?? {}) },
+                payload: {
+                    subscriptionId,
+                    ...(agreement ? { locale: agreement.locale, ...agreement.subject } : {}),
+                    ...(content ?? {})
+                },
                 dedupKey
             });
             if (input.deliver)

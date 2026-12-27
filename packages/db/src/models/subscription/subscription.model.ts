@@ -189,12 +189,27 @@ export interface AbandonPendingAuthorizationResult {
 
 /** Minimal S1 persistence model; no BaseModelImpl CRUD surface. */
 export class SubscriptionModel {
-    /** Counts the user's subscriptions currently in a grace period. */
+    /**
+     * Counts the plans the user currently owes, in a grace period. An agreement counts once: its
+     * children never do (the payer owes, HOS-3409), and neither does a MANUAL agreement payer,
+     * whose open installment has its own pending item (D42). `payment_method` may be NULL on other
+     * rows, hence `IS DISTINCT FROM`.
+     */
     async countGracePeriodForUser({ userId }: { readonly userId: string }): Promise<number> {
         const [row] = await getDb()
             .select({ count: count() })
             .from(subscriptions)
-            .where(and(eq(subscriptions.userId, userId), eq(subscriptions.status, 'GRACE_PERIOD')));
+            .where(
+                and(
+                    eq(subscriptions.userId, userId),
+                    eq(subscriptions.status, 'GRACE_PERIOD'),
+                    sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'AGREEMENT'`,
+                    or(
+                        ne(subscriptions.class, 'ACUERDO'),
+                        sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'MANUAL'`
+                    )
+                )
+            );
         return Number(row?.count ?? 0);
     }
     /**
@@ -501,6 +516,39 @@ export class SubscriptionModel {
             )
             .returning({ id: subscriptions.id });
         return { wrote: rows.length > 0 };
+    }
+
+    /**
+     * S40's payer variant (HOS-3556): abandons a pending agreement payer and closes its open
+     * manual installment. Its children follow through the agreement propagation, never here.
+     */
+    async abandonPendingAgreementPayer(input: {
+        readonly subscriptionId: string;
+        readonly now: Date;
+        readonly tx: DrizzleClient;
+    }): Promise<{ wrote: boolean }> {
+        const [row] = await input.tx
+            .update(subscriptions)
+            .set({ status: 'ABANDONED', updatedAt: input.now })
+            .where(
+                and(
+                    eq(subscriptions.id, input.subscriptionId),
+                    eq(subscriptions.status, 'PENDING_AUTHORIZATION'),
+                    eq(subscriptions.class, 'ACUERDO')
+                )
+            )
+            .returning({ paymentMethod: subscriptions.paymentMethod });
+        if (row?.paymentMethod === 'MANUAL')
+            await input.tx
+                .update(manualPayments)
+                .set({ status: 'DECLARED_UNPAID', updatedAt: input.now })
+                .where(
+                    and(
+                        eq(manualPayments.subscriptionId, input.subscriptionId),
+                        eq(manualPayments.status, 'AWAITING')
+                    )
+                );
+        return { wrote: row !== undefined };
     }
 
     /** Reads every declined row and its mandate id for S1's by-id re-read. */

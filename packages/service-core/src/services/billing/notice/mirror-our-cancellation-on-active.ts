@@ -14,6 +14,7 @@ import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports.js';
 import {
@@ -182,7 +183,11 @@ export async function mirrorOurCancellationOnActive(
             .update(subscriptions)
             .set({ status: 'CANCEL_SCHEDULED', serviceEndsAt, updatedAt: ports.clock.now() })
             .where(and(eq(subscriptions.id, row.id), eq(subscriptions.status, 'ACTIVE')))
-            .returning({ userId: subscriptions.userId, vertical: subscriptions.vertical });
+            .returning({
+                userId: subscriptions.userId,
+                vertical: subscriptions.vertical,
+                paymentMethod: subscriptions.paymentMethod
+            });
         if (!updated) return { outcome: 'LOST_RACE' as const };
         const complements =
             row.class === 'PRINCIPAL' && ports.complements
@@ -203,26 +208,28 @@ export async function mirrorOurCancellationOnActive(
             basis: decision.basis,
             userId: updated.userId,
             vertical: updated.vertical,
+            paymentMethod: updated.paymentMethod,
             ...(complements ? { complements: complements.decided } : {})
         };
     });
     if (result.outcome !== 'SCHEDULED') return result;
     const vertical = VerticalEnumSchema.safeParse(result.vertical);
     if (result.userId && vertical.success) {
-        emitBillingFact({
-            sink: ports.billingFacts,
-            fact: {
-                kind: 'CANCEL_SCHEDULED',
-                userId: result.userId,
-                vertical: vertical.data,
-                subscriptionId: value.subscriptionId,
-                subscriptionClass: 'PRINCIPAL',
-                actorKind: 'SYSTEM',
-                occurredAt: ports.clock.now(),
-                serviceEndsAt: result.serviceEndsAt,
-                basis: result.basis
-            }
-        });
+        if (!isAgreementChild(result))
+            emitBillingFact({
+                sink: ports.billingFacts,
+                fact: {
+                    kind: 'CANCEL_SCHEDULED',
+                    userId: result.userId,
+                    vertical: vertical.data,
+                    subscriptionId: value.subscriptionId,
+                    subscriptionClass: 'PRINCIPAL',
+                    actorKind: 'SYSTEM',
+                    occurredAt: ports.clock.now(),
+                    serviceEndsAt: result.serviceEndsAt,
+                    basis: result.basis
+                }
+            });
         try {
             await (ports.coverageNotices ?? unwiredCoverageNotices).emitCoverageChanged({
                 userId: result.userId,

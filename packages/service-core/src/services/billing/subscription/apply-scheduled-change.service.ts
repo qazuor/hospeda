@@ -5,6 +5,7 @@ import {
     type DrizzleClient,
     eq,
     inArray,
+    ne,
     planMigrationSubscriptions,
     planMigrations,
     sql,
@@ -64,7 +65,7 @@ export async function applyScheduledChangeInTx(input: {
         .where(eq(subscriptions.id, subscriptionId))
         .for('update')
         .limit(1);
-    if (subscription?.class !== 'PRINCIPAL')
+    if (subscription?.class !== 'PRINCIPAL' || subscription.paymentMethod === 'AGREEMENT')
         return { outcome: 'NOT_APPLICABLE', reason: 'NOT_PRINCIPAL' };
 
     const [queued] = await tx
@@ -114,6 +115,7 @@ export async function applyScheduledChangeInTx(input: {
             and(
                 eq(subscriptions.id, subscriptionId),
                 eq(subscriptions.class, 'PRINCIPAL'),
+                ne(subscriptions.paymentMethod, 'AGREEMENT'),
                 // Keep the status predicate as a race-safe second defense after the row lock.
                 inArray(subscriptions.status, [...LIVE_APPLY_STATUSES])
             )

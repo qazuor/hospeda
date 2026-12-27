@@ -4,7 +4,7 @@
  * transactions) and deleted in `afterEach`.
  */
 import { createHash } from 'node:crypto';
-import { inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { setDb } from '../../src/client.ts';
 import { CommercialProposalModel } from '../../src/models/commercial-proposal/commercial-proposal.model.ts';
@@ -18,6 +18,7 @@ import {
     commercialProposals
 } from '../../src/schemas/commercial-proposal/commercial-proposal.dbschema.ts';
 import { users } from '../../src/schemas/user/user.dbschema.ts';
+import type { DrizzleClient } from '../../src/types.ts';
 import { closeTestPool, getTestDb, testData } from './helpers.ts';
 
 const proposals = new CommercialProposalModel();
@@ -75,34 +76,50 @@ beforeAll(() => {
     setDb(getTestDb());
 });
 
+/** The immutability triggers of extras 070, off only inside the cleanup transaction. */
+const IMMUTABILITY_TRIGGERS = [
+    ['commercial_proposal_version', 'trg_commercial_proposal_version_immutable'],
+    ['commercial_proposal_document', 'trg_commercial_proposal_document_immutable']
+] as const;
+
+async function setImmutability(db: DrizzleClient, state: 'ENABLE' | 'DISABLE') {
+    for (const [table, trigger] of IMMUTABILITY_TRIGGERS) {
+        await db.execute(sql.raw(`ALTER TABLE ${table} ${state} TRIGGER ${trigger}`));
+    }
+}
+
 afterEach(async () => {
-    const db = getTestDb();
-    if (documentVersionIds.length > 0) {
-        await db
-            .delete(commercialProposalDocuments)
-            .where(inArray(commercialProposalDocuments.versionId, documentVersionIds));
-        documentVersionIds.length = 0;
-    }
-    if (createdProposalIds.length > 0) {
-        await db
-            .update(commercialProposals)
-            .set({
-                outcome: null,
-                outcomeVersionId: null,
-                outcomeNote: null,
-                outcomeAt: null,
-                outcomeBy: null
-            })
-            .where(inArray(commercialProposals.id, createdProposalIds));
-        await db
-            .delete(commercialProposals)
-            .where(inArray(commercialProposals.id, createdProposalIds));
-        createdProposalIds.length = 0;
-    }
-    if (createdUserIds.length > 0) {
-        await db.delete(users).where(inArray(users.id, createdUserIds));
-        createdUserIds.length = 0;
-    }
+    await getTestDb().transaction(async (tx) => {
+        const db = tx as unknown as DrizzleClient;
+        await setImmutability(db, 'DISABLE');
+        if (documentVersionIds.length > 0) {
+            await db
+                .delete(commercialProposalDocuments)
+                .where(inArray(commercialProposalDocuments.versionId, documentVersionIds));
+            documentVersionIds.length = 0;
+        }
+        if (createdProposalIds.length > 0) {
+            await db
+                .update(commercialProposals)
+                .set({
+                    outcome: null,
+                    outcomeVersionId: null,
+                    outcomeNote: null,
+                    outcomeAt: null,
+                    outcomeBy: null
+                })
+                .where(inArray(commercialProposals.id, createdProposalIds));
+            await db
+                .delete(commercialProposals)
+                .where(inArray(commercialProposals.id, createdProposalIds));
+            createdProposalIds.length = 0;
+        }
+        if (createdUserIds.length > 0) {
+            await db.delete(users).where(inArray(users.id, createdUserIds));
+            createdUserIds.length = 0;
+        }
+        await setImmutability(db, 'ENABLE');
+    });
 });
 
 afterAll(async () => {

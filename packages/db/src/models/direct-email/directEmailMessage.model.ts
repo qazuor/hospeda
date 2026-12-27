@@ -1,5 +1,5 @@
 import type { DirectEmailMessage, DirectEmailMessageListItem } from '@repo/schemas';
-import { count, desc, eq, sql } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { directEmailMessages } from '../../schemas/direct-email/direct_email_message.dbschema.ts';
 import { directEmailRecipients } from '../../schemas/direct-email/direct_email_recipient.dbschema.ts';
@@ -7,6 +7,20 @@ import type { DrizzleClient } from '../../types.ts';
 import { safeIlike } from '../../utils/drizzle-helpers.ts';
 import { DbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
+
+/**
+ * Columns of the history: the proposal link is never selected, so it cannot
+ * reach a response.
+ */
+const { commercialProposalVersionId: _proposalLink, ...HISTORY_COLUMNS } =
+    getTableColumns(directEmailMessages);
+
+/**
+ * What the direct email history shows. Commercial proposal emails carry the
+ * proposal link and are left out (HOS-3316, AC-3.6): an admin with
+ * `DIRECT_EMAIL_VIEW` may not have the proposal permission.
+ */
+const isDirectEmail = isNull(directEmailMessages.commercialProposalVersionId);
 
 /** Input of {@link DirectEmailMessageModel.findPageWithRecipientCount}. */
 export interface DirectEmailMessagePageInput {
@@ -30,6 +44,7 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
 
     /**
      * One page of the history, newest first, each row with its recipient count.
+     * Commercial proposal emails are not part of it.
      *
      * @param input - Page, page size and optional subject search
      * @param tx - Optional transaction client
@@ -42,13 +57,14 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
         const db = this.getClient(tx);
         const logContext = { ...input };
         try {
-            const where = input.search
-                ? safeIlike(directEmailMessages.subject, input.search)
-                : undefined;
+            const where = and(
+                isDirectEmail,
+                input.search ? safeIlike(directEmailMessages.subject, input.search) : undefined
+            );
             const [rows, totals] = await Promise.all([
                 db
                     .select({
-                        message: directEmailMessages,
+                        message: HISTORY_COLUMNS,
                         recipientCount: sql<number>`(
                             select count(*)::int from ${directEmailRecipients}
                             where ${directEmailRecipients.messageId} = ${directEmailMessages.id}
@@ -82,7 +98,8 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
     }
 
     /**
-     * Reads one message by id.
+     * Reads one message of the history by id. A commercial proposal email
+     * answers `null`, as an unknown id does.
      *
      * @param id - Message id
      * @param tx - Optional transaction client
@@ -91,16 +108,17 @@ export class DirectEmailMessageModel extends BaseModelImpl<DirectEmailMessage> {
     async findMessageById(id: string, tx?: DrizzleClient): Promise<DirectEmailMessage | null> {
         const db = this.getClient(tx);
         const rows = await db
-            .select()
+            .select(HISTORY_COLUMNS)
             .from(directEmailMessages)
-            .where(eq(directEmailMessages.id, id))
+            .where(and(eq(directEmailMessages.id, id), isDirectEmail))
             .limit(1);
         // DRIZZLE-LIMITATION: jsonb column is `unknown`; cast back to the canonical schema type.
         return (rows[0] as unknown as DirectEmailMessage) ?? null;
     }
 
     /**
-     * Reads the message a compose session already sent.
+     * Reads the message a compose session already sent. It is NOT filtered: a
+     * key used by a proposal email has to be seen to be refused.
      *
      * @param idempotencyKey - Client UUID of the compose session
      * @param tx - Optional transaction client

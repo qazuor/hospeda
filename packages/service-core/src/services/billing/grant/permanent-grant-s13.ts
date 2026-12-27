@@ -26,6 +26,7 @@ import { ServiceError } from '../../../types';
 import type { CancelledAddon } from '../addon/addon-instance-a5.js';
 import { runOrphanhood } from '../addon/addon-instance-a5.js';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports.js';
+import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
 import {
@@ -62,6 +63,7 @@ export interface S13Row {
     readonly vertical: string;
     readonly origin: LiveSubscriptionStatus | 'CANCELLED';
     readonly authorizationId: string | null;
+    readonly paymentMethod: string | null;
     readonly cardPayer: boolean;
 }
 type S13Result = {
@@ -92,7 +94,7 @@ async function readS13Rows(input: {
             vertical: subscriptions.vertical,
             origin: subscriptions.status,
             authorizationId: providerLinks.providerId,
-            cardPayer: subscriptions.paymentMethod
+            paymentMethod: subscriptions.paymentMethod
         })
         .from(subscriptions)
         .leftJoin(providerLinks, eq(providerLinks.subscriptionId, subscriptions.id))
@@ -117,7 +119,8 @@ async function readS13Rows(input: {
             vertical: row.vertical,
             origin: row.origin,
             authorizationId: row.authorizationId,
-            cardPayer: row.cardPayer === 'CARD'
+            paymentMethod: row.paymentMethod,
+            cardPayer: row.paymentMethod === 'CARD'
         };
     });
 }
@@ -371,7 +374,7 @@ export function emitS13CancelledFacts(input: {
     readonly billingFacts: BillingFactSink;
 }): void {
     for (const row of input.rows) {
-        if (row.origin === 'PENDING_AUTHORIZATION') continue;
+        if (row.origin === 'PENDING_AUTHORIZATION' || isAgreementChild(row)) continue;
         const vertical = VerticalEnumSchema.safeParse(row.vertical);
         if (!vertical.success) {
             logger.error(

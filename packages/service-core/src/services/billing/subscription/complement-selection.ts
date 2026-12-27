@@ -5,6 +5,7 @@ import {
     inArray,
     isNull,
     LIVE_SUBSCRIPTION_STATUSES,
+    ne,
     providerLinks,
     subscriptionPauses,
     subscriptions
@@ -118,6 +119,7 @@ export async function selectComplementTargets(
                             eq(subscriptions.userId, principalUserId),
                             eq(subscriptions.vertical, vertical),
                             eq(subscriptions.class, 'PRINCIPAL'),
+                            ne(subscriptions.paymentMethod, 'AGREEMENT'),
                             inArray(subscriptions.status, LIVE_SUBSCRIPTION_STATUSES)
                         )
                     );
@@ -205,7 +207,8 @@ export async function pauseEndForUserWide(input: {
                 and(
                     eq(subscriptions.userId, parsed.data.userId),
                     eq(subscriptions.vertical, vertical),
-                    eq(subscriptions.class, 'PRINCIPAL')
+                    eq(subscriptions.class, 'PRINCIPAL'),
+                    ne(subscriptions.paymentMethod, 'AGREEMENT')
                 )
             );
         if (rows.some((row) => row.status === 'SUSPENDED')) return null;

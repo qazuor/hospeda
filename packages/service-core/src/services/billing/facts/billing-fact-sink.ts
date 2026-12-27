@@ -5,14 +5,44 @@ import type { AddonFact } from './addon-fact';
 const logger = createLogger('billing-fact-sink');
 type Vertical = VerticalEnum;
 type ActorKind = 'USER' | 'ADMIN' | 'SYSTEM';
-type Common = {
+type Base = {
     userId: string;
-    vertical: Vertical;
     subscriptionId: string;
-    subscriptionClass: 'PRINCIPAL' | 'COMPLEMENTO';
     actorKind: ActorKind;
     occurredAt: Date;
 };
+/** A subscription of one vertical. */
+type VerticalSubject = {
+    subscriptionClass: 'PRINCIPAL' | 'COMPLEMENTO';
+    vertical: Vertical;
+    agreementVerticals?: never;
+    lineCount?: never;
+};
+/** An agreement payer (D23): it has no vertical, it names the ones its lines cover. */
+type AgreementSubject = {
+    subscriptionClass: 'ACUERDO';
+    vertical?: never;
+    agreementVerticals: readonly Vertical[];
+    lineCount: number;
+};
+type Common = Base & (VerticalSubject | AgreementSubject);
+/** The catalog anchors of an activation: an agreement payer has none. */
+type ActivationSubject =
+    | (VerticalSubject & {
+          planVersionId: string;
+          billingOptionId: string;
+          predecessor?: {
+              planVersionId: string;
+              cycle: 'monthly' | 'quarterly' | 'semiannual' | 'annual';
+              amountMinor?: number;
+              direction: 'UPGRADE' | 'DOWNGRADE' | 'LATERAL';
+          };
+      })
+    | (AgreementSubject & {
+          planVersionId?: never;
+          billingOptionId?: never;
+          predecessor?: never;
+      });
 
 /** A committed billing transition that can be forwarded to analytics. */
 export type BillingFact =
@@ -30,21 +60,14 @@ export type BillingFact =
           reason: 'WINDOW_EXPIRED' | 'USER_CANCELLED';
           secondsInPending?: number;
       })
-    | (Common & {
-          kind: 'SUBSCRIPTION_ACTIVATED';
-          planVersionId: string;
-          billingOptionId: string;
-          cycle: 'monthly' | 'quarterly' | 'semiannual' | 'annual';
-          amountMinor: number;
-          currency: 'ARS';
-          trialActiveAtActivation?: boolean;
-          predecessor?: {
-              planVersionId: string;
+    | (Base &
+          ActivationSubject & {
+              kind: 'SUBSCRIPTION_ACTIVATED';
               cycle: 'monthly' | 'quarterly' | 'semiannual' | 'annual';
-              amountMinor?: number;
-              direction: 'UPGRADE' | 'DOWNGRADE' | 'LATERAL';
-          };
-      })
+              amountMinor: number;
+              currency: 'ARS';
+              trialActiveAtActivation?: boolean;
+          })
     | (Common & {
           kind: 'CHARGE_CREDITED';
           paymentId: string;
@@ -105,7 +128,8 @@ export type BillingFact =
               | 'DIRECT_FROM_SUSPENDED'
               | 'DIRECT_FROM_PAUSED'
               | 'REVOKED'
-              | 'INHERITED_BY_PLAN';
+              | 'INHERITED_BY_PLAN'
+              | 'AGREEMENT_ENDED';
           wasScheduled: boolean;
           lifetimeDays?: number;
           reason?:

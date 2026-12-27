@@ -52,7 +52,9 @@ export const PlanMigrationPreviewRowSchema = z.object({
     applicationDate: LocalDate.nullable(),
     waits: z.boolean(),
     outcome: z.enum(['PENDIENTE', 'PARA_RESOLVER', 'EXCLUDED']),
-    excludedReason: z.enum(['ACTOR_IS_SUBJECT', 'ALREADY_IN_MIGRATION']).nullable()
+    excludedReason: z
+        .enum(['ACTOR_IS_SUBJECT', 'ALREADY_IN_MIGRATION', 'AGREEMENT_TOURIST_VIP_REDUNDANT'])
+        .nullable()
 });
 /** Validated preview row. */
 export type PlanMigrationPreviewRow = z.infer<typeof PlanMigrationPreviewRowSchema>;
@@ -90,7 +92,11 @@ export const PlanMigrationLaunchResponseSchema = z.object({
     excluded: z.array(
         z.object({
             subscriptionId: Id,
-            excludedReason: z.enum(['ACTOR_IS_SUBJECT', 'ALREADY_IN_MIGRATION'])
+            excludedReason: z.enum([
+                'ACTOR_IS_SUBJECT',
+                'ALREADY_IN_MIGRATION',
+                'AGREEMENT_TOURIST_VIP_REDUNDANT'
+            ])
         })
     )
 });

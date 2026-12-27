@@ -41,11 +41,19 @@ export async function previewAddonPurchaseUnderScheduledDowngrade(input: {
     const ids = inputSchema.parse(input);
     const db = getDb();
     const [subscription] = await db
-        .select({ planVersionId: subscriptions.planVersionId, class: subscriptions.class })
+        .select({
+            planVersionId: subscriptions.planVersionId,
+            class: subscriptions.class,
+            paymentMethod: subscriptions.paymentMethod
+        })
         .from(subscriptions)
         .where(eq(subscriptions.id, ids.subscriptionId))
         .limit(1);
-    if (!subscription || subscription.class !== 'PRINCIPAL' || !subscription.planVersionId)
+    if (
+        subscription?.class !== 'PRINCIPAL' ||
+        subscription?.paymentMethod === 'AGREEMENT' ||
+        !subscription?.planVersionId
+    )
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Subscription not found');
     const [addonVersion] = await db
         .select({ id: addonVersions.id })

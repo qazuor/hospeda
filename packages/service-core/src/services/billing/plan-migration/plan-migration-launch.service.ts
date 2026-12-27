@@ -156,7 +156,9 @@ export async function launchPlanMigration(args: {
                         ? ('ACTOR_IS_SUBJECT' as const)
                         : row.alreadyInMigration
                           ? ('ALREADY_IN_MIGRATION' as const)
-                          : null;
+                          : row.hasAgreementTouristChild && target.inheritsTouristVip
+                            ? ('AGREEMENT_TOURIST_VIP_REDUNDANT' as const)
+                            : null;
                 const outcome = excludedReason
                     ? ('EXCLUDED' as const)
                     : targetOptions.some((option) => option.cycle === row.cycle)

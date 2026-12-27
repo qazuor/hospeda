@@ -28,7 +28,7 @@ export async function seedAgreement({
     graceDays = 7,
     lines = [{ vertical: 'venue' }],
     state = 'ACTIVE',
-    userId
+    userId: explicitUserId
 }: {
     readonly tx: DrizzleClient;
     readonly paymentMethod?: 'CARD' | 'MANUAL';
@@ -40,6 +40,7 @@ export async function seedAgreement({
         readonly inheritsTouristVip?: boolean;
     }[];
     readonly state?: AgreementFixtureState;
+    /** Reuse an existing customer instead of creating a fresh one. */
     readonly userId?: string;
 }) {
     const now = agreementFixtureNow;
@@ -48,20 +49,19 @@ export async function seedAgreement({
     const pending = status === 'PENDING_AUTHORIZATION';
     const abandoned = status === 'ABANDONED';
     const ended = status === 'CANCELLED' || status === 'CHARGE_DECLINED';
-    const ownerId = userId ?? crypto.randomUUID();
+    const userId = explicitUserId ?? crypto.randomUUID();
     const agreementId = crypto.randomUUID();
     const versionId = crypto.randomUUID();
     const payerId = crypto.randomUUID();
-    if (userId === undefined) {
-        await tx
-            .insert(users)
-            .values({ id: ownerId, slug: ownerId, email: `${ownerId}@example.test` });
-    }
+    await tx
+        .insert(users)
+        .values({ id: userId, slug: userId, email: `${userId}@example.test` })
+        .onConflictDoNothing();
     await tx.insert(agreements).values({
         id: agreementId,
-        customerUserId: ownerId,
+        customerUserId: userId,
         tradeName: 'Integration agreement',
-        createdBy: ownerId,
+        createdBy: userId,
         status: pending ? 'OFFERED' : abandoned ? 'WITHDRAWN' : ended ? 'ENDED' : 'ACTIVE',
         endedAt: abandoned || ended ? now : null,
         endReason: abandoned ? 'WITHDRAWN' : ended ? 'STAFF_CANCELLED' : null
@@ -78,7 +78,7 @@ export async function seedAgreement({
         status: pending ? 'OFFERED' : abandoned ? 'WITHDRAWN' : ended ? 'ENDED' : 'ACTIVE',
         activatedAt: pending || abandoned ? null : now,
         closedAt: ended || abandoned ? now : null,
-        createdBy: ownerId,
+        createdBy: userId,
         createdAt: now
     });
     const clocks = {
@@ -89,7 +89,7 @@ export async function seedAgreement({
     };
     await tx.insert(subscriptions).values({
         id: payerId,
-        userId: ownerId,
+        userId,
         class: 'ACUERDO',
         agreementVersionId: versionId,
         paymentMethod,
@@ -134,7 +134,7 @@ export async function seedAgreement({
             .values({ agreementVersionId: versionId, vertical: line.vertical, planVersionId });
         await tx.insert(subscriptions).values({
             id: childId,
-            userId: ownerId,
+            userId,
             class: 'PRINCIPAL',
             vertical: line.vertical,
             planVersionId,
@@ -150,7 +150,7 @@ export async function seedAgreement({
         .insert(agreementVersionItems)
         .values({ agreementVersionId: versionId, position: 1, text: 'Integration benefit' });
     const provider = new FakePaymentProvider({ idNamespace: payerId, clock: { now: () => now } });
-    return { agreementId, versionId, payerId, childIds, userId: ownerId, provider };
+    return { agreementId, versionId, payerId, childIds, userId, provider };
 }
 
 /** Introduce child drift in the caller's transaction without changing its anchors. */
