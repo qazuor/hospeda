@@ -43,10 +43,19 @@ const RECIPIENT_MAX_LENGTH = 255;
 /** Upper bound for a Brevo `message-id`; real ones are well under 100 chars. */
 const MESSAGE_ID_MAX_LENGTH = 512;
 
+/** An address Brevo may prefix the reason with; its words never explain the bounce. */
+const EMAIL_IN_TEXT = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+
 /**
  * Our code for a delivery reason. `unknown` is for text nothing in the list
  * explains; the caller stores `null` when Brevo sent no text at all (it does
  * not for `blocked` and `invalid_email`).
+ *
+ * The address is stripped before matching, and `mailbox_not_found` is judged
+ * before the domain and the temporary ones (HOS-3775 review round 2, M3):
+ * `<later@example.com> user unknown` used to answer `temporary` via the word
+ * "later", and a `relay` host in "user unknown in relay recipient table"
+ * answered `domain_problem` instead of naming the mailbox.
  */
 const REASON_PATTERNS: ReadonlyArray<readonly [pattern: RegExp, code: MailDeliveryReason]> = [
     [/quota|mailbox is full|storage|insufficient/, 'mailbox_full'],
@@ -55,14 +64,14 @@ const REASON_PATTERNS: ReadonlyArray<readonly [pattern: RegExp, code: MailDelive
         'rejected_as_spam'
     ],
     [
+        /unknown user|user unknown|no such user|recipient not found|unknown recipient|does not exist|not found|no mailbox|mailbox unavailable|invalid recipient|bad destination|unknown address/,
+        'mailbox_not_found'
+    ],
+    [
         /temporar|greylist|graylist|try again|later|timed out|timeout|busy|deferred|\b4[2-5]\d\b/,
         'temporary'
     ],
-    [/dns|\bmx\b|domain|no mail exchanger|relay|nxdomain/, 'domain_problem'],
-    [
-        /unknown user|user unknown|no such user|recipient not found|unknown recipient|does not exist|not found|no mailbox|mailbox unavailable|invalid recipient|bad destination|unknown address/,
-        'mailbox_not_found'
-    ]
+    [/dns|\bmx\b|domain|no mail exchanger|relay|nxdomain/, 'domain_problem']
 ];
 
 /**
@@ -76,8 +85,8 @@ export function classifyDeliveryReason(
     reason: string | undefined | null
 ): MailDeliveryReason | null {
     if (typeof reason !== 'string') return null;
-    const text = reason.trim().toLowerCase();
-    if (!text) return null;
+    const text = reason.trim().toLowerCase().replace(EMAIL_IN_TEXT, ' ');
+    if (!text.trim()) return null;
     for (const [pattern, code] of REASON_PATTERNS) {
         if (pattern.test(text)) return code;
     }
@@ -85,10 +94,13 @@ export function classifyDeliveryReason(
 }
 
 /**
- * The time of a notice. Brevo sends either `date` (ISO string), `ts_event` or
- * `ts` (unix seconds, older payloads). Without one, `null`: the notice's time
- * is part of what keeps a redelivery from becoming a second row, so no time
- * may be invented here.
+ * The time of a notice. Brevo sends `ts_event` or `ts` in unix seconds that
+ * are always UTC, and `date` as the server's CET/CEST wall clock WITHOUT a
+ * zone marker — a JS `Date` parses that with the machine's own offset, so the
+ * seconds win and `date` is only the fallback of a payload without them
+ * (HOS-3775 review round 2, I1). Without any of them, `null`: the notice's
+ * time is part of what keeps a redelivery from becoming a second row, so no
+ * time may be invented here.
  *
  * @param raw - The raw notice fields.
  * @returns The notice's time, or `null` when it carries none that parses.
@@ -98,13 +110,13 @@ export function parseNoticeTime(raw: {
     readonly ts_event?: number;
     readonly ts?: number;
 }): Date | null {
-    if (typeof raw.date === 'string') {
-        const parsed = new Date(raw.date);
-        if (!Number.isNaN(parsed.getTime())) return parsed;
-    }
     const seconds = raw.ts_event ?? raw.ts;
     if (typeof seconds === 'number' && Number.isFinite(seconds)) {
         return new Date(seconds * 1000);
+    }
+    if (typeof raw.date === 'string') {
+        const parsed = new Date(raw.date);
+        if (!Number.isNaN(parsed.getTime())) return parsed;
     }
     return null;
 }

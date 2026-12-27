@@ -116,6 +116,20 @@ describe('classifyDeliveryReason', () => {
         expect(classifyDeliveryReason(undefined)).toBe(null);
         expect(classifyDeliveryReason(null)).toBe(null);
     });
+
+    // HOS-3775 review round 2 (M3): Brevo prefixes its reasons with the
+    // recipient address, and the address words must not decide the code —
+    // `later@example.com` matched "temporary" and a `relay` host named the
+    // domain instead of the mailbox. The address goes out before matching, and
+    // mailbox_not_found is judged before the domain and the temporary ones.
+    it('ignores the address inside the reason and names the mailbox first', () => {
+        expect(classifyDeliveryReason('<later@example.com> user unknown')).toBe(
+            'mailbox_not_found'
+        );
+        expect(classifyDeliveryReason('User unknown in relay recipient table')).toBe(
+            'mailbox_not_found'
+        );
+    });
 });
 
 describe('parseNoticeTime', () => {
@@ -129,6 +143,23 @@ describe('parseNoticeTime', () => {
         expect(parseNoticeTime({ ts: 1_796_119_200 })).not.toBe(null);
         expect(parseNoticeTime({})).toBe(null);
         expect(parseNoticeTime({ date: 'not a date' })).toBe(null);
+    });
+
+    // Brevo sends `date` in the server's CET/CEST wall clock WITHOUT a zone
+    // marker and `ts_event` in unix seconds that are always UTC (HOS-3775
+    // review round 2, I1). A JS `Date` parses the zone-less `date` with the
+    // machine's own offset, so when both fields arrive the UTC seconds must
+    // win and `date` is only a fallback.
+    it('prefers ts_event over the zone-less date when both arrive', () => {
+        expect(
+            parseNoticeTime({ date: '2026-12-01 11:00:00', ts_event: 1_796_119_200 })?.toISOString()
+        ).toBe('2026-12-01T10:00:00.000Z');
+    });
+
+    it('still falls back to the date when the notice carries no seconds field', () => {
+        expect(
+            parseNoticeTime({ date: '2026-12-01T10:00:00Z', ts: undefined })?.toISOString()
+        ).toBe('2026-12-01T10:00:00.000Z');
     });
 });
 
