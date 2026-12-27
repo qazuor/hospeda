@@ -35,7 +35,7 @@ covers:
   - "page:mi-cuenta/referidos"
 entryFor:
   - "page:mi-cuenta/referidos"
-reviewedAt: "2026-12-15"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -62,7 +62,7 @@ Invitar a otras personas a Hospeda con tu enlace personal y ganar un mes gratis 
 ## Qué NO esperar
 
 - Ganar un mes por alguien que solo se registró: el mes llega cuando se suscribe y su pago queda firme.
-- Pasar el tope anual: un referido que llega con el tope alcanzado figura como «Fuera del tope anual» y no suma un mes, ni ahora ni más adelante.
+- Pasar el tope anual: un referido que llega con el tope alcanzado figura como «Sin premio por tope anual» y no suma un mes, ni ahora ni más adelante.
 - Recibir el mes si al referido se le reembolsa o contracarga el primer pago antes de que quede firme: ese referido figura como «Anulado».
 - Usar el programa si no tenés una suscripción activa ni una prueba en curso: la sección te muestra que el programa es para clientes y te lleva a los planes.
 
@@ -80,6 +80,6 @@ Tiene que abrir tu enlace antes de registrarse, y registrarse poco después desd
 
 Un «Mes guardado» espera a que tu suscripción lo pueda recibir: por ejemplo, que vuelva a estar activa si la pausaste. Se aplica solo en cuanto se pueda; no tenés que hacer nada.
 
-### Un referido dice «Fuera del tope anual» {#fuera-del-tope}
+### Un referido dice «Sin premio por tope anual» {#fuera-del-tope}
 
 Ya ganaste el tope de meses del último año. Ese referido queda registrado, pero no suma un mes. «Disponibles este año» vuelve a subir a medida que tus meses ganados quedan fuera del último año.

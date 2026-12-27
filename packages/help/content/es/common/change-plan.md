@@ -53,7 +53,7 @@ covers:
 entryFor:
   - "page:mi-cuenta/suscripcion"
   - "page:mi-cuenta/recibos"
-reviewedAt: "2026-12-16"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
@@ -69,31 +69,37 @@ Comparar los planes en {{link:plans:accommodation|planes para alojamientos}}, {{
 1. Entrá a «Suscripción». Ahí ves tus suscripciones, el estado de cada una y el resumen de tu prueba gratis.
 2. En la suscripción activa, tocá «Cambiar de plan».
 3. Elegí el período arriba, «Mensual» o «Anual». Debajo ves una tarjeta por plan, con su precio para ese período y lo que incluye: los beneficios y los límites (si son muchos, «Ver todo lo que incluye» muestra el resto). Tu plan actual lleva la marca «Plan actual» en el período en que lo pagás. En el otro período, ese mismo plan dice «Cambiar período de cobro»: cambia solo cada cuánto se te cobra. Para pasar a otro plan, tocá «Cambiar a este plan» en el que quieras.
-4. Leé cómo funciona el cambio: si requiere autorización, vas a hacer el pago en Mercado Pago y tu plan actual sigue hasta que autorices; si se programa, ves la fecha exacta desde la que rige el plan nuevo.
+4. Antes de confirmar, leé qué pasa. Si hay que autorizar en Mercado Pago, ves el importe y la fecha del primer cobro; tu plan actual sigue hasta que autorices. Si el cambio se programa, ves desde qué fecha rige, cuánto vas a pagar y cuántas fichas dejan de verse si el plan nuevo permite menos (las últimas que publicaste). También ves lo que perdés.
 5. Ingresá el correo con el que vas a pagar en Mercado Pago y tocá «Confirmar cambio».
 6. Si «Cambiar de plan» no aparece o el sitio dice que no se puede, te explica el motivo: un pago pendiente, la suscripción pausada, un cambio ya programado o que todavía no llegó la fecha en que podés cambiar.
-7. Para ver o descargar un recibo, abrí la pestaña «Recibos», junto a «Plan» y «Complementos». Cada recibo muestra su fecha y su importe. «Ver» abre el PDF en otra pestaña del navegador y «Descargar» guarda el archivo, sin salir de la página. La pestaña «Recibos» también aparece si ya no tenés una suscripción activa pero tenés recibos de pagos anteriores.
-8. Para dejar de pagar, usá «Dar de baja» en la misma suscripción: se corta el cobro automático y seguís con el servicio hasta el final del período pago.
+7. Tus recibos están en la pestaña «Recibos»: «Ver» abre el PDF y «Descargar» lo guarda. La pestaña sigue aunque ya no tengas una suscripción activa, si hubo pagos.
+8. Para dejar de pagar, usá «Dar de baja». Con la suscripción activa, seguís con el servicio hasta la fecha que te muestra. Con un pago pendiente, suspendida o en pausa, puede terminar ese mismo día: leé el aviso antes de confirmar.
 
 ## Qué esperar
 
-- Si el cambio requiere autorización, hacés el pago en Mercado Pago y tu plan actual sigue hasta que autorices.
-- Si el cambio se programa, ves la fecha exacta desde la que rige.
+- Si tu suscripción terminó, queda una tarjeta con la fecha y el botón «Volver a suscribirme».
 - Si ya pagaste antes, el formulario puede mostrarte el correo de la cuenta de Mercado Pago con la que pagaste la última vez. Si Mercado Pago te dice que tu e-mail no coincide, entraste con otra cuenta: usá «Usar otro email» y cargá el de la cuenta que querés usar.
 - Si el correo con el que vas a pagar lleva un «+», el formulario te avisa antes de enviar que Mercado Pago no lo acepta.
-- Los importes se ven en cada tarjeta de plan y en la página de planes.
-- La pestaña «Recibos» lista tus recibos, del más reciente al más antiguo. El comprobante se abre o se descarga en PDF solo con la cuenta que hizo el pago, y no es una factura. Si todavía no hiciste ningún pago, la pestaña te avisa que no hay recibos; si no se pudo cargar la lista, te lo dice y podés reintentar.
+- El recibo se abre solo con la cuenta que hizo el pago y no es una factura.
 
 ## Qué NO esperar
 
 - Cambiar de plan con un pago pendiente, con la suscripción pausada o con otro cambio ya programado.
-- Que dar de baja la suscripción corte el servicio en el acto: seguís hasta el final del período pago.
+- Deshacer una baja. Cuando termine el servicio podés suscribirte de nuevo.
 
 ## Problemas comunes
 
 ### No aparece el botón para cambiar {#no-aparece}
 
 El sitio te explica el motivo. Si lo que querés es sumar algo puntual, quizás te sirva {{article:addons|un complemento}}.
+
+### No pudieron cobrar mi cuota {#cobro-fallido}
+
+Si pagás con tarjeta, la tarjeta se cambia dentro de Mercado Pago, no en Hospeda. Al cambiarla, el cobro se vuelve a intentar en el momento, aunque puede no entrar. Hacelo antes de la fecha del aviso.
+
+### Mi suscripción está suspendida {#suspendida}
+
+Si pagás con tarjeta, primero dala de baja y después elegí un plan de nuevo. Si pagás las cuotas a mano, pagá la pendiente.
 
 ### Me rechazaron el primer pago {#pago-rechazado}
 

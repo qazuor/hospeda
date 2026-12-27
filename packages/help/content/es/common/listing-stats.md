@@ -27,7 +27,7 @@ keywords:
 destinations:
   - kind: ownerListings
     vertical: venue
-    label: "Mi comercio"
+    label: "Mis locales"
   - kind: page
     page: hostDashboard
     label: "Panel del anfitrión"
@@ -47,21 +47,21 @@ covers:
   - "file:apps/web/src/components/listing/engagement/ListingEngagementPanel.client.tsx"
   - "file:apps/web/src/components/account/dashboard/OwnerListingDashboard.client.tsx"
 entryFor: []
-reviewedAt: "2026-12-19"
+reviewedAt: "2026-12-27"
 ---
 
 ## Qué podés hacer
 
-Ver cuántas personas visitaron tus fichas. En comercios y experiencias las visitas están en {{link:list:venue|Mi comercio}}; en alojamientos, en {{link:page:hostDashboard|Panel del anfitrión}}.
+Ver cuántas personas visitaron tus fichas. En comercios y experiencias las visitas están en {{link:list:venue|Mis locales}} o {{link:list:experience|Mis experiencias}}; en alojamientos, en {{link:page:hostDashboard|Panel del anfitrión}}.
 
 También podés pedirle las visitas de una ficha a un asistente de IA conectado a tu cuenta.
 
 ## Cómo se hace
 
-1. Si tenés un comercio o una experiencia, entrá a «Mi comercio»: el bloque «Vistas» muestra las visitas de cada ficha, con personas únicas y visitas en total. Elegí el período con los botones del bloque. Debajo de la lista hay un gráfico día por día con las visitas de todas tus fichas de ese tipo en el período elegido.
+1. Si tenés un comercio o una experiencia, entrá a «Mis locales» o «Mis experiencias»: el bloque «Vistas» muestra las visitas de cada ficha, con personas únicas y visitas en total. Elegí el período con los botones del bloque. Debajo de la lista hay un gráfico día por día con las visitas de todas tus fichas de ese tipo en el período elegido. En «Tráfico» ves de dónde vienen, países y dispositivos de una ficha publicada por vez: si tenés varias, elegís cuál.
 2. También podés abrir «Tablero de locales» o «Tablero de experiencias» desde el menú de tu cuenta: la tarjeta «Visitas» muestra las visitas de los últimos días y cuántas personas fueron.
 3. Si tenés alojamientos, entrá a «Panel del anfitrión» y bajá hasta «Estadísticas»: ahí están las vistas y tus consultas.
-4. En «Mi comercio» y en «Mis alojamientos», el bloque «Contactos y favoritos» cuenta los toques en tus canales de contacto y cuántas personas guardaron tu ficha.
+4. En «Mis locales», «Mis experiencias» y «Mis alojamientos», el bloque «Contactos y favoritos» cuenta los toques en los canales de contacto de tus fichas publicadas y cuántas personas las guardaron. El día por día está en «Ver detalle por día».
 5. Para pedírselo a un asistente, preguntale por ejemplo «¿cuántas visitas tuvo mi ficha este mes?». Mirá {{article:ai-assistants|cómo conectar un asistente}}.
 
 ## Qué esperar
@@ -85,9 +85,9 @@ También podés pedirle las visitas de una ficha a un asistente de IA conectado 
 
 No tenés un plan ni una {{article:free-trial|prueba gratis}} en curso para ese tipo de ficha. Elegí un plan: mirá {{article:change-plan|cómo elegir o cambiar tu plan}}.
 
-### En «Contactos y favoritos» un día dice «sin medir» {#sin-medir}
+### «Contactos y favoritos» dice que hay días sin medir {#sin-medir}
 
-Ese día todavía no se medía: no es lo mismo que cero.
+Esos días todavía no se medían: no es lo mismo que cero, y no aparecen en el detalle por día.
 
 ### El asistente dice que no puede leer tus estadísticas {#asistente-sin-plan}
 
