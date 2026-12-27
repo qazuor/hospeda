@@ -29,7 +29,7 @@
  * @module services/ical-calendar/ical-credential.repository
  */
 
-import { accommodationCalendarSyncModel } from '@repo/db';
+import { accommodationCalendarSyncModel, type StoredCalendarConnection } from '@repo/db';
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
 import { decryptSecret, encryptSecret } from '../../utils/oauth-vault.js';
 import { saveUnlessConnected } from '../calendar-sync/calendar-duplicate-check.js';
@@ -151,7 +151,7 @@ function decryptRow(row: AccommodationCalendarSync): IcalCredential {
         unitId: row.unitId,
         feedUrl,
         isActive: row.isActive,
-        hasFeedDigest: row.feedDigest !== null,
+        hasFeedDigest: (row as StoredCalendarConnection).feedDigest !== null,
         createdById: row.createdById
     };
 }

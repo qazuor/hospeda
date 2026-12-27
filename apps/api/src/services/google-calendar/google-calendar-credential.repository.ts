@@ -30,7 +30,7 @@
  * @module services/google-calendar/google-calendar-credential.repository
  */
 
-import { accommodationCalendarSyncModel } from '@repo/db';
+import { accommodationCalendarSyncModel, type StoredCalendarConnection } from '@repo/db';
 import { type AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
 import { decryptSecret, encryptSecret } from '../../utils/oauth-vault.js';
 
@@ -189,7 +189,7 @@ function decryptRow(row: AccommodationCalendarSync): GoogleCredential {
         externalCalendarId: row.externalCalendarId ?? null,
         syncToken: row.syncToken ?? null,
         isActive: row.isActive,
-        hasFeedDigest: row.feedDigest !== null,
+        hasFeedDigest: (row as StoredCalendarConnection).feedDigest !== null,
         createdById: row.createdById
     };
 }

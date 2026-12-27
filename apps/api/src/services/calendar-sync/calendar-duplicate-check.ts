@@ -24,9 +24,6 @@ import { type OccupancySourceEnum, ServiceErrorCode } from '@repo/schemas';
 import { extractPostgresErrorCause, ServiceError } from '@repo/service-core';
 import { apiLogger } from '../../utils/logger.js';
 
-/** Longest wait for another connection of the same owner to finish saving. */
-const STATEMENT_TIMEOUT = sql.raw("SET LOCAL statement_timeout = '30s'");
-
 /** The refusal, naming where the calendar already is. It never carries the feed URL. */
 const alreadyConnected = (connected: ConnectedFeed | null): ServiceError =>
     new ServiceError(
@@ -66,7 +63,8 @@ export async function saveUnlessConnected<T>({
     let ownerId: string | null = null;
     try {
         return await withTransaction(async (tx) => {
-            await tx.execute(STATEMENT_TIMEOUT);
+            // Longest wait for another connection of the same owner to finish saving.
+            await tx.execute(sql`SET LOCAL statement_timeout = '30s'`);
             ownerId = await lockCalendarFeedsOfOwner({
                 tx,
                 accommodationId: scope.accommodationId

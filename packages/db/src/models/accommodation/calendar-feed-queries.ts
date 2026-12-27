@@ -4,7 +4,7 @@
  * The digest is computed by `apps/api`, which owns the key: these queries only compare it.
  * They let the driver error through, so the caller can tell a unique violation apart.
  */
-import type { OccupancySourceEnum } from '@repo/schemas';
+import type { AccommodationCalendarSync, OccupancySourceEnum } from '@repo/schemas';
 import { and, asc, eq, isNotNull, isNull, not, type SQL, sql } from 'drizzle-orm';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { accommodationUnits } from '../../schemas/accommodation/accommodation_unit.dbschema.ts';
@@ -16,6 +16,13 @@ import { matchesUnit } from './unit-scope.ts';
 /** Partial unique index: one active feed per unit inside one listing. */
 export const CALENDAR_FEED_DIGEST_UNIQUE =
     'accommodationCalendarSync_accommodationId_feedDigest_uq';
+
+/**
+ * A connection as it is stored. The shared `AccommodationCalendarSync` type leaves the digest
+ * out, so that no response can carry it; the model still returns it with the row.
+ */
+export type StoredCalendarConnection = AccommodationCalendarSync &
+    Pick<typeof accommodationCalendarSync.$inferSelect, 'feedDigest'>;
 
 /** Where a calendar is already connected. */
 export interface ConnectedFeed {
