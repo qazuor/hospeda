@@ -266,7 +266,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                     nameI18n openingHours ownerId priceFrom priceUnit rating requirements reviewsCount
                     richDescription richDescriptionI18n seo slug socialNetworks summary summaryI18n tags
                     type videos whatToBring
-                    policies
+                    policies seasonEnd seasonStart
                 `)
             },
             {
@@ -280,7 +280,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                     meetingPointDirections meetingPointLat meetingPointLong name nameI18n openingHours
                     priceFrom priceUnit rating requirements richDescription richDescriptionI18n seo slug
                     socialNetworks summary summaryI18n tags type videos whatToBring
-                    policies
+                    policies seasonEnd seasonStart
                 `)
             },
             {
@@ -316,7 +316,7 @@ export const ENTITIES: readonly EntityEntry[] = [
                     meetingPointDirections meetingPointLat meetingPointLong name
                     openingHours priceFrom priceUnit requirements richDescription
                     socialNetworks summary type videos whatToBring seo
-                    policies
+                    policies seasonEnd seasonStart
                 `)
             }
         ]
