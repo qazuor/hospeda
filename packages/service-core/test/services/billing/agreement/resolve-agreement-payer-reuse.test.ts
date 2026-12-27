@@ -52,8 +52,8 @@ describe('resolveAgreementPayerReuse (HOS-3353)', () => {
         }
     });
 
-    it('refuses an expired window with COMMITMENT_TAKEN', () => {
-        for (const windowEndsAt of [WINDOW_CLOSED, null]) {
+    it('refuses an expired window with COMMITMENT_TAKEN, from its exact last instant', () => {
+        for (const windowEndsAt of [WINDOW_CLOSED, NOW, null]) {
             expect(() =>
                 resolveAgreementPayerReuse({
                     payer: payer({ authorizationWindowEndsAt: windowEndsAt }),
@@ -88,6 +88,31 @@ describe('resolveAgreementPayerReuse (HOS-3353)', () => {
             now: NOW
         });
         expect(decision).toEqual({ kind: 'REUSE', checkoutUrl: CHECKOUT_URL });
+    });
+
+    it('normalizes the declared email too, and reuses when none was declared', () => {
+        for (const declaredPayerEmail of [' John.Doe@Gmail.com ', null]) {
+            expect(
+                resolveAgreementPayerReuse({
+                    payer: payer({ declaredPayerEmail }),
+                    newestCreateKey: key(),
+                    providerLink,
+                    payerEmail: 'john.doe@gmail.com',
+                    now: NOW
+                })
+            ).toEqual({ kind: 'REUSE', checkoutUrl: CHECKOUT_URL });
+        }
+    });
+
+    it('refuses a not-applied creation that has no provider link', () => {
+        expect(() =>
+            resolveAgreementPayerReuse({
+                payer: payer(),
+                newestCreateKey: key({ result: NOT_APPLIED }),
+                providerLink: null,
+                now: NOW
+            })
+        ).toThrowError(expect.objectContaining({ reason: 'COMMITMENT_TAKEN' }));
     });
 
     it('replaces an applied creation with a different email', () => {
@@ -150,8 +175,11 @@ describe('requiresPayerEmail (HOS-3353)', () => {
         for (const [keyInput, windowEndsAt] of [
             [key({ completedAt: null, result: null }), WINDOW_OPEN],
             [key({ result: REJECTED }), WINDOW_OPEN],
+            [key({ completedAt: null }), WINDOW_OPEN],
             [null, WINDOW_OPEN],
-            [key(), WINDOW_CLOSED]
+            [key(), WINDOW_CLOSED],
+            [key(), NOW],
+            [key(), null]
         ] as const) {
             expect(
                 requiresPayerEmail({
@@ -174,7 +202,11 @@ describe('isCheckoutPending (HOS-3353)', () => {
             [payer({ status: 'ACTIVE' }), key()],
             [payer({ paymentMethod: 'MANUAL' }), key()],
             [payer(), key({ result: REJECTED })],
-            [payer({ authorizationWindowEndsAt: WINDOW_CLOSED }), key()]
+            [payer(), key({ completedAt: null })],
+            [payer(), null],
+            [payer({ authorizationWindowEndsAt: WINDOW_CLOSED }), key()],
+            [payer({ authorizationWindowEndsAt: NOW }), key()],
+            [payer({ authorizationWindowEndsAt: null }), key()]
         ] as const) {
             expect(isCheckoutPending({ payer: payerInput, key: keyInput, now: NOW })).toBe(false);
         }
@@ -184,5 +216,13 @@ describe('isCheckoutPending (HOS-3353)', () => {
 describe('maskPayerEmail (HOS-3353)', () => {
     it('keeps the first character of the local part and the domain', () => {
         expect(maskPayerEmail('jdoe@gmail.com')).toBe('j***@g***.com');
+    });
+
+    it('never shows more of a malformed address', () => {
+        expect(maskPayerEmail('no-at-sign')).toBe('***');
+        expect(maskPayerEmail('@gmail.com')).toBe('***');
+        expect(maskPayerEmail('jdoe@localhost')).toBe('j***@***');
+        expect(maskPayerEmail('jdoe@.com')).toBe('j***@***');
+        expect(maskPayerEmail('"a@secret"@gmail.com')).toBe('"***@g***.com');
     });
 });
