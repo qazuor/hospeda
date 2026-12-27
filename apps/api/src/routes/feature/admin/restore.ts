@@ -19,7 +19,7 @@ export const adminRestoreFeatureRoute = createAdminRoute({
     method: 'post',
     path: '/{id}/restore',
     summary: 'Restore feature',
-    description: 'Restores a soft-deleted feature. Requires FEATURE_RESTORE permission.',
+    description: 'Restores a soft-deleted feature. Requires FEATURE_DELETE permission.',
     tags: ['Features'],
     requiredPermissions: [PermissionEnum.FEATURE_DELETE],
     requestParams: {

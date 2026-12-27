@@ -118,6 +118,22 @@ export function checkCanDeleteAttraction(actor: Actor): void {
 }
 
 /**
+ * Checks if an actor has permission to restore a deleted attraction (HOS-3813).
+ * The admin route and the list button ask for the same ATTRACTION_RESTORE permission.
+ * @param actor The actor performing the action.
+ * @throws {ServiceError} If the permission check fails.
+ */
+export function checkCanRestoreAttraction(actor: Actor): void {
+    if (!actor) throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'FORBIDDEN: no actor');
+    if (!hasPermission(actor, PermissionEnum.ATTRACTION_RESTORE)) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'FORBIDDEN: Permission denied to restore attraction'
+        );
+    }
+}
+
+/**
  * Checks if an actor has permission to admin-list this entity type.
  * @throws {ServiceError} If the permission check fails.
  */

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { accountClosureModel } from '../../../src/models/account-closure/account-closure.model.ts';
@@ -147,7 +148,9 @@ describe('TEST:V8a:13 the account closure writes (model)', () => {
                 tx,
                 userId: seed.juan.id,
                 actorId: seed.admin.id,
-                at: new Date('2026-10-12T12:00:00.000Z')
+                at: new Date('2026-10-12T12:00:00.000Z'),
+                fingerprintAddress: ({ address }) =>
+                    createHash('sha256').update(address).digest('hex')
             });
             const result = await tx
                 .select({ id: subscriptions.id, email: subscriptions.declaredPayerEmail })
@@ -175,7 +178,9 @@ describe('TEST:V8a:13 the account closure writes (model)', () => {
                 tx,
                 userId: seed.juan.id,
                 actorId: seed.admin.id,
-                at
+                at,
+                fingerprintAddress: ({ address }) =>
+                    createHash('sha256').update(address).digest('hex')
             });
 
             // Assert
@@ -299,7 +304,9 @@ describe('TEST:V8a:13 the account closure writes (model)', () => {
                 tx,
                 userId: seed.juan.id,
                 actorId: seed.admin.id,
-                at
+                at,
+                fingerprintAddress: ({ address }) =>
+                    createHash('sha256').update(address).digest('hex')
             });
 
             // Act / Assert
@@ -308,7 +315,9 @@ describe('TEST:V8a:13 the account closure writes (model)', () => {
                     tx,
                     userId: seed.juan.id,
                     actorId: seed.admin.id,
-                    at
+                    at,
+                    fingerprintAddress: ({ address }) =>
+                        createHash('sha256').update(address).digest('hex')
                 })
             ).rejects.toMatchObject({ name: 'AccountClosureWriteError', userId: seed.juan.id });
         });

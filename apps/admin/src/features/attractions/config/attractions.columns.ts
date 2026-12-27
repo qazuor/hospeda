@@ -3,17 +3,20 @@ import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
 import { AttractionIconCell } from '@/components/entity-list/AttractionIconCell';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import {
     type InlineStateOption,
     InlineStateSelectCell
 } from '@/components/entity-list/InlineStateSelectCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WeightBarCell } from '@/components/entity-list/WeightBarCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     useDeleteAttractionMutation,
+    useRestoreAttractionMutation,
     useUpdateAttractionMutation
 } from '../hooks/useAttractionQuery';
 import type { Attraction } from '../schemas/attractions.schemas';
@@ -108,19 +111,21 @@ export const createAttractionsColumns = (
         enableSorting: true,
         columnType: ColumnType.WIDGET,
         widgetRenderer: (row) =>
-            createElement(InlineStateSelectCell<Partial<Attraction>>, {
-                entityId: row.id,
-                entityName: row.name,
-                entityLabelKey: 'admin-entities.entities.attraction.singular',
-                field: 'lifecycleState',
-                currentValue: row.lifecycleState,
-                successMessageKey: 'admin-entities.messages.stateChanged',
-                options: LIFECYCLE_OPTIONS(t),
-                permission: PermissionEnum.ATTRACTION_LIFECYCLE_CHANGE,
-                useUpdateMutation: useUpdateAttractionMutation,
-                confirmValues: ['ARCHIVED'],
-                confirmCopyKey: 'archive'
-            })
+            row.deletedAt
+                ? createElement(DeletedRowBadge)
+                : createElement(InlineStateSelectCell<Partial<Attraction>>, {
+                      entityId: row.id,
+                      entityName: row.name,
+                      entityLabelKey: 'admin-entities.entities.attraction.singular',
+                      field: 'lifecycleState',
+                      currentValue: row.lifecycleState,
+                      successMessageKey: 'admin-entities.messages.stateChanged',
+                      options: LIFECYCLE_OPTIONS(t),
+                      permission: PermissionEnum.ATTRACTION_LIFECYCLE_CHANGE,
+                      useUpdateMutation: useUpdateAttractionMutation,
+                      confirmValues: ['ARCHIVED'],
+                      confirmCopyKey: 'archive'
+                  })
     },
     {
         id: 'createdAt',
@@ -131,6 +136,8 @@ export const createAttractionsColumns = (
     },
     {
         // SPEC-117 D-CONTENT.1 — Row actions: Edit + Delete with confirmation.
+        // HOS-3813 — a deleted row offers Restore instead of Delete, gated by
+        // ATTRACTION_RESTORE, the permission the restore route and the service ask for.
         id: 'actions',
         header: t('admin-entities.columns.actions'),
         accessorKey: 'id',
@@ -151,15 +158,25 @@ export const createAttractionsColumns = (
                     } as never,
                     createElement(EditIcon, { size: 16 })
                 ),
-                createElement(DeleteRowButton, {
-                    entityId: row.id,
-                    entityName: row.name,
-                    entityLabel: t('admin-entities.entities.attraction.singular'),
-                    permission: PermissionEnum.ATTRACTION_DELETE,
-                    useDeleteMutation: useDeleteAttractionMutation,
-                    variant: 'icon',
-                    entityGender: 'f'
-                })
+                row.deletedAt
+                    ? createElement(RestoreRowButton, {
+                          entityId: row.id,
+                          entityName: row.name,
+                          entityLabel: t('admin-entities.entities.attraction.singular'),
+                          permission: PermissionEnum.ATTRACTION_RESTORE,
+                          useRestoreMutation: useRestoreAttractionMutation,
+                          variant: 'icon',
+                          entityGender: 'f'
+                      })
+                    : createElement(DeleteRowButton, {
+                          entityId: row.id,
+                          entityName: row.name,
+                          entityLabel: t('admin-entities.entities.attraction.singular'),
+                          permission: PermissionEnum.ATTRACTION_DELETE,
+                          useDeleteMutation: useDeleteAttractionMutation,
+                          variant: 'icon',
+                          entityGender: 'f'
+                      })
             )
     }
 ];

@@ -17,8 +17,9 @@
  * which is precisely the bug the criterion exists to prevent.
  */
 
-import { RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import { LAST_SUPER_ADMIN_REVOKE_REASON, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ServiceError } from '../../../src/types/index.js';
 
 // ---------------------------------------------------------------------------
 // In-memory store
@@ -101,6 +102,15 @@ vi.mock('@repo/db', async (importOriginal) => {
         }
     };
 });
+
+// HOS-4437: the row lock of the last-SUPER_ADMIN rule needs a real database
+// (`apps/api/test/integration/user/last-super-admin.test.ts`); here only the wiring.
+const { assertNotLastSuperAdminMock } = vi.hoisted(() => ({
+    assertNotLastSuperAdminMock: vi.fn(async (_input: unknown): Promise<void> => undefined)
+}));
+vi.mock('../../../src/services/user/user.last-super-admin', () => ({
+    assertNotLastSuperAdmin: assertNotLastSuperAdminMock
+}));
 
 // Imported AFTER the mock declaration; `userRole`/`users` come from the real
 // module (the factory spreads the original), so column identity works.
@@ -333,6 +343,48 @@ describe('grantRole', () => {
 // ---------------------------------------------------------------------------
 // AC-5 — the last role can never be revoked
 // ---------------------------------------------------------------------------
+
+describe('revokeRole — last active SUPER_ADMIN (HOS-4437)', () => {
+    it('refuses it and keeps the hat, with no audit row', async () => {
+        seedUser([RoleEnum.USER, RoleEnum.SUPER_ADMIN]);
+        assertNotLastSuperAdminMock.mockRejectedValueOnce(
+            new ServiceError(
+                ServiceErrorCode.VALIDATION_ERROR,
+                'last',
+                undefined,
+                LAST_SUPER_ADMIN_REVOKE_REASON
+            )
+        );
+
+        const result = await revokeRole({
+            userId: USER_ID,
+            role: RoleEnum.SUPER_ADMIN,
+            revokedBy: ADMIN_ID,
+            reason: 'admin_cleanup'
+        });
+
+        expect(result.error?.reason).toBe(LAST_SUPER_ADMIN_REVOKE_REASON);
+        expect(assertNotLastSuperAdminMock).toHaveBeenCalledWith(
+            expect.objectContaining({ userId: USER_ID, reason: LAST_SUPER_ADMIN_REVOKE_REASON })
+        );
+        expect(await getUserRoles({ userId: USER_ID })).toContain(RoleEnum.SUPER_ADMIN);
+        expect(store.audit).toHaveLength(0);
+    });
+
+    it('does not ask for any other role', async () => {
+        assertNotLastSuperAdminMock.mockClear();
+        seedUser([RoleEnum.USER, RoleEnum.HOST]);
+
+        await revokeRole({
+            userId: USER_ID,
+            role: RoleEnum.HOST,
+            revokedBy: ADMIN_ID,
+            reason: 'admin_cleanup'
+        });
+
+        expect(assertNotLastSuperAdminMock).not.toHaveBeenCalled();
+    });
+});
 
 describe('revokeRole — AC-5 last-role guard', () => {
     it('refuses to remove the only hat the user wears', async () => {

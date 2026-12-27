@@ -16,7 +16,5 @@ export { EventOrganizerSelectField } from './EventOrganizerSelectField';
 export { EventSelectField } from './EventSelectField';
 export type { FeatureSelectFieldProps } from './FeatureSelectField';
 export { FeatureSelectField } from './FeatureSelectField';
-export type { PostSponsorshipSelectFieldProps } from './PostSponsorshipSelectField';
-export { PostSponsorshipSelectField } from './PostSponsorshipSelectField';
 export type { UserSelectFieldProps } from './UserSelectField';
 export { UserSelectField } from './UserSelectField';

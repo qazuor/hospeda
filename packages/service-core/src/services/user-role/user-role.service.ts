@@ -39,16 +39,19 @@
 
 import type { DrizzleClient } from '@repo/db';
 import { and, asc, eq, getDb, userRole, userRoleAudit, users, withTransaction } from '@repo/db';
-import type { GrantRoleInput, RevokeRoleInput, RoleEnum, UserRoleGrant } from '@repo/schemas';
+import type { GrantRoleInput, RevokeRoleInput, UserRoleGrant } from '@repo/schemas';
 import {
     GrantRoleInputSchema,
     LAST_ROLE_REVOKE_REASON,
+    LAST_SUPER_ADMIN_REVOKE_REASON,
     RevokeRoleInputSchema,
+    RoleEnum,
     RoleGrantActionEnum,
     ServiceErrorCode
 } from '@repo/schemas';
 import type { ServiceContext, ServiceOutput } from '../../types/index.js';
 import { ServiceError } from '../../types/index.js';
+import { assertNotLastSuperAdmin } from '../user/user.last-super-admin.js';
 
 /**
  * Success payload of {@link grantRole} / {@link revokeRole}.
@@ -283,6 +286,16 @@ export const revokeRole = async (
 
     try {
         const changed = await withTransaction(async (tx) => {
+            // HOS-4437: the panel never runs out of SUPER_ADMINs. First, because its
+            // locks have to be taken before any other lock on `users`.
+            if (role === RoleEnum.SUPER_ADMIN) {
+                await assertNotLastSuperAdmin({
+                    tx,
+                    userId,
+                    reason: LAST_SUPER_ADMIN_REVOKE_REASON
+                });
+            }
+
             // AC-12: serialize concurrent revokes for this user BEFORE counting.
             // Locking the `users` row (rather than the `user_role` rows) gives a
             // single, always-present lock target — the rows being counted are

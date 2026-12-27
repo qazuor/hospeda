@@ -1,4 +1,4 @@
-import type { ExperienceReview } from '@repo/schemas';
+import type { ExperienceReview, ModerationStatusEnum } from '@repo/schemas';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { experienceReviews } from '../../schemas/experience/experience_review.dbschema.ts';
@@ -33,12 +33,15 @@ export class ExperienceReviewModel extends BaseModelImpl<ExperienceReview> {
      * date and reason together) only matches while the state differs from the decision,
      * so of N concurrent decisions on a review each state change is made by exactly one
      * caller, and no caller ever rewrites a state another decision has already set: when
-     * the write matches nothing the review is only READ back.
+     * the write matches nothing the review is only READ back. With `expectedState` it also
+     * has to be in the state the caller saw, so of two OPPOSITE decisions taken over the
+     * same card the second one changes nothing.
      *
      * @param input.id - The review.
      * @param input.decision - The moderation state to move into.
      * @param input.moderatedById - The moderating admin.
      * @param input.reason - Optional reason.
+     * @param input.expectedState - Optional state the review must still be in.
      * @param tx - Optional transaction client.
      * @returns The review as it is now and whether this call changed it; `null` for a
      *   review that does not exist or is soft-deleted.
@@ -49,6 +52,7 @@ export class ExperienceReviewModel extends BaseModelImpl<ExperienceReview> {
             readonly decision: 'APPROVED' | 'REJECTED';
             readonly moderatedById: string;
             readonly reason?: string | null;
+            readonly expectedState?: `${ModerationStatusEnum}`;
         },
         tx?: DrizzleClient
     ): Promise<{ row: ExperienceReview; changed: boolean } | null> {
@@ -65,7 +69,10 @@ export class ExperienceReviewModel extends BaseModelImpl<ExperienceReview> {
                 and(
                     eq(experienceReviews.id, input.id),
                     isNull(experienceReviews.deletedAt),
-                    ne(experienceReviews.moderationState, input.decision)
+                    ne(experienceReviews.moderationState, input.decision),
+                    input.expectedState === undefined
+                        ? undefined
+                        : eq(experienceReviews.moderationState, input.expectedState)
                 )
             )
             .returning();

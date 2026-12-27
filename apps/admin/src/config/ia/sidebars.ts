@@ -1144,7 +1144,7 @@ const analisisSidebar: SidebarInput = {
  * @example
  * ```ts
  * import { sidebars } from '@/config/ia/sidebars';
- * const items = sidebars.miCuentaSidebar.items; // 4 items
+ * const items = sidebars.miCuentaSidebar.items; // 5 items
  * ```
  */
 const miCuentaSidebar: SidebarInput = {
@@ -1182,15 +1182,6 @@ const miCuentaSidebar: SidebarInput = {
             label: 'Seguridad',
             icon: 'ShieldIcon',
             route: '/account/security',
-            permissions: ['ACCESS_PANEL_ADMIN']
-        },
-        {
-            type: 'link',
-            id: 'mis-datos',
-            label: 'Mis datos',
-            icon: 'FileTextIcon',
-            route: '/account/data',
-            exact: true,
             permissions: ['ACCESS_PANEL_ADMIN']
         },
         {

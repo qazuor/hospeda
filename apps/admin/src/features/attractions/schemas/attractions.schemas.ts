@@ -4,7 +4,7 @@ import {
     ModerationStatusEnumSchema,
     VisibilityEnumSchema
 } from '@repo/schemas';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 /**
  * Admin Attraction Schemas
@@ -14,7 +14,9 @@ import type { z } from 'zod';
 export const AttractionListItemSchema = BaseAttractionListItemSchema.extend({
     visibility: VisibilityEnumSchema.optional(),
     lifecycleState: LifecycleStatusEnumSchema.optional(),
-    moderationState: ModerationStatusEnumSchema.optional()
+    moderationState: ModerationStatusEnumSchema.optional(),
+    /** Set on a deleted row, which the list only brings with `includeDeleted` (HOS-3813). */
+    deletedAt: z.coerce.date().nullish()
 });
 
 /**

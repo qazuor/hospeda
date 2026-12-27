@@ -52,6 +52,35 @@ describe('AuditLogEntryService', () => {
     });
 
     describe('recordEntry', () => {
+        it('stores what an admin change touched, and null on any other event (HOS-3792)', async () => {
+            asMock(modelMock.createQuiet).mockResolvedValue(makeRow());
+            const event = {
+                logType: 'audit',
+                eventType: 'admin.mutation',
+                severity: 'info',
+                message: 'PATCH /api/v1/admin/clients/:id',
+                loggedAt: new Date()
+            } as const;
+            const change = {
+                entity: 'clients',
+                action: 'update',
+                changedFields: ['name', 'email'],
+                intentId: 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22'
+            };
+
+            await service.recordEntry({ data: { ...event, ...change } });
+            await service.recordEntry({ data: event });
+
+            const [first, second] = asMock(modelMock.createQuiet).mock.calls;
+            expect(first?.[0]).toMatchObject(change);
+            expect(second?.[0]).toMatchObject({
+                entity: null,
+                action: null,
+                changedFields: null,
+                intentId: null
+            });
+        });
+
         it('inserts the entry as-is when the message is within the limit', async () => {
             asMock(modelMock.createQuiet).mockResolvedValue(makeRow());
 

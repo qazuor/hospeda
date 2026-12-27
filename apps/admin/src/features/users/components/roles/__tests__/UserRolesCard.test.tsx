@@ -19,7 +19,11 @@
  * this test only needs the chosen value to reach the POST body.
  */
 
-import { LAST_ROLE_REVOKE_REASON, type UserRoleGrantsResponse } from '@repo/schemas';
+import {
+    LAST_ROLE_REVOKE_REASON,
+    LAST_SUPER_ADMIN_REVOKE_REASON,
+    type UserRoleGrantsResponse
+} from '@repo/schemas';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type * as React from 'react';
@@ -509,7 +513,10 @@ describe('UserRolesCard (HOS-296)', () => {
         });
     });
 
-    it('translates the last-role refusal instead of echoing the raw message with its UUID', async () => {
+    it.each([
+        [LAST_ROLE_REVOKE_REASON, 'cannotRevokeLast'],
+        [LAST_SUPER_ADMIN_REVOKE_REASON, 'cannotRevokeLastSuperAdmin']
+    ])('translates the %s refusal instead of echoing the raw message with its UUID', async (reason, key) => {
         // Arrange — the API answers 400 with the machine-readable reason. The
         // message is the server's own English text and embeds the subject id;
         // it must reach the logger, never the toast.
@@ -526,7 +533,7 @@ describe('UserRolesCard (HOS-296)', () => {
                     error: {
                         code: 'VALIDATION_ERROR',
                         message: rawMessage,
-                        reason: LAST_ROLE_REVOKE_REASON
+                        reason
                     }
                 },
                 url: '/api/v1/admin/users/x/roles/HOST',
@@ -547,7 +554,7 @@ describe('UserRolesCard (HOS-296)', () => {
             expect(mockAddToast).toHaveBeenCalled();
         });
         const toast = mockAddToast.mock.calls.at(-1)?.[0] as { message?: string };
-        expect(toast?.message).toBe('admin-pages.access.users.roles.cannotRevokeLast');
+        expect(toast?.message).toBe(`admin-pages.access.users.roles.${key}`);
         expect(toast?.message).not.toContain(USER_ID);
     });
 

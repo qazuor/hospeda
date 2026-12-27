@@ -16,7 +16,8 @@ import {
 delete process.env.CI;
 
 /**
- * POST /api/v1/admin/attractions/:id/restore. The route gate asks for ATTRACTION_RESTORE and the service (attractions reuse the destination permission set) asks for DESTINATION_UPDATE.
+ * POST /api/v1/admin/attractions/:id/restore. The route gate and the service both ask
+ * for ATTRACTION_RESTORE (HOS-3813): the legacy DESTINATION_UPDATE no longer grants it.
  */
 describe('POST /admin/attractions/:id/restore', () => {
     let app: ReturnType<typeof initApp>;
@@ -24,11 +25,12 @@ describe('POST /admin/attractions/:id/restore', () => {
     const NONEXISTENT_UUID = 'a0000000-0000-4000-8000-000000000001';
     const restorer: readonly PermissionEnum[] = [
         ...ADMIN_GATE_PERMISSIONS,
-        PermissionEnum.ATTRACTION_RESTORE,
+        PermissionEnum.ATTRACTION_RESTORE
+    ];
+    const legacyOnly = (): readonly PermissionEnum[] => [
+        ...ADMIN_GATE_PERMISSIONS,
         PermissionEnum.DESTINATION_UPDATE
     ];
-    const without = (permission: PermissionEnum): readonly PermissionEnum[] =>
-        restorer.filter((candidate) => candidate !== permission);
     let actorId: string;
     let deletedRowId: string;
 
@@ -100,20 +102,8 @@ describe('POST /admin/attractions/:id/restore', () => {
         expect(await readDeletedAt(deletedRowId)).toBeInstanceOf(Date);
     });
 
-    it('answers 403 when the actor lacks the route permission (ATTRACTION_RESTORE)', async () => {
-        const res = await restore({
-            id: deletedRowId,
-            permissions: without(PermissionEnum.ATTRACTION_RESTORE)
-        });
-        expect(res.status).toBe(403);
-        expect(await readDeletedAt(deletedRowId)).toBeInstanceOf(Date);
-    });
-
-    it('answers 403 when the actor lacks the service permission (DESTINATION_UPDATE)', async () => {
-        const res = await restore({
-            id: deletedRowId,
-            permissions: without(PermissionEnum.DESTINATION_UPDATE)
-        });
+    it('answers 403 when the actor only holds the legacy DESTINATION_UPDATE permission', async () => {
+        const res = await restore({ id: deletedRowId, permissions: legacyOnly() });
         expect(res.status).toBe(403);
         expect(await readDeletedAt(deletedRowId)).toBeInstanceOf(Date);
     });
