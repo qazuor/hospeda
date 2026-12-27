@@ -147,7 +147,7 @@ async function mcpSlugs(): Promise<readonly string[]> {
         context: { channel: 'whatsapp' }
     });
     if (!outcome.ok) throw new Error(JSON.stringify(outcome));
-    return (outcome.data as { plans: { slug: string }[] }).plans.map(({ slug }) => slug);
+    return outcome.data.plans.map(({ slug }) => slug);
 }
 
 const post = (path: string, actorId: string, billingOptionId: string) =>
