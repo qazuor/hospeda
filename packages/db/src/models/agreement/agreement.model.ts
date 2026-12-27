@@ -19,6 +19,25 @@ import type { DrizzleClient } from '../../types.ts';
 type AgreementStatus = (typeof AGREEMENT_STATUSES)[number];
 type VersionStatus = (typeof AGREEMENT_VERSION_STATUSES)[number];
 type AgreementInput = { readonly agreementId: string; readonly tx: DrizzleClient };
+/** What an offer writes: the agreement and the immutable terms of its first version. */
+type InsertOfferInput = {
+    readonly tx: DrizzleClient;
+    readonly customerUserId: string;
+    readonly tradeName: string;
+    readonly internalNotes: string | null;
+    readonly createdBy: string;
+    readonly now: Date;
+    readonly terms: {
+        readonly paymentMethod: 'CARD' | 'MANUAL';
+        readonly cycle: 'monthly' | 'annual';
+        readonly amountMinor: number;
+        /** `null` for MANUAL only; the DB refuses any other combination. */
+        readonly graceDays: number | null;
+        readonly lines: readonly { readonly vertical: string; readonly planVersionId: string }[];
+        /** Free items, in display order. */
+        readonly items: readonly string[];
+    };
+};
 type VersionInput = { readonly versionId: string; readonly tx: DrizzleClient };
 
 /** Transaction-scoped reads and guarded writes for commercial agreements. */
@@ -100,6 +119,59 @@ export class AgreementModel {
             .innerJoin(addons, eq(addons.id, addonVersions.addonId))
             .where(inArray(privatePlanComplements.planVersionId, [...planVersionIds]))
             .orderBy(asc(addons.slug));
+    }
+
+    /**
+     * Inserts an `OFFERED` agreement with its `INITIAL` version number 1, its lines and its free
+     * items, positioned from 1 in the given order (AG1, AV1). The caller owns the transaction and
+     * has already validated the terms.
+     */
+    async insertOffer({
+        tx,
+        customerUserId,
+        tradeName,
+        internalNotes,
+        createdBy,
+        now,
+        terms
+    }: InsertOfferInput): Promise<{ readonly agreementId: string; readonly versionId: string }> {
+        const stamps = { createdBy, createdAt: now, updatedAt: now };
+        const [agreement] = await tx
+            .insert(agreements)
+            .values({ customerUserId, tradeName, internalNotes, status: 'OFFERED', ...stamps })
+            .returning({ id: agreements.id });
+        if (!agreement) throw new Error('Agreement insert returned no row');
+        const [version] = await tx
+            .insert(agreementVersions)
+            .values({
+                agreementId: agreement.id,
+                versionNumber: 1,
+                paymentMethod: terms.paymentMethod,
+                amountMinor: terms.amountMinor,
+                cycle: terms.cycle,
+                graceDays: terms.graceDays,
+                changeKind: 'INITIAL',
+                status: 'OFFERED',
+                ...stamps
+            })
+            .returning({ id: agreementVersions.id });
+        if (!version) throw new Error('Agreement version insert returned no row');
+        await tx.insert(agreementVersionLines).values(
+            terms.lines.map(({ vertical, planVersionId }) => ({
+                agreementVersionId: version.id,
+                vertical,
+                planVersionId
+            }))
+        );
+        if (terms.items.length > 0)
+            await tx.insert(agreementVersionItems).values(
+                terms.items.map((text, index) => ({
+                    agreementVersionId: version.id,
+                    position: index + 1,
+                    text
+                }))
+            );
+        return { agreementId: agreement.id, versionId: version.id };
     }
 
     /** Compare-and-set lifecycle state; zero affected rows are the caller's decision. */
