@@ -63,10 +63,11 @@
  *
  * ADD-ONS (owner decision, 2026-10-31): complementos are presented as purchasable today because the purchase flow ships in
  * the coming days. They live ONLY in their own «Complementos» section, right after the tiers table; no other part of the
- * page mentions them. The section prints no amount and lists the add-ons of this vertical from
- * `scripts/production-catalog/commercial-catalog.ts` (monthly limit packs while the subscription lives; one-off 7/30-day boosts per listing).
+ * page mentions them. The section prints no amount; `PresentationAddonTable` lists
+ * the add-ons the public catalog reports as on sale for this vertical, and nothing else.
  *
- * COMING ADD-ONS (owner-approved list, 2026-10-31): the sub-block «Complementos que vienen» at the end of that section lists future add-ons, presented as coming, with no dates or prices.
+ * COMING ADD-ONS (owner-approved list, 2026-10-31): the sub-block «Complementos que vienen» at the end of that section lists future add-ons, presented as coming, with no dates or prices. It never
+ * names one already on sale. What only comes inside a plan goes to «Hoy vienen con el plan».
  */
 
 import StandaloneLayout from '@/layouts/StandaloneLayout.astro';
@@ -79,11 +80,14 @@ import PresentationThemeToggle from '@/components/presentacion/PresentationTheme
 import HospedinFigure from '@/components/presentacion/HospedinFigure.astro';
 import PresentationBrandBar from '@/components/presentacion/PresentationBrandBar.astro';
 import PresentationFooter from '@/components/presentacion/PresentationFooter.astro';
-import PlanTabs from '@/components/presentacion/PlanTabs.astro';
+import PresentationAddonTable from '@/components/presentacion/PresentationAddonTable.astro';
+import PresentationPlanTable from '@/components/presentacion/PresentationPlanTable.astro';
 import InheritedTravelerOffer from '@/components/presentacion/InheritedTravelerOffer.astro';
 import type { SupportedLocale } from '@/lib/i18n';
 import { getBrandPhoneLocalDisplay } from '@/lib/brand-phone';
 import { getSiteUrl } from '@/lib/env';
+import { buildUrl } from '@/lib/urls';
+import { fetchPublicPlans } from '@/lib/billing/fetch-plans';
 
 import { CACHE_TAG_PRICING } from '@repo/cache-tags';
 import { applyCacheHeaders } from '@/lib/cache/response-cache';
@@ -108,6 +112,11 @@ applyCacheHeaders({
 	cacheClass: 'pricing',
 	tags: [CACHE_TAG_PRICING]
 });
+
+// Plans and add-ons on this page come from the catalog, never from figures typed here.
+const catalog = await fetchPublicPlans({ vertical: 'accommodation' });
+const plans = catalog.ok ? catalog.plans : [];
+const preciosUrl = buildUrl({ locale, path: 'planes/anfitriones/precios' });
 
 const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alojamientos/`;
 ---
@@ -276,35 +285,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
       Si lo pagás por año, <strong>pagás diez meses y tenés doce</strong>. Los valores vigentes
       están siempre en el sitio.
     </p>
-    <PlanTabs id="alojamientos-planes" plans={['Básico', 'Profesional', 'Premium']} selected={1}>
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">&nbsp;</th>
-              <th scope="col">Básico</th>
-              <th scope="col">Profesional</th>
-              <th scope="col">Premium</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>Alojamientos publicados</td><td class="mono">1</td><td class="mono">3</td><td class="mono">10</td></tr>
-            <tr><td>Fotos por alojamiento</td><td class="mono">15</td><td class="mono">30</td><td class="mono">50</td></tr>
-            <tr><td>Promociones activas</td><td class="mono">2</td><td class="mono">5</td><td class="mono">sin tope</td></tr>
-            <tr><td>Aparecer destacado</td><td>complemento</td><td>complemento</td><td>sí</td></tr>
-            <tr><td>Calendario conectado con Airbnb, Booking y Google</td><td>—</td><td>sí</td><td>sí</td></tr>
-            <tr><td>Descripción con formato</td><td>—</td><td>sí</td><td>sí</td></tr>
-            <tr><td>Enlace a videos de YouTube, Vimeo o Dailymotion</td><td>sí</td><td>sí</td><td>sí</td></tr>
-            <tr><td>Atención prioritaria</td><td>—</td><td>sí</td><td>sí</td></tr>
-            <tr><td>Estadísticas avanzadas</td><td>—</td><td>—</td><td>sí</td></tr>
-            <tr><td>Insignia de verificado</td><td>—</td><td>—</td><td>sí</td></tr>
-            <tr><td>Usos de inteligencia artificial por mes calendario <span class="mono">(mejorar textos, chat con turistas)</span></td><td class="mono">50</td><td class="mono">250</td><td class="mono">1250</td></tr>
-            <tr><td>Traducciones automáticas por mes calendario</td><td class="mono">200</td><td class="mono">1000</td><td class="mono">5000</td></tr>
-            <tr><td>Tu identidad visual en la ficha</td><td>—</td><td>—</td><td>próximamente</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </PlanTabs>
+    <PresentationPlanTable locale={locale} id="alojamientos-planes" vertical="accommodation" plans={plans} pricingUrl={preciosUrl} />
     <p class="subhead">
       <strong>En los tres planes</strong> entran: editar toda tu ficha, calendario de ocupación,
       preguntas frecuentes, promociones, estadísticas básicas y la ayuda de la inteligencia
@@ -321,20 +302,9 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
       <p class="eyebrow">Para crecer sin cambiar de plan</p>
       <h2>Complementos</h2>
     </div>
-    <p>Un complemento es algo que sumás a tu plan <strong>sin cambiar de nivel</strong>. Existen para que puedas crecer o ganar visibilidad en un momento puntual, una temporada, un fin de semana largo o una propiedad más, sin pasar a un plan más alto. Valen para cualquiera de los tres planes.</p>
-    <p>Hay de dos tipos. Los que se cobran <strong>por mes</strong> duran mientras dure tu suscripción y los sacás cuando quieras. Los de <strong>una sola vez</strong> valen por un período fijo y se aplican a una sola ficha. Estos son los que hay para vos:</p>
-    <div class="tablewrap tablewrap--stack">
-      <table>
-        <thead>
-          <tr><th scope="col">Complemento</th><th scope="col">Qué te da</th><th scope="col">Cómo se cobra</th></tr>
-        </thead>
-        <tbody>
-          <tr><td data-label="Complemento">Destacar tu alojamiento por 7 o 30 días</td><td data-label="Qué te da">Tu alojamiento aparece destacado en los resultados durante 7 o 30 días. Útil para un fin de semana largo o el arranque de temporada.</td><td data-label="Cómo se cobra">Por única vez</td></tr>
-          <tr><td data-label="Complemento">20 fotos más</td><td data-label="Qué te da">20 fotos más en cada uno de tus alojamientos, además de las de tu plan.</td><td data-label="Cómo se cobra">Por mes</td></tr>
-          <tr><td data-label="Complemento">5 alojamientos más</td><td data-label="Qué te da">Cinco alojamientos más por encima del tope de tu plan.</td><td data-label="Cómo se cobra">Por mes</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p>Un complemento es algo que sumás a tu plan <strong>sin cambiar de nivel</strong>. Existen para que puedas crecer o ganar visibilidad en un momento puntual, una temporada, un fin de semana largo o una propiedad más, sin pasar a un plan más alto. Según tu plan, algunos ya vienen incluidos.</p>
+    <p>Hay de dos tipos. Los que se cobran <strong>por mes</strong> duran mientras dure tu suscripción y los sacás cuando quieras. Los de <strong>una sola vez</strong> valen por un período fijo y se aplican a una sola ficha.</p>
+    <PresentationAddonTable vertical="accommodation" plans={plans} />
     <p class="subhead"><strong>Cómo se agregan:</strong> desde tu panel, en <strong>Mi cuenta &rsaquo; Complementos</strong>, desde el celular o la computadora, sin llamar a nadie. Ves qué hay disponible, elegís el que necesitás y listo. Los que se cobran por mes los sacás desde el mismo lugar cuando ya no los necesitás.</p>
     <h3>Complementos que vienen</h3>
     <p>Todavía no se pueden pedir: no tienen fecha ni precio. Cuando estén, se agregan igual que los de arriba, desde el celular o la computadora.</p>
@@ -345,19 +315,19 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
       <li><span class="tick">&rarr;</span><span><strong>Kit de QR impresos.</strong> Stickers o afiches con el QR de tu ficha. <em>Por única vez.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Más consultas al chat de IA.</strong> Más respuestas por mes cuando se agota la cuota de tu plan. <em>Por mes calendario.</em></span></li>
       <li><span class="tick">&rarr;</span><span><strong>Página propia.</strong> Una página completa tuya, independiente del portal.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Estadísticas avanzadas.</strong> Más detalle de quién mira tu ficha y de dónde llega.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Bot de WhatsApp con IA para tus huéspedes.</strong> Contesta las consultas que les llegan a los turistas en el número de tu ficha.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Material gráfico con IA.</strong> Piezas generadas con inteligencia artificial, listas para imprimir.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Campaña de temporada.</strong> Tu alojamiento destacado toda la temporada alta o un fin de semana largo puntual.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Tarjeta turista.</strong> Recibila para ofrecérsela a tus huéspedes.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Reservas en tu Google Calendar.</strong> Cada reserva que anotás aparece en tu Google Calendar con los datos del huésped: nombre, teléfono, cantidad de personas y seña.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Formulario de reserva.</strong> Un formulario que armás a tu medida: le pasás el enlace al huésped, él completa sus datos y la reserva queda cargada sola en tu Google Calendar y en Hospeda.</span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Aparecer destacado.</strong> Tu alojamiento marcado como destacado en los resultados. <em>Hoy, desde Premium.</em></span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Calendario conectado con Airbnb, Booking y Google.</strong> Las fechas ocupadas afuera se bloquean acá. <em>Hoy, desde Profesional.</em></span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Descripción con formato.</strong> Títulos, negritas y listas en la descripción de tu ficha. <em>Hoy, desde Profesional.</em></span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Atención prioritaria.</strong> Tus consultas a Hospeda se contestan primero. <em>Hoy, desde Profesional.</em></span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Insignia de verificado.</strong> El sello que le da confianza a quien te está mirando. <em>Hoy, desde Premium.</em></span></li>
-      <li><span class="tick">&rarr;</span><span><strong>Tu identidad visual en la ficha.</strong> Tus colores y tu logo en la ficha. <em>Hoy, desde Premium.</em></span></li>
+    </ul>
+    <h3>Hoy vienen con el plan</h3>
+    <p>Esto no se suma por separado: depende del plan que tengas.</p>
+    <ul class="plain">
+      <li><span class="tick">&check;</span><span><strong>Calendario conectado con Airbnb, Booking y Google.</strong> Las fechas ocupadas afuera se bloquean acá.</span></li>
+      <li><span class="tick">&check;</span><span><strong>Descripción con formato.</strong> Títulos, negritas y listas en la descripción de tu ficha.</span></li>
+      <li><span class="tick">&check;</span><span><strong>Insignia de verificado.</strong> El sello que le da confianza a quien te está mirando.</span></li>
     </ul>
   </section>
 
@@ -374,7 +344,7 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
       <li><span class="tick">5</span><span><strong>Un asistente que le contesta a tus huéspedes por vos.</strong> Cargás tus preguntas frecuentes &mdash;si aceptás mascotas, a qué hora es el check-in, si hay cochera&mdash; y el que mira tu ficha le puede preguntar directo a un asistente que le responde como una persona, con tus datos, a cualquier hora. Las consultas repetidas dejan de caerte al WhatsApp a las once de la noche.</span></li>
       <li><span class="tick">6</span><span><strong>Un solo calendario.</strong> Se conecta con Airbnb, Booking y Google Calendar en los dos sentidos: las fechas que te bloquean allá se bloquean acá, y con un enlace privado esas plataformas leen las fechas que bloqueás en Hospeda. Se terminan las reservas dobles. <em>(Desde el plan Profesional.)</em></span></li>
       <li><span class="tick">7</span><span><strong>Escrito para que Google te encuentre</strong> &mdash; y también para que te recomienden los asistentes de inteligencia artificial cuando alguien les pregunta dónde parar en la zona. Casi ninguna plataforma de la región está preparada para eso.</span></li>
-      <li><span class="tick">8</span><span><strong>Tu ficha, manejada desde WhatsApp.</strong> Le escribís o le mandás un audio a nuestro asistente, y te cuenta cómo van tus fichas, tus consultas y tus reseñas, o hace cambios por vos: te muestra cómo va a quedar y lo aplica cuando tocás «Enviar». En el plan Premium, y pronto como complemento para los otros planes.</span></li>
+      <li><span class="tick">8</span><span><strong>Tu ficha, manejada desde WhatsApp.</strong> Le escribís o le mandás un audio a nuestro asistente, y te cuenta cómo van tus fichas, tus consultas y tus reseñas, o hace cambios por vos: te muestra cómo va a quedar y lo aplica cuando tocás «Enviar». En el plan Premium, o como complemento en los otros planes.</span></li>
     </ul>
   </section>
 
@@ -402,6 +372,8 @@ const canonical = `${getSiteUrl().replace(/\/$/, '')}/${locale}/presentacion/alo
       Sin fechas, porque no las prometemos. Es en lo que estamos trabajando.
     </p>
     <ul class="plain">
+      <li><span class="tick">&rarr;</span><span><strong>Atención prioritaria.</strong> Que tus consultas a Hospeda se contesten primero, según tu plan.</span></li>
+      <li><span class="tick">&rarr;</span><span><strong>Tu identidad visual en la ficha.</strong> Tus colores y tu logo, según tu plan.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Mejorar tus fotos con inteligencia artificial.</strong> Corregir luz y color, y recortar, sin salir del editor.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Complejos y hoteles, unidad por unidad.</strong> Cada cabaña o cada habitación con su propia capacidad y su propio calendario, dentro de una misma publicación.</span></li>
       <li><span class="tick">&rarr;</span><span><strong>Una cuenta para el que administra propiedades ajenas.</strong> Varios alojamientos independientes, cada uno con su dueño y sus datos, manejados desde un solo usuario.</span></li>
