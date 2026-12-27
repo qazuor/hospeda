@@ -398,6 +398,13 @@
             "row": null,
             "subject": "addon_instance",
             "why": "HOS-3397: findAgreementBlockers reads the customer live complement addon instances to block by their addon scope, never by subscription.vertical."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/resolve-agreement-payer.ts",
+            "symbol": "resolveAgreementPayer",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3387 realign act: resolves the live payer of any version (else the newest) that the realign writes its children to."
         }
     ],
     "grant_vivo_ancla_viva": [
@@ -583,6 +590,12 @@
             "symbol": "adminListProposedRefundsRoute",
             "row": null,
             "why": "HOS-2400: serializes the lifted_at of each mark returned by listProposedRefunds to ISO text for the admin screen; it only formats it, it never decides from it."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/realign-agreement-children.service.ts",
+            "symbol": "realignAgreementChildren",
+            "row": null,
+            "why": "The realign act lifts the open MOT:25 (HIJA_DE_ACUERDO_DESALINEADA) of each drifted child it writes (AC-6.12)."
         }
     ],
     "cortesia_diferida": [
