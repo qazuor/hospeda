@@ -34,10 +34,14 @@ export async function findAgreementBlockers(input: {
     readonly replacingVersionId?: string;
 }): Promise<readonly AgreementBlockingRow[]> {
     const db = input.tx ?? getDb();
-    const effectiveVerticals = [
+    if (input.verticals.length === 0) return [];
+
+    // Only a live tourist PRINCIPAL joins the requested verticals when a line
+    // inherits VIP (D18): a tourist permanent grant or a tourist addon never
+    // blocks an agreement that has no tourist line (AC-1.5, AC-1.7).
+    const subscriptionVerticals = [
         ...new Set(input.includeTouristIfVip ? [...input.verticals, 'tourist'] : input.verticals)
     ];
-    if (effectiveVerticals.length === 0) return [];
 
     const excludedPayerIds = new Set<string>();
     if (input.at === 'OFFER' && input.paymentMethod === 'CARD') {
@@ -67,7 +71,7 @@ export async function findAgreementBlockers(input: {
 
     const liveSubscriptions = await agreementBlockersReads.findLiveSubscriptions({
         userId: input.userId,
-        verticals: effectiveVerticals,
+        verticals: subscriptionVerticals,
         tx: db
     });
     for (const row of liveSubscriptions) {
@@ -89,7 +93,7 @@ export async function findAgreementBlockers(input: {
 
     const liveGrants = await agreementBlockersReads.findLiveGrants({
         userId: input.userId,
-        verticals: effectiveVerticals,
+        verticals: input.verticals,
         tx: db
     });
     for (const grant of liveGrants) {
@@ -122,7 +126,7 @@ export async function findAgreementBlockers(input: {
             addon.scopeType === 'VERTICAL_SUBSCRIPTION'
                 ? targetVerticals.get(addon.targetId)
                 : listingVerticals.get(addon.targetId);
-        if (vertical === undefined || !effectiveVerticals.includes(vertical)) continue;
+        if (vertical === undefined || !input.verticals.includes(vertical)) continue;
         rows.push({
             kind: 'SUBSCRIPTION',
             id: addon.complementSubscriptionId,

@@ -1,8 +1,14 @@
-import { addonInstances, type DrizzleClient, subscriptions } from '@repo/db';
+import { addonInstances, type DrizzleClient, eq, subscriptions, venues } from '@repo/db';
 import { afterAll, describe, expect, it } from 'vitest';
 import { findAgreementBlockers } from '../../../src/services/billing/agreement/find-agreement-blockers.ts';
 import { seedAgreement } from './agreement-fixtures.ts';
-import { closeServiceTestPool, seedVenue, withServiceTestTransaction } from './helpers.ts';
+import {
+    closeServiceTestPool,
+    seedAccommodation,
+    seedExperience,
+    seedVenue,
+    withServiceTestTransaction
+} from './helpers.ts';
 import {
     seedCoverageAddon,
     seedCoverageAddonProduct,
@@ -54,7 +60,10 @@ async function seedOrdinarySubscription(
 }
 
 /** A live `COMPLEMENTO` subscription, without anchoring it to an addon product. */
-async function seedComplement(tx: DrizzleClient, input: { readonly userId: string }) {
+async function seedComplement(
+    tx: DrizzleClient,
+    input: { readonly userId: string; readonly status?: string }
+) {
     const [row] = await tx
         .insert(subscriptions)
         .values({
@@ -62,7 +71,7 @@ async function seedComplement(tx: DrizzleClient, input: { readonly userId: strin
             class: 'COMPLEMENTO',
             vertical: VENUE,
             paymentMethod: 'CARD',
-            status: 'ACTIVE',
+            status: input.status ?? 'ACTIVE',
             createdAt: new Date('2026-10-01T10:00:00.000Z')
         })
         .returning({ id: subscriptions.id });
@@ -77,6 +86,7 @@ async function seedScopedAddon(
         readonly scopeType: 'LISTING' | 'VERTICAL_SUBSCRIPTION' | 'USER';
         readonly complementSubscriptionId: string;
         readonly targetId: string | null;
+        readonly status?: string;
     }
 ) {
     const { addonId, versionIds } = await seedCoverageAddon(tx, {
@@ -94,7 +104,7 @@ async function seedScopedAddon(
         addonVersionId: versionId,
         ownerId: input.ownerId,
         targetId: input.targetId,
-        status: 'ACTIVE',
+        status: input.status ?? 'ACTIVE',
         startsAt: new Date('2026-10-03T10:00:00.000Z'),
         endsAt: null,
         complementSubscriptionId: input.complementSubscriptionId,
@@ -265,6 +275,299 @@ describe('findAgreementBlockers (HOS-3397)', () => {
                     vertical: 'tourist',
                     status: 'ACTIVE',
                     paymentMethod: 'CARD'
+                }
+            ]);
+        });
+    });
+
+    it('D18: includeTouristIfVip never adds a tourist permanent grant', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { userId: signer } = await seedCoverageUser(tx);
+            await seedPermanentGrant(tx, {
+                beneficiaryUserId: userId,
+                grantedBy: signer,
+                anchors: [{ vertical: 'tourist' }]
+            });
+            expect(await blockers({ tx, userId, includeTouristIfVip: true })).toEqual([]);
+        });
+    });
+
+    it('D18: includeTouristIfVip never adds a tourist addon', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { userId: targetOwnerId } = await seedCoverageUser(tx);
+            const targetId = await seedOrdinarySubscription(tx, {
+                userId: targetOwnerId,
+                vertical: 'tourist',
+                status: 'ACTIVE'
+            });
+            const complementId = await seedComplement(tx, { userId });
+            await seedScopedAddon(tx, {
+                ownerId: userId,
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                complementSubscriptionId: complementId,
+                targetId
+            });
+            expect(await blockers({ tx, userId, includeTouristIfVip: true })).toEqual([]);
+        });
+    });
+
+    it('verticals [] returns empty even with includeTouristIfVip', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            await seedOrdinarySubscription(tx, { userId, vertical: 'tourist', status: 'ACTIVE' });
+            expect(
+                await blockers({ tx, userId, verticals: [], includeTouristIfVip: true })
+            ).toEqual([]);
+        });
+    });
+
+    it('blocks every live status, not only ACTIVE and CANCEL_SCHEDULED', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const subscriptionId = await seedOrdinarySubscription(tx, {
+                userId,
+                vertical: VENUE,
+                status: 'GRACE_PERIOD'
+            });
+            expect(await blockers({ tx, userId })).toEqual([
+                {
+                    kind: 'SUBSCRIPTION',
+                    id: subscriptionId,
+                    vertical: VENUE,
+                    status: 'GRACE_PERIOD',
+                    paymentMethod: 'CARD'
+                }
+            ]);
+        });
+    });
+
+    it('ignores another user live permanent grant', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { userId: other } = await seedCoverageUser(tx);
+            const { userId: signer } = await seedCoverageUser(tx);
+            await seedPermanentGrant(tx, {
+                beneficiaryUserId: other,
+                grantedBy: signer,
+                anchors: [{ vertical: VENUE }]
+            });
+            expect(await blockers({ tx, userId })).toEqual([]);
+        });
+    });
+
+    it('ignores a permanent grant in another vertical', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { userId: signer } = await seedCoverageUser(tx);
+            await seedPermanentGrant(tx, {
+                beneficiaryUserId: userId,
+                grantedBy: signer,
+                anchors: [{ vertical: 'accommodation' }]
+            });
+            expect(await blockers({ tx, userId })).toEqual([]);
+        });
+    });
+
+    it('ignores another user live addon', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { userId: other } = await seedCoverageUser(tx);
+            const { venueId } = await seedVenue(tx, { venueId: crypto.randomUUID() });
+            const complementId = await seedComplement(tx, { userId: other });
+            await seedScopedAddon(tx, {
+                ownerId: other,
+                scopeType: 'LISTING',
+                complementSubscriptionId: complementId,
+                targetId: venueId
+            });
+            expect(await blockers({ tx, userId })).toEqual([]);
+        });
+    });
+
+    it('ignores a non-live addon instance', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { venueId } = await seedVenue(tx, { venueId: crypto.randomUUID() });
+            const complementId = await seedComplement(tx, { userId });
+            await seedScopedAddon(tx, {
+                ownerId: userId,
+                scopeType: 'LISTING',
+                complementSubscriptionId: complementId,
+                targetId: venueId,
+                status: 'CANCELLED'
+            });
+            expect(await blockers({ tx, userId })).toEqual([]);
+        });
+    });
+
+    it('blocks a PENDING_AUTHORIZATION addon instance', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { venueId } = await seedVenue(tx, { venueId: crypto.randomUUID() });
+            const complementId = await seedComplement(tx, { userId });
+            await seedScopedAddon(tx, {
+                ownerId: userId,
+                scopeType: 'LISTING',
+                complementSubscriptionId: complementId,
+                targetId: venueId,
+                status: 'PENDING_AUTHORIZATION'
+            });
+            expect(await blockers({ tx, userId })).toEqual([
+                {
+                    kind: 'SUBSCRIPTION',
+                    id: complementId,
+                    vertical: VENUE,
+                    status: 'ACTIVE',
+                    paymentMethod: 'CARD'
+                }
+            ]);
+        });
+    });
+
+    it('ignores an ended COMPLEMENTO', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { venueId } = await seedVenue(tx, { venueId: crypto.randomUUID() });
+            const complementId = await seedComplement(tx, { userId, status: 'CANCELLED' });
+            await seedScopedAddon(tx, {
+                ownerId: userId,
+                scopeType: 'LISTING',
+                complementSubscriptionId: complementId,
+                targetId: venueId
+            });
+            expect(await blockers({ tx, userId })).toEqual([]);
+        });
+    });
+
+    it('ignores a LISTING addon over a deleted listing', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { venueId } = await seedVenue(tx, { venueId: crypto.randomUUID() });
+            await tx.update(venues).set({ deletedAt: new Date() }).where(eq(venues.id, venueId));
+            const complementId = await seedComplement(tx, { userId });
+            await seedScopedAddon(tx, {
+                ownerId: userId,
+                scopeType: 'LISTING',
+                complementSubscriptionId: complementId,
+                targetId: venueId
+            });
+            expect(await blockers({ tx, userId })).toEqual([]);
+        });
+    });
+
+    it('blocks a LISTING addon over an accommodation listing', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { accommodationId } = await seedAccommodation(tx, {
+                accommodationId: crypto.randomUUID()
+            });
+            const complementId = await seedComplement(tx, { userId });
+            await seedScopedAddon(tx, {
+                ownerId: userId,
+                scopeType: 'LISTING',
+                complementSubscriptionId: complementId,
+                targetId: accommodationId
+            });
+            expect(await blockers({ tx, userId, verticals: ['accommodation'] })).toEqual([
+                {
+                    kind: 'SUBSCRIPTION',
+                    id: complementId,
+                    vertical: 'accommodation',
+                    status: 'ACTIVE',
+                    paymentMethod: 'CARD'
+                }
+            ]);
+        });
+    });
+
+    it('blocks a LISTING addon over an experience listing', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { experienceId } = await seedExperience(tx, {
+                experienceId: crypto.randomUUID()
+            });
+            const complementId = await seedComplement(tx, { userId });
+            await seedScopedAddon(tx, {
+                ownerId: userId,
+                scopeType: 'LISTING',
+                complementSubscriptionId: complementId,
+                targetId: experienceId
+            });
+            expect(await blockers({ tx, userId, verticals: ['experience'] })).toEqual([
+                {
+                    kind: 'SUBSCRIPTION',
+                    id: complementId,
+                    vertical: 'experience',
+                    status: 'ACTIVE',
+                    paymentMethod: 'CARD'
+                }
+            ]);
+        });
+    });
+
+    it('ignores an addon whose scope targets a vertical outside the requested ones', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { userId } = await seedCoverageUser(tx);
+            const { userId: targetOwnerId } = await seedCoverageUser(tx);
+            const targetId = await seedOrdinarySubscription(tx, {
+                userId: targetOwnerId,
+                vertical: 'accommodation',
+                status: 'ACTIVE'
+            });
+            const complementId = await seedComplement(tx, { userId });
+            await seedScopedAddon(tx, {
+                ownerId: userId,
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                complementSubscriptionId: complementId,
+                targetId
+            });
+            expect(await blockers({ tx, userId })).toEqual([]);
+        });
+    });
+
+    it('AC-8.7: at offer with CARD, children of an ACTIVE payer DO block (no double charge)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({ tx, state: 'ACTIVE', lines: [{ vertical: VENUE }] });
+            expect(await blockers({ tx, userId: f.userId })).toEqual([
+                {
+                    kind: 'SUBSCRIPTION',
+                    id: f.childIds[0],
+                    vertical: VENUE,
+                    status: 'ACTIVE',
+                    paymentMethod: 'AGREEMENT'
+                }
+            ]);
+        });
+    });
+
+    it('AC-3.9: at authorize, children of a CANCEL_SCHEDULED payer still block', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({
+                tx,
+                state: 'CANCEL_SCHEDULED',
+                lines: [{ vertical: VENUE }]
+            });
+            const g = await seedAgreement({
+                tx,
+                userId: f.userId,
+                state: 'PENDING',
+                lines: [{ vertical: 'accommodation' }]
+            });
+            const result = await blockers({
+                tx,
+                userId: f.userId,
+                at: 'AUTHORIZE',
+                versionId: g.versionId
+            });
+            expect(result).toEqual([
+                {
+                    kind: 'SUBSCRIPTION',
+                    id: f.childIds[0],
+                    vertical: VENUE,
+                    status: 'CANCEL_SCHEDULED',
+                    paymentMethod: 'AGREEMENT'
                 }
             ]);
         });
