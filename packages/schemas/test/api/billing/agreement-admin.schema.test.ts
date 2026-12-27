@@ -364,7 +364,7 @@ describe('admin agreement response schemas (HOS-3467)', () => {
         ).toBe(false);
     });
 
-    it('keeps every nested object of the detail closed', () => {
+    it('keeps the detail root and every nested object closed', () => {
         const detail = {
             agreementId: ID,
             tradeName: 'Grupo del Río',
@@ -388,7 +388,14 @@ describe('admin agreement response schemas (HOS-3467)', () => {
                 graceEndsAt: null,
                 serviceEndsAt: null
             },
-            openInstallment: null,
+            openInstallment: {
+                manualPaymentId: ID,
+                amountMinor: 150000,
+                periodStart: '2027-03-01T03:00:00.000Z',
+                dueAt: '2027-03-11T03:00:00.000Z',
+                lastPayableDay: '2027-03-10',
+                first: false
+            },
             children: [
                 {
                     subscriptionId: ID,
@@ -407,7 +414,10 @@ describe('admin agreement response schemas (HOS-3467)', () => {
             },
             openMarks: []
         };
+        expect(AdminAgreementDetailResponseSchema.safeParse(detail).success).toBe(true);
         const cases = [
+            { ...detail, leaked: 1 },
+            { ...detail, openInstallment: { ...detail.openInstallment, leaked: 1 } },
             { ...detail, customer: { ...detail.customer, leaked: 1 } },
             { ...detail, payer: { ...detail.payer, leaked: 1 } },
             { ...detail, children: [{ ...detail.children[0], leaked: 1 }] },
