@@ -4,15 +4,12 @@
  * (0261 revokes it). A fresh DB (the baseline) and a live one end the same. The two halves are asserted against each other so
  * the dual-write cannot drift.
  */
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, SUPER_ADMIN_ONLY_PERMISSIONS } from '@repo/schemas';
 import type { Actor } from '@repo/service-core';
 import { describe, expect, it } from 'vitest';
 import * as migration from '../../src/data-migrations/0203-hos2780-integration-client-permissions.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
-import {
-    ROLE_PERMISSIONS,
-    SUPER_ADMIN_ONLY_PERMISSIONS
-} from '../../src/required/rolePermissions.seed.js';
+import { ROLE_PERMISSIONS } from '../../src/required/rolePermissions.seed.js';
 
 const actor: Actor = { id: 'actor-hos2780-seed-test', role: RoleEnum.SUPER_ADMIN, permissions: [] };
 

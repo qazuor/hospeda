@@ -1,84 +1,8 @@
 import { RRolePermissionModel } from '@repo/db';
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, SUPER_ADMIN_ONLY_PERMISSIONS } from '@repo/schemas';
 import { STATUS_ICONS } from '../utils/icons.js';
 import { logger } from '../utils/logger.js';
 import { summaryTracker } from '../utils/summaryTracker.js';
-
-/**
- * The permissions only `SUPER_ADMIN` holds by role: charging, critical platform
- * configuration and access control (HOS-4498, owner decision 2026-12-26). This is
- * the ONLY definition of the split. The ADMIN baseline below is every other
- * `PermissionEnum` value, and data-migration 0261 revokes exactly this list.
- *
- * A new permission lands on the ADMIN side unless it is added here. Either way it
- * is a decision: `test/required/admin-permission-split.test.ts` fails until the
- * permission is in this list or a data-migration grants it to ADMIN.
- *
- * Wider than `SUPER_ADMIN_EXCLUSIVE_PERMISSIONS` (`@repo/schemas`) on purpose: a
- * permission that is only in this list may still be granted to one person through
- * `user_permission`; an exclusive one may not.
- */
-export const SUPER_ADMIN_ONLY_PERMISSIONS = [
-    // Charging. BILLING_VIEW_OWN is absent on purpose: it is one's own subscription.
-    PermissionEnum.EXCHANGE_RATE_VIEW,
-    PermissionEnum.EXCHANGE_RATE_CREATE,
-    PermissionEnum.EXCHANGE_RATE_UPDATE,
-    PermissionEnum.EXCHANGE_RATE_DELETE,
-    PermissionEnum.EXCHANGE_RATE_CONFIG_UPDATE,
-    PermissionEnum.EXCHANGE_RATE_FETCH,
-    PermissionEnum.BILLING_SETTINGS_VIEW,
-    PermissionEnum.BILLING_SETTINGS_WRITE,
-    PermissionEnum.BILLING_SUBSCRIPTION_INSPECT,
-    PermissionEnum.BILLING_SETTLE_EXTERNAL,
-    PermissionEnum.BILLING_PROVIDER_WATCH_MANAGE,
-    PermissionEnum.BILLING_CANCEL_SUBSCRIPTION,
-    PermissionEnum.BILLING_LIFT_RECONCILIATION_MARK,
-    PermissionEnum.BILLING_REFUND,
-    PermissionEnum.BILLING_REGISTER_MANUAL_PAYMENT,
-    PermissionEnum.BILLING_DECLARE_MANUAL_UNPAID,
-    PermissionEnum.TRIAL_EXTEND,
-    PermissionEnum.BILLING_GRANT_COMPLIMENTARY,
-    PermissionEnum.BILLING_MANAGE_PROMO_CODES,
-    PermissionEnum.BILLING_SET_CYCLE_PRICE,
-    PermissionEnum.BILLING_PUBLISH_ADDON_VERSION,
-    PermissionEnum.BILLING_MIGRATE_PLAN,
-    PermissionEnum.BILLING_PAUSE_SUBSCRIPTION,
-    PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN,
-    PermissionEnum.BILLING_MANAGE_REFERRALS,
-    PermissionEnum.PARTNER_CONFIGURE_BILLING,
-
-    // Critical platform configuration.
-    PermissionEnum.METRICS_RESET,
-    PermissionEnum.SYSTEM_MAINTENANCE_MODE,
-    PermissionEnum.SETTINGS_MANAGE,
-    PermissionEnum.ANALYTICS_SESSION_RECORDING_MANAGE,
-    PermissionEnum.ANALYTICS_TRACKING_MODE_MANAGE,
-    PermissionEnum.REVALIDATION_CONFIG_EDIT,
-    PermissionEnum.SETTINGS_GENERAL_VIEW,
-    PermissionEnum.SETTINGS_GENERAL_WRITE,
-    PermissionEnum.MAINTENANCE_MODE_WRITE,
-    PermissionEnum.AI_SETTINGS_MANAGE,
-    PermissionEnum.FEATURE_FLAG_MANAGE,
-    PermissionEnum.INTEGRATION_MERCADOLIBRE_MANAGE,
-    PermissionEnum.INTEGRATION_CLIENT_MANAGE,
-
-    // Access control.
-    PermissionEnum.USER_UPDATE_ROLES,
-    PermissionEnum.USER_BLOCK_PRIVILEGED,
-    PermissionEnum.ACCOUNT_ACT_AS,
-    PermissionEnum.ACCOUNT_ACT_AS_CREATE,
-    PermissionEnum.ACCOUNT_ACT_AS_MANAGE,
-    PermissionEnum.ACCESS_PERMISSIONS_MANAGE,
-    PermissionEnum.PERMISSION_CREATE,
-    PermissionEnum.PERMISSION_UPDATE,
-    PermissionEnum.PERMISSION_DELETE,
-    PermissionEnum.PERMISSION_VIEW,
-    PermissionEnum.PERMISSION_RESTORE,
-    PermissionEnum.PERMISSION_HARD_DELETE,
-    PermissionEnum.PERMISSION_ASSIGN,
-    PermissionEnum.PERMISSION_REVOKE,
-    PermissionEnum.USER_MANAGE_SUPER_ADMIN_ROLE
-] as const satisfies readonly PermissionEnum[];
 
 const superAdminOnly: ReadonlySet<PermissionEnum> = new Set(SUPER_ADMIN_ONLY_PERMISSIONS);
 

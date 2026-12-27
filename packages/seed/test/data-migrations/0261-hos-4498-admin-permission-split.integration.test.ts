@@ -15,7 +15,12 @@ import {
     userPermission,
     users
 } from '@repo/db';
-import { PermissionEffectEnum, PermissionEnum, RoleEnum } from '@repo/schemas';
+import {
+    PermissionEffectEnum,
+    PermissionEnum,
+    RoleEnum,
+    SUPER_ADMIN_ONLY_PERMISSIONS
+} from '@repo/schemas';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -24,11 +29,7 @@ import {
     up
 } from '../../src/data-migrations/0261-hos-4498-admin-permission-split.js';
 import type { SeedMigrationCtx } from '../../src/data-migrations/types.js';
-import {
-    ROLE_PERMISSIONS,
-    SUPER_ADMIN_ONLY_PERMISSIONS,
-    seedRolePermissions
-} from '../../src/required/rolePermissions.seed.js';
+import { ROLE_PERMISSIONS, seedRolePermissions } from '../../src/required/rolePermissions.seed.js';
 import { closeSeedDb, initSeedDb } from '../../src/utils/db.js';
 
 class RollbackSignal extends Error {}

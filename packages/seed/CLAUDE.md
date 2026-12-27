@@ -118,7 +118,7 @@ expand/contract rule the structural carril already follows) and declare
 
 ADMIN holds every `PermissionEnum` value except charging, critical platform
 configuration and access control. The exception is written once, in
-`SUPER_ADMIN_ONLY_PERMISSIONS` (`src/required/rolePermissions.seed.ts`): the ADMIN
+`SUPER_ADMIN_ONLY_PERMISSIONS` (`@repo/schemas`): the ADMIN
 baseline is derived from it and data-migration `0261` revokes it.
 
 **Adding a permission to the enum forces a decision.**

@@ -6,13 +6,15 @@
  * the live ones. The classification test closes that: it fails until somebody either
  * adds the permission to the list or ships the data-migration that grants it.
  */
-import { PermissionEnum, RoleEnum, SUPER_ADMIN_EXCLUSIVE_PERMISSIONS } from '@repo/schemas';
+import {
+    PermissionEnum,
+    RoleEnum,
+    SUPER_ADMIN_EXCLUSIVE_PERMISSIONS,
+    SUPER_ADMIN_ONLY_PERMISSIONS
+} from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
 import { discoverMigrationFiles } from '../../src/data-migrations/discover.js';
-import {
-    ROLE_PERMISSIONS,
-    SUPER_ADMIN_ONLY_PERMISSIONS
-} from '../../src/required/rolePermissions.seed.js';
+import { ROLE_PERMISSIONS } from '../../src/required/rolePermissions.seed.js';
 
 /** Number of the migration that froze the split (0261). */
 const SPLIT_MIGRATION = 261;
@@ -28,6 +30,9 @@ const SUPER_ADMIN_ONLY = new Set<PermissionEnum>(SUPER_ADMIN_ONLY_PERMISSIONS);
  * the values mix two spellings, plus the permissions named one by one.
  */
 const RESERVED_FAMILIES = /^(BILLING_|EXCHANGE_RATE_|SETTINGS_|PERMISSION_|ACCOUNT_ACT_AS)/;
+/** Money by name, wherever the word sits in the key (`SERVICE_ORDER_PRICING_MANAGE`). */
+const RESERVED_MONEY_WORDS =
+    /(^|_)(PAYMENT|REFUND|INVOICE|CREDIT_NOTE|PURCHASES?|DISCOUNT_CODE|PRICING)(_|$)/;
 const RESERVED_ONE_BY_ONE: readonly PermissionKey[] = [
     'TRIAL_EXTEND',
     'PARTNER_CONFIGURE_BILLING',
@@ -83,7 +88,9 @@ describe('HOS-4498 ADMIN / SUPER_ADMIN permission split', () => {
         const expected = ALL_KEYS.filter(
             (key) =>
                 key !== 'BILLING_VIEW_OWN' &&
-                (RESERVED_FAMILIES.test(key) || RESERVED_ONE_BY_ONE.includes(key))
+                (RESERVED_FAMILIES.test(key) ||
+                    RESERVED_MONEY_WORDS.test(key) ||
+                    RESERVED_ONE_BY_ONE.includes(key))
         );
         const actual = ALL_KEYS.filter((key) => SUPER_ADMIN_ONLY.has(PermissionEnum[key]));
 
@@ -99,7 +106,7 @@ describe('HOS-4498 ADMIN / SUPER_ADMIN permission split', () => {
         expect(
             undecided,
             'Unclassified permission(s). Charging, critical configuration or access control: add them to ' +
-                'SUPER_ADMIN_ONLY_PERMISSIONS (rolePermissions.seed.ts). Anything else belongs to ADMIN: ship a ' +
+                'SUPER_ADMIN_ONLY_PERMISSIONS (@repo/schemas). Anything else belongs to ADMIN: ship a ' +
                 'data-migration (pnpm db:seed:make) that exports GRANTS with { role: ADMIN, permission }.'
         ).toEqual([]);
     });
