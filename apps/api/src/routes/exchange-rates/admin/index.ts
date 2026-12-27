@@ -296,8 +296,10 @@ const adminHistoryRoute = createAdminListRoute({
 
 const router = createRouter();
 
-// HOS-3955: the current-rates list is mounted BEFORE /{id} so a static GET
-// segment can never be swallowed by a param route.
+// HOS-3955: the current-rates list (GET /) is registered on the router like
+// every sibling route. Registration order is not load-bearing here: GET /
+// matches only the empty path and cannot be captured by /{id}, which requires
+// a non-empty id segment.
 router.route('/', adminCurrentRoute);
 router.route('/', adminCreateRoute);
 router.route('/', adminDeleteRoute);
