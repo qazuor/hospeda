@@ -589,6 +589,8 @@ export const ExperienceUpdateInputSchema = z
         // PATCH semantics. See `stripShapeDefaults`.
         stripShapeDefaults(
             ExperienceSchema.omit({
+                // HOS-1040: only the owner turns reservations on, through the gated PATCH.
+                acceptsReservations: true,
                 // Written only by writeTranslationPairs (HOS-2658).
                 translationMeta: true,
                 id: true,
@@ -665,8 +667,17 @@ export const ExperienceUpdateInputSchema = z
         refreshSlugFromName: z.boolean().optional()
     });
 
-/** TypeScript type for {@link ExperienceUpdateInputSchema}. */
-export type ExperienceUpdateInput = z.infer<typeof ExperienceUpdateInputSchema>;
+/**
+ * The update shape `ExperienceService.update()` validates against: the admin one
+ * plus `acceptsReservations`, which only reaches it from the owner's gated
+ * `updateOwn`. Never use it as an HTTP request body schema.
+ */
+export const ExperienceServiceUpdateInputSchema = ExperienceUpdateInputSchema.extend({
+    acceptsReservations: ExperienceSchema.shape.acceptsReservations
+});
+
+/** TypeScript type for {@link ExperienceServiceUpdateInputSchema}. */
+export type ExperienceUpdateInput = z.infer<typeof ExperienceServiceUpdateInputSchema>;
 
 /**
  * Alias of {@link ExperienceUpdateInputSchema} for explicit PATCH semantics.
