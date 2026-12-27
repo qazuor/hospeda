@@ -3,6 +3,7 @@ import type {
     ContactInfo,
     ExperiencePolicies,
     I18nText,
+    PostalAddressType,
     Seo,
     SocialNetwork,
     TranslationMeta,
@@ -140,6 +141,12 @@ export const experiences = pgTable(
          * instructions are the paid half of the feature (HOS-1049).
          */
         meetingPoint: text('meeting_point'),
+        /**
+         * Optional postal address (HOS-806): street, number, floor, apartment.
+         * NOT coordinates — the only pin is `meeting_point_lat`/`_long`. City and
+         * department come from the destination. NULL = no address.
+         */
+        location: jsonb('location').$type<Omit<PostalAddressType, 'coordinates'>>(),
         /**
          * Latitude of the meeting point in decimal degrees (WGS84), nullable.
          *
