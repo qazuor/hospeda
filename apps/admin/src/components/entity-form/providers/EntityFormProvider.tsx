@@ -147,7 +147,13 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
             if (hasErrors) {
                 // Don't save if there are validation errors
                 setErrors(formErrors);
-                throw new Error(t('error.form.validation-failed'));
+                // The thrown error carries the same map so pages that catch
+                // the failure (EntityEditContent) can react to it as a CLIENT
+                // validation failure — e.g. open the sections holding an
+                // error (HOS-3900) — without re-running validation.
+                throw Object.assign(new Error(t('error.form.validation-failed')), {
+                    fieldErrors: formErrors
+                });
             }
 
             const values = form.state.values as Record<string, unknown>;
@@ -173,7 +179,10 @@ export const EntityFormProvider: React.FC<EntityFormProviderProps> = ({
 
             if (hasErrors) {
                 setErrors(formErrors);
-                throw new Error(t('error.form.validation-failed'));
+                // Same client-failure tag as `handleSave` — see HOS-3900.
+                throw Object.assign(new Error(t('error.form.validation-failed')), {
+                    fieldErrors: formErrors
+                });
             }
 
             const values = form.state.values as Record<string, unknown>;
