@@ -111,6 +111,15 @@ describe('ReferralsPanel — agreement only (HOS-3437, AC-13.9)', () => {
         expect(screen.getByText('Nuevo')).toBeInTheDocument();
     });
 
+    it('announces the notice as a status, never as an interrupting alert', async () => {
+        mockGetMine.mockResolvedValue(agreementOnly());
+
+        await renderSettled();
+
+        expect(screen.getByText(NOTICE).closest('[role]')).toHaveAttribute('role', 'status');
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
     it('shows no code, no link and no share button, even when the browser can share', async () => {
         mockGetMine.mockResolvedValue(agreementOnly());
 
