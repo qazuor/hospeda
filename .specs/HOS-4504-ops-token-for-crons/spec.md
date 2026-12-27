@@ -59,8 +59,9 @@ commands start answering 401 until someone refreshes it.
 - Both values are hashed with SHA-256 and compared with `timingSafeEqual`.
 - The ops actor holds `ACCESS_API_ADMIN` and `SYSTEM_MAINTENANCE_MODE`, and no
   other permission.
-- `hops` sends the token first. On a 401 it retries with the cookie when one is
-  configured. A 401 is decided before the handler, so a retry never runs a job twice.
+- `hops` sends the token first. A GET answered 401 is retried with the cookie when
+  one is configured, and later requests of the same run skip the rejected token. A
+  POST is never retried, because a job error can also surface as a 401.
 
 ## 7. Data model / contracts
 
