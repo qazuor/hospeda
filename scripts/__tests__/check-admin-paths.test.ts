@@ -23,6 +23,7 @@ import {
     collectRoutePatterns,
     collectSurfaceNames,
     floorFailures,
+    guideKindOf,
     loadHistoricDocs,
     MIN_BASE_PATH_ADDRESSES,
     MIN_GUIDE_FILES,
@@ -637,6 +638,110 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         };
         expect(rule3Violations({ files: [pass], mapScreens: MAP_SCREENS })).toEqual([]);
     });
+
+    it('fails on a const base whose full URL hands a literal path, localhost included (H3)', () => {
+        const violations = rule3Violations({
+            files: [
+                {
+                    path: 'apps/api/src/cron/jobs/watch.job.ts',
+                    content: stripComments({
+                        source: "const adminUrl = 'http://localhost:3000/billing/ghost';"
+                    })
+                }
+            ],
+            mapScreens: MAP_SCREENS
+        });
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toMatchObject({ rule: 3 });
+    });
+
+    it('fails on an adminUrl binding that hands a localhost URL with a path (H3)', () => {
+        const violations = rule3Violations({
+            files: [
+                {
+                    path: 'apps/api/src/cron/jobs/watch.job.ts',
+                    content: stripComments({
+                        source: "const mail = { adminUrl: 'http://localhost:3000/billing/ghost' };"
+                    })
+                }
+            ],
+            mapScreens: MAP_SCREENS
+        });
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toMatchObject({ rule: 3 });
+    });
+
+    it('fails on an adminUrl binding whose host names no admin (H3)', () => {
+        const violations = rule3Violations({
+            files: [
+                {
+                    path: 'apps/api/src/cron/jobs/watch.job.ts',
+                    content: stripComments({
+                        source: "const mail = { adminUrl: 'https://panel.example.com/billing/ghost' };"
+                    })
+                }
+            ],
+            mapScreens: MAP_SCREENS
+        });
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toMatchObject({ rule: 3 });
+    });
+
+    it('fails on an adminUrl binding whose path has no leading slash (H3)', () => {
+        const violations = rule3Violations({
+            files: [
+                {
+                    path: 'apps/api/src/cron/jobs/watch.job.ts',
+                    content: stripComments({
+                        source: "const mail = { adminUrl: 'billing/ghost' };"
+                    })
+                }
+            ],
+            mapScreens: MAP_SCREENS
+        });
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toMatchObject({ rule: 3 });
+    });
+
+    it('fails on a JSX adminUrl attribute with a localhost URL (H3)', () => {
+        const violations = rule3Violations({
+            files: [
+                {
+                    path: 'packages/notifications/src/templates/billing/jsx-attr.tsx',
+                    content: stripComments({
+                        source: "<StaffNotice adminUrl={'http://localhost:3000/billing/ghost'} />;"
+                    })
+                }
+            ],
+            mapScreens: MAP_SCREENS
+        });
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toMatchObject({ rule: 3 });
+    });
+
+    it('still passes a bare origin and a root-only join (H3)', () => {
+        const files = [
+            {
+                path: 'apps/api/src/lib/base.ts',
+                content: stripComments({ source: "const adminUrl = 'https://admin.x.com/';" })
+            },
+            {
+                path: 'apps/api/src/lib/root.ts',
+                content: stripComments({ source: 'const href = `${adminUrl}/`;' })
+            }
+        ];
+        expect(rule3Violations({ files, mapScreens: MAP_SCREENS })).toEqual([]);
+    });
+
+    it('does not read another operand sum after an admin base name (M3)', () => {
+        const clean = {
+            path: 'apps/api/src/lib/links.ts',
+            content: stripComments({
+                source: "const links = { a: adminUrl, b: webUrl + '/es/precios' };"
+            })
+        };
+        expect(rule3Violations({ files: [clean], mapScreens: MAP_SCREENS })).toEqual([]);
+    });
 });
 
 describe('the CI rejects a retired address outside the panel (F6.1g / HOS-4179)', () => {
@@ -785,5 +890,75 @@ describe('the CI rejects a retired address outside the panel (F6.1g / HOS-4179)'
                 '{"entries": [{"file":"a","address":"/b","motive":"m","expiresAt":"not-a-date"}]}'
             )
         ).toThrow(/expiresAt/);
+    });
+
+    it('treats apps/admin/CLAUDE.md as a panel guide (H3)', () => {
+        expect(guideKindOf('apps/admin/CLAUDE.md')).toBe('panel-guide');
+        expect(guideKindOf('apps/admin/docs/menu.md')).toBe('panel-guide');
+        expect(guideKindOf('docs/guides/mail.md')).toBe('guide');
+        expect(guideKindOf('.claude/skills/x/SKILL.md')).toBe('guide');
+    });
+
+    it('reads only the first real segment of each surface (H3)', () => {
+        const names = collectSurfaceNames(['apps/web/src/pages', 'apps/api/src/routes']);
+        // A nested api folder is no route of its own: `ai-connection/protected/
+        // access.ts` used to make `/access` ambiguous and silent the guard.
+        expect(names.has('access')).toBe(false);
+        expect(names.has('ai-connection')).toBe(true);
+        // The locale folder is not a real segment either; its children are.
+        expect(names.has('newsletter')).toBe(true);
+        expect(names.has('partners')).toBe(true);
+        expect(names.has('lang')).toBe(false);
+    });
+
+    it('fails on a panel address written with the localhost port, in docs and e2e (H3)', () => {
+        const surfaces = collectSurfaceNames([]);
+        const doc = {
+            path: 'docs/guides/user.md',
+            content: 'Mirá `http://localhost:3000/access/users/1/activity` en el panel.'
+        };
+        const docViolations = rule4Violations({
+            files: [doc],
+            kind: 'guide',
+            retiredPrefixes: RETIRED_PREFIXES,
+            surfaceNames: surfaces,
+            historicDocs: []
+        });
+        expect(docViolations).toHaveLength(1);
+        expect(docViolations[0]).toMatchObject({ rule: 4, address: '/access/users/1/activity' });
+
+        const e2e = {
+            path: 'apps/e2e/tests/admin/user.spec.ts',
+            content: "await page.goto('http://localhost:3000/access/users/1/activity');"
+        };
+        const e2eViolations = rule4Violations({
+            files: [e2e],
+            kind: 'join',
+            retiredPrefixes: RETIRED_PREFIXES,
+            surfaceNames: surfaces,
+            historicDocs: []
+        });
+        expect(e2eViolations).toHaveLength(1);
+        expect(e2eViolations[0]).toMatchObject({ rule: 4, address: '/access/users/1/activity' });
+    });
+
+    it('reads a guide line by line, so a stray backtick hides nothing (M2)', () => {
+        const guide = {
+            path: 'docs/deployment/checklist.md',
+            content: [
+                'Ejecutá `pnpm deploy con la clave',
+                'del paso anterior.',
+                'Después abrí `/access/users/1/activity` y revisá la pestaña.'
+            ].join('\n')
+        };
+        const violations = rule4Violations({
+            files: [guide],
+            kind: 'guide',
+            retiredPrefixes: RETIRED_PREFIXES,
+            surfaceNames: collectSurfaceNames([]),
+            historicDocs: []
+        });
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toMatchObject({ rule: 4, address: '/access/users/1/activity' });
     });
 });
