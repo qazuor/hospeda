@@ -7,6 +7,7 @@ import {
 import { createAverageRatingField } from '../../common/helpers.schema.js';
 import { ApproximateLocationSchema } from '../../common/location.schema.js';
 import { BaseSearchSchema, PaginationResultSchema } from '../../common/pagination.schema.js';
+import { ACCOMMODATION_FAMILY_FILTERS } from '../../enums/accommodation-family.enum.js';
 import { AccommodationTypeEnumSchema, PriceCurrencyEnumSchema } from '../../enums/index.js';
 import { applyOpenApiMetadata } from '../../utils/openapi.utils.js';
 import { createSearchMetadata } from '../../utils/openapi-metadata.factory.js';
@@ -108,6 +109,8 @@ export const AccommodationSearchSchema = BaseSearchSchema.extend({
     // Entity-specific filters
     type: AccommodationTypeEnumSchema.optional(),
     types: z.array(z.string()).optional(),
+    /** HOS-55: common listings only, or complexes and hotels only. Absent: all. */
+    family: z.enum(ACCOMMODATION_FAMILY_FILTERS).optional(),
     isFeatured: z.boolean().optional(),
     minPrice: z.number().min(0).optional(),
     maxPrice: z.number().min(0).optional(),
