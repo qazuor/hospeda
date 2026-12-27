@@ -5,7 +5,9 @@
  * Compartir, Comparar. An absent channel is not rendered at all: no disabled or
  * ghost button. Favorito and Compartir always render, so the bar (and the
  * pinned mobile dock) exists on every listing page. The row never wraps: past
- * {@link MAX_ROW_ACTIONS}, Compartir and Comparar move under «Más».
+ * {@link MAX_ROW_ACTIONS}, Compartir and Comparar move under «Más». Under
+ * 348px only {@link MAX_NARROW_ROW_ACTIONS} fit beside the AI button (HOS-3107),
+ * and Favorito moves under «Más» too when every channel is present.
  *
  * Session-blind (§6.10.3): every prop is a public fact computed by the page.
  * The favorite state, the compare selection and the WhatsApp entitlement live
@@ -40,6 +42,15 @@ import {
 
 /** Controls that fit in one row next to the chat button on a 360px phone. */
 const MAX_ROW_ACTIONS = 6;
+
+/** The same budget on a phone narrower than {@link NARROW_QUERY} allows. */
+const MAX_NARROW_ROW_ACTIONS = 5;
+
+/**
+ * Six 44px targets, five 4px gaps, the 44px AI button, its 4px gap and the
+ * dock's 16px of padding need 348px.
+ */
+const NARROW_QUERY = '(max-width: 347px)';
 
 /** The vertical a listing page belongs to. */
 export type ListingActionBarVertical = 'accommodation' | 'experience' | 'venue';
@@ -100,6 +111,21 @@ export interface ListingActionBarButtonsProps {
     readonly compare: ListingActionBarCompare | null;
 }
 
+function subscribeToNarrowViewport(onChange: () => void): () => void {
+    const query = window.matchMedia?.(NARROW_QUERY);
+    query?.addEventListener('change', onChange);
+    return () => query?.removeEventListener('change', onChange);
+}
+
+/** False on the server: the cached page is rendered for the wider row. */
+function useIsNarrowViewport(): boolean {
+    return useSyncExternalStore(
+        subscribeToNarrowViewport,
+        () => window.matchMedia?.(NARROW_QUERY).matches ?? false,
+        () => false
+    );
+}
+
 const FAVORITE_ENTITY_TYPES = {
     accommodation: 'ACCOMMODATION',
     venue: 'VENUE',
@@ -122,6 +148,7 @@ export function ListingActionBarButtons({
     compare
 }: ListingActionBarButtonsProps) {
     const { t } = createTranslations(locale);
+    const maxRowActions = useIsNarrowViewport() ? MAX_NARROW_ROW_ACTIONS : MAX_ROW_ACTIONS;
     const alsoInquire = vertical === 'venue' && primary?.kind === 'menu' && primary.alsoInquire;
     const action = useListingConversationAction({
         accommodationId: vertical === 'accommodation' ? listingId : undefined,
@@ -165,14 +192,16 @@ export function ListingActionBarButtons({
         (vertical !== 'accommodation' && whatsapp?.mode === 'LOGGED_IN_ONLY');
 
     const inPageMenu = primary?.kind === 'menu' && primary.href.startsWith('#');
-    const actionCount =
-        [
-            primary?.kind === 'menu',
-            primary?.kind === 'inquire' || alsoInquire,
-            opensWhatsappPanel,
-            Boolean(phoneHref),
-            Boolean(compare)
-        ].filter(Boolean).length + 2;
+    const channelCount = [
+        primary?.kind === 'menu',
+        primary?.kind === 'inquire' || alsoInquire,
+        opensWhatsappPanel,
+        Boolean(phoneHref)
+    ].filter(Boolean).length;
+    // Favorite and share always exist.
+    const hasOverflow = channelCount + (compare ? 1 : 0) + 2 > maxRowActions;
+    // Favorite stays in the row while it fits next to the «Más» toggle.
+    const favoriteOverflows = hasOverflow && channelCount + 2 > maxRowActions;
     // Venue and experience ask through a form, so «Chat» (next to the AI chat) would lie.
     const inquiryCaption = t(
         vertical === 'accommodation'
@@ -243,6 +272,32 @@ export function ListingActionBarButtons({
                 </span>
             )}
         </>
+    );
+
+    const favoriteControl = (
+        <span
+            className={styles.island}
+            data-action="favorite"
+        >
+            <FavoriteButton
+                entityId={listingId}
+                entityType={FAVORITE_ENTITY_TYPES[vertical]}
+                locale={locale}
+                origin="bar"
+                showUsage
+                labels={{
+                    add: t('accommodations.detail.listingContact.bar.actions.favoriteAdd'),
+                    remove: t('accommodations.detail.listingContact.bar.actions.favoriteRemove')
+                }}
+                className={styles.favorite}
+            />
+            <span
+                className={styles.label}
+                aria-hidden="true"
+            >
+                {t('accommodations.detail.listingContact.bar.dockSave')}
+            </span>
+        </span>
     );
 
     return (
@@ -359,34 +414,13 @@ export function ListingActionBarButtons({
                     </span>
                 </a>
             )}
-            <span
-                className={styles.island}
-                data-action="favorite"
-            >
-                <FavoriteButton
-                    entityId={listingId}
-                    entityType={FAVORITE_ENTITY_TYPES[vertical]}
-                    locale={locale}
-                    origin="bar"
-                    showUsage
-                    labels={{
-                        add: t('accommodations.detail.listingContact.bar.actions.favoriteAdd'),
-                        remove: t('accommodations.detail.listingContact.bar.actions.favoriteRemove')
-                    }}
-                    className={styles.favorite}
-                />
-                <span
-                    className={styles.label}
-                    aria-hidden="true"
-                >
-                    {t('accommodations.detail.listingContact.bar.dockSave')}
-                </span>
-            </span>
-            {actionCount > MAX_ROW_ACTIONS ? (
+            {!favoriteOverflows && favoriteControl}
+            {hasOverflow ? (
                 <ListingActionBarMore
                     label={t('accommodations.detail.listingContact.bar.actions.more')}
                     caption={t('accommodations.detail.listingContact.bar.dockMore')}
                 >
+                    {favoriteOverflows && favoriteControl}
                     {shareAndCompare}
                 </ListingActionBarMore>
             ) : (
