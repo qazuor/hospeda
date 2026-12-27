@@ -116,16 +116,99 @@ describe('HOS-3551 agreement confirmation', () => {
         expect(withoutDates.html).not.toContain('La próxima cuota');
     });
 
-    it('has no link to My account for an unclaimed customer (AC-18.10)', async () => {
-        const result = await render(payload({ accountUnclaimed: true }));
+    it.each([
+        ['es', 'activá tu cuenta con el link que te enviamos'],
+        ['en', 'activate your account with the link we sent you'],
+        ['pt', 'ative sua conta com o link que enviamos']
+    ] as const)('replaces the My account button for an unclaimed customer in %s (AC-18.10)', async (locale, sentence) => {
+        const unclaimed = await render(payload({ locale, accountUnclaimed: true }));
+        const claimed = await render(payload({ locale }));
 
-        expect(result.html).toContain('activá tu cuenta con el link que te enviamos');
-        expect(result.html).not.toContain('/mi-cuenta/');
+        expect(unclaimed.html).toContain(sentence);
+        expect(unclaimed.html).not.toContain('/mi-cuenta/');
+        expect(claimed.html).not.toContain(sentence);
+        expect(claimed.html).toContain(`/${locale}/mi-cuenta/suscripcion/`);
+    });
+
+    it('still renders a row enqueued before the flag existed, as a claimed customer', async () => {
+        const { accountUnclaimed: _flag, ...old } = payload();
+
+        expect(await render(old)).toEqual(await render(payload()));
     });
 
     it('rejects a payload with internal data', async () => {
         await expect(render(payload({ staffNotes: 'secret' }))).rejects.toThrow(
             'Invalid agreement confirmed payload'
+        );
+    });
+});
+
+describe('HOS-3354 agreement link used', () => {
+    const linkTemplate = 'billing.agreement-link-used';
+    const linkRenderer = createBillingAgreementRenderers({ siteUrl: 'https://hospeda.test/' })[
+        linkTemplate
+    ]!;
+
+    function linkPayload(extra: Record<string, unknown> = {}) {
+        return {
+            subscriptionId: 'payer-id',
+            locale: 'es',
+            agreement,
+            accountUnclaimed: false,
+            authorizedOn: '2026-12-26',
+            ...extra
+        };
+    }
+
+    async function renderLink(data: Record<string, unknown>) {
+        const result = await linkRenderer({
+            row: row({ template: linkTemplate, payload: data })
+        });
+        return { subject: result.subject, html: renderToStaticMarkup(result.react) };
+    }
+
+    it.each([
+        ['es', 'Se usó el link de tu acuerdo Acuerdo Costa', 'escribinos', 'diciembre'],
+        ['en', 'The link of your Acuerdo Costa agreement was used', 'contact us', 'December'],
+        ['pt', 'O link do seu acordo Acuerdo Costa foi usado', 'fale conosco', 'dezembro']
+    ] as const)('states the date, the name and the contact line in %s', async (locale, subject, contact, month) => {
+        const result = await renderLink(linkPayload({ locale }));
+
+        expect(result.subject).toBe(subject);
+        expect(result.html).toContain('Acuerdo Costa');
+        expect(result.html).toContain(month);
+        expect(result.html).toContain(contact);
+    });
+
+    it('never carries a token, a payer email or who paid', async () => {
+        const result = await renderLink(linkPayload());
+
+        expect(result.html).not.toContain('token');
+        expect(result.html).not.toContain('payer@');
+        expect(result.html).not.toContain('Mercado Pago');
+        expect(result.html).not.toContain('/mi-cuenta/');
+    });
+
+    it.each([
+        'es',
+        'en',
+        'pt'
+    ] as const)('has neither the button nor the activation sentence in %s (AC-18.10)', async (locale) => {
+        const unclaimed = await renderLink(linkPayload({ locale, accountUnclaimed: true }));
+        const claimed = await renderLink(linkPayload({ locale }));
+        const { accountUnclaimed: _flag, ...old } = linkPayload({ locale });
+
+        expect(unclaimed.html).not.toContain('/mi-cuenta/');
+        expect(unclaimed).toEqual(claimed);
+        expect(await renderLink(old)).toEqual(claimed);
+    });
+
+    it('rejects a payload with a token or a payer email', async () => {
+        await expect(renderLink(linkPayload({ token: 'secret-token' }))).rejects.toThrow(
+            'Invalid agreement link used payload'
+        );
+        await expect(renderLink(linkPayload({ payerEmail: 'x@y.test' }))).rejects.toThrow(
+            'Invalid agreement link used payload'
         );
     });
 });

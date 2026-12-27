@@ -15,6 +15,20 @@
             "why": "AC-7.3: the 'this vertical has a live AGREEMENT child' predicate reads LIVE_SUBSCRIPTION_STATUSES once; reused by A2.48-A2.52."
         },
         {
+            "file": "packages/service-core/src/services/billing/agreement/read-customer-open-agreements.ts",
+            "symbol": "readCustomerOpenAgreements",
+            "row": null,
+            "subject": "subscription",
+            "why": "AC-1.4: the customer's OFFERED/ACTIVE agreements read their live ACUERDO payer status once, to list AGREEMENT_ALREADY_OFFERED/ALREADY_LIVE/PREVIOUS_NOT_ENDED."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/agreement/validate-agreement-terms.ts",
+            "symbol": "findOutsideVipPrincipal",
+            "row": null,
+            "subject": "subscription",
+            "why": "D18: the live PRINCIPAL outside the agreement whose plan version inherits Tourist VIP is read once, for AGREEMENT_TOURIST_VIP_REDUNDANT."
+        },
+        {
             "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-cohort.ts",
             "symbol": "readPlanMigrationCohort",
             "row": null,

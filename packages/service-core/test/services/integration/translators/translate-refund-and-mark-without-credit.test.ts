@@ -52,7 +52,8 @@ const WORLD: FakeBillingWorld = {
             class: 'LAPIDA',
             paymentMethod: null,
             planVersionId: null,
-            billingOptionId: null
+            billingOptionId: null,
+            agreementVersionId: null
         }
     },
     chains: {

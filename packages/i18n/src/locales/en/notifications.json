@@ -402,6 +402,12 @@
         "paymentManual": "Payment method: bank transfer or cash.",
         "nextInstallment": "Your next installment opens on {{opensOn}} and can be paid through {{lastPayableDay}}."
     },
+    "agreementLinkUsed": {
+        "subject": "The link of your {{tradeName}} agreement was used",
+        "heading": "The link of your agreement was used",
+        "intro": "On {{date}} the link of your {{tradeName}} agreement was used to authorize the payment.",
+        "notRecognized": "If you don't recognize this, contact us."
+    },
     "agreementFeaturesAdded": {
         "subject": "Your {{tradeName}} agreement has new features",
         "heading": "Your plan has new features",

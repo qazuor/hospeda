@@ -76,6 +76,55 @@ export const OUTBOX_BILLING_SIGNUP_ENTRIES: readonly EmailCatalogEntry[] = [
         ]
     }),
     defineOutboxEntry({
+        template: 'billing.agreement-link-used',
+        name: 'Se usó el link de un acuerdo',
+        domain: 'billing',
+        audience: 'user',
+        scenarios: [
+            {
+                id: 'es',
+                label: 'Autorización por link (español)',
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        locale: 'es',
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: false,
+                        authorizedOn: '2026-12-26'
+                    }
+                }
+            },
+            {
+                id: 'en',
+                locale: 'en',
+                label: 'Autorización por link (inglés)',
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        locale: 'en',
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: false,
+                        authorizedOn: '2026-12-26'
+                    }
+                }
+            },
+            {
+                id: 'pt',
+                locale: 'pt',
+                label: 'Autorización por link (portugués)',
+                input: {
+                    payload: {
+                        subscriptionId: SUBSCRIPTION_ID,
+                        locale: 'pt',
+                        agreement: AGREEMENT_SAMPLE,
+                        accountUnclaimed: true,
+                        authorizedOn: '2026-12-26'
+                    }
+                }
+            }
+        ]
+    }),
+    defineOutboxEntry({
         template: 'billing.signup-declined',
         name: 'Alta rechazada',
         domain: 'billing',

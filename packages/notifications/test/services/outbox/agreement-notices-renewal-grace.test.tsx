@@ -97,6 +97,14 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
             );
             expect(html).not.toContain('/mi-cuenta/');
         });
+
+        it(`${template} still renders a row enqueued before the unclaimed flag existed`, () => {
+            const { accountUnclaimed: _flag, ...old } = payload(template, 'es', false);
+            const html = renderToStaticMarkup(
+                renderers[template]!({ row: row({ template, payload: old }) }).react
+            );
+            expect(html).toContain('/es/mi-cuenta/suscripcion/');
+        });
     }
 
     it('names the agreement, not the business, in the access-ending and grace copy', () => {
@@ -135,7 +143,11 @@ describe('HOS-3546 agreement renewal and grace notices', () => {
                 }
             })
         });
-        expect(renderToStaticMarkup(result.react)).toContain('Tu plan Plan premium se renueva');
+        const html = renderToStaticMarkup(result.react);
+        expect(html).toContain('Tu plan Plan premium se renueva');
+        // An ordinary subscription has no unclaimed variant: its account link never leaves.
+        expect(html).toContain('/mi-cuenta/');
+        expect(html).not.toContain('activá tu cuenta');
     });
 
     it('renders the plural grace reminder (days: 3)', () => {

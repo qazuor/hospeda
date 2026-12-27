@@ -84,6 +84,12 @@ describe('HOS-3499 agreement features added mail', () => {
         expect(mail.html).not.toContain('/mi-cuenta/');
     });
 
+    it('still renders a row enqueued before the unclaimed flag existed', async () => {
+        const { accountUnclaimed: _flag, ...old } = payload();
+
+        expect(await render(old as never)).toEqual(await render(payload()));
+    });
+
     it('refuses a catalog key next to the label', async () => {
         const lines = [
             {

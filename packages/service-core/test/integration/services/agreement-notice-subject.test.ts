@@ -114,6 +114,21 @@ describe('HOS-3550 readAgreementNoticeSubject', () => {
         });
     });
 
+    it('writes to the customer of that agreement, and to nobody without an email', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const first = await seedAgreement({ tx });
+            const second = await seedAgreement({ tx });
+            const read = (payerSubscriptionId: string) =>
+                readAgreementNoticeSubject({ tx, payerSubscriptionId });
+
+            expect((await read(first.payerId))?.recipient.userId).toBe(first.userId);
+            expect((await read(second.payerId))?.recipient.userId).toBe(second.userId);
+
+            await tx.update(users).set({ email: '' }).where(eq(users.id, first.userId));
+            expect(await read(first.payerId)).toBeNull();
+        });
+    });
+
     it('flags an unclaimed account and falls back to es on an unsupported language', async () => {
         await withServiceTestTransaction(async (tx) => {
             const f = await seedAgreement({ tx, state: 'PENDING' });

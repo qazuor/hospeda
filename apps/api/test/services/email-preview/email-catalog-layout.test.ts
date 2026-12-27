@@ -61,6 +61,7 @@ const NO_ACCOUNT_KEYS = [
     'newsletter.verify',
     'newsletter.welcome',
     'notification.alliance_claim_invite',
+    'outbox.billing.agreement-link-used',
     'outbox.verticals.partner-claim-notice',
     'outbox.verticals.partner-application-rejected'
 ] as const;
@@ -90,6 +91,7 @@ const LOCALIZED_LAYOUT_KEYS: readonly string[] = [
     'outbox.account.claim-operator',
     'outbox.billing.agreement-confirmed',
     'outbox.billing.agreement-features-added',
+    'outbox.billing.agreement-link-used',
     'outbox.billing.manual-installment-opened',
     'outbox.billing.one-time-addon-activated',
     'outbox.billing.redundant-addons-notice',

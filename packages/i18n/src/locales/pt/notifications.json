@@ -402,6 +402,12 @@
         "paymentManual": "Forma de pagamento: transferência ou dinheiro.",
         "nextInstallment": "A próxima parcela abre em {{opensOn}} e pode ser paga até {{lastPayableDay}}."
     },
+    "agreementLinkUsed": {
+        "subject": "O link do seu acordo {{tradeName}} foi usado",
+        "heading": "O link do seu acordo foi usado",
+        "intro": "Em {{date}} o link do seu acordo {{tradeName}} foi usado para autorizar o pagamento.",
+        "notRecognized": "Se você não reconhecer esta ação, fale conosco."
+    },
     "agreementFeaturesAdded": {
         "subject": "Seu acordo de {{tradeName}} ganhou funções",
         "heading": "Seu plano ganhou funções",

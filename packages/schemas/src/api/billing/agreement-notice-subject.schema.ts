@@ -41,7 +41,11 @@ export const AgreementNoticeSubjectSchema = z.strictObject({
             .min(1),
         items: z.array(z.string()).optional()
     }),
-    accountUnclaimed: z.boolean()
+    /**
+     * The customer never activated the account: the mail offers no way into My account
+     * (AC-18.10). Absent in rows enqueued before the field existed, which read as `false`.
+     */
+    accountUnclaimed: z.boolean().default(false)
 });
 
 /** Agreement subject shared by billing notice payloads. */

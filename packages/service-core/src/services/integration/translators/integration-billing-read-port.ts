@@ -3,6 +3,7 @@ import {
     addonInstances,
     addonProducts,
     addons,
+    agreementVersions,
     and,
     asc,
     billingOptions,
@@ -43,6 +44,7 @@ export interface IntegrationSubscriptionRow {
     readonly paymentMethod: string | null;
     readonly planVersionId: string | null;
     readonly billingOptionId: string | null;
+    readonly agreementVersionId: string | null;
 }
 
 /** A plan version and billing option pair. */
@@ -77,6 +79,14 @@ export interface IntegrationComplementAddon {
     readonly cycle: string | null;
     /** The addon product's price AS OF the fact (spec 7.4). */
     readonly price: number;
+}
+
+/** The terms of an `ACUERDO` payer's anchored version, for the credit's cycle and amount. */
+export interface IntegrationAgreementVersionTerms {
+    readonly paymentMethod: 'CARD' | 'MANUAL';
+    readonly cycle: string;
+    readonly amountMinor: number;
+    readonly currency: string;
 }
 
 /**
@@ -165,6 +175,10 @@ export interface IntegrationBillingReadPort {
         readonly subscriptionId: string;
         readonly asOfFactId: number;
     }) => Promise<IntegrationComplementAddon | null>;
+    /** The terms of an `ACUERDO` payer's anchored version, or null when missing. */
+    readonly readAgreementVersionTerms: (input: {
+        readonly subscriptionId: string;
+    }) => Promise<IntegrationAgreementVersionTerms | null>;
     /** The provider payment, or null when the id matches nothing. */
     readonly readPayment: (input: {
         readonly paymentId: string;
@@ -267,7 +281,8 @@ export function createIntegrationBillingReadPort(input: {
                 class: subscriptions.class,
                 paymentMethod: subscriptions.paymentMethod,
                 planVersionId: subscriptions.planVersionId,
-                billingOptionId: subscriptions.billingOptionId
+                billingOptionId: subscriptions.billingOptionId,
+                agreementVersionId: subscriptions.agreementVersionId
             })
             .from(subscriptions)
             .where(eq(subscriptions.id, subscriptionId))
@@ -356,6 +371,28 @@ export function createIntegrationBillingReadPort(input: {
             });
             const { productId: _productId, ...addon } = row;
             return { ...addon, price: numberAsOf({ old, column: 'price', live: row.price }) };
+        },
+        readAgreementVersionTerms: async ({ subscriptionId }) => {
+            const [row] = await tx
+                .select({ version: agreementVersions })
+                .from(subscriptions)
+                .innerJoin(
+                    agreementVersions,
+                    eq(agreementVersions.id, subscriptions.agreementVersionId)
+                )
+                .where(eq(subscriptions.id, subscriptionId))
+                .limit(1);
+            if (
+                !row ||
+                (row.version.paymentMethod !== 'CARD' && row.version.paymentMethod !== 'MANUAL')
+            )
+                return null;
+            return {
+                paymentMethod: row.version.paymentMethod,
+                cycle: row.version.cycle,
+                amountMinor: row.version.amountMinor,
+                currency: row.version.currency
+            };
         },
         readPayment: async ({ paymentId }) => {
             const [row] = await tx
