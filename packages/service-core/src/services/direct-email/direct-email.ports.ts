@@ -68,7 +68,8 @@ export interface DirectEmailMailerPort {
     renderHtml(input: DirectEmailRenderInput): Promise<string>;
 
     /**
-     * Sends one message to one recipient.
+     * Sends one message to one recipient. Every outcome of the provider call is
+     * returned; it throws only while building the email, before any request.
      *
      * @param input - Recipient, sender, subject and body
      * @returns The provider outcome

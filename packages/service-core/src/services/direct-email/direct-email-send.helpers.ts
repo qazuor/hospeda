@@ -136,6 +136,16 @@ export async function findReplay(input: {
 }): Promise<SendDirectEmailResponse | null> {
     const existing = await input.messageModel.findByIdempotencyKey(input.idempotencyKey, input.tx);
     if (!existing) return null;
+    // A key first used by a proposal email never replays as a direct email: the
+    // two paths must not answer each other (HOS-3315, AC-3.2).
+    if (existing.commercialProposalVersionId !== null) {
+        throw new ServiceError(
+            ServiceErrorCode.ALREADY_EXISTS,
+            'That send key belongs to a commercial proposal email.',
+            undefined,
+            'DIRECT_EMAIL_IDEMPOTENCY_KEY_CONFLICT'
+        );
+    }
     if (existing.sentBy !== input.actorId) {
         throw new ServiceError(
             ServiceErrorCode.ALREADY_EXISTS,

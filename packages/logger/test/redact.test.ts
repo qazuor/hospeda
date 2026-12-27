@@ -180,6 +180,11 @@ describe('redactSensitiveData', () => {
         it('redacts a value under a sensitive key', () => {
             expect(redactSensitiveData('hunter2', 'password')).toBe('[REDACTED]');
         });
+
+        it('redacts an opt-out token under either casing (HOS-3315)', () => {
+            expect(redactSensitiveData('abc.def', 'optOutToken')).toBe('[REDACTED]');
+            expect(redactSensitiveData('abc.def', 'opt_out_token')).toBe('[REDACTED]');
+        });
     });
 
     describe('JWT redaction', () => {

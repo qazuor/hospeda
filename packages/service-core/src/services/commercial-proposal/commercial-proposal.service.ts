@@ -22,6 +22,7 @@
 
 import {
     CommercialProposalDocumentModel,
+    CommercialProposalErasureModel,
     CommercialProposalListModel,
     CommercialProposalModel,
     CommercialProposalSendsModel,
@@ -34,18 +35,13 @@ import {
     CommercialProposalCreateInputSchema,
     type CommercialProposalDetail,
     type CommercialProposalDraftUpdateInput,
-    CommercialProposalDraftUpdateInputSchema,
     type CommercialProposalIssueInput,
-    CommercialProposalIssueInputSchema,
     type CommercialProposalLinkedUserInput,
-    CommercialProposalLinkedUserInputSchema,
     type CommercialProposalOptions,
     type CommercialProposalOptionsQuery,
     CommercialProposalOptionsQuerySchema,
-    type CommercialProposalOutcomeInput,
-    CommercialProposalOutcomeInputSchema
+    type CommercialProposalOutcomeInput
 } from '@repo/schemas';
-import { z } from 'zod';
 import { BaseService } from '../../base/base.service.js';
 import type { Actor, ServiceConfig, ServiceContext, ServiceOutput } from '../../types/index.js';
 import { assertCanManageProposals } from './commercial-proposal.permissions.js';
@@ -55,6 +51,14 @@ import type {
     ProposalPdfRendererPort,
     ProposalSettingsReaderPort
 } from './commercial-proposal.ports.js';
+import {
+    issueSchema,
+    linkedUserSchema,
+    outcomeSchema,
+    proposalIdSchema,
+    saveDraftSchema,
+    versionPdfSchema
+} from './commercial-proposal.schemas.js';
 import { readProposalDetail } from './proposal-detail.js';
 import { type ProposalPdf, readProposalPdf } from './proposal-documents.js';
 import {
@@ -64,6 +68,7 @@ import {
     type SavedProposalDraft,
     saveProposalDraft
 } from './proposal-drafts.js';
+import { type EraseOverdueResult, eraseOverdue } from './proposal-erasure.js';
 import { type IssuedProposal, issueProposal } from './proposal-issue.js';
 import { setProposalLinkedUser } from './proposal-linked-user.js';
 import { type CommercialProposalListPage, readProposalPage } from './proposal-list.js';
@@ -89,6 +94,7 @@ export interface CommercialProposalServiceOptions {
     readonly documentModel?: CommercialProposalDocumentModel;
     readonly listModel?: CommercialProposalListModel;
     readonly sendsModel?: CommercialProposalSendsModel;
+    readonly erasureModel?: CommercialProposalErasureModel;
 }
 
 /** What every operation of the service works with. */
@@ -96,34 +102,6 @@ export type CommercialProposalServiceDeps = Required<
     Omit<CommercialProposalServiceOptions, 'renderer'>
 > &
     Pick<CommercialProposalServiceOptions, 'renderer'>;
-
-/** Input of the operations that only name a proposal. */
-const proposalIdSchema = z.object({ id: z.string().uuid() }).strict();
-
-const saveDraftSchema = CommercialProposalDraftUpdateInputSchema.extend({
-    id: z.string().uuid()
-});
-
-const issueSchema = CommercialProposalIssueInputSchema.extend({
-    id: z.string().uuid()
-});
-
-const outcomeSchema = CommercialProposalOutcomeInputSchema.extend({
-    id: z.string().uuid()
-});
-
-const versionPdfSchema = z
-    .object({
-        id: z.string().uuid(),
-        // `version_number` is int4: bound it so an out-of-range number is a
-        // validation refusal, never a Postgres overflow into a 500.
-        versionNumber: z.number().int().positive().max(2147483647)
-    })
-    .strict();
-
-const linkedUserSchema = CommercialProposalLinkedUserInputSchema.extend({
-    id: z.string().uuid()
-});
 
 /** Commercial proposals of the admin panel. */
 export class CommercialProposalService extends BaseService {
@@ -141,7 +119,8 @@ export class CommercialProposalService extends BaseService {
             versionModel: options.versionModel ?? new CommercialProposalVersionModel(),
             documentModel: options.documentModel ?? new CommercialProposalDocumentModel(),
             listModel: options.listModel ?? new CommercialProposalListModel(),
-            sendsModel: options.sendsModel ?? new CommercialProposalSendsModel()
+            sendsModel: options.sendsModel ?? new CommercialProposalSendsModel(),
+            erasureModel: options.erasureModel ?? new CommercialProposalErasureModel()
         };
     }
 
@@ -478,6 +457,29 @@ export class CommercialProposalService extends BaseService {
             privateLogInput: { id: input.id },
             execute: ({ id, userId }, _actor, context) =>
                 setProposalLinkedUser({ deps: this.deps, id, userId, tx: context.tx })
+        });
+    }
+
+    /**
+     * Erases the personal data of proposals with no activity in the retention
+     * window (HOS-3322, spec section 17.1). System call: no actor, and
+     * `erased_at` is the record. One transaction per proposal; a failure rolls
+     * back that proposal alone and is counted.
+     *
+     * @param input - The clock instant, the batch size and the mode
+     * @returns The candidate, erased and error counts
+     */
+    async eraseOverdue(input: {
+        readonly now: Date;
+        readonly limit?: number;
+        readonly dryRun?: boolean;
+    }): Promise<EraseOverdueResult> {
+        return eraseOverdue({
+            deps: this.deps,
+            logger: this.logger,
+            now: input.now,
+            limit: input.limit,
+            dryRun: input.dryRun
         });
     }
 }

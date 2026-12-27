@@ -108,6 +108,25 @@ describe('sendEmail failure kind', () => {
         expect(JSON.stringify(logError.mock.calls)).not.toMatch(/example\.com/);
     });
 
+    it.each([
+        [
+            'a refusal',
+            () =>
+                fetchMock.mockResolvedValue(
+                    new Response('{"message":"token=secret-token"}', { status: 400 })
+                )
+        ],
+        ['a network error', () => fetchMock.mockRejectedValue(new Error('token=secret-token'))],
+        ['a rendering error', () => renderMock.mockRejectedValue(new Error('token=secret-token'))]
+    ])('never logs the text of %s, which can quote an opt-out link', async (_label, arrange) => {
+        arrange();
+
+        await send();
+
+        expect(logError).toHaveBeenCalledTimes(1);
+        expect(JSON.stringify(logError.mock.calls)).not.toContain('secret-token');
+    });
+
     it('reads a failure before the provider is called as rejected', async () => {
         renderMock.mockRejectedValue(new Error('bad template'));
 
