@@ -77,6 +77,12 @@ export interface PageFlow {
     block(input: PageFlowBlockInput): void;
     spacer(input: PageFlowSpacerInput): void;
     finish(input: PageFlowFinishInput): void;
+    /**
+     * Height the first item of `input` would occupy, so a heading can reserve
+     * it and never stay alone at the bottom. A bullet taller than a page is
+     * measured as its first two lines.
+     */
+    measureFirstItem(input: PageFlowListInput): number;
 }
 
 interface ResolvedTextStyle {
@@ -234,8 +240,15 @@ export function createPageFlow(input: CreatePageFlowInput): PageFlow {
         for (const line of lines) drawLine(line, style);
     };
 
-    const list = (listInput: PageFlowListInput): void => {
-        assertOpen();
+    const listGeometry = (
+        listInput: PageFlowListInput
+    ): {
+        readonly style: ResolvedTextStyle;
+        readonly font: Fonts['regular'];
+        readonly marker: string;
+        readonly markerWidth: number;
+        readonly itemWidth: number;
+    } => {
         const style = resolveTextStyle({ ...listInput, text: '' });
         const font = style.bold ? input.fonts.bold : input.fonts.regular;
         const marker = toDrawableText({ text: listInput.marker ?? '•', font });
@@ -244,6 +257,22 @@ export function createPageFlow(input: CreatePageFlowInput): PageFlow {
         const markerWidth = font.widthOfTextAtSize(marker, style.size) + markerGap;
         const itemWidth = style.width - markerWidth;
         if (itemWidth <= 0) throw new Error('Page flow list marker leaves no width for item text');
+        return { style, font, marker, markerWidth, itemWidth };
+    };
+
+    const measureFirstItem = (listInput: PageFlowListInput): number => {
+        const { style, font, itemWidth } = listGeometry(listInput);
+        const item = listInput.items[0];
+        if (item === undefined) return 0;
+        const lines = wrapParagraphs({ text: item, font, size: style.size, width: itemWidth });
+        const full = lines.length * style.lineHeight;
+        // A bullet taller than a page is reserved only for its first two lines.
+        return full <= usableHeight ? full : 2 * style.lineHeight;
+    };
+
+    const list = (listInput: PageFlowListInput): void => {
+        assertOpen();
+        const { style, font, marker, markerWidth, itemWidth } = listGeometry(listInput);
 
         for (const item of listInput.items) {
             const lines = wrapParagraphs({ text: item, font, size: style.size, width: itemWidth });
@@ -303,6 +332,7 @@ export function createPageFlow(input: CreatePageFlowInput): PageFlow {
         heading,
         block,
         spacer,
-        finish
+        finish,
+        measureFirstItem
     };
 }

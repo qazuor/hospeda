@@ -35,6 +35,27 @@ const BODY_SIZE = 10.5;
 /** Size of the group subtitles inside a vertical. */
 const GROUP_SIZE = 9;
 
+/** Size of a section title. */
+const TITLE_SIZE = 13;
+
+/** Line height of a group subtitle. */
+const GROUP_LINE = GROUP_SIZE * LEADING;
+
+/** Gap a section title leaves before its content. */
+const TITLE_TRAIL = 2;
+
+/** Gap a group subtitle leaves before its first bullet. */
+const GROUP_TRAIL = 1;
+
+/** Gap before a group subtitle. */
+const GROUP_LEAD = 3;
+
+/** Height a heading must reserve so the first bullet of `items` stays with it. */
+function firstBulletReserve(flow: PageFlow, items: readonly string[]): number {
+    if (items.length === 0) return 0;
+    return flow.measureFirstItem({ items, size: BODY_SIZE });
+}
+
 /**
  * Conditions gray: `neutral[600]` from the palette the PDF already draws with.
  * Darker than `COLOR.muted` and 8.45:1 on white, well over the 4.5:1 AA floor.
@@ -105,30 +126,30 @@ export function drawHeader({
 }
 
 /** A section title that never stays alone at the bottom of a page. */
-function drawTitle(flow: PageFlow, text: string): void {
+function drawTitle(flow: PageFlow, text: string, keepWithNext = 0): void {
     flow.spacer({ height: 10 });
-    flow.heading({ text, size: 13, color: COLOR.band, keepWithNext: true });
-    flow.spacer({ height: 2 });
+    flow.heading({ text, size: TITLE_SIZE, color: COLOR.band, keepWithNext });
+    flow.spacer({ height: TITLE_TRAIL });
 }
 
 /** A small group subtitle that never stays alone at the bottom of a page. */
-function drawGroupTitle(flow: PageFlow, text: string): void {
-    flow.spacer({ height: 3 });
-    flow.heading({ text, size: GROUP_SIZE, color: COLOR.muted, keepWithNext: true });
-    flow.spacer({ height: 1 });
+function drawGroupTitle(flow: PageFlow, text: string, keepWithNext = 0): void {
+    flow.spacer({ height: GROUP_LEAD });
+    flow.heading({ text, size: GROUP_SIZE, color: COLOR.muted, keepWithNext });
+    flow.spacer({ height: GROUP_TRAIL });
 }
 
 /** Who the proposal is for. The email is not printed. */
 export function drawPreparedFor(flow: PageFlow, printable: ProposalPrintable): void {
     const { title, name, company } = printable.preparedFor;
-    drawTitle(flow, title);
+    // Keep with the first line of the name, drawn at 12 pt.
+    drawTitle(flow, title, TITLE_TRAIL + 12 * LEADING);
     flow.paragraph({ text: name, size: 12, bold: true });
     if (company) flow.paragraph({ text: company, size: BODY_SIZE, color: COLOR.muted });
 }
 
 /** Features, limits and complements of one vertical. */
 export function drawVertical(flow: PageFlow, block: ProposalVerticalBlock): void {
-    drawTitle(flow, block.title);
     const groups = [
         {
             title: block.groupTitles.features,
@@ -145,9 +166,19 @@ export function drawVertical(flow: PageFlow, block: ProposalVerticalBlock): void
             items: block.complements.map(({ name, quantity }) => `${name} ${quantity}`)
         }
     ];
+    const first = groups.find((group) => group.items.length > 0);
+    // The section title stays with the first group's subtitle and its first bullet.
+    const titleReserve = first
+        ? TITLE_TRAIL +
+          GROUP_LEAD +
+          GROUP_LINE +
+          GROUP_TRAIL +
+          firstBulletReserve(flow, first.items)
+        : 0;
+    drawTitle(flow, block.title, titleReserve);
     for (const group of groups) {
         if (group.items.length === 0) continue;
-        drawGroupTitle(flow, group.title);
+        drawGroupTitle(flow, group.title, GROUP_TRAIL + firstBulletReserve(flow, group.items));
         flow.list({ items: group.items, size: BODY_SIZE, keepTogether: true });
         flow.spacer({ height: 4 });
     }
@@ -156,8 +187,9 @@ export function drawVertical(flow: PageFlow, block: ProposalVerticalBlock): void
 /** The free text items, when there are any. */
 export function drawAlsoIncluded(flow: PageFlow, printable: ProposalPrintable): void {
     if (!printable.alsoIncluded) return;
-    drawTitle(flow, printable.alsoIncluded.title);
-    flow.list({ items: printable.alsoIncluded.items, size: BODY_SIZE, keepTogether: true });
+    const { items } = printable.alsoIncluded;
+    drawTitle(flow, printable.alsoIncluded.title, TITLE_TRAIL + firstBulletReserve(flow, items));
+    flow.list({ items, size: BODY_SIZE, keepTogether: true });
 }
 
 /** The total on a highlighted box that never splits. */
@@ -217,7 +249,7 @@ export function drawTotal(flow: PageFlow, printable: ProposalPrintable): void {
 
 /** The general conditions, in smaller type and a darker gray. */
 export function drawConditions(flow: PageFlow, printable: ProposalPrintable): void {
-    drawTitle(flow, printable.conditions.title);
+    drawTitle(flow, printable.conditions.title, TITLE_TRAIL + CONDITIONS_SIZE * LEADING);
     flow.paragraph({
         text: printable.conditions.text,
         size: CONDITIONS_SIZE,
