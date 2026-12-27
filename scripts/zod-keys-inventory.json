@@ -356,6 +356,7 @@
         "zodError.billing.planChange.status.invalid",
         "zodError.billing.planChange.subscriptionId.invalidType",
         "zodError.billing.planChange.subscriptionId.min",
+        "zodError.billing.planPublication.excludePrivatePlansReason.required",
         "zodError.billing.privatePlan.complements.duplicate",
         "zodError.billing.privatePlan.entitlements.duplicate",
         "zodError.billing.privatePlan.limits.duplicate",
@@ -2015,7 +2016,7 @@
         "zodError.whatsappLinkReview.reason.min",
         "zodError.whatsappLinkReview.reason.required"
     ],
-    "total": 2014,
+    "total": 2015,
     "byNamespace": {
         "accommodation": 65,
         "accommodationAmenity": 5,
@@ -2033,7 +2034,7 @@
         "allianceLead": 27,
         "amenity": 46,
         "attraction": 26,
-        "billing": 224,
+        "billing": 225,
         "common": 243,
         "contact": 7,
         "conversation": 12,
