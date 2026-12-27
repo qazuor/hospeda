@@ -141,3 +141,35 @@ it('answers 404 when repeating a departure of somebody else and purges nothing',
     expect(response.status).toBe(404);
     expect(scheduleRevalidation).not.toHaveBeenCalled();
 });
+
+it.each([
+    [{ unclaimed: false }, undefined, 'ACT_AS_CONFIRMATION_REQUIRED'],
+    [{ unclaimed: false }, 'true', undefined],
+    [{ unclaimed: true }, 'true', 'ACCOUNT_UNCLAIMED'],
+    [undefined, undefined, undefined]
+])('hands the service the act-as refusal for %j with header %s', async (access, header, refusal) => {
+    // Arrange
+    const patch = vi
+        .spyOn(departureService, 'patchOwn')
+        .mockResolvedValue({ data: { ...row, notes: null } });
+    const app = new Hono<AppBindings>();
+    app.use(async (ctx, next) => {
+        ctx.set('actor', actor);
+        if (access) ctx.set('actAs', access as AppBindings['Variables']['actAs']);
+        await next();
+    });
+    app.route('/', protectedPatchDepartureRoute);
+
+    // Act
+    await app.request(`${base}/${departureId}`, {
+        method: 'PATCH',
+        headers: {
+            'content-type': 'application/json',
+            ...(header ? { 'X-Act-As-Confirm': header } : {})
+        },
+        body: JSON.stringify({ status: 'CANCELLED' })
+    });
+
+    // Assert
+    expect(patch.mock.lastCall?.[0].notifyingRefusal).toBe(refusal);
+});

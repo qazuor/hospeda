@@ -107,6 +107,30 @@ describe('Experience departure service', () => {
         );
     });
 
+    it.each([
+        ['ACT_AS_CONFIRMATION_REQUIRED', { status: 'CANCELLED' as const }, 1, true],
+        ['ACCOUNT_UNCLAIMED', { startsAt: '2099-11-01T18:00:00.000Z' }, 1, true],
+        ['ACT_AS_CONFIRMATION_REQUIRED', { notes: 'x' }, 1, false],
+        ['ACT_AS_CONFIRMATION_REQUIRED', { status: 'CANCELLED' as const }, 0, false]
+    ] as const)('under %s, patch %j with %i live reservations is refused: %s', async (notifyingRefusal, data, pending, refused) => {
+        find.mockResolvedValue(row(future, 'SCHEDULED'));
+        vi.spyOn(reservations, 'tallies').mockResolvedValue(
+            pending ? new Map([[departureId, { confirmed: 0, pending }]]) : new Map()
+        );
+        const update = vi.spyOn(model, 'update').mockResolvedValue(row(future, 'SCHEDULED'));
+
+        const result = await service.patchOwn({
+            actor,
+            experienceId,
+            departureId,
+            data,
+            notifyingRefusal
+        });
+
+        expect(result.error?.reason).toBe(refused ? notifyingRefusal : undefined);
+        expect(update).toHaveBeenCalledTimes(refused ? 0 : 1);
+    });
+
     it('refuses deleting a departure that holds live reservations', async () => {
         find.mockResolvedValue(row(future, 'SCHEDULED'));
         vi.spyOn(reservations, 'tallies').mockResolvedValue(

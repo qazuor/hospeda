@@ -19,6 +19,11 @@ const mocks = vi.hoisted(() => {
     };
 });
 
+const { revalidateSeats } = vi.hoisted(() => ({ revalidateSeats: vi.fn() }));
+vi.mock('../../../src/routes/experience/reservation-side-effects', () => ({
+    revalidateExperienceSeats: revalidateSeats
+}));
+
 vi.mock('@repo/db', () => ({
     ACCOUNT_CLOSURE_PERSONAL_FIELDS: ['email', 'displayName', 'contactInfo.mobilePhone'],
     getDb: () => ({
@@ -139,7 +144,8 @@ function arrange(input: {
         replacedApplicationIds: ['app-1'],
         deletedAccounts: 2,
         deletedSessions: 2,
-        deletedVerifications: 0
+        deletedVerifications: 0,
+        releasedExperienceIds: ['exp-1']
     });
     mocks.insert.mockResolvedValue({});
     mocks.pseudonymise.mockResolvedValue({ userEvents: 0, listingEvents: 0, facts: 0 });
@@ -252,6 +258,8 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
         expect(mocks.closeAccount).toHaveBeenCalledWith(
             expect.objectContaining({ userId: JUAN, actorId: ADMIN })
         );
+        // HOS-1040: seats freed by the closure purge that experience's pages.
+        expect(revalidateSeats).toHaveBeenCalledWith({ experienceId: 'exp-1' });
         const [accountEvent, applicationEvent] = mocks.insert.mock.calls.map(([event]) => event);
         expect(accountEvent).toMatchObject({
             eventType: 'account.closed_on_request',

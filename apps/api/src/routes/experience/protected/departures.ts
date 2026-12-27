@@ -12,7 +12,10 @@ import {
     ExperienceDepartureSchema,
     OwnerExperienceDeparturesSchema
 } from '@repo/schemas';
+import type { NotifyingEditRefusal } from '@repo/service-core';
+import type { Context } from 'hono';
 import { notifyExperienceReservation } from '../../../lib/experience-reservation-notifications';
+import { ACT_AS_CONFIRM_HEADER } from '../../../middlewares/act-as-guard';
 import { getActorFromContext } from '../../../utils/actor';
 import { createProtectedRoute } from '../../../utils/route-factory';
 import { departureResult, departureService, departureWriteResult } from '../departure-service';
@@ -60,6 +63,16 @@ export const protectedCreateDepartureRoute = createProtectedRoute({
         })
 });
 
+/** What a CONFIRM route would answer this caller, if it is acting as a customer. */
+function notifyingEditRefusal(ctx: Context): NotifyingEditRefusal | undefined {
+    const access = ctx.get('actAs');
+    if (!access) return undefined;
+    if (access.unclaimed) return 'ACCOUNT_UNCLAIMED';
+    return ctx.req.header(ACT_AS_CONFIRM_HEADER) === 'true'
+        ? undefined
+        : 'ACT_AS_CONFIRMATION_REQUIRED';
+}
+
 /** Edits or cancels an owner departure. */
 export const protectedPatchDepartureRoute = createProtectedRoute({
     method: 'patch',
@@ -79,7 +92,10 @@ export const protectedPatchDepartureRoute = createProtectedRoute({
                 actor: getActorFromContext(ctx),
                 experienceId: params.experienceId as string,
                 departureId: params.departureId as string,
-                data: body as ExperienceDeparturePatch
+                data: body as ExperienceDeparturePatch,
+                // HOS-354: the route stays ALLOW for harmless edits; one that reaches
+                // travellers gets the CONFIRM class from inside the transaction.
+                notifyingRefusal: notifyingEditRefusal(ctx)
             })
         });
         // Committed: the notifiers swallow their own errors.

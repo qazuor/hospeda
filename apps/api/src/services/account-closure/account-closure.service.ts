@@ -20,6 +20,7 @@ import {
 } from '@repo/service-core';
 import { trialMachineLockKey } from '@repo/verticals';
 import { getRequestCorrelationId } from '../../lib/request-context';
+import { revalidateExperienceSeats } from '../../routes/experience/reservation-side-effects';
 import { getClock } from '../../utils/clock';
 import { getListingAccessPorts } from '../../utils/listing-access/ports';
 import { apiLogger } from '../../utils/logger';
@@ -248,6 +249,9 @@ export class AccountClosureService {
         });
 
         await this.deleteGuidePhotos({ publicIds: written.guidePhotoPublicIds ?? [], userId });
+        for (const experienceId of written.releasedExperienceIds ?? []) {
+            revalidateExperienceSeats({ experienceId });
+        }
 
         apiLogger.info(
             {

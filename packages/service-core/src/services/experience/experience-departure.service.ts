@@ -47,6 +47,12 @@ type ListingInput = { actor: Actor; experienceId: string };
 type DepartureInput = ListingInput & { departureId: string };
 type OwnerDeparture = Omit<OwnerExperienceDepartures['items'][number], 'confirmed' | 'pending'>;
 
+/**
+ * Why this caller may not make an edit that reaches travellers: an operator inside
+ * a customer's account who has not confirmed, or whose account is unclaimed.
+ */
+export type NotifyingEditRefusal = 'ACT_AS_CONFIRMATION_REQUIRED' | 'ACCOUNT_UNCLAIMED';
+
 /** Travellers a departure edit must tell (mails are sent at the API boundary). */
 export interface DepartureEditNotices {
     readonly cancelled: readonly ExperienceReservationRecord[];
@@ -256,7 +262,11 @@ export class ExperienceDepartureService extends BaseCrudService<
 
     /** Updates one outing; only a transition into a counted state spends a slot. */
     patchOwn(
-        input: DepartureInput & { data: ExperienceDeparturePatch }
+        input: DepartureInput & {
+            data: ExperienceDeparturePatch;
+            /** Refuses a cancellation or a move that would reach live reservations. */
+            notifyingRefusal?: NotifyingEditRefusal;
+        }
     ): Promise<ServiceOutput<OwnerDeparture & { notices?: DepartureEditNotices }>> {
         return this.runWithLoggingAndValidation({
             methodName: 'patchOwn',
@@ -298,6 +308,20 @@ export class ExperienceDepartureService extends BaseCrudService<
                     const capacity =
                         patch.capacity === undefined ? existing.capacity : patch.capacity;
                     const cancelling = next.status === 'CANCELLED';
+                    const notifies = cancelling
+                        ? existing.status !== 'CANCELLED'
+                        : next.startsAt.getTime() !== existing.startsAt.getTime();
+                    const refusal = input.notifyingRefusal;
+                    if (refusal && notifies && tallies.has(departureId)) {
+                        throw new ServiceError(
+                            refusal === 'ACCOUNT_UNCLAIMED'
+                                ? ServiceErrorCode.FORBIDDEN
+                                : ServiceErrorCode.ALREADY_EXISTS,
+                            'This change reaches travellers and needs the customer or a confirmation',
+                            { reason: refusal },
+                            refusal
+                        );
+                    }
                     if (
                         !cancelling &&
                         patch.capacity !== undefined &&
