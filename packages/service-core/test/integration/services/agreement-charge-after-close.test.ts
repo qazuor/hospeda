@@ -8,10 +8,16 @@ import {
     payments,
     subscriptions
 } from '@repo/db';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { createPaymentReconciliationMarkPayments } from '../../../src/services/billing/payment/payment-ledger.js';
+import { runOurCancellationRetry } from '../../../src/services/billing/reconciliation/sweep/our-cancellation-retry.js';
 import { settleChargeAcrossCancellation } from '../../../src/services/billing/subscription/cancellation-crossing-charge.js';
+import type { BeforeCancelNotice } from '../../../src/services/billing/subscription/start-subscription.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import {
+    trackSeededReconciliationRow,
+    withSeededCancellationRetryInventory
+} from './reconciliation-sweep-fixtures.js';
 import {
     agreementState,
     creditedCharge,
@@ -73,6 +79,7 @@ describe('AC-5.8 a charge credited on a closed agreement', () => {
         ['CHARGE_DECLINED', 'S16'],
         ['CANCELLED', 'S36'],
         ['CANCELLED', 'S12'],
+        ['CANCELLED', 'S51'],
         ['CANCELLED', null]
     ] as const)('%s with decision %s hangs on one mark to refund', async (state, transition) => {
         // Arrange
@@ -127,7 +134,7 @@ describe('AC-5.8 a charge credited on a closed agreement', () => {
 describe('AC-5.9 the old agreement charges after a new one was authorized', () => {
     it('marks the old payer and leaves the new agreement untouched', async () => {
         // Arrange
-        const old = await closedAgreement('CANCELLED', 'S12');
+        const old = await closedAgreement('CANCELLED', 'S51');
         const current = await linkedAgreement({ lines: threeLines, userId: old.f.userId });
         const before = await agreementState(current);
 
@@ -151,6 +158,34 @@ describe('AC-5.9 the old agreement charges after a new one was authorized', () =
             .innerJoin(agreements, eq(agreements.id, agreementVersions.agreementId))
             .where(eq(agreements.id, current.agreementId));
         expect(rows).toEqual([{ status: 'ACTIVE' }]);
+    });
+});
+
+describe('AC-5.9 the provider cancellation of an immediate end that failed', () => {
+    it('is retried with the notice of a direct cancellation', async () => {
+        // Arrange
+        const { f } = await closedAgreement('CANCELLED', 'S51');
+        const beforeCancel = vi.fn<BeforeCancelNotice['beforeCancel']>(async () => 'SENT');
+        trackSeededReconciliationRow(f.payerId);
+
+        // Act
+        const summary = await withSeededCancellationRetryInventory(() =>
+            runOurCancellationRetry(
+                { correlationId: crypto.randomUUID(), pageSize: 10 },
+                { provider: f.provider, clock: f.clock, beforeCancelNotice: { beforeCancel } }
+            )
+        );
+
+        // Assert
+        expect(summary).toMatchObject({ rowsRead: 1, rowsFailed: 0 });
+        expect(beforeCancel).toHaveBeenCalledTimes(1);
+        expect(beforeCancel).toHaveBeenCalledWith(
+            expect.objectContaining({ subscriptionId: f.payerId, kind: 'DIRECT_CANCELLATION' })
+        );
+        const { snapshot } = await f.provider.readAuthorization({
+            authorizationId: f.authorizationId
+        });
+        expect(snapshot.status).toBe('cancelled');
     });
 });
 

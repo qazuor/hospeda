@@ -1,12 +1,12 @@
 import type { DomainEventChange } from '@repo/db';
 
 /** Transitions whose cancellation can receive a charge that crossed the cancellation. */
-export const CROSSING_MARK_TRANSITIONS_ON_CANCELLED = ['S11', 'S23', 'S24'] as const;
+export const CROSSING_MARK_TRANSITIONS_ON_CANCELLED = ['S11', 'S23', 'S24', 'S51'] as const;
 
 /** A Free Forever closed the row: B/05 §3 tie-break, second row (LOCK:C3). */
 export const GRANT_CROSSING_TRANSITIONS = ['S13', 'S20'] as const;
 
-export type CrossingMarkTransition = 'S11' | 'S23' | 'S24' | 'S13' | 'S20';
+export type CrossingMarkTransition = 'S11' | 'S23' | 'S24' | 'S51' | 'S13' | 'S20';
 
 /** B/05 §3 tie-break: the reason names why the cancelled row cannot receive a charge. */
 export function crossingMarkReason(input: {
@@ -19,6 +19,7 @@ export function crossingMarkReason(input: {
         S11: 'COBRO_POSTERIOR_A_LA_BAJA',
         S23: 'COBRO_POSTERIOR_A_LA_BAJA',
         S24: 'COBRO_POSTERIOR_A_LA_BAJA',
+        S51: 'COBRO_POSTERIOR_A_LA_BAJA',
         S13: 'COBRO_POSTERIOR_AL_GRANT',
         S20: 'COBRO_POSTERIOR_AL_GRANT'
     };
