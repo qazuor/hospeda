@@ -136,6 +136,7 @@ export const useRestoreEventOrganizerMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreEventOrganizer(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             queryClient.invalidateQueries({ queryKey: eventOrganizerQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: eventOrganizerQueryKeys.lists() });

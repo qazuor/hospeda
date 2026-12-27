@@ -160,6 +160,7 @@ export const useRestoreUserMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreUser(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             adminLogger.debug('[UserMutation] User restored successfully', { id });
 

@@ -90,6 +90,7 @@ function AnalyticsDebugContent() {
 
     const resetMutation = useMutation({
         mutationFn: resetMetrics,
+        meta: { errorNotice: 'silent' },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['metrics'] });
         }

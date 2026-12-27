@@ -173,6 +173,7 @@ export const useRestorePostMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restorePost(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             adminLogger.debug('[PostMutation] Post restored successfully', { id });
 

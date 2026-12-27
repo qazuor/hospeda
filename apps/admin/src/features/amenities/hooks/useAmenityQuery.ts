@@ -140,6 +140,7 @@ export const useRestoreAmenityMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreAmenity(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             queryClient.invalidateQueries({ queryKey: amenityQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: amenityQueryKeys.lists() });

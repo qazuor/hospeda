@@ -140,6 +140,7 @@ export const useRestoreSponsorMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreSponsor(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             queryClient.invalidateQueries({ queryKey: sponsorQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: sponsorQueryKeys.lists() });

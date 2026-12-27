@@ -141,6 +141,7 @@ export const useRestorePointOfInterestMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restorePointOfInterest(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             queryClient.invalidateQueries({ queryKey: pointOfInterestQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: pointOfInterestQueryKeys.lists() });

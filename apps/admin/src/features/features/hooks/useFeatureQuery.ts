@@ -140,6 +140,7 @@ export const useRestoreFeatureMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreFeature(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             queryClient.invalidateQueries({ queryKey: featureQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: featureQueryKeys.lists() });

@@ -140,6 +140,7 @@ export const useRestoreAttractionMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreAttraction(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             queryClient.invalidateQueries({ queryKey: attractionQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: attractionQueryKeys.lists() });

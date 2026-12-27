@@ -186,6 +186,7 @@ export const useRestoreEventMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreEvent(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             adminLogger.debug('[EventMutation] Event restored successfully', { id });
 

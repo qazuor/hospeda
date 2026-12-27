@@ -141,6 +141,7 @@ export const useRestoreDestinationMutation = () => {
 
     return useMutation({
         mutationFn: (id: string) => restoreDestination(id),
+        meta: { errorNotice: 'silent' },
         onSuccess: (_data, id) => {
             queryClient.invalidateQueries({ queryKey: destinationQueryKeys.detail(id) });
             queryClient.invalidateQueries({ queryKey: destinationQueryKeys.lists() });
