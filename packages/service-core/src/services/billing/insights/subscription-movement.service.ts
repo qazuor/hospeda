@@ -33,7 +33,10 @@ export interface StatusMovement {
     readonly suspended: number;
     readonly paused: number;
     readonly cancelScheduled: number;
+    /** Cancelled while being charged, or at the end of a scheduled cancellation. */
     readonly cancelled: number;
+    /** Cancelled while suspended or paused: they were not paying any more. */
+    readonly cancelledWhileStopped: number;
 }
 
 /** How many plan changes there were, by what they were. */
@@ -69,8 +72,11 @@ interface MovedSubscription {
     readonly class: string;
     /** It took over from another one: its start is a plan change, not a signup. */
     readonly succeeds: boolean;
-    /** Another one took over: its end is a plan change, not a loss. */
-    readonly succeeded: boolean;
+    /**
+     * Its end is no loss: another one took over, or it never replaced the one it was going to and
+     * the customer keeps that one.
+     */
+    readonly endsInSuccession: boolean;
 }
 
 const PLAN_CHANGE = {
@@ -80,12 +86,25 @@ const PLAN_CHANGE = {
     plan_migration: 'migrations'
 } as const satisfies Record<IntegrationPlanChangeDirection, keyof PlanChangeMovement>;
 
+/** Where a cancellation counts, by the status it left. Null: the customer never got to pay it. */
+const CANCELLED_FROM = {
+    ACTIVE: 'cancelled',
+    GRACE_PERIOD: 'cancelled',
+    CANCEL_SCHEDULED: 'cancelled',
+    SUSPENDED: 'cancelledWhileStopped',
+    PAUSED: 'cancelledWhileStopped',
+    PENDING_AUTHORIZATION: null,
+    ABANDONED: null,
+    CHARGE_DECLINED: null,
+    CANCELLED: null
+} as const satisfies Record<SubscriptionStatusChangedData['from'], keyof StatusMovement | null>;
+
 const isCharging = (status: string): boolean => status === 'ACTIVE' || status === 'GRACE_PERIOD';
 
 /** What a status change counts as; null when it is no movement. */
 function movementOf(
     { from, to }: SubscriptionStatusChangedData,
-    { succeeds, succeeded }: MovedSubscription
+    { succeeds, endsInSuccession }: MovedSubscription
 ): keyof StatusMovement | null {
     if (isCharging(to)) {
         if (from === 'PENDING_AUTHORIZATION') return succeeds ? null : 'signups';
@@ -93,8 +112,7 @@ function movementOf(
             ? 'reactivations'
             : null;
     }
-    if (to === 'CANCELLED')
-        return !succeeded && (isCharging(from) || from === 'CANCEL_SCHEDULED') ? 'cancelled' : null;
+    if (to === 'CANCELLED') return endsInSuccession ? null : CANCELLED_FROM[from];
     if (!isCharging(from)) return null;
     if (to === 'SUSPENDED') return 'suspended';
     if (to === 'PAUSED') return 'paused';
@@ -169,7 +187,8 @@ async function readMoved(input: {
             {
                 class: row.class,
                 succeeds: row.succeedsId !== null || successors.has(row.id),
-                succeeded: row.succeededById !== null
+                // Closing a succession clears `succeeds_id`: whoever keeps it never took over.
+                endsInSuccession: row.succeededById !== null || row.succeedsId !== null
             }
         ])
     );
@@ -185,7 +204,8 @@ function countMovement(input: {
         suspended: 0,
         paused: 0,
         cancelScheduled: 0,
-        cancelled: 0
+        cancelled: 0,
+        cancelledWhileStopped: 0
     });
     const principals = none();
     const addons = none();

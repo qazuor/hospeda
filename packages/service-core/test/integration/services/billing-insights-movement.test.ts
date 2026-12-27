@@ -12,31 +12,38 @@ import {
     sql,
     subscriptions
 } from '@repo/db';
-import { INTEGRATION_EVENT_VERSION, PermissionEnum, RoleEnum } from '@repo/schemas';
+import { INTEGRATION_EVENT_VERSION } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { readSubscriptionMovement } from '../../../src/index.js';
 import {
-    createIntegrationTranslatorRegistry,
     type IntegrationEventDraft,
     insertIntegrationEvents,
     translateIntegrationFacts
 } from '../../../src/services/integration/index.js';
-import { closeServiceTestPool, getServiceTestDb, withServiceTestTransaction } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     seedCoveragePlanVersion,
     seedCoverageSubscription,
     seedCoverageUser
 } from './support/coverage-fixtures.js';
+import { makeInternal, seedRecurringAddon } from './support/insights-money-fixtures.js';
 import {
-    hideCommittedAccounts,
-    makeInternal,
-    seedRecurringAddon
-} from './support/insights-money-fixtures.js';
-
-/** The production translators, with a verdict of their own for a change of plan. */
-const production = createIntegrationTranslatorRegistry({
-    changeDirection: async () => ({ direction: 'UP' })
-});
+    actor,
+    alone,
+    captureAt,
+    FEBRUARY,
+    JANUARY,
+    MARCH,
+    move,
+    NO_PLAN_CHANGES,
+    NOTHING,
+    NOW,
+    production,
+    read,
+    relay,
+    seedMoved,
+    succeed
+} from './support/insights-movement-fixtures.js';
 
 const between = vi.hoisted(() => ({ run: null as null | (() => Promise<void>) }));
 
@@ -60,93 +67,6 @@ afterEach(() => {
     between.run = null;
 });
 afterAll(closeServiceTestPool);
-
-const NOW = new Date('2031-03-15T15:00:00.000Z');
-const JANUARY = new Date('2031-01-10T15:00:00.000Z');
-const FEBRUARY = new Date('2031-02-10T15:00:00.000Z');
-const MARCH = new Date('2031-03-10T15:00:00.000Z');
-
-const actor = {
-    id: '00000000-0000-4000-8000-000000000001',
-    roles: [RoleEnum.ADMIN],
-    permissions: [PermissionEnum.BILLING_SUBSCRIPTION_INSPECT]
-};
-
-const read = (tx: DrizzleClient, month?: string, now = NOW) =>
-    readSubscriptionMovement({ actor, month }, { clock: { now: () => now }, executor: tx });
-
-const NOTHING = {
-    signups: 0,
-    reactivations: 0,
-    suspended: 0,
-    paused: 0,
-    cancelScheduled: 0,
-    cancelled: 0
-};
-const NO_PLAN_CHANGES = { upgrades: 0, downgrades: 0, cycleChanges: 0, migrations: 0 };
-
-async function alone(run: (tx: DrizzleClient) => Promise<void>): Promise<void> {
-    await withServiceTestTransaction(async (tx) => {
-        await hideCommittedAccounts(tx);
-        await tx.delete(integrationFacts);
-        await run(tx);
-    });
-}
-
-const captureAt = (tx: DrizzleClient, at: Date) =>
-    tx.update(integrationFacts).set({ capturedAt: at });
-
-/** Translates what the trigger captured since the last time, as if it had happened `at`. */
-async function relay(tx: DrizzleClient, at: Date): Promise<void> {
-    await captureAt(tx, at);
-    const facts = await tx
-        .select()
-        .from(integrationFacts)
-        .where(eq(integrationFacts.tableName, 'subscription'))
-        .orderBy(integrationFacts.id);
-    const translator = production.registry.subscription;
-    if (!translator) throw new Error('no subscription translator');
-    const drafts: IntegrationEventDraft[] = [];
-    for (const fact of facts)
-        drafts.push(...(await translator({ fact, read: production.buildRead({ tx }) })));
-    await insertIntegrationEvents({ tx, drafts });
-    await tx.delete(integrationFacts);
-}
-
-/** A subscription that went through the given statuses, one relay each. */
-async function seedMoved(
-    tx: DrizzleClient,
-    steps: readonly (readonly [status: string, at: Date])[],
-    input: { readonly userId?: string; readonly succeedsId?: string } = {}
-) {
-    const userId = input.userId ?? (await seedCoverageUser(tx)).userId;
-    const plan = await seedCoveragePlanVersion(tx, 'accommodation');
-    const { subscriptionId: id } = await seedCoverageSubscription(tx, {
-        userId,
-        vertical: 'accommodation',
-        ...plan,
-        status: 'PENDING_AUTHORIZATION',
-        createdAt: steps[0]?.[1] ?? JANUARY,
-        succeedsId: input.succeedsId
-    });
-    await relay(tx, steps[0]?.[1] ?? JANUARY);
-    for (const [status, at] of steps) await move(tx, id, status, at);
-    return { id, userId, ...plan };
-}
-
-async function move(tx: DrizzleClient, id: string, status: string, at: Date): Promise<void> {
-    await tx.update(subscriptions).set({ status }).where(eq(subscriptions.id, id));
-    await relay(tx, at);
-}
-
-/** Closes a succession: the old one ends as the new one takes over. */
-async function succeed(tx: DrizzleClient, from: string, to: string, at: Date): Promise<void> {
-    await tx
-        .update(subscriptions)
-        .set({ status: 'CANCELLED', succeededById: to, succeededAt: at })
-        .where(eq(subscriptions.id, from));
-    await relay(tx, at);
-}
 
 describe('AC-F7a-7.9: what changed in a covered month', () => {
     it('counts each change once, and only the ones of the month', async () => {
@@ -174,6 +94,7 @@ describe('AC-F7a-7.9: what changed in a covered month', () => {
                         paused: 1,
                         cancelScheduled: 1,
                         cancelled: 2,
+                        cancelledWhileStopped: 0,
                         planChanges: NO_PLAN_CHANGES
                     },
                     addons: NOTHING
