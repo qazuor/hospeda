@@ -130,11 +130,14 @@ async function readListingPresence(input: {
     const { tx, vertical, subject } = input;
     const limit = await readPlanLimit({ tx, vertical, planVersionId: subject.planVersionId });
     if (!subject.userId) return { kind: 'LISTINGS', vertical, limit, listings: [] };
-    const listings = await listingPublicationModel.listByOwner({
+    const owned = await listingPublicationModel.listByOwner({
         tx,
         vertical,
         ownerId: subject.userId
     });
+    // HOS-55: the limit and the restoration cover common listings only, so a complex
+    // or hotel must not take a place in the preview.
+    const listings = owned.filter((row) => row.family === 'SINGLE');
     const ids = listings.map((row) => row.id);
     const table = LISTING_TABLES[vertical]();
     const names =

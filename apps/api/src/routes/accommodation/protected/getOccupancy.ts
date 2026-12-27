@@ -38,7 +38,8 @@ export const protectedGetOccupancyRoute = createProtectedRoute({
     description:
         'Returns the full occupancy row set for an accommodation the actor owns ' +
         '(or may inspect with ACCOMMODATION_VIEW_ALL). Foreign rows answer 404. Supports an optional half-open ' +
-        '?from&to range; omit both to fetch every row.',
+        '?from&to range; omit both to fetch every row. In a listing with several units each row ' +
+        'carries its unitId, and the range is mandatory and limited to 62 days (400).',
     tags: ['Accommodations'],
     requestParams: {
         id: AccommodationIdSchema

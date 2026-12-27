@@ -43,7 +43,8 @@ export const publicGetOccupancyRoute = createPublicRoute({
     description:
         "Returns the accommodation's blocked days as a minimal public projection " +
         '({ date, isBlocked, source }) — no internal notes or actor ids. ' +
-        'Supports an optional half-open ?from&to range; omit both to fetch every row.',
+        'Supports an optional half-open ?from&to range; omit both to fetch every row. ' +
+        'A listing with several units lists a day only when all of them are occupied.',
     tags: ['Accommodations'],
     requestParams: {
         id: AccommodationIdSchema

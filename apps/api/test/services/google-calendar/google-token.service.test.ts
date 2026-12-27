@@ -66,6 +66,7 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     externalCalendarId: 'primary',
     syncToken: null,
     isActive: true,
+    hasFeedDigest: true,
     createdById: 'host-1',
     ...overrides
 });

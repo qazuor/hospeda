@@ -100,7 +100,14 @@ describe.each([
                 listingId: listing.id
             });
             expect(after?.publicationStatus).toBe(PublicationStatusEnum.DRAFT);
-            expect(await listingPublicationModel.countPublished({ tx, vertical, ownerId })).toBe(0);
+            expect(
+                await listingPublicationModel.countPublished({
+                    tx,
+                    vertical,
+                    ownerId,
+                    families: 'SINGLE'
+                })
+            ).toBe(0);
             expect(warn).toHaveBeenCalledWith(
                 expect.objectContaining({
                     vertical,
@@ -178,7 +185,14 @@ describe.each([
 
             // Assert
             expect(changed).toBe(true);
-            expect(await listingPublicationModel.countPublished({ tx, vertical, ownerId })).toBe(1);
+            expect(
+                await listingPublicationModel.countPublished({
+                    tx,
+                    vertical,
+                    ownerId,
+                    families: 'SINGLE'
+                })
+            ).toBe(1);
         });
     });
 });

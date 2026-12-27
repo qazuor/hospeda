@@ -23,7 +23,12 @@ async function fixture() {
         .returning();
     const [plan] = await db
         .insert(plans)
-        .values({ vertical: 'accommodation', slug: `reject-${crypto.randomUUID()}`, name: 'Basic' })
+        .values({
+            vertical: 'accommodation',
+            family: 'SINGLE',
+            slug: `reject-${crypto.randomUUID()}`,
+            name: 'Basic'
+        })
         .returning();
     const [version] = await db
         .insert(planVersions)

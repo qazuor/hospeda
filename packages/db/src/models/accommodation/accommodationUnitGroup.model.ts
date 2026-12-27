@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import {
     accommodationUnitGroups,
@@ -56,6 +56,41 @@ export class AccommodationUnitGroupModel extends BaseModelImpl<SelectAccommodati
                 this.entityName,
                 'findByAccommodation',
                 { accommodationId },
+                error instanceof Error ? error.message : String(error)
+            );
+        }
+    }
+
+    /**
+     * Lists the live groups of many listings in one query, in the owner's order.
+     *
+     * @param input.accommodationIds - The listings. None answers an empty list without a query.
+     * @param input.tx - Optional transaction client.
+     */
+    async findByAccommodationIds({
+        accommodationIds,
+        tx
+    }: {
+        readonly accommodationIds: readonly string[];
+        readonly tx?: DrizzleClient;
+    }): Promise<SelectAccommodationUnitGroup[]> {
+        if (accommodationIds.length === 0) return [];
+        try {
+            return await this.getClient(tx)
+                .select()
+                .from(accommodationUnitGroups)
+                .where(
+                    and(
+                        inArray(accommodationUnitGroups.accommodationId, [...accommodationIds]),
+                        isNull(accommodationUnitGroups.deletedAt)
+                    )
+                )
+                .orderBy(asc(accommodationUnitGroups.sortOrder), asc(accommodationUnitGroups.id));
+        } catch (error) {
+            throw new DbError(
+                this.entityName,
+                'findByAccommodationIds',
+                { count: accommodationIds.length },
                 error instanceof Error ? error.message : String(error)
             );
         }

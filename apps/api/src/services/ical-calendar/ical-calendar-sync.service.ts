@@ -78,6 +78,8 @@ import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { env } from '../../utils/env.js';
 import { apiLogger } from '../../utils/logger.js';
 import { sendNotification } from '../../utils/notification-helper.js';
+import { completeFeedDigest } from '../calendar-sync/calendar-duplicate-check.js';
+import { buildIcalFeedDigest } from '../calendar-sync/calendar-feed-digest.js';
 import {
     getMonthStartInMarketTimezone,
     getTodayInMarketTimezone
@@ -355,6 +357,14 @@ export const syncAccommodationIcalCalendar = async (params: {
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastErrorMessage: null
     });
+
+    if (!credential.hasFeedDigest) {
+        await completeFeedDigest({
+            ...connection,
+            externalCalendarId: null,
+            resolveDigest: () => buildIcalFeedDigest({ provider, feedUrl: credential.feedUrl })
+        });
+    }
 
     return { status: 'ok', removed, inserted };
 };

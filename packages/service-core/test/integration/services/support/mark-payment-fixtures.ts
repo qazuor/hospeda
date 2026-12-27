@@ -64,8 +64,8 @@ export async function markPaymentFixture(): Promise<MarkPaymentFixture> {
         .onConflictDoNothing();
     const planId = (
         await pool.query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `mark-payment-${crypto.randomUUID()}`, 'Mark payment plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `mark-payment-${crypto.randomUUID()}`, 'Mark payment plan', 'SINGLE']
         )
     ).rows[0]?.id;
     const versionId = (

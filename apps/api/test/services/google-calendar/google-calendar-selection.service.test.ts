@@ -60,6 +60,19 @@ vi.mock(
 vi.mock('../../../src/services/google-calendar/google-calendar-sync.service.js', () => ({
     syncAccommodationCalendar: mockSync
 }));
+const mockSaveUnlessConnected = vi.hoisted(() =>
+    vi.fn(({ save }: { save: (tx: string) => unknown }) => save('tx'))
+);
+vi.mock('../../../src/services/calendar-sync/calendar-duplicate-check.js', () => ({
+    saveUnlessConnected: mockSaveUnlessConnected
+}));
+vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
+    assertNotOwnExport: vi.fn(),
+    buildIcalFeedDigest: ({ provider, feedUrl }: { provider: string; feedUrl: string }) =>
+        `digest:${provider}:${feedUrl}`,
+    buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
+}));
+
 vi.mock('@repo/db', () => ({
     accommodationCalendarSyncModel: { updateExternalCalendarId: mockUpdateExternalCalendarId },
     accommodationOccupancyModel: {
@@ -86,6 +99,7 @@ const credential = (overrides: Record<string, unknown> = {}) => ({
     externalCalendarId: 'primary',
     syncToken: null,
     isActive: true,
+    hasFeedDigest: true,
     createdById: 'user-1',
     ...overrides
 });
@@ -144,6 +158,7 @@ describe('selectGoogleCalendar', () => {
         // Act
         const result = await selectGoogleCalendar({
             accommodationId: ACC,
+            unitId: null,
             calendarId: 'reservas@group.calendar.google.com'
         });
         // Assert
@@ -152,10 +167,14 @@ describe('selectGoogleCalendar', () => {
             calendarId: 'reservas@group.calendar.google.com',
             calendarName: 'Reservas'
         });
-        expect(mockUpdateExternalCalendarId).toHaveBeenCalledWith({
-            connectionId: 'conn-1',
-            externalCalendarId: 'reservas@group.calendar.google.com'
-        });
+        expect(mockUpdateExternalCalendarId).toHaveBeenCalledWith(
+            {
+                connectionId: 'conn-1',
+                externalCalendarId: 'reservas@group.calendar.google.com',
+                feedDigest: 'digest:reservas@group.calendar.google.com'
+            },
+            'tx'
+        );
         // Empty desired set + all-time lower bound = nothing of the old calendar survives.
         expect(mockReplaceFutureSyncOccupancy).toHaveBeenCalledWith({
             accommodationId: ACC,
@@ -174,7 +193,11 @@ describe('selectGoogleCalendar', () => {
     });
 
     it('does not wipe rows when the chosen calendar is the one already synced (primary alias)', async () => {
-        await selectGoogleCalendar({ accommodationId: ACC, calendarId: 'host@gmail.com' });
+        await selectGoogleCalendar({
+            accommodationId: ACC,
+            unitId: null,
+            calendarId: 'host@gmail.com'
+        });
         expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
         expect(mockSync).toHaveBeenCalledTimes(1);
     });
@@ -182,6 +205,7 @@ describe('selectGoogleCalendar', () => {
     it('rejects an id that is not in the account list and changes nothing', async () => {
         const result = await selectGoogleCalendar({
             accommodationId: ACC,
+            unitId: null,
             calendarId: 'someone-elses@group.calendar.google.com'
         });
         expect(result).toEqual({ status: 'invalid_calendar' });
@@ -190,9 +214,31 @@ describe('selectGoogleCalendar', () => {
         expect(mockSync).not.toHaveBeenCalled();
     });
 
+    it('keeps the previous calendar when another unit already uses the chosen one (HOS-4085)', async () => {
+        mockSaveUnlessConnected.mockRejectedValueOnce(new Error('already connected'));
+        await expect(
+            selectGoogleCalendar({
+                accommodationId: ACC,
+                unitId: 'unit-coral',
+                calendarId: 'reservas@group.calendar.google.com'
+            })
+        ).rejects.toThrow('already connected');
+        expect(mockGetGoogleCredential).toHaveBeenCalledWith({
+            accommodationId: ACC,
+            unitId: 'unit-coral'
+        });
+        expect(mockUpdateExternalCalendarId).not.toHaveBeenCalled();
+        expect(mockReplaceFutureSyncOccupancy).not.toHaveBeenCalled();
+        expect(mockSync).not.toHaveBeenCalled();
+    });
+
     it('reports not_connected when the connection is inactive', async () => {
         mockGetGoogleCredential.mockResolvedValue(null);
-        const result = await selectGoogleCalendar({ accommodationId: ACC, calendarId: 'x' });
+        const result = await selectGoogleCalendar({
+            accommodationId: ACC,
+            unitId: null,
+            calendarId: 'x'
+        });
         expect(result).toEqual({ status: 'not_connected' });
     });
 });

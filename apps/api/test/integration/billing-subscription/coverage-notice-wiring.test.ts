@@ -116,6 +116,7 @@ async function seedActiveWithPendingPayment(): Promise<{
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `b4-notice-wiring-${crypto.randomUUID()}`,
             name: 'B4 notice wiring'
         })

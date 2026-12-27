@@ -10,7 +10,8 @@ const candidates: readonly PublicationListing[] = ['a', 'b', 'c'].map((suffix, i
     ownerId: userId,
     publicationStatus: PublicationStatusEnum.UNPUBLISHED_BY_BILLING,
     createdAt: new Date(at.getTime() + index),
-    inactiveSince: at
+    inactiveSince: at,
+    family: 'SINGLE'
 }));
 
 describe('coverage restitution notice', () => {

@@ -96,6 +96,7 @@ async function signup(clock: ReturnType<typeof adjustableClock>) {
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `b43-cancel-seen-${crypto.randomUUID()}`,
             name: 'B4.3 cancellation seen'
         })

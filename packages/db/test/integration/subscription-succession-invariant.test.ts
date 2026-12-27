@@ -68,8 +68,12 @@ async function seedPlan(
     vertical: string
 ): Promise<{ planVersionId: string; billingOptionId: string }> {
     const plan = await client.query<{ id: string }>(
-        "INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, 'B3.2 plan') RETURNING id",
-        [vertical, `b3-succession-${crypto.randomUUID()}`]
+        "INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, 'B3.2 plan', $3) RETURNING id",
+        [
+            vertical,
+            `b3-succession-${crypto.randomUUID()}`,
+            vertical === 'accommodation' ? 'SINGLE' : null
+        ]
     );
     const planId = plan.rows[0]?.id as string;
     const version = await client.query<{ id: string }>(

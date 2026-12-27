@@ -274,7 +274,8 @@ describe('TEST:V9b:8 failure, cap and source-state integration', () => {
             await listingPublicationModel.countPublished({
                 tx: db,
                 vertical: VerticalEnum.ACCOMMODATION,
-                ownerId: userId
+                ownerId: userId,
+                families: 'SINGLE'
             })
         ).toBe(1);
         const events = await db

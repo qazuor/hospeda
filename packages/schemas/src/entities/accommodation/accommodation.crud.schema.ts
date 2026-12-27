@@ -4,6 +4,7 @@ import { AccommodationIdSchema } from '../../common/id.schema.js';
 import { stripShapeDefaults } from '../../utils/utils.js';
 import { AiTextImproveFieldTypeSchema } from '../ai/ai-text-improve.schema.js';
 import { AccommodationAmenityAttributesListSchema } from '../amenity/amenity.schema.js';
+import { AccommodationFamilyCreateShape } from './accommodation.family-create.schema.js';
 import {
     ACCOMMODATION_SLUG_MAX_LENGTH,
     AccommodationExtraInfoSchema,
@@ -72,6 +73,9 @@ export const AccommodationCreateInputSchema = AccommodationSchema.omit({
     // general create/update path.
     featuredByEntitlement: true
 }).extend({
+    // HOS-55. Create-only: changing the family later has its own operation. The service checks what
+    // each family requires, with `listFamilyCreateProblems`.
+    ...AccommodationFamilyCreateShape,
     /** Optional create-time business line selection; omitted values use the catalog preselection. */
     businessLines: z
         .array(z.enum(['standard'], { error: 'zodError.venue.businessLines.invalid' }), {

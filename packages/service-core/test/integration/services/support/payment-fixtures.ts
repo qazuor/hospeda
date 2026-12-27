@@ -73,8 +73,8 @@ export async function paymentFixture({
     if (!user) throw new Error('payment fixture user missing');
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `payment-${crypto.randomUUID()}`, 'Payment plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `payment-${crypto.randomUUID()}`, 'Payment plan', 'SINGLE']
         )
     ).rows[0]?.id;
     if (!planId) throw new Error('payment fixture plan missing');

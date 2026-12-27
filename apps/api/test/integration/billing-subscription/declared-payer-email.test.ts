@@ -46,6 +46,7 @@ async function fixture() {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `declared-payer-${crypto.randomUUID()}`,
             name: 'Basic'
         })

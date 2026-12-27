@@ -110,7 +110,7 @@ export async function insertUser(tx: DrizzleClient, prefix = 'itr'): Promise<str
 export async function insertPlan(tx: DrizzleClient, vertical = 'accommodation') {
     const slug = `itr-${crypto.randomUUID().slice(0, 8)}`;
     const plan = await tx.execute<{ id: string }>(
-        sql`INSERT INTO plan (vertical, slug, name) VALUES (${vertical}, ${slug}, 'Plan ITR') RETURNING id`
+        sql`INSERT INTO plan (vertical, slug, name, family) VALUES (${vertical}, ${slug}, 'Plan ITR', ${vertical === 'accommodation' ? 'SINGLE' : null}) RETURNING id`
     );
     const planId = String(plan.rows[0]?.id);
     const version = await tx.execute<{ id: string }>(

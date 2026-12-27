@@ -34,6 +34,8 @@ export interface UpsertConnectionInput extends ConnectionScope {
     readonly refreshTokenAuthTag?: string | null;
     readonly tokenScope?: string | null;
     readonly tokenExpiresAt?: Date | null;
+    /** Digest of the calendar (HOS-4085). Omitted, it stays NULL until the next sync. */
+    readonly feedDigest?: string | null;
     readonly createdById: string;
 }
 
@@ -83,7 +85,8 @@ function isLegacyUniqueViolation(error: unknown): boolean {
 /**
  * Creates the connection, or re-establishes it in place, keyed by listing, unit and provider.
  *
- * Reconnecting clears both digests: they may belong to another feed URL or account.
+ * Reconnecting replaces the feed digest and clears the account one: the stored ones may
+ * belong to another feed URL or account.
  *
  * While the old `(accommodation, provider)` index coexists with the per-unit one, two
  * simultaneous first connects of a common listing can collide on the OLD index, which the
@@ -116,7 +119,7 @@ export async function upsertConnectionByScope({
         refreshTokenAuthTag: connection.refreshTokenAuthTag ?? null,
         tokenScope: connection.tokenScope ?? null,
         tokenExpiresAt: connection.tokenExpiresAt ?? null,
-        feedDigest: null,
+        feedDigest: connection.feedDigest ?? null,
         providerAccountDigest: null,
         lastSyncStatus: 'PENDING' as const,
         isActive: true,

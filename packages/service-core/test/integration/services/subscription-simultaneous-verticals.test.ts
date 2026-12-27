@@ -52,8 +52,13 @@ beforeAll(async () => {
 async function seedChoice(userId: string, vertical: 'accommodation' | 'venue') {
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            [vertical, `vertical-${vertical}-${crypto.randomUUID()}`, `${vertical} plan`]
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            [
+                vertical,
+                `vertical-${vertical}-${crypto.randomUUID()}`,
+                `${vertical} plan`,
+                vertical === 'accommodation' ? 'SINGLE' : null
+            ]
         )
     ).rows[0]?.id;
     if (!planId) throw new Error(`missing ${vertical} plan`);

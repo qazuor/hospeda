@@ -15,7 +15,12 @@ async function seed(tx: DrizzleClient) {
     async function chain(vertical: 'tourist' | 'accommodation') {
         const [plan] = await tx
             .insert(plans)
-            .values({ vertical, slug: `vip-${crypto.randomUUID()}`, name: 'VIP' })
+            .values({
+                vertical,
+                family: vertical === 'accommodation' ? 'SINGLE' : null,
+                slug: `vip-${crypto.randomUUID()}`,
+                name: 'VIP'
+            })
             .returning();
         if (!plan) throw new Error('Expected a plan');
         const [version] = await tx

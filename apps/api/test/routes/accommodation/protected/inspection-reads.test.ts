@@ -89,7 +89,12 @@ async function answer(
 
 beforeEach(() => {
     vi.clearAllMocks();
-    findById.mockResolvedValue({ id: ID, ownerId: OWNER_ID, deletedAt: null });
+    findById.mockResolvedValue({
+        id: ID,
+        ownerId: OWNER_ID,
+        family: 'SINGLE',
+        deletedAt: null
+    });
     findMedia.mockResolvedValue({ items: [] });
     findOccupancy.mockResolvedValue([]);
     findCalendar.mockResolvedValue(null);

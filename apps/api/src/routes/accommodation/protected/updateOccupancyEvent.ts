@@ -57,7 +57,8 @@ export const protectedUpdateOccupancyEventRoute = createProtectedRoute({
         'new range with note, in a single transaction. Sync-sourced rows (GOOGLE_CALENDAR/' +
         'AIRBNB/BOOKING/OTHER) on any of those dates are never touched. Requires ' +
         'ACCOMMODATION_OCCUPANCY_MANAGE, ownership, and a live CAN_USE_CALENDAR entitlement ' +
-        "on the accommodation owner's plan.",
+        "on the accommodation owner's plan. " +
+        'Answers 422 UNIT_REQUIRED in a listing with several units.',
     tags: ['Accommodations'],
     requestParams: {
         id: AccommodationIdSchema

@@ -53,7 +53,8 @@ export const protectedBatchOccupancyRoute = createProtectedRoute({
         'Toggles a set of dates blocked/unblocked. isBlocked=true idempotently upserts ' +
         'source=MANUAL rows; isBlocked=false deletes only the MANUAL rows for those dates. ' +
         'Requires ACCOMMODATION_OCCUPANCY_MANAGE, ownership, and a live CAN_USE_CALENDAR ' +
-        "entitlement on the accommodation owner's plan.",
+        "entitlement on the accommodation owner's plan. " +
+        'Answers 422 UNIT_REQUIRED in a listing with several units.',
     tags: ['Accommodations'],
     requestParams: {
         id: AccommodationIdSchema

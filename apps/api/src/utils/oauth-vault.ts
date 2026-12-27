@@ -21,7 +21,7 @@
  * @module utils/oauth-vault
  */
 
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 import { env } from './env.js';
 
 /** AES-256-GCM. */
@@ -59,6 +59,25 @@ function deriveKey(): Buffer {
     }
     // sha256 always yields exactly 32 bytes — the AES-256 key length.
     return createHash('sha256').update(masterKey, 'utf8').digest();
+}
+
+/**
+ * Keyed digest of a value (HMAC-SHA256), to compare secrets without storing them (HOS-4085).
+ *
+ * Each context gets its own subkey, so the digests of two uses never match each other and
+ * the encryption key itself is never used to authenticate.
+ *
+ * @param input.context - Names the use and its version, e.g. `hospeda:calendar-feed:v1`.
+ * @param input.value - The value to digest. MUST NOT be logged when it is a secret.
+ * @returns 64 hexadecimal characters.
+ * @throws {Error} When the master key is not configured.
+ */
+export function hmacWithVaultKey(input: {
+    readonly context: string;
+    readonly value: string;
+}): string {
+    const subkey = createHmac('sha256', deriveKey()).update(input.context, 'utf8').digest();
+    return createHmac('sha256', subkey).update(input.value, 'utf8').digest('hex');
 }
 
 /**

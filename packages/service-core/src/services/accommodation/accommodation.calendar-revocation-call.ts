@@ -25,8 +25,6 @@ export interface AskPortToRevokeInput {
     readonly port: CalendarConnectionRevocationPort | undefined;
     /** The connection row whose credential to revoke. */
     readonly connectionId: string;
-    /** The accommodation whose connection is being closed. */
-    readonly accommodationId: string;
     /** The connection's provider. */
     readonly provider: OccupancySourceEnum;
 }
@@ -43,7 +41,7 @@ export interface AskPortToRevokeInput {
  * `{ revoked: true }` or a well-formed failure is treated as a failure, so it
  * gets recorded rather than crashing.
  *
- * @param input - Port, connection id, accommodation id and provider — see {@link AskPortToRevokeInput}.
+ * @param input - Port, connection id and provider — see {@link AskPortToRevokeInput}.
  * @returns A well-formed outcome, always. Never throws.
  *
  * @example
@@ -51,7 +49,6 @@ export interface AskPortToRevokeInput {
  * const outcome = await askPortToRevoke({
  *     port: getCalendarConnectionRevocationPort(),
  *     connectionId,
- *     accommodationId,
  *     provider: OccupancySourceEnum.GOOGLE_CALENDAR
  * });
  * ```
@@ -59,7 +56,7 @@ export interface AskPortToRevokeInput {
 export async function askPortToRevoke(
     input: AskPortToRevokeInput
 ): Promise<CalendarConnectionRevocationResult> {
-    const { port, connectionId, accommodationId, provider } = input;
+    const { port, connectionId, provider } = input;
 
     if (port === undefined) {
         return { revoked: false, reason: 'no revocation adapter registered' };
@@ -67,7 +64,7 @@ export async function askPortToRevoke(
 
     let raw: unknown;
     try {
-        raw = await port.revoke({ connectionId, accommodationId, provider });
+        raw = await port.revoke({ connectionId, provider });
     } catch (error) {
         return {
             revoked: false,

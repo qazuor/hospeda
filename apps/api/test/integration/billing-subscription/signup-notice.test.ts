@@ -60,7 +60,12 @@ async function createOption(
     }
     const [plan] = await getDb()
         .insert(plans)
-        .values({ vertical, slug: `b13a-notice-${randomUUID()}`, name: 'Checkout plan' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `b13a-notice-${randomUUID()}`,
+            name: 'Checkout plan'
+        })
         .returning();
     if (!plan) throw new Error('No signup notice plan');
     const [version] = await getDb()

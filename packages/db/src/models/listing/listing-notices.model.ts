@@ -1,3 +1,4 @@
+import type { AccommodationFamily } from '@repo/schemas';
 import { PublicationStatusEnum } from '@repo/schemas';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
@@ -8,7 +9,7 @@ import {
 import { fixRequests } from '../../schemas/listing/fix_request.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 import type { OpenListingFixRequest } from './listing-moderation.model.ts';
-import type { ListingVertical } from './listing-publication.model.ts';
+import { type ListingVertical, listingFamily } from './listing-publication.model.ts';
 
 const TABLES: Record<ListingVertical, string> = {
     accommodation: 'accommodations',
@@ -51,6 +52,8 @@ export interface ListingBusinessLinesChangeFact {
 export interface ListingNoticeRow {
     readonly id: string;
     readonly name: string;
+    /** HOS-55: only a `SINGLE` listing uses up the plan's listing cap. */
+    readonly family: AccommodationFamily;
     readonly publicationStatus: PublicationStatusEnum;
     readonly deletionAnnouncedAt: Date | null;
     /** The most recent transition INTO the listing's current status, if recorded. */
@@ -70,6 +73,8 @@ export interface ListingNoticeRow {
 export interface ListingNoticeListing {
     readonly id: string;
     readonly name: string;
+    /** HOS-55: only a `SINGLE` listing uses up the plan's listing cap. */
+    readonly family: AccommodationFamily;
     readonly publicationStatus: PublicationStatusEnum;
     readonly deletionAnnouncedAt: Date | null;
 }
@@ -240,6 +245,7 @@ export function assembleListingNoticeRows(input: {
         return {
             id: listing.id,
             name: listing.name,
+            family: listing.family,
             publicationStatus: listing.publicationStatus,
             deletionAnnouncedAt: listing.deletionAnnouncedAt,
             enteredCurrentStatus: latest(
@@ -286,10 +292,12 @@ export const listingNoticesModel = {
         const result = await client.execute(sql<{
             id: string;
             name: string;
+            family: string;
             publicationStatus: string;
             deletionAnnouncedAt: string | Date | null;
         }>`
-            SELECT id, name, publication_status AS "publicationStatus",
+            SELECT id, name, ${listingFamily(args.vertical)} AS family,
+                   publication_status AS "publicationStatus",
                    deletion_announced_at AS "deletionAnnouncedAt"
             FROM ${sql.identifier(TABLES[args.vertical])}
             WHERE owner_id = ${args.ownerId}::uuid AND deleted_at IS NULL
@@ -297,6 +305,7 @@ export const listingNoticesModel = {
         const listings: ListingNoticeListing[] = result.rows.map((row) => ({
             id: String(row.id),
             name: String(row.name),
+            family: row.family as AccommodationFamily,
             publicationStatus: row.publicationStatus as PublicationStatusEnum,
             deletionAnnouncedAt:
                 row.deletionAnnouncedAt === null || row.deletionAnnouncedAt === undefined

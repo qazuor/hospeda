@@ -42,6 +42,12 @@ import { createMockDestination } from '../factories/destinationFactory';
 import { createEventUpdateInput, createMockEvent } from '../factories/eventFactory';
 import { TagFactoryBuilder } from '../factories/tagFactory';
 
+// The function of complexes and hotels is off, as today: the accommodation fixture is a common
+// listing of class HOTEL, one of the few that ask for it (HOS-4470).
+vi.mock('../../src/services/accommodation-unit/accommodation-families-flag', () => ({
+    canUseAccommodationFamilies: async () => false
+}));
+
 // HOS-296: `_assignHostRoleIfNeeded` fires on every accommodation update and
 // calls the role-write primitive, which opens a real transaction. These hook
 // tests run with no database, so the whole primitive module is stubbed —

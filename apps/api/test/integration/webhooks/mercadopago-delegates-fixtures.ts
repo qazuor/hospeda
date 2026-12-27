@@ -131,6 +131,7 @@ export async function createSignupOption() {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `hos1676-${crypto.randomUUID()}`,
             name: 'HOS-1676 delegates'
         })

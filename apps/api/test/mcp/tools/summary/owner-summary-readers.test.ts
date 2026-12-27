@@ -34,6 +34,7 @@ const notice = (overrides: Record<string, unknown>) => ({
     name: 'Casa',
     publicationStatus: PublicationStatusEnum.MODERATED,
     deletionAnnouncedAt: null,
+    family: 'SINGLE' as const,
     enteredCurrentStatus: null,
     lastLift: null,
     openFixRequest: null,

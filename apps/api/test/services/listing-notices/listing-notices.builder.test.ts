@@ -38,6 +38,7 @@ function row(
         id: ID,
         name: 'Cabaña del Río',
         deletionAnnouncedAt: null,
+        family: 'SINGLE',
         enteredCurrentStatus: null,
         lastLift: null,
         openFixRequest: null,
@@ -367,6 +368,47 @@ describe('TEST:V8a:7 one notice per kind (AC:V8a:6)', () => {
         ).toEqual([{ kind: 'SURPLUS' }]);
     });
 
+    describe('complexes and hotels are outside the listing quota (HOS-55)', () => {
+        const lift = {
+            at: daysAgo(2),
+            returnedTo: S.UNPUBLISHED_BY_BILLING
+        };
+        const build = (rows: readonly ListingNoticeRow[], publishLimit: number) =>
+            buildListingNoticeItems({ rows, coverage: COVERED, now: NOW, publishLimit });
+
+        it('a published complex does not fill the quota of a common listing', () => {
+            const items = build(
+                [
+                    row({ publicationStatus: S.UNPUBLISHED_BY_BILLING, lastLift: lift }),
+                    row({ id: 'complex', family: 'COMPLEX', publicationStatus: S.PUBLISHED })
+                ],
+                1
+            );
+            expect(items[0]?.notices).toEqual([
+                expect.objectContaining({
+                    kind: 'MODERATION_LIFTED',
+                    unpublishedBecause: 'FREE_SLOT'
+                })
+            ]);
+        });
+
+        it('an unpublished complex is never told that the quota is full', () => {
+            const items = build(
+                [
+                    row({
+                        family: 'COMPLEX',
+                        publicationStatus: S.UNPUBLISHED_BY_BILLING,
+                        lastLift: lift
+                    }),
+                    row({ id: 'common', publicationStatus: S.PUBLISHED })
+                ],
+                1
+            );
+            expect(items[0]?.notices.map((notice) => notice.kind)).toEqual(['MODERATION_LIFTED']);
+            expect(items[0]?.notices[0]).not.toHaveProperty('unpublishedBecause');
+        });
+    });
+
     it('UNPUBLISHED_BY_BILLING without coverage is NOT surplus', () => {
         // Act + Assert
         expect(noticesOf({ row: row({ publicationStatus: S.UNPUBLISHED_BY_BILLING }) })).toEqual(
@@ -390,6 +432,7 @@ describe('TEST:V8a:7 recurring listing add-ons (H7)', () => {
                     name: 'Cabaña del Río',
                     publicationStatus: S.PUBLISHED,
                     deletionAnnouncedAt: null,
+                    family: 'SINGLE',
                     enteredCurrentStatus: null,
                     lastLift: null,
                     openFixRequest: null

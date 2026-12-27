@@ -22,6 +22,12 @@ class MockAccommodationModel {
     hardDelete = vi.fn();
 }
 
+// The function of complexes and hotels is off, as today: these fixtures are common listings of
+// class HOTEL, the only ones that ask for it (HOS-4470).
+vi.mock('../../../src/services/accommodation-unit/accommodation-families-flag', () => ({
+    canUseAccommodationFamilies: async () => false
+}));
+
 // Mock DestinationService
 vi.mock('../../../src/services/destination/destination.service', () => ({
     DestinationService: vi.fn().mockImplementation(function () {
@@ -211,5 +217,46 @@ describe('AccommodationService business-line validation hooks', () => {
         await expect(
             service.runBeforeUpdate({ name: 'Updated hotel' }, createActor({ id: 'owner' }))
         ).resolves.toMatchObject({ name: 'Updated hotel' });
+    });
+
+    it('refuses a complex on create while the owner does not have the function (HOS-4470)', async () => {
+        const model = new MockAccommodationModel();
+        const service = new TestAccommodationService({} as ServiceConfig, model as never);
+
+        await expect(
+            service.runBeforeCreate(
+                {
+                    family: 'COMPLEX',
+                    unitNoun: 'CABIN',
+                    type: AccommodationTypeEnum.CABIN,
+                    name: 'Cabañas del río',
+                    slug: 'cabanas-del-rio',
+                    description: 'Seis cabañas frente al río.',
+                    summary: 'Seis cabañas.',
+                    ownerId: 'owner',
+                    destinationId: undefined as never,
+                    averageRating: 0
+                },
+                createActor({ id: 'owner' })
+            )
+        ).rejects.toMatchObject({ code: ServiceErrorCode.FAMILY_NOT_AVAILABLE });
+    });
+
+    it('refuses to turn a common listing into a hotel on update (HOS-4470, AC-1.11)', async () => {
+        const model = new MockAccommodationModel();
+        model.findById.mockResolvedValue({
+            id: 'accommodation-id',
+            family: 'SINGLE',
+            type: AccommodationTypeEnum.CABIN,
+            businessLines: ['standard']
+        });
+        const service = new TestAccommodationService({} as ServiceConfig, model as never);
+
+        await expect(
+            service.runBeforeUpdate(
+                { type: AccommodationTypeEnum.HOTEL },
+                createActor({ id: 'owner' })
+            )
+        ).rejects.toMatchObject({ code: ServiceErrorCode.TYPE_NOT_ALLOWED_FOR_FAMILY });
     });
 });

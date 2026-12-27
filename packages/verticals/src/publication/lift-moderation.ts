@@ -42,6 +42,9 @@ export type LiftModerationResult =
  * touched and the owner's notice says the quota is full. The COUNT of published
  * listings therefore depends only on the quota, not on the path taken; which
  * listings fill it can still change through moderation (F-8V3A2-003).
+ *
+ * The quota counts common listings only (HOS-55): a complex or hotel coming back
+ * through PB13 stays unpublished, and its notice does not blame a full quota.
  */
 export async function liftModeration(args: {
     readonly unitOfWork: PublicationUnitOfWork;
@@ -104,7 +107,7 @@ export async function liftModeration(args: {
             let publicationStatus = firstTarget;
             let quotaFull = false;
             const revalidateIds: string[] = [];
-            if (transition === 'PB13') {
+            if (transition === 'PB13' && listing.family === 'SINGLE') {
                 const coverage = await args.billing.coverage({
                     userId: args.ownerId,
                     vertical: args.vertical
@@ -118,7 +121,8 @@ export async function liftModeration(args: {
                 if (coverage.covered && limit !== null) {
                     const publishedCount = await tx.countPublished({
                         vertical: args.vertical,
-                        ownerId: args.ownerId
+                        ownerId: args.ownerId,
+                        families: 'SINGLE'
                     });
                     if (publishedCount < limit) {
                         const restored = await tx.setPublicationStatus({

@@ -13,7 +13,8 @@ const fallen = (id: string, createdOffset: number): PublicationListing => ({
     ownerId: userId,
     publicationStatus: PublicationStatusEnum.UNPUBLISHED_BY_BILLING,
     createdAt: new Date(at.getTime() + createdOffset),
-    inactiveSince: at
+    inactiveSince: at,
+    family: 'SINGLE'
 });
 
 describe('coverage return with a full cap (HOS-1984)', () => {

@@ -12,7 +12,8 @@ const candidates: readonly PublicationListing[] = [completeId, incompleteId].map
     ownerId: userId,
     publicationStatus: PublicationStatusEnum.UNPUBLISHED_BY_BILLING,
     createdAt: new Date(at.getTime() + index),
-    inactiveSince: at
+    inactiveSince: at,
+    family: 'SINGLE'
 }));
 
 describe('coverage restitution completeness', () => {
@@ -39,7 +40,8 @@ describe('coverage restitution completeness', () => {
             ownerId: userId,
             publicationStatus: PublicationStatusEnum.UNPUBLISHED_BY_BILLING,
             createdAt: new Date(at.getTime() + index),
-            inactiveSince: at
+            inactiveSince: at,
+            family: 'SINGLE'
         })) satisfies readonly PublicationListing[];
         const harness = makeHarness({
             listings: orderedCandidates,

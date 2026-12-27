@@ -212,6 +212,7 @@ async function seedLimitVersion(input: { limit: number; suffix: string }) {
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `scheduled-${input.suffix}-${randomUUID()}`,
             name: `Scheduled ${input.suffix}`
         })

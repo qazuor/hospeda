@@ -135,7 +135,10 @@ export function buildStatusNotice(input: {
                 }
             };
         case PublicationStatusEnum.UNPUBLISHED_BY_BILLING:
-            return { notice: input.covered ? { kind: 'SURPLUS' } : null };
+            // «Lowered by the quota» is only true of a listing the quota counts (HOS-55).
+            return {
+                notice: input.covered && row.family === 'SINGLE' ? { kind: 'SURPLUS' } : null
+            };
         case PublicationStatusEnum.DRAFT:
         case PublicationStatusEnum.PUBLISHED:
             return { notice: null };
@@ -212,8 +215,10 @@ export function buildListingNoticeItems(input: {
     readonly addonNames?: ReadonlyMap<string, string>;
     readonly vertical?: ListingNoticeVertical;
 }): readonly ListingNoticesItem[] {
+    // HOS-55: the quota counts common listings only.
     const published = input.rows.filter(
-        (row) => row.publicationStatus === PublicationStatusEnum.PUBLISHED
+        (row) =>
+            row.family === 'SINGLE' && row.publicationStatus === PublicationStatusEnum.PUBLISHED
     ).length;
     const windowStart = input.now.getTime() - LIFT_NOTICE_WINDOW_DAYS * DAY_MS;
     return input.rows.map((row) => {
@@ -228,7 +233,8 @@ export function buildListingNoticeItems(input: {
             liftShown && lift.returnedTo === PublicationStatusEnum.UNPUBLISHED_BY_BILLING
                 ? resolveUnpublishedBecause({
                       covered: input.coverage.covered,
-                      limit: input.publishLimit,
+                      // No listing quota applies to a complex or hotel: leave the reason unresolved.
+                      limit: row.family === 'SINGLE' ? input.publishLimit : undefined,
                       published
                   })
                 : null;

@@ -1,5 +1,6 @@
+import type { AccommodationFamily } from '@repo/schemas';
 import { PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 import type { DrizzleClient } from '../../types.ts';
 import { dbLogger } from '../../utils/logger.ts';
 import { domainEventModel } from '../domain-event/domain-event.model.ts';
@@ -17,7 +18,15 @@ export interface PublicationListing {
     readonly publicationStatus: PublicationStatusEnum;
     readonly createdAt: Date;
     readonly inactiveSince: Date;
+    /** HOS-55: `SINGLE` for a common listing, and always for venues and experiences. */
+    readonly family: AccommodationFamily;
 }
+
+/**
+ * Which published listings a count covers (HOS-55): the common ones, which are
+ * the only ones that use up the plan's listing cap, or those of any family.
+ */
+export type PublishedFamilies = 'SINGLE' | 'ANY';
 
 /** Stable cursor for the daily listing reconciler. */
 export interface ListingReconcilerCursor {
@@ -47,13 +56,22 @@ function table(vertical: ListingVertical) {
     return sql.identifier(TABLES[vertical]);
 }
 
+/**
+ * The listing's family as SQL. Only `accommodations` has the column: a venue or an
+ * experience is always a common listing.
+ */
+export function listingFamily(vertical: ListingVertical): SQL {
+    return vertical === VerticalEnum.ACCOMMODATION ? sql.raw('family') : sql.raw("'SINGLE'::text");
+}
+
 function listingRow(row: Record<string, unknown>): PublicationListing {
     return {
         id: String(row.id),
         ownerId: String(row.ownerId),
         publicationStatus: row.publicationStatus as PublicationStatusEnum,
         createdAt: new Date(String(row.createdAt)),
-        inactiveSince: new Date(String(row.inactiveSince))
+        inactiveSince: new Date(String(row.inactiveSince)),
+        family: row.family as AccommodationFamily
     };
 }
 
@@ -128,27 +146,35 @@ export const listingPublicationModel = {
                     : null
         };
     },
-    /** Reads owner listing state counts without locking rows. */
+    /**
+     * Reads owner listing state counts without locking rows. They cover common
+     * listings only, the ones the plan's listing cap counts; `publishedAnyFamily`
+     * adds complexes and hotels, which also lose their page without coverage (HOS-55).
+     */
     async summarizeOwnerListings(args: {
         readonly tx: DrizzleClient;
         readonly vertical: ListingVertical;
         readonly ownerId: string;
     }): Promise<{
         readonly published: number;
+        readonly publishedAnyFamily: number;
         readonly unpublishedByBilling: number;
         readonly archived: number;
         readonly archivedReturnable: number;
     }> {
+        const single = sql`${listingFamily(args.vertical)} = 'SINGLE'`;
         const result = await args.tx.execute(sql<{
             published: string;
+            publishedAnyFamily: string;
             unpublishedByBilling: string;
             archived: string;
             archivedReturnable: string;
         }>`SELECT
-            count(*) FILTER (WHERE l.publication_status = 'PUBLISHED')::text AS published,
-            count(*) FILTER (WHERE l.publication_status = 'UNPUBLISHED_BY_BILLING')::text AS "unpublishedByBilling",
-            count(*) FILTER (WHERE l.publication_status = 'ARCHIVED')::text AS archived,
-            count(*) FILTER (WHERE l.publication_status = 'ARCHIVED' AND EXISTS (
+            count(*) FILTER (WHERE ${single} AND l.publication_status = 'PUBLISHED')::text AS published,
+            count(*) FILTER (WHERE l.publication_status = 'PUBLISHED')::text AS "publishedAnyFamily",
+            count(*) FILTER (WHERE ${single} AND l.publication_status = 'UNPUBLISHED_BY_BILLING')::text AS "unpublishedByBilling",
+            count(*) FILTER (WHERE ${single} AND l.publication_status = 'ARCHIVED')::text AS archived,
+            count(*) FILTER (WHERE ${single} AND l.publication_status = 'ARCHIVED' AND EXISTS (
                 SELECT 1 FROM (
                     SELECT (change->>'old') AS origin
                     FROM domain_event AS e
@@ -165,6 +191,7 @@ export const listingPublicationModel = {
         const row = result.rows[0];
         return {
             published: Number(row?.published ?? 0),
+            publishedAnyFamily: Number(row?.publishedAnyFamily ?? 0),
             unpublishedByBilling: Number(row?.unpublishedByBilling ?? 0),
             archived: Number(row?.archived ?? 0),
             archivedReturnable: Number(row?.archivedReturnable ?? 0)
@@ -220,22 +247,31 @@ export const listingPublicationModel = {
     }): Promise<PublicationListing | null> {
         const result = await args.tx.execute(sql<PublicationListing>`
             SELECT id, owner_id AS "ownerId", publication_status AS "publicationStatus",
-                   created_at AS "createdAt", inactive_since AS "inactiveSince"
+                   created_at AS "createdAt", inactive_since AS "inactiveSince",
+                   ${listingFamily(args.vertical)} AS family
             FROM ${table(args.vertical)} WHERE id = ${args.listingId} AND deleted_at IS NULL
             FOR UPDATE`);
         return result.rows[0] ? listingRow(result.rows[0]) : null;
     },
 
-    /** Counts published listings in the owner's vertical. */
+    /**
+     * Counts published listings in the owner's vertical. `families` is required so
+     * every caller declares whether complexes and hotels count (HOS-55).
+     */
     async countPublished(args: {
         readonly tx: DrizzleClient;
         readonly vertical: ListingVertical;
         readonly ownerId: string;
+        readonly families: PublishedFamilies;
     }): Promise<number> {
+        const family =
+            args.families === 'SINGLE'
+                ? sql`AND ${listingFamily(args.vertical)} = 'SINGLE'`
+                : sql``;
         const result = await args.tx.execute(sql<{ count: string }>`
             SELECT count(*)::text AS count FROM ${table(args.vertical)}
             WHERE owner_id = ${args.ownerId} AND deleted_at IS NULL
-              AND publication_status = 'PUBLISHED'`);
+              AND publication_status = 'PUBLISHED' ${family}`);
         return Number(result.rows[0]?.count ?? 0);
     },
 
@@ -247,7 +283,8 @@ export const listingPublicationModel = {
     }): Promise<readonly PublicationListing[]> {
         const result = await args.tx.execute(sql<PublicationListing>`
             SELECT id, owner_id AS "ownerId", publication_status AS "publicationStatus",
-                   created_at AS "createdAt", inactive_since AS "inactiveSince"
+                   created_at AS "createdAt", inactive_since AS "inactiveSince",
+                   ${listingFamily(args.vertical)} AS family
             FROM ${table(args.vertical)}
             WHERE owner_id = ${args.ownerId} AND deleted_at IS NULL`);
         return result.rows.map(listingRow);

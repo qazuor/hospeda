@@ -80,6 +80,7 @@ async function plan(f: Fixture, grants: boolean): Promise<string> {
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `hos1718-plan-${randomUUID()}`,
             name: 'Featured plan'
         })

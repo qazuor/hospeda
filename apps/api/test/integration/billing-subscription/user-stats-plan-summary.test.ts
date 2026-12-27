@@ -50,6 +50,7 @@ async function seedVenuePrincipal(ownerId: string) {
         .insert(plans)
         .values({
             vertical: VerticalEnum.VENUE,
+            family: null,
             slug: `stats-${crypto.randomUUID()}`,
             name: 'Venue test plan'
         })

@@ -36,6 +36,7 @@ async function seedCatalog() {
         .insert(plans)
         .values({
             vertical: VerticalEnum.PARTNER,
+            family: null,
             slug: `action-6-plan-${randomUUID()}`,
             name: 'Action 6 plan'
         })

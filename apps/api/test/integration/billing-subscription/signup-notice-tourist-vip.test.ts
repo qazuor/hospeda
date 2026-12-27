@@ -50,6 +50,7 @@ async function createOption(
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `b13a-vip-notice-${randomUUID()}`,
             name: 'Tourist VIP notice plan'
         })

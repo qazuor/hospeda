@@ -257,6 +257,7 @@ describe('PUT /:id/calendar-sync/google/calendar', () => {
         expect(body.data.sync.status).toBe('ok');
         expect(mockSelect).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             calendarId: 'reservas@group.calendar.google.com'
         });
     });

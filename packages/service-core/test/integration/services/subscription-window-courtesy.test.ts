@@ -76,8 +76,8 @@ async function seedChoice() {
     if (!user) throw new Error('No user');
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `b3-courtesy-${crypto.randomUUID()}`, 'Básico']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `b3-courtesy-${crypto.randomUUID()}`, 'Básico', 'SINGLE']
         )
     ).rows[0]?.id;
     if (!planId) throw new Error('No plan');

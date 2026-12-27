@@ -65,7 +65,12 @@ async function seedChoice() {
         .returning();
     const [plan] = await db
         .insert(plans)
-        .values({ vertical: 'accommodation', slug: `retry-${crypto.randomUUID()}`, name: 'Basic' })
+        .values({
+            vertical: 'accommodation',
+            family: 'SINGLE',
+            slug: `retry-${crypto.randomUUID()}`,
+            name: 'Basic'
+        })
         .returning();
     const [version] = await db
         .insert(planVersions)

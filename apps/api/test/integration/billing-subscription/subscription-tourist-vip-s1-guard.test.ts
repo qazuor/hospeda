@@ -54,6 +54,7 @@ describe('subscription Tourist VIP S1 guard (TEST:B3:29)', () => {
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `b3-title-${crypto.randomUUID()}`,
                 name: 'Inherited plan'
             })

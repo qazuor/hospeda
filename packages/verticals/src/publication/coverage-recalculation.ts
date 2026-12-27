@@ -35,6 +35,10 @@ export interface CoverageRecalculationResult {
  * description — without changing any publication status, so revalidating only
  * the rows that moved would leave the paid pages cached
  * (HOS-1787 F-V1-029; HOS-1793).
+ *
+ * Losing coverage lowers every listing. While covered, the surplus and the
+ * restoration work on common (`SINGLE`) listings only, because the listing cap
+ * does not count complexes and hotels (HOS-55).
  */
 export async function recalculateCoverage(args: {
     readonly unitOfWork: PublicationUnitOfWork;
@@ -122,6 +126,7 @@ export async function recalculateCoverage(args: {
                 };
             }
 
+            const singles = applicable.filter((row) => row.family === 'SINGLE');
             const limit = args.liveLimit
                 ? await args.liveLimit({ userId: args.userId, vertical: args.vertical })
                 : await tx.readDeclaredPublishLimit({
@@ -129,7 +134,9 @@ export async function recalculateCoverage(args: {
                       vertical: args.vertical
                   });
             const archived = listings.filter(
-                (row) => row.publicationStatus === PublicationStatusEnum.ARCHIVED
+                (row) =>
+                    row.family === 'SINGLE' &&
+                    row.publicationStatus === PublicationStatusEnum.ARCHIVED
             );
             const origins = await tx.readArchiveOrigins({
                 vertical: args.vertical,
@@ -138,10 +145,10 @@ export async function recalculateCoverage(args: {
             const archivedCandidates = archived.filter((row) =>
                 isRestorableArchiveOrigin({ origin: origins.get(row.id) })
             );
-            const candidatesAtStart = applicable.filter(
+            const candidatesAtStart = singles.filter(
                 (row) => row.publicationStatus === PublicationStatusEnum.UNPUBLISHED_BY_BILLING
             );
-            const publicationRows = applicable.filter(
+            const publicationRows = singles.filter(
                 (row) =>
                     row.publicationStatus === PublicationStatusEnum.PUBLISHED ||
                     row.publicationStatus === PublicationStatusEnum.UNPUBLISHED_BY_BILLING
@@ -162,14 +169,14 @@ export async function recalculateCoverage(args: {
             });
             if (limit !== null) {
                 const toLower = selectSurplusToLower({
-                    published: applicable
+                    published: singles
                         .filter((row) => row.publicationStatus === PublicationStatusEnum.PUBLISHED)
                         .map(entry),
                     limit,
                     keep: args.keepListingIds
                 });
                 for (const candidate of toLower) {
-                    const listing = applicable.find((row) => row.id === candidate.id);
+                    const listing = singles.find((row) => row.id === candidate.id);
                     if (!listing) continue;
                     const changed = await tx.setPublicationStatus({
                         vertical: args.vertical,
@@ -200,7 +207,8 @@ export async function recalculateCoverage(args: {
             if (limit !== null) {
                 const publishedNow = await tx.countPublished({
                     vertical: args.vertical,
-                    ownerId: args.userId
+                    ownerId: args.userId,
+                    families: 'SINGLE'
                 });
                 let available = Math.max(0, limit - publishedNow);
                 const returning = [...candidatesAtStart, ...archivedCandidates];

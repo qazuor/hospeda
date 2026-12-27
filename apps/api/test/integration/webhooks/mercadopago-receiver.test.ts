@@ -54,7 +54,12 @@ async function createPendingSignup() {
     if (!user) throw new Error('No user created');
     const [plan] = await db
         .insert(plans)
-        .values({ vertical: 'accommodation', slug: `b36-${crypto.randomUUID()}`, name: 'Básico' })
+        .values({
+            vertical: 'accommodation',
+            family: 'SINGLE',
+            slug: `b36-${crypto.randomUUID()}`,
+            name: 'Básico'
+        })
         .returning();
     if (!plan) throw new Error('No plan created');
     const [version] = await db

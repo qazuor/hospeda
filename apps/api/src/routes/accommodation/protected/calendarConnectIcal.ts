@@ -55,6 +55,7 @@ import {
 import { assertOccupancyManageAccess, ServiceError } from '@repo/service-core';
 import type { Context } from 'hono';
 
+import { assertNotOwnExport } from '../../../services/calendar-sync/calendar-feed-digest';
 import { getTodayInMarketTimezone } from '../../../services/calendar-sync/date-range';
 import { syncAccommodationIcalCalendar } from '../../../services/ical-calendar/ical-calendar-sync.service';
 import type { IcalProvider } from '../../../services/ical-calendar/ical-credential.repository';
@@ -145,6 +146,9 @@ export const protectedCalendarConnectIcalRoute = createProtectedRoute({
 
         // Ownership + MANAGE (throws ServiceError NOT_FOUND / FORBIDDEN).
         await assertOccupancyManageAccess({ actor, accommodationId });
+
+        // Before any request: Hospeda must not even fetch its own export (HOS-4085).
+        assertNotOwnExport({ feedUrl });
 
         const provider = ICAL_PROVIDER_BY_TOKEN[providerToken];
 

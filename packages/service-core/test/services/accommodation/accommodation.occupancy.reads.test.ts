@@ -25,6 +25,7 @@ const {
     mockFindById,
     mockFindByAccommodationAndRange,
     mockFindByAccommodation,
+    mockFindFullyOccupiedDates,
     mockBatchUpsertManual,
     mockDeleteManualByDate,
     mockDeleteManualByDates
@@ -32,6 +33,7 @@ const {
     mockFindById: vi.fn(),
     mockFindByAccommodationAndRange: vi.fn(),
     mockFindByAccommodation: vi.fn(),
+    mockFindFullyOccupiedDates: vi.fn(),
     mockBatchUpsertManual: vi.fn(),
     mockDeleteManualByDate: vi.fn(),
     mockDeleteManualByDates: vi.fn()
@@ -41,6 +43,7 @@ vi.mock('@repo/db', () => ({
     AccommodationModel: vi.fn().mockImplementation(function () {
         return { findById: mockFindById };
     }),
+    findFullyOccupiedDates: mockFindFullyOccupiedDates,
     accommodationOccupancyModel: {
         findByAccommodationAndRange: mockFindByAccommodationAndRange,
         findByAccommodation: mockFindByAccommodation,
@@ -398,5 +401,79 @@ describe('getPublicOccupancyForAccommodation', () => {
             to: '2026-08-01'
         });
         expect(mockFindByAccommodation).not.toHaveBeenCalled();
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Listings with several units (HOS-4090)
+// ---------------------------------------------------------------------------
+
+describe.each(['COMPLEX', 'HOTEL'] as const)('reads of a %s listing (HOS-4090)', (family) => {
+    const UNIT_ID = 'unit-coral';
+    const read = (range: { from?: string; to?: string }) =>
+        getOwnerOccupancyForAccommodation({
+            actor: ownerActor,
+            accommodationId: ACCOMMODATION_ID,
+            ...range
+        });
+
+    beforeEach(() => {
+        mockFindById.mockResolvedValue({ ...ownedAccommodation, family });
+        mockFindByAccommodationAndRange.mockResolvedValue([makeRow({ unitId: UNIT_ID })]);
+        mockFindFullyOccupiedDates.mockResolvedValue(['2026-07-10']);
+    });
+
+    it('tells the owner the unit of each row, up to 62 days', async () => {
+        const rows = await read({ from: '2026-07-01', to: '2026-09-01' });
+        expect(rows).toMatchObject([{ unitId: UNIT_ID }]);
+    });
+
+    it.each([
+        ['63 days', { from: '2026-07-01', to: '2026-09-02' }],
+        ['no range', {}],
+        ['half a range', { from: '2026-07-01' }]
+    ])('refuses %s', async (_what, range) => {
+        await expectServiceError(() => read(range), ServiceErrorCode.VALIDATION_ERROR);
+        expect(mockFindByAccommodation).not.toHaveBeenCalled();
+        expect(mockFindByAccommodationAndRange).not.toHaveBeenCalled();
+    });
+
+    it('answers an outsider the same as always, before the range', async () => {
+        await expectServiceError(
+            () =>
+                getOwnerOccupancyForAccommodation({
+                    actor: foreignHostActor,
+                    accommodationId: ACCOMMODATION_ID
+                }),
+            ServiceErrorCode.NOT_FOUND
+        );
+    });
+
+    it('gives the public only the days when everything is occupied, without the unit', async () => {
+        const range = { from: '2026-07-01', to: '2026-12-31' };
+        const result = await getPublicOccupancyForAccommodation({
+            accommodationId: ACCOMMODATION_ID,
+            ...range
+        });
+        expect(result).toEqual([{ date: '2026-07-10', isBlocked: true, source: 'MANUAL' }]);
+        expect(mockFindFullyOccupiedDates).toHaveBeenCalledWith({
+            accommodationId: ACCOMMODATION_ID,
+            ...range
+        });
+        expect(mockFindByAccommodationAndRange).not.toHaveBeenCalled();
+    });
+});
+
+describe('reads of a common listing do not change (HOS-4090)', () => {
+    it('accepts more than 62 days and never asks about units', async () => {
+        const range = { from: '2026-01-01', to: '2027-12-31' };
+        await getOwnerOccupancyForAccommodation({
+            actor: ownerActor,
+            accommodationId: ACCOMMODATION_ID,
+            ...range
+        });
+        await getPublicOccupancyForAccommodation({ accommodationId: ACCOMMODATION_ID, ...range });
+        expect(mockFindByAccommodationAndRange).toHaveBeenCalledTimes(2);
+        expect(mockFindFullyOccupiedDates).not.toHaveBeenCalled();
     });
 });

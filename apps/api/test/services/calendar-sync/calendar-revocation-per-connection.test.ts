@@ -53,7 +53,6 @@ const store = (label: string, unitId: string | null) =>
 const revokeGoogle = (connectionId: string) =>
     calendarConnectionRevocationAdapter.revoke({
         connectionId,
-        accommodationId: 'listing-1',
         provider: OccupancySourceEnum.GOOGLE_CALENDAR
     });
 

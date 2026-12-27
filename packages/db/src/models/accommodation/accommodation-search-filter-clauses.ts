@@ -156,10 +156,21 @@ export function buildGeoRadiusClause(
 }
 
 /**
+ * The canonical UTC `YYYY-MM-DD` day of a search date, safe to bind against a
+ * Postgres `date` column (see {@link buildOccupancyAvailabilityClause}).
+ */
+export function toUtcDay(date: Date): string {
+    return date.toISOString().slice(0, 10);
+}
+
+/**
  * Build the correlated `NOT EXISTS` clause used to exclude accommodations
  * with a blocked day anywhere inside `[checkIn, checkOut)` (HOS-43 Phase 1).
  * Only called once the caller has verified BOTH dates are present — see the
  * `params.checkIn && params.checkOut` guard at each call site.
+ *
+ * Common (`SINGLE`) listings only: it reads any blocked day of the listing. A
+ * complex or hotel is judged unit by unit in `unit-group-match-clause.ts`.
  *
  * Half-open range: `date >= checkIn AND date < checkOut`. The checkout day
  * itself is deliberately excluded — hotel semantics treat checkout as
@@ -185,8 +196,8 @@ export function buildGeoRadiusClause(
  * (`${accommodations.id}`) and the two bound date params are.
  */
 export function buildOccupancyAvailabilityClause(checkIn: Date, checkOut: Date): SQL<unknown> {
-    const checkInDate = checkIn.toISOString().slice(0, 10);
-    const checkOutDate = checkOut.toISOString().slice(0, 10);
+    const checkInDate = toUtcDay(checkIn);
+    const checkOutDate = toUtcDay(checkOut);
     return sql<unknown>`NOT EXISTS (
         SELECT 1 FROM ${accommodationOccupancy} ao
         WHERE ao.accommodation_id = ${accommodations.id}

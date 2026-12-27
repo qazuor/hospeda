@@ -23,6 +23,7 @@ export async function payingPrincipal(f: AwaitedPurchaseFixture): Promise<{
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `a2-${crypto.randomUUID()}`,
                 name: 'A2 plan'
             })

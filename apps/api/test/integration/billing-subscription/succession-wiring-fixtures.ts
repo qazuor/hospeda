@@ -57,6 +57,7 @@ export async function startPlanChangeScenario(
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `route-target-${crypto.randomUUID()}`,
             name: 'Route target'
         })

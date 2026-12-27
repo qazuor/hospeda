@@ -80,8 +80,13 @@ async function seedFixture(
         planId =
             (
                 await pool.query<{ id: string }>(
-                    'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-                    ['accommodation', `actionable-${crypto.randomUUID()}`, 'Actionable test plan']
+                    'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+                    [
+                        'accommodation',
+                        `actionable-${crypto.randomUUID()}`,
+                        'Actionable test plan',
+                        'SINGLE'
+                    ]
                 )
             ).rows[0]?.id ?? null;
         planVersionId =

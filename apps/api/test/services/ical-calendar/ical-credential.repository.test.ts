@@ -36,13 +36,17 @@ import {
 // Hoisted mocks
 // ---------------------------------------------------------------------------
 
-const { mockFindByAccommodationAndProvider, mockFindById, mockUpsertConnection } = vi.hoisted(
-    () => ({
-        mockFindByAccommodationAndProvider: vi.fn(),
-        mockFindById: vi.fn(),
-        mockUpsertConnection: vi.fn().mockResolvedValue({})
-    })
-);
+const {
+    mockFindByAccommodationAndProvider,
+    mockFindById,
+    mockUpsertConnection,
+    mockSaveUnlessConnected
+} = vi.hoisted(() => ({
+    mockFindByAccommodationAndProvider: vi.fn(),
+    mockFindById: vi.fn(),
+    mockUpsertConnection: vi.fn().mockResolvedValue({}),
+    mockSaveUnlessConnected: vi.fn(({ save }: { save: (tx: string) => unknown }) => save('tx'))
+}));
 
 vi.mock('@repo/db', () => ({
     accommodationCalendarSyncModel: {
@@ -50,6 +54,17 @@ vi.mock('@repo/db', () => ({
         findById: mockFindById,
         upsertConnection: mockUpsertConnection
     }
+}));
+
+// The rule itself is covered on a real database (duplicate-feed.integration.test.ts).
+vi.mock('../../../src/services/calendar-sync/calendar-duplicate-check.js', () => ({
+    saveUnlessConnected: mockSaveUnlessConnected
+}));
+vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
+    assertNotOwnExport: vi.fn(),
+    buildIcalFeedDigest: ({ provider, feedUrl }: { provider: string; feedUrl: string }) =>
+        `digest:${provider}:${feedUrl}`,
+    buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
 }));
 
 // Deterministic vault: ciphertext = `enc:<plaintext>`, reversed on decrypt.
@@ -103,6 +118,7 @@ describe('ical-credential.repository', () => {
                 accessTokenIv: 'iv',
                 accessTokenAuthTag: 'tag',
                 isActive: true,
+                feedDigest: null,
                 createdById: 'host-1'
             });
 
@@ -119,6 +135,7 @@ describe('ical-credential.repository', () => {
                 unitId: null,
                 feedUrl: AIRBNB_FEED_URL,
                 isActive: true,
+                hasFeedDigest: false,
                 createdById: 'host-1'
             });
         });
@@ -132,6 +149,7 @@ describe('ical-credential.repository', () => {
                 accessTokenIv: 'iv',
                 accessTokenAuthTag: 'tag',
                 isActive: false,
+                feedDigest: null,
                 createdById: 'host-1'
             });
 
@@ -154,6 +172,7 @@ describe('ical-credential.repository', () => {
             provider: 'AIRBNB',
             accessTokenCiphertext: `enc:${AIRBNB_FEED_URL}`,
             isActive: true,
+            feedDigest: null,
             createdById: 'host-1'
         };
 
@@ -165,6 +184,7 @@ describe('ical-credential.repository', () => {
                 unitId: 'unit-ceibo',
                 feedUrl: AIRBNB_FEED_URL,
                 isActive: true,
+                hasFeedDigest: false,
                 createdById: 'host-1'
             });
             expect(mockFindById).toHaveBeenCalledWith('conn-ceibo');
@@ -206,8 +226,27 @@ describe('ical-credential.repository', () => {
                 refreshTokenAuthTag: null,
                 tokenScope: null,
                 tokenExpiresAt: null,
+                feedDigest: `digest:AIRBNB:${AIRBNB_FEED_URL}`,
                 createdById: 'host-1'
             });
+            // Written by the transaction that holds the owner's lock (HOS-4085).
+            expect(mockUpsertConnection.mock.calls[0]?.[1]).toBe('tx');
+        });
+
+        it('writes nothing when another unit already uses the feed (HOS-4085)', async () => {
+            mockSaveUnlessConnected.mockRejectedValueOnce(new Error('already connected'));
+
+            await expect(
+                saveIcalConnection({
+                    accommodationId: ACCOMMODATION_ID,
+                    unitId: 'unit-coral',
+                    provider: OccupancySourceEnum.AIRBNB,
+                    feedUrl: AIRBNB_FEED_URL,
+                    createdById: 'host-1'
+                })
+            ).rejects.toThrow('already connected');
+
+            expect(mockUpsertConnection).not.toHaveBeenCalled();
         });
 
         it('should support the OTHER provider (generic iCal feed)', async () => {
@@ -247,6 +286,7 @@ describe('ical-credential.repository', () => {
                 accessTokenIv: persisted.accessTokenIv,
                 accessTokenAuthTag: persisted.accessTokenAuthTag,
                 isActive: true,
+                feedDigest: null,
                 createdById: 'host-1'
             });
 

@@ -115,6 +115,7 @@ async function seedVersion(db: DrizzleClient, vertical: string, role: PlanRole |
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             role,
             slug: randomUUID(),
             name: 'Coverage fixture'
