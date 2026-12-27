@@ -1,6 +1,7 @@
 {
     "title": "Usamos cookies",
     "description": "A Hospeda usa cookies para garantir o funcionamento do site e, com o seu consentimento, para reportar erros e analisar como você o utiliza. Os cookies necessários estão sempre ativos.",
+    "descriptionAllMode": "A Hospeda usa cookies para que o site funcione. Medimos o uso em todas as visitas, você aceitando ou não. Com o seu consentimento, também reportamos erros e podemos gravar algumas sessões. Os cookies necessários estão sempre ativos.",
     "categories": {
         "necessary": {
             "label": "Necessários",

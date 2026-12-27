@@ -30,6 +30,9 @@
         "status": "Situação",
         "scheduled": "Agendada",
         "full": "Lotada",
+        "consult": "Perguntar",
+        "consultAria": "Perguntar sobre a saída de {{date}}",
+        "consultMessage": "Olá, gostaria de consultar sobre a saída de {{date}}.",
         "cancelled": "Cancelada",
         "done": "Realizada",
         "add": "Adicionar saída",
@@ -44,6 +47,9 @@
     },
     "owner": {
         "messages": {
+            "detail": "Ver detalhe",
+            "summary_one": "{{count}} consulta em 6 meses",
+            "summary_other": "{{count}} consultas em 6 meses",
             "title": {
                 "venue": "Mensagens de clientes",
                 "experience": "Mensagens de viajantes",
@@ -202,6 +208,7 @@
                 }
             },
             "menuQr": {
+                "detail": "Ver o QR e o detalhe",
                 "title": "QR do cardápio",
                 "scans": "leituras",
                 "device": "Dispositivo",
@@ -542,7 +549,6 @@
             "errorPage": {
                 "title": "Não foi possível carregar o editor",
                 "description": "Não foi possível ler o estado das seções da sua ficha. Tente novamente em alguns minutos.",
-                "retry": "Tentar novamente",
                 "back": "Voltar às minhas fichas"
             },
             "video": {
@@ -663,6 +669,7 @@
             "blocked": "Este endereço já tem um anúncio publicado seu. Cada local físico fica em um único anúncio: adicione a categoria que falta a ele em vez de criar outro."
         },
         "traffic": {
+            "detail": "Ver detalhe do tráfego",
             "title": "Tráfego das suas fichas",
             "partnerTitle": "Tráfego da sua página",
             "propertySelectLabel": "Propriedade",

@@ -755,6 +755,8 @@
         "unlimited": "Unlimited",
         "unlimitedMasculine": "Unlimited",
         "unlimitedFeminine": "Unlimited",
+        "unlimitedAccommodations": "Unlimited",
+        "unlimitedAlerts": "Unlimited",
         "notIncluded": "Not included",
         "withAddon": "With add-on",
         "withAddonDelta": "+{{amount}} with add-on",
@@ -1138,7 +1140,7 @@
         },
         "solo-vip": {
             "name": "Solo VIP promotions",
-            "description": "Publish promotions reserved for your VIP guests in every vertical you list. Renews monthly."
+            "description": "Publish promotions that only VIP travellers see, on everything you have published. Renews monthly."
         },
         "whatsapp-assistant-access": {
             "name": "WhatsApp Assistant",

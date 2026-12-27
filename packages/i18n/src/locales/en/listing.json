@@ -30,6 +30,9 @@
         "status": "Status",
         "scheduled": "Scheduled",
         "full": "Full",
+        "consult": "Ask",
+        "consultAria": "Ask about the departure on {{date}}",
+        "consultMessage": "Hi, I would like to ask about the departure on {{date}}.",
         "cancelled": "Cancelled",
         "done": "Completed",
         "add": "Add departure",
@@ -44,6 +47,9 @@
     },
     "owner": {
         "messages": {
+            "detail": "See detail",
+            "summary_one": "{{count}} enquiry in 6 months",
+            "summary_other": "{{count}} enquiries in 6 months",
             "title": {
                 "venue": "Customer messages",
                 "experience": "Traveller messages",
@@ -202,6 +208,7 @@
                 }
             },
             "menuQr": {
+                "detail": "See the QR code and detail",
                 "title": "Menu QR",
                 "scans": "scans",
                 "device": "Device",
@@ -542,7 +549,6 @@
             "errorPage": {
                 "title": "We could not load the editor",
                 "description": "We could not read your listing section states. Please try again in a few minutes.",
-                "retry": "Try again",
                 "back": "Back to my listings"
             },
             "video": {
@@ -663,6 +669,7 @@
             "blocked": "You already have a published listing at this address. Each physical place goes in a single listing: add the missing category to it instead of creating another one."
         },
         "traffic": {
+            "detail": "See traffic detail",
             "title": "Traffic to your listings",
             "partnerTitle": "Traffic to your page",
             "propertySelectLabel": "Property",

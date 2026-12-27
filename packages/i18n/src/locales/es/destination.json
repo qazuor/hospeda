@@ -251,9 +251,8 @@
             "title": "Qué hacer acá"
         },
         "relatedPosts": {
-            "title": "{{name}}",
+            "title": "Notas y guías sobre {{name}}",
             "emptyTitle": "Sobre {{name}}",
-            "subtitle": "Notas y guías relacionadas",
             "seeAll": "Ver todas las publicaciones",
             "empty": "Todavía no hay notas sobre este destino",
             "emptyMessage": "Estamos preparando contenido para que conozcas más sobre este destino."

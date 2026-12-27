@@ -275,7 +275,8 @@
         "groupAccount": "My account",
         "groupTourist": "Traveler area",
         "groupHost": "Host area",
-        "groupListings": "My listings",
+        "venueInbox": "Customer messages",
+        "expInbox": "Traveller messages",
         "groupVenues": "Food & nightlife",
         "groupExperiences": "Experiences",
         "groupEditorial": "Editorial area",
@@ -287,8 +288,8 @@
         "partner": "My partner listing",
         "administration": "Management",
         "manageAccommodations": "Manage accommodations",
-        "manageVenues": "Manage venues",
-        "manageExperiences": "Manage experiences",
+        "manageVenues": "My venues",
+        "manageExperiences": "My experiences",
         "manageEditorial": "Manage editorial content",
         "managePartner": "Manage partner listing",
         "manageProvider": "Manage provider listing",
@@ -936,6 +937,7 @@
             },
             "pause": {
                 "open": "Pause subscription",
+                "openCourtesy": "Give up the free months and pause",
                 "pending": "Processing pause...",
                 "error": "We could not complete the pause. Check your subscription and try again.",
                 "months": "Pause length",
@@ -985,6 +987,12 @@
                 "doneCredit": "Your service ends on {{date}}."
             },
             "planChange": {
+                "scheduledTo": "You move to {{plan}} ({{amount}} {{cycle}}) on {{date}}.",
+                "undo": {
+                    "open": "Cancel the scheduled change",
+                    "confirmation": "You stay on {{plan}} ({{amount}} {{cycle}}) and do not move to {{target}}. If you want to change later, you can ask for it again.",
+                    "confirm": "Yes, cancel the change"
+                },
                 "pendingAuthorization": "You still need to authorize the change to the {{plan}} plan, {{amount}} {{cycle}}, on Mercado Pago. You have until {{date}}; meanwhile you keep your current plan.",
                 "pendingSuspended": "You still need to authorize the change to the {{plan}} plan, {{amount}} {{cycle}}, on Mercado Pago. You have until {{date}}; your previous subscription no longer provides service, and you get it back when you authorize.",
                 "preview": {
@@ -1134,6 +1142,23 @@
                 "next": {
                     "CARD": "To come back, cancel it and choose a plan again.",
                     "MANUAL": "To reactivate it, pay the outstanding installment. If you have questions, write to us."
+                }
+            },
+            "updateCard": {
+                "cta": "Update payment method",
+                "steps": "On Mercado Pago, sign in with the account you pay with, open the Hospeda subscription and choose another payment method."
+            },
+            "resubscribe": {
+                "intro": "We do it in two steps:",
+                "stepCancel": "We cancel your suspended subscription ({{plan}}). It ends today and this cannot be undone. If it had automatically billed add-ons, they are cancelled too and you buy them again.",
+                "stepChoose": "We take you to the plans so you can choose one at today's price and authorize it on Mercado Pago. If you don't finish this step, you have no subscription and are not charged for a new one.",
+                "confirm": "Cancel and choose a plan",
+                "reload": "Reload the page",
+                "stopped": {
+                    "NOT_CANCELLED": "We could not confirm the cancellation, so we did not go on to step 2. Try again.",
+                    "SERVICE_CONTINUES": "Your subscription had been reactivated: its cancellation is now scheduled and you keep the service until {{date}}. When it ends you can choose a plan again.",
+                    "CHARGE_UNCONFIRMED": "We cancelled your subscription, but Mercado Pago has not confirmed yet that the previous charge is stopped. We will try again. To avoid the risk of paying twice, check that the subscription shows as cancelled on Mercado Pago before choosing a plan.",
+                    "SIGNUP_NOT_OPEN": "We cancelled your subscription, but we could not confirm that you can buy a new plan in this category. Reload the page to see what you have."
                 }
             },
             "pausedUntil": {
@@ -2142,7 +2167,8 @@
                 "persistFailed": "Could not save the image to the database",
                 "featuredFailed": "Could not set the image as the cover",
                 "removeFailed": "Could not remove the image",
-                "metadataSaveFailed": "The photo details could not be saved"
+                "metadataSaveFailed": "The photo details could not be saved",
+                "lockedHint": "You can see the photos but not change them: the content has already been approved."
             }
         },
         "events": {

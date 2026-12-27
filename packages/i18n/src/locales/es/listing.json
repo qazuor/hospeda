@@ -30,6 +30,9 @@
         "status": "Estado",
         "scheduled": "Programada",
         "full": "Completa",
+        "consult": "Consultar",
+        "consultAria": "Consultar por la salida del {{date}}",
+        "consultMessage": "Hola, quería consultar por la salida del {{date}}.",
         "cancelled": "Cancelada",
         "done": "Realizada",
         "add": "Agregar salida",
@@ -44,6 +47,9 @@
     },
     "owner": {
         "messages": {
+            "detail": "Ver detalle",
+            "summary_one": "{{count}} consulta en 6 meses",
+            "summary_other": "{{count}} consultas en 6 meses",
             "title": {
                 "venue": "Mensajes de clientes",
                 "experience": "Mensajes de viajeros",
@@ -202,6 +208,7 @@
                 }
             },
             "menuQr": {
+                "detail": "Ver el QR y el detalle",
                 "title": "QR de la carta",
                 "scans": "escaneos",
                 "device": "Dispositivo",
@@ -542,7 +549,6 @@
             "errorPage": {
                 "title": "No pudimos cargar el editor",
                 "description": "No pudimos leer el estado de las secciones de tu ficha. Probá de nuevo en unos minutos.",
-                "retry": "Reintentar",
                 "back": "Volver a mis fichas"
             },
             "video": {
@@ -663,6 +669,7 @@
             "blocked": "Esta dirección ya tiene una ficha publicada tuya. Cada local físico va en una sola ficha: sumale el rubro que falta en vez de crear otra."
         },
         "traffic": {
+            "detail": "Ver detalle del tráfico",
             "title": "Tráfico de tus fichas",
             "partnerTitle": "Tráfico de tu página",
             "propertySelectLabel": "Propiedad",

@@ -114,6 +114,7 @@
         "cardsHeading": "¿Querés viajar o publicar?",
         "highlightsLabel": "Qué obtenés",
         "from": "Desde {{price}}",
+        "freeOrFrom": "Gratis o desde {{price}}",
         "trial_one": "{{count}} día de prueba gratis",
         "trial_other": "{{count}} días de prueba gratis",
         "cards": {

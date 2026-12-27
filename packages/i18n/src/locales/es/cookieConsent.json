@@ -1,6 +1,7 @@
 {
     "title": "Usamos cookies",
     "description": "Hospeda utiliza cookies para garantizar el funcionamiento del sitio y, con tu consentimiento, para reportar errores y analizar cómo lo usás. Las cookies necesarias siempre están activas.",
+    "descriptionAllMode": "Hospeda usa cookies para que el sitio funcione. Medimos el uso en todas las visitas, aceptes o no. Con tu consentimiento, además reportamos errores y podemos grabar algunas sesiones. Las cookies necesarias siempre están activas.",
     "categories": {
         "necessary": {
             "label": "Necesarias",
