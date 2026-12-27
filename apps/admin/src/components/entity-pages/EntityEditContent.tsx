@@ -15,7 +15,12 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui-wrapped/Card';
 import { env } from '@/env';
-import { getFriendlyErrorInfo, isApiError, parseApiValidationErrors } from '@/lib/errors';
+import {
+    getFriendlyErrorInfo,
+    isApiError,
+    parseApiValidationErrors,
+    readClientFieldErrors
+} from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { adminLogger } from '@/utils/logger';
 import { FormErrorSummary } from './FormErrorSummary';
@@ -135,25 +140,6 @@ function buildSectionErrorMap(
 }
 
 // ---------------------------------------------------------------------------
-// Helper: client-side validation failures carried by the provider
-// ---------------------------------------------------------------------------
-
-/**
- * Reads the per-field map a client-side validation failure carries.
- *
- * `EntityFormProvider.handleSave` sets the field errors in context and then
- * throws, tagging the error with the same map (`fieldErrors`). API errors
- * never carry the tag, so the edit page can tell the two failure classes
- * apart and expand sections for BOTH (HOS-3900 — before this, only API
- * errors opened their sections).
- */
-function readClientFieldErrors(error: unknown): Record<string, string | undefined> | undefined {
-    const candidate = (error as { fieldErrors?: unknown }).fieldErrors;
-    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return undefined;
-    return candidate as Record<string, string | undefined>;
-}
-
-// ---------------------------------------------------------------------------
 // EntityEditContent
 // ---------------------------------------------------------------------------
 
@@ -268,27 +254,20 @@ export const EntityEditContent = ({
 
             let errorMessage = t('error.form.unexpected-error');
 
-            // Client-side validation («validation-failed») also opens the
-            // sections holding an error: the provider sets the field map in
-            // context before throwing, and its sections may be collapsed
-            // (HOS-3900 — before this, only API errors expanded sections).
+            // Client-side validation also opens the sections holding an error,
+            // which may be collapsed (HOS-3900). The errors are set here too:
+            // a refusal born in the page's mutation never went through the
+            // provider's validation (HOS-3904).
             const clientFieldErrors = readClientFieldErrors(error);
             if (clientFieldErrors) {
                 errorMessage = tPlural(
                     'error.form.validation-failed-fields',
-                    Object.keys(clientFieldErrors).filter(
-                        (key) =>
-                            typeof clientFieldErrors[key] === 'string' &&
-                            clientFieldErrors[key] !== ''
-                    ).length
+                    Object.keys(clientFieldErrors).length
                 );
+                setErrors(clientFieldErrors);
                 const errorSectionIds = orderedSections
                     .filter((section) =>
-                        section.fields?.some(
-                            (field) =>
-                                typeof clientFieldErrors[field.id] === 'string' &&
-                                clientFieldErrors[field.id] !== ''
-                        )
+                        section.fields?.some((field) => field.id in clientFieldErrors)
                     )
                     .map((section) => section.id);
 

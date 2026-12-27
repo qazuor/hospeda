@@ -292,10 +292,9 @@ export const usePointOfInterestPage = (entityId: string) => {
         // builder (coordinates/keywords transform, §6.3/§6.5) so callers
         // (EntityPageBase) can keep passing raw, unflattened form values.
         // Invalid coordinate input (NaN, or a half-filled lat/long pair)
-        // throws instead of silently persisting garbage — the error
-        // propagates through `EntityFormProvider.handleSave` /
-        // `EntityEditContent.handleSave`'s existing catch, which already
-        // toasts `error.message` (HOS-144 judgment-day FIX 1/FIX 3).
+        // throws instead of silently persisting garbage;
+        // `EntityEditContent.handleSave` shows the tagged `fieldErrors` in
+        // its summary.
         updateMutation: {
             mutateAsync: (values: Record<string, unknown>) => {
                 const result = buildPointOfInterestSubmitPayload({ values, mode: 'edit' });
@@ -304,7 +303,11 @@ export const usePointOfInterestPage = (entityId: string) => {
                         entityId,
                         error: result.error
                     });
-                    throw new Error(t('error.form.validation-failed'));
+                    throw Object.assign(new Error(t('error.form.validation-failed')), {
+                        fieldErrors: {
+                            coordinates: t('admin-entities.fields.coordinates.invalidPair')
+                        }
+                    });
                 }
                 return updateMutation.mutateAsync(result.payload);
             },

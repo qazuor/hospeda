@@ -54,6 +54,8 @@ export {
     isTimeoutError
 } from './api-error';
 
+// Field errors of a save refused before reaching the API (HOS-3904)
+export { readClientFieldErrors } from './client-field-errors';
 // Error reporter
 export {
     type ErrorReportInput,
