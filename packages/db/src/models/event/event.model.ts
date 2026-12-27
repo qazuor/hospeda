@@ -138,8 +138,13 @@ export class EventModel extends BaseModelImpl<Event> {
      * The `media` column stores structured image metadata as JSONB.
      * Opting in here ensures that a partial media patch does not overwrite
      * sibling keys written by a concurrent request (GAP-078-186, GAP-078-198).
+     *
+     * `contactInfo` (HOS-3877) is the shared ContactInfo JSONB column
+     * (database name `contact`): a partial contact patch shallow-merges onto
+     * the stored object, so a phone-only save preserves the stored email and
+     * cleared fields travel as explicit `null`.
      */
-    protected override readonly mergeableJsonbColumns = ['media'] as const;
+    protected override readonly mergeableJsonbColumns = ['media', 'contactInfo'] as const;
 
     protected getTableName(): string {
         return 'events';
