@@ -44,9 +44,9 @@
         "@faker-js/faker": "^10.5.0",
         "@repo/cache-tags": "workspace:*",
         "@repo/typescript-config": "workspace:*",
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.12",
         "@vitest/coverage-v8": "^5.1.0",
-        "tsup": "^8.5.1",
+        "tsup": "^9.0.0",
         "typescript": "6.0.3",
         "vitest": "^5.1.0"
     }

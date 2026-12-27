@@ -93,10 +93,11 @@ describe.each(['venue', 'experience'] as const)('ListingReviewsPanel (%s)', (ver
                 content: 'Gracias por tu visita'
             })
         );
-        // Wait for the form to close first: its textarea holds the same text, and a match
-        // on it is detached by the time the assertion runs.
-        expect(await screen.findByRole('button', { name: 'Editar respuesta' })).toBeInTheDocument();
-        expect(screen.getByText('Gracias por tu visita')).toBeInTheDocument();
+        // `p`: while saving, the same text is still in the textarea about to unmount.
+        expect(
+            await screen.findByText('Gracias por tu visita', { selector: 'p' })
+        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Editar respuesta' })).toBeInTheDocument();
     });
 });
 
@@ -201,7 +202,8 @@ describe('ListingReviewsPanel', () => {
                 })
             )
         );
-        expect(await screen.findByText('Texto nuevo')).toBeInTheDocument();
+        // `p`: while saving, the same text is still in the textarea about to unmount.
+        expect(await screen.findByText('Texto nuevo', { selector: 'p' })).toBeInTheDocument();
         expect(screen.getByText(/editada/)).toBeInTheDocument();
         expect(api.create).not.toHaveBeenCalled();
     });
