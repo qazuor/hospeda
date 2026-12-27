@@ -248,6 +248,30 @@ describe('TEST:B8b:16 scheduled change collisions', () => {
         expect(participation?.status).toBe('PENDIENTE');
     });
 
+    it('(d) rejects undoing an announced migration by asking for the current plan', async () => {
+        const seeded = await seedPlanChange({ rankRelation: 'HIGHER' });
+        const migration = await seedPriceIncrease({
+            subscriptionId: seeded.predecessor.id,
+            userId: seeded.user.id,
+            sourcePlanVersionId: seeded.planVersionId,
+            announcedAt: new Date('2026-01-01T00:00:00Z'),
+            effectiveAt: seeded.nextChargeAt
+        });
+        const mutate = vi.spyOn(seeded.fake, 'changeAmount');
+        const result = await requestPlanChange(
+            { ...seeded.input, billingOptionId: seeded.predecessorBillingOptionId },
+            seeded.ports
+        );
+        const [participation] = await getServiceTestDb()
+            .select()
+            .from(planMigrationSubscriptions)
+            .where(eq(planMigrationSubscriptions.id, migration.participation.id));
+        expect(result).toEqual({ path: 'REJECTED', reason: 'MIGRATION_CHANGE_QUEUED' });
+        expect(mutate).toHaveBeenCalledTimes(0);
+        expect(await scheduledChangesOf(seeded.predecessor.id)).toEqual([migration.scheduled]);
+        expect(participation?.status).toBe('PENDIENTE');
+    });
+
     it('(e) reports PLAN_CHANGE_STATE_CHANGED when S38 applies during provider mutation', async () => {
         const seeded = await seedPlanChange({ rankRelation: 'HIGHER' });
         const second = await seedAdditionalPlanChangeTarget({

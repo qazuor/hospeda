@@ -106,6 +106,9 @@ export async function requestPlanChange(
     if (origin.subscription.billingOptionId === target.id && queued) {
         if (origin.subscription.status !== 'ACTIVE')
             return { path: 'REJECTED', reason: 'NOT_ACTIVE' };
+        /** ACC:17: only a SUPER_ADMIN calls off an announced plan migration. */
+        if (queued.planMigrationSubscriptionId)
+            return { path: 'REJECTED', reason: 'MIGRATION_CHANGE_QUEUED' };
         if (!origin.providerId)
             throw new ServiceError(
                 ServiceErrorCode.INTERNAL_ERROR,
