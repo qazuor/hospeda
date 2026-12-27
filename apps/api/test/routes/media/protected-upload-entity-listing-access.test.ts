@@ -311,6 +311,7 @@ describe('TEST:M1682:2 coverage and the plan photo limit gate the upload', () =>
             });
             expect(accommodationMediaModel.findByAccommodation).toHaveBeenNthCalledWith(1, {
                 accommodationId: LISTING_ID,
+                owner: 'listing',
                 state: 'visible',
                 isFeatured: false
             });

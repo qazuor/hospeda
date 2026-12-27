@@ -5,6 +5,12 @@ export const FEATURE_FLAG_KEY_MAX_LENGTH = 100;
 export const FEATURE_FLAG_DESCRIPTION_MAX_LENGTH = 2000;
 export const FEATURE_FLAG_REASON_MAX_LENGTH = 500;
 
+/**
+ * Key of the flag that allows creating complexes and hotels, or converting listings into
+ * them (HOS-55). It never decides anything about the ones that already exist.
+ */
+export const ACCOMMODATION_FAMILIES_FLAG_KEY = 'accommodation-families';
+
 export const FeatureFlagSchema = z.object({
     id: z.string().uuid({ message: 'zodError.common.id.invalidUuid' }),
 

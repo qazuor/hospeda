@@ -1,5 +1,5 @@
 import type { AccommodationMedia } from '@repo/schemas';
-import { and, asc, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { BaseModelImpl } from '../../base/base.model.ts';
 import { accommodationMedia } from '../../schemas/accommodation/accommodation_media.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
@@ -8,12 +8,30 @@ import { logError, logQuery } from '../../utils/logger.ts';
 import { listingMediaShownConditions } from '../listing/listing-media-shown.ts';
 
 /**
+ * Whose photos a read returns (HOS-55):
+ * - `'listing'`: the general gallery. Includes the photos of the common areas, which count
+ *   as general, and never the ones of a unit group.
+ * - `{ unitGroupId }`: the photos of that unit group only.
+ * - `'all'`: every photo of the accommodation.
+ */
+export type AccommodationMediaOwner = 'listing' | { readonly unitGroupId: string } | 'all';
+
+/** The conditions that keep only the photos of `owner`. The one place this rule is written. */
+function ownerConditions({ owner }: { readonly owner: AccommodationMediaOwner }): readonly SQL[] {
+    if (owner === 'all') return [];
+    if (owner === 'listing') return [isNull(accommodationMedia.unitGroupId)];
+    return [eq(accommodationMedia.unitGroupId, owner.unitGroupId)];
+}
+
+/**
  * Input type for `findByAccommodation` — groups optional filters into a single
  * RO-RO parameter object (Receive Object, Return Object pattern).
  */
 interface FindByAccommodationInput {
     /** The accommodation UUID to load media for. */
     accommodationId: string;
+    /** Whose photos to return. */
+    owner: AccommodationMediaOwner;
     /**
      * Filter by visibility state.
      * - `'visible'`  — active gallery photos (and the featured image).
@@ -44,6 +62,8 @@ interface FindByAccommodationInput {
 interface FindFeaturedInput {
     /** The accommodation UUID whose featured image is requested. */
     accommodationId: string;
+    /** Only the listing has a cover: a photo of a unit group is never featured. */
+    owner: 'listing';
     /** Optional transaction client. */
     tx?: DrizzleClient;
 }
@@ -54,6 +74,8 @@ interface FindFeaturedInput {
 interface FindByAccommodationsInput {
     /** The accommodation UUIDs to load media for (one query, grouped by id). */
     accommodationIds: readonly string[];
+    /** Whose photos to return. */
+    owner: AccommodationMediaOwner;
     /**
      * Optional state filter ('visible' | 'archived'). Omit to return all states.
      */
@@ -77,6 +99,8 @@ interface FindByAccommodationsInput {
  * Key points for callers:
  * - Every finder excludes soft-deleted rows and rows marked for remote deletion
  *   (PB12, AC:V6:30) through `listingMediaShownConditions`.
+ * - Every finder takes an `owner`: photos of a unit group share this table and must not
+ *   reach a read of the listing (HOS-55, AC-3.4).
  * - Gallery ordering is by `sort_order ASC` (not insertion time).
  * - The singleton `accommodationMediaModel` should be used instead of instantiating
  *   this class directly, unless a custom Drizzle client is required.
@@ -118,6 +142,7 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
      * the default `pageSize: 50` is sufficient for a single-page load.
      *
      * @param input.accommodationId - UUID of the parent accommodation.
+     * @param input.owner           - Whose photos: the listing's, one unit group's, or all.
      * @param input.state           - Optional state filter ('visible' | 'archived').
      * @param input.isFeatured      - Optional featured filter. Pass `false` to count
      *                                gallery photos only, excluding the featured image (HOS-791).
@@ -129,13 +154,14 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
     async findByAccommodation(
         input: FindByAccommodationInput
     ): Promise<{ items: AccommodationMedia[]; total: number }> {
-        const { accommodationId, state, isFeatured, page = 1, pageSize = 50, tx } = input;
+        const { accommodationId, owner, state, isFeatured, page = 1, pageSize = 50, tx } = input;
         const db = this.getClient(tx);
-        const logContext = { accommodationId, state, isFeatured, page, pageSize };
+        const logContext = { accommodationId, owner, state, isFeatured, page, pageSize };
 
         try {
             const conditions = [
                 eq(accommodationMedia.accommodationId, accommodationId),
+                ...ownerConditions({ owner }),
                 ...listingMediaShownConditions({ table: accommodationMedia })
             ];
             if (state !== undefined) {
@@ -188,7 +214,7 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
      * @returns The featured media row, or `null` if no featured image is set.
      */
     async findFeatured(input: FindFeaturedInput): Promise<AccommodationMedia | null> {
-        const { accommodationId, tx } = input;
+        const { accommodationId, owner, tx } = input;
         const db = this.getClient(tx);
         const logContext = { accommodationId };
 
@@ -200,6 +226,7 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
                     and(
                         eq(accommodationMedia.accommodationId, accommodationId),
                         eq(accommodationMedia.isFeatured, true),
+                        ...ownerConditions({ owner }),
                         ...listingMediaShownConditions({ table: accommodationMedia })
                     )
                 )
@@ -236,6 +263,7 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
      * reasonable row budget.
      *
      * @param input.accommodationIds - UUIDs to load (empty array → empty map, no query).
+     * @param input.owner            - Whose photos: the listings', one unit group's, or all.
      * @param input.state            - Optional state filter ('visible' | 'archived').
      * @param input.tx               - Optional transaction client.
      * @returns Map of accommodationId → ordered media rows.
@@ -243,16 +271,17 @@ export class AccommodationMediaModel extends BaseModelImpl<AccommodationMedia> {
     async findByAccommodations(
         input: FindByAccommodationsInput
     ): Promise<Map<string, AccommodationMedia[]>> {
-        const { accommodationIds, state, isFeatured, tx } = input;
+        const { accommodationIds, owner, state, isFeatured, tx } = input;
         const grouped = new Map<string, AccommodationMedia[]>();
         if (accommodationIds.length === 0) return grouped;
 
         const db = this.getClient(tx);
-        const logContext = { count: accommodationIds.length, state, isFeatured };
+        const logContext = { count: accommodationIds.length, owner, state, isFeatured };
 
         try {
             const conditions = [
                 inArray(accommodationMedia.accommodationId, [...accommodationIds]),
+                ...ownerConditions({ owner }),
                 ...listingMediaShownConditions({ table: accommodationMedia })
             ];
             if (state !== undefined) {

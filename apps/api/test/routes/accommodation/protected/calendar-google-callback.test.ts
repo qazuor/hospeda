@@ -102,7 +102,7 @@ describe('GET /calendar-sync/google/callback', () => {
         const res = await callback();
         expect(res.status).toBe(302);
         expect(res.headers.get('location')).toContain('calendarSync=connected');
-        expect(mockSync).toHaveBeenCalledWith({ accommodationId: ACC });
+        expect(mockSync).toHaveBeenCalledWith({ accommodationId: ACC, unitId: null });
         const saved = mockSaveConnection.mock.invocationCallOrder[0] as number;
         const synced = mockSync.mock.invocationCallOrder[0] as number;
         expect(saved).toBeLessThan(synced);

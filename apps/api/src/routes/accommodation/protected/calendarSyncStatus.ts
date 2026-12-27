@@ -88,6 +88,7 @@ export const protectedCalendarSyncStatusRoute = createProtectedRoute({
             ALL_PROVIDERS.map((provider) =>
                 accommodationCalendarSyncModel.findByAccommodationAndProvider({
                     accommodationId,
+                    unitId: null,
                     provider
                 })
             )
@@ -113,6 +114,8 @@ export const protectedCalendarSyncStatusRoute = createProtectedRoute({
                         ...base,
                         ...(await describeGoogleConnection({
                             accommodationId,
+                            unitId: row.unitId,
+                            connectionId: row.id,
                             lastSyncStatus: row.lastSyncStatus,
                             lastSyncAt: row.lastSyncAt ?? null,
                             externalCalendarId: row.externalCalendarId ?? null

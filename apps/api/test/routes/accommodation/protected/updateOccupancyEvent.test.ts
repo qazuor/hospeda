@@ -158,6 +158,7 @@ function makeRow(overrides: Record<string, unknown> = {}) {
     return {
         id: OCCUPANCY_ID,
         accommodationId: ACCOMMODATION_ID,
+        unitId: null,
         date: '2026-07-11',
         isBlocked: true,
         source: 'MANUAL',

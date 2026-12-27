@@ -101,7 +101,9 @@ const ROWS: readonly KeyRow[] = [
     // The activation capability of a vertical (HOS-1436, V2, AC:V2:6/7):
     // granted by the pre-trial version if and only if the vertical declares an
     // activation event AND its trial plan has trial days > 0. BASE class.
-    ['activate_trial', 'vertical', 'MAX', 'NONE', 'BASE']
+    ['activate_trial', 'vertical', 'MAX', 'NONE', 'BASE'],
+    // HOS-55: statistics broken down by unit of a complex or hotel.
+    ['view_unit_stats', 'vertical', 'MAX', 'NONE', 'COMMERCIAL']
 ];
 
 /**

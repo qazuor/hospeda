@@ -27,7 +27,11 @@ export function getPurgeAfterCommit(): PurgeAfterCommit {
                 (value) => value === provider
             );
             if (!occupancyProvider) throw new Error('Unsupported calendar provider');
-            const result = await port.revoke({ accommodationId, provider: occupancyProvider });
+            const result = await port.revoke({
+                connectionId,
+                accommodationId,
+                provider: occupancyProvider
+            });
             if (result.revoked || provider !== OccupancySourceEnum.GOOGLE_CALENDAR) {
                 await listingPurgeModel.deleteMarkedCalendarConnection({ connectionId });
                 return;

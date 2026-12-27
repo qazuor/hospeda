@@ -544,6 +544,24 @@
         },
         "max_free_visible_promotions": {
             "title": "Limite de promoções visíveis atingido"
+        },
+        "max_complex_units": {
+            "title": "Você atingiu o limite de unidades",
+            "message_one": "Você já tem {{currentCount}} de {{maxAllowed}} unidade publicada permitida no seu plano. Mude de plano para publicar mais.",
+            "message_other": "Você já tem {{currentCount}} de {{maxAllowed}} unidades publicadas permitidas no seu plano. Mude de plano para publicar mais.",
+            "cta": "Ver minha assinatura"
+        },
+        "max_hotel_rooms": {
+            "title": "Você atingiu o limite de quartos",
+            "message_one": "Você já tem {{currentCount}} de {{maxAllowed}} quarto publicado permitido no seu plano. Mude de plano para publicar mais.",
+            "message_other": "Você já tem {{currentCount}} de {{maxAllowed}} quartos publicados permitidos no seu plano. Mude de plano para publicar mais.",
+            "cta": "Ver minha assinatura"
+        },
+        "max_photos_per_unit": {
+            "title": "Você atingiu o limite de fotos da unidade",
+            "message_one": "Você já enviou {{currentCount}} de {{maxAllowed}} foto permitida por unidade no seu plano. Mude de plano para enviar mais.",
+            "message_other": "Você já enviou {{currentCount}} de {{maxAllowed}} fotos permitidas por unidade no seu plano. Mude de plano para enviar mais.",
+            "cta": "Ver minha assinatura"
         }
     },
     "limits": {
@@ -739,7 +757,8 @@
         "ai_faq_draft": "Rascunhos de respostas para perguntas frequentes com IA",
         "vip_only_promotions": "Promoções «Só VIP»",
         "ai_assistant_access": "Assistente de IA (ChatGPT, Claude)",
-        "whatsapp_assistant_access": "Assistente no WhatsApp"
+        "whatsapp_assistant_access": "Assistente no WhatsApp",
+        "view_unit_stats": "Estatísticas por unidade"
     },
     "entitlementByAudience": {
         "venue": {
@@ -950,7 +969,10 @@
             "max_ai_faq_draft_per_month": "Rascunhos de respostas com IA por mês",
             "max_free_visible_promotions": "Promoções visíveis no plano gratuito",
             "max_whatsapp_interactions_per_month": "Interações no WhatsApp por mês",
-            "max_whatsapp_interactions_per_trial": "Interações no WhatsApp durante o teste"
+            "max_whatsapp_interactions_per_trial": "Interações no WhatsApp durante o teste",
+            "max_complex_units": "Unidades publicadas em complexos",
+            "max_hotel_rooms": "Quartos publicados em hotéis",
+            "max_photos_per_unit": "Fotos por unidade"
         },
         "lineMark": "Para estabelecimentos do segmento {{rubro}}"
     },
@@ -986,7 +1008,10 @@
         "max_ai_faq_draft_per_month": "Quantos rascunhos de resposta você pode gerar com IA por mês para as perguntas das suas fichas. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do seu primeiro uso.",
         "max_free_visible_promotions": "Quantas promoções «para todos» um turista do plano gratuito vê completas por página. As demais aparecem desfocadas, com um convite para virar VIP.",
         "max_whatsapp_interactions_per_month": "Quantas interações você pode ter por mês com o assistente do WhatsApp. É por mês calendário: renova no primeiro dia de cada mês às 00:00 (horário da Argentina), e não a partir da contratação nem do primeiro uso.",
-        "max_whatsapp_interactions_per_trial": "Quantas interações você pode ter com o assistente do WhatsApp durante todo o seu teste grátis dessa vertical. Não renova quando começa um novo mês: dura o mesmo que o teste, mesmo que ele seja estendido."
+        "max_whatsapp_interactions_per_trial": "Quantas interações você pode ter com o assistente do WhatsApp durante todo o seu teste grátis dessa vertical. Não renova quando começa um novo mês: dura o mesmo que o teste, mesmo que ele seja estendido.",
+        "max_complex_units": "Quantas unidades você pode ter publicadas nos seus complexos. Ao chegar ao limite, precisa despublicar uma para publicar outra.",
+        "max_hotel_rooms": "Quantos quartos você pode ter publicados nos seus hotéis. Ao chegar ao limite, precisa despublicar um para publicar outro.",
+        "max_photos_per_unit": "Quantas fotos você pode enviar para cada unidade. Ao chegar ao limite, precisa apagar uma para enviar outra."
     },
     "addon": {
         "extra-accommodations-5": {

@@ -111,7 +111,7 @@ describe('HOS-1655 V2.4a — trial overrides and Tourist floor DO exception', ()
         });
         expect(response.status).toBe(400);
         expect((await response.json()).error.message).toBe(
-            'el plan de trial sólo guarda como override la cantidad de fichas y el límite de WhatsApp de la prueba de su vertical'
+            'el plan de trial sólo guarda como override la cantidad de fichas, el límite de WhatsApp de la prueba y los demás límites permitidos de su vertical (en alojamiento, los de unidades, habitaciones y fotos por unidad)'
         );
     });
 

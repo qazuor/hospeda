@@ -132,7 +132,11 @@ export const KNOWN_LIMIT_KEYS = new Set([
     'max_active_private_galleries',
     // HOS-2589 — the free tourist's visible-promotions quota. It never blocks an
     // action (no at-limit toast reaches it); title-only, for the exhaustiveness guard.
-    'max_free_visible_promotions'
+    'max_free_visible_promotions',
+    // HOS-55: unit caps of complexes and hotels, and photos per unit.
+    'max_complex_units',
+    'max_hotel_rooms',
+    'max_photos_per_unit'
 ]);
 
 /**

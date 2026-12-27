@@ -52,6 +52,8 @@ export {
 } from './accommodation/accommodation.types';
 export * from './accommodation-external-reputation/index.js';
 export * from './accommodation-import/index.js';
+// HOS-55: the switch that decides only who can create or convert complexes and hotels.
+export * from './accommodation-unit/index';
 // HOS-25 T-025: pure per-review average helper, reused by seed factories that
 // model-direct insert review rows (bypassing the service's own _afterCreate).
 export { computeAccommodationReviewAverage } from './accommodationReview/accommodationReview.helpers';

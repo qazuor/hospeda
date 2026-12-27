@@ -270,6 +270,9 @@ export async function getPublicOccupancyForAccommodation(
 
 // ---------------------------------------------------------------------------
 // Writes
+//
+// HOS-55: these are the writes of a COMMON listing, so they name `unitId: null`
+// and their re-reads keep only the rows without a unit.
 // ---------------------------------------------------------------------------
 
 /**
@@ -305,6 +308,7 @@ export async function addOccupancy(params: AddOccupancyInput): Promise<Accommoda
 
     const inserted = await accommodationOccupancyModel.batchUpsertManual({
         accommodationId: input.accommodationId,
+        unitId: null,
         dates: [input.date],
         createdById: actor.id,
         note: input.note ?? null
@@ -319,7 +323,7 @@ export async function addOccupancy(params: AddOccupancyInput): Promise<Accommoda
     const all = await accommodationOccupancyModel.findByAccommodation({
         accommodationId: input.accommodationId
     });
-    const existing = all.find((row) => row.date === input.date);
+    const existing = all.find((row) => row.unitId === null && row.date === input.date);
     if (!existing) {
         // Unreachable in practice (the conflict that skipped the insert
         // implies a row exists), but fail loudly rather than return `undefined`.
@@ -373,6 +377,7 @@ export async function batchToggleOccupancy(
     if (input.isBlocked) {
         await accommodationOccupancyModel.batchUpsertManual({
             accommodationId: input.accommodationId,
+            unitId: null,
             dates: input.dates,
             createdById: actor.id,
             note: input.note ?? null
@@ -380,6 +385,7 @@ export async function batchToggleOccupancy(
     } else {
         await accommodationOccupancyModel.deleteManualByDates({
             accommodationId: input.accommodationId,
+            unitId: null,
             dates: input.dates
         });
     }
@@ -388,7 +394,7 @@ export async function batchToggleOccupancy(
     const all = await accommodationOccupancyModel.findByAccommodation({
         accommodationId: input.accommodationId
     });
-    return all.filter((row) => requestedDates.has(row.date));
+    return all.filter((row) => row.unitId === null && requestedDates.has(row.date));
 }
 
 /**
@@ -588,12 +594,13 @@ export async function updateOccupancyEvent(
         // biome-ignore lint/style/noNonNullAssertion: tx is always defined inside withServiceTransaction
         const tx = txCtx.tx!;
         await accommodationOccupancyModel.deleteManualByDates(
-            { accommodationId, dates: unionDates },
+            { accommodationId, unitId: null, dates: unionDates },
             tx
         );
         await accommodationOccupancyModel.batchUpsertManual(
             {
                 accommodationId,
+                unitId: null,
                 dates: newDates,
                 createdById: actor.id,
                 note: note ?? null
@@ -604,7 +611,7 @@ export async function updateOccupancyEvent(
 
     const unionDatesSet = new Set(unionDates);
     const all = await accommodationOccupancyModel.findByAccommodation({ accommodationId });
-    return all.filter((row) => unionDatesSet.has(row.date));
+    return all.filter((row) => row.unitId === null && unionDatesSet.has(row.date));
 }
 
 /**
@@ -639,6 +646,7 @@ export async function removeOccupancy(params: RemoveOccupancyInput): Promise<{ d
 
     const deletedCount = await accommodationOccupancyModel.deleteManualByDate({
         accommodationId,
+        unitId: null,
         date
     });
     return { deleted: deletedCount > 0 };

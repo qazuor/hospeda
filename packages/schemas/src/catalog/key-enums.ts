@@ -72,7 +72,8 @@ export enum EntitlementKeyEnum {
     PARTNER_CAROUSEL_PRESENCE = 'partner_carousel_presence',
     RECOVER_OWN_LISTING = 'recover_own_listing',
     SUBSCRIBE_TO_PLAN = 'subscribe_to_plan',
-    ACTIVATE_TRIAL = 'activate_trial'
+    ACTIVATE_TRIAL = 'activate_trial',
+    VIEW_UNIT_STATS = 'view_unit_stats'
 }
 
 /** Named limit keys mirrored from the catalog definitions. */
@@ -108,5 +109,8 @@ export enum LimitKeyEnum {
     MAX_AI_FAQ_DRAFT_PER_MONTH = 'max_ai_faq_draft_per_month',
     MAX_WHATSAPP_INTERACTIONS_PER_MONTH = 'max_whatsapp_interactions_per_month',
     MAX_WHATSAPP_INTERACTIONS_PER_TRIAL = 'max_whatsapp_interactions_per_trial',
-    MAX_FREE_VISIBLE_PROMOTIONS = 'max_free_visible_promotions'
+    MAX_FREE_VISIBLE_PROMOTIONS = 'max_free_visible_promotions',
+    MAX_COMPLEX_UNITS = 'max_complex_units',
+    MAX_HOTEL_ROOMS = 'max_hotel_rooms',
+    MAX_PHOTOS_PER_UNIT = 'max_photos_per_unit'
 }

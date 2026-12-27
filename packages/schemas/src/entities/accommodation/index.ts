@@ -3,6 +3,8 @@
 export * from './accommodation.location.schema.js'; // Postal address shape (SPEC-095)
 export * from './accommodation.schema.js'; // Main entity schema
 export * from './accommodation-import.schema.js'; // Import-from-URL schemas (SPEC-222)
+// Allowed classes per family (HOS-55)
+export * from './accommodation-types-by-family.js';
 export * from './accommodation-video-asset.schema.js'; // Own MP4 upload (HOS-2033)
 
 // Types are exported inline from their schema files

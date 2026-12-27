@@ -153,14 +153,19 @@ export type CalendarConnectionRevocationResult =
  */
 export interface CalendarConnectionRevocationPort {
     /**
-     * Asks the provider to invalidate the stored credential for one
-     * accommodation + provider pair.
+     * Asks the provider to invalidate the stored credential of ONE connection.
+     *
+     * The connection is named by its id: the units of a listing may each hold their own
+     * grant with the same provider, so the listing and the provider do not say which one
+     * to close (HOS-4084). A connection the implementation cannot find is NOT revoked.
      *
      * Implementations MUST NOT throw for an operational failure — they return
      * `{ revoked: false, reason }` so the caller can record it. A throw is
      * treated as a failure all the same.
      */
     revoke(input: {
+        /** The connection row whose credential to revoke. */
+        readonly connectionId: string;
         readonly accommodationId: string;
         readonly provider: OccupancySourceEnum;
     }): Promise<CalendarConnectionRevocationResult>;
@@ -331,6 +336,7 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
             if (provider === undefined) {
                 return {
                     provider: undefined,
+                    connectionId: undefined,
                     stillActive: false,
                     outcome: {
                         revoked: false as const,
@@ -338,15 +344,25 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
                     }
                 };
             }
-            const outcome = await askPortToRevoke({ port, accommodationId, provider });
-            return { provider, outcome, stillActive: connection.isActive === true };
+            const outcome = await askPortToRevoke({
+                port,
+                connectionId: connection.id,
+                accommodationId,
+                provider
+            });
+            return {
+                provider,
+                connectionId: connection.id,
+                outcome,
+                stillActive: connection.isActive === true
+            };
         })
     );
 
     let revoked = 0;
     let revocationFailures = 0;
 
-    for (const { provider, outcome, stillActive } of outcomes) {
+    for (const { provider, connectionId, outcome, stillActive } of outcomes) {
         if (outcome.revoked) {
             revoked += 1;
             logger.info(
@@ -358,7 +374,7 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
 
         revocationFailures += 1;
 
-        if (provider === undefined) {
+        if (provider === undefined || connectionId === undefined) {
             logger.error(
                 { accommodationId, reason: outcome.reason },
                 `[calendar-cascade] ${REVOCATION_FAILURE_PREFIX}: a connection row could not be read well enough to revoke`
@@ -414,8 +430,7 @@ export async function cascadeCalendarConnectionsOnAccommodationDelete(
         // nobody will find when they need the list of still-live grants.
         try {
             const stamped = await accommodationCalendarSyncModel.markRevocationFailed({
-                accommodationId,
-                provider,
+                connectionId,
                 errorMessage: `${REVOCATION_FAILURE_PREFIX}: ${outcome.reason}`
             });
             if (stamped === null) {

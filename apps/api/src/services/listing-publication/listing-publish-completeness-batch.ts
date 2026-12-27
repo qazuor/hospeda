@@ -56,7 +56,8 @@ export async function evaluateListingsPublishCompleteness(
     switch (input.vertical) {
         case VerticalEnum.ACCOMMODATION: {
             const rows = await accommodationMediaModel.findByAccommodations({
-                accommodationIds: ids
+                accommodationIds: ids,
+                owner: 'listing'
             });
             for (const accommodation of input.listings) {
                 const missing = resolveMissingPublishRequirements({

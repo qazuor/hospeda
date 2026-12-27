@@ -79,6 +79,7 @@ export const ADDON_CATEGORY_BY_KEY: Readonly<Record<string, AddonCategory>> = {
     recover_own_listing: 'other',
     subscribe_to_plan: 'other',
     activate_trial: 'other',
+    view_unit_stats: 'other',
     max_accommodations: 'listings',
     max_venues: 'listings',
     max_experiences: 'listings',
@@ -110,7 +111,10 @@ export const ADDON_CATEGORY_BY_KEY: Readonly<Record<string, AddonCategory>> = {
     max_ai_faq_draft_per_month: 'other',
     max_whatsapp_interactions_per_month: 'other',
     max_whatsapp_interactions_per_trial: 'other',
-    max_free_visible_promotions: 'other'
+    max_free_visible_promotions: 'other',
+    max_complex_units: 'listings',
+    max_hotel_rooms: 'listings',
+    max_photos_per_unit: 'media'
 };
 
 /** First recognized non-other grant wins; unknown or empty grants remain other. */

@@ -27,6 +27,7 @@ export const webNamespaces = [
     'nav',
     'footer',
     'accommodations',
+    'accommodation-units',
     'auth',
     'auth-ui',
     'billing',
@@ -114,6 +115,7 @@ export function flattenObject(
 // English — shared namespaces only
 // ---------------------------------------------------------------------------
 import aboutEn from './locales/en/about.json';
+import accommodationUnitsEn from './locales/en/accommodation-units.json';
 import accommodationsEn from './locales/en/accommodations.json';
 import accountEn from './locales/en/account.json';
 import aiSearchEn from './locales/en/aiSearch.json';
@@ -175,6 +177,7 @@ import venueMenuAiEn from './locales/en/venueMenuAi.json';
 // Spanish — shared namespaces only
 // ---------------------------------------------------------------------------
 import aboutEs from './locales/es/about.json';
+import accommodationUnitsEs from './locales/es/accommodation-units.json';
 import accommodationsEs from './locales/es/accommodations.json';
 import accountEs from './locales/es/account.json';
 import aiSearchEs from './locales/es/aiSearch.json';
@@ -237,6 +240,7 @@ import venueMenuAiEs from './locales/es/venueMenuAi.json';
 // Portuguese — shared namespaces only
 // ---------------------------------------------------------------------------
 import aboutPt from './locales/pt/about.json';
+import accommodationUnitsPt from './locales/pt/accommodation-units.json';
 import accommodationsPt from './locales/pt/accommodations.json';
 import accountPt from './locales/pt/account.json';
 import aiSearchPt from './locales/pt/aiSearch.json';
@@ -309,6 +313,7 @@ export const rawWebTranslations = {
         about: aboutEs,
         account: accountEs,
         aiSearch: aiSearchEs,
+        'accommodation-units': accommodationUnitsEs,
         accommodations: accommodationsEs,
         api: apiEs,
         auth: authEs,
@@ -369,6 +374,7 @@ export const rawWebTranslations = {
         about: aboutEn,
         account: accountEn,
         aiSearch: aiSearchEn,
+        'accommodation-units': accommodationUnitsEn,
         accommodations: accommodationsEn,
         api: apiEn,
         auth: authEn,
@@ -429,6 +435,7 @@ export const rawWebTranslations = {
         about: aboutPt,
         account: accountPt,
         aiSearch: aiSearchPt,
+        'accommodation-units': accommodationUnitsPt,
         accommodations: accommodationsPt,
         api: apiPt,
         auth: authPt,

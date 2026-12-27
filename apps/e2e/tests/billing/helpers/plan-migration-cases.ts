@@ -55,7 +55,8 @@ export async function createPausableMigrationPlan(args: {
             vertical: 'accommodation',
             slug: `migration-${args.label}-${randomUUID()}`,
             name: `Migration ${args.label}`,
-            role: null
+            role: null,
+            family: 'SINGLE'
         })
     });
     expect(plan.ok(), await plan.text()).toBe(true);

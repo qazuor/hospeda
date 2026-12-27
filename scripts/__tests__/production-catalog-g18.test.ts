@@ -4,7 +4,11 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseValues, run } from '../check-catalog-sql.js';
 import { projectCatalogAsOf0144 } from '../production-catalog/as-of-0144.js';
-import { PLACEHOLDER_CATALOG, PRODUCTION_PLAN_CATALOG } from '../production-catalog/catalog.js';
+import {
+    catalogId,
+    PLACEHOLDER_CATALOG,
+    PRODUCTION_PLAN_CATALOG
+} from '../production-catalog/catalog.js';
 import { buildPlanCatalogLoads, generatePlanCatalogSql } from '../production-catalog/loads.js';
 
 const directories: string[] = [];
@@ -17,6 +21,11 @@ function migrationsDir(sql: string): string {
     directories.push(dir);
     writeFileSync(join(dir, '0141_catalog.sql'), sql);
     return dir;
+}
+
+/** The migration that adds `plan.family` and backfills it (HOS-4006). */
+function familyBackfill(): string {
+    return readFileSync(resolve('packages/db/src/migrations/0337_hos55_plan_family.sql'), 'utf8');
 }
 
 describe('GUARD:G18 — production catalog load', () => {
@@ -89,11 +98,40 @@ describe('GUARD:G18 — production catalog load', () => {
             'utf8'
         );
         const result = run({
-            migrationsDir: migrationsDir(sql),
+            migrationsDir: migrationsDir(`${sql}\n--> statement-breakpoint\n${familyBackfill()}`),
             loads: [buildPlanCatalogLoads()[0]!]
         });
+        expect(result.output).toContain('OK');
         expect(result.exitCode).toBe(0);
         expect(buildPlanCatalogLoads()[0]!.rows[0]![3]).toBe('Alojamiento Básico');
+    });
+
+    it('HOS-4006: G18 compares plan.family and goes red when a backfill UPDATE is missing', () => {
+        const sql = readFileSync(
+            resolve('packages/db/src/migrations/0144_production_plan_catalog.sql'),
+            'utf8'
+        );
+        const incomplete = familyBackfill().replace("'owner-pro'", "'owner-typo'");
+        expect(incomplete).not.toBe(familyBackfill());
+        const result = run({
+            migrationsDir: migrationsDir(`${sql}\n--> statement-breakpoint\n${incomplete}`),
+            loads: [buildPlanCatalogLoads()[0]!]
+        });
+        expect(result.exitCode).toBe(1);
+        expect(result.output).toContain('family is "SINGLE" in code, null in SQL');
+        expect(result.output).toContain(`key '${catalogId('plan:accommodation:owner-pro')}'`);
+        expect(result.output).not.toContain(
+            `key '${catalogId('plan:accommodation:owner-basico')}'`
+        );
+    });
+
+    it('HOS-4006: only the ordinary accommodation plans declare a family', () => {
+        const declared = PRODUCTION_PLAN_CATALOG.filter((plan) => plan.family !== null);
+        expect(declared.map((plan) => [plan.slug, plan.family])).toEqual([
+            ['owner-basico', 'SINGLE'],
+            ['owner-pro', 'SINGLE'],
+            ['owner-premium', 'SINGLE']
+        ]);
     });
 
     it('the definition accepts a declared trial limit without treating absence as an invariant', () => {

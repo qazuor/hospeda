@@ -176,13 +176,15 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
             // the host already chose instead of silently falling back to primary,
             // which would leave the old calendar's occupancy rows in place.
             const existing = await getGoogleCredential({
-                accommodationId: consumed.accommodationId
+                accommodationId: consumed.accommodationId,
+                unitId: null
             });
 
             // A reconnect with ANOTHER Google account must not inherit a calendar id
             // that only exists in the previous account.
             const externalCalendarId = await resolveReconnectCalendarId({
                 accommodationId: consumed.accommodationId,
+                unitId: null,
                 accessToken: tokens.accessToken,
                 existingCalendarId: existing?.externalCalendarId ?? null,
                 createdById: consumed.userId
@@ -190,6 +192,7 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
 
             await saveGoogleConnection({
                 accommodationId: consumed.accommodationId,
+                unitId: null,
                 externalCalendarId,
                 accessToken: tokens.accessToken,
                 refreshToken: tokens.refreshToken ?? null,
@@ -218,7 +221,10 @@ export const protectedCalendarGoogleCallbackRoute = createPublicRoute({
         // host sees its result in the panel; the connect still redirects as done.
         try {
             await Promise.race([
-                syncAccommodationCalendar({ accommodationId: consumed.accommodationId }),
+                syncAccommodationCalendar({
+                    accommodationId: consumed.accommodationId,
+                    unitId: null
+                }),
                 new Promise<void>((resolve) => setTimeout(resolve, FIRST_SYNC_DEADLINE_MS).unref())
             ]);
         } catch (error) {

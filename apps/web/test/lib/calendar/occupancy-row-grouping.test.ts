@@ -17,6 +17,7 @@ function makeRow(overrides: Partial<AccommodationOccupancy>): AccommodationOccup
     return {
         id: 'occ-1',
         accommodationId: 'acc-1',
+        unitId: null,
         date: '2026-07-20',
         isBlocked: true,
         source: OccupancySourceEnum.MANUAL,

@@ -123,11 +123,12 @@ describe('TEST:B13a:24 AC:B13a:26 protected effective set route', () => {
         });
         expect(preTrialDraftLimits).toHaveBeenCalledOnce();
     });
-    it('HOS-1721 skips the draft cap when the effective set already carries the photo limit (active trial)', async () => {
+    it('HOS-1721 skips the draft cap when the effective set already carries every draft limit (active trial)', async () => {
         // Arrange
         effectiveSet.mockResolvedValue(
             snapshot(VerticalEnum.ACCOMMODATION, [
-                { key: 'max_photos_per_accommodation', value: 15 }
+                { key: 'max_photos_per_accommodation', value: 15 },
+                { key: 'max_photos_per_unit', value: 5 }
             ])
         );
         // Act
@@ -136,7 +137,10 @@ describe('TEST:B13a:24 AC:B13a:26 protected effective set route', () => {
         });
         // Assert
         const data = ((await response.json()) as { data: Record<string, unknown> }).data;
-        expect(data.limits).toEqual({ max_photos_per_accommodation: 15 });
+        expect(data.limits).toEqual({
+            max_photos_per_accommodation: 15,
+            max_photos_per_unit: 5
+        });
         expect(data).not.toHaveProperty('preTrialDraftLimits');
         expect(preTrialDraftLimits).not.toHaveBeenCalled();
     });

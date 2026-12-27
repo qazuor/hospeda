@@ -8,13 +8,15 @@ import {
     planVersions
 } from '@repo/db';
 import {
+    ACCOMMODATION_FAMILIES,
     type CreatePlanRequest,
     PermissionEnum,
     PLAN_ROLES,
     type PlanPublicationConfirmation,
     type PlanVersionContentInput,
     ServiceErrorCode,
-    TRIAL_PLAN_ROLE
+    TRIAL_PLAN_ROLE,
+    VerticalEnum
 } from '@repo/schemas';
 import type { Actor } from '../../types';
 import { ServiceError } from '../../types';
@@ -55,7 +57,30 @@ export function requirePlanPublisher(actor: Actor): void {
     }
 }
 
-/** Creates a plan (action 18). `role` is accepted only here and never updated. */
+/**
+ * Rejects a new plan whose `family` does not match its vertical and role
+ * (HOS-55, AC-19.4): an ordinary accommodation plan must choose one, every other
+ * plan must not carry any. The family groups plans; it never authorizes.
+ */
+function assertPlanFamily(input: { readonly data: CreatePlanRequest }): void {
+    const { vertical, role, family } = input.data;
+    const needsFamily = vertical === VerticalEnum.ACCOMMODATION && role == null;
+    if (!needsFamily) {
+        if (family == null) return;
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'Sólo un plan de alojamiento sin rol lleva categoría'
+        );
+    }
+    if (family == null || !ACCOMMODATION_FAMILIES.includes(family)) {
+        throw new ServiceError(
+            ServiceErrorCode.VALIDATION_ERROR,
+            'Un plan de alojamiento necesita una categoría: SINGLE, COMPLEX o HOTEL'
+        );
+    }
+}
+
+/** Creates a plan (action 18). `role` and `family` are accepted only here and never updated. */
 export async function createPlan(input: {
     actor: Actor;
     data: CreatePlanRequest;
@@ -64,6 +89,7 @@ export async function createPlan(input: {
     if (input.data.role != null && !PLAN_ROLES.includes(input.data.role)) {
         throw new ServiceError(ServiceErrorCode.VALIDATION_ERROR, 'Rol de plan inválido');
     }
+    assertPlanFamily({ data: input.data });
     const [row] = await getDb()
         .insert(plans)
         .values({
@@ -72,7 +98,8 @@ export async function createPlan(input: {
             name: input.data.name,
             description: input.data.description ?? null,
             pricingOrder: input.data.pricingOrder ?? 0,
-            role: input.data.role ?? null
+            role: input.data.role ?? null,
+            family: input.data.family ?? null
         })
         .returning();
     if (!row) throw new ServiceError(ServiceErrorCode.INTERNAL_ERROR, 'No se creó el plan');

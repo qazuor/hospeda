@@ -2,7 +2,7 @@
  * Google Calendar OAuth Token Service Tests (HOS-157 Phase 2 — Layer 2)
  *
  * Unit tests for `getValidGoogleToken` (read/cache path + refresh path +
- * per-accommodation single-flight guard) and the pure `needsRefresh` helper.
+ * per-connection single-flight guard) and the pure `needsRefresh` helper.
  *
  * Mocked collaborators:
  * - `../../../src/services/google-calendar/google-calendar-credential.repository.js`
@@ -20,9 +20,9 @@
  * 5. Google rotates the refresh token → the rotated token is persisted.
  * 6. Refresh failure → classified GoogleTokenRefreshError, never persists.
  * 7. Near-expiry with no stored refresh token → terminal (reconnect required).
- * 8. Concurrency — two overlapping calls for the SAME accommodation share one
- *    refresh; two calls for DIFFERENT accommodations refresh independently.
- * 9. Sequential calls for the same accommodation each trigger a fresh refresh.
+ * 8. Concurrency — two overlapping calls for the SAME connection share one
+ *    refresh; two calls for DIFFERENT connections refresh independently.
+ * 9. Sequential calls for the same connection each trigger a fresh refresh.
  * 10. Staggered caller re-reads fresh credential inside its critical section.
  * 11. needsRefresh — boundaries + null.
  *
@@ -45,7 +45,7 @@ const { mockGetGoogleCredential, mockSaveRefreshedGoogleTokens, mockRefreshAcces
     }));
 
 vi.mock('../../../src/services/google-calendar/google-calendar-credential.repository.js', () => ({
-    getGoogleCredential: mockGetGoogleCredential,
+    getGoogleCredentialByConnection: mockGetGoogleCredential,
     saveRefreshedGoogleTokens: mockSaveRefreshedGoogleTokens
 }));
 
@@ -54,10 +54,12 @@ vi.mock('../../../src/services/google-calendar/google-oauth-client.js', () => ({
 }));
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
-const ACCOMMODATION_A = 'acc-aaaa-1111';
-const ACCOMMODATION_B = 'acc-bbbb-2222';
+const CONNECTION_A = 'conn-aaaa-1111';
+const CONNECTION_B = 'conn-bbbb-2222';
 
 const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredential => ({
+    connectionId: CONNECTION_A,
+    unitId: null,
     accessToken: 'cached-access-token',
     refreshToken: 'cached-refresh-token',
     expiresAt: new Date(Date.now() + 60 * 60 * 1000),
@@ -99,12 +101,12 @@ describe('google-token.service', () => {
             mockGetGoogleCredential.mockResolvedValue(null);
 
             // Act & Assert
-            await expect(
-                getValidGoogleToken({ accommodationId: ACCOMMODATION_A })
-            ).rejects.toMatchObject({
-                kind: 'terminal',
-                message: expect.stringContaining('connect the calendar first')
-            });
+            await expect(getValidGoogleToken({ connectionId: CONNECTION_A })).rejects.toMatchObject(
+                {
+                    kind: 'terminal',
+                    message: expect.stringContaining('connect the calendar first')
+                }
+            );
         });
 
         it('should return the cached accessToken directly when far from expiry', async () => {
@@ -112,7 +114,7 @@ describe('google-token.service', () => {
             mockGetGoogleCredential.mockResolvedValue(buildCredential());
 
             // Act
-            const token = await getValidGoogleToken({ accommodationId: ACCOMMODATION_A });
+            const token = await getValidGoogleToken({ connectionId: CONNECTION_A });
 
             // Assert
             expect(token).toBe('cached-access-token');
@@ -128,7 +130,7 @@ describe('google-token.service', () => {
             const beforeCallMs = Date.now();
 
             // Act
-            const token = await getValidGoogleToken({ accommodationId: ACCOMMODATION_A });
+            const token = await getValidGoogleToken({ connectionId: CONNECTION_A });
             const afterCallMs = Date.now();
 
             // Assert
@@ -139,7 +141,7 @@ describe('google-token.service', () => {
             });
             expect(mockSaveRefreshedGoogleTokens).toHaveBeenCalledTimes(1);
             const saveInput = mockSaveRefreshedGoogleTokens.mock.calls[0]?.[0];
-            expect(saveInput.accommodationId).toBe(ACCOMMODATION_A);
+            expect(saveInput.connectionId).toBe(CONNECTION_A);
             expect(saveInput.accessToken).toBe('new-access-token');
             // Google's refresh grant carries no refresh token → the stored one
             // must be preserved (key absent, not overwritten with undefined).
@@ -163,7 +165,7 @@ describe('google-token.service', () => {
             );
 
             // Act
-            await getValidGoogleToken({ accommodationId: ACCOMMODATION_A });
+            await getValidGoogleToken({ connectionId: CONNECTION_A });
 
             // Assert
             const saveInput = mockSaveRefreshedGoogleTokens.mock.calls[0]?.[0];
@@ -178,7 +180,7 @@ describe('google-token.service', () => {
             mockRefreshAccessToken.mockResolvedValue(buildTokenResponse());
 
             // Act
-            const token = await getValidGoogleToken({ accommodationId: ACCOMMODATION_A });
+            const token = await getValidGoogleToken({ connectionId: CONNECTION_A });
 
             // Assert
             expect(token).toBe('new-access-token');
@@ -191,7 +193,7 @@ describe('google-token.service', () => {
             mockRefreshAccessToken.mockResolvedValue(buildTokenResponse());
 
             // Act
-            const token = await getValidGoogleToken({ accommodationId: ACCOMMODATION_A });
+            const token = await getValidGoogleToken({ connectionId: CONNECTION_A });
 
             // Assert
             expect(token).toBe('new-access-token');
@@ -205,12 +207,12 @@ describe('google-token.service', () => {
             );
 
             // Act & Assert
-            await expect(
-                getValidGoogleToken({ accommodationId: ACCOMMODATION_A })
-            ).rejects.toMatchObject({
-                kind: 'terminal',
-                message: expect.stringContaining('must reconnect')
-            });
+            await expect(getValidGoogleToken({ connectionId: CONNECTION_A })).rejects.toMatchObject(
+                {
+                    kind: 'terminal',
+                    message: expect.stringContaining('must reconnect')
+                }
+            );
             expect(mockRefreshAccessToken).not.toHaveBeenCalled();
             expect(mockSaveRefreshedGoogleTokens).not.toHaveBeenCalled();
         });
@@ -229,15 +231,15 @@ describe('google-token.service', () => {
 
             // Act & Assert
             await expect(
-                getValidGoogleToken({ accommodationId: ACCOMMODATION_A })
+                getValidGoogleToken({ connectionId: CONNECTION_A })
             ).rejects.toBeInstanceOf(GoogleTokenRefreshError);
-            await expect(
-                getValidGoogleToken({ accommodationId: ACCOMMODATION_A })
-            ).rejects.toMatchObject({ kind: 'terminal' });
+            await expect(getValidGoogleToken({ connectionId: CONNECTION_A })).rejects.toMatchObject(
+                { kind: 'terminal' }
+            );
             expect(mockSaveRefreshedGoogleTokens).not.toHaveBeenCalled();
         });
 
-        it('should call refreshAccessToken exactly once when two calls for the SAME accommodation overlap (single-flight)', async () => {
+        it('should call refreshAccessToken exactly once when two calls for the SAME connection overlap (single-flight)', async () => {
             // Arrange
             mockGetGoogleCredential.mockResolvedValue(
                 buildCredential({ expiresAt: new Date(Date.now() - 1000) })
@@ -251,8 +253,8 @@ describe('google-token.service', () => {
 
             // Act
             const [tokenA, tokenB] = await Promise.all([
-                getValidGoogleToken({ accommodationId: ACCOMMODATION_A }),
-                getValidGoogleToken({ accommodationId: ACCOMMODATION_A })
+                getValidGoogleToken({ connectionId: CONNECTION_A }),
+                getValidGoogleToken({ connectionId: CONNECTION_A })
             ]);
 
             // Assert
@@ -261,7 +263,7 @@ describe('google-token.service', () => {
             expect(tokenB).toBe('new-access-token');
         });
 
-        it('should refresh independently for two DIFFERENT accommodations overlapping', async () => {
+        it('should refresh independently for two DIFFERENT connections overlapping', async () => {
             // Arrange
             mockGetGoogleCredential.mockResolvedValue(
                 buildCredential({ expiresAt: new Date(Date.now() - 1000) })
@@ -275,11 +277,11 @@ describe('google-token.service', () => {
 
             // Act
             await Promise.all([
-                getValidGoogleToken({ accommodationId: ACCOMMODATION_A }),
-                getValidGoogleToken({ accommodationId: ACCOMMODATION_B })
+                getValidGoogleToken({ connectionId: CONNECTION_A }),
+                getValidGoogleToken({ connectionId: CONNECTION_B })
             ]);
 
-            // Assert — one refresh per distinct accommodation, not collapsed.
+            // Assert — one refresh per distinct connection, not collapsed.
             expect(mockRefreshAccessToken).toHaveBeenCalledTimes(2);
         });
 
@@ -293,8 +295,8 @@ describe('google-token.service', () => {
                 .mockResolvedValueOnce(buildTokenResponse({ accessToken: 'access-2' }));
 
             // Act
-            const tokenA = await getValidGoogleToken({ accommodationId: ACCOMMODATION_A });
-            const tokenB = await getValidGoogleToken({ accommodationId: ACCOMMODATION_A });
+            const tokenA = await getValidGoogleToken({ connectionId: CONNECTION_A });
+            const tokenB = await getValidGoogleToken({ connectionId: CONNECTION_A });
 
             // Assert
             expect(tokenA).toBe('access-1');
@@ -336,8 +338,8 @@ describe('google-token.service', () => {
             mockRefreshAccessToken.mockResolvedValue(buildTokenResponse());
 
             // Act
-            const tokenA = await getValidGoogleToken({ accommodationId: ACCOMMODATION_A });
-            const callerBPromise = getValidGoogleToken({ accommodationId: ACCOMMODATION_A });
+            const tokenA = await getValidGoogleToken({ connectionId: CONNECTION_A });
+            const callerBPromise = getValidGoogleToken({ connectionId: CONNECTION_A });
             callerBOuterRead.resolve(staleCredential);
             const tokenB = await callerBPromise;
 

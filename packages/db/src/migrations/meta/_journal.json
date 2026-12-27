@@ -2353,6 +2353,48 @@
       "when": 1798273385296,
       "tag": "0336_hos4145_media_review_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 337,
+      "version": "7",
+      "when": 1798292138157,
+      "tag": "0337_hos55_plan_family",
+      "breakpoints": true
+    },
+    {
+      "idx": 338,
+      "version": "7",
+      "when": 1798293841513,
+      "tag": "0338_hos55_unit_catalog_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 339,
+      "version": "7",
+      "when": 1798306797048,
+      "tag": "0339_hos55_unit_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 340,
+      "version": "7",
+      "when": 1798307228498,
+      "tag": "0340_hos55_unit_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 341,
+      "version": "7",
+      "when": 1798308545060,
+      "tag": "0341_hos55_unit_stats_conversion",
+      "breakpoints": true
+    },
+    {
+      "idx": 342,
+      "version": "7",
+      "when": 1798309012674,
+      "tag": "0342_hos55_convert_permission",
+      "breakpoints": true
     }
   ]
 }

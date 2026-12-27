@@ -67,6 +67,7 @@ describe('AccommodationOccupancyModel.replaceFutureSyncOccupancy (HOS-157 Phase 
             const result = await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.GOOGLE_CALENDAR,
                     fromDate: '2026-08-01',
                     rows: [
@@ -97,6 +98,7 @@ describe('AccommodationOccupancyModel.replaceFutureSyncOccupancy (HOS-157 Phase 
             await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.GOOGLE_CALENDAR,
                     fromDate: '2026-09-01',
                     rows: [
@@ -115,6 +117,7 @@ describe('AccommodationOccupancyModel.replaceFutureSyncOccupancy (HOS-157 Phase 
             const result = await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.GOOGLE_CALENDAR,
                     fromDate: '2026-09-01',
                     rows: [
@@ -140,13 +143,19 @@ describe('AccommodationOccupancyModel.replaceFutureSyncOccupancy (HOS-157 Phase 
             const model = new AccommodationOccupancyModel();
 
             await model.batchUpsertManual(
-                { accommodationId: accommodation.id, dates: ['2026-10-05'], createdById: owner.id },
+                {
+                    accommodationId: accommodation.id,
+                    unitId: null,
+                    dates: ['2026-10-05'],
+                    createdById: owner.id
+                },
                 tx
             );
 
             const result = await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.GOOGLE_CALENDAR,
                     fromDate: '2026-10-01',
                     rows: [
@@ -190,6 +199,7 @@ describe('AccommodationOccupancyModel.replaceFutureSyncOccupancy (HOS-157 Phase 
             await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.GOOGLE_CALENDAR,
                     fromDate: '2026-11-01',
                     rows: [{ date: '2026-11-01', externalEventId: 'gcal-event-past' }],
@@ -204,6 +214,7 @@ describe('AccommodationOccupancyModel.replaceFutureSyncOccupancy (HOS-157 Phase 
             const result = await model.replaceFutureSyncOccupancy(
                 {
                     accommodationId: accommodation.id,
+                    unitId: null,
                     source: OccupancySourceEnum.GOOGLE_CALENDAR,
                     fromDate: '2026-11-02',
                     rows: [{ date: '2026-11-05', externalEventId: 'gcal-event-future' }],

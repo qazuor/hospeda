@@ -38,6 +38,7 @@ function row({
     return {
         id: `occ-${source}-${date}`,
         accommodationId: 'acc-1',
+        unitId: null,
         date,
         isBlocked: true,
         source,

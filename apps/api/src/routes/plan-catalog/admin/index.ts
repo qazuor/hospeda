@@ -4,6 +4,7 @@ import {
     CreatePlanRequestSchema,
     PermissionEnum,
     PLAN_ROLES,
+    PlanFamilySchema,
     PlanPublicationConfirmationSchema,
     PreviewPlanVersionRequestSchema,
     PublishedPlanVersionSchema,
@@ -38,6 +39,7 @@ const planSchema = z.object({
     description: z.string().nullable(),
     pricingOrder: z.number().int(),
     role: z.enum(PLAN_ROLES).nullable(),
+    family: PlanFamilySchema.nullable(),
     createdAt: z.string().datetime({ offset: true }),
     updatedAt: z.string().datetime({ offset: true })
 });
@@ -61,7 +63,8 @@ export const adminCreatePlanRoute = createAdminRoute({
     method: 'post',
     path: '/plans',
     summary: 'Create a plan',
-    description: 'Creates a plan (action 18). `role` is accepted only here.',
+    description:
+        'Creates a plan (action 18). `role` and `family` are accepted only here. `family` is required for an accommodation plan without role and rejected for any other plan.',
     tags: ['Plan catalog'],
     requiredPermissions: [PermissionEnum.MAINTENANCE_MODE_WRITE],
     requestBody: CreatePlanRequestSchema,
@@ -82,7 +85,12 @@ export const adminCreatePlanRoute = createAdminRoute({
             action: 'create',
             resourceType: 'plan',
             resourceId: row.id,
-            metadata: { vertical: row.vertical, slug: row.slug, role: row.role }
+            metadata: {
+                vertical: row.vertical,
+                slug: row.slug,
+                role: row.role,
+                family: row.family
+            }
         });
         return {
             ...row,

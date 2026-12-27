@@ -9,15 +9,30 @@ export const PLAN_CATALOG_LOAD_NAMES = [
     'plan_version_limit'
 ] as const;
 
-/** Build the four plan-only loads. */
+/**
+ * Build the four plan-only loads.
+ *
+ * `plan.family` is a column of the load as soon as one plan declares it, even as
+ * `null`. Only the projection of a migration older than the column (HOS-55)
+ * declares it nowhere, and then the generated SQL does not name it.
+ */
 export function buildPlanCatalogLoads(
     catalog: readonly PlanCatalogDefinition[] = PRODUCTION_PLAN_CATALOG
 ): readonly [CatalogLoad, CatalogLoad, CatalogLoad, CatalogLoad] {
+    const hasFamily = catalog.some((plan) => plan.family !== undefined);
     return [
         {
             table: 'plan',
             label: 'production catalog plan',
-            columns: ['id', 'vertical', 'slug', 'name', 'pricing_order', 'role'],
+            columns: [
+                'id',
+                'vertical',
+                'slug',
+                'name',
+                'pricing_order',
+                'role',
+                ...(hasFamily ? ['family'] : [])
+            ],
             cosmeticColumns: ['name'],
             rows: catalog.map((plan) => [
                 catalogId(`plan:${plan.vertical}:${plan.slug}`),
@@ -25,7 +40,8 @@ export function buildPlanCatalogLoads(
                 plan.slug,
                 plan.name,
                 plan.pricingOrder,
-                plan.role
+                plan.role,
+                ...(hasFamily ? [plan.family ?? null] : [])
             ])
         },
         {

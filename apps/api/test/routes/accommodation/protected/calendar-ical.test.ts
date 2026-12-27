@@ -228,6 +228,7 @@ function makeConnectionRow(overrides: Record<string, unknown> = {}) {
     return {
         id: 'conn-1',
         accommodationId: ACCOMMODATION_ID,
+        unitId: null,
         provider: 'AIRBNB',
         externalCalendarId: null,
         syncToken: null,
@@ -315,6 +316,7 @@ describe('POST /:id/calendar-sync/connect-ical (protected)', () => {
         expect(mockSyncAccommodationIcalCalendar).toHaveBeenCalledTimes(1);
         expect(mockSyncAccommodationIcalCalendar).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: 'AIRBNB'
         });
         // The sync ran AFTER the connection was saved, and the status row is
@@ -507,7 +509,8 @@ describe('POST /:id/calendar-sync/sync (protected, widened)', () => {
         // POST defaults to 201 (route-factory convention, no successStatusCode override).
         expect(res.status).toBe(201);
         expect(mockSyncAccommodationCalendar).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID
+            accommodationId: ACCOMMODATION_ID,
+            unitId: null
         });
         expect(mockSyncAccommodationIcalCalendar).not.toHaveBeenCalled();
     });
@@ -525,6 +528,7 @@ describe('POST /:id/calendar-sync/sync (protected, widened)', () => {
         expect(body.data).toEqual({ status: 'ok', removed: 0, inserted: 2 });
         expect(mockSyncAccommodationIcalCalendar).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: 'AIRBNB'
         });
         expect(mockSyncAccommodationCalendar).not.toHaveBeenCalled();
@@ -623,10 +627,12 @@ describe('DELETE /:id/calendar-sync/:provider (protected, widened)', () => {
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.data).toEqual({ disconnected: true });
-        expect(mockDeactivate).toHaveBeenCalledWith({
+        expect(mockFindByAccommodationAndProvider).toHaveBeenCalledWith({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: expectedProvider
         });
+        expect(mockDeactivate).toHaveBeenCalledWith({ connectionId: 'conn-1' });
     });
 
     it('rejects an unknown provider token at the schema layer (400)', async () => {
@@ -673,6 +679,7 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
         // Assert
         expect(res.status).toBe(200);
         expect(mockRevoke).toHaveBeenCalledWith({
+            connectionId: 'conn-1',
             accommodationId: ACCOMMODATION_ID,
             provider: 'GOOGLE_CALENDAR'
         });
@@ -694,8 +701,7 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
         const body = await res.json();
         expect(body.data).toEqual({ disconnected: true });
         expect(mockMarkRevocationFailed).toHaveBeenCalledWith({
-            accommodationId: ACCOMMODATION_ID,
-            provider: 'GOOGLE_CALENDAR',
+            connectionId: 'conn-1',
             errorMessage: 'HOS-663 REVOCATION_FAILED: google responded 503'
         });
     });
@@ -715,6 +721,7 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
         const body = await res.json();
         expect(body.data).toEqual({ disconnected: true });
         expect(mockRevoke).toHaveBeenCalledWith({
+            connectionId: 'conn-1',
             accommodationId: ACCOMMODATION_ID,
             provider: 'AIRBNB'
         });
@@ -723,7 +730,7 @@ describe('DELETE /:id/calendar-sync/:provider revokes the grant (HOS-1377)', () 
 
     it('does not call the provider when there was no connection to disconnect', async () => {
         // Arrange
-        mockDeactivate.mockResolvedValue(null);
+        mockFindByAccommodationAndProvider.mockResolvedValue(null);
         const app = buildApp(ownerActor, [protectedCalendarDisconnectRoute]);
 
         // Act

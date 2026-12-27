@@ -1,5 +1,5 @@
 import type { BillingForVerticals, CoverageChangedEvent } from '@repo/billing-verticals-contract';
-import { LIMIT_KEY_DEFINITIONS, type PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
+import { LimitKeyEnum, type PublicationStatusEnum, VerticalEnum } from '@repo/schemas';
 import type { TrialStartTransaction } from '../trial/trial-start-types';
 import type { ListingRestitutionPayload } from './publication-notices';
 
@@ -9,18 +9,21 @@ export type PublicationVertical =
     | VerticalEnum.VENUE
     | VerticalEnum.EXPERIENCE;
 
-/** Listing counts are resolved from these catalog keys in the same order as the catalog. */
-export const PUBLICATION_LIMIT_KEYS: Readonly<Record<PublicationVertical, string>> = {
-    [VerticalEnum.ACCOMMODATION]: publicationKey(0),
-    [VerticalEnum.VENUE]: publicationKey(1),
-    [VerticalEnum.EXPERIENCE]: publicationKey(2)
+/** The catalog key that caps published listings in each vertical. Named, never by position. */
+export const PUBLICATION_LIMIT_KEYS: Readonly<Record<PublicationVertical, LimitKeyEnum>> = {
+    [VerticalEnum.ACCOMMODATION]: LimitKeyEnum.MAX_ACCOMMODATIONS,
+    [VerticalEnum.VENUE]: LimitKeyEnum.MAX_VENUES,
+    [VerticalEnum.EXPERIENCE]: LimitKeyEnum.MAX_EXPERIENCES
 };
 
-function publicationKey(index: number): string {
-    const definition = LIMIT_KEY_DEFINITIONS[index];
-    if (!definition) throw new Error(`publication limit key at ${index} is missing`);
-    return definition.key;
-}
+/**
+ * The catalog key that caps published units in each accommodation family that has units
+ * (HOS-55). A single accommodation has no units, so it has no entry.
+ */
+export const UNIT_LIMIT_KEY_BY_FAMILY = {
+    COMPLEX: LimitKeyEnum.MAX_COMPLEX_UNITS,
+    HOTEL: LimitKeyEnum.MAX_HOTEL_ROOMS
+} as const;
 
 /** The fields needed by publication transitions. */
 export interface PublicationListing {

@@ -41,6 +41,7 @@ afterEach(() => {
 const MANUAL_ROW = {
     id: 'occ-1',
     accommodationId: 'acc-1',
+    unitId: null,
     date: '2026-07-10',
     isBlocked: true,
     source: 'MANUAL',
@@ -54,6 +55,7 @@ const MANUAL_ROW = {
 const GOOGLE_ROW = {
     id: 'occ-2',
     accommodationId: 'acc-1',
+    unitId: null,
     date: '2026-07-15',
     isBlocked: true,
     source: 'GOOGLE_CALENDAR',
@@ -71,6 +73,7 @@ const GOOGLE_ROW = {
 const AIRBNB_ROW_SAME_DATE = {
     id: 'occ-3',
     accommodationId: 'acc-1',
+    unitId: null,
     date: '2026-07-10',
     isBlocked: true,
     source: 'AIRBNB',

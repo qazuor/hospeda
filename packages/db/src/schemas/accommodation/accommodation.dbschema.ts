@@ -1,4 +1,5 @@
 import type {
+    AccommodationFamily,
     AccommodationLocationType,
     AccommodationPolicies,
     AdminInfoType,
@@ -7,9 +8,10 @@ import type {
     Seo,
     SocialNetwork,
     TranslationMeta,
+    UnitNoun,
     Video
 } from '@repo/schemas';
-import { BUSINESS_LINES } from '@repo/schemas';
+import { ACCOMMODATION_FAMILIES, BUSINESS_LINES, UNIT_NOUNS } from '@repo/schemas';
 import { relations, sql } from 'drizzle-orm';
 import {
     boolean,
@@ -19,10 +21,12 @@ import {
     jsonb,
     numeric,
     pgTable,
+    smallint,
     text,
     timestamp,
     uniqueIndex,
-    uuid
+    uuid,
+    varchar
 } from 'drizzle-orm/pg-core';
 import { accommodationExternalListings } from '../accommodation-external/accommodation_external_listings.dbschema.ts';
 import { destinations } from '../destination/destination.dbschema.ts';
@@ -54,6 +58,22 @@ export const accommodations = pgTable(
                     `ARRAY[${BUSINESS_LINES.accommodation.map(({ value }) => `'${value}'`).join(', ')}]::text[]`
                 )
             ),
+        /**
+         * HOS-55: `SINGLE` is a common listing; `COMPLEX` and `HOTEL` hold units in
+         * `accommodation_unit_group` / `accommodation_unit`. A `SINGLE` listing has no row
+         * in those tables.
+         */
+        family: varchar('family', { length: 16 })
+            .$type<AccommodationFamily>()
+            .notNull()
+            .default('SINGLE'),
+        /** HOS-55: the word the owner uses for the units. NULL if and only if `SINGLE`. */
+        unitNoun: varchar('unit_noun', { length: 16 }).$type<UnitNoun>(),
+        /**
+         * HOS-55: how many units the owner said they had when creating the listing. Only
+         * shows progress to the owner; NEVER public.
+         */
+        plannedUnitCount: smallint('planned_unit_count'),
         description: text('description').notNull(),
         /**
          * SPEC-187 P2-T2: rich-text (markdown) variant of the description.
@@ -186,6 +206,27 @@ export const accommodations = pgTable(
             'accommodations_business_lines_valid',
             sql`cardinality(${table.businessLines}) >= 1 AND ${table.businessLines} <@ ARRAY[${quotedList(BUSINESS_LINES.accommodation.map(({ value }) => value))}]::text[]`
         ),
+        // HOS-55: closed lists built from the `@repo/schemas` constants.
+        accommodations_family_valid: check(
+            'accommodations_family_valid',
+            sql`${table.family} IN (${quotedList(ACCOMMODATION_FAMILIES)})`
+        ),
+        accommodations_unit_noun_valid: check(
+            'accommodations_unit_noun_valid',
+            sql`${table.unitNoun} IN (${quotedList(UNIT_NOUNS)})`
+        ),
+        accommodations_unit_noun_iff_multi: check(
+            'accommodations_unit_noun_iff_multi',
+            sql`(${table.family} = 'SINGLE') = (${table.unitNoun} IS NULL)`
+        ),
+        accommodations_planned_unit_count_valid: check(
+            'accommodations_planned_unit_count_valid',
+            sql`${table.plannedUnitCount} BETWEEN 1 AND 300`
+        ),
+        // HOS-55: multi-unit listings are the minority, so the index only holds them.
+        accommodations_family_idx: index('accommodations_family_idx')
+            .on(table.family)
+            .where(sql`${table.deletedAt} IS NULL AND ${table.family} <> 'SINGLE'`),
         accommodations_business_lines_gin_idx: index('accommodations_business_lines_gin_idx').using(
             'gin',
             table.businessLines

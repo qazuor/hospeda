@@ -13,11 +13,17 @@
  */
 import { getCatalogKey, type PlanRole, type PlanVersionContentInput } from '@repo/schemas';
 import { describe, expect, it } from 'vitest';
-import { PLAN_PUBLICATION_REJECTIONS } from '../../../src/services/plan-catalog/plan-publication.rejections';
+import {
+    PLAN_PUBLICATION_REJECTIONS,
+    TRIAL_OVERRIDE_LIMIT_KEYS_BY_VERTICAL
+} from '../../../src/services/plan-catalog/plan-publication.rejections';
 import type { PublicationContext } from '../../../src/services/plan-catalog/plan-publication.types';
 import { validatePublication } from '../../../src/services/plan-catalog/plan-publication.validation';
 
 const PLAN_ID = '00000000-0000-0000-0000-000000000001';
+
+/** The unit limits HOS-55 adds to the accommodation trial. */
+const UNIT_LIMIT_KEYS = ['max_complex_units', 'max_hotel_rooms', 'max_photos_per_unit'];
 
 /** All keys that appear in these tests, with their catalog class. */
 const ALL_TEST_KEYS = [
@@ -30,7 +36,8 @@ const ALL_TEST_KEYS = [
     'max_photos_per_accommodation',
     'max_venue_active_events',
     'max_venue_guest_list_size',
-    'max_venue_event_notifications_per_month'
+    'max_venue_event_notifications_per_month',
+    ...UNIT_LIMIT_KEYS
 ];
 
 /** Build a keyClasses map from the catalog for a subset of keys. */
@@ -356,6 +363,44 @@ describe('HOS-2281 follow-up — the venue trial follower-notice cap override', 
             role: 'trial',
             entitlements: [],
             limits: [{ key: 'max_venue_event_notifications_per_month', value: 2 }]
+        });
+
+        // Act / Assert
+        expect(() => validatePublication({ context: ctx })).toThrow(
+            PLAN_PUBLICATION_REJECTIONS.trialLimitOutsideOverrides
+        );
+    });
+});
+
+describe('HOS-55 — the accommodation trial unit limits', () => {
+    it('accommodation trial accepts the three unit limits next to its listing cap', () => {
+        // Arrange
+        const ctx = contextOf({
+            vertical: 'accommodation',
+            role: 'trial',
+            entitlements: [],
+            limits: ['max_accommodations', ...UNIT_LIMIT_KEYS].map((key) => ({ key, value: 5 }))
+        });
+
+        // Act / Assert
+        expect(() => validatePublication({ context: ctx })).not.toThrow();
+    });
+
+    it('keeps the listing cap as the first override of accommodation', () => {
+        expect(TRIAL_OVERRIDE_LIMIT_KEYS_BY_VERTICAL.accommodation[0]).toBe('max_accommodations');
+    });
+
+    it.each(
+        ['venue', 'experience'].flatMap((vertical) =>
+            UNIT_LIMIT_KEYS.map((key) => [vertical, key] as const)
+        )
+    )('%s trial rejects %s', (vertical, key) => {
+        // Arrange
+        const ctx = contextOf({
+            vertical,
+            role: 'trial',
+            entitlements: [],
+            limits: [{ key, value: 5 }]
         });
 
         // Act / Assert

@@ -56,7 +56,8 @@ describe('TEST:1704:3 admin plan catalog reader', () => {
                     vertical: 'accommodation',
                     slug: `hos1704-${suffix}`,
                     name: 'Admin read plan',
-                    pricingOrder: 900
+                    pricingOrder: 900,
+                    family: 'COMPLEX'
                 })
                 .returning();
             const [withoutVersion] = await tx
@@ -160,6 +161,7 @@ describe('TEST:1704:3 admin plan catalog reader', () => {
                     description: null,
                     pricingOrder: 900,
                     role: null,
+                    family: 'COMPLEX',
                     currentVersion: {
                         versionId: currentVersion.id,
                         rank: currentVersion.rank,
@@ -183,6 +185,7 @@ describe('TEST:1704:3 admin plan catalog reader', () => {
                     description: null,
                     pricingOrder: 901,
                     role: null,
+                    family: null,
                     currentVersion: null
                 }
             ]);

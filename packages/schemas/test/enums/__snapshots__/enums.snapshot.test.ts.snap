@@ -2,6 +2,34 @@
 
 exports[`enums barrel: values snapshot > matches the reviewed snapshot of every exported enum and derived constant 1`] = `
 {
+  "ACCOMMODATION_CONVERSION_KINDS": [
+    "CONVERT",
+    "MERGE",
+  ],
+  "ACCOMMODATION_CONVERSION_OPEN_STATUSES": [
+    "REQUESTED",
+    "PREPARED",
+    "SENT",
+    "ACCEPTED",
+  ],
+  "ACCOMMODATION_CONVERSION_STATUSES": [
+    "REQUESTED",
+    "PREPARED",
+    "SENT",
+    "ACCEPTED",
+    "APPLIED",
+    "DECLINED",
+    "CANCELLED",
+  ],
+  "ACCOMMODATION_CONVERSION_TARGET_FAMILIES": [
+    "COMPLEX",
+    "HOTEL",
+  ],
+  "ACCOMMODATION_FAMILIES": [
+    "SINGLE",
+    "COMPLEX",
+    "HOTEL",
+  ],
   "ACCOMMODATION_PROMOTION_DISCOUNT_TYPES": [
     "percentage",
     "fixed",
@@ -62,6 +90,14 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "CLERK": "CLERK",
     "CUSTOM": "CUSTOM",
   },
+  "BED_KINDS": [
+    "SINGLE",
+    "DOUBLE",
+    "QUEEN",
+    "KING",
+    "BUNK",
+    "SOFA_BED",
+  ],
   "BUSINESS_VERTICAL_PRODUCT_DOMAINS": [
     "accommodation",
     "venue",
@@ -87,6 +123,24 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "square": "PLAZA",
     "viewpoint": "VIEWPOINT",
   },
+  "COMMON_AREA_KINDS": [
+    "POOL",
+    "BARBECUE",
+    "GARDEN",
+    "PLAYGROUND",
+    "KITCHEN",
+    "DINING_ROOM",
+    "LIVING_ROOM",
+    "BATHROOM",
+    "LAUNDRY",
+    "PARKING",
+    "GYM",
+    "SPA",
+    "GAMES_ROOM",
+    "COWORKING",
+    "BEACH",
+    "OTHER",
+  ],
   "CalendarSyncStatusEnum": {
     "ERROR": "ERROR",
     "OK": "OK",
@@ -689,6 +743,7 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "ACCOMMODATION_BASIC_INFO_EDIT": "accommodation.basicInfo.edit",
     "ACCOMMODATION_CONTACT_INFO_EDIT": "accommodation.contactInfo.edit",
     "ACCOMMODATION_CONTACT_UPDATE": "accommodation.contact.update",
+    "ACCOMMODATION_CONVERT": "accommodation.convert",
     "ACCOMMODATION_CREATE": "accommodation.create",
     "ACCOMMODATION_DELETE_ANY": "accommodation.delete.any",
     "ACCOMMODATION_DELETE_OWN": "accommodation.delete.own",
@@ -1740,6 +1795,26 @@ exports[`enums barrel: values snapshot > matches the reviewed snapshot of every 
     "TRIAL_CONVERTED": "TRIAL_CONVERTED",
     "TRIAL_EXPIRED": "TRIAL_EXPIRED",
   },
+  "UNIT_BATHROOM_KINDS": [
+    "PRIVATE",
+    "SHARED",
+  ],
+  "UNIT_NOUNS": [
+    "CABIN",
+    "APARTMENT",
+    "BUNGALOW",
+    "HOUSE",
+    "ROOM",
+  ],
+  "UNIT_SALE_MODES": [
+    "UNIT",
+    "BED",
+  ],
+  "UNIT_STATUSES": [
+    "DRAFT",
+    "PUBLISHED",
+    "STORED",
+  ],
   "VENUE_PROMOTION_DISCOUNT_TYPES": [
     "percentage",
     "fixed",

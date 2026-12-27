@@ -33,7 +33,8 @@ const NAMES_AS_OF_0144: Readonly<Record<string, string>> = {
 export function projectCatalogAsOf0144(
     catalog: readonly PlanCatalogDefinition[]
 ): PlanCatalogDefinition[] {
-    return catalog.map((plan) => ({
+    // `plan.family` (HOS-55) did not exist yet: without it the load drops the column.
+    return catalog.map(({ family: _family, ...plan }) => ({
         ...plan,
         name: NAMES_AS_OF_0144[`${plan.vertical}:${plan.slug}`] ?? plan.name,
         version: {

@@ -503,6 +503,7 @@ export {
     PRODUCTION_PLAN_VIP_ONLY_PROMOTIONS_REMOVALS,
     UNLIMITED_LIMIT_VALUE
 } from './next-version-promotion-grants.js';
+export { PRODUCTION_PLAN_UNIT_TRIAL_LIMIT_GRANTS } from './next-version-unit-trial-limits.js';
 export {
     PRODUCTION_PLAN_VENUE_EVENT_ENTITLEMENT_GRANTS,
     PRODUCTION_PLAN_VENUE_EVENT_LIMIT_GRANTS

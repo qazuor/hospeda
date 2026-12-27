@@ -31,6 +31,7 @@ const ACCOMMODATION_ID = 'acc-1';
 const OCCUPANCY_ROW: AccommodationOccupancy = {
     id: 'occ-1',
     accommodationId: ACCOMMODATION_ID,
+    unitId: null,
     date: '2026-07-10',
     isBlocked: true,
     source: OccupancySourceEnum.MANUAL,

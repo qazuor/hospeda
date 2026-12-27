@@ -17,6 +17,7 @@ function row(date: string): AccommodationOccupancy {
     return {
         id: `occ-${date}`,
         accommodationId: 'acc',
+        unitId: null,
         date,
         isBlocked: true,
         source: OccupancySourceEnum.MANUAL,

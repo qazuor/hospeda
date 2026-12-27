@@ -9,6 +9,11 @@ export interface PlanCatalogDefinition {
     readonly name: string;
     readonly pricingOrder: number;
     readonly role: 'trial' | 'pre_trial' | 'floor' | null;
+    /**
+     * `plan.family` (HOS-55): set on an ordinary accommodation plan, `null` on any
+     * other. Absent only in the projection of a migration older than the column.
+     */
+    readonly family?: 'SINGLE' | 'COMPLEX' | 'HOTEL' | null;
     readonly version: {
         readonly rank: number;
         readonly sellable: boolean;
@@ -33,6 +38,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Alojamiento Básico',
         pricingOrder: 1,
         role: null,
+        family: 'SINGLE',
         version: {
             rank: 10,
             sellable: true,
@@ -199,6 +205,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Alojamiento Profesional',
         pricingOrder: 2,
         role: null,
+        family: 'SINGLE',
         version: {
             rank: 20,
             sellable: true,
@@ -380,6 +387,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Alojamiento Premium',
         pricingOrder: 3,
         role: null,
+        family: 'SINGLE',
         version: {
             rank: 30,
             sellable: true,
@@ -570,6 +578,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Comer y salir Básico',
         pricingOrder: 1,
         role: null,
+        family: null,
         version: {
             rank: 10,
             sellable: true,
@@ -688,6 +697,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Comer y salir Profesional',
         pricingOrder: 2,
         role: null,
+        family: null,
         version: {
             rank: 20,
             sellable: true,
@@ -815,6 +825,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Comer y salir Premium',
         pricingOrder: 3,
         role: null,
+        family: null,
         version: {
             rank: 30,
             sellable: true,
@@ -962,6 +973,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Experiencias Básico',
         pricingOrder: 1,
         role: null,
+        family: null,
         version: {
             rank: 10,
             sellable: true,
@@ -1080,6 +1092,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Experiencias Profesional',
         pricingOrder: 2,
         role: null,
+        family: null,
         version: {
             rank: 20,
             sellable: true,
@@ -1204,6 +1217,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Experiencias Premium',
         pricingOrder: 3,
         role: null,
+        family: null,
         version: {
             rank: 30,
             sellable: true,
@@ -1342,6 +1356,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Turista VIP',
         pricingOrder: 3,
         role: null,
+        family: null,
         version: {
             rank: 10,
             sellable: true,
@@ -1445,6 +1460,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Partner Plata',
         pricingOrder: 2,
         role: null,
+        family: null,
         version: {
             rank: 10,
             sellable: true,
@@ -1467,6 +1483,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Partner Oro',
         pricingOrder: 3,
         role: null,
+        family: null,
         version: {
             rank: 20,
             sellable: true,
@@ -1492,6 +1509,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Alojamiento Prueba',
         pricingOrder: 0,
         role: 'trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1515,6 +1533,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Alojamiento Antes de la prueba',
         pricingOrder: 0,
         role: 'pre_trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1540,6 +1559,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Alojamiento Gratis',
         pricingOrder: 0,
         role: 'floor',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1565,6 +1585,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Comer y salir Prueba',
         pricingOrder: 0,
         role: 'trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1588,6 +1609,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Comer y salir Antes de la prueba',
         pricingOrder: 0,
         role: 'pre_trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1613,6 +1635,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Comer y salir Gratis',
         pricingOrder: 0,
         role: 'floor',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1638,6 +1661,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Experiencias Prueba',
         pricingOrder: 0,
         role: 'trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1661,6 +1685,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Experiencias Antes de la prueba',
         pricingOrder: 0,
         role: 'pre_trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1686,6 +1711,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Experiencias Gratis',
         pricingOrder: 0,
         role: 'floor',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1711,6 +1737,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Turista Prueba',
         pricingOrder: 0,
         role: 'trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1729,6 +1756,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Turista Antes de la prueba',
         pricingOrder: 0,
         role: 'pre_trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1754,6 +1782,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Turista Gratis',
         pricingOrder: 0,
         role: 'floor',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1811,6 +1840,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Partner Prueba',
         pricingOrder: 0,
         role: 'trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1829,6 +1859,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Partner Antes de la prueba',
         pricingOrder: 0,
         role: 'pre_trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1851,6 +1882,7 @@ export const PRODUCTION_PLAN_CATALOG = [
         name: 'Partner Gratis',
         pricingOrder: 0,
         role: 'floor',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1882,7 +1914,8 @@ export const PRODUCTION_PLAN_CATALOG = [
  * grants; migration 0195 the HOS-2658 AI translation grants; migration 0218 the HOS-2707 respond_reviews grants; migration 0212 the HOS-2938
  * advanced-statistics grants to venue and experience Premium; migration 0214 the HOS-2961
  * comparison grant on the Tourist floor; migration 0238 the HOS-2280 venue-event grants; migration 0245 the HOS-2281 follower-notice grants;
- * migration 0242 the HOS-2943 featured-listing removals from Pro);
+ * migration 0242 the HOS-2943 featured-listing removals from Pro;
+ * migration 0257 the HOS-55 unit limits of the accommodation trial);
  * re-exported here so the catalog source stays the one place to read the whole catalog. Not part of the
  * generated SQL on purpose: see the constants' own docblock (GUARD:G18).
  */
@@ -1905,6 +1938,7 @@ export {
     PRODUCTION_PLAN_NEXT_VERSION_WHATSAPP_PERK_REMOVALS,
     PRODUCTION_PLAN_RESPOND_REVIEWS_GRANTS,
     PRODUCTION_PLAN_RICH_DESCRIPTION_GRANTS,
+    PRODUCTION_PLAN_UNIT_TRIAL_LIMIT_GRANTS,
     PRODUCTION_PLAN_VENUE_EVENT_ENTITLEMENT_GRANTS,
     PRODUCTION_PLAN_VENUE_EVENT_LIMIT_GRANTS,
     PRODUCTION_PLAN_VENUE_NOTIFICATION_ENTITLEMENT_GRANTS,
@@ -1927,6 +1961,7 @@ export const PLACEHOLDER_CATALOG = [
         name: 'Placeholder Trial',
         pricingOrder: 0,
         role: 'trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1945,6 +1980,7 @@ export const PLACEHOLDER_CATALOG = [
         name: 'Placeholder Pre Trial',
         pricingOrder: 0,
         role: 'pre_trial',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1963,6 +1999,7 @@ export const PLACEHOLDER_CATALOG = [
         name: 'Placeholder Floor',
         pricingOrder: 0,
         role: 'floor',
+        family: null,
         version: {
             rank: 0,
             sellable: false,
@@ -1981,6 +2018,7 @@ export const PLACEHOLDER_CATALOG = [
         name: 'Placeholder Sellable',
         pricingOrder: 0,
         role: null,
+        family: null,
         version: {
             rank: 900_000,
             sellable: true,

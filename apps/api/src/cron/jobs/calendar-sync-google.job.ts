@@ -104,7 +104,8 @@ export const calendarSyncGoogleJob: CronJobDefinition = {
             for (const connection of connections) {
                 try {
                     const result = await syncAccommodationCalendar({
-                        accommodationId: connection.accommodationId
+                        accommodationId: connection.accommodationId,
+                        unitId: connection.unitId
                     });
 
                     if (result.status === 'ok') {

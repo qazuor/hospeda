@@ -217,7 +217,8 @@ export const publicGetSimilarRoute = createPublicRoute({
         // `SocialPublicDataService.fetchAccommodations` does for its own raw-query
         // bypass (see `accommodation.media-read.ts` module doc, "Direct consumers").
         const mediaByAccommodationId = await accommodationMediaModel.findByAccommodations({
-            accommodationIds: rows.map((row) => row.id)
+            accommodationIds: rows.map((row) => row.id),
+            owner: 'listing'
         });
 
         // Project the loaded `destination` relation as `cityDestination` to

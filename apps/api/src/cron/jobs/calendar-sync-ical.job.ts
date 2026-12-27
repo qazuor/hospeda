@@ -104,6 +104,7 @@ export const calendarSyncIcalJob: CronJobDefinition = {
                     try {
                         const result = await syncAccommodationIcalCalendar({
                             accommodationId: connection.accommodationId,
+                            unitId: connection.unitId,
                             provider
                         });
 
