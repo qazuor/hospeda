@@ -1,4 +1,11 @@
-import { type DrizzleClient, eq, setDb, subscriptionPauses, subscriptions } from '@repo/db';
+import {
+    courtesyGrants,
+    type DrizzleClient,
+    eq,
+    setDb,
+    subscriptionPauses,
+    subscriptions
+} from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
 import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -221,18 +228,33 @@ describe('readBusinessMrr', () => {
         });
     });
 
-    it('AC-F7a-7.4: a pause the customer asked for is not a courtesy', async () => {
-        await alone(async (tx) => {
-            const row = await seedInsightsPrincipal(tx, { status: 'PAUSED' });
-            await seedCourtesy(tx, {
-                userId: row.userId,
-                subscriptionId: row.id,
-                endsAt: TOMORROW
-            });
-            await tx
+    const ofSubscription =
+        (change: Partial<typeof subscriptions.$inferInsert>) => (tx: DrizzleClient, id: string) =>
+            tx.update(subscriptions).set(change).where(eq(subscriptions.id, id));
+    const ofPause =
+        (change: Partial<typeof subscriptionPauses.$inferInsert>) =>
+        (tx: DrizzleClient, id: string) =>
+            tx
                 .update(subscriptionPauses)
-                .set({ reason: 'CUSTOMER_REQUEST' })
-                .where(eq(subscriptionPauses.subscriptionId, row.id));
+                .set(change)
+                .where(eq(subscriptionPauses.subscriptionId, id));
+    const ofGrant =
+        (change: Partial<typeof courtesyGrants.$inferInsert>) => (tx: DrizzleClient, id: string) =>
+            tx.update(courtesyGrants).set(change).where(eq(courtesyGrants.subscriptionId, id));
+
+    it.each([
+        ['the subscription is not paused', ofSubscription({ status: 'SUSPENDED' })],
+        ['the subscription is an add-on', ofSubscription({ class: 'COMPLEMENTO' })],
+        ['the pause ended', ofPause({ actualEndAt: NOW })],
+        ['the customer asked for the pause', ofPause({ reason: 'CUSTOMER_REQUEST' })],
+        ['the courtesy keeps a balance', ofGrant({ balanceMonths: 1 })],
+        ['the courtesy is over', ofGrant({ endsAt: YESTERDAY })]
+    ])('AC-F7a-7.4: it is no courtesy when only %s', async (_case, changeOne) => {
+        await alone(async (tx) => {
+            const { id, userId } = await seedInsightsPrincipal(tx, { status: 'PAUSED' });
+            await seedCourtesy(tx, { userId, subscriptionId: id, endsAt: TOMORROW });
+            expect((await readMrr(tx)).free.courtesy).toBe(1);
+            await changeOne(tx, id);
 
             expect((await readMrr(tx)).free.courtesy).toBe(0);
         });
