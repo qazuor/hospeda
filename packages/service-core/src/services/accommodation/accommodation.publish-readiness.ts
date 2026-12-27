@@ -16,6 +16,7 @@ import type {
     AccommodationMedia,
     AccommodationPublishReadinessInput
 } from '@repo/schemas';
+import { readAccommodationFamily } from '../accommodation-unit/accommodation-family';
 import { composeAccommodationMedia } from './accommodation.media-compose';
 
 /**
@@ -23,6 +24,8 @@ import { composeAccommodationMedia } from './accommodation.media-compose';
  *
  * @param input.accommodation - The stored accommodation
  * @param input.mediaRows - Its `accommodation_media` rows (empty when it has none)
+ * @param input.hasReadyUnit - For a complex or hotel (HOS-55), whether
+ *   `findAccommodationsWithReadyUnit` found it. Ignored for a common listing
  * @returns The facts the publish requirements are judged on
  *
  * @example
@@ -37,16 +40,19 @@ import { composeAccommodationMedia } from './accommodation.media-compose';
  */
 export function buildAccommodationPublishReadinessInput({
     accommodation,
-    mediaRows
+    mediaRows,
+    hasReadyUnit = false
 }: {
     readonly accommodation: Accommodation;
     readonly mediaRows: readonly AccommodationMedia[];
+    readonly hasReadyUnit?: boolean;
 }): AccommodationPublishReadinessInput {
     const composedMedia = composeAccommodationMedia({
         rows: mediaRows,
         videos: accommodation.videos
     });
     const extraInfo = accommodation.extraInfo ?? {};
+    const family = readAccommodationFamily(accommodation);
     return {
         description: accommodation.description,
         capacity: extraInfo.capacity,
@@ -54,6 +60,7 @@ export function buildAccommodationPublishReadinessInput({
         minNights: accommodation.policies?.minNights ?? undefined,
         bedrooms: extraInfo.bedrooms,
         bathrooms: extraInfo.bathrooms,
-        hasMainImage: Boolean(composedMedia.featuredImage?.url)
+        hasMainImage: Boolean(composedMedia.featuredImage?.url),
+        ...(family === 'SINGLE' ? {} : { family, hasReadyUnit })
     };
 }

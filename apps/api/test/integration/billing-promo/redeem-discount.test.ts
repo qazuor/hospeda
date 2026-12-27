@@ -69,6 +69,7 @@ async function fixture(amount: number, fixedDiscount: number) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `promo-route-${crypto.randomUUID()}`,
             name: 'Promo route'
         })

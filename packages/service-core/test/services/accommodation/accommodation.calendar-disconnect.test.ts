@@ -72,6 +72,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         // Act
         const result = await disconnectCalendarConnection({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: OccupancySourceEnum.GOOGLE_CALENDAR,
             logger
         });
@@ -86,7 +87,6 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         expect(deactivate).toHaveBeenCalledWith({ connectionId: 'conn-1' });
         expect(revoke).toHaveBeenCalledWith({
             connectionId: 'conn-1',
-            accommodationId: ACCOMMODATION_ID,
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
         expect(deactivate.mock.invocationCallOrder[0]).toBeLessThan(
@@ -103,6 +103,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         // Act
         const result = await disconnectCalendarConnection({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: OccupancySourceEnum.GOOGLE_CALENDAR,
             logger
         });
@@ -127,6 +128,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         // Act
         const result = await disconnectCalendarConnection({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: OccupancySourceEnum.GOOGLE_CALENDAR,
             logger
         });
@@ -149,6 +151,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         // Act
         const result = await disconnectCalendarConnection({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: OccupancySourceEnum.GOOGLE_CALENDAR,
             logger
         });
@@ -166,6 +169,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         // Act
         const result = await disconnectCalendarConnection({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: OccupancySourceEnum.GOOGLE_CALENDAR,
             logger
         });
@@ -187,6 +191,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         // Act
         const result = await disconnectCalendarConnection({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider,
             logger
         });
@@ -195,7 +200,6 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         expect(result).toEqual({ disconnected: true, revocation: 'not-revocable' });
         expect(revoke).toHaveBeenCalledWith({
             connectionId: 'conn-1',
-            accommodationId: ACCOMMODATION_ID,
             provider
         });
         expect(markRevocationFailed).not.toHaveBeenCalled();
@@ -209,6 +213,7 @@ describe('disconnectCalendarConnection (HOS-1377)', () => {
         // Act
         const result = await disconnectCalendarConnection({
             accommodationId: ACCOMMODATION_ID,
+            unitId: null,
             provider: OccupancySourceEnum.GOOGLE_CALENDAR,
             logger
         });

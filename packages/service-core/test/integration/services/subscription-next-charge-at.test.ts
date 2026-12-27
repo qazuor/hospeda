@@ -71,8 +71,8 @@ async function approvedPendingPrincipal() {
     if (!user) throw new Error('user missing');
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `hos-2223-${crypto.randomUUID()}`, 'HOS-2223']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `hos-2223-${crypto.randomUUID()}`, 'HOS-2223', 'SINGLE']
         )
     ).rows[0]?.id;
     if (!planId) throw new Error('plan missing');

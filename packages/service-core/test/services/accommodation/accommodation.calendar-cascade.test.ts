@@ -160,12 +160,10 @@ describe('HOS-663 — soft-deleting an accommodation shuts down its calendar con
         expect(revoke).toHaveBeenCalledTimes(2);
         expect(revoke).toHaveBeenCalledWith({
             connectionId: 'conn-GOOGLE_CALENDAR',
-            accommodationId: 'acc-2',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
         expect(revoke).toHaveBeenCalledWith({
             connectionId: 'conn-AIRBNB',
-            accommodationId: 'acc-2',
             provider: OccupancySourceEnum.AIRBNB
         });
         // Nothing failed, so nothing is stamped on any row.
@@ -241,7 +239,6 @@ describe('HOS-663 — a connection disconnected BEFORE the delete is still revok
         expect(revoke).toHaveBeenCalledTimes(1);
         expect(revoke).toHaveBeenCalledWith({
             connectionId: 'conn-GOOGLE_CALENDAR',
-            accommodationId: 'acc-5',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
         expect(result).toEqual({ deactivated: 0, revoked: 1, revocationFailures: 0 });

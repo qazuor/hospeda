@@ -82,6 +82,17 @@ vi.mock(
     }
 );
 
+const mockCompleteFeedDigest = vi.hoisted(() => vi.fn());
+vi.mock('../../../src/services/calendar-sync/calendar-duplicate-check.js', () => ({
+    completeFeedDigest: mockCompleteFeedDigest
+}));
+vi.mock('../../../src/services/calendar-sync/calendar-feed-digest.js', () => ({
+    assertNotOwnExport: vi.fn(),
+    buildIcalFeedDigest: ({ provider, feedUrl }: { provider: string; feedUrl: string }) =>
+        `digest:${provider}:${feedUrl}`,
+    buildGoogleFeedDigest: ({ calendarId }: { calendarId: string }) => `digest:${calendarId}`
+}));
+
 vi.mock('@repo/db', () => ({
     accommodationCalendarSyncModel: { updateSyncState: mockUpdateSyncState },
     accommodationOccupancyModel: {
@@ -107,6 +118,7 @@ const buildCredential = (overrides?: Partial<GoogleCredential>): GoogleCredentia
     externalCalendarId: 'primary',
     syncToken: null,
     isActive: true,
+    hasFeedDigest: true,
     createdById: 'host-1',
     ...overrides
 });

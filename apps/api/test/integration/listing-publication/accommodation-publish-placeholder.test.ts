@@ -124,3 +124,30 @@ describe('TEST:1722:1 accommodation publish rejects the onboarding placeholder',
         expect(after?.status).toBe(PublicationStatusEnum.PUBLISHED);
     });
 });
+
+describe('HOS-4482 publishing a complex (AC-4.1)', () => {
+    it('answers 400 naming readyUnit when it has no ready unit, and stays a draft', async () => {
+        const { id, owner } = await createOnboardingDraft();
+        await getDb()
+            .update(accommodations)
+            .set({
+                description: realDescription,
+                family: 'COMPLEX',
+                unitNoun: 'CABIN',
+                extraInfo: {}
+            } as Partial<typeof accommodations.$inferInsert>)
+            .where(eq(accommodations.id, id));
+
+        const { status, body } = await publish(id, owner.id);
+
+        expect(status).toBe(400);
+        expect(body.error?.code).toBe('VALIDATION_ERROR');
+        const reason = (body.error as { readonly reason?: string } | undefined)?.reason;
+        expect(parsePublishRequirementsReason({ reason })).toEqual(['readyUnit']);
+        const [after] = await getDb()
+            .select({ status: accommodations.publicationStatus })
+            .from(accommodations)
+            .where(eq(accommodations.id, id));
+        expect(after?.status).toBe(PublicationStatusEnum.DRAFT);
+    });
+});

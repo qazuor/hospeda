@@ -33,8 +33,8 @@ async function signup() {
     if (!user) throw new Error('Missing user');
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `hos1734-${crypto.randomUUID()}`, 'Plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `hos1734-${crypto.randomUUID()}`, 'Plan', 'SINGLE']
         )
     ).rows[0]?.id;
     if (!planId) throw new Error('Missing plan');

@@ -43,6 +43,7 @@ async function seedPlan(vertical: VerticalEnum) {
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `b9a-coverage-${randomUUID()}`,
             name: 'B9a coverage fixture'
         })

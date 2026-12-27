@@ -67,6 +67,8 @@ import { accommodationCalendarSyncModel, accommodationOccupancyModel } from '@re
 import { CalendarSyncStatusEnum, OccupancySourceEnum } from '@repo/schemas';
 import { addCalendarMonths } from '@repo/utils';
 import { apiLogger } from '../../utils/logger.js';
+import { completeFeedDigest } from '../calendar-sync/calendar-duplicate-check.js';
+import { buildGoogleFeedDigest } from '../calendar-sync/calendar-feed-digest.js';
 import {
     enumerateHalfOpenDates,
     getMonthStartInMarketTimezone,
@@ -79,6 +81,7 @@ import {
 import {
     GoogleCalendarApiError,
     type GoogleCalendarEvent,
+    getCalendarListEntry,
     listEvents
 } from './google-calendar-client.js';
 import { getGoogleCredential } from './google-calendar-credential.repository.js';
@@ -271,6 +274,21 @@ const recordFailure = async (
         );
     }
     return { status: 'error', kind, message };
+};
+
+/**
+ * Digest of the calendar a connection reads. The `primary` alias names a different calendar
+ * in each account, so it is resolved to its real id first (HOS-4085).
+ *
+ * @returns The digest, or `null` when Google does not know the calendar.
+ */
+const resolveGoogleDigest = async (input: {
+    readonly accessToken: string;
+    readonly calendarId: string;
+}): Promise<string | null> => {
+    if (input.calendarId !== 'primary') return buildGoogleFeedDigest(input);
+    const entry = await getCalendarListEntry(input);
+    return entry === null ? null : buildGoogleFeedDigest({ calendarId: entry.id });
 };
 
 /**
@@ -473,6 +491,15 @@ export const syncAccommodationCalendar = async (params: {
         lastSyncStatus: CalendarSyncStatusEnum.OK,
         lastErrorMessage: null
     });
+
+    if (!credential.hasFeedDigest) {
+        await completeFeedDigest({
+            ...connection,
+            provider: PROVIDER,
+            externalCalendarId: calendarId,
+            resolveDigest: () => resolveGoogleDigest({ accessToken, calendarId })
+        });
+    }
 
     return {
         status: 'ok',

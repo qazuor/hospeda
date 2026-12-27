@@ -68,8 +68,8 @@ async function fixture() {
         .onConflictDoNothing();
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `mark-${crypto.randomUUID()}`, 'Mark plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `mark-${crypto.randomUUID()}`, 'Mark plan', 'SINGLE']
         )
     ).rows[0]?.id;
     const versionId = (

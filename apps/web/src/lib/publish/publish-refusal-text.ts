@@ -5,8 +5,8 @@
  */
 
 import {
-    ACCOMMODATION_PUBLISH_REQUIREMENTS,
     DUPLICATE_LOCATION_REASON,
+    findPublishRequirement,
     parsePublishRequirementsReason,
     readPublishRequirementNames
 } from '@repo/schemas';
@@ -17,11 +17,6 @@ import {
     MISSING_FIELD_FALLBACK_LABEL,
     MISSING_FIELD_I18N_SUFFIX
 } from '@/lib/listing/missing-field-labels';
-
-/** Requirement id → its i18n label key, built once from the shared list. */
-const REQUIREMENT_LABEL_KEYS: Readonly<Record<string, string>> = Object.fromEntries(
-    ACCOMMODATION_PUBLISH_REQUIREMENTS.map((requirement) => [requirement.id, requirement.labelKey])
-);
 
 /**
  * Joins the names of the unmet accommodation requirements.
@@ -37,7 +32,7 @@ export function joinPublishRequirementLabels({
     readonly ids: readonly string[];
     readonly t: TranslationFn;
 }): string {
-    return ids.map((id) => t(REQUIREMENT_LABEL_KEYS[id] ?? id)).join(', ');
+    return ids.map((id) => t(findPublishRequirement({ id })?.labelKey ?? id)).join(', ');
 }
 
 /** The names of what `reason` says is missing. A name with no label is left out. */

@@ -58,7 +58,12 @@ export const protectedCreateAccommodationDraftRoute = createProtectedRoute({
         const result = await accommodationService.create(actor, domainInput);
 
         if (result.error) {
-            throw new ServiceError(result.error.code, result.error.message);
+            throw new ServiceError(
+                result.error.code,
+                result.error.message,
+                result.error.details,
+                result.error.reason
+            );
         }
 
         // BETA-199: `AccommodationProtectedSchema` declares the premium

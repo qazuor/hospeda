@@ -43,6 +43,7 @@ async function seedChain(
         .insert(plans)
         .values({
             vertical: options.vertical,
+            family: options.vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `b3-${crypto.randomUUID()}`,
             name: 'Basic'
         })

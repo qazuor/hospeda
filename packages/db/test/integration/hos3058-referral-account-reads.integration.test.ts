@@ -51,7 +51,12 @@ async function insertPlanVersion(
 ): Promise<{ readonly planId: string; readonly versionId: string }> {
     const [plan] = await tx
         .insert(plans)
-        .values({ vertical, slug: `hos3058-${crypto.randomUUID()}`, name: 'P' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `hos3058-${crypto.randomUUID()}`,
+            name: 'P'
+        })
         .returning({ id: plans.id });
     const [version] = await tx
         .insert(planVersions)

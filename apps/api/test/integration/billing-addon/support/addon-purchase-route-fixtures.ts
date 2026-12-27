@@ -158,6 +158,7 @@ export async function makePayingPrincipal(input: {
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `addon-route-${crypto.randomUUID()}`,
             name: 'Paying plan'
         })

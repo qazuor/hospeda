@@ -94,6 +94,7 @@ describe('TEST:V7:12 AC:V7:12 partner role survives loss of presence', () => {
             .insert(plans)
             .values({
                 vertical: VerticalEnum.PARTNER,
+                family: null,
                 slug: `hos1487-role-${randomUUID()}`,
                 name: 'HOS1487 role retention fixture'
             })

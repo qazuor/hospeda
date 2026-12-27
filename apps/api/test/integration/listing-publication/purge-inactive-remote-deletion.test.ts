@@ -45,14 +45,15 @@ vi.mock('../../../src/services/media', () => ({
 
 const calendar = {
     down: true,
-    revokeCalls: [] as { connectionId: string; accommodationId: string; provider: string }[],
+    revokeCalls: [] as { connectionId: string; provider: string }[],
     observed: [] as string[]
 };
 const fakeRevocation: CalendarConnectionRevocationPort = {
-    revoke: async ({ connectionId, accommodationId, provider }) => {
-        calendar.revokeCalls.push({ connectionId, accommodationId, provider });
+    revoke: async ({ connectionId, provider }) => {
+        calendar.revokeCalls.push({ connectionId, provider });
         const result = await getDb().execute(sql<{ status: string }>`
-            SELECT publication_status AS status FROM accommodations WHERE id = ${accommodationId}::uuid
+            SELECT a.publication_status AS status FROM accommodation_calendar_sync c
+            JOIN accommodations a ON a.id = c.accommodation_id WHERE c.id = ${connectionId}::uuid
         `);
         calendar.observed.push(String(result.rows[0]?.status));
         return calendar.down ? { revoked: false, reason: 'provider down' } : { revoked: true };
@@ -318,7 +319,6 @@ describe('TEST:V9b:3 AC:V9b:3 — production remote deletion adapters and daily 
         expect(storage.stored.has(accommodation.publicId)).toBe(false);
         expect(calendar.revokeCalls.at(-1)).toEqual({
             connectionId: accommodation.connectionId,
-            accommodationId: accommodation.listingId,
             provider: 'GOOGLE_CALENDAR'
         });
         expect(
@@ -339,7 +339,6 @@ describe('TEST:V9b:3 AC:V9b:3 — production remote deletion adapters and daily 
         expect(calendar.revokeCalls.slice(revocationsBefore)).toEqual([
             {
                 connectionId: immediate.connectionId,
-                accommodationId: immediate.listingId,
                 provider: 'GOOGLE_CALENDAR'
             }
         ]);
@@ -372,7 +371,7 @@ describe('TEST:V9b:3 AC:V9b:3 — production remote deletion adapters and daily 
         const icalResult = await runPurge(ical);
         expect(icalResult).toMatchObject({ purged: true, warnings: [] });
         expect(calendar.revokeCalls.slice(icalBefore)).toEqual([
-            { connectionId: ical.connectionId, accommodationId: ical.listingId, provider: 'AIRBNB' }
+            { connectionId: ical.connectionId, provider: 'AIRBNB' }
         ]);
         expect(
             (

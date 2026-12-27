@@ -43,7 +43,12 @@ async function option(vertical: 'tourist' | 'accommodation', inheritsTouristVip 
     if (!user) throw new Error('Expected user');
     const [plan] = await getDb()
         .insert(plans)
-        .values({ vertical, slug: `b3-vip-${crypto.randomUUID()}`, name: 'VIP test' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `b3-vip-${crypto.randomUUID()}`,
+            name: 'VIP test'
+        })
         .returning();
     if (!plan) throw new Error('Expected plan');
     const [version] = await getDb()

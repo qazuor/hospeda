@@ -55,6 +55,7 @@ async function fixture(input: { totalQuota?: number; validFrom?: Date; validUnti
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `promo-${crypto.randomUUID()}`,
             name: 'Promo availability'
         })

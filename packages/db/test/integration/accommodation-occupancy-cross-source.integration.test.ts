@@ -154,7 +154,10 @@ describe('AccommodationOccupancyModel — cross-provider collision fix (HOS-162)
         });
     });
 
-    it('deleteManualByDate removes only the MANUAL row, leaving a GOOGLE_CALENDAR row on the same date intact', async () => {
+    it.each([
+        'deleteManualByDate',
+        'deleteManualByDates'
+    ] as const)('%s removes only the MANUAL row, leaving a GOOGLE_CALENDAR row on the same date intact', async (method) => {
         await withTestTransaction(async (tx) => {
             const { owner, accommodation } = await seedAccommodation(tx, 'manual-vs-google');
             const model = new AccommodationOccupancyModel();
@@ -186,10 +189,11 @@ describe('AccommodationOccupancyModel — cross-provider collision fix (HOS-162)
             );
             expect(rowsBefore).toHaveLength(2);
 
-            const deletedCount = await model.deleteManualByDate(
-                { accommodationId: accommodation.id, unitId: null, date: '2027-03-10' },
-                tx
-            );
+            const scope = { accommodationId: accommodation.id, unitId: null };
+            const deletedCount =
+                method === 'deleteManualByDate'
+                    ? await model.deleteManualByDate({ ...scope, date: '2027-03-10' }, tx)
+                    : await model.deleteManualByDates({ ...scope, dates: ['2027-03-10'] }, tx);
             expect(deletedCount).toBe(1);
 
             const rowsAfter = await model.findByAccommodation(

@@ -71,7 +71,6 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
 
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-1',
-            accommodationId: 'acc-1',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -85,7 +84,6 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
 
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-1',
-            accommodationId: 'acc-2',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -107,7 +105,6 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
 
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-1',
-            accommodationId: 'acc-3',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -122,7 +119,6 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
 
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-1',
-            accommodationId: 'acc-4',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -136,7 +132,6 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
 
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-1',
-            accommodationId: 'acc-5',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -150,7 +145,6 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
 
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-1',
-            accommodationId: 'acc-6',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -164,7 +158,6 @@ describe('calendarConnectionRevocationAdapter — Google', () => {
 
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-gone',
-            accommodationId: 'acc-7',
             provider: OccupancySourceEnum.GOOGLE_CALENDAR
         });
 
@@ -186,7 +179,6 @@ describe('calendarConnectionRevocationAdapter — iCal providers', () => {
     ])('reports %s as NOT revoked, with the reason recorded', async (provider) => {
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-1',
-            accommodationId: 'acc-8',
             provider
         });
 
@@ -223,7 +215,6 @@ describe('calendarConnectionRevocationAdapter — unknown providers fail CLOSED'
     it('reports MANUAL as revoked — there is no connection and no credential', async () => {
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-1',
-            accommodationId: 'acc-9',
             provider: OccupancySourceEnum.MANUAL
         });
 
@@ -251,7 +242,6 @@ describe('calendarConnectionRevocationAdapter — unknown providers fail CLOSED'
         for (const provider of Object.values(OccupancySourceEnum)) {
             const result = await calendarConnectionRevocationAdapter.revoke({
                 connectionId: 'conn-1',
-                accommodationId: 'acc-enum',
                 provider
             });
             if (!result.revoked && result.reason.includes('unknown provider')) {
@@ -268,7 +258,6 @@ describe('calendarConnectionRevocationAdapter — unknown providers fail CLOSED'
         // touching this adapter.
         const result = await calendarConnectionRevocationAdapter.revoke({
             connectionId: 'conn-1',
-            accommodationId: 'acc-10',
             provider: 'VRBO' as OccupancySourceEnum
         });
 
@@ -287,7 +276,6 @@ describe('calendarConnectionRevocationAdapter — unknown providers fail CLOSED'
         for (const provider of Object.values(OccupancySourceEnum)) {
             const result = await calendarConnectionRevocationAdapter.revoke({
                 connectionId: 'conn-1',
-                accommodationId: 'acc-11',
                 provider
             });
             if (result.revoked) {

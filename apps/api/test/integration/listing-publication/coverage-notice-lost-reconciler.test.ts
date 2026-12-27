@@ -139,7 +139,12 @@ async function seedReturnedCoverage(rows: Created): Promise<void> {
     const db = getDb();
     const [plan] = await db
         .insert(plans)
-        .values({ vertical, slug: `b4-lost-notice-${randomUUID()}`, name: 'B4 lost notice' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `b4-lost-notice-${randomUUID()}`,
+            name: 'B4 lost notice'
+        })
         .returning({ id: plans.id });
     if (!plan) throw new Error('Expected plan');
     const versionId = await db.transaction(async (tx) => {

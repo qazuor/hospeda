@@ -149,6 +149,7 @@ async function seedOption(): Promise<{ planVersionId: string; optionId: string }
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `b55-route-${crypto.randomUUID()}`,
             name: 'B5.5 route'
         })

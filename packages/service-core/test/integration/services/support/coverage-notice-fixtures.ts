@@ -173,8 +173,13 @@ export async function seedCensusChoice(
     if (!userId) throw new Error('census user missing');
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            [vertical, `coverage-census-${crypto.randomUUID()}`, 'Census plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            [
+                vertical,
+                `coverage-census-${crypto.randomUUID()}`,
+                'Census plan',
+                vertical === 'accommodation' ? 'SINGLE' : null
+            ]
         )
     ).rows[0]?.id;
     if (!planId) throw new Error('census plan missing');

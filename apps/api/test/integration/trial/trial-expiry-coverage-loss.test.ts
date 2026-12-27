@@ -80,6 +80,7 @@ async function activeSubscription(userId: string): Promise<void> {
         .insert(plans)
         .values({
             vertical: VerticalEnum.ACCOMMODATION,
+            family: 'SINGLE',
             slug: `b43-trial-loss-${crypto.randomUUID()}`,
             name: 'B4.3 trial coverage loss'
         })

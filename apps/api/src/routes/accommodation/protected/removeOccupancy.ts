@@ -41,7 +41,8 @@ export const protectedRemoveOccupancyRoute = createProtectedRoute({
         'Deletes the source=MANUAL occupancy row for a single date, if any. A ' +
         'sync-sourced row (Phase 2/3) for the same date is left untouched. Requires ' +
         'ACCOMMODATION_OCCUPANCY_MANAGE, ownership, and a live CAN_USE_CALENDAR ' +
-        "entitlement on the accommodation owner's plan.",
+        "entitlement on the accommodation owner's plan. " +
+        'Answers 422 UNIT_REQUIRED in a listing with several units.',
     tags: ['Accommodations'],
     requestParams: {
         id: AccommodationIdSchema,

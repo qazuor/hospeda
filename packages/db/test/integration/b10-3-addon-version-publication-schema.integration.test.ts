@@ -35,7 +35,12 @@ async function fixture(tx: DrizzleClient) {
     if (!user) throw new Error('User fixture missing');
     const [plan] = await tx
         .insert(plans)
-        .values({ vertical: 'accommodation', slug: `publish-${randomUUID()}`, name: 'Plan' })
+        .values({
+            vertical: 'accommodation',
+            family: 'SINGLE',
+            slug: `publish-${randomUUID()}`,
+            name: 'Plan'
+        })
         .returning();
     if (!plan) throw new Error('Plan fixture missing');
     const [planVersion] = await tx

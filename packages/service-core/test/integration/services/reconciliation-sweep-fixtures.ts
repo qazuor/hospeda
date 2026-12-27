@@ -136,8 +136,13 @@ async function anchors(
     userIds.push(user.id);
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            [vertical, `reconciliation-${crypto.randomUUID()}`, 'Reconciliation']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            [
+                vertical,
+                `reconciliation-${crypto.randomUUID()}`,
+                'Reconciliation',
+                vertical === 'accommodation' ? 'SINGLE' : null
+            ]
         )
     ).rows[0]?.id;
     if (!planId) throw new Error('No plan was seeded');

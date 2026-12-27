@@ -48,7 +48,12 @@ async function seedVersion(
 ) {
     const [plan] = await tx
         .insert(plans)
-        .values({ vertical, slug: randomUUID(), name: 'Simultaneous verticals' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: randomUUID(),
+            name: 'Simultaneous verticals'
+        })
         .returning({ id: plans.id });
     const [version] = await tx
         .insert(planVersions)

@@ -92,6 +92,7 @@ export const protectedCalendarDisconnectRoute = createProtectedRoute({
 
         const { disconnected } = await disconnectCalendarConnection({
             accommodationId,
+            unitId: null,
             provider,
             logger: apiLogger
         });

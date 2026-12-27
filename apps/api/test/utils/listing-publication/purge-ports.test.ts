@@ -106,7 +106,6 @@ describe('TEST:V6:13 PB12 production ports', () => {
         expect(deleteCalendarRow).toHaveBeenCalledOnce();
         expect(revoke).toHaveBeenCalledWith({
             connectionId: 'c1',
-            accommodationId: 'a1',
             provider: 'GOOGLE_CALENDAR'
         });
         revoke.mockResolvedValue({ revoked: false, reason: 'not revocable' });

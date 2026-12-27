@@ -56,6 +56,7 @@ describe('TEST:1723:4 provider failure retry route', () => {
             .insert(plans)
             .values({
                 vertical: 'accommodation',
+                family: 'SINGLE',
                 slug: `retry-${crypto.randomUUID()}`,
                 name: 'Basic'
             })

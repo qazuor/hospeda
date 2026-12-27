@@ -1,4 +1,9 @@
-import { type AccommodationFamily, PLAN_PAYMENT_METHODS, PLAN_ROLES } from '@repo/schemas';
+import {
+    ACCOMMODATION_FAMILIES,
+    type AccommodationFamily,
+    PLAN_PAYMENT_METHODS,
+    PLAN_ROLES
+} from '@repo/schemas';
 import { sql } from 'drizzle-orm';
 import {
     boolean,
@@ -40,8 +45,9 @@ import { verticals } from './vertical.dbschema.ts';
  * `family` (HOS-55) groups the ordinary accommodation plans: `SINGLE`, `COMPLEX`
  * or `HOTEL`. It is `NULL` for every plan of another vertical and for the
  * `trial`, `pre_trial` and `floor` plans. It groups and displays, it NEVER
- * authorizes. `createPlan` enforces that rule; the row trigger of extras `080`
- * makes the column IMMUTABLE.
+ * authorizes. `createPlan` enforces that rule; the `ck_plan_family` CHECK holds
+ * it at the database and the row trigger of extras `080` makes the column
+ * IMMUTABLE.
  */
 export const plans = pgTable(
     'plan',
@@ -72,6 +78,10 @@ export const plans = pgTable(
         roleCheck: check(
             'ck_plan_role',
             sql`${t.role} IS NULL OR ${t.role} IN (${quotedList(PLAN_ROLES)})`
+        ),
+        familyCheck: check(
+            'ck_plan_family',
+            sql`(${t.vertical} = 'accommodation' AND ${t.role} IS NULL) = (${t.family} IS NOT NULL) AND (${t.family} IS NULL OR ${t.family} IN (${quotedList(ACCOMMODATION_FAMILIES)}))`
         ),
         verticalRoleUnique: uniqueIndex('uq_plan_vertical_role')
             .on(t.vertical, t.role)

@@ -105,6 +105,9 @@
                 "max": "La cantidad mínima de noches no puede superar los {{max}}"
             }
         },
+        "family": {
+            "derivedFromUnits": "Em um complexo ou hotel esse dado vem das unidades: preencha em cada uma"
+        },
         "featureFlag": {
             "description": {
                 "max": "A descrição não pode exceder {{max}} caracteres",
@@ -178,6 +181,10 @@
             "min": "El nombre debe tener al menos {{min}} caracteres",
             "required": "El nombre es obligatorio"
         },
+        "plannedUnitCount": {
+            "onlyWithUnits": "A quantidade de unidades só se aplica a um complexo ou hotel",
+            "range": "A quantidade de unidades deve ser um número inteiro entre 1 e 300"
+        },
         "price": {
             "additionalFees": {
                 "isIncluded": {
@@ -247,6 +254,10 @@
         "summary": {
             "max": "El resumen no puede superar los {{max}} caracteres",
             "min": "El resumen debe tener al menos {{min}} caracteres"
+        },
+        "unitNoun": {
+            "onlyWithUnits": "O nome das unidades só se aplica a um complexo ou hotel",
+            "required": "Escolha como se chamam as suas unidades"
         }
     },
     "accommodationAmenity": {

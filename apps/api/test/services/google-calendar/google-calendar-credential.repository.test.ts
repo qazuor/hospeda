@@ -108,6 +108,7 @@ describe('google-calendar-credential.repository', () => {
                 externalCalendarId: 'primary',
                 syncToken: 'sync-token-abc',
                 isActive: true,
+                feedDigest: 'a'.repeat(64),
                 createdById: 'host-1'
             });
 
@@ -127,6 +128,7 @@ describe('google-calendar-credential.repository', () => {
                 externalCalendarId: 'primary',
                 syncToken: 'sync-token-abc',
                 isActive: true,
+                hasFeedDigest: true,
                 createdById: 'host-1'
             });
         });
@@ -145,6 +147,7 @@ describe('google-calendar-credential.repository', () => {
                 tokenExpiresAt: null,
                 externalCalendarId: null,
                 syncToken: null,
+                feedDigest: null,
                 isActive: false
             });
 
@@ -159,6 +162,7 @@ describe('google-calendar-credential.repository', () => {
             expect(result?.refreshToken).toBeNull();
             expect(result?.expiresAt).toBeNull();
             expect(result?.isActive).toBe(false);
+            expect(result?.hasFeedDigest).toBe(false);
         });
     });
 

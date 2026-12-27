@@ -19,6 +19,7 @@ async function anchors(tx: DrizzleClient) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `zero-${crypto.randomUUID()}`,
             name: 'Zero call fixture'
         })

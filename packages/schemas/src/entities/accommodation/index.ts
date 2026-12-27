@@ -1,5 +1,6 @@
 // Core schemas
 
+export * from './accommodation.family-create.schema.js';
 export * from './accommodation.location.schema.js'; // Postal address shape (SPEC-095)
 export * from './accommodation.schema.js'; // Main entity schema
 export * from './accommodation-import.schema.js'; // Import-from-URL schemas (SPEC-222)

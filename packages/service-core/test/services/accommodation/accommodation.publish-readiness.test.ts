@@ -115,7 +115,10 @@ describe('AccommodationService.readPublishCompleteness (regression, HOS-2331 ref
         const result = await service.readPublishCompleteness({ accommodation: accommodation() });
 
         // Assert
-        expect(findByAccommodations).toHaveBeenCalledWith({ accommodationIds: [ID] });
+        expect(findByAccommodations).toHaveBeenCalledWith({
+            accommodationIds: [ID],
+            owner: 'listing'
+        });
         expect(result).toEqual({ complete: true, missing: [] });
     });
 

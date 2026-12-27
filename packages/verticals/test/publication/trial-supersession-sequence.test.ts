@@ -58,14 +58,16 @@ function listingHarness() {
             ownerId: userId,
             publicationStatus: PublicationStatusEnum.UNPUBLISHED_BY_BILLING,
             createdAt: new Date('2026-01-01T00:00:00Z'),
-            inactiveSince: at
+            inactiveSince: at,
+            family: 'SINGLE'
         },
         {
             id: newerId,
             ownerId: userId,
             publicationStatus: PublicationStatusEnum.PUBLISHED,
             createdAt: new Date('2026-02-01T00:00:00Z'),
-            inactiveSince: at
+            inactiveSince: at,
+            family: 'SINGLE'
         }
     ];
     const statuses = new Map(listings.map((listing) => [listing.id, listing.publicationStatus]));

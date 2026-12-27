@@ -45,8 +45,8 @@ async function fixture(status = 'ACTIVE', paymentMethod = 'CARD') {
         .onConflictDoNothing();
     const planId = (
         await getServiceTestPool().query<{ id: string }>(
-            'INSERT INTO plan (vertical, slug, name) VALUES ($1, $2, $3) RETURNING id',
-            ['accommodation', `succ-${crypto.randomUUID()}`, 'Succession plan']
+            'INSERT INTO plan (vertical, slug, name, family) VALUES ($1, $2, $3, $4) RETURNING id',
+            ['accommodation', `succ-${crypto.randomUUID()}`, 'Succession plan', 'SINGLE']
         )
     ).rows[0]?.id;
     const versionId = (

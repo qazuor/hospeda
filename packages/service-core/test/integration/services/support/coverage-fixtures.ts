@@ -52,7 +52,12 @@ export async function seedCoveragePlanVersion(
 ): Promise<{ readonly planVersionId: string; readonly billingOptionId: string }> {
     const [plan] = await tx
         .insert(plans)
-        .values({ vertical, slug: `coverage-${crypto.randomUUID()}`, name: 'Coverage plan' })
+        .values({
+            vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
+            slug: `coverage-${crypto.randomUUID()}`,
+            name: 'Coverage plan'
+        })
         .returning({ id: plans.id });
     if (!plan) throw new Error('coverage fixture plan missing');
     const [version] = await tx

@@ -44,6 +44,7 @@ async function seedPlanChain(tx: DrizzleClient) {
         .insert(plans)
         .values({
             vertical: 'accommodation',
+            family: 'SINGLE',
             slug: `screalign-${crypto.randomUUID()}`,
             name: 'Basic'
         })

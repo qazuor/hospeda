@@ -65,6 +65,7 @@ export async function seedGrantPlan(
         .insert(plans)
         .values({
             vertical,
+            family: vertical === 'accommodation' ? 'SINGLE' : null,
             slug: `b9a2-${crypto.randomUUID()}`,
             name: 'B9a.2 route plan'
         })

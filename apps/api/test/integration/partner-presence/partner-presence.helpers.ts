@@ -30,6 +30,7 @@ export async function seedPlan(tier: Tier): Promise<{ versionId: string; optionI
         .insert(plans)
         .values({
             vertical: VerticalEnum.PARTNER,
+            family: null,
             slug: `v7-${tier.toLowerCase()}-${randomUUID()}`,
             name: `V7 ${tier}`
         })

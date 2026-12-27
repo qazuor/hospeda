@@ -41,6 +41,9 @@ export type PublishListingResult =
  * and while the quota has a free slot, otherwise `LIMIT_REACHED`. The status
  * event is written by the owner, so it counts as a manual publish for the
  * restoration order. PB1 only allows the owner to publish (HOS-2001).
+ *
+ * The listing cap counts common listings only (HOS-55): a covered complex or hotel
+ * neither uses a slot nor waits for one.
  */
 export async function publishListing(args: {
     readonly unitOfWork: PublicationUnitOfWork;
@@ -84,15 +87,19 @@ export async function publishListing(args: {
             let trialStarted = false;
             let trialConsumed = false;
             if (coverage.covered) {
-                const limit = await tx.readPublishLimit({
-                    userId: args.userId,
-                    vertical: args.vertical
-                });
-                const count = await tx.countPublished({
-                    vertical: args.vertical,
-                    ownerId: args.userId
-                });
-                if (count >= limit) return { published: false, reason: 'LIMIT_REACHED' } as const;
+                if (listing.family === 'SINGLE') {
+                    const limit = await tx.readPublishLimit({
+                        userId: args.userId,
+                        vertical: args.vertical
+                    });
+                    const count = await tx.countPublished({
+                        vertical: args.vertical,
+                        ownerId: args.userId,
+                        families: 'SINGLE'
+                    });
+                    if (count >= limit)
+                        return { published: false, reason: 'LIMIT_REACHED' } as const;
+                }
                 // A listing coming back from UNPUBLISHED_BY_BILLING was already published
                 // once, so it never converts a trial (T6 belongs to the first publish).
                 if (from === PublicationStatusEnum.DRAFT) {
@@ -111,7 +118,8 @@ export async function publishListing(args: {
             } else {
                 const count = await tx.countPublished({
                     vertical: args.vertical,
-                    ownerId: args.userId
+                    ownerId: args.userId,
+                    families: 'ANY'
                 });
                 if (count > 0) return { published: false, reason: 'TRIAL_LIMIT_REACHED' } as const;
                 const input = {
