@@ -15,11 +15,12 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { Card, CardContent } from '@/components/ui-wrapped/Card';
 import type { ConsolidatedSectionConfig } from '@/features/accommodations/types/consolidated-config.types';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
-import { parseApiValidationErrors } from '@/lib/errors';
+import { getFriendlyErrorInfo, parseApiValidationErrors } from '@/lib/errors';
 import { reportError } from '@/lib/errors/error-reporter';
 import { adminLogger } from '@/utils/logger';
 import type { EntityCreateConfig } from './EntityCreateContent';
 import { FormErrorSummary } from './FormErrorSummary';
+import { focusFieldElement, scheduleAfterFrame } from './utils/go-to-field';
 import { validateCreatePayload } from './utils/validate-create-payload';
 
 /**
@@ -220,8 +221,11 @@ export function EntityCreatePageBase({
             const apiBody = (error as { body?: unknown }).body;
             const fieldErrors = parseApiValidationErrors({ error: apiBody, t: tAny });
 
-            if (Object.keys(fieldErrors).length === 0 && error instanceof Error) {
-                toastMessage = error.message;
+            if (Object.keys(fieldErrors).length === 0) {
+                // HOS-3904: never echo the technical message. The friendly
+                // resolver translates the business reason / code first and
+                // falls back to the spec's per-status Spanish text.
+                toastMessage = getFriendlyErrorInfo(error).description;
             }
 
             if (Object.keys(fieldErrors).length > 0) {
@@ -240,6 +244,17 @@ export function EntityCreatePageBase({
 
     const handleCancel = () => {
         onNavigate(config.basePath);
+    };
+
+    /**
+     * "Ir a {campo}" handler of the error summary (HOS-3900). Every create
+     * section renders flat (no accordion), so there is no section to open:
+     * wait a frame, scroll the field into view and focus it.
+     */
+    const handleGoToField = (fieldId: string) => {
+        scheduleAfterFrame(() => {
+            focusFieldElement(fieldId);
+        });
     };
 
     const renderSections = () =>
@@ -317,6 +332,7 @@ export function EntityCreatePageBase({
                                         summaryRef={summaryRef}
                                         errors={errors}
                                         sections={sections}
+                                        onGoToField={handleGoToField}
                                     />
                                     {renderSections()}
                                 </CardContent>

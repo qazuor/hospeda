@@ -6,6 +6,7 @@ import {
     SectionAccordion,
     SectionAccordionItem
 } from '@/components/entity-form/accordion/SectionAccordion';
+import { openSection } from '@/components/entity-form/accordion/section-navigation';
 import type { FieldMediaHandlers } from '@/components/entity-form/EntityFormSection';
 import type { SectionConfig } from '@/components/entity-form/types/section-config.types';
 import { isNoChangesToSaveError } from '@/components/entity-form/utils/changed-fields.utils';
@@ -14,10 +15,11 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/ToastProvider';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui-wrapped/Card';
 import { env } from '@/env';
-import { isApiError, parseApiValidationErrors } from '@/lib/errors';
+import { getFriendlyErrorInfo, isApiError, parseApiValidationErrors } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import { adminLogger } from '@/utils/logger';
 import { FormErrorSummary } from './FormErrorSummary';
+import { focusFieldElement, scheduleAfterFrame } from './utils/go-to-field';
 import { filterAndSortSections, type SectionSortOptions } from './utils/section-sorter';
 import { computeSectionSummary, type SectionSummaryFn } from './utils/section-summarizer';
 
@@ -133,6 +135,25 @@ function buildSectionErrorMap(
 }
 
 // ---------------------------------------------------------------------------
+// Helper: client-side validation failures carried by the provider
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads the per-field map a client-side validation failure carries.
+ *
+ * `EntityFormProvider.handleSave` sets the field errors in context and then
+ * throws, tagging the error with the same map (`fieldErrors`). API errors
+ * never carry the tag, so the edit page can tell the two failure classes
+ * apart and expand sections for BOTH (HOS-3900 — before this, only API
+ * errors opened their sections).
+ */
+function readClientFieldErrors(error: unknown): Record<string, string | undefined> | undefined {
+    const candidate = (error as { fieldErrors?: unknown }).fieldErrors;
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return undefined;
+    return candidate as Record<string, string | undefined>;
+}
+
+// ---------------------------------------------------------------------------
 // EntityEditContent
 // ---------------------------------------------------------------------------
 
@@ -200,6 +221,8 @@ export const EntityEditContent = ({
     // error, we re-key the accordion (via `accordionKey`) so it re-initialises.
     const [accordionKey, setAccordionKey] = React.useState(0);
     const [forcedOpenIds, setForcedOpenIds] = React.useState<readonly string[]>([]);
+    // Focus target of the error summary after a failed save (HOS-3900).
+    const summaryRef = React.useRef<HTMLDivElement>(null);
 
     // Default open: first section in ordered list
     const defaultOpenIds = React.useMemo<readonly string[]>(() => {
@@ -245,6 +268,37 @@ export const EntityEditContent = ({
 
             let errorMessage = t('error.form.unexpected-error');
 
+            // Client-side validation («validation-failed») also opens the
+            // sections holding an error: the provider sets the field map in
+            // context before throwing, and its sections may be collapsed
+            // (HOS-3900 — before this, only API errors expanded sections).
+            const clientFieldErrors = readClientFieldErrors(error);
+            if (clientFieldErrors) {
+                errorMessage = tPlural(
+                    'error.form.validation-failed-fields',
+                    Object.keys(clientFieldErrors).filter(
+                        (key) =>
+                            typeof clientFieldErrors[key] === 'string' &&
+                            clientFieldErrors[key] !== ''
+                    ).length
+                );
+                const errorSectionIds = orderedSections
+                    .filter((section) =>
+                        section.fields?.some(
+                            (field) =>
+                                typeof clientFieldErrors[field.id] === 'string' &&
+                                clientFieldErrors[field.id] !== ''
+                        )
+                    )
+                    .map((section) => section.id);
+
+                if (errorSectionIds.length > 0) {
+                    setForcedOpenIds(errorSectionIds);
+                    // Re-key the accordion to re-apply defaultOpenIds
+                    setAccordionKey((k) => k + 1);
+                }
+            }
+
             if (Object.keys(fieldErrors).length > 0) {
                 const fieldCount = Object.keys(fieldErrors).length;
                 errorMessage = tPlural('error.form.validation-failed-fields', fieldCount);
@@ -260,9 +314,16 @@ export const EntityEditContent = ({
                     // Re-key the accordion to re-apply defaultOpenIds
                     setAccordionKey((k) => k + 1);
                 }
-            } else if (error instanceof Error) {
-                errorMessage = error.message;
+            } else if (!clientFieldErrors) {
+                // HOS-3904: never echo the technical message raw. The friendly
+                // resolver translates the business reason / code first and
+                // falls back to the spec's per-status Spanish text.
+                errorMessage = getFriendlyErrorInfo(error).description;
             }
+
+            // After a failed save the summary carries every error: focus it
+            // once the re-render has produced it (HOS-3900).
+            scheduleAfterFrame(() => summaryRef.current?.focus());
 
             addToast({
                 title: t('error.form.save-failed'),
@@ -271,6 +332,27 @@ export const EntityEditContent = ({
             });
         }
     }, [save, addToast, t, tPlural, setErrors, orderedSections]);
+
+    /**
+     * "Ir a {campo}" handler of the error summary (HOS-3900): opens the
+     * section that owns the field through the accordion's event bus — which
+     * also scrolls it into view once the panel mounts — then waits a frame
+     * and moves focus to the field control.
+     */
+    const handleGoToField = React.useCallback(
+        (fieldId: string) => {
+            if (!flat) {
+                const ownerSection = orderedSections.find((section) =>
+                    section.fields?.some((field) => field.id === fieldId)
+                );
+                if (ownerSection) openSection(ownerSection.id);
+            }
+            scheduleAfterFrame(() => {
+                focusFieldElement(fieldId);
+            });
+        },
+        [flat, orderedSections]
+    );
 
     /**
      * Shared per-section body builder — same logic for accordion and flat modes.
@@ -325,6 +407,8 @@ export const EntityEditContent = ({
                     errors={errors ?? {}}
                     sections={orderedSections}
                     className="mb-4"
+                    summaryRef={summaryRef}
+                    onGoToField={handleGoToField}
                 />
 
                 {flat ? (
