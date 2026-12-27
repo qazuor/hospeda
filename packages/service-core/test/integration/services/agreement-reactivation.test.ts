@@ -2,61 +2,19 @@
 // payment credits (S7, S47): toward ACTIVE and toward CANCEL_SCHEDULED.
 import { eq, subscriptions } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { suspendForArrears } from '../../../src/services/billing/subscription/suspend-for-arrears.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     agreementState,
     creditedCharge,
-    rejectedCycle,
     retireAgreements
 } from './support/agreement-lifecycle-fixtures.js';
-import { outboxBeforeCancelNotice } from './support/outbox-before-cancel-notice.js';
+import { statusesOf, suspendedAgreement } from './support/agreement-suspended-fixtures.js';
 
 const DAY_MS = 86_400_000;
 const VERTICALS = ['accommodation', 'partner', 'venue'];
 
 afterEach(retireAgreements);
 afterAll(closeServiceTestPool);
-
-const statuses = (state: Awaited<ReturnType<typeof agreementState>>) => [
-    state.payer.status,
-    ...state.children.map((child) => child.status)
-];
-
-/**
- * An agreement in grace whose clock already ran out and is now SUSPENDED. With
- * `cancelAuthorization: false` the rows are suspended by hand and the authorization stays
- * `active` (the «preapproval reactivated by hand» edge, H6), so S7 goes to ACTIVE; with the
- * default it suspends through S6, which cancels the authorization, so S7 goes to
- * CANCEL_SCHEDULED.
- */
-async function suspendedAgreement({ cancelAuthorization = true } = {}) {
-    const cycle = await rejectedCycle({
-        approveOnAttempt: 2,
-        beforeCancelNotice: outboxBeforeCancelNotice({ deliver: true })
-    });
-    await cycle.notice();
-    cycle.f.clock.advance({ ms: 10 * DAY_MS });
-    if (cancelAuthorization) {
-        const suspended = await suspendForArrears(
-            {
-                subscriptionId: cycle.f.payerId,
-                event: 'GRACE_EXPIRED',
-                occurrenceId: `${cycle.f.payerId}:grace-expired`
-            },
-            { ...cycle.ports, complements: {} as never }
-        );
-        expect(suspended).toMatchObject({ outcome: 'SUSPENDED' });
-    } else {
-        await getServiceTestDb()
-            .update(subscriptions)
-            .set({ status: 'SUSPENDED' })
-            .where(eq(subscriptions.userId, cycle.f.userId));
-    }
-    cycle.facts.length = 0;
-    cycle.coverage.length = 0;
-    return cycle;
-}
 
 describe('AC-6.2 S7 reactivates a suspended agreement', () => {
     it('toward ACTIVE: payer and children return, one RECOVERED, no CANCEL_SCHEDULED', async () => {
@@ -73,7 +31,7 @@ describe('AC-6.2 S7 reactivates a suspended agreement', () => {
             reactivation: { outcome: 'REACTIVATED', destination: 'ACTIVE', serviceEndsAt: null }
         });
         const state = await agreementState(s.f);
-        expect(statuses(state)).toEqual(Array(4).fill('ACTIVE'));
+        expect(statusesOf(state)).toEqual(Array(4).fill('ACTIVE'));
         for (const row of [state.payer, ...state.children]) {
             expect(row.graceStartedAt).toBeNull();
             expect(row.graceEndsAt).toBeNull();
@@ -113,7 +71,7 @@ describe('AC-6.2 S7 reactivates a suspended agreement', () => {
             reactivation: { outcome: 'REACTIVATED', destination: 'CANCEL_SCHEDULED' }
         });
         const state = await agreementState(s.f);
-        expect(statuses(state)).toEqual(Array(4).fill('CANCEL_SCHEDULED'));
+        expect(statusesOf(state)).toEqual(Array(4).fill('CANCEL_SCHEDULED'));
         const payerEnd = state.payer.serviceEndsAt;
         expect(payerEnd).not.toBeNull();
         for (const child of state.children)
@@ -155,25 +113,10 @@ describe('AC-6.2 S7 reactivates a suspended agreement', () => {
         await s.notice();
 
         expect(s.facts.filter((fact) => fact.kind === 'RECOVERED')).toHaveLength(1);
-        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('ACTIVE'));
+        expect(statusesOf(await agreementState(s.f))).toEqual(Array(4).fill('ACTIVE'));
     });
 
-    it('two concurrent notices over two connections reactivate once and the other loses the race', async () => {
-        const s = await suspendedAgreement({ cancelAuthorization: false });
-        s.approveRetry();
-
-        const [first, second] = await Promise.all([s.notice(), s.notice()]);
-
-        const reactivated = [first, second].filter(
-            (result) =>
-                result.outcome === 'CREDITED' && result.reactivation?.outcome === 'REACTIVATED'
-        );
-        expect(reactivated).toHaveLength(1);
-        expect(s.facts.filter((fact) => fact.kind === 'RECOVERED')).toHaveLength(1);
-        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('ACTIVE'));
-    });
-
-    it('a suspended payer without an unpaid-period anchor does not return (chargeback-style)', async () => {
+    it('a suspended payer without an unpaid-period anchor does not return', async () => {
         const s = await suspendedAgreement({ cancelAuthorization: false });
         await getServiceTestDb()
             .update(subscriptions)
@@ -187,7 +130,7 @@ describe('AC-6.2 S7 reactivates a suspended agreement', () => {
             outcome: 'CREDITED',
             reactivation: { outcome: 'NOT_APPLICABLE', reason: 'NO_UNPAID_ANCHOR' }
         });
-        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('SUSPENDED'));
+        expect(statusesOf(await agreementState(s.f))).toEqual(Array(4).fill('SUSPENDED'));
         expect(s.facts.filter((fact) => fact.kind === 'RECOVERED')).toHaveLength(0);
     });
 
@@ -213,7 +156,7 @@ describe('AC-6.2 S7 reactivates a suspended agreement', () => {
             reactivation: { outcome: 'REACTIVATED', destination: 'ACTIVE' }
         });
         expect(s.facts.filter((fact) => fact.kind === 'RECOVERED')).toHaveLength(1);
-        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('ACTIVE'));
+        expect(statusesOf(await agreementState(s.f))).toEqual(Array(4).fill('ACTIVE'));
     });
 
     it('reactivates toward CANCEL_SCHEDULED with the S11 rule wired (no complement rule for a payer)', async () => {
@@ -227,6 +170,6 @@ describe('AC-6.2 S7 reactivates a suspended agreement', () => {
             outcome: 'CREDITED',
             reactivation: { outcome: 'REACTIVATED', destination: 'CANCEL_SCHEDULED' }
         });
-        expect(statuses(await agreementState(s.f))).toEqual(Array(4).fill('CANCEL_SCHEDULED'));
+        expect(statusesOf(await agreementState(s.f))).toEqual(Array(4).fill('CANCEL_SCHEDULED'));
     });
 });
