@@ -838,6 +838,10 @@
             "path": "/api/v1/admin/commercial-proposals/:id/versions/:number/pdf"
         },
         {
+            "method": "POST",
+            "path": "/api/v1/admin/commercial-proposals/:id/versions/:number/send"
+        },
+        {
             "method": "GET",
             "path": "/api/v1/admin/commercial-proposals/options"
         },
