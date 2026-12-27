@@ -1,5 +1,6 @@
 import {
     AGREEMENT_CYCLE_MIN_DAYS,
+    type AgreementProblemCode,
     type AgreementVersionTerms,
     PROVIDER_AMOUNT_FLOOR_MINOR,
     type VerticalValue
@@ -16,7 +17,7 @@ export type AgreementTermsProblemCode =
 
 /** One refusal of the terms validation, in the fixed order of the offer and the preview. */
 export interface AgreementProblem {
-    readonly code: AgreementTermsProblemCode;
+    readonly code: AgreementProblemCode;
     /** The line the problem is about, `null` when it is not about one. */
     readonly vertical: VerticalValue | null;
     /** Interpolation values of the message (floor, cap, cycle days, inheriting id). */

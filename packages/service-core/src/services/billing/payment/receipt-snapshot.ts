@@ -59,6 +59,8 @@ import {
     type ReceiptSnapshotAmounts,
     ReceiptSnapshotSchema
 } from '@repo/schemas';
+import { agreementPeriodEnd } from '../agreement/manual-agreement-calendar.js';
+import { readAgreementPeriodTerms } from '../agreement/read-agreement-period-terms.js';
 import { resolvePlanDisplayName } from '../plan-display-name.js';
 import { readPromosInForceAt } from '../promo/live-promos.js';
 import { readChargeAnchorAt } from '../promo/promo-charge-policy.js';
@@ -77,6 +79,7 @@ export interface ReceiptSnapshotSubscription {
     readonly vertical: string | null;
     readonly planVersionId: string | null;
     readonly billingOptionId: string | null;
+    readonly agreementVersionId: string | null;
 }
 
 /** The billing option and plan in force at one instant. */
@@ -155,6 +158,20 @@ function periodOf(input: {
     return { start: input.start.toISOString(), end: periodEnd.toISOString() };
 }
 
+/** The period an agreement payer's payment covers, from the version's calendar (D29). */
+function agreementPeriodOf(input: {
+    readonly start: Date;
+    readonly paymentMethod: 'CARD' | 'MANUAL';
+    readonly cycleMonths: number;
+}): NonNullable<ReceiptSnapshot['period']> {
+    const { periodEnd } = agreementPeriodEnd({
+        paymentMethod: input.paymentMethod,
+        cycleMonths: input.cycleMonths,
+        periodStart: input.start
+    });
+    return { start: input.start.toISOString(), end: periodEnd.toISOString() };
+}
+
 /** The discount promos that spent a charge on this payment, in redemption order. */
 async function readAppliedPromos(input: {
     readonly tx: DrizzleClient;
@@ -216,6 +233,29 @@ export function chargedReceiptAmounts(input: {
 }
 
 /**
+ * The period an agreement payer's payment covers, read from its version (AC-12.52):
+ * the payer has no plan nor billing option, so the cycle and method come from the
+ * anchored version and the end from the agreement calendar (D29). The line and
+ * amount branch is added by the receipt AC (AC-12.36).
+ */
+async function buildAgreementReceiptPeriod(input: {
+    readonly tx: DrizzleClient;
+    readonly subscription: ReceiptSnapshotSubscription;
+    readonly start: Date | null;
+}): Promise<ReceiptSnapshot['period']> {
+    if (input.start === null || !input.subscription.agreementVersionId) return null;
+    const terms = await readAgreementPeriodTerms({
+        tx: input.tx,
+        agreementVersionId: input.subscription.agreementVersionId
+    });
+    return agreementPeriodOf({
+        start: input.start,
+        paymentMethod: terms.paymentMethod,
+        cycleMonths: terms.cycleMonths
+    });
+}
+
+/**
  * Snapshot of an automatic (Mercado Pago) payment of a PRINCIPAL subscription.
  * Call it after the payment's promo ledger rows and covered period were written.
  *
@@ -240,6 +280,20 @@ export async function buildChargedReceiptSnapshot(input: {
 }): Promise<ReceiptSnapshot | null> {
     const { tx, payment, subscription } = input;
     if (!subscription || payment.addonInstanceId) return null;
+    if (subscription.class === 'ACUERDO') {
+        return {
+            schemaVersion: 1,
+            amounts: null,
+            plan: null,
+            vertical: null,
+            cycle: null,
+            period: await buildAgreementReceiptPeriod({
+                tx,
+                subscription,
+                start: input.coverageWritten ? input.chargeCreatedAt : null
+            })
+        };
+    }
     const planAt = await readPlanAt({ tx, subscription, at: input.chargeCreatedAt });
     if (!planAt) return null;
     const promos = await readAppliedPromos({ tx, paymentId: payment.id });
@@ -291,6 +345,20 @@ export async function buildManualReceiptSnapshot(input: {
     readonly periodStart: Date;
 }): Promise<ReceiptSnapshot | null> {
     const { tx, subscription } = input;
+    if (subscription.class === 'ACUERDO') {
+        return {
+            schemaVersion: 1,
+            amounts: null,
+            plan: null,
+            vertical: null,
+            cycle: null,
+            period: await buildAgreementReceiptPeriod({
+                tx,
+                subscription,
+                start: input.periodStart
+            })
+        };
+    }
     const planAt = await readPlanAt({ tx, subscription, at: input.priceAt });
     if (!planAt) return null;
     const promosInForce = await readPromosInForceAt({
