@@ -18,6 +18,7 @@
 
 import { type ApiErrorShape, defaultLocale, type TranslationKey, trans } from '@repo/i18n';
 import { adminLogger } from '@/utils/logger';
+import { isApiContractError } from './api-contract-error';
 import {
     type ApiError,
     isAbortError,
@@ -168,9 +169,21 @@ export function getFriendlyErrorInfo(
 
     // Handle generic errors
     if (error instanceof Error) {
+        // HOS-3904 H5: an error the panel itself builds already carries a
+        // user-facing Spanish message (the contract resolver localizes through
+        // the catalog) — keep it.
+        if (isApiContractError(error)) {
+            return {
+                title: tt('generic.title'),
+                description: error.message
+            };
+        }
+        // HOS-3904 (AC-F1-5.7): any other thrown value is a programming or
+        // browser failure — «Load failed», «Cannot read properties of
+        // undefined» — and its message is technical. Never echo it raw.
         return {
             title: tt('generic.title'),
-            description: error.message || tt('generic.description')
+            description: tt('generic.description')
         };
     }
 
@@ -209,12 +222,22 @@ function getApiErrorMessage(
     if (error.status === 503) return withFooter(tt('api.serviceUnavailable'));
 
     const bodyError = (error.body as { error?: ApiErrorShape } | null | undefined)?.error;
+
+    // HOS-3904 H9: without a body `error` object, the only `code` available is
+    // the one mapped from the HTTP status. Letting it through the chain lets
+    // the catalog line outrank the spec's per-status wording (a bare 409 read
+    // «El recurso está en conflicto…» instead of «Otra persona cambió esto o
+    // ya existe…»). The spec text wins for these code-less answers.
+    if (!bodyError) {
+        return withFooter(statusFallbackText(error.status));
+    }
+
     const translated = translateAdminApiError({
         error: {
-            code: bodyError?.code ?? error.code,
-            reason: bodyError?.reason ?? undefined,
+            code: bodyError.code ?? undefined,
+            reason: bodyError.reason ?? undefined,
             status: error.status,
-            details: bodyError?.details ?? error.details ?? undefined,
+            details: bodyError.details ?? error.details ?? undefined,
             message: null
         },
         t: catalogT,

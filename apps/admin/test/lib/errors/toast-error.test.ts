@@ -59,7 +59,7 @@ describe('Toast Error Utility', () => {
             );
         });
 
-        it('should show the translated NOT_FOUND catalog text for 404 without message', () => {
+        it('should show the spec text for 404 without a body error (H9: spec texts win over status-derived codes)', () => {
             const error = new ApiError('', { status: 404 });
 
             showErrorToast({ error });
@@ -67,18 +67,18 @@ describe('Toast Error Utility', () => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
                     title: 'Error',
-                    description: 'No encontramos lo que buscabas.'
+                    description: 'No encontramos lo que buscabas. Puede que lo hayan borrado.'
                 })
             );
         });
 
-        it('should show the translated code text for 404 with a specific message (HOS-3904)', () => {
+        it('should show the spec text for 404 with a specific message (HOS-3904)', () => {
             const error = new ApiError('Accommodation not found', { status: 404 });
 
             showErrorToast({ error });
 
             const description = mockToast.mock.calls[0]?.[0]?.description as string;
-            expect(description).toBe('No encontramos lo que buscabas.');
+            expect(description).toBe('No encontramos lo que buscabas. Puede que lo hayan borrado.');
             // The API's English message never reaches the user.
             expect(description).not.toContain('Accommodation not found');
         });
@@ -110,7 +110,7 @@ describe('Toast Error Utility', () => {
             );
         });
 
-        it('should show the translated VALIDATION_ERROR catalog text with field details (HOS-3904)', () => {
+        it('should show the status-fallback validation text for 422 with field details (HOS-3904)', () => {
             const error = new ApiError('Validation failed', {
                 status: 422,
                 details: {
@@ -126,13 +126,13 @@ describe('Toast Error Utility', () => {
 
             const description = mockToast.mock.calls[0]?.[0]?.description as string;
             // The English field dump is technical: the toast shows the
-            // translated code text; field-level detail lives in the form
+            // status-fallback text; field-level detail lives in the form
             // summary, not in the toast.
-            expect(description).toBe('Los datos enviados no son válidos.');
+            expect(description).toBe('Error de validación. Verifique los campos del formulario.');
             expect(description).not.toContain('Invalid email format');
         });
 
-        it('should show the translated code text for 422 with a message (HOS-3904)', () => {
+        it('should show the status-fallback validation text for 422 with a message (HOS-3904)', () => {
             const error = new ApiError('Validation failed', {
                 status: 422,
                 details: { someOtherFormat: 'data' }
@@ -143,12 +143,12 @@ describe('Toast Error Utility', () => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
                     title: 'Error',
-                    description: 'Los datos enviados no son válidos.'
+                    description: 'Error de validación. Verifique los campos del formulario.'
                 })
             );
         });
 
-        it('should show the translated code text for 422 without details (HOS-3904)', () => {
+        it('should show the status-fallback validation text for 422 without a body error (H9)', () => {
             const error = new ApiError('', { status: 422 });
 
             showErrorToast({ error });
@@ -156,7 +156,7 @@ describe('Toast Error Utility', () => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
                     title: 'Error',
-                    description: 'Los datos enviados no son válidos.'
+                    description: 'Error de validación. Verifique los campos del formulario.'
                 })
             );
         });
@@ -171,10 +171,26 @@ describe('Toast Error Utility', () => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
                     title: 'Error de conexión',
-                    description: 'No se pudo conectar al servidor.',
+                    description:
+                        'No hay conexión con el servidor. Revisá internet y probá de nuevo.',
                     variant: 'destructive'
                 })
             );
+        });
+
+        it('should read the Safari offline TypeError as a network failure (H5)', () => {
+            const error = new TypeError('Load failed');
+
+            showErrorToast({ error });
+
+            expect(mockToast).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    title: 'Error de conexión',
+                    description:
+                        'No hay conexión con el servidor. Revisá internet y probá de nuevo.'
+                })
+            );
+            expect(mockToast.mock.calls[0]?.[0]?.description).not.toContain('Load failed');
         });
 
         it('should show "Error de conexión" for ERR_NETWORK errors', () => {
@@ -185,7 +201,7 @@ describe('Toast Error Utility', () => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
                     title: 'Error de conexión',
-                    description: expect.stringContaining('No se pudo conectar')
+                    description: expect.stringContaining('No hay conexión')
                 })
             );
         });
@@ -252,7 +268,7 @@ describe('Toast Error Utility', () => {
     });
 
     describe('Other API Error Statuses', () => {
-        it('should show the translated UNAUTHORIZED catalog text for 401 (HOS-3904)', () => {
+        it('should show the spec text for 401 (H9: spec texts win over status-derived codes)', () => {
             const error = new ApiError('Unauthorized', { status: 401 });
 
             showErrorToast({ error });
@@ -260,12 +276,12 @@ describe('Toast Error Utility', () => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
                     title: 'Error',
-                    description: 'Necesitás iniciar sesión para realizar esta acción.'
+                    description: 'Se venció tu sesión. Ingresá de nuevo.'
                 })
             );
         });
 
-        it('should show the translated FORBIDDEN catalog text for 403 (HOS-3904)', () => {
+        it('should show the spec text for 403 (H9: spec texts win over status-derived codes)', () => {
             const error = new ApiError('Forbidden', { status: 403 });
 
             showErrorToast({ error });
@@ -273,9 +289,22 @@ describe('Toast Error Utility', () => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
                     title: 'Error',
-                    description: 'No tenés permiso para realizar esta acción.'
+                    description: 'No tenés permiso para hacer esto.'
                 })
             );
+        });
+
+        it('should show the spec conflict text for a bare 409 without a body error (H9)', () => {
+            const error = new ApiError('Conflict', { status: 409 });
+
+            showErrorToast({ error });
+
+            const description = mockToast.mock.calls[0]?.[0]?.description as string;
+            expect(description).toBe(
+                'Otra persona cambió esto o ya existe. Recargá y probá de nuevo.'
+            );
+            // The status-derived CONFLICT catalog line must NOT win.
+            expect(description).not.toBe('El recurso está en conflicto con el estado actual.');
         });
 
         it('should show the spec rate-limit text for 429, whose code has no translation (HOS-3904)', () => {
@@ -288,15 +317,13 @@ describe('Toast Error Utility', () => {
             expect(description).not.toContain('Rate limited');
         });
 
-        it('should show the translated INTERNAL_ERROR catalog text for 500 (HOS-3904)', () => {
+        it('should show the spec server text for 500 (H9: spec texts win over status-derived codes)', () => {
             const error = new ApiError('Internal server error', { status: 500 });
 
             showErrorToast({ error });
 
             const description = mockToast.mock.calls[0]?.[0]?.description as string;
-            expect(description).toBe(
-                'Algo salió mal del lado nuestro. Intentá de nuevo en un momento.'
-            );
+            expect(description).toBe('Algo falló de nuestro lado. Ya quedó registrado.');
             expect(description).not.toContain('Internal server error');
         });
 
@@ -454,7 +481,7 @@ describe('Toast Error Utility', () => {
     });
 
     describe('Generic Error Handling', () => {
-        it('should handle plain Error objects', () => {
+        it('should show the generic Spanish text for a plain Error, never its message (H5, AC-F1-5.7)', () => {
             const error = new Error('Something went wrong');
 
             showErrorToast({ error });
@@ -462,7 +489,41 @@ describe('Toast Error Utility', () => {
             expect(mockToast).toHaveBeenCalledWith(
                 expect.objectContaining({
                     title: 'Error',
-                    description: 'Something went wrong'
+                    description: 'Ocurrió un error inesperado.'
+                })
+            );
+            expect(mockToast.mock.calls[0]?.[0]?.description).not.toContain('Something went wrong');
+        });
+
+        it('should show the generic Spanish text for a programming TypeError (H5)', () => {
+            const error = new TypeError('Cannot read properties of undefined (reading id)');
+
+            showErrorToast({ error });
+
+            expect(mockToast).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    title: 'Error',
+                    description: 'Ocurrió un error inesperado.'
+                })
+            );
+            expect(mockToast.mock.calls[0]?.[0]?.description).not.toContain('reading id');
+        });
+
+        it('keeps the already-localized message of an ApiContractError (H5)', async () => {
+            const { ApiContractError } = await import('../../../src/lib/errors/api-contract-error');
+            const error = new ApiContractError({
+                path: '/api/v1/admin/posts',
+                method: 'GET',
+                status: 200,
+                reason: 'INVALID'
+            });
+
+            showErrorToast({ error, report: false });
+
+            expect(mockToast).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    title: 'Error',
+                    description: 'La respuesta del servidor no tiene el formato esperado.'
                 })
             );
         });
@@ -499,9 +560,7 @@ describe('Toast Error Utility on unmapped 5xx (HOS-2312)', () => {
         showErrorToast({ error, report: false });
 
         const description = toast.mock.calls[0]?.[0]?.description as string;
-        expect(description).toBe(
-            'Algo salió mal del lado nuestro. Intentá de nuevo en un momento.'
-        );
+        expect(description).toBe('Algo falló de nuestro lado. Ya quedó registrado.');
     });
 });
 
@@ -586,5 +645,27 @@ describe('Friendly Spanish by status and code (HOS-3904, AC-F1-5.7 / AC-F1-5.8)'
             'Algo salió mal del lado nuestro. Intentá de nuevo en un momento.'
         );
         expect(description).not.toContain('Database');
+    });
+
+    it('a translated reason outranks its generic code (H6: losing the reason must fail this)', () => {
+        const error = new ApiError('Newsletter is not available', {
+            status: 400,
+            body: {
+                success: false,
+                error: {
+                    code: 'BAD_REQUEST',
+                    reason: 'NEWSLETTER_NOT_CONFIGURED',
+                    message: 'Newsletter is not available'
+                }
+            }
+        });
+
+        const { description } = getFriendlyErrorInfo(error);
+
+        // The reason's own text is more specific than the code's.
+        expect(description).toBe(
+            'El newsletter no está disponible en este momento. Estamos trabajando para restablecerlo.'
+        );
+        expect(description).not.toBe('La solicitud no es válida.');
     });
 });
