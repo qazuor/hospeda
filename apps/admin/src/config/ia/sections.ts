@@ -100,8 +100,8 @@ export const sections: Record<string, Section> = {
 
     /**
      * Plataforma — Settings, SEO, cache/ISR, cron jobs, webhooks, logs, audit.
-     * Infrastructure and platform configuration. SUPER_ADMIN-only sections
-     * (Configuración crítica, Auditoría) use onMissing:'hide'.
+     * Infrastructure and platform configuration. Configuración crítica
+     * (SUPER_ADMIN-only) and Auditoría use onMissing:'hide'.
      */
     plataforma: {
         id: 'plataforma',
@@ -114,7 +114,7 @@ export const sections: Record<string, Section> = {
 
     /**
      * Análisis — Business analytics, system usage, content metrics, SEO, debug.
-     * The debug subsection is SUPER_ADMIN-only (onMissing:'hide').
+     * The debug subsection is gated on DEBUG_TOOLS_ACCESS (onMissing:'hide').
      */
     analisis: {
         id: 'analisis',
