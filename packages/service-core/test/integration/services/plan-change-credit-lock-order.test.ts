@@ -182,4 +182,43 @@ describe('a plan change that inherits Tourist VIP against the credit of a charge
         expect(credited?.value).toEqual({ outcome: 'CREDITED', coverage: 'WRITTEN' });
         await expectBothLanded(race);
     });
+
+    it('the credit queues first for the subscription: the plan change waits for it and both land', async () => {
+        const race = await seedRace();
+        const db = getServiceTestDb();
+        let holding: Promise<void> | undefined;
+        let crediting: ReturnType<typeof settle> | undefined;
+
+        const change = await settle(
+            changePlan(
+                race,
+                () =>
+                    new Promise<void>((resolve, reject) => {
+                        // A third session holds the predecessor, so the credit stops waiting for it.
+                        // Only then does the plan change go in: it must find the customer taken.
+                        holding = db.transaction(async (tx) => {
+                            await tx
+                                .select({ id: subscriptions.id })
+                                .from(subscriptions)
+                                .where(eq(subscriptions.id, race.seeded.predecessor.id))
+                                .for('update');
+                            crediting = settle(credit(race));
+                            await waitForBlockedBackends(1);
+                            resolve();
+                            await waitForBlockedBackends(2);
+                        });
+                        holding.catch(reject);
+                    })
+            )
+        );
+        await holding;
+        const credited = await crediting;
+
+        expect(change.error).toBeUndefined();
+        expect(credited).toEqual({
+            value: { outcome: 'CREDITED', coverage: 'WRITTEN' },
+            error: undefined
+        });
+        await expectBothLanded(race);
+    });
 });
