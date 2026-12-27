@@ -67,6 +67,26 @@ describe('a lost chargeback', () => {
         });
     });
 
+    it('counts a payment lost after an earlier chargeback was won', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const { id: subscriptionId, userId } = await seedInsightsPrincipal(tx);
+            const paymentId = await seedMoneyPayment(tx, { subscriptionId, receiptAt: APRIL_20 });
+            const mark = (liftedAt: Date, outcome: 'UPHELD' | 'REVERSED') =>
+                seedMoneyMark(tx, {
+                    subscriptionId,
+                    reason: 'CONTRACARGO',
+                    paymentId,
+                    hungAt: APRIL_20,
+                    lifted: { at: liftedAt, by: userId, outcome }
+                });
+            await mark(at('2026-05-10T15:00:00.000Z'), 'REVERSED');
+            const markId = await mark(at('2026-06-10T15:00:00.000Z'), 'UPHELD');
+
+            const { lostChargebacks } = await adjustmentsOf(tx, [paymentId]);
+            expect(lostChargebacks).toMatchObject([{ markId, eventId: paymentId }]);
+        });
+    });
+
     it('finds the payment of a one-time add-on in the event that opened the mark', async () => {
         await withServiceTestTransaction(async (tx) => {
             const { instanceId, userId } = await seedOneTimeInstance(tx);
