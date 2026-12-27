@@ -31,6 +31,9 @@ import type { AgreementRevokeReason } from './agreement-link-precedence';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The partial unique index that allows one open link per version. */
+const OPEN_LINK_CONSTRAINT = 'uq_agreement_link_open_agreement_version';
+
 /** Hex SHA-256 of a link token; the only form of the token that is ever persisted. */
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
@@ -69,13 +72,15 @@ interface LockedOfferedVersion {
 }
 
 /**
- * Locks the agreement then its versions ("Lock order") and returns the single `OFFERED`
- * version, or throws {@link ServiceError} `AGREEMENT_VERSION_NOT_OFFERED`.
+ * Locks the agreement then its versions ("Lock order") and returns the single `OFFERED` version,
+ * or `null` when the agreement has none.
+ *
+ * @throws {@link ServiceError} `AGREEMENT_VERSION_NOT_OFFERED` when the agreement does not exist
  */
 async function lockOfferedVersion(input: {
     readonly agreementId: string;
     readonly tx: DrizzleClient;
-}): Promise<LockedOfferedVersion> {
+}): Promise<LockedOfferedVersion | null> {
     const { agreementId, tx } = input;
     const agreement = await agreementModel.lockAgreement({ agreementId, tx });
     if (!agreement) throw versionNotOffered();
@@ -90,12 +95,18 @@ async function lockOfferedVersion(input: {
             )
         );
     // `issue` refuses a DECREASE version (AC-4.9); only the INITIAL offered version is linkable.
-    if (!version || version.changeKind !== 'INITIAL') throw versionNotOffered();
+    if (version?.changeKind !== 'INITIAL') return null;
     return {
         agreementId,
         customerUserId: agreement.customerUserId,
         versionId: version.id
     };
+}
+
+/** Whether the insert lost to another open link of the same version (AC-4.19), and only that. */
+function isOpenLinkConflict(error: unknown): boolean {
+    const cause = extractPostgresErrorCause(error);
+    return cause?.code === '23505' && cause.constraint === OPEN_LINK_CONSTRAINT;
 }
 
 /**
@@ -123,7 +134,9 @@ export async function issueAgreementLink(input: {
     const token = mintToken();
     const tokenHash = hashToken(token);
     return withTransaction(async (tx) => {
-        const { customerUserId, versionId } = await lockOfferedVersion({ agreementId, tx });
+        const offered = await lockOfferedVersion({ agreementId, tx });
+        if (!offered) throw versionNotOffered();
+        const { customerUserId, versionId } = offered;
         const locale = input.locale
             ? normalizeAgreementLocale(input.locale)
             : await partnerApplicationModel.readAccountLocaleByUserId({
@@ -150,7 +163,7 @@ export async function issueAgreementLink(input: {
                 tx
             );
         } catch (error) {
-            if (extractPostgresErrorCause(error)?.code === '23505') throw concurrentIssue();
+            if (isOpenLinkConflict(error)) throw concurrentIssue();
             throw error;
         }
         return { url: `${siteUrl}/${locale}/acuerdo/#t=${token}`, expiresAt, locale };
@@ -185,7 +198,8 @@ export async function revokeAgreementLinks(input: {
 
 /**
  * Staff revocation (AC-4.16): takes the same agreement -> version locks as {@link issueAgreementLink}
- * and revokes every non-revoked link of the offered version with `STAFF_REVOKED`.
+ * and revokes every non-revoked link of the offered version with `STAFF_REVOKED`. It is
+ * idempotent: an agreement with no offered version (already active, withdrawn) revokes nothing.
  *
  * @returns How many links were revoked (`0` means there was nothing to revoke, a 204).
  */
@@ -199,9 +213,16 @@ export async function revokeAgreementLinksByStaff(input: {
         throw missingPermission();
     }
     return withTransaction(async (tx) => {
-        const { versionId } = await lockOfferedVersion({ agreementId, tx });
+        const offered = await lockOfferedVersion({ agreementId, tx });
+        // AC-4.16: with nothing left to revoke the call is a no-op, never a refusal.
+        if (!offered) return { revoked: 0 };
         const revoked = await agreementLinkModel.revokeByVersion(
-            { versionId, openReason: 'STAFF_REVOKED', consumedReason: 'STAFF_REVOKED', now },
+            {
+                versionId: offered.versionId,
+                openReason: 'STAFF_REVOKED',
+                consumedReason: 'STAFF_REVOKED',
+                now
+            },
             tx
         );
         return { revoked };

@@ -6,11 +6,19 @@
  */
 
 import { createHash } from 'node:crypto';
-import { agreementLinks, agreementVersions, eq, platformSettings, users } from '@repo/db';
+import {
+    agreementLinks,
+    agreements,
+    agreementVersions,
+    eq,
+    platformSettings,
+    users
+} from '@repo/db';
 import { AGREEMENT_DEFAULTS, PermissionEnum } from '@repo/schemas';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
     issueAgreementLink,
+    revokeAgreementLinks,
     revokeAgreementLinksByStaff
 } from '../../../src/services/billing/agreement/agreement-link.service.js';
 import { seedAgreement } from './agreement-fixtures.js';
@@ -269,5 +277,181 @@ describe('issueAgreementLink (HOS-3351)', () => {
         expect(rows).toHaveLength(2);
         expect(rows.every((row) => row.revokeReason === 'STAFF_REVOKED')).toBe(true);
         expect(rows.some((row) => row.id === openId)).toBe(true);
+    });
+});
+
+describe('issueAgreementLink guards (HOS-3351)', () => {
+    it('falls back to es for an unsupported locale, and reads the account locale otherwise', async () => {
+        const { agreementId, userId, staffId } = await seedOffered();
+        await getServiceTestDb()
+            .update(users)
+            .set({ settings: { languageWeb: 'pt' } as never })
+            .where(eq(users.id, userId));
+        const issue = (locale?: string) =>
+            issueAgreementLink({
+                actor: actorOf(staffId),
+                agreementId,
+                locale,
+                now: NOW,
+                siteUrl: SITE_URL
+            });
+
+        expect((await issue('fr')).locale).toBe('es');
+        expect((await issue()).locale).toBe('pt');
+    });
+
+    it('refuses an agreement that does not exist', async () => {
+        const { staffId } = await seedOffered();
+
+        await expect(
+            issueAgreementLink({
+                actor: actorOf(staffId),
+                agreementId: crypto.randomUUID(),
+                now: NOW,
+                siteUrl: SITE_URL
+            })
+        ).rejects.toMatchObject({ reason: 'AGREEMENT_VERSION_NOT_OFFERED' });
+    });
+
+    it.each([
+        'agreement',
+        'version'
+    ] as const)('waits for a withdraw that holds the %s lock, then issues nothing', async (held) => {
+        const { agreementId, versionId, staffId } = await seedOffered();
+        let issued: Promise<unknown> = Promise.resolve();
+
+        await getServiceTestDb().transaction(async (tx) => {
+            if (held === 'agreement')
+                await tx
+                    .select()
+                    .from(agreements)
+                    .where(eq(agreements.id, agreementId))
+                    .for('update');
+            else
+                await tx
+                    .select()
+                    .from(agreementVersions)
+                    .where(eq(agreementVersions.id, versionId))
+                    .for('update');
+            issued = issueAgreementLink({
+                actor: actorOf(staffId),
+                agreementId,
+                now: NOW,
+                siteUrl: SITE_URL
+            }).catch((error: unknown) => error);
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            await tx
+                .update(agreementVersions)
+                .set({ status: 'WITHDRAWN', closedAt: NOW })
+                .where(eq(agreementVersions.id, versionId));
+        });
+
+        expect(await issued).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_VERSION_NOT_OFFERED'
+        });
+        expect(await linkRowsOf(versionId)).toEqual([]);
+    });
+});
+
+describe('revoking agreement links (HOS-3351, AC-4.7, AC-4.15, AC-4.16)', () => {
+    it.each([
+        'ACTIVE',
+        'PENDING',
+        'ABANDONED'
+    ] as const)('staff revoke with nothing to revoke writes nothing and never refuses (payer %s)', async (state) => {
+        const staffId = crypto.randomUUID();
+        const fixture = await getServiceTestDb().transaction(async (tx) => {
+            await tx
+                .insert(users)
+                .values({ id: staffId, slug: staffId, email: `${staffId}@example.test` });
+            return seedAgreement({ tx, state });
+        });
+        const revoke = () =>
+            revokeAgreementLinksByStaff({
+                actor: actorOf(staffId),
+                agreementId: fixture.agreementId,
+                now: NOW
+            });
+
+        expect(await revoke()).toEqual({ revoked: 0 });
+        expect(await revoke()).toEqual({ revoked: 0 });
+        expect(await linkRowsOf(fixture.versionId)).toEqual([]);
+    });
+
+    it('closes open links with the reason and consumed ones with consumedAs', async () => {
+        const { versionId, userId, payerId, staffId } = await seedOffered();
+        const openId = await seedLink({ versionId, customerUserId: userId, staffId });
+        const consumedId = await seedLink({
+            versionId,
+            customerUserId: userId,
+            staffId,
+            consumed: true,
+            payerId
+        });
+
+        const revoked = await getServiceTestDb().transaction((tx) =>
+            revokeAgreementLinks({
+                tx,
+                versionId,
+                reason: 'VERSION_CLOSED',
+                consumedAs: 'ACTIVATED',
+                now: NOW
+            })
+        );
+
+        expect(revoked).toBe(2);
+        const reasons = new Map(
+            (await linkRowsOf(versionId)).map((row) => [row.id, row.revokeReason])
+        );
+        expect(reasons.get(openId)).toBe('VERSION_CLOSED');
+        expect(reasons.get(consumedId)).toBe('ACTIVATED');
+    });
+
+    it('gives consumed links the same reason when no consumedAs is passed', async () => {
+        const { versionId, userId, payerId, staffId } = await seedOffered();
+        await seedLink({ versionId, customerUserId: userId, staffId, consumed: true, payerId });
+
+        await getServiceTestDb().transaction((tx) =>
+            revokeAgreementLinks({ tx, versionId, reason: 'VERSION_CLOSED', now: NOW })
+        );
+
+        expect((await linkRowsOf(versionId))[0]).toMatchObject({
+            revokedAt: NOW,
+            revokeReason: 'VERSION_CLOSED'
+        });
+    });
+
+    it('touches neither links already revoked nor links of another version', async () => {
+        const mine = await seedOffered();
+        const other = await seedOffered();
+        const seedBoth = async (target: typeof mine) => {
+            const base = {
+                versionId: target.versionId,
+                customerUserId: target.userId,
+                staffId: target.staffId
+            };
+            await seedLink(base);
+            await seedLink({ ...base, consumed: true, payerId: target.payerId });
+        };
+        const revokeMine = (now: Date) =>
+            revokeAgreementLinksByStaff({
+                actor: actorOf(mine.staffId),
+                agreementId: mine.agreementId,
+                now
+            });
+        await seedBoth(mine);
+        await seedBoth(other);
+        await revokeMine(NOW);
+        const before = await linkRowsOf(mine.versionId);
+
+        const again = await revokeMine(new Date(NOW.getTime() + DAY_MS));
+
+        expect(again).toEqual({ revoked: 0 });
+        expect(await linkRowsOf(mine.versionId)).toEqual(before);
+        expect((await linkRowsOf(other.versionId)).map((row) => row.revokedAt)).toEqual([
+            null,
+            null
+        ]);
     });
 });
