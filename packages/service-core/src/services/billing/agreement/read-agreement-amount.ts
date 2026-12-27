@@ -1,9 +1,17 @@
-import { agreementModel, agreementVersions, type DrizzleClient, eq, subscriptions } from '@repo/db';
+import {
+    agreementModel,
+    agreementVersions,
+    type DrizzleClient,
+    eq,
+    getDb,
+    subscriptions
+} from '@repo/db';
 import {
     type AgreementAmountPurpose,
     type AgreementAmountResult,
     type AgreementAmountVersion,
-    agreementAmountAt
+    agreementAmountAt,
+    agreementVersionAt
 } from './agreement-amount-at.ts';
 
 /**
@@ -49,6 +57,55 @@ export async function readAgreementAmount(input: {
         at: purpose.kind === 'PERIOD' ? purpose.chargeCreatedAt : payer.createdAt,
         purpose
     });
+}
+
+/** The amount of one version, with the version it comes from. */
+export interface AgreementVersionAmount {
+    readonly versionId: string;
+    readonly amountMinor: number;
+    readonly currency: string;
+}
+
+/**
+ * The amount an installment of an agreement asks for: `manual_payment` stores none, so it is the
+ * one of the version in force at the installment's `period_start` (HOS-3392). The first version
+ * covers every instant before the first decrease, its own activation included, because the first
+ * installment is born with the offer; a decrease covers from its activation on.
+ *
+ * Of the offers of one agreement it reads the one that was not withdrawn. The amount of a payer
+ * whose offer was replaced or withdrawn comes from {@link readAgreementAmount}, which knows the payer.
+ *
+ * @param input.tx - The caller's transaction; without it, the process connection
+ * @param input.agreementId - The agreement
+ * @param input.at - The installment's `period_start`
+ * @returns The version and its amount, or `null` when no single version covers the instant
+ */
+export async function readAgreementAmountAt(input: {
+    readonly tx?: DrizzleClient;
+    readonly agreementId: string;
+    readonly at: Date;
+}): Promise<AgreementVersionAmount | null> {
+    const versions = await agreementModel.findVersions({
+        tx: input.tx ?? getDb(),
+        agreementId: input.agreementId
+    });
+    const initial = versions.find(
+        (version) => version.changeKind === 'INITIAL' && version.status !== 'WITHDRAWN'
+    );
+    if (!initial) return null;
+    const found = agreementVersionAt({
+        versions,
+        payer: {
+            paymentMethod: initial.paymentMethod === 'MANUAL' ? 'MANUAL' : 'CARD',
+            createdAt: initial.createdAt,
+            agreementVersionId: initial.id
+        },
+        at: input.at,
+        purpose: { kind: 'INSTALLMENT' }
+    });
+    if (found.kind === 'NOT_COMPARABLE') return null;
+    const { id: versionId, amountMinor, currency } = found.version;
+    return { versionId, amountMinor, currency };
 }
 
 /** What the retry of a decided decrease depends on, read from one agreement's versions. */
