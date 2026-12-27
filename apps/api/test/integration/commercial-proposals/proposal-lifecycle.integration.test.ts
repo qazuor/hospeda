@@ -351,6 +351,9 @@ describe('every route of the module without the permission (AC-5.3)', () => {
         expect(existing.status).toBe(403);
         expect(existing.body.error.code).toBe('FORBIDDEN');
         expect(unknown).toEqual(existing);
+        // The gate is the route's own: it answers before the input is validated.
+        const malformed = `${url(path, 'not-a-uuid')}?page=zero&locale=xx`;
+        expect(await answer(await request(method, malformed, body, headers))).toEqual(existing);
         const guest = await request(method, url(path, known.id), body, proposalHeaders());
         expect(guest.status).toBe(401);
     });
