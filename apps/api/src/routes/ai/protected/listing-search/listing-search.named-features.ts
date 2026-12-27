@@ -100,8 +100,13 @@ const FEATURE_REPEATING_TYPE: Readonly<Partial<Record<string, string>>> = {
     [ExperienceTypeEnum.OUTDOOR_ADVENTURE]: 'outdoor_activity'
 };
 
-/** Lower-cased words of a text, without accents or punctuation. */
-function toWords(text: string): string {
+/**
+ * Lower-cased words of a text, without accents or punctuation.
+ *
+ * @param text - Any user or catalog text.
+ * @returns The words, space-separated.
+ */
+export function toWords(text: string): string {
     return text
         .normalize('NFD')
         .replace(/\p{Diacritic}/gu, '')

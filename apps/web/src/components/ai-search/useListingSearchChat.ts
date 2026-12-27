@@ -42,6 +42,8 @@ export interface UseListingSearchChatReturn {
     readonly intent: AiListingSearchIntent | null;
     /** Listing page URL with the last turn's filters; `null` before the first turn. */
     readonly resultsHref: string | null;
+    /** Broader listing URL to try when `resultsHref` is empty (HOS-4510). */
+    readonly broadenedHref: string | null;
     /**
      * Parts of the last request that became neither a filter nor the search
      * text (the listing matches one text term only); shown to the user.
@@ -68,6 +70,7 @@ const INITIAL_STATE: State = {
     conversationId: null,
     intent: null,
     resultsHref: null,
+    broadenedHref: null,
     unappliedTerms: [],
     unappliedTermsOmitted: 0,
     confidence: null,
@@ -103,7 +106,14 @@ export function reduceListingSearchEvent(input: {
                 resultsHref: LISTING_SEARCH_WEB_VERTICALS[vertical].buildResultsHref({
                     locale,
                     params: event.filters.params
-                })
+                }),
+                broadenedHref:
+                    event.filters.broadenedParams === undefined
+                        ? null
+                        : LISTING_SEARCH_WEB_VERTICALS[vertical].buildResultsHref({
+                              locale,
+                              params: event.filters.broadenedParams
+                          })
             };
         case 'token':
             return { ...state, currentReply: state.currentReply + event.delta };
