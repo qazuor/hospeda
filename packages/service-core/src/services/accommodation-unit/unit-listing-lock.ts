@@ -15,12 +15,7 @@ import {
     isNull,
     type SelectAccommodationUnitGroup
 } from '@repo/db';
-import {
-    type AccommodationFamily,
-    type PublicationStatusEnum,
-    ServiceErrorCode,
-    type UnitNoun
-} from '@repo/schemas';
+import { type AccommodationFamily, ServiceErrorCode, type UnitNoun } from '@repo/schemas';
 import { type Actor, ServiceError } from '../../types';
 import { maskForeignRowRefusal } from '../../utils';
 import { entityNotFoundError } from '../../utils/not-found';
@@ -42,7 +37,8 @@ export interface LockedUnitListing {
     readonly ownerId: string;
     readonly family: Exclude<AccommodationFamily, 'SINGLE'>;
     readonly unitNoun: UnitNoun;
-    readonly publicationStatus: PublicationStatusEnum;
+    /** A `PublicationStatusEnum` value; the column is typed as text. */
+    readonly publicationStatus: string;
 }
 
 /**
