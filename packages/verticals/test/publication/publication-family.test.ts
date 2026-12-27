@@ -90,9 +90,9 @@ describe('publishing and the listing cap (HOS-55)', () => {
             target: null,
             since: at,
             until: new Date('2026-11-01T00:00:00.000Z'),
-            charged: false,
+            charged: null,
             floor: null
-        } as CoverageSource;
+        };
         const harness = makeHarness({
             limit: 1,
             family: 'COMPLEX',
