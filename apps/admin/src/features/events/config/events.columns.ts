@@ -208,7 +208,7 @@ export const createEventsColumns = (
             accessorKey: 'lifecycleState',
             enableSorting: true,
             columnType: ColumnType.WIDGET,
-            startVisibleOnTable: false,
+            startVisibleOnTable: true,
             startVisibleOnGrid: true,
             widgetRenderer: (row) =>
                 row.deletedAt

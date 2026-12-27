@@ -149,7 +149,10 @@ const renderList = (page: React.ReactNode, items: () => readonly Record<string, 
 };
 
 describe('restoring in the posts list', () => {
-    const items = () => [post(DELETED_ID, 'Borrado', deletedAt), post(LIVE_ID, 'Vivo', null)];
+    const items = () => [
+        post(DELETED_ID, 'Publicación Borrada', deletedAt),
+        post(LIVE_ID, 'Publicación Viva', null)
+    ];
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -161,30 +164,42 @@ describe('restoring in the posts list', () => {
     });
 
     it('offers the deleted row Restore, not Delete, and the live row neither', async () => {
-        // The status column is not visible by default on this list, so the deleted row
-        // is distinguished by its action: Restore instead of the (absent) Delete.
         renderList(<PostsPage />, items);
-        const deleted = await row('Borrado');
-        expect(deleted.getByRole('button', { name: 'Restaurar Borrado' })).toBeInTheDocument();
+        const deleted = await row('Publicación Borrada');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(
+            deleted.getByRole('button', { name: 'Restaurar Publicación Borrada' })
+        ).toBeInTheDocument();
         expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
 
-        const live = await row('Vivo');
+        const live = await row('Publicación Viva');
         expect(live.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
         expect(live.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
+        expect(live.getByText('Activo')).toBeInTheDocument();
+    });
+
+    it('with POST_DELETE but without POST_RESTORE a deleted row offers no Restore', async () => {
+        permissions.value = [PermissionEnum.POST_DELETE];
+        renderList(<PostsPage />, items);
+        const deleted = await row('Publicación Borrada');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
     });
 
     it('without POST_RESTORE a deleted row offers no Restore', async () => {
         permissions.value = [];
         renderList(<PostsPage />, items);
-        const deleted = await row('Borrado');
+        const deleted = await row('Publicación Borrada');
         expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
     });
 
     it('restores the row and the list updates by itself', async () => {
         renderList(<PostsPage />, items);
-        await restore('Borrado');
+        await restore('Publicación Borrada');
         await waitFor(async () =>
-            expect((await row('Borrado')).queryByRole('button', { name: /^Restaurar/ })).toBeNull()
+            expect(
+                (await row('Publicación Borrada')).queryByRole('button', { name: /^Restaurar/ })
+            ).toBeNull()
         );
         expect(restoreCalls()).toEqual([
             { path: `/api/v1/admin/posts/${DELETED_ID}/restore`, method: 'POST' }
@@ -193,25 +208,27 @@ describe('restoring in the posts list', () => {
 
     it('when somebody else had restored it, shows it active and no error', async () => {
         renderList(<PostsPage />, items);
-        await row('Borrado');
+        await row('Publicación Borrada');
         deletedAt = null;
         onRestore = () => undefined;
-        await restore('Borrado');
+        await restore('Publicación Borrada');
         await waitFor(async () =>
-            expect((await row('Borrado')).queryByRole('button', { name: /^Restaurar/ })).toBeNull()
+            expect(
+                (await row('Publicación Borrada')).queryByRole('button', { name: /^Restaurar/ })
+            ).toBeNull()
         );
         expect(addToast.mock.calls).toEqual([
-            [expect.objectContaining({ message: 'Está activo de nuevo', variant: 'success' })]
+            [expect.objectContaining({ message: 'Está activa de nuevo', variant: 'success' })]
         ]);
     });
 
     it('on an API error shows the reason and the row is still deleted', async () => {
         renderList(<PostsPage />, items);
-        await row('Borrado');
+        await row('Publicación Borrada');
         onRestore = () => {
             throw new Error('No se pudo restaurar: falta un permiso');
         };
-        await restore('Borrado');
+        await restore('Publicación Borrada');
         await waitFor(() =>
             expect(addToast.mock.calls).toEqual([
                 [
@@ -222,13 +239,16 @@ describe('restoring in the posts list', () => {
                 ]
             ])
         );
-        const deleted = await row('Borrado');
+        const deleted = await row('Publicación Borrada');
         expect(deleted.getByRole('button', { name: /^Restaurar/ })).toBeInTheDocument();
     });
 });
 
 describe('restoring in the events list', () => {
-    const items = () => [event(DELETED_ID, 'Borrado', deletedAt), event(LIVE_ID, 'Vivo', null)];
+    const items = () => [
+        event(DELETED_ID, 'Evento Borrado', deletedAt),
+        event(LIVE_ID, 'Evento Vivo', null)
+    ];
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -240,37 +260,49 @@ describe('restoring in the events list', () => {
     });
 
     it('offers the deleted row Restore, not Delete, and the live row neither', async () => {
-        // The status column is not visible by default on this list, so the deleted row
-        // is distinguished by its action: Restore instead of the (absent) Delete.
         renderList(<EventsPage />, items);
-        const deleted = await row('Borrado');
-        expect(deleted.getByRole('button', { name: 'Restaurar Borrado' })).toBeInTheDocument();
+        const deleted = await row('Evento Borrado');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(
+            deleted.getByRole('button', { name: 'Restaurar Evento Borrado' })
+        ).toBeInTheDocument();
         expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
 
-        const live = await row('Vivo');
+        const live = await row('Evento Vivo');
         expect(live.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
         expect(live.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
+        expect(live.getByText('Activo')).toBeInTheDocument();
+    });
+
+    it('with EVENT_DELETE but without EVENT_RESTORE a deleted row offers no Restore', async () => {
+        permissions.value = [PermissionEnum.EVENT_DELETE];
+        renderList(<EventsPage />, items);
+        const deleted = await row('Evento Borrado');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
     });
 
     it('without EVENT_RESTORE a deleted row offers no Restore', async () => {
         permissions.value = [];
         renderList(<EventsPage />, items);
-        const deleted = await row('Borrado');
+        const deleted = await row('Evento Borrado');
         expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
     });
 
     it('the confirmation says a restored event reappears on the web when it was published', async () => {
         renderList(<EventsPage />, items);
-        fireEvent.click((await row('Borrado')).getByRole('button', { name: /^Restaurar/ }));
+        fireEvent.click((await row('Evento Borrado')).getByRole('button', { name: /^Restaurar/ }));
         const dialog = screen.getByTestId('restore-confirm-dialog');
         expect(dialog.textContent).toContain('reaparece en la web');
     });
 
     it('restores the row and the list updates by itself', async () => {
         renderList(<EventsPage />, items);
-        await restore('Borrado');
+        await restore('Evento Borrado');
         await waitFor(async () =>
-            expect((await row('Borrado')).queryByRole('button', { name: /^Restaurar/ })).toBeNull()
+            expect(
+                (await row('Evento Borrado')).queryByRole('button', { name: /^Restaurar/ })
+            ).toBeNull()
         );
         expect(restoreCalls()).toEqual([
             { path: `/api/v1/admin/events/${DELETED_ID}/restore`, method: 'POST' }
@@ -279,12 +311,14 @@ describe('restoring in the events list', () => {
 
     it('when somebody else had restored it, shows it active and no error', async () => {
         renderList(<EventsPage />, items);
-        await row('Borrado');
+        await row('Evento Borrado');
         deletedAt = null;
         onRestore = () => undefined;
-        await restore('Borrado');
+        await restore('Evento Borrado');
         await waitFor(async () =>
-            expect((await row('Borrado')).queryByRole('button', { name: /^Restaurar/ })).toBeNull()
+            expect(
+                (await row('Evento Borrado')).queryByRole('button', { name: /^Restaurar/ })
+            ).toBeNull()
         );
         expect(addToast.mock.calls).toEqual([
             [expect.objectContaining({ message: 'Está activo de nuevo', variant: 'success' })]
@@ -293,11 +327,11 @@ describe('restoring in the events list', () => {
 
     it('on an API error shows the reason and the row is still deleted', async () => {
         renderList(<EventsPage />, items);
-        await row('Borrado');
+        await row('Evento Borrado');
         onRestore = () => {
             throw new Error('No se pudo restaurar: falta un permiso');
         };
-        await restore('Borrado');
+        await restore('Evento Borrado');
         await waitFor(() =>
             expect(addToast.mock.calls).toEqual([
                 [
@@ -308,7 +342,7 @@ describe('restoring in the events list', () => {
                 ]
             ])
         );
-        const deleted = await row('Borrado');
+        const deleted = await row('Evento Borrado');
         expect(deleted.getByRole('button', { name: /^Restaurar/ })).toBeInTheDocument();
     });
 });

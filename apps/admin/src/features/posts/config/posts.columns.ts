@@ -180,7 +180,7 @@ export const createPostsColumns = (
             accessorKey: 'lifecycleState',
             enableSorting: true,
             columnType: ColumnType.WIDGET,
-            startVisibleOnTable: false,
+            startVisibleOnTable: true,
             startVisibleOnGrid: true,
             widgetRenderer: (row) =>
                 row.deletedAt
@@ -249,7 +249,7 @@ export const createPostsColumns = (
                               permission: PermissionEnum.POST_RESTORE,
                               useRestoreMutation: useRestorePostMutation,
                               variant: 'icon',
-                              entityGender: 'm'
+                              entityGender: 'f'
                           })
                       )
                     : null
