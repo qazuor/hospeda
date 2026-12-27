@@ -14,11 +14,14 @@ import type { CommercialProposalServiceDeps } from './commercial-proposal.servic
 
 /** Result of {@link eraseOverdue}. */
 export interface EraseOverdueResult {
-    /** Proposals that matched the overdue rule before anything ran. */
+    /** Distinct overdue proposals this run selected, however many rounds saw them. */
     readonly candidates: number;
     /** Proposals erased in this run. */
     readonly erased: number;
-    /** Proposals whose erase failed and were left untouched. */
+    /**
+     * Failures of the run: each proposal whose erase failed (left untouched), plus one
+     * when selecting the next candidates failed and ended the run early.
+     */
     readonly errors: number;
 }
 
@@ -38,8 +41,9 @@ export const PROPOSAL_ERASURE_MAX_ROUNDS = 5;
  * `PROPOSAL_RETENTION_MONTHS` behind `now`, oldest first, at most `limit` per
  * run. One transaction per proposal: a failure rolls back that proposal alone
  * and is counted, and the run keeps going with the next candidates, excluding
- * the failed ids, up to {@link PROPOSAL_ERASURE_MAX_ROUNDS} re-selections. The
- * dry run counts candidates and writes nothing.
+ * the failed ids, up to {@link PROPOSAL_ERASURE_MAX_ROUNDS} re-selections. A
+ * failed re-selection ends the run and is counted, so what was already erased is
+ * still reported. The dry run counts candidates and writes nothing.
  *
  * Only counts and proposal ids are logged, never names, emails or amounts.
  *
@@ -71,15 +75,15 @@ export async function eraseOverdue(input: {
 
     let erased = 0;
     let errors = 0;
-    let candidates = 0;
+    const candidateIds = new Set<string>();
     const erasedIds: string[] = [];
     const failedIds: string[] = [];
     let pending = first;
-    for (let round = 0; round <= PROPOSAL_ERASURE_MAX_ROUNDS && pending.length > 0; round++) {
-        candidates += pending.length;
+    for (let round = 0; pending.length > 0; round++) {
         const nextFailed: string[] = [];
         let progressed = false;
         for (const id of pending) {
+            candidateIds.add(id);
             try {
                 const done = await withTransaction((tx) =>
                     input.deps.erasureModel.eraseProposal({ id, cutoff, now: input.now, tx })
@@ -100,16 +104,27 @@ export async function eraseOverdue(input: {
             }
         }
         failedIds.push(...nextFailed);
+        // Every selected proposal is locked elsewhere: selecting again reads the same ones.
         if (!progressed) break;
-        if (failedIds.length === 0) break;
+        if (failedIds.length === 0 || round === PROPOSAL_ERASURE_MAX_ROUNDS) break;
         // Go past the proposals that failed this run so they do not starve the
         // healthy ones behind them, up to the round cap.
-        pending = await input.deps.erasureModel.findCandidateIds({
-            cutoff,
-            limit,
-            excludeIds: failedIds
-        });
+        try {
+            pending = await input.deps.erasureModel.findCandidateIds({
+                cutoff,
+                limit,
+                excludeIds: failedIds
+            });
+        } catch (error) {
+            errors += 1;
+            input.logger.error({
+                step: 'reselect',
+                error: error instanceof Error ? error.message : String(error)
+            });
+            break;
+        }
     }
+    const candidates = candidateIds.size;
     input.logger.info({ candidates, erased, errors, erasedIds });
     return { candidates, erased, errors };
 }

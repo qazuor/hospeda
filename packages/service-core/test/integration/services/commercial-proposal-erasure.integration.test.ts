@@ -625,4 +625,104 @@ describe('commercial proposal erasure', () => {
         expect(result).toEqual({ candidates: 1, erased: 0, errors: 0 });
         expect((await versionsOf(id))[0]?.recipientName).toBe('Ana García');
     });
+
+    /** A model whose erase always fails for `failing`, counting its selections. */
+    const failingModel = (failing: ReadonlySet<string>) => {
+        const model = new CommercialProposalErasureModel();
+        const erase = model.eraseProposal.bind(model);
+        const find = model.findCandidateIds.bind(model);
+        const calls = { selections: 0 };
+        model.eraseProposal = async (input) => {
+            if (failing.has(input.id)) throw new Error('always fails');
+            return erase(input);
+        };
+        model.findCandidateIds = async (input) => {
+            calls.selections += 1;
+            return find(input);
+        };
+        return { model, calls };
+    };
+
+    it('stops at the round cap when every selected proposal keeps failing', async () => {
+        const failing: string[] = [];
+        for (let i = 0; i < 8; i += 1) {
+            const { id } = await seedProposal({
+                lastActivityAt: new Date(CUTOFF.getTime() - 9999 + i),
+                versions: [{ status: 'ISSUED' }]
+            });
+            failing.push(id);
+        }
+        const { model, calls } = failingModel(new Set(failing));
+
+        const result = await service({ erasureModel: model }).eraseOverdue({ now: NOW, limit: 1 });
+
+        // The first selection plus five re-selections.
+        expect(calls.selections).toBe(6);
+        expect(result).toEqual({ candidates: 6, erased: 0, errors: 6 });
+    });
+
+    it('counts a locked proposal once and stops when only locked ones are left', async () => {
+        const locked = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 2),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const bad = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const { model, calls } = failingModel(new Set([bad.id]));
+        const holder = await getServiceTestPool().connect();
+        try {
+            await holder.query('BEGIN');
+            await holder.query('SELECT 1 FROM commercial_proposal WHERE id = $1 FOR UPDATE', [
+                locked.id
+            ]);
+
+            const result = await service({ erasureModel: model }).eraseOverdue({ now: NOW });
+
+            expect(result).toEqual({ candidates: 2, erased: 0, errors: 1 });
+            expect(calls.selections).toBe(2);
+        } finally {
+            await holder.query('ROLLBACK');
+            holder.release();
+        }
+    });
+
+    it('reports what it erased and the error when a re-selection fails', async () => {
+        const ok = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 2),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const bad = await seedProposal({
+            lastActivityAt: new Date(CUTOFF.getTime() - 1),
+            versions: [{ status: 'ISSUED' }]
+        });
+        const { model, calls } = failingModel(new Set([bad.id]));
+        const find = model.findCandidateIds;
+        model.findCandidateIds = async (input) => {
+            if (calls.selections > 0) throw new Error('db down');
+            return find(input);
+        };
+
+        const result = await service({ erasureModel: model }).eraseOverdue({ now: NOW });
+
+        expect(result).toEqual({ candidates: 2, erased: 1, errors: 2 });
+        expect((await versionsOf(ok.id))[0]?.recipientName).toBe('');
+    });
+
+    it('clamps the cutoff to February 28 when it runs on February 29 (C7)', async () => {
+        const leapDay = new Date('2028-02-29T12:00:00.000Z');
+        await seedProposal({
+            lastActivityAt: new Date('2026-02-28T11:00:00.000Z'),
+            versions: [{ status: 'ISSUED' }]
+        });
+        await seedProposal({
+            lastActivityAt: new Date('2026-02-28T13:00:00.000Z'),
+            versions: [{ status: 'ISSUED' }]
+        });
+
+        const result = await service().eraseOverdue({ now: leapDay, dryRun: true });
+
+        expect(result.candidates).toBe(1);
+    });
 });
