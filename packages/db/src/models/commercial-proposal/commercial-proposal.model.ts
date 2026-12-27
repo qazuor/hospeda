@@ -204,22 +204,27 @@ export class CommercialProposalModel {
      * Whether an account can be linked to a proposal: it exists and is not
      * deleted. Only its id is read.
      *
-     * @param input - The account id and an optional transaction
+     * @param input - The account id, an optional transaction and `forUpdate` to
+     *   lock the row for the duration of the transaction (so a concurrent
+     *   delete cannot slip between this check and the write that links it)
      * @returns `false` for an unknown or deleted account
      * @throws DbError if the query fails
      */
-    async isLinkableUser(input: ProposalRowInput): Promise<boolean> {
+    async isLinkableUser(
+        input: ProposalRowInput & { readonly forUpdate?: boolean }
+    ): Promise<boolean> {
         return runSafely({
             entity: ENTITY_NAME,
             method: 'isLinkableUser',
             ids: { userId: input.id },
             tx: input.tx,
             query: async (client) => {
-                const rows = await client
+                const query = client
                     .select({ id: users.id })
                     .from(users)
                     .where(and(eq(users.id, input.id), isNull(users.deletedAt)))
                     .limit(1);
+                const rows = await (input.forUpdate ? query.for('update') : query);
                 return rows.length > 0;
             }
         });
