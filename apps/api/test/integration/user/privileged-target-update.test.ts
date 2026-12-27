@@ -2,15 +2,17 @@
  * Editing an account follows the rule of banning, deleting and restoring it (HOS-4498,
  * rule of HOS-2766 D-10): an account that can block users is edited only by an actor
  * holding `user.block.privileged`. Without it, an ADMIN could give a SUPER_ADMIN account
- * a mailbox of its own, ask for a new password and sign in as SUPER_ADMIN.
+ * a mailbox of its own, ask for a new password and sign in as SUPER_ADMIN. An account
+ * granted a permission reserved to SUPER_ADMIN by hand is protected the same way, for
+ * every action over an account.
  *
  * Actors are REAL: they sign in on the admin instance and their permissions are the seed
  * baseline read from `role_permission`, never forged with mock headers.
  *
  * Runs under `vitest.config.integration.ts` (`pnpm test:integration`).
  */
-import { eq, rolePermission, users } from '@repo/db';
-import { RoleEnum } from '@repo/schemas';
+import { eq, rolePermission, userPermission, users } from '@repo/db';
+import { PermissionEffectEnum, PermissionEnum, RoleEnum } from '@repo/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initApp } from '../../../src/app';
 import type { AppOpenAPI } from '../../../src/types';
@@ -28,6 +30,9 @@ import {
 import { seededPermissionsFor } from '../helpers/seeded-role-permissions';
 
 const REASON = 'TARGET_REQUIRES_USER_BLOCK_PRIVILEGED';
+const OUTRANKS = 'SUBJECT_OUTRANKS_ACTOR';
+/** The roles whose accounts an ADMIN edits every day. */
+const ORDINARY_ROLES = [RoleEnum.HOST, RoleEnum.EDITOR, RoleEnum.CLIENT_MANAGER] as const;
 const ORIGINAL_DISABLE_AUTH = process.env.HOSPEDA_DISABLE_AUTH;
 
 let app: AppOpenAPI;
@@ -89,6 +94,17 @@ const editFromWeb = ({
         body: JSON.stringify(body)
     });
 
+/** Grants one person a permission reserved to SUPER_ADMIN, as the panel does. */
+const grantActAs = ({ userId }: { readonly userId: string }) =>
+    testDb.getDb().insert(userPermission).values({
+        userId,
+        permission: PermissionEnum.ACCOUNT_ACT_AS,
+        effect: PermissionEffectEnum.GRANT
+    });
+
+const reasonOf = async (res: Response) =>
+    ((await res.json()) as { error?: { reason?: string } }).error?.reason;
+
 const newEmail = () => `taken-${crypto.randomUUID()}@example.com`;
 
 describe('editing a privileged account (HOS-4498)', () => {
@@ -104,7 +120,7 @@ describe('editing a privileged account (HOS-4498)', () => {
         await db
             .insert(rolePermission)
             .values(
-                [RoleEnum.ADMIN, RoleEnum.USER].flatMap((role) =>
+                [RoleEnum.ADMIN, RoleEnum.USER, ...ORDINARY_ROLES].flatMap((role) =>
                     seededPermissionsFor({ role }).map((permission) => ({ role, permission }))
                 )
             );
@@ -181,6 +197,39 @@ describe('editing a privileged account (HOS-4498)', () => {
             expect((await rowOf(admin))?.displayName).toBe('Myself');
         });
 
+        it.each(ORDINARY_ROLES)('lets an ADMIN edit an ordinary %s', async (role) => {
+            const admin = await account({ role: RoleEnum.ADMIN, signIn: true });
+            const target = await account({ role });
+
+            const res = await edit({
+                jar: admin.jar,
+                userId: target.userId,
+                method,
+                body: { displayName: 'Edited' }
+            });
+
+            expect(res.status).toBe(200);
+            expect((await rowOf(target))?.displayName).toBe('Edited');
+        });
+
+        it('refuses an ADMIN editing a CLIENT_MANAGER granted ACCOUNT_ACT_AS', async () => {
+            const admin = await account({ role: RoleEnum.ADMIN, signIn: true });
+            const target = await account({ role: RoleEnum.CLIENT_MANAGER });
+            await grantActAs(target);
+            const before = await rowOf(target);
+
+            const res = await edit({
+                jar: admin.jar,
+                userId: target.userId,
+                method,
+                body: { email: newEmail() }
+            });
+
+            expect(res.status).toBe(403);
+            expect(await reasonOf(res)).toBe(OUTRANKS);
+            expect(await rowOf(target)).toEqual(before);
+        });
+
         it('applies the same rule on the protected tier, which calls the same service', async () => {
             const admin = await account({ role: RoleEnum.ADMIN });
             await harness.signIn({ jar: admin.jar, surface: 'web', email: admin.email });
@@ -215,6 +264,70 @@ describe('editing a privileged account (HOS-4498)', () => {
 
             expect(res.status).toBe(200);
             expect((await rowOf(target))?.email).toBe(email);
+        });
+    });
+
+    describe.each([
+        {
+            action: 'ban',
+            method: 'POST',
+            path: '/ban',
+            body: { reason: 'Spam' },
+            deleted: false,
+            ok: 200
+        },
+        {
+            action: 'unban',
+            method: 'POST',
+            path: '/unban',
+            body: undefined,
+            deleted: false,
+            ok: 200
+        },
+        { action: 'delete', method: 'DELETE', path: '', body: undefined, deleted: false, ok: 200 },
+        {
+            action: 'restore',
+            method: 'POST',
+            path: '/restore',
+            body: undefined,
+            deleted: true,
+            ok: 201
+        }
+    ] as const)('an ADMIN asking to $action', ({ method, path, body, deleted, ok }) => {
+        /** Runs the action over a CLIENT_MANAGER, granted ACCOUNT_ACT_AS or not. */
+        const actOnClientManager = async ({ granted }: { readonly granted: boolean }) => {
+            const admin = await account({ role: RoleEnum.ADMIN, signIn: true });
+            const target = await account({ role: RoleEnum.CLIENT_MANAGER });
+            if (granted) await grantActAs(target);
+            if (deleted) {
+                await testDb
+                    .getDb()
+                    .update(users)
+                    .set({ deletedAt: new Date() })
+                    .where(eq(users.id, target.userId));
+            }
+            const before = await rowOf(target);
+            const res = await harness.adminApi({
+                jar: admin.jar,
+                path: `/api/v1/admin/users/${target.userId}${path}`,
+                method,
+                body
+            });
+            return { res, before, after: await rowOf(target) };
+        };
+
+        it('is refused over a CLIENT_MANAGER granted ACCOUNT_ACT_AS, and writes nothing', async () => {
+            const { res, before, after } = await actOnClientManager({ granted: true });
+
+            expect(res.status).toBe(403);
+            expect(await reasonOf(res)).toBe(OUTRANKS);
+            expect(after).toEqual(before);
+        });
+
+        it('is allowed over an ordinary CLIENT_MANAGER', async () => {
+            const { res } = await actOnClientManager({ granted: false });
+
+            expect(res.status).toBe(ok);
         });
     });
 });

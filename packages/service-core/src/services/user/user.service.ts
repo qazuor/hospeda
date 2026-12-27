@@ -1887,7 +1887,7 @@ export class UserService extends BaseCrudService<
      * Refusal order: FORBIDDEN (no `USER_BLOCK`) → VALIDATION_ERROR (bad id or
      * body) → NOT_FOUND (missing or deleted user) → VALIDATION_ERROR with
      * reason `CANNOT_BAN_SELF` → FORBIDDEN with reason
-     * `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10).
+     * `TARGET_REQUIRES_USER_BLOCK_PRIVILEGED` (D-10) or `SUBJECT_OUTRANKS_ACTOR`.
      *
      * @param params - `{ actor, userId, reason, expiresAt?, readTargetPermissions, ctx? }`.
      * @returns `{ userId, banned: true, banExpires, revokedSessionCount }`.

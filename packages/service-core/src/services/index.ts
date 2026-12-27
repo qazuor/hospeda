@@ -528,6 +528,8 @@ export {
 export type { ReadTargetPermissions, UserServiceConfig } from './user/user.privileged-target';
 export {
     CANNOT_DELETE_SELF,
+    permissionsActorLacks,
+    SUBJECT_OUTRANKS_ACTOR,
     TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
 } from './user/user.privileged-target';
 export * from './user/user.service';

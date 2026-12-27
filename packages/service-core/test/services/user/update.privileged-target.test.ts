@@ -7,9 +7,18 @@
  */
 
 import { UserModel } from '@repo/db';
-import { PermissionEnum, RoleEnum, ServiceErrorCode, VisibilityEnum } from '@repo/schemas';
+import {
+    PermissionEnum,
+    RoleEnum,
+    ServiceErrorCode,
+    SUPER_ADMIN_ONLY_PERMISSIONS,
+    VisibilityEnum
+} from '@repo/schemas';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { TARGET_REQUIRES_USER_BLOCK_PRIVILEGED } from '../../../src/services/user/user.privileged-target';
+import {
+    SUBJECT_OUTRANKS_ACTOR,
+    TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
+} from '../../../src/services/user/user.privileged-target';
 import { UserService } from '../../../src/services/user/user.service';
 import { createActor } from '../../factories/actorFactory';
 import { createUser } from '../../factories/userFactory';
@@ -34,7 +43,7 @@ describe('editing a privileged account (HOS-4498)', () => {
     const superAdmin = createActor({
         id: getMockId('user', 'super') as string,
         roles: [RoleEnum.SUPER_ADMIN],
-        permissions: [PermissionEnum.USER_UPDATE_ANY, PermissionEnum.USER_BLOCK_PRIVILEGED]
+        permissions: [PermissionEnum.USER_UPDATE_ANY, ...SUPER_ADMIN_ONLY_PERMISSIONS]
     });
     const readTargetPermissions = vi.fn();
     let model: UserModel;
@@ -79,16 +88,62 @@ describe('editing a privileged account (HOS-4498)', () => {
             expect(model.update).not.toHaveBeenCalled();
         });
 
+        it.each(
+            SUPER_ADMIN_ONLY_PERMISSIONS.filter(
+                (permission) => permission !== PermissionEnum.USER_BLOCK_PRIVILEGED
+            )
+        )('refuses a target granted the reserved %s, which the actor lacks', async (permission) => {
+            readTargetPermissions.mockResolvedValue({ permissions: new Set([permission]) });
+
+            const result = await run(admin);
+
+            expectForbiddenError(result);
+            expect(result.error?.reason).toBe(SUBJECT_OUTRANKS_ACTOR);
+            expect(model.update).not.toHaveBeenCalled();
+        });
+
+        it('edits a target whose reserved permission the actor holds too', async () => {
+            readTargetPermissions.mockResolvedValue({
+                permissions: new Set([PermissionEnum.ACCOUNT_ACT_AS])
+            });
+            const peer = createActor({
+                id: admin.id,
+                roles: [RoleEnum.ADMIN],
+                permissions: [PermissionEnum.USER_UPDATE_ANY, PermissionEnum.ACCOUNT_ACT_AS]
+            });
+
+            expectSuccess(await run(peer));
+        });
+
+        it('still compares the rest for an actor holding USER_BLOCK_PRIVILEGED alone', async () => {
+            readTargetPermissions.mockResolvedValue({
+                permissions: new Set([PermissionEnum.USER_BLOCK, PermissionEnum.BILLING_REFUND])
+            });
+            const partial = createActor({
+                id: admin.id,
+                roles: [RoleEnum.ADMIN],
+                permissions: [PermissionEnum.USER_UPDATE_ANY, PermissionEnum.USER_BLOCK_PRIVILEGED]
+            });
+
+            const result = await run(partial);
+
+            expect(result.error?.reason).toBe(SUBJECT_OUTRANKS_ACTOR);
+        });
+
         it('edits a target that cannot block users', async () => {
             readTargetPermissions.mockResolvedValue({
-                permissions: new Set([PermissionEnum.USER_UPDATE_PROFILE])
+                permissions: new Set([
+                    PermissionEnum.USER_UPDATE_PROFILE,
+                    // Ordinary, and the actor lacks it: it does not protect the account.
+                    PermissionEnum.ACCOMMODATION_UPDATE_OWN
+                ])
             });
 
             expectSuccess(await run(admin));
             expect(model.update).toHaveBeenCalledOnce();
         });
 
-        it('edits a privileged target for an actor holding USER_BLOCK_PRIVILEGED', async () => {
+        it('edits a privileged target for an actor holding every reserved permission', async () => {
             expectSuccess(await run(superAdmin));
             expect(readTargetPermissions).not.toHaveBeenCalled();
         });
