@@ -23,7 +23,11 @@
  *   one in force the paid amount cannot be proven.
  * - The listing or business is never recorded: a subscription covers a whole
  *   vertical of an account and names no listing.
- * - Only PRINCIPAL subscriptions get a snapshot. An add-on is anchored to its
+ * - An agreement (`ACUERDO`, HOS-3558) has no plan: its snapshot carries the trade
+ *   name, the lines and the cycle of the payer's version, and the version's amount
+ *   under the same rule: only when it equals what was charged. Agreements take no
+ *   promo. Only its card payments are covered here.
+ * - Otherwise only PRINCIPAL subscriptions get a snapshot. An add-on is anchored to its
  *   product at purchase and does not drift; a COMPLEMENTO or a LAPIDA has no
  *   plan anchor to freeze.
  *
@@ -39,6 +43,7 @@
  */
 
 import {
+    agreementModel,
     and,
     asc,
     billingOptions,
@@ -59,6 +64,8 @@ import {
     type ReceiptSnapshotAmounts,
     ReceiptSnapshotSchema
 } from '@repo/schemas';
+import { agreementPeriodEnd } from '../agreement/manual-agreement-calendar.ts';
+import { readAgreementAmount } from '../agreement/read-agreement-amount.ts';
 import { resolvePlanDisplayName } from '../plan-display-name.js';
 import { readPromosInForceAt } from '../promo/live-promos.js';
 import { readChargeAnchorAt } from '../promo/promo-charge-policy.js';
@@ -77,6 +84,8 @@ export interface ReceiptSnapshotSubscription {
     readonly vertical: string | null;
     readonly planVersionId: string | null;
     readonly billingOptionId: string | null;
+    /** The version an agreement payer is anchored to. */
+    readonly agreementVersionId?: string | null;
 }
 
 /** The billing option and plan in force at one instant. */
@@ -216,8 +225,82 @@ export function chargedReceiptAmounts(input: {
 }
 
 /**
- * Snapshot of an automatic (Mercado Pago) payment of a PRINCIPAL subscription.
- * Call it after the payment's promo ledger rows and covered period were written.
+ * Snapshot of a card payment of an agreement: the trade name, the lines and the cycle of the
+ * payer's version, and the amount in force when the charge was made. A later decrease writes
+ * another version, so it never moves a receipt already issued.
+ */
+async function buildAgreementChargedSnapshot(input: {
+    readonly tx: DrizzleClient;
+    readonly payment: { readonly id: string; readonly amount: number; readonly currency: string };
+    readonly subscription: ReceiptSnapshotSubscription;
+    readonly chargeCreatedAt: Date;
+    readonly coverageWritten: boolean;
+}): Promise<ReceiptSnapshot | null> {
+    const { tx, payment, subscription, chargeCreatedAt } = input;
+    if (!subscription.agreementVersionId) return null;
+    const terms = await agreementModel.findVersionWithLines({
+        versionId: subscription.agreementVersionId,
+        tx
+    });
+    if (!terms) return null;
+    const complements = await agreementModel.findComplements({
+        planVersionIds: terms.lines.map((line) => line.planVersionId),
+        tx
+    });
+    const expected = await readAgreementAmount({
+        tx,
+        payerSubscriptionId: subscription.id,
+        purpose: { kind: 'PERIOD', chargeCreatedAt }
+    });
+    const amounts =
+        expected.kind === 'COMPARABLE'
+            ? chargedReceiptAmounts({
+                  listAmountMinor: expected.amountMinor,
+                  listCurrency: expected.currency,
+                  promos: [],
+                  chargedMinor: payment.amount,
+                  chargedCurrency: payment.currency
+              })
+            : null;
+    if (!amounts)
+        logger.info(
+            { paymentId: payment.id },
+            'Receipt snapshot left the amounts out: the agreement version does not prove the charge'
+        );
+    const cycle = isBillingCycle(terms.version.cycle) ? terms.version.cycle : null;
+    return {
+        schemaVersion: 1,
+        amounts,
+        plan: null,
+        vertical: null,
+        cycle,
+        period:
+            input.coverageWritten && cycle
+                ? {
+                      start: chargeCreatedAt.toISOString(),
+                      end: agreementPeriodEnd({
+                          paymentMethod: 'CARD',
+                          cycleMonths: BILLING_CYCLE_MONTHS[cycle],
+                          periodStart: chargeCreatedAt
+                      }).periodEnd.toISOString()
+                  }
+                : null,
+        agreement: {
+            tradeName: terms.agreement.tradeName,
+            lines: terms.lines.map((line) => ({
+                vertical: line.vertical,
+                planName: line.planName,
+                complements: complements
+                    .filter((complement) => complement.planVersionId === line.planVersionId)
+                    .map(({ slug, name, quantity }) => ({ slug, name, quantity }))
+            }))
+        }
+    };
+}
+
+/**
+ * Snapshot of an automatic (Mercado Pago) payment of a PRINCIPAL subscription or of an
+ * agreement payer. Call it after the payment's promo ledger rows and covered period were written.
  *
  * @param input.tx - The crediting transaction (or a savepoint of it).
  * @param input.payment - The credited payment.
@@ -240,6 +323,8 @@ export async function buildChargedReceiptSnapshot(input: {
 }): Promise<ReceiptSnapshot | null> {
     const { tx, payment, subscription } = input;
     if (!subscription || payment.addonInstanceId) return null;
+    if (subscription.class === 'ACUERDO')
+        return buildAgreementChargedSnapshot({ ...input, subscription });
     const planAt = await readPlanAt({ tx, subscription, at: input.chargeCreatedAt });
     if (!planAt) return null;
     const promos = await readAppliedPromos({ tx, paymentId: payment.id });

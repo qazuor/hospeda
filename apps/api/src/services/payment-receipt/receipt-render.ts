@@ -197,7 +197,13 @@ function drawTable(pen: Pen, input: { content: ReceiptContent; top: number }): n
     const subtitleLines = line.subtitle
         ? fitLines(pen, { value: line.subtitle, size: 9.5, maxWidth: innerWidth, maxLines: 2 })
         : [];
-    const rowHeight = Math.max(40, 16 + titleLines.length * 15 + subtitleLines.length * 13);
+    const detailLines = [
+        ...subtitleLines,
+        ...(line.included ?? []).flatMap((value) =>
+            fitLines(pen, { value, size: 9.5, maxWidth: innerWidth, maxLines: 2 })
+        )
+    ];
+    const rowHeight = Math.max(40, 16 + titleLines.length * 15 + detailLines.length * 13);
     const rowTop = input.top + 26;
     drawBox(pen, {
         x: MARGIN,
@@ -212,7 +218,7 @@ function drawTable(pen: Pen, input: { content: ReceiptContent; top: number }): n
         drawText(pen, { value, x: MARGIN + 12, y, size: 11, bold: true });
         y += 15;
     }
-    for (const value of subtitleLines) {
+    for (const value of detailLines) {
         drawText(pen, { value, x: MARGIN + 12, y, size: 9.5, color: COLOR.muted });
         y += 13;
     }
