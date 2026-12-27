@@ -2,14 +2,14 @@
  * The realign of a closed child whose customer covered the same thing meanwhile (AC-1.7 and AC-1.9
  * applied to AC-6.12): the act is refused with a typed reason and writes nothing.
  */
-import { eq, reconciliationMarks, subscriptions, users } from '@repo/db';
+import { eq, reconciliationMarks, subscriptions, users, venues } from '@repo/db';
 import type { VerticalValue } from '@repo/schemas';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { realignAgreementChildren } from '../../../src/services/billing/agreement/realign-agreement-children.service.js';
 import { openReconciliationMark } from '../../../src/services/billing/reconciliation/open-reconciliation-mark.service.js';
 import { startSubscription } from '../../../src/services/billing/subscription/start-subscription.service.js';
 import { driftChild, agreementFixtureNow as now, seedAgreement } from './agreement-fixtures.js';
-import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
+import { closeServiceTestPool, getServiceTestDb, seedVenue } from './helpers.js';
 import {
     liveRows,
     recordingPorts,
@@ -23,6 +23,7 @@ import {
 } from './support/agreement-purchase-fixtures.js';
 import { waitForBlockedBackends } from './support/lock-waiters.js';
 import { seedPermanentGrant } from './support/permanent-grant-fixtures.js';
+import { seedComplement, seedScopedAddon } from './support/scoped-complement-fixtures.js';
 
 const STAFF_ID = '22222222-2222-4222-8222-222222222233';
 const actor = { id: STAFF_ID, roles: [], permissions: [] };
@@ -226,6 +227,43 @@ describe('a closed child whose vertical the customer covered alone', () => {
         const { realigned } = await realign(f.agreement.agreementId);
 
         expect(realigned).toHaveLength(1);
+    });
+
+    it('answers 409 when an own live complement covers a listing of the vertical', async () => {
+        const f = await seedClosedChild([{ vertical: 'venue' }]);
+        const complementId = await getServiceTestDb().transaction(async (tx) => {
+            const { venueId } = await seedVenue(tx);
+            await tx.update(venues).set({ ownerId: f.userId }).where(eq(venues.id, venueId));
+            const id = await seedComplement(tx, { userId: f.userId });
+            await seedScopedAddon(tx, {
+                ownerId: f.userId,
+                scopeType: 'LISTING',
+                complementSubscriptionId: id,
+                targetId: venueId
+            });
+            return id;
+        });
+        const before = await written(f.userId);
+
+        const { error } = await settle(realign(f.agreement.agreementId));
+
+        expect(error).toMatchObject({
+            code: 'ALREADY_EXISTS',
+            reason: 'AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION',
+            details: {
+                blocking: [
+                    {
+                        kind: 'SUBSCRIPTION',
+                        id: complementId,
+                        vertical: 'venue',
+                        status: 'ACTIVE',
+                        paymentMethod: 'CARD'
+                    }
+                ]
+            }
+        });
+        expect(await written(f.userId)).toEqual(before);
+        expect(await openMarks(f.childId)).toBe(1);
     });
 
     it('answers 409 when a permanent grant covers the vertical', async () => {
