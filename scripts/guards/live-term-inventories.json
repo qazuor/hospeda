@@ -36,6 +36,13 @@
             "why": "HOS-3596 check (d): a child still live under a terminal payer is closed, since no payer transition will move it again."
         },
         {
+            "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
+            "symbol": "findLiveAgreementAddonTargets",
+            "row": null,
+            "subject": "addon_instance",
+            "why": "HOS-3602 check (b): finds live VERTICAL_SUBSCRIPTION/LISTING add-on instances that may target an agreement child; it only marks."
+        },
+        {
             "file": "packages/db/src/models/reconciliation-inventory/reconciliation-zero-call.model.ts",
             "symbol": "listLiveRowsUnderLiveGrantAnchorsPage",
             "row": 17,
@@ -134,8 +141,8 @@
             "subject": "subscription"
         },
         {
-            "file": "packages/service-core/src/services/billing/notice/process-provider-notice.service.ts",
-            "symbol": "processProviderNotice",
+            "file": "packages/service-core/src/services/billing/notice/mirror-cancelled-on-active.ts",
+            "symbol": "mirrorProviderCancellationOnActive",
             "row": null,
             "why": "AC:B3:19 (HOS-1524): al espejar la baja del proveedor busca una sucesora viva para cerrar la sucesión dentro de la transacción; no tiene fila en el inventario del glosario.",
             "subject": "subscription"
@@ -384,6 +391,20 @@
             "row": null,
             "subject": "subscription",
             "why": "HOS-2589 §7.7: the weekly VIP digest pre-selects users holding a live subscription title; each candidate is then confirmed VIP through the effective set (vip_promotions_access), so the live set only narrows the scan."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findLiveSubscriptions",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3397: findAgreementBlockers reads the customer live PRINCIPAL rows (ordinary commitments and agreement children) in the requested verticals."
+        },
+        {
+            "file": "packages/db/src/models/agreement/agreement-blockers.reads.ts",
+            "symbol": "findLiveComplementAddons",
+            "row": null,
+            "subject": "addon_instance",
+            "why": "HOS-3397: findAgreementBlockers reads the customer live complement addon instances to block by their addon scope, never by subscription.vertical."
         }
     ],
     "grant_vivo_ancla_viva": [

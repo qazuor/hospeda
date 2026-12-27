@@ -12,6 +12,7 @@ import {
     relativeTo,
     stripCommentsKeepUrls
 } from './core.js';
+import { agreementStaffGateDeclared } from './rules-agreement-staff-gate.js';
 
 /** TEST:B8b:24 S38: both production receivers pass the request collector to the notice ports. */
 const mercadopagoPortsCallers: ApiStaticRule = {
@@ -460,5 +461,6 @@ export const BILLING_RULES: readonly ApiStaticRule[] = [
     planChangeSuccessionWiring,
     providerWatchAdminGate,
     listingPublicationPortsCompleteness,
-    accommodationImportAccessPorts
+    accommodationImportAccessPorts,
+    agreementStaffGateDeclared
 ];

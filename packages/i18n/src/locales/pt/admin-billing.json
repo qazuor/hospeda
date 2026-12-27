@@ -2654,6 +2654,7 @@
             "PERMANENT_GRANT_FLOOR_NOT_CURRENT": "A versão selecionada não está mais vigente.",
             "PRIVATE_PLAN_VERSION_NOT_ALLOWED": "Planos privados não podem ser usados como base de um benefício permanente. Selecione um plano público.",
             "PERMANENT_GRANT_LISTING_SOFT_DELETED": "Um complemento deste grant aponta para uma ficha excluída. Nada foi revogado: peça à equipe técnica que revise essa ficha.",
+            "PERMANENT_GRANT_VERTICAL_IN_AGREEMENT": "Um acordo comercial ativo do cliente já cobre uma das verticais escolhidas. Remova essa vertical ou encerre o acordo antes.",
             "INVALID_PERMANENT_GRANT_INPUT": "Os dados do grant são inválidos."
         },
         "invalidForm": "Confira a vertical, o plano vigente e o motivo."

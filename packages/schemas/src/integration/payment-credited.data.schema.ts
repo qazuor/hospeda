@@ -12,7 +12,8 @@ import { IntegrationPlanRefSchema } from './plan-ref.schema.js';
 /**
  * `data` of `payment.credited` (contract v1, event 9). Never for courtesies,
  * permanent grants or unpaid promos. `kind: 'proration'` is declared and unused
- * in v1 (owner decision D-4).
+ * in v1 (owner decision D-4). Class `ACUERDO` requires `plan` and
+ * `addonInstanceId` null (AC-15.3).
  */
 export const PaymentCreditedDataSchema = z
     .object({
@@ -33,7 +34,24 @@ export const PaymentCreditedDataSchema = z
         chargedAmountMinor: IntegrationAmountMinorSchema,
         currency: IntegrationCurrencySchema
     })
-    .strict();
+    .strict()
+    .superRefine((data, ctx) => {
+        if (data.subscriptionClass !== 'ACUERDO') return;
+        if (data.plan !== null) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['plan'],
+                message: 'ACUERDO requires plan to be null'
+            });
+        }
+        if (data.addonInstanceId !== null) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['addonInstanceId'],
+                message: 'ACUERDO requires addonInstanceId to be null'
+            });
+        }
+    });
 
 /** `data` of `payment.credited`. */
 export type PaymentCreditedData = z.infer<typeof PaymentCreditedDataSchema>;

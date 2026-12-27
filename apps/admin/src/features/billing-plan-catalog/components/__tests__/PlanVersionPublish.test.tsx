@@ -45,6 +45,7 @@ const preview = {
     currentVersionId: plan.currentVersion?.versionId ?? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     anchoredCustomers: 1,
     changes: [],
+    privatePlans: { affectedPlans: [], additions: [], agreementsToNotify: 0 },
     message: 'Sin cambios.'
 };
 const published = {

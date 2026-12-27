@@ -65,7 +65,14 @@ describe('signup checkout helpers — B3 UI (B3.md:1045-1053)', () => {
             false,
             false
         ],
-        ['CREATION_NOT_APPLIED', 'billing.checkout.signup.rejection.generic', true, false]
+        ['CREATION_NOT_APPLIED', 'billing.checkout.signup.rejection.generic', true, false],
+        ['VERTICAL_IN_AGREEMENT', 'billing.agreements.errors.VERTICAL_IN_AGREEMENT', false, false],
+        [
+            'AGREEMENT_TOURIST_VIP_REDUNDANT',
+            'billing.agreements.blocked.AGREEMENT_TOURIST_VIP_REDUNDANT',
+            false,
+            false
+        ]
     ] as const)('maps %s to its localized rejection policy', (reason, messageKey, retryable, showPlansLink) => {
         expect(
             resolveSignupRejection({

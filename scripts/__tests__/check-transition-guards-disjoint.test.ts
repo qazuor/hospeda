@@ -8,6 +8,7 @@ import {
     CORPUS_PATH,
     guardsDisjoint,
     loadCorpus,
+    parseCatalog,
     sharedPairs,
     type TransitionCorpus,
     type TransitionRow
@@ -132,5 +133,78 @@ describe('TEST:V4:16 - G-R4 over the declared tables, broken on purpose', () => 
         expect(
             sharedPairs({ corpus: { machines: {}, transitions: [noRow, concrete] } }).length
         ).toBe(0);
+    });
+});
+
+/** HOS-3600: the child transitions, transcribed from the HOS-2211 spec, not from the corpus. */
+const CHILD_TRANSITIONS: readonly (readonly [string, readonly string[], readonly string[]])[] = [
+    ['TRANS:B:S41', ['PENDING_AUTHORIZATION'], ['ACTIVE']],
+    ['TRANS:B:S42', ['PENDING_AUTHORIZATION'], ['ABANDONED']],
+    ['TRANS:B:S43', ['PENDING_AUTHORIZATION', 'ACTIVE'], ['CHARGE_DECLINED']],
+    ['TRANS:B:S44', ['ACTIVE'], ['GRACE_PERIOD']],
+    ['TRANS:B:S45', ['GRACE_PERIOD'], ['ACTIVE']],
+    ['TRANS:B:S46', ['ACTIVE', 'GRACE_PERIOD'], ['SUSPENDED']],
+    ['TRANS:B:S47', ['SUSPENDED'], ['ACTIVE', 'CANCEL_SCHEDULED']],
+    ['TRANS:B:S48', ['ACTIVE'], ['CANCEL_SCHEDULED']],
+    ['TRANS:B:S49', ['*LIVE_PRINCIPAL'], ['CANCELLED']],
+    ['TRANS:B:S50', ['CANCEL_SCHEDULED'], ['CANCEL_SCHEDULED']]
+];
+
+describe('HOS-3600 the agreement transitions in the official catalog', () => {
+    const corpus = loadCorpus({ root: ROOT });
+    const catalog = parseCatalog({ root: ROOT });
+    const source = readFileSync(path.join(ROOT, CATALOG_PATH), 'utf8');
+
+    it('declares S41 to S50 in order, with the origins and destinations of the spec', () => {
+        const rows = corpus.transitions
+            .filter((row) => row.events.some((event) => event.startsWith('agreement_payer_')))
+            .map((row) => [row.id, row.from, row.to]);
+
+        expect(rows).toEqual(CHILD_TRANSITIONS);
+        expect(
+            catalog.map((row) => row.id).filter((id) => /^TRANS:B:S(?:4[1-9]|5\d)$/.test(id))
+        ).toEqual(CHILD_TRANSITIONS.map(([id]) => id));
+    });
+
+    it('says the trigger class and the phase of each child transition', () => {
+        for (const [id] of CHILD_TRANSITIONS) {
+            const start = source.indexOf(`### \`${id}\``);
+            const entry = source.slice(start, source.indexOf('\nOrigen:', start));
+            expect(entry, id).toMatch(/^- \*\*clase de disparador\*\*: .*(?:evento|reloj)/m);
+            expect(entry, id).toMatch(/^- \*\*fase que la implementa\*\*: \d/m);
+        }
+    });
+
+    it('leaves S51 and S52 out until their code exists (phase 4)', () => {
+        for (const id of ['TRANS:B:S51', 'TRANS:B:S52']) {
+            expect(corpus.transitions.map((row) => row.id)).not.toContain(id);
+            expect(catalog.map((row) => row.id)).not.toContain(id);
+        }
+    });
+
+    it('documents AG1 to AG4 and AV1 to AV9 with their phase, outside the corpus', () => {
+        const start = source.indexOf('## Acuerdo comercial (HOS-2211)');
+        const section = source.slice(start, source.indexOf('\n## ', start + 1));
+        const rows = [
+            ...section.matchAll(/^\| `(A[GV]\d)` \| ([^|]+) \| ([^|]+) \| [^|]+ \| (\d[^|]*) \|$/gm)
+        ].map(([, id, from, to]) => [id, from, to]);
+
+        expect(start).toBeGreaterThan(0);
+        expect(rows).toEqual([
+            ['AG1', '*(sin fila)*', '`OFFERED`'],
+            ['AG2', '`OFFERED`', '`ACTIVE`'],
+            ['AG3', '`OFFERED`', '`WITHDRAWN`'],
+            ['AG4', '`ACTIVE`', '`ENDED`'],
+            ['AV1', '*(sin fila)*', '`OFFERED`'],
+            ['AV2', '*(sin fila)*', '`APPLYING`'],
+            ['AV3', '`OFFERED`', '`ACTIVE`'],
+            ['AV4', '`APPLYING`', '`ACTIVE`'],
+            ['AV5', '`ACTIVE`', '`SUPERSEDED`'],
+            ['AV6', '`OFFERED`', '`WITHDRAWN`'],
+            ['AV7', '`APPLYING`', '`FAILED`'],
+            ['AV8', '`ACTIVE`', '`ENDED`'],
+            ['AV9', '*(sin fila)*', '`ACTIVE`']
+        ]);
+        expect(Object.keys(corpus.machines)).not.toContain('agreement');
     });
 });

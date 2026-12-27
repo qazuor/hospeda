@@ -1317,5 +1317,14 @@
             "monthly": "{{plan}} — mensal",
             "annual": "{{plan}} — anual"
         }
+    },
+    "agreements": {
+        "errors": {
+            "AGREEMENT_ADDONS_NOT_AVAILABLE": "Seu plano foi acordado diretamente com a Hospeda e não aceita complementos à parte. Se faltar algo, fale com a gente.",
+            "VERTICAL_IN_AGREEMENT": "Você já tem um plano acordado com a Hospeda que inclui esta categoria. Se quiser mudar algo, fale com a gente."
+        },
+        "blocked": {
+            "AGREEMENT_TOURIST_VIP_REDUNDANT": "Seu plano já inclui os benefícios de Turista VIP, então não é preciso contratá-lo à parte."
+        }
     }
 }

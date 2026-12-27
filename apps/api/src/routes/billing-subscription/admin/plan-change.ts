@@ -8,7 +8,7 @@ import {
     PublicPlanCatalogVerticalSchema,
     ServiceErrorCode
 } from '@repo/schemas';
-import { requestPlanChange } from '@repo/service-core';
+import { assertAgreementStaffAccess, requestPlanChange } from '@repo/service-core';
 import { createPlanCatalogInverse } from '@repo/verticals';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
@@ -77,6 +77,7 @@ export const adminPlanChangeOptionsRoute = createAdminRoute({
                 ctx,
                 404
             );
+        assertAgreementStaffAccess({ actor, subject: found.row });
         if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
             return createErrorResponse(
                 {
@@ -169,6 +170,7 @@ export const adminPlanChangeRoute = createAdminRoute({
                 status
             );
         if (!found) return reject(404, ServiceErrorCode.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND');
+        assertAgreementStaffAccess({ actor, subject: found.row });
         if (found.subjectId?.toLowerCase() === actor.id.toLowerCase())
             return reject(403, ServiceErrorCode.FORBIDDEN, 'ADMINISTRATIVE_ACTION_FORBIDDEN');
         if (isAgreementManaged(found.row)) return agreementManaged(ctx);

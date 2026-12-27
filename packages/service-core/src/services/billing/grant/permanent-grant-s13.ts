@@ -26,6 +26,9 @@ import { ServiceError } from '../../../types';
 import type { CancelledAddon } from '../addon/addon-instance-a5.js';
 import { runOrphanhood } from '../addon/addon-instance-a5.js';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports.js';
+import { permanentGrantVerticalInAgreement } from '../agreement/agreement-errors.js';
+import { findLiveAgreementVerticals } from '../agreement/live-agreement-child-reads.js';
+import { lockCustomerRow } from '../agreement/lock-customer-row.js';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import type { CoverageNotices } from '../payment/payment-ports.js';
@@ -165,7 +168,8 @@ async function writeS13Cancellation(input: {
 
 /**
  * Applies the local S13 effects of a permanent-grant act inside its transaction.
- * It locks the beneficiary's live principal subscriptions in the supplied
+ * It locks the beneficiary's `users` row and refuses a vertical a live agreement
+ * covers. Then it locks the beneficiary's live principal subscriptions in the supplied
  * verticals, cancels them, records S13 decisions for card authorizations,
  * releases S19 retention, closes applicable deferred courtesy balances and
  * runs A5 orphanhood handling. It does not call the payment provider; that
@@ -176,7 +180,8 @@ async function writeS13Cancellation(input: {
  * @param ports Orphanhood dependencies used while processing cancelled rows.
  * @returns Cancelled subscriptions and IDs/effects produced by S19, courtesy
  *   closure and A5.
- * @throws {ServiceError} When the actor is invalid, a required row is missing,
+ * @throws {ServiceError} `PERMANENT_GRANT_VERTICAL_IN_AGREEMENT` when a supplied vertical has a
+ *   live agreement child; also when the actor is invalid, a required row is missing,
  *   or a locked subscription changes unexpectedly.
  */
 export async function runS13InTransaction(
@@ -197,6 +202,15 @@ export async function runS13InTransaction(
             undefined,
             'INVALID_PERMANENT_GRANT_INPUT'
         );
+    // D8, AC-9.4: the customer's row is the first lock, so an agreement being authorized at the same
+    // time has either committed its children by now or waits for this grant.
+    await lockCustomerRow({ tx: input.tx, userId: input.beneficiaryUserId });
+    const agreementVerticals = await findLiveAgreementVerticals({
+        userId: input.beneficiaryUserId,
+        tx: input.tx
+    });
+    if (input.verticals.some((vertical) => agreementVerticals.includes(vertical)))
+        throw permanentGrantVerticalInAgreement();
     const cancelled = await readS13Rows(input);
     for (const row of cancelled) {
         await writeS13Cancellation({ tx: input.tx, row, now: input.now });

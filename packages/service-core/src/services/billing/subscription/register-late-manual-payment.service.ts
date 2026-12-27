@@ -23,6 +23,7 @@ import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertAgreementStaffAccess } from '../agreement/assert-agreement-staff-access';
 import type { BillingFactSink } from '../facts/billing-fact-sink';
 import { issueReceipt, readReceiptPayer } from '../payment/issue-receipt';
 import type { CoverageNotices } from '../payment/payment-ports';
@@ -123,6 +124,7 @@ async function check(input: Input, tx: DrizzleClient, lock: boolean): Promise<Ch
         .limit(1);
     const [subscription] = lock ? await query.for('update') : await query;
     if (!subscription) reject(ServiceErrorCode.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND');
+    assertAgreementStaffAccess({ actor: input.actor, subject: subscription });
     const [installment] = lock
         ? [await manualPaymentModel.lockInstallment({ manualPaymentId: input.manualPaymentId, tx })]
         : await tx

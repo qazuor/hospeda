@@ -24,7 +24,11 @@ const adminHeaders = () =>
     actorHeaders({
         id: adminId,
         role: 'SUPER_ADMIN',
-        permissions: [PermissionEnum.ACCESS_PANEL_ADMIN, PermissionEnum.BILLING_CANCEL_SUBSCRIPTION]
+        permissions: [
+            PermissionEnum.ACCESS_PANEL_ADMIN,
+            PermissionEnum.BILLING_CANCEL_SUBSCRIPTION,
+            PermissionEnum.BILLING_MANAGE_AGREEMENTS
+        ]
     });
 
 beforeAll(async () => {

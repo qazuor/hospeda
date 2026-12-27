@@ -6,7 +6,7 @@ import {
 } from './integration-common.schema.js';
 import { INTEGRATION_EVENT_DATA_SCHEMAS } from './integration-event-data-schemas.js';
 import {
-    INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_WITHOUT_SUBSCRIPTION,
+    INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_FOR_AGREEMENT,
     INTEGRATION_EVENT_TYPES_WITH_VERTICAL,
     INTEGRATION_EVENT_TYPES_WITHOUT_USER,
     INTEGRATION_EVENT_TYPES_WITHOUT_VERTICAL,
@@ -54,19 +54,25 @@ export const IntegrationEventEnvelopeSchema = z
 /** An integration event envelope with an unvalidated `data`. */
 export type IntegrationEventEnvelope = z.infer<typeof IntegrationEventEnvelopeSchema>;
 
-/** Whether `data` names no subscription (`subscriptionId: null`). */
-function hasNoSubscription(data: Readonly<Record<string, unknown>> | undefined): boolean {
-    return data !== undefined && data.subscriptionId === null;
+/** Whether `data` names an agreement payer (`class: 'ACUERDO'`). */
+function isAgreementEvent(
+    type: IntegrationEventType,
+    data: Readonly<Record<string, unknown>> | undefined
+): boolean {
+    if (type === 'subscription.created') return data?.class === 'ACUERDO';
+    if (type === 'payment.credited') return data?.subscriptionClass === 'ACUERDO';
+    return false;
 }
 
 /**
- * Checks the subject rules of contract v1 for one type: `trial.*`, `subscription.*`
- * and `payment.*` always carry a vertical, except a `payment.refunded` /
- * `payment.chargeback_reversed` with no subscription (a one-time addon instance
- * payment) whose vertical cannot be derived; user events never do; `catalog.changed`
- * has no user.
+ * Checks the subject rules of contract v1 for one type: `trial.*` and
+ * `subscription.plan_changed` always carry a vertical; `subscription.created` and
+ * `payment.credited` may be null only for an `ACUERDO` payer; the class-less
+ * `subscription.status_changed`, `payment.released`, `payment.refunded` and
+ * `payment.chargeback_reversed` accept null (the translators keep the rule); user
+ * events never do; `catalog.changed` has no user.
  *
- * @param input - The event type, its subject and, to apply that exception, its `data`.
+ * @param input - The event type, its subject and, to apply the agreement exception, its `data`.
  * @returns The list of rule violations, empty when the subject is valid.
  */
 export function checkIntegrationEventSubject(input: {
@@ -75,14 +81,11 @@ export function checkIntegrationEventSubject(input: {
     readonly data?: Readonly<Record<string, unknown>>;
 }): readonly string[] {
     const issues: string[] = [];
-    const verticalMayBeNull =
-        INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_WITHOUT_SUBSCRIPTION.includes(input.type) &&
-        hasNoSubscription(input.data);
-    if (
-        INTEGRATION_EVENT_TYPES_WITH_VERTICAL.includes(input.type) &&
-        input.subject.vertical === null &&
-        !verticalMayBeNull
-    ) {
+    const verticalRequired =
+        INTEGRATION_EVENT_TYPES_WITH_VERTICAL.includes(input.type) ||
+        (INTEGRATION_EVENT_TYPES_VERTICAL_NULLABLE_FOR_AGREEMENT.includes(input.type) &&
+            !isAgreementEvent(input.type, input.data));
+    if (verticalRequired && input.subject.vertical === null) {
         issues.push(`subject.vertical must not be null for ${input.type}`);
     }
     if (

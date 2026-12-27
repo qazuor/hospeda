@@ -5,6 +5,7 @@ import type { AuthorizationRefusal, PaymentProviderError } from '@repo/payments'
 import { type CommitmentTakenBy, ServiceErrorCode, type SignupRejectionCause } from '@repo/schemas';
 import { z } from 'zod';
 import { ServiceError } from '../../../types';
+import { isAgreementChildRow, verticalInAgreement } from '../agreement/agreement-errors';
 import type { StartSubscriptionResult } from './start-subscription.service';
 
 /**
@@ -416,6 +417,8 @@ export async function resolveLiveCommitmentReuse(input: {
     | { readonly kind: 'RECREATE'; readonly rejectedKey: string }
 > {
     const { subscription } = input.commitment;
+    // AC-7.6: the loser of a race against an agreement reads its child here, whatever its status.
+    if (isAgreementChildRow(subscription)) throw verticalInAgreement();
     if (subscription.status !== 'PENDING_AUTHORIZATION') throw commitmentTaken(input.commitment);
     if (subscription.billingOptionId !== input.billingOptionId)
         throw commitmentTaken(input.commitment);

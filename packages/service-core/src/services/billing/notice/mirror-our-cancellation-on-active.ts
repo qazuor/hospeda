@@ -14,7 +14,9 @@ import { createLogger } from '@repo/logger';
 import type { PaymentProvider } from '@repo/payments';
 import { VerticalEnumSchema } from '@repo/schemas';
 import { z } from 'zod';
-import { isAgreementChild } from '../facts/agreement-facts.js';
+import { emitAgreementCoverageChanges } from '../agreement/emit-agreement-coverage-changes.js';
+import { propagatePayerTransition } from '../agreement/propagate-payer-transition.js';
+import { isAgreementChild, readAgreementFactLines } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import { type CoverageNotices, unwiredCoverageNotices } from '../payment/payment-ports.js';
 import {
@@ -29,6 +31,7 @@ import {
     type DecidedComplementCancellation
 } from '../subscription/complement-s11-rule.js';
 import { enqueuePaidAfterCancellationNotice } from '../subscription/paid-after-cancellation-notice.js';
+import { computeS11ServiceEnd, readS11ServiceEndFacts } from '../subscription/s11-service-end.js';
 import type { BeforeCancelNotice } from '../subscription/start-subscription.service.js';
 
 const logger = createLogger('mirror-our-cancellation-on-active');
@@ -124,6 +127,9 @@ export type MirrorOurCancellationResult =
  * R18-b (the complementary-subscription cancel via `S11` rule) enters this
  * same transaction after the `UPDATE`, in HOS-1562 (B7.5).
  *
+ * An agreement payer (HOS-3572) ends when the paid period of its agreed version ends, whatever
+ * cadence the provider reports, and its children take the same date in the same transaction (S48).
+ *
  * @param input - The receiver's already re-read subscription and cadence
  * @param ports - Clock, optional post-commit coverage listener and fact sink
  * @returns Whether our notice was found and the active row was scheduled
@@ -172,12 +178,18 @@ export async function mirrorOurCancellationOnActive(
             )
             .orderBy(sql`${coveredPeriods.periodStart} DESC`)
             .limit(1);
-        const decision = ourCancellationDecision({
-            lastPaidPeriodStart: period?.periodStart ?? null,
-            everyMonths: value.everyMonths,
-            firstChargeAt: row.firstChargeAt,
-            readAt: value.readAt
-        });
+        const isAgreement = row.class === 'ACUERDO';
+        const decision = isAgreement
+            ? computeS11ServiceEnd({
+                  now: value.readAt,
+                  ...(await readS11ServiceEndFacts({ tx, subscription: row }))
+              })
+            : ourCancellationDecision({
+                  lastPaidPeriodStart: period?.periodStart ?? null,
+                  everyMonths: value.everyMonths,
+                  firstChargeAt: row.firstChargeAt,
+                  readAt: value.readAt
+              });
         const serviceEndsAt = decision.serviceEndsAt;
         const [updated] = await tx
             .update(subscriptions)
@@ -189,6 +201,21 @@ export async function mirrorOurCancellationOnActive(
                 paymentMethod: subscriptions.paymentMethod
             });
         if (!updated) return { outcome: 'LOST_RACE' as const };
+        const agreement = isAgreement
+            ? {
+                  verticals: (
+                      await propagatePayerTransition({
+                          tx,
+                          payerSubscriptionId: row.id,
+                          payerPreviousStatus: 'ACTIVE',
+                          transition: { kind: 'CANCEL_SCHEDULED', serviceEndsAt },
+                          now: ports.clock.now(),
+                          onMismatch: 'MARK'
+                      })
+                  ).changedVerticals,
+                  lines: await readAgreementFactLines({ tx, payer: row })
+              }
+            : undefined;
         const complements =
             row.class === 'PRINCIPAL' && ports.complements
                 ? await cancelComplementsByS11Rule(
@@ -209,12 +236,32 @@ export async function mirrorOurCancellationOnActive(
             userId: updated.userId,
             vertical: updated.vertical,
             paymentMethod: updated.paymentMethod,
+            agreement,
             ...(complements ? { complements: complements.decided } : {})
         };
     });
     if (result.outcome !== 'SCHEDULED') return result;
     const vertical = VerticalEnumSchema.safeParse(result.vertical);
-    if (result.userId && vertical.success) {
+    if (result.userId && result.agreement) {
+        emitBillingFact({
+            sink: ports.billingFacts,
+            fact: {
+                kind: 'CANCEL_SCHEDULED',
+                userId: result.userId,
+                subscriptionId: value.subscriptionId,
+                subscriptionClass: 'ACUERDO',
+                ...result.agreement.lines,
+                actorKind: 'SYSTEM',
+                occurredAt: ports.clock.now(),
+                serviceEndsAt: result.serviceEndsAt,
+                basis: result.basis
+            }
+        });
+        await emitAgreementCoverageChanges(
+            { userId: result.userId, verticals: result.agreement.verticals },
+            ports.coverageNotices
+        );
+    } else if (result.userId && vertical.success) {
         if (!isAgreementChild(result))
             emitBillingFact({
                 sink: ports.billingFacts,
