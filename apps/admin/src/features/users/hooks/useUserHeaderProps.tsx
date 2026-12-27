@@ -3,8 +3,8 @@
  * badges) from a loaded user entity.
  *
  * Centralizes the header derivation so the view (`$id.tsx`), edit
- * (`$id_.edit.tsx`), permissions (`$id_.permissions.tsx`) and activity
- * (`$id_.permissions.tsx`) routes render the same chrome.
+ * (`$id_.edit.tsx`) and permissions (`$id_.permissions.tsx`) routes render the
+ * same chrome.
  */
 
 import type { ReactNode } from 'react';

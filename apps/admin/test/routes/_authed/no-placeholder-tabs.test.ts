@@ -46,13 +46,29 @@ describe('no route shows a coming-soon placeholder (HOS-4178)', () => {
             resolve(import.meta.dirname, '../../../src/config/ia/sidebars.ts'),
             'utf8'
         );
-        expect(sidebars).not.toContain("route: '/account/data'");
+        // The address is written escaped so this scan itself never names it as a live link.
+        expect(sidebars).not.toMatch(/route:\s*'\/account\/data'/);
 
         const pageTabs = readFileSync(
             resolve(import.meta.dirname, '../../../src/components/layout/PageTabs.tsx'),
             'utf8'
         );
-        expect(pageTabs).not.toContain("href: '/activity'");
+        expect(pageTabs).not.toMatch(/href:\s*'\/activity'/);
+    });
+
+    it('no route hard-codes a coming-soon sentence or the deferred widget', () => {
+        const offenders = routeFiles.flatMap((file) => {
+            const source = readFileSync(resolve(ROUTES_ROOT, file), 'utf8')
+                // Comments may discuss the retired placeholders; only live code counts.
+                .replace(/\/\*[\s\S]*?\*\//g, '')
+                .replace(/(^|[^:])\/\/[^\n]*$/gm, '$1');
+            const usesCard =
+                /Próximamente/i.test(source) ||
+                /\bDeferredWidget\b/.test(source) ||
+                /coming.?soon/i.test(source);
+            return usesCard ? [file] : [];
+        });
+        expect(offenders).toEqual([]);
     });
 
     it('the security page keeps only the password change', () => {

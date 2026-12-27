@@ -188,9 +188,9 @@ const eventTabs: TabsConfigInput = {
 /**
  * Tabs for the destination detail page.
  *
- * Maps to routes: $id.tsx and $id_.edit.tsx. The related lists (attractions,
- * accommodations, events) are no longer tabs: their links live on the record
- * (HOS-4181).
+ * Maps to routes: $id.tsx, $id_.edit.tsx. The related lists (attractions,
+ * accommodations, events) are no longer tabs and hold no tab here either: their
+ * links live on the record (HOS-4181).
  *
  * @example
  * ```ts
@@ -204,24 +204,6 @@ const destinationTabs: TabsConfigInput = {
         {
             id: 'overview',
             label: { es: 'General', en: 'Overview', pt: 'Geral' }
-        },
-        {
-            id: 'attractions',
-            label: { es: 'Atracciones', en: 'Attractions', pt: 'Atrações' },
-            permissions: ['DESTINATION_ATTRACTION_MANAGE', 'ATTRACTION_VIEW'],
-            onMissing: 'disable'
-        },
-        {
-            id: 'accommodations',
-            label: { es: 'Alojamientos', en: 'Accommodations', pt: 'Hospedagens' },
-            permissions: ['ACCOMMODATION_VIEW_ALL'],
-            onMissing: 'disable'
-        },
-        {
-            id: 'events',
-            label: { es: 'Eventos', en: 'Events', pt: 'Eventos' },
-            permissions: ['EVENT_VIEW_ALL'],
-            onMissing: 'disable'
         },
         {
             id: 'seo',
@@ -246,7 +228,7 @@ const destinationTabs: TabsConfigInput = {
  * Tabs for the user detail page (within the Comunidad section).
  *
  * Maps to routes: $id.tsx, $id_.permissions.tsx, $id_.edit.tsx. The activity tab
- * is reserved for the chronology (V2, HOS-4178).
+ * is gone since HOS-4178 (the chronology returns in V2) and holds no tab here.
  *
  * @example
  * ```ts
@@ -265,12 +247,6 @@ const userTabs: TabsConfigInput = {
             id: 'permissions',
             label: { es: 'Permisos', en: 'Permissions', pt: 'Permissões' },
             permissions: ['ACCESS_PERMISSIONS_MANAGE', 'PERMISSION_ASSIGN'],
-            onMissing: 'disable'
-        },
-        {
-            id: 'activity',
-            label: { es: 'Actividad', en: 'Activity', pt: 'Atividade' },
-            permissions: ['USER_ACTIVITY_LOG_VIEW'],
             onMissing: 'disable'
         },
         {
