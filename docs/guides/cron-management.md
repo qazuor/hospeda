@@ -74,15 +74,20 @@ budget (`budgetMs`).
 
 ### Authentication
 
-Both `cron-list` and `cron-trigger` need admin auth via the `Cookie:`
-header. Set `HOPS_ADMIN_COOKIE` in `scripts/server-tools/.env.local`
-with a Better Auth session token copied from browser DevTools — see
-the [hops README](../../scripts/server-tools/README.md) for the full
-recipe.
+Both `cron-list` and `cron-trigger` send a service token as
+`Authorization: Bearer`. The API accepts it only on `/api/v1/admin/cron/*`.
 
-A planned long-lived bearer-token alternative is captured in
-`SPEC-102` (admin-api-bearer-token); the cookie path is the only
-option today.
+1. Generate one value per environment with `openssl rand -hex 32`.
+2. Set it as `HOSPEDA_OPS_API_TOKEN` on that environment's API in Coolify and
+   redeploy the API.
+3. Put the same value in `scripts/server-tools/.env.local` on the VPS:
+   `HOPS_OPS_TOKEN` for prod, `HOPS_STAGING_OPS_TOKEN` for staging.
+
+A run started this way has `details.triggeredBy = "ops-token"` in the run
+history. To rotate the token, repeat the three steps with a new value.
+
+An admin session cookie (`HOPS_ADMIN_COOKIE` / `HOPS_STAGING_ADMIN_COOKIE`)
+still works as a fallback. It expires with the session.
 
 ### Enable / disable / reschedule
 
