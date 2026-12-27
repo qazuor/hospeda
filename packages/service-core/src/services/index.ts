@@ -114,6 +114,11 @@ export {
     type AgreementAmountPurpose,
     type AgreementAmountResult,
     type AgreementAmountVersion,
+    type AgreementCheckResult,
+    type AgreementConsistencyCheckInput,
+    type AgreementConsistencyCheckPorts,
+    type AgreementConsistencyCheckResult,
+    type AgreementListingReader,
     type AgreementRefusalReason,
     type AgreementScopeLock,
     type AgreementStaffSubject,
@@ -150,6 +155,7 @@ export {
     readAgreementNoticeSubject,
     resolveAuthorizationTerms,
     resolveGraceDays,
+    runAgreementConsistencyCheck,
     terminalTargetFor,
     verticalInAgreement
 } from './billing/agreement/index.js';

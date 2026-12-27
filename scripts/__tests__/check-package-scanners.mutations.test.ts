@@ -139,6 +139,9 @@ const MUTATIONS: Readonly<Record<string, readonly OverlayEdit[]>> = {
     'covered-period-insert-sites': [
         add(`${SC}/${PLANT}.ts`, `await tx.ins${'ert'}(coveredPeriods).values({});`)
     ],
+    'agreement-child-emits-no-fact': [
+        add(`${BILLING}/${PLANT}.ts`, 'emitBillingFact({ sink: {}, fact: {} });')
+    ],
     'permanent-grant-rejections': [
         add(`${BILLING}/grant/${PLANT}.ts`, "throw new Error('PERMANENT_GRANT_PLANTED_REASON');")
     ],
