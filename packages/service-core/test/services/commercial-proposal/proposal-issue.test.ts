@@ -232,6 +232,21 @@ describe('CommercialProposalService.issue', () => {
         expect(documentModel.insertDocument).not.toHaveBeenCalled();
     });
 
+    it('accepts a PDF of exactly the limit and stores it', async () => {
+        const { service, versionModel, documentModel } = world({
+            renderBytes: new Uint8Array(PROPOSAL_PDF_MAX_BYTES)
+        });
+
+        const result = await service.issue(input(), { tx: TX });
+
+        expect(result.data).toEqual({ id: PROPOSAL, number: 7, versionNumber: 1 });
+        expect(versionModel.markIssued).toHaveBeenCalledOnce();
+        expect(documentModel.insertDocument).toHaveBeenCalledOnce();
+        expect(documentModel.insertDocument.mock.calls[0]?.[0]).toMatchObject({
+            values: { byteSize: PROPOSAL_PDF_MAX_BYTES }
+        });
+    });
+
     it('asks the permission before reading', async () => {
         const { service, proposalModel, render } = world();
 
