@@ -239,7 +239,7 @@ export const createDestinationsColumns = (
         accessorKey: 'lifecycleState',
         enableSorting: true,
         columnType: ColumnType.WIDGET,
-        startVisibleOnTable: false,
+        startVisibleOnTable: true,
         startVisibleOnGrid: true,
         widgetRenderer: (row) =>
             row.deletedAt
@@ -308,7 +308,7 @@ export const createDestinationsColumns = (
                           permission: PermissionEnum.DESTINATION_RESTORE,
                           useRestoreMutation: useRestoreDestinationMutation,
                           variant: 'icon',
-                          entityGender: 'f'
+                          entityGender: 'm'
                       })
                   )
                 : null

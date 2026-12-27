@@ -138,8 +138,8 @@ const renderList = (page: React.ReactNode, items: () => readonly Record<string, 
 
 describe('restoring in the destinations list', () => {
     const items = () => [
-        destination(DELETED_ID, 'Borrado', deletedAt),
-        destination(LIVE_ID, 'Vivo', null)
+        destination(DELETED_ID, 'Destino Borrado', deletedAt),
+        destination(LIVE_ID, 'Destino Vivo', null)
     ];
 
     beforeEach(() => {
@@ -153,27 +153,41 @@ describe('restoring in the destinations list', () => {
 
     it('offers the deleted row Restore, not Delete, and the live row neither', async () => {
         renderList(<DestinationsPage />, items);
-        const deleted = await row('Borrado');
-        expect(deleted.getByRole('button', { name: 'Restaurar Borrado' })).toBeInTheDocument();
+        const deleted = await row('Destino Borrado');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(
+            deleted.getByRole('button', { name: 'Restaurar Destino Borrado' })
+        ).toBeInTheDocument();
         expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
 
-        const live = await row('Vivo');
+        const live = await row('Destino Vivo');
         expect(live.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
         expect(live.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
+        expect(live.getByText('Activo')).toBeInTheDocument();
+    });
+
+    it('with DESTINATION_DELETE but without DESTINATION_RESTORE no Restore is offered', async () => {
+        permissions.value = [PermissionEnum.DESTINATION_DELETE];
+        renderList(<DestinationsPage />, items);
+        const deleted = await row('Destino Borrado');
+        expect(deleted.getByText('Borrado')).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
     });
 
     it('without DESTINATION_RESTORE a deleted row offers no Restore', async () => {
         permissions.value = [];
         renderList(<DestinationsPage />, items);
-        const deleted = await row('Borrado');
+        const deleted = await row('Destino Borrado');
         expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
     });
 
     it('restores the row and the list updates by itself', async () => {
         renderList(<DestinationsPage />, items);
-        await restore('Borrado');
+        await restore('Destino Borrado');
         await waitFor(async () =>
-            expect((await row('Borrado')).queryByRole('button', { name: /^Restaurar/ })).toBeNull()
+            expect(
+                (await row('Destino Borrado')).queryByRole('button', { name: /^Restaurar/ })
+            ).toBeNull()
         );
         expect(restoreCalls()).toEqual([
             { path: `/api/v1/admin/destinations/${DELETED_ID}/restore`, method: 'POST' }
@@ -182,25 +196,27 @@ describe('restoring in the destinations list', () => {
 
     it('when somebody else had restored it, shows it active and no error', async () => {
         renderList(<DestinationsPage />, items);
-        await row('Borrado');
+        await row('Destino Borrado');
         deletedAt = null;
         onRestore = () => undefined;
-        await restore('Borrado');
+        await restore('Destino Borrado');
         await waitFor(async () =>
-            expect((await row('Borrado')).queryByRole('button', { name: /^Restaurar/ })).toBeNull()
+            expect(
+                (await row('Destino Borrado')).queryByRole('button', { name: /^Restaurar/ })
+            ).toBeNull()
         );
         expect(addToast.mock.calls).toEqual([
-            [expect.objectContaining({ message: 'Está activa de nuevo', variant: 'success' })]
+            [expect.objectContaining({ message: 'Está activo de nuevo', variant: 'success' })]
         ]);
     });
 
     it('on an API error shows the reason and the row is still deleted', async () => {
         renderList(<DestinationsPage />, items);
-        await row('Borrado');
+        await row('Destino Borrado');
         onRestore = () => {
             throw new Error('No se pudo restaurar: falta un permiso');
         };
-        await restore('Borrado');
+        await restore('Destino Borrado');
         await waitFor(() =>
             expect(addToast.mock.calls).toEqual([
                 [
@@ -211,7 +227,7 @@ describe('restoring in the destinations list', () => {
                 ]
             ])
         );
-        const deleted = await row('Borrado');
+        const deleted = await row('Destino Borrado');
         expect(deleted.getByRole('button', { name: /^Restaurar/ })).toBeInTheDocument();
     });
 });
@@ -257,6 +273,14 @@ describe('restoring in the users list', () => {
         renderList(<UsersPage />, items);
         const deleted = await row('Usuario Borrado');
         expect(deleted.queryByRole('button', { name: /^Restaurar/ })).toBeNull();
+    });
+
+    it('with USER_RESTORE alone the deleted row still offers Restore', async () => {
+        permissions.value = [PermissionEnum.USER_RESTORE];
+        renderList(<UsersPage />, items);
+        const deleted = await row('Usuario Borrado');
+        expect(deleted.getByRole('button', { name: /^Restaurar/ })).toBeInTheDocument();
+        expect(deleted.queryByRole('button', { name: /^Eliminar/ })).toBeNull();
     });
 
     it('restores the row and the list updates by itself', async () => {
