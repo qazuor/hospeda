@@ -474,6 +474,20 @@ describe('BenefitUsagesPanel — the review call-to-action', () => {
         ).toBeNull();
     });
 
+    it.each([
+        [true, 'Editar tu valoración', /^editar tu valoración de .+/i],
+        [false, 'Valorar', /^valorar a .+/i]
+    ] as const)('keeps the provider name out of the visible label (hasReview %s)', (hasReview, visible, accessibleName) => {
+        renderPanel({
+            pending: [],
+            history: [makeUsage({ status: 'CONFIRMED', hasReview })]
+        });
+
+        const button = within(history()).getByRole('button', { name: accessibleName });
+
+        expect(button.textContent?.trim()).toBe(visible);
+    });
+
     it('does not offer it on a CONFIRMED row whose provider did not resolve', () => {
         // The dialog needs the provider's id to post to and its name to show.
         renderPanel({

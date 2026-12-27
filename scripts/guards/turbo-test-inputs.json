@@ -47,6 +47,7 @@
         "apps/web/test/components/alliance/AllianceLead.styles.test.ts",
         "apps/web/test/components/auth/OAuthConsent.client.test.tsx",
         "apps/web/test/components/billing/PricingCardsGrid.tourist-trial.test.ts",
+        "apps/web/test/components/billing/plan-comparison-card-coverage.test.ts",
         "apps/web/test/components/billing/plan-comparison-catalog-rows.test.ts",
         "apps/web/test/components/billing/plan-description-upcoming-parity.test.ts",
         "apps/web/test/components/billing/pricing-card-catalogue.guard.test.ts",

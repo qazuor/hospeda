@@ -25,7 +25,10 @@ describe('general dashboard messages row (AC-14)', () => {
         expect(messagesPath({ permissions: [] })).toBe('mi-cuenta/consultas');
     });
 
-    it('keeps a venue-only owner on the guest inbox (venues have no inbox, NG-3)', () => {
-        expect(messagesPath({ permissions: [P.VENUE_EDIT_OWN] })).toBe('mi-cuenta/consultas');
+    it.each([
+        P.VENUE_EDIT_OWN,
+        P.EXPERIENCE_EDIT_OWN
+    ])('points a %s owner at the owner inbox, where their enquiries arrive', (permission) => {
+        expect(messagesPath({ permissions: [permission] })).toBe('mi-cuenta/consultas-propietario');
     });
 });

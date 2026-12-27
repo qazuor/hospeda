@@ -7,6 +7,7 @@
  * everything appropriately at the boundaries / while disabled.
  */
 
+import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PhotoGalleryItemProps } from '@/components/host/editor/PhotoGalleryItem.client';
@@ -58,12 +59,21 @@ function makeProps(overrides: Partial<PhotoGalleryItemProps> = {}): PhotoGallery
 }
 
 describe('PhotoGalleryItem', () => {
-    it('groups ordering and promotion in one labelled, nonwrapping toolbar', () => {
+    it('groups ordering and promotion in one labelled toolbar', () => {
         render(<PhotoGalleryItem {...makeProps()} />);
         const toolbar = screen.getByRole('toolbar', { name: 'Photo actions 2' });
         expect(toolbar).toContainElement(screen.getByLabelText('Mover foto 2 hacia arriba'));
         expect(toolbar).toContainElement(screen.getByLabelText('Usar foto 2 como portada'));
         expect(toolbar.className).toContain('galleryToolbar');
+    });
+
+    // Static check only: jsdom has no layout, so this does not prove that the
+    // four buttons are visible inside a narrow tile.
+    it('lets the action row wrap instead of scrolling buttons out of the tile', () => {
+        const css = readFileSync('src/components/host/editor/PhotoSection.module.css', 'utf8');
+        const rule = css.match(/\n\.galleryToolbar \{([^}]*)\}/)?.[1] ?? '';
+        expect(rule).toContain('flex-wrap: wrap;');
+        expect(rule).not.toContain('overflow');
     });
 
     it('renders every action as a real <button> — keyboard-operable by default', () => {

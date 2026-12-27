@@ -1,7 +1,11 @@
 import { type FormEvent, useEffect, useState } from 'react';
 import { Button } from '@/components/account/ui/Button';
+import { Field } from '@/components/account/ui/Field';
 import { LockedState } from '@/components/account/ui/LockedState';
 import { Section } from '@/components/account/ui/Section';
+import { Select } from '@/components/account/ui/Select';
+import { Textarea } from '@/components/account/ui/Textarea';
+import { TextInput } from '@/components/account/ui/TextInput';
 import { useConfirm } from '@/components/account/ui/use-confirm';
 import { LimitAddonOfferAlert } from '@/components/billing/LimitAddonOfferAlert.client';
 import { DEPARTURE_TIME_ZONE, experienceDeparturesApi } from '@/lib/api/experience-departures';
@@ -168,48 +172,64 @@ export function ExperienceDeparturesEditor({
             {editing && (
                 <form
                     key={editing === 'new' ? 'new' : editing.id}
-                    className={styles.stack}
+                    className={styles.form}
                     onSubmit={submit}
                 >
-                    <label>
-                        {t('listing.departures.dateTime')}{' '}
-                        <input
-                            name="startsAt"
-                            type="datetime-local"
+                    <div className={styles.fieldPair}>
+                        <Field
+                            locale={locale}
+                            idParts={{ prefix: 'departure', name: 'startsAt' }}
+                            label={t('listing.departures.dateTime')}
                             required
-                            defaultValue={localStart}
-                        />
-                    </label>
-                    <label>
-                        {t('listing.departures.capacity')}{' '}
-                        <input
-                            name="capacity"
-                            type="number"
-                            min={1}
-                            max={2147483647}
-                            defaultValue={row?.capacity ?? ''}
-                        />
-                    </label>
-                    <label>
-                        {t('listing.departures.status')}{' '}
-                        <select
+                        >
+                            <TextInput
+                                name="startsAt"
+                                type="datetime-local"
+                                defaultValue={localStart}
+                            />
+                        </Field>
+                        <Field
+                            locale={locale}
+                            idParts={{ prefix: 'departure', name: 'capacity' }}
+                            label={t('listing.departures.capacity')}
+                        >
+                            <TextInput
+                                name="capacity"
+                                type="number"
+                                min={1}
+                                max={2147483647}
+                                defaultValue={row?.capacity ?? ''}
+                            />
+                        </Field>
+                    </div>
+                    <Field
+                        locale={locale}
+                        idParts={{ prefix: 'departure', name: 'status' }}
+                        label={t('listing.departures.status')}
+                    >
+                        <Select
                             name="status"
                             defaultValue={row?.status ?? 'SCHEDULED'}
                         >
                             <option value="SCHEDULED">{t('listing.departures.scheduled')}</option>
                             <option value="FULL">{t('listing.departures.full')}</option>
                             <option value="CANCELLED">{t('listing.departures.cancelled')}</option>
-                        </select>
-                    </label>
-                    <label>
-                        {t('listing.departures.notes')}{' '}
-                        <textarea
+                        </Select>
+                    </Field>
+                    <Field
+                        locale={locale}
+                        idParts={{ prefix: 'departure', name: 'notes' }}
+                        label={t('listing.departures.notes')}
+                    >
+                        <Textarea
                             name="notes"
-                            maxLength={300}
+                            rows={3}
+                            limit={300}
+                            locale={locale}
                             defaultValue={row?.notes ?? ''}
                         />
-                    </label>
-                    <div className={styles.row}>
+                    </Field>
+                    <div className={styles.actions}>
                         <Button
                             type="submit"
                             disabled={busy}
@@ -218,6 +238,7 @@ export function ExperienceDeparturesEditor({
                         </Button>
                         <Button
                             type="button"
+                            variant="secondary"
                             disabled={busy}
                             onClick={() => setEditing(undefined)}
                         >

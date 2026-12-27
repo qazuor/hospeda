@@ -37,7 +37,6 @@
         "nothingPending": "Nothing pending on this listing",
         "messages": "Guest messages",
         "reviewsToAnswer": "Reviews to answer",
-        "noInboxNote": "For now, messages and reviews exist only for accommodations.",
         "editListing": "Edit the listing",
         "allSections_one": "See all sections ({{count}})",
         "allSections_other": "See all sections ({{count}})",
@@ -2492,7 +2491,7 @@
         "back": {
             "account": "Back to my account",
             "messages": "Back to my inquiries",
-            "ownerMessages": "Back to my property inquiries",
+            "ownerMessages": "Back to my listing inquiries",
             "listings": "Back to my listings",
             "properties": "Back to my properties",
             "events": "Back to my events",

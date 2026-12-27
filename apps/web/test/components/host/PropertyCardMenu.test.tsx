@@ -13,9 +13,9 @@ const unpublishMock = vi.fn();
 vi.mock('../../../src/lib/api/endpoints-protected', () => ({
     publishApi: {
         purge: vi.fn(),
-        purgePreview: (args: unknown) => purgePreviewMock(args)
-    },
-    accommodationEditApi: { unpublish: (args: unknown) => unpublishMock(args) }
+        purgePreview: (args: unknown) => purgePreviewMock(args),
+        unpublish: (args: unknown) => unpublishMock(args)
+    }
 }));
 
 const REMOVE = {
@@ -28,7 +28,7 @@ const REMOVE = {
     errorText: 'No se pudo eliminar.'
 };
 const UNPUBLISH = {
-    accommodationId: 'p1',
+    listingId: 'p1',
     locale: 'es' as const,
     label: 'Despublicar',
     confirmText: '¿Despublicar esta propiedad?',
@@ -151,7 +151,9 @@ describe('PropertyCardMenu', () => {
         fireEvent.click(screen.getByRole('menuitem', { name: 'Despublicar' }));
         const dialog = await screen.findByRole('alertdialog');
         fireEvent.click(within(dialog).getByRole('button', { name: 'Sí, despublicar' }));
-        await waitFor(() => expect(unpublishMock).toHaveBeenCalledWith({ id: 'p1' }));
+        await waitFor(() =>
+            expect(unpublishMock).toHaveBeenCalledWith({ vertical: 'accommodation', id: 'p1' })
+        );
 
         // Act: try to dismiss it mid-request, then let the request fail.
         fireEvent.keyDown(dialog, { key: 'Escape' });

@@ -117,17 +117,27 @@ export function BenefitUsageCard({
                       size="sm"
                       disabled={busy}
                       onClick={() => onReview?.(usage)}
+                      // The card already names the provider: the visible text stays
+                      // short (a long name got cut on phones) and only the accessible
+                      // name carries it. It starts with the visible text (WCAG 2.5.3).
+                      aria-label={
+                          usage.hasReview
+                              ? t(
+                                    'host-trades.review.ctaEdit',
+                                    'Editar tu valoración de {{name}}',
+                                    { name: providerName }
+                                )
+                              : t('host-trades.review.cta', 'Valorar a {{name}}', {
+                                    name: providerName
+                                })
+                      }
                   >
                       {/* The dialog opens in edit mode when a review already
                           exists, so a fixed "Valorar" label would announce the
                           wrong action. `hasReview` comes on the row for exactly this. */}
                       {usage.hasReview
-                          ? t('host-trades.review.ctaEdit', 'Editar tu valoración de {{name}}', {
-                                name: providerName
-                            })
-                          : t('host-trades.review.cta', 'Valorar a {{name}}', {
-                                name: providerName
-                            })}
+                          ? t('host-trades.review.ctaEditShort', 'Editar tu valoración')
+                          : t('host-trades.review.ctaShort', 'Valorar')}
                   </Button>
               ] as const)
             : ([] as const);

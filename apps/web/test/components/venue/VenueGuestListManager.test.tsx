@@ -6,6 +6,8 @@
  * and the locked (read-only) mode after a plan downgrade.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VenueGuestListManager } from '../../../src/components/venue/VenueGuestListManager.client';
@@ -253,6 +255,33 @@ describe('VenueGuestListManager — available', () => {
         expect(
             screen.getByRole('switch', { name: 'Lista de invitados para este evento' })
         ).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('keeps one table whose cells still say what they are in the card layout (P-002)', async () => {
+        routeGets({ view: { ok: true, data: VIEW } });
+        renderPanel();
+        const rows = await screen.findAllByTestId('guest-list-row');
+
+        // One DOM: a single table with explicit semantics, never a second list for mobile.
+        expect(screen.getAllByRole('table')).toHaveLength(1);
+        expect(screen.getAllByRole('columnheader')).toHaveLength(5);
+        expect(within(rows[0] as HTMLElement).getAllByRole('cell')).toHaveLength(5);
+        expect(rows[0]).toHaveTextContent('Personas: 3');
+        expect(rows[0]).toHaveTextContent(/Anotado: /);
+    });
+
+    it('turns rows into cards with 44px actions on a narrow container (P-002)', () => {
+        // Static check of the stylesheet only: it does NOT prove the visual result.
+        const css = readFileSync(
+            resolve(__dirname, '../../../src/components/venue/VenueGuestListManager.module.css'),
+            'utf8'
+        );
+        const narrow = css.slice(css.indexOf('@container (width < 40rem)'));
+
+        expect(css).toMatch(/\.tableWrap \{[^}]*container-type: inline-size;/);
+        expect(css).toContain('@container (width < 40rem)');
+        expect(narrow).toMatch(/\.table td \{\s+display: block;/);
+        expect(narrow).toMatch(/\.rowActions > \* \{[^}]*min-height: 44px;/);
     });
 
     it('offers only the actions the transition table allows per status', async () => {

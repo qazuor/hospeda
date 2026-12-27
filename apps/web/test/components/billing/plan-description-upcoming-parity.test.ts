@@ -63,8 +63,7 @@ const MENTIONS: Readonly<Record<string, Readonly<Record<Locale, readonly string[
         en: ['custom branding'],
         pt: ['identidade visual personalizada']
     },
-    prioritySupport: { es: [], en: [], pt: [] },
-    respondReviews: { es: [], en: [], pt: [] }
+    prioritySupport: { es: [], en: [], pt: [] }
 };
 
 describe('plan card copy vs upcoming comparison rows', () => {

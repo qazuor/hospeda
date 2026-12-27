@@ -186,6 +186,6 @@
     },
     "ownerLocked": {
         "feature": "Mensajes de huéspedes",
-        "description": "Esta bandeja recibe las consultas sobre los alojamientos que publicás. Se habilita cuando tu cuenta es de anfitrión."
+        "description": "Esta bandeja recibe las consultas sobre tus alojamientos, locales y experiencias publicados. Se habilita cuando tu cuenta puede recibir consultas."
     }
 }

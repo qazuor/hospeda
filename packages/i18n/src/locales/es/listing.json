@@ -38,6 +38,16 @@
         "empty": "Todavía no hay salidas cargadas."
     },
     "owner": {
+        "actions": {
+            "unpublishConfirm": {
+                "venue": "¿Despublicar este local? Dejará de aparecer en el sitio.",
+                "experience": "¿Despublicar esta experiencia? Dejará de aparecer en el sitio."
+            },
+            "deleteConfirm": {
+                "venue": "¿Eliminar este local? Se borra su contenido, sale del sitio y no se puede recuperar.",
+                "experience": "¿Eliminar esta experiencia? Se borra su contenido, sale del sitio y no se puede recuperar."
+            }
+        },
         "downloads": {
             "label": "Descargar",
             "forListing": "Descargar archivos de {{name}}"
@@ -755,7 +765,7 @@
             "nothingDeleted": "No se borró nada: la ficha está archivada y no se ve en el sitio.",
             "recurring_one": "Tenés {{count}} complemento recurrente sobre esta ficha: no se vuelve a cobrar mientras esté archivada y termina cuando se cumpla el período que ya pagaste. Si la sacás del archivo antes de esa fecha, sigue activo y se renueva como siempre.",
             "recurring_other": "Tenés {{count}} complementos recurrentes sobre esta ficha: no se vuelven a cobrar mientras esté archivada y terminan cuando se cumpla el período que ya pagaste. Si la sacás del archivo antes de esa fecha, siguen activos y se renuevan como siempre.",
-            "canSeeAndExport": "La seguís viendo y podés exportarla.",
+            "canSeeAndExport": "La seguís viendo en tu cuenta.",
             "returnsOnItsOwn": "Vuelve sola cuando recuperes la cobertura, o cuando el cupo vuelva a alcanzar, si hay lugar para ella.",
             "backToDraft": "Podés traerla a borrador cuando quieras, sin pagar.",
             "deletionDate": "Si sigue archivada, su contenido se borra a partir del {{date}}."
@@ -763,7 +773,7 @@
         "moderated": {
             "title": "Ficha moderada",
             "hidden": "No se ve en el sitio hasta que un admin levante la moderación.",
-            "canDo": "Mientras tanto podés verla, exportarla, editarla y borrarla, pero no publicarla.",
+            "canDo": "Mientras tanto podés editarla y borrarla, pero no publicarla.",
             "recurring_one": "Tenés {{count}} complemento recurrente sobre esta ficha: se sigue cobrando hasta que lo des de baja.",
             "recurring_other": "Tenés {{count}} complementos recurrentes sobre esta ficha: se siguen cobrando hasta que los des de baja.",
             "withdrawLink": "Dar de baja estos complementos"

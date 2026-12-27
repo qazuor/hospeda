@@ -70,6 +70,7 @@
 
 .tableWrap {
     overflow-x: auto;
+    container-type: inline-size;
 }
 
 .table {
@@ -102,4 +103,64 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.08em;
     color: var(--core-muted-foreground);
+}
+
+/* Column names repeated inside the cells: only the card layout shows them. */
+.cellLabel {
+    display: none;
+    color: var(--core-muted-foreground);
+}
+
+/* Narrow container: one card per guest, actions on screen and easy to tap. */
+@container (width < 40rem) {
+    .table,
+    .table tbody,
+    .table tr,
+    .table td {
+        display: block;
+    }
+
+    /* Hidden from sight only: screen readers still get the column headers. */
+    .table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+    }
+
+    .table tr {
+        padding: var(--space-3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+    }
+
+    .table td {
+        padding: var(--space-1) 0;
+        border-block-end: 0;
+    }
+
+    .table td.nameCell {
+        font-weight: 600;
+    }
+
+    .cellLabel {
+        display: inline;
+    }
+
+    .table td.actionsCell {
+        padding-block-start: var(--space-3);
+    }
+
+    .rowActions > * {
+        flex: 1 1 8rem;
+        min-height: 44px;
+    }
 }
