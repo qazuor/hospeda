@@ -38,6 +38,8 @@
  * @see apps/admin/src/lib/dashboard-sources/super.ts   — SUPER source IDs
  */
 
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+
 import type { DashboardInput } from './schema';
 
 // ============================================================================
@@ -115,7 +117,9 @@ const hostDashboard: DashboardInput = {
                 maxItems: 3,
                 actionPerItem: {
                     label: { es: 'Responder', en: 'Reply', pt: 'Responder' },
-                    hrefTemplate: '/consultas/{id}'
+                    // Each row is a pending conversation; the reply opens its detail
+                    // (`ADMIN_ROUTES.conversations.detail`, with `{id}` as the template slot).
+                    hrefTemplate: '/conversations/{id}'
                 },
                 emptyText: 'Sin consultas pendientes',
                 emptyDescription: 'Cuando un huésped te escriba, aparecerá acá para responder.',
@@ -220,7 +224,7 @@ const hostDashboard: DashboardInput = {
                         en: 'Complete profile',
                         pt: 'Completar perfil'
                     },
-                    href: '/access/profile'
+                    href: ADMIN_ROUTES.accountProfile.list
                 },
                 emptyText: 'Perfil no disponible',
                 emptyDescription: 'No pudimos leer los datos de tu perfil para evaluarlo.',

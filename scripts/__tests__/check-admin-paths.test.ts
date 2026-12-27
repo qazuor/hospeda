@@ -8,7 +8,7 @@
  * hand-written, a `.test.tsx` file inside the routes tree taken for a route, a screen
  * outside the map, and a scan that read too few routes failing closed.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -18,6 +18,8 @@ import {
     collectDeclaredAddresses,
     collectRoutePatterns,
     floorFailures,
+    MIN_BASE_PATH_ADDRESSES,
+    MIN_IA_ROUTE_ADDRESSES,
     MIN_ROUTES,
     mapEntryPattern,
     panelishStrings,
@@ -258,10 +260,38 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
             adminTestFiles: 368,
             configIaFiles: 23,
             apiFiles: 2241,
-            notificationsFiles: 295
+            notificationsFiles: 295,
+            iaRouteAddresses: MIN_IA_ROUTE_ADDRESSES,
+            basePathAddresses: MIN_BASE_PATH_ADDRESSES
         });
         expect(failures).toEqual([
             { checked: 'routes of the panel', minimum: MIN_ROUTES, found: MIN_ROUTES - 1 }
+        ]);
+    });
+
+    it('fails closed when the declared-address floors are not met (M3)', () => {
+        const failures = floorFailures({
+            routes: 200,
+            mapScreens: 10,
+            adminSrcFiles: 1750,
+            adminTestFiles: 368,
+            configIaFiles: 23,
+            apiFiles: 2241,
+            notificationsFiles: 295,
+            iaRouteAddresses: MIN_IA_ROUTE_ADDRESSES - 1,
+            basePathAddresses: MIN_BASE_PATH_ADDRESSES - 1
+        });
+        expect(failures).toEqual([
+            {
+                checked: 'addresses declared by config/ia',
+                minimum: MIN_IA_ROUTE_ADDRESSES,
+                found: MIN_IA_ROUTE_ADDRESSES - 1
+            },
+            {
+                checked: 'basePaths of lists',
+                minimum: MIN_BASE_PATH_ADDRESSES,
+                found: MIN_BASE_PATH_ADDRESSES - 1
+            }
         ]);
     });
 
@@ -273,5 +303,207 @@ describe('check-admin-paths (F6.1b / HOS-4177)', () => {
         const literals = adminRoutesLiterals(source);
         expect(literals.get('dashboard.list')).toBe('/dashboard');
         expect(literals.get('subscriptions.list')).toBe('/billing/subscriptions');
+    });
+
+    it('fails when a literal address only matches a route through its parameter (I1)', () => {
+        const violations = rule1Violations({
+            declared: {
+                mapPaths: [],
+                basePaths: [],
+                iaRoutes: [
+                    { file: 'apps/admin/src/config/ia/sidebars.ts', address: '/events/ghost' },
+                    { file: 'apps/admin/src/config/ia/sidebars.ts', address: '/events/locations' }
+                ]
+            },
+            routes: ['/events/:param'],
+            adminRoutesLiterals: new Map()
+        });
+        expect(violations).toHaveLength(2);
+        expect(violations.every((violation) => violation.rule === 1)).toBe(true);
+    });
+
+    it('lets a template slot and a literal route match each other (I1)', () => {
+        const violations = rule1Violations({
+            declared: {
+                mapPaths: [],
+                basePaths: [],
+                iaRoutes: [
+                    { file: 'apps/admin/src/lib/nav/entity-paths.ts', address: '/events/:param' },
+                    { file: 'apps/admin/src/lib/nav/entity-paths.ts', address: '/events/locations' }
+                ]
+            },
+            routes: ['/events/:param', '/events/locations'],
+            adminRoutesLiterals: new Map()
+        });
+        expect(violations).toEqual([]);
+    });
+
+    it('retires the account-data screen and the user activity tab (I2)', () => {
+        expect(RETIRED_PREFIXES).toContain('/account/data');
+        expect(RETIRED_PREFIXES).toContain('/access/users/$id/activity');
+        const violations = rule2Violations({
+            files: [
+                {
+                    path: 'apps/admin/src/features/account/OldLink.tsx',
+                    content: "const to = '/account/data';"
+                },
+                {
+                    path: 'apps/admin/src/features/users/OldTab.tsx',
+                    content: 'const to = `/access/users/${id}/activity`;'
+                }
+            ],
+            retiredPrefixes: RETIRED_PREFIXES
+        });
+        expect(violations).toHaveLength(2);
+    });
+
+    it('splits a trailing query or fragment before comparing a retired prefix (I2)', () => {
+        const violations = rule2Violations({
+            files: [
+                {
+                    path: 'apps/admin/src/features/destinations/OldTab.tsx',
+                    content:
+                        'const withQuery = \'/destinations/1/events?tab=rows\'; const withFragment = "/destinations/1/events#rows";'
+                }
+            ],
+            retiredPrefixes: ['/destinations/$id/events']
+        });
+        expect(violations).toHaveLength(2);
+    });
+
+    it('checks the href and hrefTemplate links of config/ia against route files (I3)', () => {
+        const violations = rule1Violations({
+            declared: {
+                mapPaths: [],
+                basePaths: [],
+                iaRoutes: [
+                    {
+                        file: 'apps/admin/src/config/ia/dashboards.ts',
+                        address: '/access/ghost'
+                    },
+                    {
+                        file: 'apps/admin/src/config/ia/dashboards.ts',
+                        address: '/accommodations/:param/edit'
+                    },
+                    {
+                        file: 'apps/admin/src/config/ia/dashboards.ts',
+                        address: 'ADMIN_ROUTES.accountProfile.list'
+                    }
+                ]
+            },
+            routes: ['/accommodations/:param/edit', '/account/profile'],
+            adminRoutesLiterals: new Map([['accountProfile.list', '/account/profile']])
+        });
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toMatchObject({ rule: 1, address: '/access/ghost' });
+    });
+
+    it('extracts href, hrefTemplate slots and ADMIN_ROUTES refs from config/ia (I3)', () => {
+        const declared = collectDeclaredAddresses({
+            iaFiles: [
+                {
+                    path: 'apps/admin/src/config/ia/dashboards.ts',
+                    content:
+                        "href: '/account/profile', hrefTemplate: '/accommodations/{id}/edit', href: ADMIN_ROUTES.accountProfile.list"
+                }
+            ],
+            adminSrcFiles: []
+        });
+        const dashboards = declared.iaRoutes.filter(
+            (entry) => entry.file === 'apps/admin/src/config/ia/dashboards.ts'
+        );
+        expect(dashboards).toEqual([
+            { file: 'apps/admin/src/config/ia/dashboards.ts', address: '/account/profile' },
+            {
+                file: 'apps/admin/src/config/ia/dashboards.ts',
+                address: '/accommodations/:param/edit'
+            },
+            {
+                file: 'apps/admin/src/config/ia/dashboards.ts',
+                address: 'ADMIN_ROUTES.accountProfile.list'
+            }
+        ]);
+    });
+
+    it('pins every dashboard link of config/ia to a real route (I3)', () => {
+        const routesRoot = resolve(import.meta.dirname, '../..', 'apps/admin/src/routes');
+        const routeFiles = readdirSync(routesRoot, { recursive: true, encoding: 'utf8' })
+            .filter((file) => /\.(?:ts|tsx)$/.test(file) && !/\.test\.|routeTree\.gen/.test(file))
+            .map((file) => ({
+                path: `apps/admin/src/routes/${file.replaceAll('\\', '/')}`,
+                content: readFileSync(resolve(routesRoot, file), 'utf8')
+            }));
+        const routes = collectRoutePatterns(routeFiles);
+        const source = readFileSync(
+            resolve(import.meta.dirname, '../..', 'apps/admin/src/config/ia/dashboards.ts'),
+            'utf8'
+        );
+        const declared = collectDeclaredAddresses({
+            iaFiles: [
+                {
+                    path: 'apps/admin/src/config/ia/dashboards.ts',
+                    content: stripComments({ source })
+                }
+            ],
+            adminSrcFiles: []
+        });
+        const literals = adminRoutesLiterals(
+            stripComments({
+                source: readFileSync(
+                    resolve(import.meta.dirname, '../..', ADMIN_ROUTES_FILE),
+                    'utf8'
+                )
+            })
+        );
+        expect(rule1Violations({ declared, routes, adminRoutesLiterals: literals })).toEqual([]);
+    });
+
+    it('fails on every hand-built join around an admin URL base (B2)', () => {
+        const forms = [
+            'const href = `${props.adminUrl}/billing/ghost`;',
+            "const href = env.HOSPEDA_ADMIN_URL + '/billing/ghost';",
+            'const adminUrl = `${props.baseUrl}/billing/ghost`;',
+            '<StaffNotice adminUrl={`${props.baseUrl}/billing/ghost`} />;'
+        ];
+        for (const form of forms) {
+            const violations = rule3Violations({
+                files: [
+                    {
+                        path: 'packages/notifications/src/templates/billing/hand-built.tsx',
+                        content: stripComments({ source: form })
+                    }
+                ],
+                mapScreens: MAP_SCREENS
+            });
+            expect(violations, form).toHaveLength(1);
+            expect(violations[0]).toMatchObject({ rule: 3 });
+        }
+    });
+
+    it('passes the shared builder joined next to an admin URL base (B2)', () => {
+        const shared = {
+            path: 'packages/notifications/src/templates/billing/reconciliation-summary-rows.tsx',
+            content: stripComments({
+                source: [
+                    'const href =',
+                    '    `${context.adminUrl}${ADMIN_PANEL_PATHS.reconciliationMark.path({ id: markId })}`;'
+                ].join('\n')
+            })
+        };
+        expect(rule3Violations({ files: [shared], mapScreens: MAP_SCREENS })).toEqual([]);
+    });
+
+    it('finds the retired address after a stray apostrophe on the same line (M7)', () => {
+        const violations = rule2Violations({
+            files: [
+                {
+                    path: 'apps/admin/src/features/x/Link.tsx',
+                    content: "<p>Don't</p><Link to='/events/ghost'/>"
+                }
+            ],
+            retiredPrefixes: ['/events/ghost']
+        });
+        expect(violations).toHaveLength(1);
+        expect(violations[0]).toMatchObject({ rule: 2, address: '/events/ghost' });
     });
 });

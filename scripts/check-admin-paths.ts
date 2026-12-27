@@ -7,17 +7,24 @@
  * ## The three rules
  *
  * 1. Every address a map or the menu declares resolves to a route file: each `path` of
- *    `ADMIN_PANEL_PATHS` (`@repo/config`), each `route` and `defaultRoute` of
- *    `apps/admin/src/config/ia` (literals and `ADMIN_ROUTES.x.y` references) and each
- *    `basePath` of a list in `apps/admin/src`.
+ *    `ADMIN_PANEL_PATHS` (`@repo/config`), each `route`, `defaultRoute`, `href` and
+ *    `hrefTemplate` of `apps/admin/src/config/ia` (literals and `ADMIN_ROUTES.x.y`
+ *    references) and each `basePath` of a list in `apps/admin/src`. A literal segment
+ *    only matches a literal route segment; a slot (`:param`, `$id`, `{id}`) only matches
+ *    a route parameter — so a literal address whose own route file is gone can no longer
+ *    hide behind a `$param` route.
  * 2. No string in `apps/admin/src` or `apps/admin/test` starts with a prefix of
  *    {@link RETIRED_PREFIXES}, comparing full segments (`/sponsor` is not `/sponsors`).
- *    The list starts empty and grows with each screen move: when a move retires a prefix,
- *    add it here in the same PR.
+ *    A trailing `?query` or `#fragment` is split off before comparing. The list starts
+ *    empty and grows with each screen move: when a move retires a prefix, add it here in
+ *    the same PR.
  * 3. In `apps/api/src` and `packages/notifications/src`, everything that joins a panel
- *    address (`adminPanelHref(`, `buildAdminPanelUrl(`, an `adminUrl:` assignment) takes
- *    its path from `ADMIN_PANEL_PATHS`. A hand-written address fails whether or not the
- *    route exists: addresses must come from the map, so a move updates them in one place.
+ *    address (`adminPanelHref(`, `buildAdminPanelUrl(`, an `adminUrl:` binding) takes its
+ *    path from `ADMIN_PANEL_PATHS`. So does every hand-built join around an admin-URL
+ *    base: a template literal (`` `${adminUrl}/billing/ghost` ``), a sum
+ *    (`adminUrl + '/billing/ghost'`), a `const adminUrl = ...` assignment and a JSX
+ *    `adminUrl={...}` attribute. A hand-written address fails whether or not the route
+ *    exists: addresses must come from the map, so a move updates them in one place.
  *
  * Routes are recognized by their `createFileRoute(` call, and their address is built from
  * the file name: `index` contributes nothing, `$param` is a wildcard, a trailing `_` marks
@@ -31,7 +38,12 @@
  *
  * - Strings assembled in parts that never appear whole: `['/billing', id].join('/')`,
  *   `'/billing/' + id`, or a template literal whose path comes from two variables. Only
- *   whole literals and the non-expression chunks of template literals are compared.
+ *   whole literals, the non-expression chunks of template literals, and the quoted
+ *   `/...` chunk that directly follows an admin-URL base are compared.
+ * - A join whose base does not name the admin URL: `` `${base}/billing/ghost` `` with a
+ *   `base` whose identifier never mentions `adminUrl`/`ADMIN_URL` is not recognized as
+ *   a panel join, and neither is a sum chained through a method call
+ *   (`adminUrl.replace(...) + '/x'`).
  * - A `screen` or `path` passed through a variable: not hand-written, not resolvable, so
  *   not judged. TypeScript narrows `screen` to a real key of `ADMIN_PANEL_PATHS`.
  * - Comments and JSDoc examples: stripped before scanning.
@@ -39,12 +51,17 @@
  * - `ADMIN_ROUTES` values used outside `config/ia` and `basePath`: the panel's own typed
  *   links are already checked by the compiler, and rule 1 pins the menu's declared set.
  * - Whether a route file renders anything useful: only that its name serves the address.
- * - A `route` or `basePath` built at runtime (a join of variables) in `config/ia`.
+ * - A `route`, `href`, `hrefTemplate` or `basePath` built at runtime (a join of
+ *   variables) in `config/ia`.
+ * - Template slots nested more than one brace level deep
+ *   (`` `${a({ b: { c } })}/x` ``): the slot splitter handles one level.
  *
- * Fewer than {@link MIN_ROUTES} routes, fewer than {@link MIN_MAP_SCREENS} map entries or
- * a scanned tree under its file floor ({@link MIN_ADMIN_SRC_FILES},
- * {@link MIN_ADMIN_TEST_FILES}, {@link MIN_CONFIG_IA_FILES}, {@link MIN_API_FILES},
- * {@link MIN_NOTIFICATIONS_FILES}) is an untrustworthy scan and fails closed.
+ * Fewer than {@link MIN_ROUTES} routes, fewer than {@link MIN_MAP_SCREENS} map entries,
+ * fewer extracted addresses than the declared-address floors ({@link MIN_IA_ROUTE_ADDRESSES},
+ * {@link MIN_BASE_PATH_ADDRESSES}) or a scanned tree under its file floor
+ * ({@link MIN_ADMIN_SRC_FILES}, {@link MIN_ADMIN_TEST_FILES}, {@link MIN_CONFIG_IA_FILES},
+ * {@link MIN_API_FILES}, {@link MIN_NOTIFICATIONS_FILES}) is an untrustworthy scan and
+ * fails closed.
  *
  * Exit codes: 0 = clean; 1 = a violation or an untrustworthy scan.
  */
@@ -73,17 +90,24 @@ export const MIN_ADMIN_TEST_FILES = 150;
 export const MIN_CONFIG_IA_FILES = 12;
 export const MIN_API_FILES = 1000;
 export const MIN_NOTIFICATIONS_FILES = 150;
+/** Extracted rule-1 addresses of `config/ia` (measured: 163) and list `basePath`es (measured: 42). */
+export const MIN_IA_ROUTE_ADDRESSES = 80;
+export const MIN_BASE_PATH_ADDRESSES = 20;
 
 /**
- * Address prefixes the panel retired (F6.1b starts the list; F6.1c added the three
- * always-empty destination sub-tabs). When a screen move retires a prefix, add it here
- * in the same PR — rule 2 then fails on every remaining use. A `$param` segment matches
- * any value, so a link built as `` `/destinations/${id}/accommodations` `` fails too.
+ * Address prefixes the panel retired. When a screen move retires a prefix, add it here
+ * in the same PR — rule 2 then fails on every remaining use. F6.1b started the list,
+ * F6.1c added the three always-empty destination sub-tabs and F6.1e the account-data
+ * screen and the user activity tab (the chronology returns in V2). A `$param` segment
+ * matches any value, so a link built as `` `/destinations/${id}/accommodations` `` fails
+ * too.
  */
 export const RETIRED_PREFIXES: readonly string[] = [
     '/destinations/$id/accommodations',
     '/destinations/$id/events',
-    '/destinations/$id/attractions'
+    '/destinations/$id/attractions',
+    '/account/data',
+    '/access/users/$id/activity'
 ];
 
 /** One violation, with the file and the address that names the defect (AC-F6-2.4). */
@@ -142,19 +166,34 @@ function readTree(
     return files;
 }
 
-/** Segments of an address: literal segments and `:param` for a wildcard. */
+/** Segments of an address: literal segments and `:param` for a wildcard. The trailing `?query` or `#fragment` is split off first. */
 function segmentsOf(address: string): Segments {
-    return address.split('/').filter((segment) => segment.length > 0);
+    const path = address.split(/[?#]/)[0] ?? address;
+    return path.split('/').filter((segment) => segment.length > 0);
 }
 
-/** Whether both sides agree, segment by segment, with `:param` matching anything. */
-function segmentsMatch(left: Segments, right: Segments): boolean {
+/**
+ * A slot segment: the declared address fills it with a value that comes from a template
+ * — the `:param` of a map path, the `$id` of an entity-paths literal or the `{id}` of an
+ * `hrefTemplate`.
+ */
+function isSlot(segment: string): boolean {
+    return segment === ':param' || segment.startsWith('$') || /^\{[^}]*\}$/.test(segment);
+}
+
+/**
+ * Whether both sides agree, segment by segment. A literal segment only matches a literal
+ * one (a literal address must never hide behind a `$param` route), and a slot only
+ * matches a route parameter.
+ */
+function segmentsMatch(declared: Segments, served: Segments): boolean {
     return (
-        left.length === right.length &&
-        left.every(
-            (segment, index) =>
-                segment === ':param' || right[index] === ':param' || segment === right[index]
-        )
+        declared.length === served.length &&
+        declared.every((segment, index) => {
+            const counterpart = served[index] ?? '';
+            if (isSlot(segment)) return counterpart === ':param';
+            return !isSlot(counterpart) && segment === counterpart;
+        })
     );
 }
 
@@ -255,6 +294,25 @@ export function collectDeclaredAddresses(input: {
                 address: `ADMIN_ROUTES.${match[1]}.${match[2]}`
             });
         }
+        // Dashboard widget links: a plain `href` and an `hrefTemplate`, whose `{id}`
+        // slots are template values and read as route parameters.
+        for (const match of file.content.matchAll(/(?:\bhref|\bhrefTemplate):\s*'([^']+)'/g)) {
+            const address = match[1];
+            if (address !== undefined && address.startsWith('/')) {
+                iaRoutes.push({
+                    file: file.path,
+                    address: address.replace(/\{[^}]*\}/g, ':param')
+                });
+            }
+        }
+        for (const match of file.content.matchAll(
+            /(?:\bhref|\bhrefTemplate):\s*ADMIN_ROUTES\.(\w+)\.(\w+)/g
+        )) {
+            iaRoutes.push({
+                file: file.path,
+                address: `ADMIN_ROUTES.${match[1]}.${match[2]}`
+            });
+        }
     }
     const basePaths: { readonly file: string; readonly address: string }[] = [];
     for (const file of input.adminSrcFiles) {
@@ -327,12 +385,19 @@ export function rule1Violations(input: {
     return violations;
 }
 
+/**
+ * A quote followed by a `/...` path. The closing quote is NOT required to pair with the
+ * opening one: a stray apostrophe on the same line (`<p>Don't</p><Link to='…'/>`) would
+ * otherwise swallow the address that follows it.
+ */
+const QUOTED_PATH = /(['"])(\/[^\s'"`,;)}]*)/g;
+
 /** The string literals rule 2 compares against the retired prefixes: whole quoted strings and the leading chunk of a template literal. */
 export function panelishStrings(content: string): readonly string[] {
     const out: string[] = [];
-    for (const match of content.matchAll(/'([^'\n]*)'|"([^"\n]*)"/g)) {
-        const value = match[1] ?? match[2];
-        if (value?.startsWith('/')) out.push(value);
+    for (const match of content.matchAll(QUOTED_PATH)) {
+        const value = match[2];
+        if (value !== undefined && value.length > 0) out.push(value);
     }
     for (const match of content.matchAll(/`([^`$]*)/g)) {
         const value = match[1];
@@ -350,9 +415,9 @@ export function panelishStrings(content: string): readonly string[] {
  */
 export function addressPatternsOf(content: string): readonly string[] {
     const out: string[] = [];
-    for (const match of content.matchAll(/'([^'\n]*)'|"([^"\n]*)"/g)) {
-        const value = match[1] ?? match[2];
-        if (value?.startsWith('/')) out.push(value);
+    for (const match of content.matchAll(QUOTED_PATH)) {
+        const value = match[2];
+        if (value !== undefined && value.length > 0) out.push(value);
     }
     for (const template of content.matchAll(/`(?:[^`\\]|\\.)*`/g)) {
         const raw = template[0] ?? '';
@@ -399,10 +464,108 @@ export function rule2Violations(input: {
     return violations;
 }
 
+/** Identifiers whose name says they hold the panel base URL: `adminUrl`, `HOSPEDA_ADMIN_URL`, `propsAdminUrl`, ... */
+const ADMIN_BASE_NAME = /(?:[A-Za-z_$][A-Za-z0-9_$]*)?(?:[aA]dminUrl|ADMIN_URL)[A-Za-z0-9_$]*/g;
+
+/** A `+` followed by a quoted `/...` path: the sum form of a hand-built join. */
+const SUMMED_PATH = /\+\s*(['"`])(\/[^\s'"`,;)}]*)/;
+
+/** Splits a template literal so literal chunks and `${...}` expressions alternate: even indexes are chunks. */
+function templatePieces(raw: string): readonly string[] {
+    return raw.slice(1, -1).split(/(\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})/);
+}
+
+/**
+ * Whether one value hand-writes a deep panel address instead of taking it from the map:
+ * a quoted `/...` string, a sum onto a quoted `/...` path, or a template literal with a
+ * non-empty `/...` chunk. A value that names the map is never one.
+ */
+function handWritesDeepPath(value: string): boolean {
+    if (value.includes('ADMIN_PANEL_PATHS') || value.includes('buildAdminPanelUrl(')) return false;
+    if (SUMMED_PATH.test(value)) return true;
+    for (const template of value.matchAll(/`(?:[^`\\]|\\.)*`/g)) {
+        const pieces = templatePieces(template[0] ?? '');
+        for (let index = 0; index < pieces.length; index += 2) {
+            const chunk = pieces[index] ?? '';
+            if (chunk.startsWith('/')) return true;
+        }
+    }
+    const quoted = /^(?:'([^'\n]*)'|"([^"\n]*)")$/.exec(value.trim());
+    if (quoted !== null) {
+        const text = quoted[1] ?? quoted[2] ?? '';
+        return text.replace(/^https?:\/\/[^/]+/, '').includes('/');
+    }
+    return false;
+}
+
+/**
+ * The indexes of every hand-built panel join in a file: a template literal where an
+ * admin-URL expression is followed by a literal `/path` chunk, a sum of an admin-URL
+ * name onto a quoted `/path`, an `adminUrl:` binding, a JSX `adminUrl={...}` attribute
+ * and a `const adminUrl = ...` assignment whose value hand-writes the path. Deduplicated
+ * by line.
+ */
+function handBuiltJoins(content: string): readonly number[] {
+    const firstIndexByLine = new Map<number, number>();
+    const add = (index: number): void => {
+        const line = content.slice(0, index).split('\n').length;
+        if (!firstIndexByLine.has(line)) firstIndexByLine.set(line, index);
+    };
+    for (const template of content.matchAll(/`(?:[^`\\]|\\.)*`/g)) {
+        let afterBase = false;
+        for (const piece of templatePieces(template[0] ?? '')) {
+            if (piece.startsWith('${')) {
+                afterBase = /[aA]dminUrl|ADMIN_URL/.test(piece);
+                continue;
+            }
+            if (afterBase && piece.startsWith('/')) add(template.index ?? 0);
+            afterBase = false;
+        }
+    }
+    for (const name of content.matchAll(ADMIN_BASE_NAME)) {
+        const rest = content.slice((name.index ?? 0) + name[0].length);
+        const lineEnd = rest.indexOf('\n');
+        if (SUMMED_PATH.test(lineEnd === -1 ? rest : rest.slice(0, lineEnd))) {
+            add(name.index ?? 0);
+        }
+    }
+    for (const match of content.matchAll(/adminUrl\s*:\s*('([^'\n]*)'|"([^"\n]*)"|`[^`\n]*`)/g)) {
+        if (handWritesDeepPath(match[1] ?? '')) add(match.index ?? 0);
+    }
+    for (const match of content.matchAll(/adminUrl\s*=\s*\{/g)) {
+        // A JSX attribute value can nest braces (a template literal inside), so the
+        // value runs to the brace that closes the attribute, not the first one.
+        const open = (match.index ?? 0) + match[0].length - 1;
+        let depth = 0;
+        let close = -1;
+        for (let index = open; index < content.length; index += 1) {
+            const character = content[index];
+            if (character === '{') depth += 1;
+            if (character === '}') {
+                depth -= 1;
+                if (depth === 0) {
+                    close = index;
+                    break;
+                }
+            }
+        }
+        if (close > open && handWritesDeepPath(content.slice(open + 1, close))) {
+            add(match.index ?? 0);
+        }
+    }
+    for (const match of content.matchAll(
+        /\bconst\s+(?:[A-Za-z_$][A-Za-z0-9_$]*)?(?:[aA]dminUrl|ADMIN_URL)[A-Za-z0-9_$]*\s*=\s*([^;]+);/g
+    )) {
+        if (handWritesDeepPath(match[1] ?? '')) add(match.index ?? 0);
+    }
+    return [...firstIndexByLine.values()].sort((left, right) => left - right);
+}
+
 /**
  * Rule 3: what joins a panel address in `apps/api/src` or `packages/notifications/src`
  * takes its path from `ADMIN_PANEL_PATHS`. A hand-written `path:`, a `screen:` outside
- * the map and an `adminUrl:` with a deep link all fail, whether or not the route exists.
+ * the map and any hand-built join around an admin-URL base (template, sum, assignment
+ * or JSX attribute) all fail, whether or not the route exists.
  */
 export function rule3Violations(input: {
     readonly files: readonly ScannedFile[];
@@ -454,30 +617,14 @@ export function rule3Violations(input: {
                 });
             }
         }
-        for (const match of file.content.matchAll(
-            /adminUrl:\s*(?:(?:'([^'\n]*)')|(?:"([^"\n]*)")|(`[^`\n]*`))/g
-        )) {
-            const quoted = match[1] ?? match[2];
-            const template = match[3];
-            let handWritten: string | undefined;
-            if (quoted !== undefined) {
-                handWritten = quoted.replace(/^https?:\/\/[^/]+/, '').includes('/')
-                    ? quoted
-                    : undefined;
-            } else if (template !== undefined) {
-                handWritten = template.split(/\$\{[^}]*\}/).some((chunk) => chunk.includes('/'))
-                    ? template
-                    : undefined;
-            }
-            if (handWritten !== undefined) {
-                const line = file.content.slice(0, match.index ?? 0).split('\n').length;
-                violations.push({
-                    rule: 3,
-                    file: file.path,
-                    address: `${file.path}:${line}`,
-                    reason: 'adminUrl carries a hand-written panel address; take it from ADMIN_PANEL_PATHS'
-                });
-            }
+        for (const index of handBuiltJoins(file.content)) {
+            const line = file.content.slice(0, index).split('\n').length;
+            violations.push({
+                rule: 3,
+                file: file.path,
+                address: `${file.path}:${line}`,
+                reason: 'a hand-built panel address; take it from ADMIN_PANEL_PATHS'
+            });
         }
     }
     return violations;
@@ -499,6 +646,8 @@ export function floorFailures(measured: {
     readonly configIaFiles: number;
     readonly apiFiles: number;
     readonly notificationsFiles: number;
+    readonly iaRouteAddresses: number;
+    readonly basePathAddresses: number;
 }): readonly ScanFloorFailure[] {
     const floors: ScanFloorFailure[] = [];
     const floor = (checked: string, found: number, minimum: number): void => {
@@ -515,6 +664,8 @@ export function floorFailures(measured: {
         measured.notificationsFiles,
         MIN_NOTIFICATIONS_FILES
     );
+    floor('addresses declared by config/ia', measured.iaRouteAddresses, MIN_IA_ROUTE_ADDRESSES);
+    floor('basePaths of lists', measured.basePathAddresses, MIN_BASE_PATH_ADDRESSES);
     return floors;
 }
 
@@ -549,7 +700,9 @@ export function scanAdminPaths(): AdminPathsScan {
         adminTestFiles: adminTestFiles.length,
         configIaFiles: iaFiles.length,
         apiFiles: apiFiles.length,
-        notificationsFiles: notificationsFiles.length
+        notificationsFiles: notificationsFiles.length,
+        iaRouteAddresses: declared.iaRoutes.length,
+        basePathAddresses: declared.basePaths.length
     });
     return { routeCount: routes.length, violations, floors };
 }
