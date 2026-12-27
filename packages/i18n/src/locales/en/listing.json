@@ -50,7 +50,7 @@
         "pendingRequests_one": "{{count}} pending request",
         "pendingRequests_other": "{{count}} pending requests",
         "seeReservations": "See reservations",
-        "confirmCancel": "The departure will be cancelled and everyone who booked will be told: {{confirmed}} confirmed seats and {{pending}} pending requests.",
+        "confirmCancel": "The departure will be cancelled and everyone who booked will be told. Confirmed seats: {{confirmed}}. Pending requests: {{pending}}.",
         "pastReadOnly": "This departure already happened: only the notes and the guide can be edited.",
         "people_one": "{{count}} person",
         "people_other": "{{count}} people",
@@ -150,7 +150,7 @@
             "INVALID_TRANSITION": "That reservation already changed.",
             "TOO_LATE_TO_CANCEL": "It can no longer be cancelled: less than 2 hours to the departure.",
             "OUTSIDE_BOOKING_WINDOW": "Requests are closed: less than 2 hours to the departure.",
-            "CAPACITY_BELOW_CONFIRMED": "{{confirmed}} seats are confirmed. Cancel reservations before lowering the seats.",
+            "CAPACITY_BELOW_CONFIRMED": "Seats cannot go below what is confirmed: {{confirmed}}. Cancel reservations first.",
             "HAS_ACTIVE_RESERVATIONS": "The departure has reservations. Cancel it before deleting it.",
             "HAS_CONFIRMED_RESERVATIONS": "There are confirmed reservations. Cancel them before deleting the experience.",
             "DEPARTURE_STARTED": "That departure already happened: it cannot be cancelled, moved or resized."

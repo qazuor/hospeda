@@ -50,7 +50,7 @@
         "pendingRequests_one": "{{count}} pedido pendiente",
         "pendingRequests_other": "{{count}} pedidos pendientes",
         "seeReservations": "Ver reservas",
-        "confirmCancel": "Se va a cancelar la salida y a avisar a quienes reservaron: {{confirmed}} lugares confirmados y {{pending}} pedidos pendientes.",
+        "confirmCancel": "Se va a cancelar la salida y a avisar a quienes reservaron. Lugares confirmados: {{confirmed}}. Pedidos pendientes: {{pending}}.",
         "pastReadOnly": "Esta salida ya pasó: solo se pueden editar las notas y el guía.",
         "people_one": "{{count}} persona",
         "people_other": "{{count}} personas",
@@ -150,7 +150,7 @@
             "INVALID_TRANSITION": "Esa reserva ya cambió de estado.",
             "TOO_LATE_TO_CANCEL": "Ya no se puede cancelar: faltan menos de 2 horas para la salida.",
             "OUTSIDE_BOOKING_WINDOW": "Ya no se puede pedir lugar: faltan menos de 2 horas para la salida.",
-            "CAPACITY_BELOW_CONFIRMED": "Hay {{confirmed}} lugares confirmados. Cancelá reservas antes de bajar el cupo.",
+            "CAPACITY_BELOW_CONFIRMED": "No podés bajar el cupo por debajo de lo confirmado: {{confirmed}}. Cancelá reservas primero.",
             "HAS_ACTIVE_RESERVATIONS": "La salida tiene reservas. Cancelala antes de eliminarla.",
             "HAS_CONFIRMED_RESERVATIONS": "Hay reservas confirmadas. Cancelalas antes de eliminar la experiencia.",
             "DEPARTURE_STARTED": "Esa salida ya pasó: no se puede cancelar ni cambiar su fecha o su cupo."
