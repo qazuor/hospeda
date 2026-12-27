@@ -61,6 +61,11 @@
             "minuteShort": "min"
         },
         "hours": "Horário de funcionamento",
+        "address": {
+            "title": "Localização",
+            "floor": "andar",
+            "apartment": "apto."
+        },
         "meetingPoint": {
             "title": "Ponto de encontro",
             "howToGetThere": "Como chegar",

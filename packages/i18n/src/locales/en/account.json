@@ -2952,6 +2952,7 @@
             "floor": "Floor",
             "apartment": "Unit or shop",
             "venueMapLabel": "Map with your venue location",
+            "experienceAddressHint": "The address is optional. If you fill it in, it is published on your listing, so do not enter your home address unless you want it shown. The city comes from the destination you chose in Basic information.",
             "meetingPointTitle": "Meeting point",
             "meetingPoint": "Where the experience starts",
             "meetingPointHint": "It can be an address or a landmark.",

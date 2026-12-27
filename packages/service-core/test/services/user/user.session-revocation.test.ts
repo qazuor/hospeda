@@ -19,8 +19,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@repo/db', () => ({
-    sessions: { userId: 'sessions.user_id' },
+    sessions: { id: 'sessions.id', userId: 'sessions.user_id' },
     eq: (column: unknown, value: unknown) => ({ column, value }),
+    ne: (column: unknown, not: unknown) => ({ column, not }),
+    and: (...all: unknown[]) => ({ all }),
     getDb: vi.fn()
 }));
 
@@ -72,6 +74,21 @@ describe('revokeUserSessions', () => {
         expect(whereSpy).toHaveBeenCalledWith({
             column: 'sessions.user_id',
             value: DELETED_USER_ID
+        });
+    });
+
+    it('keeps the excepted session and stays scoped to that ONE account (HOS-4419)', async () => {
+        const { client, whereSpy } = createDeleteSpy();
+        mockGetDb.mockReturnValue(client);
+
+        await revokeUserSessions({ userId: DELETED_USER_ID, exceptSessionId: 'current-session' });
+
+        expect(whereSpy).toHaveBeenCalledTimes(1);
+        expect(whereSpy).toHaveBeenCalledWith({
+            all: [
+                { column: 'sessions.user_id', value: DELETED_USER_ID },
+                { column: 'sessions.id', not: 'current-session' }
+            ]
         });
     });
 

@@ -164,6 +164,25 @@ const WhatsNewCatalogSchema = z.array(WhatsNewEntrySchema).min(0);
 // distinct from when the batch was published. Do not "fix" this mismatch by
 // renaming the ids to match `publishedAt`.
 export const whatsNewEntries: WhatsNewEntry[] = WhatsNewCatalogSchema.parse([
+    // origin: #5564
+    {
+        id: '2026-12-27-cron-jobs-from-terminal',
+        publishedAt: 'on-promotion',
+        highlight: false,
+        roles: ['SUPER_ADMIN'],
+        section: 'editor',
+        title: {
+            es: 'Tareas programadas desde la terminal, sin copiar la sesión',
+            en: 'Scheduled jobs from the terminal, without copying your session',
+            pt: 'Tarefas agendadas pelo terminal, sem copiar a sessão'
+        },
+        body: {
+            es: 'Ya podés listar y ejecutar las tareas programadas desde la terminal sin copiar la sesión del navegador. Cada ejecución queda en el historial con su origen.',
+            en: 'You can now list and run scheduled jobs from the terminal without copying your browser session. Each run is kept in the history with its origin.',
+            pt: 'Agora você pode listar e executar as tarefas agendadas pelo terminal sem copiar a sessão do navegador. Cada execução fica no histórico com sua origem.'
+        },
+        translations: { en: 'machine', pt: 'machine' }
+    },
     // origin: #5514
     {
         id: '2026-12-26-rate-each-aspect-venue-experience-reviews',

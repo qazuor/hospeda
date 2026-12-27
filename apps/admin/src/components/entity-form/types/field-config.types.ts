@@ -105,7 +105,6 @@ export type FieldTypeConfig =
     | EventLocationSelectFieldConfig
     | EventOrganizerSelectFieldConfig
     | PostSelectFieldConfig
-    | PostSponsorshipSelectFieldConfig
     | FeatureSelectFieldConfig
     | AmenitySelectFieldConfig
     | TagSelectFieldConfig
@@ -250,6 +249,13 @@ export type CoordinatesFieldConfig = {
         street?: string;
         number?: string;
         /**
+         * Field id holding the selected destination id. When set, its NAME is
+         * looked up at geocode time and used as the city, so it works on create
+         * and follows a destination changed but not yet saved (HOS-806). Wins
+         * over `cityContext`.
+         */
+        destinationId?: string;
+        /**
          * Optional read-only field id whose value seeds the forward-geocode
          * query with city context (e.g. the projected `cityDestination.name`).
          */
@@ -260,6 +266,21 @@ export type CoordinatesFieldConfig = {
      * Defaults to `['ar']` for the Hospeda Argentina use case.
      */
     geocodingCountryCodes?: string[];
+    /**
+     * Stores the point in two flat NUMBER (or null) form values instead of the
+     * field's own `{ lat, long }` object (HOS-806, experience meeting point).
+     * The field id must be the `lat` one; `getFieldValueIds` adds the other to
+     * the save payload.
+     */
+    valueMapping?: {
+        lat: string;
+        long: string;
+    };
+    /**
+     * Hides the «only an approximate area is shown» notice, for listings whose
+     * public map is exact.
+     */
+    hidePrivacyNotice?: boolean;
 };
 
 /**
@@ -417,11 +438,6 @@ export type EventLocationSelectFieldConfig = BaseEntitySelectFieldConfig;
  * Event organizer select field configuration
  */
 export type EventOrganizerSelectFieldConfig = BaseEntitySelectFieldConfig;
-
-/**
- * Post sponsorship select field configuration
- */
-export type PostSponsorshipSelectFieldConfig = BaseEntitySelectFieldConfig;
 
 /**
  * Post select field specific configuration

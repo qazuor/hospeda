@@ -392,6 +392,27 @@ describe('projectPublicListing', () => {
         expect(granted.meetingPointLong).toBe(-58.23);
     });
 
+    it('publishes the address on a plan without directions (HOS-806)', async () => {
+        const location = { street: 'Av. Costanera', number: '12' };
+        mocks.effectiveSet.mockResolvedValueOnce(effective([], VerticalEnum.EXPERIENCE));
+
+        const [projected] = (await projectPublicListings({
+            vertical: 'experience',
+            listings: [
+                {
+                    id: 'exp',
+                    ownerId: 'owner',
+                    businessLines: ['standard'],
+                    meetingPoint: 'Muelle 3',
+                    location
+                }
+            ]
+        })) as unknown as ReadonlyArray<Record<string, unknown>>;
+
+        expect(projected?.location).toEqual(location);
+        expect(projected?.meetingPointDirectionsEnabled).toBe(false);
+    });
+
     it('preserves null directions with a granted key and preserves the card shape', async () => {
         mocks.effectiveSet.mockResolvedValueOnce(
             effective([{ key: 'manage_experience_directions', value: 1 }], VerticalEnum.EXPERIENCE)

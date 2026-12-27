@@ -59,7 +59,6 @@
  */
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { notificationLogModel } from '@repo/db';
 import {
     findEmailCatalogEntry,
     parseEmailTemplateTag,
@@ -71,6 +70,7 @@ import type { Context } from 'hono';
 import { z } from 'zod';
 import { captureEmailOpen, type EmailOpenInput } from '../../lib/email-open-analytics';
 import { createPerRouteRateLimitMiddleware } from '../../middlewares/rate-limit';
+import { bouncedAddressLog } from '../../services/email-outbox/bounced-address-log';
 import { createRouter } from '../../utils/create-app';
 import { env } from '../../utils/env';
 import { apiLogger } from '../../utils/logger';
@@ -216,7 +216,7 @@ async function recordHardBounce(input: {
     }
     try {
         const { inserted } = await recordProviderHardBounce({
-            log: notificationLogModel,
+            log: bouncedAddressLog,
             provider: 'brevo',
             recipient: fields.data.email,
             messageId: fields.data.messageId ?? null,

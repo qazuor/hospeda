@@ -13,6 +13,8 @@ import {
     ServiceErrorCode
 } from '@repo/schemas';
 import { createSystemActor, MessageService } from '@repo/service-core';
+import { adminMutationAudit } from '../../../middlewares/admin-mutation-audit';
+import { requireConversationPermission } from '../../../middlewares/require-conversation-permission.middleware';
 import { getActorFromContext } from '../../../utils/actor';
 import { createRouter } from '../../../utils/create-app';
 import { apiLogger } from '../../../utils/logger';
@@ -41,29 +43,21 @@ const SYSTEM_ACTOR = createSystemActor({
 
 const router = createRouter();
 
+const requireReplyPermission = requireConversationPermission({
+    anyOf: [PermissionEnum.CONVERSATION_REPLY_OWN, PermissionEnum.CONVERSATION_REPLY_ANY],
+    message: 'Permission denied: conversation reply permission required'
+});
+const auditReply = adminMutationAudit({ requestBody: CreateMessageSchema });
+
 /**
  * POST /:id/messages
  * Posts an OWNER-side message to a conversation.
  * Returns the created message row with status 201.
  */
-router.post('/:id/messages', async (c) => {
+router.post('/:id/messages', requireReplyPermission, auditReply, async (c) => {
     try {
         const conversationId = c.req.param('id');
         const actor = getActorFromContext(c);
-
-        const hasReplyOwn = actor.permissions.includes(PermissionEnum.CONVERSATION_REPLY_OWN);
-        const hasReplyAny = actor.permissions.includes(PermissionEnum.CONVERSATION_REPLY_ANY);
-
-        if (!hasReplyOwn && !hasReplyAny) {
-            return createErrorResponse(
-                {
-                    code: ServiceErrorCode.FORBIDDEN,
-                    message: 'Permission denied: conversation reply permission required'
-                },
-                c,
-                403
-            );
-        }
 
         const rawBody = await c.req.json().catch(() => null);
         const parseResult = CreateMessageSchema.safeParse(rawBody);

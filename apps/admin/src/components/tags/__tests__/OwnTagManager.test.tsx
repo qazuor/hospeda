@@ -43,17 +43,9 @@ function Wrapper({ children }: { readonly children: ReactNode }) {
 
 const API_BASE = 'http://localhost:3001/api/v1';
 
-const mockPaginatedTags = (items: unknown[], page = 1) => ({
+const mockOwnTagsResponse = (tags: unknown[]) => ({
     success: true,
-    data: {
-        items,
-        pagination: {
-            page,
-            pageSize: 25,
-            total: items.length,
-            totalPages: Math.ceil(items.length / 25)
-        }
-    }
+    data: { tags }
 });
 
 const mockQuota = (used: number, limit: number) => ({
@@ -80,7 +72,7 @@ const mockTag = (overrides: Record<string, unknown> = {}) => ({
 // Default handlers (registered per-test via server.use)
 function setupDefaultHandlers(tags: unknown[] = [], quota = { used: 2, limit: 50 }) {
     server.use(
-        http.get(`${API_BASE}/admin/tags/own`, () => HttpResponse.json(mockPaginatedTags(tags))),
+        http.get(`${API_BASE}/admin/tags/own`, () => HttpResponse.json(mockOwnTagsResponse(tags))),
         http.get(`${API_BASE}/admin/tags/own/quota`, () =>
             HttpResponse.json(mockQuota(quota.used, quota.limit))
         )
@@ -216,7 +208,7 @@ describe('OwnTagManager', () => {
             http.get(`${API_BASE}/admin/tags/own`, ({ request }) => {
                 const url = new URL(request.url);
                 capturedSearchParams.push(url.searchParams.get('lifecycleState') ?? '');
-                return HttpResponse.json(mockPaginatedTags([]));
+                return HttpResponse.json(mockOwnTagsResponse([]));
             }),
             http.get(`${API_BASE}/admin/tags/own/quota`, () => HttpResponse.json(mockQuota(0, 50)))
         );

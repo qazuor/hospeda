@@ -63,7 +63,8 @@ describe('staging queries: no inferred features (HOS-3256)', () => {
                 experienceType: ExperienceTypeEnum.KAYAK_RENTAL,
                 featureSlugs: ['river_access', 'river_view', 'outdoor_activity']
             },
-            params: { type: 'KAYAK_RENTAL' }
+            // HOS-4510: an outing is not a rental, so the word searches instead.
+            params: { q: 'kayak' }
         },
         {
             query: 'algo tranqui para tomar con amigos',

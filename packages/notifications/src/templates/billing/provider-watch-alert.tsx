@@ -1,4 +1,5 @@
 import { Hr, Text } from '@react-email/components';
+import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { Button, EmailLayout, emailPalette } from '@repo/email';
 import { Heading } from '../components/heading.js';
 import { InfoRow } from '../components/info-row.js';
@@ -100,7 +101,10 @@ export function ProviderWatchAlert(props: ProviderWatchAlertProps) {
         count: props.alerts.length,
         ...(props.run === undefined ? {} : { outcome: props.run.outcome })
     });
-    const panelHref = adminPanelHref({ adminUrl: props.adminUrl, path: '/billing/settings' });
+    const panelHref = adminPanelHref({
+        adminUrl: props.adminUrl,
+        path: ADMIN_PANEL_PATHS.billingSettings.path()
+    });
     return (
         <EmailLayout
             variant="staff"
@@ -166,7 +170,8 @@ export function ProviderWatchAlert(props: ProviderWatchAlertProps) {
                 <Button href={panelHref}>Abrir la vigilancia del proveedor</Button>
             ) : (
                 <Text>
-                    Lo encontrás en el panel de administración: Facturación → Configuración.
+                    Lo encontrás en el panel de administración:{' '}
+                    {ADMIN_PANEL_PATHS.billingSettings.menuPath}.
                 </Text>
             )}
         </EmailLayout>

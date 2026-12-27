@@ -271,6 +271,133 @@ describe('ListingSearchChatPanel', () => {
         );
     });
 
+    it.each([
+        ['es', 'Mensaje', 'No encontramos exactamente eso; te mostramos resultados parecidos.'],
+        ['en', 'Message', "We didn't find exactly that; here are similar results."],
+        ['pt', 'Mensagem', 'Não encontramos exatamente isso; mostramos resultados parecidos.']
+    ] as const)('%s: retries once, broader, when the filtered search is empty', async (locale, label, notice) => {
+        // Arrange
+        const item = { id: '1', slug: 'kayak', name: 'Kayak al atardecer', type: 'EXCURSION' };
+        listFetch
+            .mockImplementationOnce(async () =>
+                Response.json({ success: true, data: { items: [] } })
+            )
+            .mockImplementation(async () =>
+                Response.json({ success: true, data: { items: [item] } })
+            );
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'experience',
+                        params: { type: 'BOAT_TRIP' },
+                        broadenedParams: { q: 'kayak' },
+                        intent: {}
+                    }
+                },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale={locale}
+                apiUrl="http://localhost:3001"
+                currentUrl={`/${locale}/experiencias/`}
+                vertical="experience"
+            />
+        );
+
+        // Act
+        await ask('kayak', label);
+
+        // Assert
+        expect(await screen.findByText(notice)).toBeTruthy();
+        expect(screen.getByTestId('ai-search-results-link').getAttribute('href')).toBe(
+            `/${locale}/experiencias/?q=kayak`
+        );
+        expect(listFetch).toHaveBeenCalledTimes(2);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry when the filtered search has results', async () => {
+        // Arrange
+        const item = { id: '1', slug: 'bar', name: 'Bar del Río', type: 'BAR' };
+        listFetch.mockImplementation(async () =>
+            Response.json({ success: true, data: { items: [item] } })
+        );
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'venue',
+                        params: { type: 'BAR' },
+                        broadenedParams: { q: 'bar' },
+                        intent: {}
+                    }
+                },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                vertical="venue"
+            />
+        );
+
+        // Act
+        await ask('un bar');
+
+        // Assert
+        await screen.findByRole('list', { name: 'Adelanto de resultados' });
+        expect(listFetch).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('ai-search-broadened')).toBeNull();
+        expect(screen.getByRole('link', { name: 'Ver todos' }).getAttribute('href')).toBe(
+            '/es/comer-y-salir/?type=BAR'
+        );
+    });
+
+    it('retries only once and keeps the original link when the broader search is empty too', async () => {
+        // Arrange
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'venue',
+                        params: { type: 'BAR' },
+                        broadenedParams: { q: 'bar' },
+                        intent: {}
+                    }
+                },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                vertical="venue"
+            />
+        );
+
+        // Act
+        await ask('un bar');
+
+        // Assert
+        expect(await screen.findByText(/No encontramos resultados con estos filtros/)).toBeTruthy();
+        expect(listFetch).toHaveBeenCalledTimes(2);
+        expect(screen.getByRole('link', { name: 'Ver todos' }).getAttribute('href')).toBe(
+            '/es/comer-y-salir/?type=BAR'
+        );
+        expect(screen.queryByTestId('ai-search-broadened')).toBeNull();
+    });
+
     it('reports a failed public listing request as an error, not as zero results', async () => {
         // Arrange
         listFetch.mockImplementation(async () => new Response('{}', { status: 500 }));

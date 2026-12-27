@@ -44,6 +44,8 @@ export interface ListingSearchVerticalDefinition {
      * slot that is not listed cannot be emitted at all.
      */
     readonly slotKeys: readonly AiListingSearchIntentKey[];
+    /** Extra extraction rules sent with every request, whatever the editable prompt says. */
+    readonly extractionRules: readonly string[];
     /** What the vertical lists, in English, for the conversational reply prompt. */
     readonly subject: string;
     /**

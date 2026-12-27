@@ -2952,6 +2952,7 @@
             "floor": "Piso",
             "apartment": "Departamento o local",
             "venueMapLabel": "Mapa con la ubicación de tu local",
+            "experienceAddressHint": "La dirección es opcional. Si la completás, se publica en tu ficha, así que no cargues la de tu casa si no querés mostrarla. La ciudad sale del destino que elegiste en Información básica.",
             "meetingPointTitle": "Punto de encuentro",
             "meetingPoint": "Dónde arranca la experiencia",
             "meetingPointHint": "Puede ser una dirección o una referencia del lugar.",
