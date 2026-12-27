@@ -26,7 +26,12 @@
 import { AI_LISTING_SEARCH_MAX_UNAPPLIED_TERMS, type AiListingSearchIntent } from '@repo/schemas';
 import { type ListingCatalog, resolveCatalogSlugs } from './listing-search.catalog.js';
 import { splitNamedFeatureSlugs } from './listing-search.named-features.js';
-import { asksToRent, isRentalType, pickActivityWord } from './listing-search.rental-guard.js';
+import {
+    asksToRent,
+    isRentalType,
+    pickActivityWord,
+    rentalKeyWord
+} from './listing-search.rental-guard.js';
 import type {
     ListingSearchParams,
     ListingSearchVerticalDefinition
@@ -196,7 +201,8 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         experienceType !== undefined &&
         isRentalType(experienceType) &&
         experienceType !== input.carriedType &&
-        !asksToRent(input.userTexts)
+        // Only this turn: an old «alquiler» must not license a new activity.
+        !asksToRent(input.userTexts.slice(-1))
             ? experienceType
             : undefined;
     const appliedExperienceType = droppedRentalType === undefined ? experienceType : undefined;
@@ -235,16 +241,23 @@ export function resolveListingTurn(input: ResolveListingTurnInput): ResolveListi
         else intent.city = city;
     }
 
-    const keyWord = pickActivityWord({
-        userTexts: input.userTexts,
-        city: intent.city,
-        // A word that names an applied feature already filters on its own.
-        isCovered: (word) =>
-            splitNamedFeatureSlugs({
-                slugs: intent.featureSlugs ?? [],
-                userTexts: [word]
-            }).named.length > 0
-    });
+    // Best source first: the rental type's own word, the model's `q`, and only
+    // then the user's words, which carry conversational filler.
+    const pickFrom = (texts: readonly string[]): string | undefined =>
+        pickActivityWord({
+            userTexts: texts,
+            city: intent.city,
+            // A word that names an applied feature already filters on its own.
+            isCovered: (word) =>
+                splitNamedFeatureSlugs({
+                    slugs: intent.featureSlugs ?? [],
+                    userTexts: [word]
+                }).named.length > 0
+        });
+    const keyWord =
+        rentalKeyWord(experienceType) ??
+        pickFrom(input.intent.q === undefined ? [] : [input.intent.q]) ??
+        pickFrom(input.userTexts);
     const picked = pickQuery({
         q: intent.q ?? (droppedRentalType === undefined ? undefined : keyWord),
         terms: degradedTerms

@@ -11,33 +11,25 @@
  * @module apps/api/routes/ai/protected/listing-search/listing-search.rental-guard
  */
 
+import { ExperienceTypeEnum } from '@repo/schemas';
 import { toWords } from './listing-search.named-features.js';
+import { NON_KEY_WORDS } from './listing-search.stopwords.js';
 
 /** A normalized (accent-free) word that asks to rent, in es / en / pt. */
 const RENT_WORD =
-    /^(?:alquil\p{L}*|arri?end\p{L}*|rent(?:a|ar|al|als|ing|ed)?|hire|hiring|alug\p{L}*|locacao|locadora)$/u;
+    /^(?:alquil\p{L}*|arri?end\p{L}*|rent(?:a|ar|al|als|ing|ed|o|amos|acar)?|hire|hired|hiring|alug\p{L}*|locacao|locadora)$/u;
 
 /**
- * Words that never identify a listing by name: articles, verbs of wanting,
- * generic outing nouns, price and time words. Accent-free, lower-case.
+ * The word a listing of each rental type carries in its name. One word per
+ * type, not per locale: `q` matches `experiences.name`, a single Spanish
+ * column, so a translated word («caiaque», «car») would match nothing.
  */
-const NON_KEY_WORDS: ReadonlySet<string> = new Set(
-    (
-        'a al algo alguna algun apto aptos aca alla ahi bien bueno buena barato barata con como cual ' +
-        'cerca de del donde dia dias el en es esta este economico economica hacer hasta hay ir la las ' +
-        'lo los lugar lugares me menos mas mil muy mi noche o para pero pesos por que quiero busco ' +
-        'buscamos queremos quisiera salir salida sea ser sin su sus tarde manana atardecer amanecer ' +
-        'un una unas unos ver y paseo paseos excursion excursiones actividad actividades experiencia ' +
-        'experiencias tour tours recorrido visita comer tomar tomar puntuado puntuada rio gluten tacc ' +
-        'lactosa vegano vegana vegetariano vegetariana ' +
-        'an and at by do for from go i in is it me my near of on or some something the to want with ' +
-        'where activity activities trip trips ride outing experience place places looking river eat ' +
-        'drink cheap under up ' +
-        'um uma uns umas eu onde para com sem em no na do da dos das ou algum alguma quero procuro ' +
-        'passeio passeios excursao atividade experiencia lugar fazer sair comer beber barato rio ' +
-        'por entardecer'
-    ).split(' ')
-);
+const RENTAL_KEY_WORDS: Readonly<Partial<Record<string, string>>> = {
+    [ExperienceTypeEnum.KAYAK_RENTAL]: 'kayak',
+    [ExperienceTypeEnum.BIKE_RENTAL]: 'bici',
+    [ExperienceTypeEnum.CAR_RENTAL]: 'auto',
+    [ExperienceTypeEnum.QUAD_RENTAL]: 'cuatri'
+};
 
 /**
  * Whether a type is a rental one.
@@ -50,9 +42,21 @@ export function isRentalType(type: string): boolean {
 }
 
 /**
- * Whether any user message asks to rent something.
+ * The name word of a rental type.
  *
- * @param userTexts - What the user wrote.
+ * @param type - An experience type value, if any.
+ * @returns The word, or `undefined` for a type that is not a rental.
+ */
+export function rentalKeyWord(type: string | undefined): string | undefined {
+    return type !== undefined && Object.hasOwn(RENTAL_KEY_WORDS, type)
+        ? RENTAL_KEY_WORDS[type]
+        : undefined;
+}
+
+/**
+ * Whether any of the texts asks to rent something.
+ *
+ * @param userTexts - The messages to check.
  * @returns `true` when a rent word appears.
  */
 export function asksToRent(userTexts: readonly string[]): boolean {
@@ -73,13 +77,18 @@ export interface PickActivityWordInput {
     readonly isCovered?: (word: string) => boolean;
 }
 
+/** `kayaks` → `kayak`. The cut word is still a substring of the plural name. */
+function singular(word: string): string {
+    return word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word;
+}
+
 /**
  * Picks the one word that says what the user is after. The list endpoints match
  * `q` as a single substring of the name, so one word is all that can be used.
- * Newest message first; the word keeps its accents, as the name match does.
+ * Newest text first; the word keeps its accents, as the name match does.
  *
  * @param input - See {@link PickActivityWordInput}.
- * @returns The word, or `undefined` when the user named nothing specific.
+ * @returns The word, in singular, or `undefined` when nothing specific was named.
  */
 export function pickActivityWord(input: PickActivityWordInput): string | undefined {
     const cityWords = new Set(toWords(input.city ?? '').split(' '));
@@ -94,12 +103,13 @@ export function pickActivityWord(input: PickActivityWordInput): string | undefin
                     plain.length >= 3 &&
                     !/\p{N}/u.test(plain) &&
                     !NON_KEY_WORDS.has(plain) &&
+                    !NON_KEY_WORDS.has(singular(plain)) &&
                     !RENT_WORD.test(plain) &&
                     !cityWords.has(plain) &&
                     input.isCovered?.(candidate) !== true
                 );
             });
-        if (word !== undefined) return word;
+        if (word !== undefined) return singular(word);
     }
     return undefined;
 }

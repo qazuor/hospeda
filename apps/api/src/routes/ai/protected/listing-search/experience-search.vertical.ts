@@ -43,7 +43,7 @@ export const EXPERIENCE_SEARCH_VERTICAL: ListingSearchVerticalDefinition = {
         'maxPrice'
     ],
     extractionRules: [
-        'Rental types (any experienceType ending in _RENTAL) apply ONLY when the user asks to rent ("alquiler", "alquilar", "rentar", "rent", "hire", "alugar", "aluguel"). This overrides the type synonym list. An activity described as an outing (e.g. "kayak al atardecer") takes an outing type or no type, with the key word in entities.q.'
+        'Rental types (any experienceType ending in _RENTAL) apply ONLY when the user asks to rent ("alquiler", "alquilar", "rentar", "rent", "hire", "alugar", "aluguel"). This overrides the type synonym list. An activity described as an outing (e.g. "kayak al atardecer") takes an outing type or no type, with the key word in entities.q. A rental type already in the CURRENT FILTER SET is kept unless the user changes activity.'
     ],
     subject: 'tourist experiences and activities (excursions, boat trips, rentals, guided tours)',
     mapToParams: mapExperienceParams,

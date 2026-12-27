@@ -41,7 +41,12 @@ describe('rent words', () => {
         'kayak rental',
         'rent a car',
         'aluguel de caiaque',
-        'onde alugar uma bicicleta'
+        'onde alugar uma bicicleta',
+        'te rento un kayak',
+        'rentamos una bici',
+        'rentacar en Colón',
+        'we hire bikes',
+        'hired a car'
     ])('"%s" asks to rent', (text) => {
         expect(asksToRent([text])).toBe(true);
     });
@@ -62,9 +67,22 @@ describe('pickActivityWord', () => {
         ['un paseo en lancha por el río', 'lancha'],
         ['alquiler de kayak en Colón', 'kayak'],
         ['quiero salir a comer', undefined],
-        ['constructor', 'constructor']
+        ['constructor', 'constructor'],
+        ['me gustaría andar en kayak', 'kayak'],
+        ['hola, busco kayak', 'kayak'],
+        ['estoy buscando un paseo en lancha', 'lancha'],
+        ['quería hacer kayak este finde', 'kayak'],
+        ['qué puedo hacer', undefined],
+        ['somos 4 y queremos kayak', 'kayak'],
+        ['can you find me a kayak', 'kayak'],
+        ['olá, estou procurando um caiaque para amanhã', 'caiaque'],
+        ['dos kayaks', 'kayak']
     ])('"%s" → %s', (text, expected) => {
         expect(pickActivityWord({ userTexts: [text], city: 'Colón' })).toBe(expected);
+    });
+
+    it('skips a refinement that names no activity', () => {
+        expect(pickActivityWord({ userTexts: ['kayak', 'que tenga wifi'] })).toBe('kayak');
     });
 
     it('falls back to an earlier message when the last one has no activity word', () => {
@@ -104,6 +122,50 @@ describe('rental post-guard', () => {
         });
 
         expect(turn.params).toEqual({ type: 'KAYAK_RENTAL' });
+    });
+});
+
+describe('key word sources', () => {
+    it.each([
+        [ExperienceTypeEnum.KAYAK_RENTAL, 'kayak'],
+        [ExperienceTypeEnum.BIKE_RENTAL, 'bici'],
+        [ExperienceTypeEnum.CAR_RENTAL, 'auto'],
+        [ExperienceTypeEnum.QUAD_RENTAL, 'cuatri']
+    ])('a dropped %s gives the word "%s", whatever the chatter', (experienceType, word) => {
+        const turn = run({ query: 'me encantaría salir', intent: { experienceType } });
+
+        expect(turn.params).toEqual({ q: word });
+    });
+
+    it("takes the model's q over the user's words", () => {
+        const turn = run({
+            query: 'hola, busco kayak',
+            intent: { q: 'kayak', experienceType: ExperienceTypeEnum.EXCURSION }
+        });
+
+        expect(turn.broadenedParams).toEqual({ q: 'kayak' });
+    });
+
+    it("takes the model's q even when the message says something else first", () => {
+        const turn = run({
+            query: 'algo distinto, tipo piragua',
+            intent: { q: 'canoa', experienceType: ExperienceTypeEnum.EXCURSION }
+        });
+
+        expect(turn.broadenedParams).toEqual({ q: 'canoa' });
+    });
+
+    it('only the current message can ask to rent', () => {
+        const turn = resolveListingTurn({
+            definition: LISTING_SEARCH_VERTICALS.experience,
+            intent: { experienceType: ExperienceTypeEnum.KAYAK_RENTAL },
+            droppedTerms: [],
+            catalog: EMPTY_CATALOG,
+            destinationId: undefined,
+            userTexts: ['alquiler de bicis', 'mejor un paseo en kayak']
+        });
+
+        expect(turn.droppedRentalType).toBe(ExperienceTypeEnum.KAYAK_RENTAL);
     });
 });
 
@@ -162,6 +224,7 @@ describe('extraction prompt', () => {
             });
 
         expect(build('experience')).toContain('_RENTAL');
+        expect(build('experience')).toContain('CURRENT FILTER SET is kept');
         expect(build('venue')).not.toContain('_RENTAL');
     });
 });

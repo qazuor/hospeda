@@ -320,6 +320,47 @@ describe('ListingSearchChatPanel', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
+    it('does not retry when the filtered search has results', async () => {
+        // Arrange
+        const item = { id: '1', slug: 'bar', name: 'Bar del Río', type: 'BAR' };
+        listFetch.mockImplementation(async () =>
+            Response.json({ success: true, data: { items: [item] } })
+        );
+        fetchMock.mockResolvedValue(
+            sseResponse([
+                {
+                    event: 'filters',
+                    data: {
+                        vertical: 'venue',
+                        params: { type: 'BAR' },
+                        broadenedParams: { q: 'bar' },
+                        intent: {}
+                    }
+                },
+                { event: 'done', data: { conversationId: null } }
+            ])
+        );
+        render(
+            <ListingSearchChatPanel
+                locale="es"
+                apiUrl="http://localhost:3001"
+                currentUrl="/es/comer-y-salir/"
+                vertical="venue"
+            />
+        );
+
+        // Act
+        await ask('un bar');
+
+        // Assert
+        await screen.findByRole('list', { name: 'Adelanto de resultados' });
+        expect(listFetch).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('ai-search-broadened')).toBeNull();
+        expect(screen.getByRole('link', { name: 'Ver todos' }).getAttribute('href')).toBe(
+            '/es/comer-y-salir/?type=BAR'
+        );
+    });
+
     it('retries only once and keeps the original link when the broader search is empty too', async () => {
         // Arrange
         fetchMock.mockResolvedValue(

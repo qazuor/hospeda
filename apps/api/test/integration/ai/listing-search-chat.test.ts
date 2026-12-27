@@ -570,6 +570,29 @@ describe('POST /search-chat — venue / experience verticals (HOS-3049)', () => 
             expect(mockRecordAiUsage).toHaveBeenCalledTimes(1);
         });
 
+        it('keeps a rental type applied in the previous turn (HOS-4510)', async () => {
+            // Arrange
+            nextGenerateObject.current = {
+                confidence: 0.9,
+                entities: { experienceType: 'KAYAK_RENTAL' }
+            };
+
+            // Act
+            const res = await app.request(ENDPOINT, {
+                method: 'POST',
+                headers: headers({ authenticated: true }),
+                body: body({
+                    vertical: 'experience',
+                    listingFilters: { experienceType: 'KAYAK_RENTAL' },
+                    ...saying('en Colón')
+                })
+            });
+            const filters = filtersFrame(await readFrames(res));
+
+            // Assert
+            expect(filters.params).toEqual({ type: 'KAYAK_RENTAL' });
+        });
+
         it('never emits a slot of another vertical', async () => {
             // Arrange: a venue slot in an experience answer.
             nextGenerateObject.current = {
