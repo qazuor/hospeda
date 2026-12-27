@@ -10,6 +10,7 @@ import {
     childSkipNow,
     childSkipPorts,
     childSkipRow,
+    expectRefusedOnlyForChild,
     fakeFactDb,
     ownerOf
 } from './support/agreement-child-skip-fixtures.ts';
@@ -79,11 +80,11 @@ describe.each(CHILD_SKIP_CASES)('cancellation facts of $name (HOS-3543)', ({
         const row = childSkipRow({ paymentMethod, status });
         const ports = childSkipPorts();
         state.db = fakeFactDb(new Map([[subscriptions, [row]]]));
-        const result = await cancelDirectSubscription(
-            { actor: ownerOf(row), subscriptionId: row.id },
-            ports
-        );
-        expect(result.outcome).toBe('CANCELLED');
+        await expectRefusedOnlyForChild({
+            row,
+            act: cancelDirectSubscription({ actor: ownerOf(row), subscriptionId: row.id }, ports),
+            outcome: 'CANCELLED'
+        });
         expectFacts(ports.billingFacts.emit, row.id, path);
     });
 

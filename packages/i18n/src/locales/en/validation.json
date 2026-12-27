@@ -1403,6 +1403,25 @@
                     "min": "El plan slug debe tener al menos {{min}} caracteres"
                 }
             }
+        },
+        "agreement": {
+            "lines": {
+                "duplicateVertical": "A vertical cannot be repeated"
+            },
+            "graceDays": {
+                "paymentMethodMismatch": "Grace days apply only to card payments, and card payments require them"
+            }
+        },
+        "privatePlan": {
+            "entitlements": {
+                "duplicate": "Entitlements must not repeat"
+            },
+            "limits": {
+                "duplicate": "Limits must not repeat"
+            },
+            "complements": {
+                "duplicate": "Complements must not repeat"
+            }
         }
     },
     "listing": {

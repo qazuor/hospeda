@@ -100,6 +100,13 @@ keep the order and document it, rather than move the gate after auth.
 | Integrations backfill (HOS-2780): a real run is already going on in this API process | **409** | `CONFLICT`; public `error.details.holderRunId` is the running backfill's ID |
 | Integrations backfill (HOS-2780): an admin dry run over more than 20,000 source rows (it runs inside the request) | **422** | `VALIDATION_ERROR`; `error.reason = INTEGRATION_BACKFILL_DRY_RUN_TOO_LARGE`, public `error.details` `{ sourceRows, maxSourceRows, command }` names the `pnpm integrations:backfill --client=<slug> --dry-run` to run instead |
 | Plan or limit gate | **403** | `ENTITLEMENT_REQUIRED` / `LIMIT_REACHED` |
+| Agreement link token dead (public `POST /api/v1/public/billing/agreement-links/resolve` and `/authorize`, HOS-2211): unknown token | **404** | `NOT_FOUND` |
+| Agreement link token dead: revoked, expired, used, or the version/agreement no longer `OFFERED`; `error.reason: 'AGREEMENT_LINK_NO_LONGER_VALID'`, `details.cause` is `REPLACED`, `REVOKED`, `VERSION_CLOSED`, `USED` or `EXPIRED` (public) | **410** | `GONE` |
+| Agreement refusal on the admin/protected tiers (HOS-2211): `AGREEMENT_ALREADY_OFFERED` / `_ALREADY_LIVE` (`details.existingAgreementId`), `AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION` / `_HAS_PERMANENT_GRANT` (`details.blocking`), `AGREEMENT_PREVIOUS_NOT_ENDED` (`details.previousAgreementId`), `AGREEMENT_CUSTOMER_EXISTS` (`details.userId`), `AGREEMENT_CHILD_ACT_ON_PAYER` (`details.payerSubscriptionId`), `AGREEMENT_END_MODE_NOT_AVAILABLE` (`details.allowedModes`), `AGREEMENT_VERSION_NOT_OFFERED` (`details.offeredVersionId`), `AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED` (`details.providerAmountMinor`) | **409** | `ALREADY_EXISTS` |
+| Agreement refusal answered as a business rule (HOS-2211): `AGREEMENT_PROVIDER_REJECTED_AMOUNT` (`details.versionId`), `AGREEMENT_TOURIST_VIP_REDUNDANT` (`details.inheritingSubscriptionId`), `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE` (`details.addonVersionId`, `details.why`) | **422** | `VALIDATION_ERROR` |
+| Agreement refusal on the public link tier (HOS-2211, AC-4.12): every `AgreementAuthorizeBlockReasonSchema` value except the freeze collapses into ONE 409 `AGREEMENT_NOT_AVAILABLE` with no `details` (the real reason stays in the log and in the protected/admin tiers, so the link holder learns nothing about the customer's other billing); `NEW_PAID_SIGNUPS_FROZEN` keeps its own answer and copy | **409** | `ALREADY_EXISTS` |
+| Agreement refusal without public detail (HOS-2211, admin/protected/link tiers): `AGREEMENT_NOT_LIVE`, `AGREEMENT_NOT_CARD`, `AGREEMENT_NO_PAYER`, `AGREEMENT_PAYER_NOT_ACTIVE`, `AGREEMENT_PAYER_STATE_UNSUPPORTED`, `AGREEMENT_PAYER_AUTHORIZING`, `AGREEMENT_VERSION_NOT_APPLYING`, `AGREEMENT_VERSION_ALREADY_APPLIED`, `AGREEMENT_VERSION_CHANGE_IN_PROGRESS`, `AGREEMENT_CHANGE_REQUIRES_NEW_AGREEMENT`, `AGREEMENT_COURTESY_NOT_AVAILABLE`, `AGREEMENT_PAUSE_NOT_AVAILABLE`, `AGREEMENT_ADDONS_NOT_AVAILABLE`, `AGREEMENT_MANAGED`, `AGREEMENT_LINK_CONCURRENT_ISSUE` | **409** | `ALREADY_EXISTS` |
+| Agreement terms refusal (HOS-2211, `POST /` and `POST /:id/versions`): `AGREEMENT_NO_LINES`, `AGREEMENT_LINE_NOT_PRIVATE`, `AGREEMENT_LINE_NOT_CURRENT`, `AGREEMENT_AMOUNT_OUT_OF_RANGE` and `AGREEMENT_GRACE_NOT_BELOW_CYCLE` (both CARD only), `AGREEMENT_CUSTOMER_UNAVAILABLE`, `AGREEMENT_VERSION_NO_CHANGE` | **422** | `VALIDATION_ERROR` |
 | Server fault | **5xx** | `INTERNAL_ERROR` |
 
 ACC:25 Partner presence emptying uses these typed rejections: missing Partner → 404 `NOT_FOUND`; forbidden actor → 403 `FORBIDDEN`; already empty or changed presence → 409 `ALREADY_EXISTS`; missing remote provider or failed remote deletion → 503 `SERVICE_UNAVAILABLE`.
@@ -430,6 +437,25 @@ so an unrelated `VALIDATION_ERROR` that happened to mimic that payload keeps its
 | `VALIDATION_ERROR` with `reason: 'BUSINESS_LINES_INVALID'` | `{ field: 'businessLines', reason }` | `apps/web/src/lib/forms/field-errors.ts` maps `details.reason` to the business-line selector's message; without it production falls back to the generic banner instead of naming the rejected rule. |
 | `VALIDATION_ERROR` with `reason: 'SECTION_ABSENT'` | `{ reason: 'SECTION_ABSENT', section }` | The admin create form needs the absent section identifier to explain which section the selected business lines do not offer. |
 | `VALIDATION_ERROR` with `reason: 'NO_SOURCE_TEXT'` | `{ reason: 'NO_SOURCE_TEXT' }` | "Traducir con IA" on a field whose Spanish source is empty (HOS-2658 AC-20). The translations section tells the owner to write the Spanish first instead of showing a generic error. Gated on the code AND the exact top-level reason; carries no listing data. |
+| `VALIDATION_ERROR` (422) with `reason: 'PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE'` | `{ addonVersionId, why }` | The private plan editor says which chosen add-on cannot be folded and why (HOS-2211). Admin-only routes; both values describe the caller's own request and the catalog. |
+| Agreement refusal reasons (HOS-2211 minor 6), matched by reason via `isAgreementReasonWithDetails` (`utils/agreement-error-reasons.ts`) | see the shapes below | The client renders the cause of each agreement refusal instead of the generic copy. Gated on the exact top-level `error.reason`, never on the code or the shape. |
+
+The agreement reasons and the `details` each one promises. On the public LINK tier the blocking refusals travel without `details` and collapse into one `AGREEMENT_NOT_AVAILABLE` (AC-4.12), and the 410 `AGREEMENT_LINK_NO_LONGER_VALID` carries only `cause`. The other link refusals keep their own reason, such as `NEW_PAID_SIGNUPS_FROZEN`, `AGREEMENT_NOT_CARD`, `COMMITMENT_TAKEN`, `PREVIOUS_ATTEMPT_*` and `PAYER_EMAIL_REQUIRED`, and the provider answers keep their public `details.cause` (AC-3.19):
+
+| `error.reason` | `details` shape | Why the client needs it |
+|---|---|---|
+| `AGREEMENT_LINK_NO_LONGER_VALID` | `{ cause }` (`REPLACED`, `REVOKED`, `VERSION_CLOSED`, `USED`, `EXPIRED`) | The link page says which way the link died instead of a generic "gone". |
+| `AGREEMENT_VERTICAL_HAS_LIVE_SUBSCRIPTION`, `AGREEMENT_VERTICAL_HAS_PERMANENT_GRANT` | `{ blocking: AgreementBlockingRow[] }` | The admin wizard names the blocking rows. |
+| `AGREEMENT_CHILD_ACT_ON_PAYER` | `{ payerSubscriptionId }` | The admin routes the act to the payer instead of the child. |
+| `AGREEMENT_ALREADY_OFFERED`, `AGREEMENT_ALREADY_LIVE` | `{ existingAgreementId }` | The wizard switches to the existing agreement. |
+| `AGREEMENT_END_MODE_NOT_AVAILABLE` | `{ allowedModes }` | The dialog lists the end modes the version actually allows. |
+| `AGREEMENT_PROVIDER_REJECTED_AMOUNT` | `{ versionId }` | The wizard marks the refused version `FAILED`. |
+| `AGREEMENT_VERSION_NOT_OFFERED` | `{ offeredVersionId }` | The card points at the version that is still offered. |
+| `AGREEMENT_PREVIOUS_NOT_ENDED` | `{ previousAgreementId }` | The card shows the previous agreement's end date. |
+| `AGREEMENT_TOURIST_VIP_REDUNDANT` | `{ inheritingSubscriptionId }` | The wizard names the subscription that already grants Tourist VIP. |
+| `AGREEMENT_PROVIDER_AMOUNT_UNEXPECTED` | `{ providerAmountMinor }` | The apply dialog shows the provider amount and asks to confirm. |
+| `PRIVATE_PLAN_COMPLEMENT_NOT_APPLICABLE` | `{ addonVersionId, why }` | The private-plan editor explains which complement and why. |
+| `AGREEMENT_CUSTOMER_EXISTS` | `{ userId }` | The wizard switches to the existing account and shows its blockers. |
 
 This list is deliberately short — a conservative choice over opening `details`
 on every 4xx, made explicitly by the issue owner (see HOS-700's decision

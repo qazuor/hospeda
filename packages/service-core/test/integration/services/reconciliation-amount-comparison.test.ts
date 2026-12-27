@@ -110,8 +110,9 @@ async function sweep(input: {
     readonly correlationId?: string;
     readonly mutations?: {
         findLatest(args: { readonly subscriptionId: string }): Promise<{
-            readonly transition: 'S30' | 'S37' | 'S10';
+            readonly transition: 'S30' | 'S37' | 'S10' | 'S52';
             readonly decidedAt: Date;
+            readonly agreementVersionId: string | null;
         } | null>;
     };
 }) {

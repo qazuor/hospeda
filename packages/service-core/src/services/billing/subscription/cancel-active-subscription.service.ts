@@ -11,6 +11,7 @@ import {
 } from '@repo/schemas';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types/index.js';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import {
     type AgreementPayerCancellation,
     cancelAgreementPayerInTx
@@ -214,6 +215,7 @@ export async function cancelActiveSubscription(
                 throw cancelActiveRejection('CANCELLATION_FORBIDDEN', 'Cancellation is forbidden');
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         }
+        assertNotAgreementChild(subscription);
         const isPayer = subscription.class === 'ACUERDO';
         if (subscription.class !== 'PRINCIPAL' && !isPayer)
             throw cancelActiveRejection(

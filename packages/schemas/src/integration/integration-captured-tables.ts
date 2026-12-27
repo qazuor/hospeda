@@ -48,7 +48,12 @@ export interface IntegrationCapturedTable {
  *   S18 writes it with `succeeded_by_id`, and it is the succession `plan_changed`
  *   `effectiveAt` (D-14), reproducible from the row by the backfill. And `created_at`:
  *   it is `subscription.created`'s `occurredAt`, so the backfill rebuilds the same
- *   instant from the row instead of the capture instant.
+ *   instant from the row instead of the capture instant. It watches
+ *   `agreement_version_id` (HOS-3438): a price decrease of an agreement moves only
+ *   that column, so the fact holds both versions. Only the ids are copied, never the
+ *   terms or the trade name.
+ * - `plan_version` copies `visibility` as a key (HOS-3438): the translator must keep a
+ *   private plan out of the outgoing catalog events.
  * - `refund` copies `executed_at` as a key: the write that moves a refund to
  *   `EXECUTED` sets it in the same statement, and it is `payment.refunded.executedAt`
  *   (D-14), reproducible from the row by the backfill.
@@ -138,7 +143,13 @@ export const INTEGRATION_CAPTURED_TABLES = {
             'succeeded_at',
             'created_at'
         ],
-        watched: ['status', 'plan_version_id', 'billing_option_id', 'succeeded_by_id']
+        watched: [
+            'status',
+            'plan_version_id',
+            'billing_option_id',
+            'succeeded_by_id',
+            'agreement_version_id'
+        ]
     },
     covered_period: {
         keys: [
@@ -168,7 +179,7 @@ export const INTEGRATION_CAPTURED_TABLES = {
         watched: ['amount']
     },
     plan_version: {
-        keys: ['id', 'plan_id', 'vertical'],
+        keys: ['id', 'plan_id', 'vertical', 'visibility'],
         watched: ['sellable', 'current']
     },
     addon_product: {

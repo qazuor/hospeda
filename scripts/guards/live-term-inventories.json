@@ -8,6 +8,20 @@
             "why": "S49 permits every live subscription status as a child origin for payer cancellation."
         },
         {
+            "file": "packages/service-core/src/services/billing/agreement/live-agreement-child-reads.ts",
+            "symbol": "findLiveAgreementChild",
+            "row": null,
+            "subject": "subscription",
+            "why": "AC-7.3: the 'this vertical has a live AGREEMENT child' predicate reads LIVE_SUBSCRIPTION_STATUSES once; reused by A2.48-A2.52."
+        },
+        {
+            "file": "packages/service-core/src/services/billing/plan-migration/plan-migration-cohort.ts",
+            "symbol": "readPlanMigrationCohort",
+            "row": null,
+            "subject": "subscription",
+            "why": "AC-7.10 (D26 for S37): the cohort EXISTS that flags a live AGREEMENT tourist child reads LIVE_SUBSCRIPTION_STATUSES once; only reads, never writes status."
+        },
+        {
             "file": "packages/db/src/models/agreement/agreement-sweep.reads.ts",
             "symbol": "findLiveAgreementPayersWithChildren",
             "row": null,

@@ -81,8 +81,8 @@ describe('TEST:B8a:7 chargeback detection S12 dispatch', () => {
         };
         const query = {
             from: () => query,
-            where: () => query,
-            limit: () => query,
+            // The class read that looks for an agreement payer awaits right here.
+            where: () => Object.assign([locked], { limit: () => query }),
             for: async () => [locked]
         };
         const updateWhere = vi.fn((_condition: SQL): never => {
@@ -123,8 +123,8 @@ describe('TEST:B8a:7 chargeback detection S12 dispatch', () => {
         };
         const query = {
             from: () => query,
-            where: () => query,
-            limit: () => query,
+            // The class read that looks for an agreement payer awaits right here.
+            where: () => Object.assign([locked], { limit: () => query }),
             for: async () => [locked]
         };
         const update = vi.fn();

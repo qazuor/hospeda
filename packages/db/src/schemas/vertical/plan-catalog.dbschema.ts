@@ -184,7 +184,7 @@ export const planVersions = pgTable(
  *
  * A metered entitlement carries two quotas, the plan's and the trial's; a
  * plain (boolean) one carries none. Both quotas are set together or not at all.
- * Immutable with its version (extras 041).
+ * Immutable with its version, except a raise on a PRIVATE one (extras 041).
  */
 export const planVersionEntitlements = pgTable(
     'plan_version_entitlement',
@@ -221,7 +221,8 @@ export const planVersionEntitlements = pgTable(
 
 /**
  * `plan_version_limit` — which limit key a plan version sets, and to what
- * value (HOS-1434, V2, AC:V2:1). Immutable with its version (extras 041).
+ * value (HOS-1434, V2, AC:V2:1). Immutable with its version, except a raise on a
+ * PRIVATE one (extras 041).
  */
 export const planVersionLimits = pgTable(
     'plan_version_limit',

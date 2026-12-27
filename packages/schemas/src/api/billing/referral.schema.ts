@@ -142,6 +142,8 @@ export const ReferralSchema = z.strictObject({
     code: ReferralCodeValueSchema,
     status: ReferralStatusSchema,
     firstChargePaymentId: z.uuid().nullable(),
+    /** First installment of a MANUAL agreement payer; never set together with the payment. */
+    firstChargeManualPaymentId: z.uuid().nullable().default(null),
     firstChargeAt: z.date().nullable(),
     qualifiedAt: z.date().nullable(),
     rewardedAt: z.date().nullable(),

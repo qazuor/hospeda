@@ -1,6 +1,6 @@
 import type { DrizzleClient } from '@repo/db';
 import { FakePaymentProvider } from '@repo/payments/fake';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import type { Actor } from '../../../../../src/types/index.ts';
 
 /** The act instant shared by the child-skip suites. */
@@ -34,8 +34,26 @@ export function childSkipRow(input: {
         createdAt: new Date('2026-12-01T12:00:00Z'),
         serviceEndsAt: input.serviceEndsAt ?? null,
         status: input.status,
-        paymentMethod: input.paymentMethod
+        paymentMethod: input.paymentMethod,
+        payerSubscriptionId: input.paymentMethod === 'AGREEMENT' ? crypto.randomUUID() : null
     };
+}
+
+/**
+ * Runs an act the customer addresses to a row by id. An agreement child is refused before
+ * anything is written and pointed at its payer (AC-7.2); an ordinary row ends with `outcome`.
+ */
+export async function expectRefusedOnlyForChild(input: {
+    readonly row: ReturnType<typeof childSkipRow>;
+    readonly act: Promise<{ readonly outcome: string }>;
+    readonly outcome: string;
+}): Promise<void> {
+    if (input.row.payerSubscriptionId)
+        await expect(input.act).rejects.toMatchObject({
+            reason: 'AGREEMENT_CHILD_ACT_ON_PAYER',
+            details: { payerSubscriptionId: input.row.payerSubscriptionId }
+        });
+    else expect((await input.act).outcome).toBe(input.outcome);
 }
 
 /** A database whose every read or write on a table resolves to the rows given for it. */

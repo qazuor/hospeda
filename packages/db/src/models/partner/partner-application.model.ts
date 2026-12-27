@@ -351,10 +351,7 @@ export const partnerApplicationModel = {
         return locale === 'en' || locale === 'pt' || locale === 'es' ? locale : 'es';
     },
 
-    /**
-     * By-user-id sibling of {@link readAccountLocaleByEmail}: the account's supported web
-     * locale, falling back to Spanish.
-     */
+    /** Reads the account's supported web locale by user id, falling back to Spanish. */
     async readAccountLocaleByUserId(args: {
         readonly tx: DrizzleClient;
         readonly userId: string;

@@ -13,6 +13,7 @@ import {
     runOrphanhood
 } from '../addon/addon-instance-a5.js';
 import type { AddonOrphanhoodPorts } from '../addon/addon-orphanhood-ports.js';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import { lockAgreementScopeForPayer } from '../agreement/agreement-scope-lock.ts';
 import {
     type AgreementPayerCancellation,
@@ -222,6 +223,7 @@ export async function cancelDirectSubscription(
                 throw cancelActiveRejection('CANCELLATION_FORBIDDEN', 'Cancellation is forbidden');
             throw cancelActiveRejection('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
         }
+        assertNotAgreementChild(row);
         if (row.class !== 'PRINCIPAL' && !scopeLock)
             throw cancelActiveRejection(
                 'CANCELLATION_NOT_PRINCIPAL',

@@ -5,6 +5,7 @@ import { isAdministrativeActionPermitted, resolveAdministrativeActionStep } from
 import { z } from 'zod';
 import type { Actor } from '../../../types';
 import { isSystemActor } from '../../../utils/system-actor';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import {
     type AgreementScopeLock,
     lockAgreementScopeForPayer
@@ -115,6 +116,7 @@ export async function readRevocation(input: {
     if (!step.allowed) throw reject('ADMINISTRATIVE_ACTION_FORBIDDEN', 'Forbidden');
 
     // c. only the contract (I-1) or an agreement payer, only from the four origins
+    assertNotAgreementChild(subscription);
     if (subscription.class !== 'PRINCIPAL' && subscription.class !== 'ACUERDO')
         throw reject('REVOCATION_NOT_PRINCIPAL', 'Only a principal subscription is revoked');
     if (!isRevocationOrigin(subscription.status))

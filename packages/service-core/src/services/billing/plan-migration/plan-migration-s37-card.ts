@@ -297,6 +297,7 @@ async function decide(
             applicationDate: planMigrationSubscriptions.applicationDate,
             class: subscriptions.class,
             status: subscriptions.status,
+            paymentMethod: subscriptions.paymentMethod,
             succeedsId: subscriptions.succeedsId,
             cycle: billingOptions.cycle
         })
@@ -330,6 +331,7 @@ async function decide(
         subscription: {
             class: row.class,
             status: row.status,
+            paymentMethod: row.paymentMethod,
             // In progress is read from a live successor; `succeeded_by_id` only marks a
             // closed succession (HOS-2351).
             successionInProgress:

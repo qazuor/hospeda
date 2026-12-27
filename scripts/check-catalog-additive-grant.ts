@@ -3,8 +3,11 @@
  *
  * Scope by rule: function-copy comparison sees every non-historical DB migration
  * .sql file; the created-version-setting ban, grant set/reset check, and child
- * INSERT check see those same DB .sql files plus seed data-migration .ts files.
- * The child INSERT check in TypeScript is best effort and sees SQL-like text only.
+ * INSERT and UPDATE checks see those same DB .sql files plus seed data-migration
+ * .ts files. In TypeScript the child checks are best effort and see SQL-like text
+ * only. A child UPDATE (a raise on a PRIVATE plan version, HOS-3489) always needs
+ * the signal: a same-file version INSERT does not excuse it. The signal must be
+ * transaction-local, because a session-wide one outlives its transaction.
  * Comments are stripped before checks. This cannot resolve dynamic SQL. A
  * same-file plan_version/addon_version INSERT excuses child inserts in that file,
  * even if it is unrelated; that is a known limit. Migrations numbered 0144 or
@@ -16,10 +19,17 @@ import { fileURLToPath } from 'node:url';
 
 const GUARD_NAME = 'catalog-additive-grant';
 const FUNCTION_NAME = 'reject_catalog_child_insert_into_published_version';
-const FUNCTION_RE = new RegExp(
-    `CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+${FUNCTION_NAME}\\b[\\s\\S]*?\\$\\$([\\s\\S]*?)\\$\\$\\s+LANGUAGE\\s+plpgsql`,
-    'ig'
-);
+/** Decides which UPDATE of a published plan version is a raise (HOS-3489). */
+const GRANT_CHANGE_FUNCTION_NAME = 'reject_plan_version_grant_change';
+
+function functionPattern(name: string): RegExp {
+    return new RegExp(
+        `CREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+${name}\\b[\\s\\S]*?\\$\\$([\\s\\S]*?)\\$\\$\\s+LANGUAGE\\s+plpgsql`,
+        'ig'
+    );
+}
+
+const FUNCTION_RE = functionPattern(FUNCTION_NAME);
 const CHILD_TABLES = [
     'plan_version_entitlement',
     'plan_version_limit',
@@ -47,8 +57,10 @@ function normalize(sql: string): string {
     return sql.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-function functionBodies(sql: string): string[] {
-    return [...sql.matchAll(FUNCTION_RE)].map((match) => normalize(match[1] ?? ''));
+function functionBodies(args: { readonly sql: string; readonly name: string }): string[] {
+    return [...args.sql.matchAll(functionPattern(args.name))].map((match) =>
+        normalize(match[1] ?? '')
+    );
 }
 
 function stripFunctionDefinitions(sql: string): string {
@@ -92,6 +104,26 @@ function hasChildInsert(sql: string): boolean {
     return CHILD_TABLES.some((table) => childInsertPattern(table).test(sql));
 }
 
+function childUpdatePattern(table: string): RegExp {
+    const identifier = '(?:["`]?[\\w]+["`]?)';
+    return new RegExp(
+        `\\bUPDATE\\s+(?:ONLY\\s+)?(?:${identifier}\\s*\\.\\s*)?["\\x60]?${table}["\\x60]?(?:\\s+(?:AS\\s+)?${identifier})?\\s+SET\\b`,
+        'gi'
+    );
+}
+
+/** Whether a non-empty signal is set for the session instead of the transaction. */
+function hasSessionWideSignal(sql: string): boolean {
+    return (
+        /set_config\s*\(\s*['"]hospeda\.catalog_additive_grant['"]\s*,\s*(?!''|"")[^;)]*?,\s*false\s*\)/i.test(
+            sql
+        ) ||
+        /\bSET\s+(?:SESSION\s+)?hospeda\.catalog_additive_grant\s*(?:=|TO)\s*(?!''|DEFAULT\b)/i.test(
+            sql
+        )
+    );
+}
+
 function hasVersionInsert(sql: string): boolean {
     return /\bINSERT\s+INTO\s+(?:["`]?\w+["`]?\s*\.\s*)?["`]?\s*(?:plan_version|addon_version)\b/i.test(
         sql
@@ -112,8 +144,11 @@ export function inspectCatalogAdditiveGrant(args: {
     readonly files: Readonly<Record<string, string>>;
     readonly canonicalFunction: string;
 }): Violation[] {
-    const canonicalBodies = functionBodies(stripComments(args.canonicalFunction));
-    const canonicalBody = canonicalBodies[0];
+    const canonicalSql = stripComments(args.canonicalFunction);
+    const canonicalBodies = [FUNCTION_NAME, GRANT_CHANGE_FUNCTION_NAME].map((name) => ({
+        name,
+        body: functionBodies({ sql: canonicalSql, name })[0]
+    }));
     const violations: Violation[] = [];
     for (const [file, source] of Object.entries(args.files)) {
         const isSql = file.endsWith('.sql');
@@ -122,9 +157,11 @@ export function inspectCatalogAdditiveGrant(args: {
         if ((!isSql && !isSeedTs) || (isSql && migrationIsHistorical(file))) continue;
         const text = stripComments(source);
         if (isSql) {
-            const definitions = functionBodies(text);
-            if (definitions.some((body) => body !== canonicalBody)) {
-                violations.push({ file, detail: `${FUNCTION_NAME} body differs from extras 041` });
+            for (const { name, body: canonicalBody } of canonicalBodies) {
+                const definitions = functionBodies({ sql: text, name });
+                if (definitions.some((body) => body !== canonicalBody)) {
+                    violations.push({ file, detail: `${name} body differs from extras 041` });
+                }
             }
         }
         if (
@@ -144,17 +181,26 @@ export function inspectCatalogAdditiveGrant(args: {
             const re = childInsertPattern(table);
             return [...text.matchAll(new RegExp(re.source, 'gi'))].map((match) => match.index ?? 0);
         });
+        const updateIndexes = CHILD_TABLES.flatMap((table) =>
+            [...text.matchAll(childUpdatePattern(table))].map((match) => match.index ?? 0)
+        );
+        if (hasSessionWideSignal(text)) {
+            violations.push({
+                file,
+                detail: 'additive-grant signal is session-wide: it must be transaction-local'
+            });
+        }
         if (nonEmptySets.length > 0) {
-            const lastChildInsert = Math.max(-1, ...childIndexes);
+            const lastChildWrite = Math.max(-1, ...childIndexes, ...updateIndexes);
             const lastNonEmptySet = Math.max(...nonEmptySets.map(({ index }) => index));
             const resetAfterLastChild = sets.some(
                 ({ index, value }) =>
-                    value === '' && index > lastChildInsert && index > lastNonEmptySet
+                    value === '' && index > lastChildWrite && index > lastNonEmptySet
             );
             if (!resetAfterLastChild) {
                 violations.push({
                     file,
-                    detail: 'non-empty additive-grant signal is not reset after the last child INSERT'
+                    detail: 'non-empty additive-grant signal is not reset after the last child INSERT or UPDATE'
                 });
             }
         }
@@ -166,6 +212,9 @@ export function inspectCatalogAdditiveGrant(args: {
                 file,
                 detail: 'child INSERT has neither same-file version INSERT nor additive-grant signal'
             });
+        }
+        if (updateIndexes.length > 0 && nonEmptySets.length === 0) {
+            violations.push({ file, detail: 'child UPDATE has no additive-grant signal' });
         }
     }
     return violations;

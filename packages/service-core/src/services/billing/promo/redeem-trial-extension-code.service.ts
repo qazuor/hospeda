@@ -4,6 +4,8 @@ import { createLogger } from '@repo/logger';
 import { ServiceErrorCode, type Vertical } from '@repo/schemas';
 import { eq } from 'drizzle-orm';
 import { ServiceError } from '../../../types/index.js';
+import { agreementManaged } from '../agreement/agreement-errors.js';
+import { findLiveAgreementChild } from '../agreement/live-agreement-child-reads.js';
 import { assertPromoCodeAvailable } from './promo-availability.js';
 import { PromoRedemptionReason } from './promo-redemption-reasons.js';
 import { assertNotRedeemed } from './redeem-discount-eligibility.js';
@@ -66,6 +68,8 @@ export async function redeemTrialExtensionCode(
                 'Trial extension code has invalid days'
             );
         }
+        if (await findLiveAgreementChild({ userId: input.userId, vertical: input.vertical, tx }))
+            throw agreementManaged();
         await assertNotRedeemed({ tx, promoCodeId: promo.id, userId: input.userId });
         await assertPromoCodeAvailable({
             tx,

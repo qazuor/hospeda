@@ -18,6 +18,7 @@ import {
     childSkipNow,
     childSkipPorts,
     childSkipRow,
+    expectRefusedOnlyForChild,
     fakeFactDb,
     ownerOf
 } from './support/agreement-child-skip-fixtures.ts';
@@ -159,11 +160,11 @@ describe.each(CHILD_SKIP_CASES)('billing facts of $name (HOS-3542)', ({ paymentM
         vi.spyOn(subscriptionModel, 'abandonReplacedPendingAuthorization').mockResolvedValue({
             wrote: true
         } as never);
-        const result = await cancelPendingAttempt(
-            { subscriptionId: row.id, userId: row.userId },
-            ports
-        );
-        expect(result.outcome).toBe('ABANDONED');
+        await expectRefusedOnlyForChild({
+            row,
+            act: cancelPendingAttempt({ subscriptionId: row.id, userId: row.userId }, ports),
+            outcome: 'ABANDONED'
+        });
         expect(kindsFor(ports.billingFacts.emit, row.id)).toEqual(
             expected('CHECKOUT_ABANDONED', facts)
         );
@@ -173,11 +174,11 @@ describe.each(CHILD_SKIP_CASES)('billing facts of $name (HOS-3542)', ({ paymentM
         const row = childSkipRow({ paymentMethod, status: 'ACTIVE' });
         const ports = childSkipPorts();
         state.db = fakeFactDb(new Map([[subscriptions, [row]]]));
-        const result = await cancelActiveSubscription(
-            { actor: ownerOf(row), subscriptionId: row.id },
-            ports
-        );
-        expect(result.outcome).toBe('SCHEDULED');
+        await expectRefusedOnlyForChild({
+            row,
+            act: cancelActiveSubscription({ actor: ownerOf(row), subscriptionId: row.id }, ports),
+            outcome: 'SCHEDULED'
+        });
         expect(kindsFor(ports.billingFacts.emit, row.id)).toEqual(
             expected('CANCEL_SCHEDULED', facts)
         );

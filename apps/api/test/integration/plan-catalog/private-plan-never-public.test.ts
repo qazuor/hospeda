@@ -126,6 +126,8 @@ describe('private plans never leak through API readers (HOS-3528)', () => {
         const ids = payload.data.plans.map((plan: { planId: string }) => plan.planId);
         expect(ids).toContain(origin);
         expect(ids).not.toContain(privatePlan);
+        // The shared reader carries it for the integration catalog only.
+        expect(JSON.stringify(payload.data)).not.toContain('"visibility":');
         expect(await planCatalogModel.findPlanVersion({ id: privateVersion })).toMatchObject({
             id: privateVersion,
             visibility: 'PRIVATE'

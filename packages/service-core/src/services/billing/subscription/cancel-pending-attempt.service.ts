@@ -11,6 +11,7 @@ import { actStartInstant, assertFreshForAct, type PaymentProvider } from '@repo/
 import { ServiceErrorCode, VerticalEnumSchema } from '@repo/schemas';
 import { ServiceError } from '../../../types';
 import { abandonPendingAgreementPayer } from '../agreement/abandon-pending-agreement-payer.js';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import { isAgreementChild } from '../facts/agreement-facts.js';
 import { type BillingFactSink, emitBillingFact } from '../facts/billing-fact-sink.js';
 import { cancelOurAuthorization } from '../reconciliation/cancel-our-authorization.js';
@@ -61,6 +62,7 @@ export async function cancelPendingAttempt(
     const candidate = await findPendingAttemptById({ subscriptionId: input.subscriptionId });
     if (!candidate || candidate.subscription.userId !== input.userId)
         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Subscription not found');
+    assertNotAgreementChild(candidate.subscription);
     if (candidate.subscription.status === 'ABANDONED')
         return { subscriptionId: input.subscriptionId, outcome: 'ALREADY_ABANDONED' };
     const gate = resolvePendingAttemptCancellability({ commitment: candidate });

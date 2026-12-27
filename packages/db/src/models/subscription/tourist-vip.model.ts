@@ -118,6 +118,7 @@ export class TouristVipModel {
                 and(
                     eq(subscriptions.class, 'PRINCIPAL'),
                     eq(subscriptions.vertical, 'tourist'),
+                    isNull(subscriptions.payerSubscriptionId),
                     inArray(subscriptions.status, [...TOURIST_VIP_CANCELLABLE_STATUSES]),
                     isNotNull(subscriptions.userId),
                     sql`exists (select 1 from subscription title where title.user_id = ${subscriptions.userId} and title.class = 'PRINCIPAL' and title.vertical <> 'tourist' and title.plan_version_id is not null and title.status in ('ACTIVE','GRACE_PERIOD','CANCEL_SCHEDULED'))`

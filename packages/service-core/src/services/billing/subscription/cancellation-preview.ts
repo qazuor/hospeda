@@ -17,7 +17,7 @@ import { ServiceErrorCode } from '@repo/schemas';
 import { z } from 'zod';
 import { type Actor, ServiceError } from '../../../types/index.js';
 import { findOrphanhoodCandidates } from '../addon/addon-orphanhood.js';
-import { assertNotAgreementChild } from '../agreement/agreement-errors.ts';
+import { assertNotAgreementChild } from '../agreement/agreement-errors.js';
 import { cancelActiveRejection } from './cancel-active-subscription.service.js';
 import { resolvePausedCancellationEnd } from './cancel-paused-subscription-support.js';
 import { resolveCancellationAuthority } from './cancellation-authorization.js';
