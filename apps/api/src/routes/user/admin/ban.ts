@@ -31,6 +31,7 @@ import {
 import type { ServiceOutput } from '@repo/service-core';
 import { ServiceError, UserService } from '@repo/service-core';
 import type { Context } from 'hono';
+import { setAuditChangedFields } from '../../../middlewares/admin-mutation-audit';
 import { getActorFromContext } from '../../../utils/actor';
 import { AuditEventType, auditLog } from '../../../utils/audit-logger';
 import { apiLogger } from '../../../utils/logger';
@@ -39,6 +40,9 @@ import { readBanTargetPermissions } from './ban-target-permissions';
 import { createTargetRuleResponse } from './target-rule-response';
 
 const userService = new UserService({ logger: apiLogger });
+
+/** Columns a ban writes and an unban clears; the register keeps their names, never a value. */
+const BAN_FIELDS = ['banned', 'banReason', 'banExpires'] as const;
 
 /**
  * Turns a service outcome into the route answer: the data on success, a 422
@@ -80,6 +84,7 @@ export const adminBanUserRoute = createAdminRoute({
         'reserved permission of the target must be held too (403 SUBJECT_OUTRANKS_ACTOR).',
     tags: ['Users', 'Admin'],
     requiredPermissions: [PermissionEnum.USER_BLOCK],
+    audit: { effectiveFields: BAN_FIELDS },
     requestParams: { id: UserIdSchema },
     requestBody: UserBanInputSchema,
     responseSchema: UserBanResponseSchema,
@@ -100,6 +105,7 @@ export const adminBanUserRoute = createAdminRoute({
             readTargetPermissions: readBanTargetPermissions
         });
         if (!result.error) {
+            setAuditChangedFields(ctx, BAN_FIELDS);
             auditLog({
                 auditEvent: AuditEventType.USER_ADMIN_MUTATION,
                 actorId: actor.id,
@@ -128,6 +134,7 @@ export const adminUnbanUserRoute = createAdminRoute({
         'reserved permission of the target must be held too (403 SUBJECT_OUTRANKS_ACTOR).',
     tags: ['Users', 'Admin'],
     requiredPermissions: [PermissionEnum.USER_BLOCK],
+    audit: { effectiveFields: BAN_FIELDS },
     requestParams: { id: UserIdSchema },
     responseSchema: UserBanResponseSchema,
     handler: async (ctx: Context, params: Record<string, unknown>) => {
@@ -140,6 +147,7 @@ export const adminUnbanUserRoute = createAdminRoute({
             readTargetPermissions: readBanTargetPermissions
         });
         if (!result.error) {
+            setAuditChangedFields(ctx, BAN_FIELDS);
             auditLog({
                 auditEvent: AuditEventType.USER_ADMIN_MUTATION,
                 actorId: actor.id,
