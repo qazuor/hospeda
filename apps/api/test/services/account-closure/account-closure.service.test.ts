@@ -66,6 +66,9 @@ vi.mock('../../../src/utils/listing-access/ports', () => ({
         throw new Error('the injected billing port must be used');
     }
 }));
+vi.mock('../../../src/services/email-outbox/bounced-address-log', () => ({
+    fingerprintAddress: ({ address }: { readonly address: string }) => `fingerprint:${address}`
+}));
 vi.mock('../../../src/middlewares/actor', () => ({ resolveEffectivePermissions: vi.fn() }));
 vi.mock(
     '../../../src/services/account-closure/account-closure-subject-permissions',
@@ -82,6 +85,7 @@ vi.mock(
 vi.mock('../../../src/utils/logger', () => ({ apiLogger: { info: vi.fn(), warn: vi.fn() } }));
 
 import { AccountClosureService } from '../../../src/services/account-closure/account-closure.service';
+import { fingerprintAddress } from '../../../src/services/email-outbox/bounced-address-log';
 
 const JUAN = '11111111-1111-4111-8111-111111111111';
 const ADMIN = '22222222-2222-4222-8222-222222222222';
@@ -250,7 +254,7 @@ describe('TEST:V8a:12 the account closure decides in one transaction', () => {
             `trial-start:${JUAN}:experience`
         ]);
         expect(mocks.closeAccount).toHaveBeenCalledWith(
-            expect.objectContaining({ userId: JUAN, actorId: ADMIN })
+            expect.objectContaining({ userId: JUAN, actorId: ADMIN, fingerprintAddress })
         );
         const [accountEvent, applicationEvent] = mocks.insert.mock.calls.map(([event]) => event);
         expect(accountEvent).toMatchObject({
