@@ -28,6 +28,7 @@ export function childSkipRow(input: {
         vertical: 'venue',
         planVersionId: crypto.randomUUID(),
         billingOptionId: crypto.randomUUID(),
+        payerSubscriptionId: input.paymentMethod === 'AGREEMENT' ? crypto.randomUUID() : null,
         succeedsId: null,
         firstChargeAt: null,
         cancellationReason: null,

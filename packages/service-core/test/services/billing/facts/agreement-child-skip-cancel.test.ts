@@ -79,11 +79,14 @@ describe.each(CHILD_SKIP_CASES)('cancellation facts of $name (HOS-3543)', ({
         const row = childSkipRow({ paymentMethod, status });
         const ports = childSkipPorts();
         state.db = fakeFactDb(new Map([[subscriptions, [row]]]));
-        const result = await cancelDirectSubscription(
+        const act = cancelDirectSubscription(
             { actor: ownerOf(row), subscriptionId: row.id },
             ports
         );
-        expect(result.outcome).toBe('CANCELLED');
+        // A child never reaches the emitter: the act itself belongs to its payer (HOS-3578).
+        if (paymentMethod === 'AGREEMENT')
+            await expect(act).rejects.toMatchObject({ reason: 'AGREEMENT_CHILD_ACT_ON_PAYER' });
+        else expect((await act).outcome).toBe('CANCELLED');
         expectFacts(ports.billingFacts.emit, row.id, path);
     });
 

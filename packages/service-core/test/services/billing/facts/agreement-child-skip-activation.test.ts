@@ -159,11 +159,11 @@ describe.each(CHILD_SKIP_CASES)('billing facts of $name (HOS-3542)', ({ paymentM
         vi.spyOn(subscriptionModel, 'abandonReplacedPendingAuthorization').mockResolvedValue({
             wrote: true
         } as never);
-        const result = await cancelPendingAttempt(
-            { subscriptionId: row.id, userId: row.userId },
-            ports
-        );
-        expect(result.outcome).toBe('ABANDONED');
+        const act = cancelPendingAttempt({ subscriptionId: row.id, userId: row.userId }, ports);
+        // A child never reaches the emitter: the act itself belongs to its payer (HOS-3578).
+        if (paymentMethod === 'AGREEMENT')
+            await expect(act).rejects.toMatchObject({ reason: 'AGREEMENT_CHILD_ACT_ON_PAYER' });
+        else expect((await act).outcome).toBe('ABANDONED');
         expect(kindsFor(ports.billingFacts.emit, row.id)).toEqual(
             expected('CHECKOUT_ABANDONED', facts)
         );
@@ -173,11 +173,14 @@ describe.each(CHILD_SKIP_CASES)('billing facts of $name (HOS-3542)', ({ paymentM
         const row = childSkipRow({ paymentMethod, status: 'ACTIVE' });
         const ports = childSkipPorts();
         state.db = fakeFactDb(new Map([[subscriptions, [row]]]));
-        const result = await cancelActiveSubscription(
+        const act = cancelActiveSubscription(
             { actor: ownerOf(row), subscriptionId: row.id },
             ports
         );
-        expect(result.outcome).toBe('SCHEDULED');
+        // A child never reaches the emitter: the act itself belongs to its payer (HOS-3578).
+        if (paymentMethod === 'AGREEMENT')
+            await expect(act).rejects.toMatchObject({ reason: 'AGREEMENT_CHILD_ACT_ON_PAYER' });
+        else expect((await act).outcome).toBe('SCHEDULED');
         expect(kindsFor(ports.billingFacts.emit, row.id)).toEqual(
             expected('CANCEL_SCHEDULED', facts)
         );
