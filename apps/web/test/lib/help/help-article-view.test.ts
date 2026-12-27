@@ -176,7 +176,7 @@ describe('«Páginas» box (HOS-2552)', () => {
         // «Ubicación» of an accommodation opens «Mis propiedades» on the web.
         const labels = viewOf('publish-requirements').pages.map((page) => page.label);
         expect(labels).toContain('Mis alojamientos');
-        expect(labels).toContain('Mi comercio');
+        expect(labels).toContain('Mis locales');
         expect(labels.some((label) => label.startsWith('Ubicación'))).toBe(false);
     });
 
@@ -203,8 +203,8 @@ describe('«Páginas» box (HOS-2552)', () => {
                 locale: 'es'
             })
         ).toBe('Fotos de tu comercio o experiencia');
-        expect(mergeHelpPageLabels({ labels: ['Mi comercio', 'Mi comercio'], locale: 'es' })).toBe(
-            'Mi comercio'
+        expect(mergeHelpPageLabels({ labels: ['Mis locales', 'Mis locales'], locale: 'es' })).toBe(
+            'Mis locales'
         );
         expect(mergeHelpPageLabels({ labels: ['Carta', 'Menú'], locale: 'en' })).toBe(
             'Carta or Menú'

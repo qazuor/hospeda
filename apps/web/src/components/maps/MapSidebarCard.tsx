@@ -1,10 +1,13 @@
 import { GalleryIcon, LocationIcon, StarIcon } from '@repo/icons';
 import type { CSSProperties, ReactNode } from 'react';
+import { RatingStars } from '@/components/account/ui/RatingStars';
 import { CompareButton } from '@/components/shared/compare/CompareButton.client';
 import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
 import type { CompareUpgrade } from '@/lib/billing/compare-upgrade';
 import { cn } from '@/lib/cn';
 import type { SupportedLocale } from '@/lib/i18n';
+import { createTranslations } from '@/lib/i18n';
+import { formatRating } from '@/lib/rating-format';
 import type { MapSidebarCardData } from './MapCardsSidebar.client';
 import styles from './MapSidebarCard.module.css';
 
@@ -85,7 +88,6 @@ export function MapSidebarCard({
     /** HOS-2961: catalog plans that compare more than the floor, named in the compare limit toast. */
     readonly upgrades?: readonly CompareUpgrade[];
 }) {
-    const fullStars = Math.floor(item.averageRating ?? 0);
     const hasRating = typeof item.averageRating === 'number' && item.averageRating > 0;
     const photos = item.photoCount ?? 0;
     return (
@@ -263,24 +265,24 @@ export function MapSidebarCard({
                     {/* Stars + rating */}
                     {hasRating ? (
                         <div className={styles.cardStars}>
-                            {Array.from({ length: 5 }).map((_, i) => (
-                                <span
-                                    // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length list of decorative stars
-                                    key={i}
-                                    className={
-                                        i < fullStars ? styles.cardStarFilled : styles.cardStarEmpty
+                            <RatingStars
+                                value={item.averageRating ?? 0}
+                                size={14}
+                                locale={locale}
+                                label={createTranslations(locale).t(
+                                    'common.ratingStars.label',
+                                    undefined,
+                                    {
+                                        value: formatRating({
+                                            value: item.averageRating ?? 0,
+                                            locale
+                                        }),
+                                        max: 5
                                     }
-                                    aria-hidden="true"
-                                >
-                                    <StarIcon
-                                        size={14}
-                                        weight={i < fullStars ? 'fill' : 'regular'}
-                                        aria-hidden={true}
-                                    />
-                                </span>
-                            ))}
+                                )}
+                            />
                             <span className={styles.cardRatingValue}>
-                                {item.averageRating?.toFixed(1)}
+                                {formatRating({ value: item.averageRating ?? 0, locale })}
                             </span>
                             {item.reviewsLabel ? (
                                 <span className={styles.cardReviewsCount}>{item.reviewsLabel}</span>

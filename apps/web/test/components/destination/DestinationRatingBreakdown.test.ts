@@ -59,7 +59,7 @@ describe('DestinationRatingBreakdown.astro', () => {
         });
 
         it('should render numeric value with one decimal place', () => {
-            expect(src).toContain('value.toFixed(1)');
+            expect(src).toContain('formatRating({ value, locale })');
         });
     });
 

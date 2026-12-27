@@ -4,14 +4,18 @@ import { z } from 'zod';
  * Sections a listing detail page can expose as sticky tabs, in page order.
  *
  * The order follows the 13 canonical slots of `listing-detail-order.ts`
- * (HOS-2579 §6.2): photos (slot 1), details (3), amenities (4, «Lo que
- * ofrece» on a venue), hours (5), location (7), reviews (8), host (9) and
+ * (HOS-2579 §6.2): photos (slot 1), booking (2, venue only), details (3),
+ * amenities (4, «Lo que ofrece» on a venue, which also holds menu and events),
+ * hours (5), location (7), reviews (8), host (9) and
  * contact (10).
  */
 export const LISTING_SECTION_KEYS = [
     'photos',
+    'booking',
     'details',
     'amenities',
+    'menu',
+    'events',
     'hours',
     'location',
     'reviews',
@@ -35,8 +39,12 @@ export const listingSectionKeySchema = z.enum(LISTING_SECTION_KEYS);
  */
 export const LISTING_SECTION_IDS: Readonly<Record<ListingSectionKey, string>> = {
     photos: 'listing-photos',
+    // Not `reservar-cumple`: that hash opens the birthday form on its own.
+    booking: 'listing-booking',
     details: 'listing-details',
     amenities: 'listing-amenities',
+    menu: 'venue-menu',
+    events: 'venue-venue-events',
     hours: 'listing-hours',
     location: 'listing-location',
     reviews: 'listing-reviews',
@@ -49,7 +57,7 @@ export const LISTING_SECTION_IDS: Readonly<Record<ListingSectionKey, string>> = 
  *
  * On a venue the slot-4 tab also holds the menu and the agenda (owner decision
  * D-3), so it reads «Lo que ofrece» (`offers`) instead of the amenities label.
- * There is no separate events tab.
+ * «Carta» and «Agenda» also get their own tab, pointing inside that slot.
  *
  * @param input.key - The tab.
  * @param input.vertical - The listing's vertical.

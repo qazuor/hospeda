@@ -7,6 +7,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { Button } from '@/components/account/ui/Button';
 import { GradientButton } from '@/components/ui/GradientButtonReact';
 import { accountClaimApi } from '@/lib/api/endpoints-account-claim';
 import type { SupportedLocale } from '@/lib/i18n';
@@ -25,7 +26,9 @@ export interface AccountClaimRejectProps {
 export function AccountClaimReject({ locale }: AccountClaimRejectProps) {
     const { t } = useMemo(() => createTranslations(locale), [locale]);
     const token = useClaimToken();
-    const [state, setState] = useState<'ask' | 'busy' | 'removed' | 'invalid' | 'error'>('ask');
+    const [state, setState] = useState<'ask' | 'busy' | 'removed' | 'kept' | 'invalid' | 'error'>(
+        'ask'
+    );
 
     if (token === null || state === 'invalid') {
         return (
@@ -52,6 +55,16 @@ export function AccountClaimReject({ locale }: AccountClaimRejectProps) {
                 tone="success"
                 title={t('account.claim.reject.doneTitle')}
                 text={t('account.claim.reject.doneText')}
+            />
+        );
+    }
+
+    if (state === 'kept') {
+        return (
+            <ClaimMessage
+                tone="success"
+                title={t('account.claim.reject.keptTitle')}
+                text={t('account.claim.reject.keptText')}
             />
         );
     }
@@ -85,15 +98,20 @@ export function AccountClaimReject({ locale }: AccountClaimRejectProps) {
                 </p>
             )}
             <div className={styles.actions}>
-                <GradientButton
-                    as="button"
-                    type="button"
-                    variant="accent"
-                    shape="rounded"
+                <Button
+                    variant="danger"
                     disabled={!token || state === 'busy'}
                     onClick={() => void remove()}
-                    label={t('account.claim.reject.action')}
-                />
+                >
+                    {t('account.claim.reject.action')}
+                </Button>
+                <Button
+                    variant="secondary"
+                    disabled={state === 'busy'}
+                    onClick={() => setState('kept')}
+                >
+                    {t('account.claim.reject.keep')}
+                </Button>
             </div>
         </section>
     );

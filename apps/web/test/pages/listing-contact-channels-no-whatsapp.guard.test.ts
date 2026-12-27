@@ -97,9 +97,7 @@ describe('experience and venue contact surfaces carry no WhatsApp number or link
         const bar = venuePage.match(/<ListingContactBar\b[^>]*\/>/)?.[0];
         const cardInquiry = venuePage.match(/<ListingSummaryActions\b[^>]*\/>/)?.[0];
         const inquiryPanel = venuePage.match(/<ListingChannelsPanel\b[^>]*\/>/)?.[0];
-        expect(venuePage).toMatch(
-            /contactMode\.kind === 'menu'\s*\?\s*\(\{[^}]*alsoInquire: true[^}]*\}/
-        );
+        expect(venuePage).toMatch(/menuHref\s*\?\s*\(\{[^}]*alsoInquire: true[^}]*\}/);
         expect(bar).toContain('primary={barPrimary}');
         expect(bar).toContain('panelId={contactPanelId}');
         expect(cardInquiry).toContain('panelId={contactPanelId}');
@@ -145,13 +143,13 @@ describe('experience and venue contact bar presence (AC-2.8, AC-2.9, HOS-2579 §
     });
 
     it('the venue preserves the menu action and always offers a separate inquiry path', () => {
-        expect(venuePage).toMatch(/contactMode\.kind === 'menu'\s*\?\s*\(\{ kind: 'menu'/);
+        expect(venuePage).toMatch(/menuHref\s*\?\s*\(\{ kind: 'menu'/);
         // HOS-2607: the menu glyph is decided by the venue type, never hard-coded.
         expect(venuePage).toContain(
             'const { glyph: venueMenuGlyph } = resolveVenueMenuGlyph({ type: venue.type });'
         );
         expect(venuePage).toMatch(
-            /\{ kind: 'menu', href: contactMode\.href, glyph: venueMenuGlyph, alsoInquire: true \}/
+            /\{ kind: 'menu', href: menuHref, glyph: venueMenuGlyph, alsoInquire: true \}/
         );
         expect(venuePage).toMatch(/:\s*\(\{ kind: 'inquire' \}/);
         expect(venuePage).toContain('const hasChannelsPanel = true;');

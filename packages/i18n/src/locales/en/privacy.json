@@ -50,7 +50,7 @@
         },
         "cookies": {
             "title": "Cookies and similar technologies",
-            "body": "We use cookies and similar technologies to keep you signed in, remember your cookie choice and, if you agree, report errors and measure how the site is used. You can change your choice at any time from “Cookie preferences” at the bottom of every page, and see the details in the Cookie Policy."
+            "body": "We use cookies and similar technologies to keep you signed in and remember your cookie choice. You can change your choice at any time from “Cookie preferences” at the bottom of every page, and see the details in the Cookie Policy."
         },
         "sessionRecording": {
             "title": "Session recordings and heatmaps",
@@ -103,6 +103,11 @@
             "title": "Contact and changes to this policy",
             "body": "For questions about this privacy policy, you can write to us at info@hospeda.com.ar or use our contact form. If we change this policy, we publish the new version on this page with its update date."
         }
+    },
+    "cookiesTrackingMode": {
+        "neutral": "Your cookie choice governs your browser’s error reports and session recordings, which only happen if you accept them. Depending on the site’s current configuration, usage may be measured even if you have not accepted it, as explained in “Usage measurement”.",
+        "consent": "If you accept, your browser also reports errors to us, we use Umami to count the pages you view and what you do on the site, and we may record a sample of sessions.",
+        "all": "Your cookie choice governs your browser’s error reports and session recordings, which only happen if you accept them. Site usage is measured on every visit, whether or not you accept, as explained in “Usage measurement”."
     },
     "trackingMode": {
         "neutral": "Depending on the site’s current configuration, usage measurement with Umami (page views and events) may take place even if you have not accepted analytics cookies and, if you are signed in, may be linked to your account’s internal identifier, never to your email. With your analytics consent, session recordings and heatmaps are added. From your browser we also measure page performance with Cloudflare Web Analytics, in aggregate and without cookies.",

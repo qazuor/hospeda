@@ -18,6 +18,11 @@ import { ListingContactSection } from '@/components/account/editor-fields/Listin
 import { ListingLocationSection } from '@/components/account/editor-fields/ListingLocationSection';
 import { Section } from '@/components/account/ui/Section';
 import { MeetingPointSection } from '@/components/experience/MeetingPointSection.client';
+import {
+    composeSocialUrl,
+    parseSocialHandle,
+    SOCIAL_DOMAINS
+} from '@/components/host/editor/forms/social-handle';
 import type { DestinationOption } from '@/components/listing/destination-option';
 import { BasicInfoSection } from '@/components/listing/editor/BasicInfoSection.client';
 import {
@@ -372,16 +377,25 @@ export const LISTING_SECTION_RENDERERS: Readonly<
             <EditorSocialLinksSection
                 locale={context.locale}
                 helpId={`section:${context.vertical}.contacto`}
-                links={SOCIAL_KEYS.map((key) => ({
-                    id: buildFieldId({
-                        prefix: LISTING_FIELD_PREFIX,
-                        name: `socialNetworks.${key}`
-                    }),
-                    label: createT(context.locale)(`account.editorFields.social.${key}`),
-                    value: context.data.social[key],
-                    onChange: (value: string) => context.onSocialChange(key, value),
-                    error: context.errors[`socialNetworks.${key}`]
-                }))}
+                links={SOCIAL_KEYS.map((key) => {
+                    const domain = SOCIAL_DOMAINS[key];
+                    return {
+                        id: buildFieldId({
+                            prefix: LISTING_FIELD_PREFIX,
+                            name: `socialNetworks.${key}`
+                        }),
+                        label: createT(context.locale)(`account.editorFields.social.${key}`),
+                        // Same handle-after-domain field as the accommodation editor.
+                        prefix: domain,
+                        value: parseSocialHandle({ url: context.data.social[key], domain }).handle,
+                        onChange: (value: string) =>
+                            context.onSocialChange(
+                                key,
+                                composeSocialUrl({ handle: value, domain }).url
+                            ),
+                        error: context.errors[`socialNetworks.${key}`]
+                    };
+                })}
             />
         </>
     ),

@@ -17,9 +17,9 @@ const src = readFileSync(
 
 describe('DestinationRating.astro', () => {
     describe('imports', () => {
-        it('should import StarIcon from @repo/icons', () => {
-            expect(src).toContain("from '@repo/icons'");
-            expect(src).toContain('StarIcon');
+        it('should render the shared star row instead of its own glyphs', () => {
+            expect(src).toContain("from '@/components/shared/ui/RatingStars.astro'");
+            expect(src).not.toContain('StarIcon');
         });
 
         it('should import createTranslations from @/lib/i18n', () => {
@@ -55,17 +55,12 @@ describe('DestinationRating.astro', () => {
     });
 
     describe('rendering', () => {
-        it('should render 5 StarIcon glyphs', () => {
-            expect(src).toContain('Array.from({ length: 5 })');
-            expect(src).toContain('<StarIcon');
+        it('should pass the rating to the shared star row', () => {
+            expect(src).toContain('<RatingStars rating={averageRating}');
         });
 
-        it('should switch StarIcon weight between fill and regular based on fullStars', () => {
-            expect(src).toContain("weight={i < fullStars ? 'fill' : 'regular'}");
-        });
-
-        it('should display averageRating as a decimal with one fractional digit', () => {
-            expect(src).toContain('averageRating.toFixed(1)');
+        it('should print the score with the page locale', () => {
+            expect(src).toContain('formatRating({ value: averageRating, locale })');
         });
 
         it('should conditionally render reviews count when reviewsCount > 0', () => {
@@ -84,18 +79,14 @@ describe('DestinationRating.astro', () => {
             expect(src).toContain("t('destinations.card.rating.of5'");
         });
 
-        it('should use t() for the reviews label', () => {
-            expect(src).toContain("t('common.reviews'");
+        it('should pluralize the reviews label', () => {
+            expect(src).toContain("tPlural('common.reviewsCount', reviewsCount)");
         });
     });
 
     describe('accessibility', () => {
         it('should expose an aria-label on the rating container', () => {
             expect(src).toContain('aria-label={ariaLabel}');
-        });
-
-        it('should mark each star as aria-hidden', () => {
-            expect(src).toContain('aria-hidden="true"');
         });
     });
 
@@ -107,10 +98,6 @@ describe('DestinationRating.astro', () => {
 
         it('should expose a dest-rating--on-dark modifier for overlay surfaces', () => {
             expect(src).toContain('dest-rating--on-dark');
-        });
-
-        it('should use --rating-star token for filled stars', () => {
-            expect(src).toContain('var(--rating-star)');
         });
     });
 });

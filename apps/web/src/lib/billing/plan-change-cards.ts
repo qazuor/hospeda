@@ -19,6 +19,7 @@ import {
     type PricingCardItem,
     type PricingCardLimitItem
 } from '@/components/billing/pricing-card-items';
+import { buildPlanReductions } from '@/lib/billing/plan-change-reductions';
 import { getPlanName } from '@/lib/billing/plan-name';
 import { SIGNUP_CYCLE_LABEL_KEY } from '@/lib/billing/signup-checkout';
 import {
@@ -100,6 +101,8 @@ export interface PlanChangePlan {
     readonly isCurrentPlan: boolean;
     /** The period the subscription pays this plan in; `null` unless this is its plan. */
     readonly currentCycle: BillingCycle | null;
+    /** What the owner stops having by moving to this plan; empty for the current one. */
+    readonly reductions: readonly string[];
 }
 
 /** Everything the offer renders. */
@@ -148,6 +151,9 @@ export function buildPlanChangeOfferView({
         )
         .sort((a, b) => a.pricingOrder - b.pricingOrder);
 
+    const subscribedPlan = catalog.plans.find((plan) =>
+        plan.billingOptions.some((option) => option.id === currentBillingOptionId)
+    );
     const plans = sold.map((plan): PlanChangePlan => {
         const name = getPlanName({
             plan: { slug: plan.slug, name: plan.name, description: plan.description ?? '' },
@@ -167,6 +173,7 @@ export function buildPlanChangeOfferView({
                     .replace(
                         '{value}',
                         formatLimitValue({
+                            limitKey: change.key,
                             value: change.value,
                             isUnlimited: change.isUnlimited,
                             intlLocale,
@@ -229,7 +236,17 @@ export function buildPlanChangeOfferView({
             hidden,
             options,
             isCurrentPlan,
-            currentCycle: currentOption?.cycle ?? null
+            currentCycle: currentOption?.cycle ?? null,
+            reductions:
+                subscribedPlan && !isCurrentPlan
+                    ? buildPlanReductions({
+                          current: subscribedPlan,
+                          target: plan,
+                          audience,
+                          intlLocale,
+                          t
+                      })
+                    : []
         };
     });
 

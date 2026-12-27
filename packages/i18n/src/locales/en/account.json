@@ -33,6 +33,12 @@
         "readFailed": "We couldn't load your photo limit. Try reloading the page."
     },
     "hub": {
+        "previewHint": "You can see how it will look with the preview link below.",
+        "takenDownTitle": "Your plan took this listing off the site",
+        "takenDownBody": "It is hidden because your plan is not active or its quota is full. Your data is still saved.",
+        "seePlans": "See plans",
+        "reservationsToAnswer_one": "{{count}} reservation to answer",
+        "reservationsToAnswer_other": "{{count}} reservations to answer",
         "toAttend": "Needs attention",
         "nothingPending": "Nothing pending on this listing",
         "messages": "Guest messages",
@@ -205,8 +211,8 @@
             "body": "Update your personal information, preferences and account settings."
         },
         "listing": {
-            "title": "Your business",
-            "body": "Edit the public content, opening hours and visible details of your business."
+            "title": "Your listing",
+            "body": "Edit the public content, opening hours and visible details of your listing."
         },
         "greetingVenue": {
             "title": "Welcome to your venue dashboard",
@@ -219,8 +225,8 @@
             "body": "Edit the opening hours and visible details of your venue."
         },
         "myListings": {
-            "title": "Your businesses",
-            "body": "Review the status of each of your businesses and edit them."
+            "title": "Your listings",
+            "body": "Review the status of each of your listings and edit them."
         },
         "venueQr": {
             "title": "Your food or drinks QR code",
@@ -228,7 +234,7 @@
         },
         "listingViews": {
             "title": "Views on your listing",
-            "body": "Track how many people viewed your business's public listing."
+            "body": "Track how many people viewed your public listing."
         },
         "greetingExperience": {
             "title": "Welcome to your experience dashboard",
@@ -269,7 +275,8 @@
         "groupAccount": "My account",
         "groupTourist": "Traveler area",
         "groupHost": "Host area",
-        "groupListings": "Business area",
+        "venueInbox": "Customer messages",
+        "expInbox": "Traveller messages",
         "groupVenues": "Food & nightlife",
         "groupExperiences": "Experiences",
         "groupEditorial": "Editorial area",
@@ -281,8 +288,8 @@
         "partner": "My partner listing",
         "administration": "Management",
         "manageAccommodations": "Manage accommodations",
-        "manageVenues": "Manage Food & nightlife",
-        "manageExperiences": "Manage experiences",
+        "manageVenues": "My venues",
+        "manageExperiences": "My experiences",
         "manageEditorial": "Manage editorial content",
         "managePartner": "Manage partner listing",
         "manageProvider": "Manage provider listing",
@@ -930,12 +937,12 @@
             },
             "pause": {
                 "open": "Pause subscription",
+                "openCourtesy": "Give up the free months and pause",
                 "pending": "Processing pause...",
                 "error": "We could not complete the pause. Check your subscription and try again.",
                 "months": "Pause length",
                 "monthCount_one": "1 month",
                 "monthCount_other": "{{count}} months",
-                "expectedEnd": "Pause expected to end on {{date}}.",
                 "confirmation": "If you confirm, your subscription will be paused until {{date}}.",
                 "courtesyForfeit": "You have gift months until {{date}}. If you pause, you lose the remaining time and it will not return.",
                 "courtesyConfirmation": "When you confirm the pause, your gift months end today and you lose the remaining time.",
@@ -980,7 +987,25 @@
                 "doneCredit": "Your service ends on {{date}}."
             },
             "planChange": {
-                "checkoutDeadline": "You can finish or cancel the payment on Mercado Pago until {{date}}.",
+                "scheduledTo": "You move to {{plan}} ({{amount}} {{cycle}}) on {{date}}.",
+                "undo": {
+                    "open": "Cancel the scheduled change",
+                    "confirmation": "You stay on {{plan}} ({{amount}} {{cycle}}) and do not move to {{target}}. If you want to change later, you can ask for it again.",
+                    "confirm": "Yes, cancel the change",
+                    "tooLate": "This change is already under way and can't be cancelled."
+                },
+                "pendingAuthorization": "You still need to authorize the change to the {{plan}} plan, {{amount}} {{cycle}}, on Mercado Pago. You have until {{date}}; meanwhile you keep your current plan.",
+                "pendingSuspended": "You still need to authorize the change to the {{plan}} plan, {{amount}} {{cycle}}, on Mercado Pago. You have until {{date}}; your previous subscription no longer provides service, and you get it back when you authorize.",
+                "preview": {
+                    "loading": "Working out the change...",
+                    "succession": "You'll authorize the {{plan}} plan, {{amount}} {{cycle}}, on Mercado Pago. Your current plan continues until you authorize it. The first charge of the new plan is on {{date}}.",
+                    "downgrade": "Your plan changes to {{plan}} on {{date}}. Until then you keep the current one and nothing is charged now. From that day you pay {{amount}} {{cycle}}.",
+                    "surplus_one": "That day 1 published listing stops being visible, because the new plan allows fewer: the last one you published.",
+                    "surplus_other": "That day {{count}} published listings stop being visible, because the new plan allows fewer: the last ones you published.",
+                    "reductionsHeading": "With the {{plan}} plan you have less:",
+                    "reducedLimit": "{{name}}: from {{from}} to {{to}}",
+                    "lostFeature": "{{name}}: no longer included"
+                },
                 "resumeCheckout": "Finish the payment on Mercado Pago",
                 "cancelCheckout": "Cancel the plan change",
                 "cancellingCheckout": "Cancelling the plan change...",
@@ -1037,6 +1062,7 @@
                     "windowDate": "You can change plans from {{date}}.",
                     "same": "You already have that billing option.",
                     "scheduled": "You already have a scheduled plan change.",
+                    "scheduledDue": "Your scheduled plan change is already under way. Once it finishes you can choose another one.",
                     "providerNotApplied": "Mercado Pago couldn't apply the change. Your current plan remains active. Please try again later.",
                     "payerEmail": "The email you use to log in to Mercado Pago is missing. Enter it and try again.",
                     "other": "This change isn't available now. Check your subscription and try again."
@@ -1048,8 +1074,8 @@
             },
             "paidAfterCancellation": "Your payment went through and you have service until {{date}}; your subscription was already cancelled, so it does not renew: if you want to continue, subscribe again.",
             "paidAfterCancellationAddons": "The automatically billed extras on this subscription also stopped being charged: you keep seeing them until {{date}}.",
-            "deferredCourtesy_one": "You have 1 month left, which starts running when you complete the payment.",
-            "deferredCourtesy_other": "You have {{count}} months left, which start running when you complete the payment.",
+            "deferredCourtesy_one": "You have 1 free month left, which starts running when you complete the payment.",
+            "deferredCourtesy_other": "You have {{count}} free months left, which start running when you complete the payment.",
             "pendingAuthorizationTodo": "You still need to authorize the payment in Mercado Pago to activate your plan. Until you do, this subscription gives no service.",
             "chargeDeclinedTodo": "Mercado Pago declined the charge. Check or change your payment method in Mercado Pago so the charge is retried; meanwhile we cannot guarantee your plan stays active.",
             "pendingAuthorization": {
@@ -1107,7 +1133,56 @@
             },
             "loadError": "We could not read your subscriptions. Reload the page.",
             "scheduledUntil": "Your plan ends on {{date}} and does not renew.",
-            "grace": "We could not charge your installment. If you change the card you pay with on Mercado Pago, the charge is retried right away; we cannot promise it will go through. If it does not go through before {{date}}, your subscription is suspended and you will have to subscribe again.",
+            "deferredCourtesyTitle": "Pending free months",
+            "graceNotice": {
+                "CARD": "We could not charge your installment. Change the card you pay with on Mercado Pago before {{date}}: the charge is retried right away, although we cannot promise it will go through. If it does not, your subscription is suspended. You can't change plans while this payment is pending.",
+                "MANUAL": "You have an unpaid installment. Get your subscription up to date by paying your installment; until then you can't change plans."
+            },
+            "suspended": {
+                "listing": "Your subscription is suspended because of a payment problem, and your listings are not visible on the site.",
+                "benefits": "Your subscription is suspended because of a payment problem, and you don't have the plan's benefits.",
+                "next": {
+                    "CARD": "To come back, cancel it and choose a plan again.",
+                    "MANUAL": "To reactivate it, pay the outstanding installment. If you have questions, write to us."
+                }
+            },
+            "updateCard": {
+                "cta": "Update payment method",
+                "steps": "On Mercado Pago, sign in with the account you pay with, open the Hospeda subscription and choose another payment method."
+            },
+            "resubscribe": {
+                "intro": "We do it in two steps:",
+                "stepCancel": "We cancel your suspended subscription ({{plan}}). It ends today and this cannot be undone. If it had automatically billed add-ons, they are cancelled too and you buy them again.",
+                "stepChoose": "We take you to the plans so you can choose one at today's price and authorize it on Mercado Pago. If you don't finish this step, you have no subscription and are not charged for a new one.",
+                "confirm": "Cancel and choose a plan",
+                "reload": "Reload the page",
+                "stopped": {
+                    "REACTIVATED": "Your subscription is active again, so we did not cancel anything. Reload the page to see it.",
+                    "NOT_CANCELLED": "We could not confirm the cancellation, so we did not go on to step 2. Try again.",
+                    "SERVICE_CONTINUES": "Your subscription had been reactivated: its cancellation is now scheduled and you keep the service until {{date}}. When it ends you can choose a plan again.",
+                    "CHARGE_UNCONFIRMED": "We cancelled your subscription, but Mercado Pago has not confirmed yet that the previous charge is stopped. We will try again. To avoid the risk of paying twice, check that the subscription shows as cancelled on Mercado Pago before choosing a plan.",
+                    "SIGNUP_NOT_OPEN": "We cancelled your subscription, but we could not confirm that you can buy a new plan in this category. Reload the page to see what you have."
+                }
+            },
+            "pausedUntil": {
+                "listing": "Paused until {{date}}: you are not charged and your listings are not visible on the site. It resumes on its own that day, and the listings that fit your plan come back. To change plans, resume it first.",
+                "benefits": "Paused until {{date}}: you are not charged and you don't have the plan's benefits. It resumes on its own that day and you get them back. To change plans, resume it first."
+            },
+            "courtesyUntil": "Free until {{date}}: you are not charged and your plan keeps working as usual. After that, regular charges start again.",
+            "scheduledReturn": "Until that day everything keeps working as usual. The cancellation cannot be undone, but once it ends you can subscribe again from the plans page.",
+            "ended": {
+                "listing": "Your subscription ended on {{date}}. Your listings of this type are not visible on the site while you don't have a plan.",
+                "benefits": "Your subscription ended on {{date}} and you no longer have the plan's benefits.",
+                "cta": "Subscribe again",
+                "chargeUnconfirmed": "Mercado Pago has not confirmed yet that this subscription's charge is stopped. So that you don't pay twice, you can choose a new plan here once it does. If nothing changes in a few days, write to us.",
+                "checkAgain": "Check again"
+            },
+            "freeTourist": {
+                "title": "You are on the free tourist plan",
+                "description": "You can add the Tourist VIP benefits or publish your business on Hospeda.",
+                "vip": "See Tourist VIP",
+                "publish": "Publish my business"
+            },
             "vertical": {
                 "accommodation": "Accommodation",
                 "experience": "Experiences",
@@ -1301,7 +1376,7 @@
                 "iconNoneLabel": "Ninguno",
                 "color": "Color",
                 "description": "Descripción",
-                "descriptionHint": "Opcional. Describe para qué usarás esta colección.",
+                "descriptionHint": "Optional. Say what you will use this collection for.",
                 "icon": "Ícono",
                 "name": "Nombre"
             },
@@ -1452,7 +1527,7 @@
                 "recommendations": "Suggestions",
                 "recommendationsDesc": "Accommodations picked for you",
                 "myListingDesc": "Manage your listing, photos and subscription",
-                "myMessagesListingDesc": "Enquiries you receive about your business",
+                "myMessagesListingDesc": "Enquiries you receive about your listings",
                 "venueDashboardDesc": "Your venues and their visits",
                 "experienceDashboardDesc": "Your experiences and their visits"
             },
@@ -1646,6 +1721,7 @@
             "followsHeading": "Places you follow",
             "eventsHeading": "Events with a notice",
             "paused": "Paused",
+            "pausedHint": "This venue has its notices paused: you will not get them for now.",
             "unfollow": "Unfollow",
             "unfollowTitle": "Unfollow",
             "unfollowMessage": "You will stop receiving notices about new events from {{venue}}.",
@@ -1935,6 +2011,7 @@
         "loading": "Loading recommendations...",
         "errorFetch": "We couldn't load your recommendations",
         "listLabel": "Suggestions for you",
+        "perNight": "per night",
         "groups": {
             "destination": "Based on destinations you like",
             "type": "Of the type you prefer",
@@ -2095,7 +2172,8 @@
                 "persistFailed": "Could not save the image to the database",
                 "featuredFailed": "Could not set the image as the cover",
                 "removeFailed": "Could not remove the image",
-                "metadataSaveFailed": "The photo details could not be saved"
+                "metadataSaveFailed": "The photo details could not be saved",
+                "lockedHint": "You can see the photos but not change them: the content has already been approved."
             }
         },
         "events": {
@@ -2312,7 +2390,7 @@
             "reviewsCount": "Reviews received: {{count}}"
         },
         "stats": {
-            "total": "contact attempts",
+            "total": "Contact attempts",
             "note": "Counts the times a host tapped your phone, WhatsApp, website or email from the directory. It does not prove they got in touch, and opening the contact window does not count. If the same host taps several times within half an hour, it counts once.",
             "measuredSince": "Counting since {{date}}.",
             "empty": "Nobody has tapped your contact from the directory yet.",
@@ -2386,6 +2464,8 @@
             "hidden": "Meanwhile, your page appears not to exist to the public.",
             "notDeleted": "Nothing was deleted: your listing and data are still saved.",
             "returnsAlone": "Your presence returns on its own when you regain the plan that grants it.",
+            "notYetTitle": "Your page is not published yet",
+            "notYet": "Your listing and data are saved. It publishes on its own once your Partner plan is active.",
             "moderated": "An administrator moderated your presence. Even with the plan, it will not appear until moderation is lifted.",
             "title": "Your presence is hidden"
         },
@@ -2406,6 +2486,8 @@
             "approved": "Approved",
             "underReview": "Under review",
             "rejected": "Changes requested",
+            "hidden": "Hidden by the team",
+            "pendingActivation": "Pending activation",
             "draft": "Draft"
         }
     },
@@ -2750,7 +2832,12 @@
             "removeShort": "Remove",
             "confirmTitle": "Remove “{{item}}”?",
             "confirmDescription": "The row leaves the list.",
-            "confirmLabel": "Remove"
+            "confirmLabel": "Remove",
+            "editShort": "Edit",
+            "closeShort": "Close",
+            "edit": "Edit {{item}}",
+            "close": "Close {{item}}",
+            "invalid": "Check the details of this row."
         },
         "hoursEditor": {
             "title": "Opening hours",
@@ -2852,7 +2939,7 @@
         },
         "social": {
             "title": "Social networks",
-            "hint": "Paste the link of each profile you want to show on your listing.",
+            "hint": "Type your username for each network you want to show on your listing, or paste the full link.",
             "facebook": "Facebook",
             "instagram": "Instagram",
             "twitter": "X (Twitter)",
@@ -2867,7 +2954,7 @@
             "number": "Number",
             "floor": "Floor",
             "apartment": "Unit or shop",
-            "venueMapLabel": "Map with your business location",
+            "venueMapLabel": "Map with your venue location",
             "experienceAddressHint": "The address is optional. If you fill it in, it is published on your listing, so do not enter your home address unless you want it shown. The city comes from the destination you chose in Basic information.",
             "meetingPointTitle": "Meeting point",
             "meetingPoint": "Where the experience starts",
@@ -3028,7 +3115,7 @@
             "PENDING_APPLICATION": "Waiting to apply",
             "APPLIED": "Applied",
             "VOIDED": "Voided",
-            "OVER_CAP": "Over the yearly cap"
+            "OVER_CAP": "No reward: yearly cap reached"
         },
         "invite": {
             "title_one": "Invite a colleague and earn a free month",
@@ -3063,7 +3150,7 @@
     },
     "reservations": {
         "title": "My reservations",
-        "description": "Your reservations at venue guest lists.",
+        "description": "Your table, VIP, guest list and group reservations.",
         "empty": "You have not joined any guest list yet.",
         "loadError": "We could not load your reservations. Please try again later.",
         "code": "Code",
@@ -3101,6 +3188,7 @@
         "cancelDeadline": "You can cancel up to 2 hours before arrival.",
         "cancelClosed": "It can no longer be cancelled from here. Contact the venue.",
         "cancelledNow": "We cancelled your booking.",
+        "cancelledByYou": "Cancelled by you",
         "cancelFailed": "We could not cancel. Please try again.",
         "decisionNote": "Venue reason: {{note}}",
         "yourNote": "Your note: {{note}}",
@@ -3149,8 +3237,7 @@
         "followersLabel": "Follow the place",
         "subscribersLabel": "Asked for an event notice",
         "privacy": "It is only the number: we do not see or show who each person is.",
-        "locked": "Your current plan does not let you notify your followers yet. Upgrade your plan to see how many people follow you.",
-        "seePlans": "See plans"
+        "locked": "Your current plan does not let you notify your followers yet. Upgrade your plan to see how many people follow you."
     },
     "actAs": {
         "bar": {
@@ -3333,7 +3420,8 @@
         "title": "Your account is ready",
         "titleNamed": "{{name}}, your account is ready",
         "intro": "The Hospeda team set it up, as you asked. Choose your password to start using it.",
-        "introListings": "The Hospeda team set it up, as you asked. See how it looks. When you accept, it goes live right away.",
+        "introListings_one": "The Hospeda team set it up, as you asked. See how it looks. When you accept, it goes live right away.",
+        "introListings_other": "The Hospeda team set it up, as you asked. See how your listings look. When you accept, they go live right away.",
         "preview": "See how it looks",
         "previewOf": "See how {{name}} looks",
         "email": "You will sign in with {{email}}",
@@ -3342,7 +3430,8 @@
         "termsMissing": "To continue, accept the terms.",
         "access": "The team member who set up the account still has access to help you. You can remove it whenever you want in “Support access”, inside your account.",
         "submit": "Accept and activate my account",
-        "submitListings": "Accept and publish my listing",
+        "submitListings_one": "Accept and publish my listing",
+        "submitListings_other": "Accept and publish my listings",
         "submitting": "Activating your account…",
         "expires": "This link works until {{date}}.",
         "contact": "Contact us",
@@ -3365,7 +3454,8 @@
         "done": {
             "title": "Done! The account is yours",
             "account": "You can now add your listing and use Hospeda.",
-            "published": "Your listing is live.",
+            "published_one": "Your listing is live.",
+            "published_other": "Your listings are live.",
             "someMissing": "Your account is active, but something was left unpublished. Open it to see what is missing.",
             "see": "See it live",
             "fix": "See what is missing",
@@ -3379,7 +3469,10 @@
             "action": "Yes, delete the account",
             "invalid": "The link expired or the account was already deleted. If you keep getting emails, contact us.",
             "doneTitle": "We deleted the account",
-            "doneText": "The account and everything prepared in it are gone. Sorry for the trouble."
+            "doneText": "The account and everything prepared in it are gone. Sorry for the trouble.",
+            "keep": "No, keep the account",
+            "keptTitle": "Nothing was deleted",
+            "keptText": "Whenever you want to activate it, use the link in the email we sent you."
         }
     }
 }

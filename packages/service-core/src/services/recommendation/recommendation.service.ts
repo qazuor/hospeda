@@ -78,6 +78,7 @@ import type {
     SearchHistoryFilters
 } from '@repo/schemas';
 import {
+    CityDestinationRefSchema,
     EntityTypeEnum,
     PermissionEnum,
     RecommendationFeedResponseSchema,
@@ -562,6 +563,10 @@ export class RecommendationService extends BaseService {
                 ? {}
                 : { approximateLocation: row.approximateLocation })
         };
+
+        // The card names the city (P-108); a relation that is not a full ref is skipped.
+        const city = CityDestinationRefSchema.safeParse(row.destination);
+        if (city.success) candidate.cityDestination = city.data;
 
         return {
             candidate,

@@ -1004,6 +1004,11 @@ The POST declares `CLOSE_ACCOUNT` for the unverified-email step; both GET routes
 | `CANCELLATION_FORBIDDEN` | 403 | `FORBIDDEN` |
 | `CANCELLATION_NOT_PRINCIPAL` | 409 | `ALREADY_EXISTS` |
 | `CANCELLATION_STATE_NOT_ALLOWED` | 409 | `ALREADY_EXISTS` |
+| `CANCELLATION_STATUS_CHANGED` | 409 | `ALREADY_EXISTS` |
+
+The POST body may carry `expectedStatus`, the status the person confirmed over. If the subscription has another one,
+before or under the lock, nothing is cancelled and the answer is `CANCELLATION_STATUS_CHANGED` with
+`details.currentStatus`. Without the field the cancellation applies to whatever status it finds.
 
 States without self-service cancellation at this cut, including `PAUSED` and `PENDING_AUTHORIZATION`, answer
 409 `ALREADY_EXISTS` with `CANCELLATION_STATE_NOT_ALLOWED`.
@@ -1323,6 +1328,10 @@ with a customer-request pause. Early owner resume still refuses a courtesy pause
 `GET /api/v1/protected/billing-subscription/{subscriptionId}/pause-preview` requires `BILLING_VIEW_OWN` and permits an unverified email for `READ_OWN`. The response reports `offered: false` with the typed S8 refusal reason (and `courtesyEndsAt` for `COURTESY_IN_FORCE`), or `offered: true` with allowed months, the UTC end date per month, remaining quota, and affected recurring addons.
 
 `POST /{subscriptionId}/pause` takes a strict `{ months: 1..4 }` body and returns `PAUSED`, `pauseId`, `expectedEndAt`, and `complements`. `POST /{subscriptionId}/resume` takes a strict empty body and returns `RESUMED` with `nextCharge`. Both POST routes require a verified email. All three resolve ownership before calling the service; an alien id returns 404. The POST routes use the typed S8/S10 rejection mapping above and record `BILLING_MUTATION` only on success, without an administrative action id. A courtesy pause returns 409 `PAUSE_NOT_CUSTOMER_REQUEST` before any provider call.
+
+`GET /api/v1/protected/billing-subscription/{subscriptionId}/plan-change-preview?billingOptionId=` requires `BILLING_VIEW_OWN` and permits an unverified email for `READ_OWN`. It writes nothing and never calls the provider. It answers `SUCCESSION` (amount and first charge), `DOWNGRADE` (amount, effective date and how many published listings go down) or `UNAVAILABLE` when the change would be refused; the reason is given by the `POST /plan-change` itself. An alien id or an unknown option returns 404.
+
+The `POST /plan-change` of either tier answers 409 `CONFLICT` with `SCHEDULED_CHANGE_DUE` when the queued change it would undo or replace has reached its date, even if the cron has not applied it yet.
 
 ### Administrative temporary courtesy grant and previews (ACC:1, HOS-1592)
 

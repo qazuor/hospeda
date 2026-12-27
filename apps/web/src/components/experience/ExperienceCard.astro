@@ -8,6 +8,8 @@
  * Hydration: none — fully static Astro component.
  */
 
+import { formatRating } from '@/lib/rating-format';
+import RatingStars from '@/components/shared/ui/RatingStars.astro';
 import { FavoriteButton } from '@/components/shared/favorite/FavoriteButton.client';
 import { Image } from 'astro:assets';
 import { StarIcon, LocationIcon } from '@repo/icons';
@@ -38,7 +40,7 @@ interface Props {
 }
 
 const { data, locale, eager = false } = Astro.props;
-const { t } = createTranslations(locale);
+const { t, tPlural } = createTranslations(locale);
 const priceDisplay = resolveExperiencePriceDisplay(data);
 const price = priceDisplay.kind === 'on-request' ? null : formatPrice({ amount: priceDisplay.cents / 100, currency: 'ARS', locale });
 
@@ -50,7 +52,6 @@ const typeLabel = t(`experience.type.${data.type}`, data.type);
 
 const promoBadges = resolveExperiencePromoBadges({ badge: data.promoBadge });
 
-const fullStars = Math.floor(data.averageRating);
 
 const photoBadge = selectCardPhotoBadge(data);
 
@@ -102,11 +103,17 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
                 </div>
             )}
 
-            <!-- Featured badge -->
-            {photoBadge === 'featured' && (
-                <div class="exp-card__featured-badge featured-badge">
-                    <StarIcon size={12} weight="fill" aria-hidden="true" />
-                    <span>{featuredLabel}</span>
+            <!-- Featured badge + promotion pills share one row on the photo, as on the
+                 accommodation card: the type + location row is the same with or without promo. -->
+            {(photoBadge === 'featured' || promoBadges.free || promoBadges.vip) && (
+                <div class="card-photo-badges">
+                    {photoBadge === 'featured' && (
+                        <div class="exp-card__featured-badge featured-badge">
+                            <StarIcon size={12} weight="fill" aria-hidden="true" />
+                            <span>{featuredLabel}</span>
+                        </div>
+                    )}
+                    <CardPromotionPills badges={promoBadges} locale={locale} />
                 </div>
             )}
 
@@ -142,10 +149,9 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
                 <TypeBadge label={typeLabel}>
                     <Fragment slot="icon"><TypeIcon size={12} weight="bold" aria-hidden="true" /></Fragment>
                 </TypeBadge>
-                <CardPromotionPills badges={promoBadges} locale={locale} />
                 <div class="exp-card__location-bar">
                     <LocationIcon size={12} weight="fill" aria-hidden="true" />
-                    <span>{data.destinationName}</span>
+                    <span title={data.destinationName}>{data.destinationName}</span>
                 </div>
             </div>
 
@@ -158,27 +164,13 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
             <!-- Stars + rating -->
             {data.averageRating > 0 && (
                 <div class="exp-card__stars">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                        <span
-                            class={
-                                i < fullStars
-                                    ? 'exp-card__star--filled'
-                                    : 'exp-card__star--empty'
-                            }
-                        >
-                            <StarIcon
-                                size={14}
-                                weight={i < fullStars ? 'fill' : 'regular'}
-                                aria-hidden="true"
-                            />
-                        </span>
-                    ))}
+                    <RatingStars rating={data.averageRating} locale={locale} size="xs" />
                     <span class="exp-card__rating-value">
-                        {data.averageRating.toFixed(1)}
+                        {formatRating({ value: data.averageRating, locale })}
                     </span>
                     {data.reviewsCount > 0 && (
                         <span class="exp-card__reviews-count">
-                            ({data.reviewsCount} {t('common.reviews', 'reseñas')})
+                            ({tPlural('common.reviewsCount', data.reviewsCount)})
                         </span>
                     )}
                 </div>
@@ -257,6 +249,11 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
     }
 
     /* Status corner (Nuevo) */
+    /* Compare mode puts its «Comparar» label in this corner: hide the ribbon. */
+    .exp-card__link:has(:global([role="checkbox"])) .exp-card__status-corner {
+        display: none;
+    }
+
     .exp-card__status-corner {
         position: absolute;
         top: 0;
@@ -288,13 +285,6 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
         line-height: 22.4px;
         color: var(--primary-foreground);
         white-space: nowrap;
-    }
-
-    /* Featured badge */
-    .exp-card__featured-badge {
-        position: absolute;
-        bottom: 48px;
-        right: 12px;
     }
 
     /* Top-right actions overlay (FavoriteButton) */
@@ -338,9 +328,8 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
     /* Category + location row */
     .exp-card__category-row {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 6px 10px;
+        gap: 10px;
         min-width: 0;
     }
 
@@ -399,17 +388,6 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
         display: flex;
         align-items: center;
         gap: 4px;
-    }
-
-    .exp-card__star--filled {
-        color: var(--rating-star);
-        display: inline-flex;
-    }
-
-    .exp-card__star--empty {
-        color: var(--core-muted-foreground);
-        opacity: 0.4;
-        display: inline-flex;
     }
 
     .exp-card__rating-value {
@@ -487,13 +465,6 @@ const shouldProxyFeaturedImage = isCloudinaryDeliveryUrl(data.featuredImage.url)
 
         .exp-card__reviews-count {
             display: none;
-        }
-
-        .exp-card__featured-badge {
-            bottom: 48px;
-            left: 12px;
-            right: auto;
-            top: auto;
         }
     }
 </style>

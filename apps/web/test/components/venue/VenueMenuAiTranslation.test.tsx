@@ -62,7 +62,10 @@ async function openEditor() {
             listingId={id}
         />
     );
-    return screen.findByDisplayValue('Empanadas');
+    const name = await screen.findByDisplayValue('Empanadas');
+    // Dishes start collapsed (P-052).
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Empanadas' }));
+    return name;
 }
 
 describe('AI menu translation review', () => {

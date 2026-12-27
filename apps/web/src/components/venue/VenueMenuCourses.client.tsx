@@ -17,6 +17,7 @@ import {
     VENUE_MENU_TRANSLATION_MAX_ROWS_PER_OPERATION
 } from '@/lib/api/venue-menu-translation';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
+import { centsToPesosInputValue } from '@/lib/listing/price-units';
 import {
     menuTranslationCandidates,
     useMenuTranslationProposals
@@ -27,6 +28,18 @@ import styles from './VenueMenuManager.module.css';
 import { VenueMenuProposalReview } from './VenueMenuProposalReview.client';
 import type { MenuTranslationPatch } from './VenueMenuTranslationFields.client';
 import { VenueMenuTranslationFields } from './VenueMenuTranslationFields.client';
+import type { MenuItemDraft } from './venue-menu-draft';
+
+/** The collapsed row's line: price, and whether the dish is off. */
+function dishSummary({ item, t }: { readonly item: MenuItemDraft; readonly t: TranslationFn }) {
+    const price =
+        item.priceCents === null
+            ? t('venue.owner.editor.menuManager.itemPricePlaceholder', 'A consultar')
+            : `$${centsToPesosInputValue({ cents: item.priceCents })}`;
+    return item.isAvailable
+        ? price
+        : `${price} · ${t('venue.owner.editor.lockedSection.unavailable', 'No disponible')}`;
+}
 
 /** Props of {@link VenueMenuCourses}. */
 export interface VenueMenuCoursesProps {
@@ -37,6 +50,8 @@ export interface VenueMenuCoursesProps {
     /** The carta cannot be edited (gate or refused save). */
     readonly readOnly: boolean;
     readonly translationPlanName?: string | null;
+    /** Per section, the dishes the last save refused. */
+    readonly invalidDishes?: readonly ReadonlySet<number>[];
 }
 
 /**
@@ -51,7 +66,8 @@ export function VenueMenuCourses({
     locale,
     menu,
     readOnly,
-    translationPlanName
+    translationPlanName,
+    invalidDishes
 }: VenueMenuCoursesProps): JSX.Element {
     const busy = menu.state !== 'idle';
     const { has } = useMyEntitlements({ vertical: 'venue' });
@@ -95,7 +111,8 @@ export function VenueMenuCourses({
             canPropose && (
                 <Button
                     size="sm"
-                    variant="secondary"
+                    variant="ghost"
+                    className={styles.aiAction}
                     disabled={disabled || !candidates.some(({ row }) => row.name.trim())}
                     onClick={() => {
                         void ai.request({ candidates });
@@ -236,6 +253,10 @@ export function VenueMenuCourses({
                             getKey={(_item, itemIndex) => `item-${sectionIndex}-${itemIndex}`}
                             getItemLabel={(item) => item.name || newDish}
                             disabled={readOnly}
+                            // P-052: a carta is long; dishes open one at a time.
+                            collapsible
+                            invalidRows={invalidDishes?.[sectionIndex]}
+                            getItemSummary={(item) => dishSummary({ item, t })}
                             onMove={(itemIndex, delta) =>
                                 menu.moveItem(sectionIndex, itemIndex, delta)
                             }

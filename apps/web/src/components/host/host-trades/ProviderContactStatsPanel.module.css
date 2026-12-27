@@ -1,0 +1,14 @@
+/* ProviderContactStatsPanel.module.css - what the figure counts, apart from the figure (P-119). */
+
+.note {
+    margin: var(--space-3) 0 0;
+    max-inline-size: 65ch;
+    font-size: var(--text-body-sm);
+    color: var(--core-muted-foreground);
+}
+
+/* One lone number: no dashboard tile height to match, so no blank under it.
+   The doubled selector outranks the kit's container-query min height. */
+div.figure[data-widget] {
+    min-block-size: 0;
+}

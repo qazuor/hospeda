@@ -170,6 +170,8 @@ describe('ListingActions', () => {
             const checklist = screen.getByTestId('listing-checklist');
             expect(checklist).toHaveTextContent('Resumen');
             expect(checklist).toHaveTextContent('Un dato de contacto (teléfono o email)');
+            // P-067: the list says what it is.
+            expect(checklist).toHaveTextContent('Para publicar te falta:');
         });
 
         it('always renders the checklist for an incomplete draft', () => {

@@ -24,6 +24,8 @@ export interface ResponseRateWidgetProps {
     readonly data: ResponseRateData | undefined;
     readonly isLoading: boolean;
     readonly error: string | null;
+    /** Drop the card box: the widget already sits inside a kit `Section`. */
+    readonly embedded?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -50,14 +52,16 @@ export function ResponseRateWidget({
     locale,
     data,
     isLoading,
-    error
+    error,
+    embedded = false
 }: ResponseRateWidgetProps): JSX.Element {
     const { t } = createTranslations(locale);
+    const rootClass = embedded ? styles.embedded : styles.widget;
 
     // ── Loading skeleton ────────────────────────────────────────────────
     if (isLoading) {
         return (
-            <div className={styles.widget}>
+            <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
                         {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
@@ -75,7 +79,7 @@ export function ResponseRateWidget({
     // ── Error state ─────────────────────────────────────────────────────
     if (error) {
         return (
-            <div className={styles.widget}>
+            <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
                         {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
@@ -97,7 +101,7 @@ export function ResponseRateWidget({
     // Say there is no data instead of drawing an empty ring beside «N/A».
     if (!data || (data.responseRatePct === 0 && data.avgResponseTimeMinutes == null)) {
         return (
-            <div className={styles.widget}>
+            <div className={rootClass}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>
                         {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}
@@ -124,7 +128,7 @@ export function ResponseRateWidget({
             : `${data.avgResponseTimeMinutes} ${t('host.dashboard.analytics.responseRate.minutes', 'min')}`;
 
     return (
-        <div className={styles.widget}>
+        <div className={rootClass}>
             <div className={styles.header}>
                 <h3 className={styles.title}>
                     {t('host.dashboard.analytics.responseRate.title', 'Tiempo de respuesta')}

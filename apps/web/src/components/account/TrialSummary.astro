@@ -33,6 +33,8 @@ interface Props {
 	 * to publish again, anybody else is not (HOS-2610 F-40). Defaults to `owner`.
 	 */
 	readonly audience?: 'owner' | 'tourist';
+	/** Someone acts inside a client's account: purchases are refused, so no plan link. */
+	readonly readOnly?: boolean;
 }
 
 /** The vertical's name inside the block title. */
@@ -58,7 +60,7 @@ const ORIGIN_KEYS = [
 	['uncovered', 'account.subscription.trialSummary.origins.uncovered']
 ] as const;
 
-const { locale, entries, liveSubscriptionVerticals, audience = 'owner' } = Astro.props;
+const { locale, entries, liveSubscriptionVerticals, audience = 'owner', readOnly = false } = Astro.props;
 const { t, tPlural } = createTranslations(locale);
 const endedPlanMessageKey =
 	audience === 'tourist'
@@ -159,7 +161,7 @@ const views = entries.flatMap<SummaryCardView>(({ vertical, summary }) => {
 					)}
 					{view.notice && <p class={styles.total}>{view.notice}</p>}
 					{view.dates && <p class={styles.dates}>{view.dates}</p>}
-					{view.plan && (
+					{!readOnly && view.plan && (
 						<>
 							<p class={styles.planMessage}>{view.plan.message}</p>
 							<a class={styles.planButton} href={view.plan.href}>{view.plan.label}</a>

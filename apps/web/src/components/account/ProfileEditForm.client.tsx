@@ -21,7 +21,8 @@
  */
 
 import { DEFAULT_AVATAR_MAX_FILE_SIZE_MB, mbToBytes } from '@repo/media';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isActingAsPage } from '@/lib/act-as/act-as-state';
 import { getInitials } from '@/lib/avatar-utils';
 import type { SupportedLocale } from '@/lib/i18n';
 import { createTranslations } from '@/lib/i18n';
@@ -107,6 +108,9 @@ export function ProfileEditForm({
     hasPassword = true
 }: ProfileEditFormProps) {
     const { t } = createTranslations(locale);
+    // Read after hydration, like `ActAsBlocked`: the server render has no document.
+    const [actingAs, setActingAs] = useState(false);
+    useEffect(() => setActingAs(isActingAsPage()), []);
     const base = apiUrl.replace(/\/$/, '');
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -397,6 +401,7 @@ export function ProfileEditForm({
             />
 
             <ProfileEditSocialSection
+                hideConsent={actingAs}
                 locale={locale}
                 t={t}
                 facebookUrl={facebookUrl}
@@ -415,11 +420,14 @@ export function ProfileEditForm({
                 onYoutubeChange={bindChange('youtubeUrl', setYoutubeUrl)}
             />
 
-            <ProfileEditSecuritySection
-                locale={locale}
-                t={t}
-                hasPassword={hasPassword}
-            />
+            {/* The password is the owner's alone: not offered from inside their account (P-151). */}
+            {!actingAs && (
+                <ProfileEditSecuritySection
+                    locale={locale}
+                    t={t}
+                    hasPassword={hasPassword}
+                />
+            )}
 
             <StickySaveBar
                 status={saveBar.status}

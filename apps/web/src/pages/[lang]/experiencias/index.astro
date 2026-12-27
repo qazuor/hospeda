@@ -41,7 +41,6 @@ import type { SupportedLocale } from '@/lib/i18n';
 import { hasActiveExperienceListingFilters } from '@/lib/listing-empty-state-filters';
 import { buildUrl } from '@/lib/urls';
 import { buildPaginationLinks, isPageOutOfRange } from '@/lib/listing/listing-pagination';
-import { buildToggleParamHref } from '@/lib/filters/toggle-query-param';
 import { buildExperienceListingFilterGroups } from '@/lib/experience/experience-listing-filter-groups';
 import { readExperienceListingQuery } from '@/lib/listing/public-listing-query';
 import { buildExperienceTypeLinks } from '@/lib/experience/experience-type-collection';
@@ -154,24 +153,6 @@ const hasActiveFilters = hasActiveExperienceListingFilters({
 	includeNoPrice
 });
 
-// --- Experience types for filter (from the confirmed enum) ---
-const EXPERIENCE_TYPES = [
-    'CAR_RENTAL',
-    'BIKE_RENTAL',
-    'KAYAK_RENTAL',
-    'QUAD_RENTAL',
-    'TOUR_GUIDE',
-    'GUIDED_VISIT',
-    'EXCURSION',
-    'BOAT_TRIP',
-    'FISHING_CHARTER',
-    'BIRD_WATCHING',
-    'CULTURAL_TOUR',
-    'WINE_TASTING',
-    'OUTDOOR_ADVENTURE',
-    'OTHER'
-] as const;
-
 // --- Catalog filter groups (narrowed to the values present on published listings) ---
 const splitIds = (value: string | undefined): readonly string[] =>
     (value ?? '')
@@ -236,39 +217,9 @@ const { canonicalPath, prevPath, nextPath } = buildPaginationLinks({
 });
 
 /**
- * Quick-filter type chips (HOS-97): filter the listing in place via
- * `?type=ENUM` (preserving every other active filter/sort and resetting to
- * page 1) instead of navigating to a separate route. The chip matching the
- * active type is highlighted; clicking it clears the filter (toggle) — same
- * single-select model as the eventos category chips.
- */
-const experienceChipGroups = { tours: [], adventure: [], rentals: [] } as Record<
-    'tours' | 'adventure' | 'rentals',
-    { label: string; href: string; active: boolean; icon: ReturnType<typeof getExperienceTypeIcon> }[]
->;
-for (const value of EXPERIENCE_TYPES) {
-    const isActive = type === value;
-    const group = value.endsWith('_RENTAL') ? 'rentals' :
-        ['TOUR_GUIDE', 'GUIDED_VISIT', 'EXCURSION', 'BOAT_TRIP', 'CULTURAL_TOUR', 'WINE_TASTING'].some((tour) => tour === value)
-            ? 'tours' : 'adventure';
-    experienceChipGroups[group].push({
-        label: t(`experience.type.${value}`, value),
-        href: buildToggleParamHref({
-            baseUrl,
-            searchParams: url.searchParams,
-            key: 'type',
-            value,
-            isActive
-        }),
-        active: isActive,
-        icon: getExperienceTypeIcon({ type: value })
-    });
-}
-
-/**
- * Crawlable links to every type landing (HOS-3040). The chips above filter in
- * place (`?type=`, noindex facets); these are plain path links so the indexable
- * `/experiencias/tipo/<slug>/` pages are reachable from the listing.
+ * The page's ONE row of types: crawlable links to every type landing
+ * (HOS-3040), so the indexable `/experiencias/tipo/<slug>/` pages are reachable
+ * from the listing. Filtering in place lives in the sidebar.
  */
 const typeLandingChips = buildExperienceTypeLinks({
     locale,
@@ -332,13 +283,6 @@ const itemListEntries = cards.map((card) => ({
         filters={filterGroups}
         initialParams={initialParams}
     />
-
-    {Object.entries(experienceChipGroups).map(([key, chips]) => (
-        <section>
-            <h2 class="experience-chip-heading">{t(`ui.listing.experienceGroups.${key}`)}</h2>
-            <FilterChips chips={chips} ariaLabel={t(`ui.listing.experienceGroups.${key}`)} showScrollButtons prevLabel={t('common.prev')} nextLabel={t('common.next')} />
-        </section>
-    ))}
 
     <section>
         <h2 class="experience-chip-heading">{t('experience.collections.browseByType', 'Explorá por tipo de experiencia')}</h2>

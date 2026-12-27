@@ -20,6 +20,7 @@
  * reopen handler).
  */
 
+import { formatRating } from '@/lib/rating-format';
 import "./footer-base.css";
 import "./footer-responsive.css";
 import { getImage } from "astro:assets";
@@ -109,7 +110,7 @@ try {
 }
 
 const formattedCount = new Intl.NumberFormat(locale === "es" ? "es-AR" : locale).format(statsAccommodations);
-const formattedRating = statsAverageRating.toFixed(1).replace(".", ",");
+const formattedRating = formatRating({ value: statsAverageRating, locale });
 
 /** EXPLORAR column — top-level sections */
 const exploreLinks = [

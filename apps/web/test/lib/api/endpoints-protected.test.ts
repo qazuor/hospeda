@@ -43,6 +43,18 @@ describe('TEST:1730:5c billing subscription client', () => {
             body: { billingOptionId: 'option-2', payerEmail: 'payer@example.test' }
         });
     });
+    it.each([
+        ['the confirmed status', { expectedStatus: 'SUSPENDED' as const }],
+        ['no body without options', {}]
+    ])('cancels sending %s', async (_label, options) => {
+        postProtected.mockReset();
+        postProtected.mockResolvedValue({ ok: true, data: {} });
+        await billingSubscriptionApi.cancel({ subscriptionId: 'subscription-1', ...options });
+        expect(postProtected.mock.calls[0]?.[0]).toStrictEqual({
+            path: '/api/v1/protected/billing-subscription/subscription-1/cancellation',
+            ...('expectedStatus' in options && { body: options })
+        });
+    });
     it('posts the selected option and declared payer email exactly', async () => {
         postProtected.mockReset();
         postProtected.mockResolvedValue({ ok: true, data: {} });

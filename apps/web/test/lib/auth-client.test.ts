@@ -51,7 +51,7 @@ describe('resendVerificationEmail (AC:V8b:5)', () => {
         });
 
         expect(result.error).toEqual({
-            message: 'Error de red. Por favor, intenta de nuevo.',
+            message: 'Error de red. Probá de nuevo.',
             status: 0
         });
     });

@@ -13,3 +13,9 @@
     padding: 0;
     list-style: none;
 }
+
+.boostsTitle {
+    margin: 0 0 var(--space-3);
+    font: var(--app-card-title);
+    color: var(--core-foreground);
+}

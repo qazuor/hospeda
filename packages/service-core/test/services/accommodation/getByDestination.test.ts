@@ -86,6 +86,32 @@ describe('AccommodationService.getByDestination', () => {
         destinationId = getMockDestinationId();
     });
 
+    it('projects the destination into cityDestination so cards can print the city', async () => {
+        const accommodation = new AccommodationFactoryBuilder().build();
+        modelMock.searchWithRelations.mockResolvedValue({
+            items: [
+                {
+                    ...accommodation,
+                    destination: {
+                        id: destinationId,
+                        slug: 'colon',
+                        name: 'Colón',
+                        summary: 'Ciudad a orillas del río Uruguay.',
+                        destinationType: 'CITY',
+                        level: 4,
+                        path: '/ar/er/colon',
+                        pathIds: ''
+                    }
+                }
+            ],
+            total: 1
+        } as never);
+
+        const result = await service.getByDestination(actor, { destinationId });
+
+        expect(result.data?.accommodations[0]).toHaveProperty('cityDestination.name', 'Colón');
+    });
+
     // =========================================================================
     // SPEC-167 T-026 REGRESSION: visibility predicate
     // =========================================================================

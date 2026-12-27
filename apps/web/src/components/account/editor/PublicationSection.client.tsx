@@ -144,8 +144,8 @@ type TranslateFn = (key: string, fallback?: string) => string;
  */
 const MODERATION_LABELS = (t: TranslateFn): Readonly<Record<string, string>> => ({
     PENDING: t('account.myContent.status.moderation.PENDING', 'Pendiente de revisión'),
-    APPROVED: t('account.myContent.status.moderation.APPROVED', 'Aprobado'),
-    REJECTED: t('account.myContent.status.moderation.REJECTED', 'Rechazado')
+    APPROVED: t('account.myContent.status.moderation.APPROVED', 'Aprobada'),
+    REJECTED: t('account.myContent.status.moderation.REJECTED', 'Rechazada')
 });
 
 const VISIBILITY_LABELS = (t: TranslateFn): Readonly<Record<string, string>> => ({

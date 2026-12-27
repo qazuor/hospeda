@@ -129,6 +129,23 @@
     background-color: var(--action-accent-hover);
 }
 
+/* A container's own `.x a` link style must never repaint a link button. */
+a.root:any-link {
+    text-decoration: none;
+}
+
+a.root.primary {
+    color: var(--on-action-primary);
+}
+
+a.root.secondary {
+    color: var(--core-foreground);
+}
+
+a.root.accent {
+    color: var(--on-action-accent);
+}
+
 /* ── States ───────────────────────────────────────────────────────────── */
 
 .root:disabled,

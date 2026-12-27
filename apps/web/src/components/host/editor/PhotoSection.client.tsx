@@ -405,48 +405,43 @@ export function PhotoSection({
                 </span>
             }
             galleryNotice={
-                <>
-                    {hiddenCount > 0 && (
-                        // HOS-2495: name the cause and the two ways out (a pack,
-                        // or reordering which photos fall inside the cap).
-                        <Alert
-                            tone="warning"
-                            locale={locale}
-                        >
+                // One notice for the cap, never two: with photos hidden it
+                // names the cause and the ways out (HOS-2495), otherwise that
+                // the cap is reached (HOS-1024). The same CTA closes both.
+                (hiddenCount > 0 || (isGalleryFull && galleryCap !== null)) && (
+                    <Alert
+                        tone="warning"
+                        locale={locale}
+                        action={
+                            capUpsell ? (
+                                <span className={styles.capUpsellActions}>
+                                    <TextLink href={capUpsell.action.href}>
+                                        {capUpsell.action.label}
+                                    </TextLink>
+                                    {capUpsell.secondaryAction && (
+                                        <TextLink href={capUpsell.secondaryAction.href}>
+                                            {capUpsell.secondaryAction.label}
+                                        </TextLink>
+                                    )}
+                                </span>
+                            ) : undefined
+                        }
+                    >
+                        {hiddenCount > 0 ? (
                             <span data-testid="photo-over-cap-summary">
                                 {tPlural('account.listingPhotos.overCapSummary', hiddenCount, {
                                     count: hiddenCount
                                 })}
                             </span>
-                        </Alert>
-                    )}
-                    {isGalleryFull && galleryCap !== null && (
-                        // HOS-1024: sober, single-line upsell — the same copy/CTA
-                        // the failed-upload toast already uses.
-                        <Alert
-                            tone="warning"
-                            locale={locale}
-                            action={
-                                capUpsell ? (
-                                    <span className={styles.capUpsellActions}>
-                                        <TextLink href={capUpsell.action.href}>
-                                            {capUpsell.action.label}
-                                        </TextLink>
-                                        {capUpsell.secondaryAction && (
-                                            <TextLink href={capUpsell.secondaryAction.href}>
-                                                {capUpsell.secondaryAction.label}
-                                            </TextLink>
-                                        )}
-                                    </span>
-                                ) : undefined
-                            }
-                        >
-                            {tPlural('host.properties.editor.photo.galleryCapReached', galleryCap, {
-                                cap: galleryCap
-                            })}
-                        </Alert>
-                    )}
-                </>
+                        ) : (
+                            tPlural(
+                                'host.properties.editor.photo.galleryCapReached',
+                                galleryCap ?? 0,
+                                { cap: galleryCap ?? 0 }
+                            )
+                        )}
+                    </Alert>
+                )
             }
             gallery={
                 <SortablePhotoGallery

@@ -1,7 +1,7 @@
-import { formatDate } from '@/lib/format-utils';
 import type { SupportedLocale, TranslationFn } from '@/lib/i18n';
 import { ADMINISTRATION_LABEL_KEY, type getCuratedAccountNav } from '@/lib/nav-avatar';
 import { buildUrl } from '@/lib/urls';
+import { resolveMenuPlanSubtitle } from './menu-plan-subtitle';
 import styles from './UserMenu.module.css';
 import type { useTouristMenuPlan } from './use-tourist-menu-plan';
 
@@ -19,22 +19,7 @@ export function UserMenuQuickLinks({
     readonly t: TranslationFn;
     readonly onNavigate: () => void;
 }) {
-    const subtitle = plan?.paid
-        ? plan.until
-            ? t('common.card.planUntil', undefined, {
-                  plan: plan.name,
-                  date: formatDate({
-                      date: plan.until,
-                      locale,
-                      options: {
-                          day: '2-digit',
-                          month: '2-digit',
-                          timeZone: 'America/Argentina/Buenos_Aires'
-                      }
-                  })
-              })
-            : plan.name
-        : plan && t('common.card.currentPlan', undefined, { plan: plan.name });
+    const subtitle = resolveMenuPlanSubtitle({ plan, locale, t });
     return (
         <ul className={styles.menuList}>
             {items.map((item) => (

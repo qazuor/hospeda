@@ -309,3 +309,29 @@ describe('readOwnerAddonHoldings (HOS-2328)', () => {
         ]);
     });
 });
+
+describe('one-time boosts (P-126)', () => {
+    const userId = '3f0f3f6e-7d0b-4a55-9d0e-3d8f2a4b9c11';
+
+    it('lists the active boosts apart, with their end date, and drops ended or pending ones', async () => {
+        // Arrange
+        const endsAt = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+        const boost = { chargeKind: 'UNA_VEZ', cycle: null, slug: 'visibility-boost-7d' };
+        rows.push(
+            holdingRow({ ...boost, endsAt }),
+            holdingRow({ ...boost, endsAt: new Date(Date.now() - 60_000) }),
+            holdingRow({ ...boost, status: 'PENDING_AUTHORIZATION' })
+        );
+
+        // Act
+        const result = await readOwnerRecurringAddons({ userId });
+        const holdings = await readOwnerAddonHoldings({ userId });
+
+        // Assert
+        expect(result.items).toEqual([]);
+        expect(result.boosts).toEqual([
+            expect.objectContaining({ slug: 'visibility-boost-7d', endsAt: endsAt.toISOString() })
+        ]);
+        expect(holdings).toEqual([]);
+    });
+});

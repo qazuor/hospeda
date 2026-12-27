@@ -141,7 +141,7 @@ test.describe('TEST:B8b:26 AC:B8b:26 pause and both resumptions end to end; sin 
             await expect(
                 confirmation.locator('button'),
                 `TEST:B8b:26 ${step}: complete confirmation controls.`
-            ).toHaveText(['Confirmar pausa']);
+            ).toHaveText(['Confirmar pausa', 'Volver']);
             const displayedEnd = await confirmation.locator('p').first().textContent();
             const before = mutations('paused').length;
             expect(before, `TEST:B8b:26 ${step}: provider has no unconfirmed pause.`).toBe(

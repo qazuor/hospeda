@@ -32,6 +32,8 @@ export interface OwnContentListItem {
     readonly id: string;
     /** Post title or event name. */
     readonly title: string;
+    /** One short line under the title (event date and city). */
+    readonly meta?: string;
     readonly moderationState: string;
     readonly visibility: string;
     readonly lifecycleState: string;
@@ -153,6 +155,7 @@ export function OwnContentListView({
                     key={item.id}
                     locale={locale}
                     title={item.title}
+                    meta={item.meta || undefined}
                     statuses={buildContentStatuses({
                         locale,
                         moderationState: item.moderationState,

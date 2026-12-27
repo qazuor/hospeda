@@ -448,6 +448,7 @@ export function ContentMediaSection({
             isGalleryFull={isGalleryFull}
             anyOpInFlight={isUploading || opLoading}
             canWrite={canWrite}
+            locked={disabled}
             error={error}
             galleryInputRef={galleryInputRef}
             uploadFeatured={uploadFeatured}

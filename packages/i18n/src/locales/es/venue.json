@@ -421,7 +421,6 @@
                 "locked": "Tu carta completa está disponible desde el plan {{plan}}.",
                 "lockedNoPlan": "Tu carta completa está disponible en un plan pago.",
                 "lockedPreTrial": "La carta se habilita cuando publiques tu ficha.",
-                "seePlans": "Ver planes",
                 "addPhoto": "Agregar foto",
                 "replacePhoto": "Cambiar la foto",
                 "removePhoto": "Quitar la foto",
@@ -560,7 +559,7 @@
                 "limitReachedUpsellNoPlan": "Tu plan no permite más eventos activos.",
                 "downgradeNotice_one": "Tu plan permite {{count}} evento activo. Los que ya cargaste se mantienen hasta su fecha; no podés sumar nuevos hasta bajar de {{count}}.",
                 "downgradeNotice_other": "Tu plan permite {{count}} eventos activos. Los que ya cargaste se mantienen hasta su fecha; no podés sumar nuevos hasta bajar de {{count}}.",
-                "activationLimitBlocked": "No podés activar otro evento: quedan 0.",
+                "activationLimitBlocked": "No podés activar otro evento: ya no te quedan lugares.",
                 "activationRecurrenceBlocked": "Tu plan no incluye eventos recurrentes. Plan: {{plan}}.",
                 "activationRecurrenceBlockedNoPlan": "Tu plan no incluye eventos recurrentes.",
                 "recurrenceLocked": "Los eventos semanales están disponibles desde el plan {{plan}}.",
@@ -568,7 +567,9 @@
                 "draftByPlan": "Borrador: tu plan no incluye eventos recurrentes",
                 "draftByPlanHelp": "Podés editarlo o quitarlo. Para publicarlo o reactivarlo necesitás el plan {{plan}}.",
                 "draftByPlanHelpNoPlan": "Podés editarlo o quitarlo, pero no publicarlo ni reactivarlo con este plan.",
-                "upsellCta": "Ver planes"
+                "upsellCta": "Ver planes",
+                "remaining_one": "queda {{count}}",
+                "remaining_other": "quedan {{count}}"
             },
             "venueEventStats": {
                 "tabAgenda": "Agenda",
@@ -584,12 +585,14 @@
                 "colTicketClicks": "Clics en entradas",
                 "colNotifyMe": "Avisame",
                 "colGuestList": "Lista de invitados",
-                "unique": "únicos",
                 "empty": "Todavía no hay datos de tus eventos en este período.",
                 "locked": "Las estadísticas por evento están disponibles desde el plan {{plan}}.",
                 "lockedNoPlan": "Las estadísticas por evento están disponibles en un plan superior.",
                 "notMeasured": "no medido",
-                "sortBy": "Ordenar por"
+                "sortBy": "Ordenar por",
+                "people": "{{count}} personas",
+                "people_one": "{{count}} persona",
+                "people_other": "{{count}} personas"
             },
             "lockedSection": {
                 "vaciar": "Vaciar",
@@ -610,15 +613,16 @@
                 "cardWhen": "Cuándo",
                 "title": "Promociones",
                 "empty": "Todavía no cargaste promociones.",
-                "count": "Promociones activas: {{count}} / {{max}}",
-                "unlimitedCount": "Promociones activas: {{count}} · sin tope",
+                "count": "Activas en todos tus locales: {{count}} de {{max}}",
+                "unlimitedCount": "Activas en todos tus locales: {{count}} (sin tope)",
                 "create": "Agregar promoción",
                 "actions": {
-                    "delete": "Borrar",
+                    "delete": "Eliminar",
                     "edit": "Editar",
                     "pause": "Pausar",
-                    "activate": "Reactivar",
-                    "save": "Guardar"
+                    "activate": "Activar",
+                    "save": "Guardar",
+                    "renew": "Renovar fechas"
                 },
                 "name": "Título",
                 "discountType": "Beneficio",
@@ -638,8 +642,8 @@
                 "locked": "Disponible desde el plan {{plan}}.",
                 "lockedNoPlan": "Las promociones todavía no están disponibles para tu plan.",
                 "cacheNotice": "Puede tardar unos minutos en verse en la ficha.",
-                "deleteTitle": "Borrar promoción",
-                "deleteConfirm": "¿Querés borrar esta promoción?",
+                "deleteTitle": "Eliminar promoción",
+                "deleteConfirm": "¿Querés eliminar esta promoción?",
                 "states": {
                     "active": "Activa",
                     "paused": "Pausada",
@@ -648,7 +652,9 @@
                 },
                 "limitReached": "Alcanzaste el tope. El plan {{plan}} permite más promociones.",
                 "limitReachedNoPlan": "Alcanzaste el tope de promociones de tu plan.",
-                "lockedExisting": "Con tu plan actual podés ver y pausar tus promociones, pero no crearlas ni editarlas."
+                "lockedExisting": "Con tu plan actual podés ver y pausar tus promociones, pero no crearlas ni editarlas.",
+                "countExperience": "Activas en todas tus experiencias: {{count}} de {{max}}",
+                "unlimitedCountExperience": "Activas en todas tus experiencias: {{count}} (sin tope)"
             }
         }
     },
@@ -710,11 +716,6 @@
             "upgradeHintUnlimited": "Con {{plan}} comparás sin límite.",
             "upgradeHint_one": "Con {{plan}} comparás hasta {{count}}.",
             "upgradeHint_other": "Con {{plan}} comparás hasta {{count}}."
-        },
-        "toast": {
-            "added": "Agregado a la comparación",
-            "removed": "Quitado de la comparación",
-            "view": "Comparar ahora"
         },
         "upsell": {
             "title": "Comparación de locales",
@@ -898,9 +899,6 @@
             "enabled": "Recibir solicitudes de reserva",
             "capacity": "Aforo por noche (personas)",
             "capacityHint": "Un solo número para todo el local, de 1 a 5000.",
-            "save": "Guardar",
-            "saving": "Guardando...",
-            "saved": "Guardamos la configuración de reservas.",
             "saveFailed": "No pudimos guardar. Probá de nuevo.",
             "capacityInvalid": "Ingresá un número entero entre 1 y 5000.",
             "lockedMessage": "Las reservas están disponibles desde el plan {{plan}}.",
@@ -1069,9 +1067,6 @@
             "weekdays": "Días en que aplica",
             "weekdaysHint": "Si marcás todos, aplica todos los días.",
             "requiresId": "Pedir DNI en la puerta",
-            "save": "Guardar beneficio",
-            "saving": "Guardando...",
-            "saved": "Guardamos el beneficio de cumpleaños.",
             "saveFailed": "No pudimos guardar. Probá de nuevo.",
             "loadFailed": "No pudimos cargar el beneficio.",
             "deactivate": "Desactivar beneficio",

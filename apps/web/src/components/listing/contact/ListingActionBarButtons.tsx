@@ -4,7 +4,8 @@
  * §6.10). Order: Consultar (or «Ver carta»), WhatsApp, Llamar, Favorito,
  * Compartir, Comparar. An absent channel is not rendered at all: no disabled or
  * ghost button. Favorito and Compartir always render, so the bar (and the
- * pinned mobile dock) exists on every listing page.
+ * pinned mobile dock) exists on every listing page. The row never wraps: past
+ * {@link MAX_ROW_ACTIONS}, Compartir and Comparar move under «Más».
  *
  * Session-blind (§6.10.3): every prop is a public fact computed by the page.
  * The favorite state, the compare selection and the WhatsApp entitlement live
@@ -30,11 +31,15 @@ import { createTranslations } from '@/lib/i18n';
 import { openListingContactPanel } from '@/lib/listing-contact/listing-contact-events';
 import type { VenueMenuGlyph } from '@/lib/listing-contact/venue-menu-glyph';
 import styles from './ListingActionBarButtons.module.css';
+import { ListingActionBarMore } from './ListingActionBarMore';
 import whatsappStyles from './ListingActionBarWhatsapp.module.css';
 import {
     isListingContactPanelReady,
     subscribeToListingContactReadiness
 } from './listing-contact-readiness';
+
+/** Controls that fit in one row next to the chat button on a 360px phone. */
+const MAX_ROW_ACTIONS = 6;
 
 /** The vertical a listing page belongs to. */
 export type ListingActionBarVertical = 'accommodation' | 'experience' | 'venue';
@@ -158,25 +163,99 @@ export function ListingActionBarButtons({
         (vertical === 'accommodation' && hasWhatsapp) ||
         (vertical !== 'accommodation' && whatsapp?.mode === 'LOGGED_IN_ONLY');
 
+    const inPageMenu = primary?.kind === 'menu' && primary.href.startsWith('#');
+    const actionCount =
+        [
+            primary?.kind === 'menu',
+            primary?.kind === 'inquire' || alsoInquire,
+            opensWhatsappPanel,
+            Boolean(phoneHref),
+            Boolean(compare)
+        ].filter(Boolean).length + 2;
+    // Venue and experience ask through a form, so «Chat» (next to the AI chat) would lie.
+    const inquiryCaption = t(
+        vertical === 'accommodation'
+            ? 'accommodations.detail.listingContact.bar.dockChat'
+            : 'accommodations.detail.listingContact.bar.dockInquire'
+    );
+
     const trackingAttributes = {
         'data-listing-id': listingId,
         'data-vertical': vertical,
         'data-contact-origin': 'bar'
     } as const;
 
+    const shareAndCompare = (
+        <>
+            <span
+                className={styles.island}
+                data-action="share"
+            >
+                <ShareButtons
+                    url={shareUrl}
+                    title={listingName}
+                    campaign={vertical}
+                    locale={locale}
+                    appearance="icon"
+                    iconWeight="regular"
+                    label={t('accommodations.detail.listingContact.bar.actions.share')}
+                    analytics={{ listingId, vertical, origin: 'bar' }}
+                    className={styles.share}
+                />
+                <span
+                    className={styles.label}
+                    aria-hidden="true"
+                >
+                    {t('accommodations.detail.listingContact.bar.dockShare')}
+                </span>
+            </span>
+            {compare && (
+                <span
+                    className={styles.island}
+                    data-action="compare"
+                >
+                    <DetailCompareButton
+                        vertical={vertical}
+                        accommodationId={listingId}
+                        accommodationName={listingName}
+                        accommodationThumbnailUrl={compare.thumbnailUrl}
+                        locale={locale}
+                        planName={compare.planName}
+                        planCapacity={compare.planCapacity}
+                        freeCapacity={compare.freeCapacity}
+                        upgrades={compare.upgrades}
+                        compact
+                        labels={{
+                            add: t('accommodations.detail.listingContact.bar.actions.compareAdd'),
+                            remove: t(
+                                'accommodations.detail.listingContact.bar.actions.compareRemove'
+                            )
+                        }}
+                        className={styles.compare}
+                    />
+                    <span
+                        className={styles.label}
+                        aria-hidden="true"
+                    >
+                        {t('accommodations.detail.listingContact.bar.dockCompare')}
+                    </span>
+                </span>
+            )}
+        </>
+    );
+
     return (
         <div
-            className={alsoInquire ? `${styles.row} ${styles.menuAndInquiry}` : styles.row}
+            className={styles.row}
             data-action-row
-            data-menu-and-inquiry={alsoInquire || undefined}
         >
             {primary?.kind === 'menu' && (
                 <a
                     href={primary.href}
                     className={styles.primary}
                     aria-label={t('accommodations.detail.listingContact.bar.actions.viewMenu')}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    target={inPageMenu ? undefined : '_blank'}
+                    rel={inPageMenu ? undefined : 'noopener noreferrer'}
                     data-action="primary"
                     data-contact-channel="menu"
                     data-menu-glyph={primary.glyph ?? 'food'}
@@ -198,11 +277,7 @@ export function ListingActionBarButtons({
                         />
                     )}
                     <span className={styles.label}>
-                        {t(
-                            alsoInquire
-                                ? 'accommodations.detail.listingContact.bar.actions.viewMenu'
-                                : 'accommodations.detail.listingContact.bar.dockMenu'
-                        )}
+                        {t('accommodations.detail.listingContact.bar.dockMenu')}
                     </span>
                 </a>
             )}
@@ -232,11 +307,7 @@ export function ListingActionBarButtons({
                         className={styles.label}
                         aria-hidden="true"
                     >
-                        {t(
-                            alsoInquire
-                                ? 'accommodations.detail.listingContact.bar.actions.inquire'
-                                : 'accommodations.detail.listingContact.bar.dockChat'
-                        )}
+                        {inquiryCaption}
                     </span>
                 </a>
             )}
@@ -305,59 +376,15 @@ export function ListingActionBarButtons({
                     {t('accommodations.detail.listingContact.bar.dockSave')}
                 </span>
             </span>
-            <span
-                className={styles.island}
-                data-action="share"
-            >
-                <ShareButtons
-                    url={shareUrl}
-                    title={listingName}
-                    campaign={vertical}
-                    locale={locale}
-                    appearance="icon"
-                    iconWeight="regular"
-                    label={t('accommodations.detail.listingContact.bar.actions.share')}
-                    analytics={{ listingId, vertical, origin: 'bar' }}
-                    className={styles.share}
-                />
-                <span
-                    className={styles.label}
-                    aria-hidden="true"
+            {actionCount > MAX_ROW_ACTIONS ? (
+                <ListingActionBarMore
+                    label={t('accommodations.detail.listingContact.bar.actions.more')}
+                    caption={t('accommodations.detail.listingContact.bar.dockMore')}
                 >
-                    {t('accommodations.detail.listingContact.bar.dockShare')}
-                </span>
-            </span>
-            {compare && (
-                <span
-                    className={styles.island}
-                    data-action="compare"
-                >
-                    <DetailCompareButton
-                        vertical={vertical}
-                        accommodationId={listingId}
-                        accommodationName={listingName}
-                        accommodationThumbnailUrl={compare.thumbnailUrl}
-                        locale={locale}
-                        planName={compare.planName}
-                        planCapacity={compare.planCapacity}
-                        freeCapacity={compare.freeCapacity}
-                        upgrades={compare.upgrades}
-                        compact
-                        labels={{
-                            add: t('accommodations.detail.listingContact.bar.actions.compareAdd'),
-                            remove: t(
-                                'accommodations.detail.listingContact.bar.actions.compareRemove'
-                            )
-                        }}
-                        className={styles.compare}
-                    />
-                    <span
-                        className={styles.label}
-                        aria-hidden="true"
-                    >
-                        {t('accommodations.detail.listingContact.bar.dockCompare')}
-                    </span>
-                </span>
+                    {shareAndCompare}
+                </ListingActionBarMore>
+            ) : (
+                shareAndCompare
             )}
         </div>
     );

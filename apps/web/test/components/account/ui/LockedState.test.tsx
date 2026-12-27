@@ -139,3 +139,26 @@ describe('LockedState', () => {
         expect(screen.getByRole('link', { name: 'Ver planes' })).toBeInTheDocument();
     });
 });
+
+describe('LockedState secondary action (P-056)', () => {
+    it('renders it inside the card, next to «Ver planes»', () => {
+        render(
+            <LockedState
+                locale="es"
+                reason={{
+                    kind: 'plan',
+                    feature: 'Reservas',
+                    description: 'x',
+                    plans: [],
+                    plansHref: '/p',
+                    secondaryAction: { label: 'Ver las recibidas', href: '/recibidas/' }
+                }}
+            />
+        );
+
+        expect(screen.getByRole('link', { name: 'Ver las recibidas' })).toHaveAttribute(
+            'href',
+            '/recibidas/'
+        );
+    });
+});
