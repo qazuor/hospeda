@@ -79,6 +79,8 @@ describe('findFullyOccupiedDates', () => {
         await withTestTransaction(async (db) => {
             const { ids, addUnit, occupy, full } = await seedComplex(db, 2);
             const inactive = await addUnit(overrides);
+            // This one stays free: the day is full all the same.
+            await addUnit(overrides);
             await occupy([...ids.slice(0, 1), inactive]);
             expect(await full()).toEqual([]);
             await occupy(ids.slice(1));
