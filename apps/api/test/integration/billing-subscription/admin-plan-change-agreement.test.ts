@@ -37,7 +37,11 @@ const headers = (id: string, permissions: PermissionEnum[]) =>
         role: 'SUPER_ADMIN',
         permissions: [PermissionEnum.ACCESS_PANEL_ADMIN, ...permissions]
     });
-const admin = () => headers(adminId, [PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN]);
+const admin = () =>
+    headers(adminId, [
+        PermissionEnum.BILLING_CHANGE_SUBSCRIPTION_PLAN,
+        PermissionEnum.BILLING_MANAGE_AGREEMENTS
+    ]);
 
 beforeAll(async () => {
     process.env.HOSPEDA_ALLOW_MOCK_ACTOR = 'true';

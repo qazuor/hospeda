@@ -72,9 +72,18 @@ export type PlanVersionContentInput = z.infer<typeof PlanVersionContentSchema>;
 export const PreviewPlanVersionRequestSchema = PlanVersionContentSchema;
 export type PreviewPlanVersionRequest = z.infer<typeof PreviewPlanVersionRequestSchema>;
 
-/** Publish request: the preview plus the explicit `confirmed: true`. */
+/**
+ * Publish request: the preview plus the explicit `confirmed: true`. What the version adds also
+ * reaches the private plans based on the plan; leaving them out needs a reason, which goes to the
+ * audit entry (HOS-2211, AC-17.3).
+ */
 export const PublishPlanVersionRequestSchema = PlanVersionContentSchema.extend({
-    confirmed: z.literal(true)
+    confirmed: z.literal(true),
+    includePrivatePlans: z.boolean().default(true),
+    excludePrivatePlansReason: z.string().trim().min(10).max(300).optional()
+}).refine((request) => request.includePrivatePlans || request.excludePrivatePlansReason, {
+    message: 'zodError.billing.planPublication.excludePrivatePlansReason.required',
+    path: ['excludePrivatePlansReason']
 });
 export type PublishPlanVersionRequest = z.infer<typeof PublishPlanVersionRequestSchema>;
 
@@ -98,6 +107,22 @@ export const PlanPublicationChangeSchema = z.object({
 });
 export type PlanPublicationChange = z.infer<typeof PlanPublicationChangeSchema>;
 
+/** What the publication gives to the private plans based on the plan (HOS-2211, D45). */
+export const PlanPublicationPrivatePlansSchema = z.object({
+    affectedPlans: z.array(z.object({ planId: z.string().uuid(), name: z.string() })),
+    /** Each key at least one of them gains; `null` is a feature without a quota. */
+    additions: z.array(
+        z.object({
+            kind: z.enum(['FEATURE', 'LIMIT']),
+            key: z.string(),
+            value: z.number().int().nonnegative().nullable()
+        })
+    ),
+    /** Agreements in force that use those plans. */
+    agreementsToNotify: z.number().int().nonnegative()
+});
+export type PlanPublicationPrivatePlans = z.infer<typeof PlanPublicationPrivatePlansSchema>;
+
 /** The key-by-key confirmation shown before publishing (ACC:18). */
 export const PlanPublicationConfirmationSchema = z.object({
     planId: z.string().uuid(),
@@ -108,6 +133,7 @@ export const PlanPublicationConfirmationSchema = z.object({
     /** How many customers the version reaches (0 until B3 anchors subscriptions). */
     anchoredCustomers: z.number().int().nonnegative(),
     changes: z.array(PlanPublicationChangeSchema),
+    privatePlans: PlanPublicationPrivatePlansSchema,
     message: z.string()
 });
 export type PlanPublicationConfirmation = z.infer<typeof PlanPublicationConfirmationSchema>;

@@ -35,6 +35,7 @@ const REJECTION_ANSWERS: Readonly<
     NOT_FOUND: { status: 404, code: ServiceErrorCode.NOT_FOUND },
     PARTNER_WITHOUT_OWNER: { status: 409, code: ServiceErrorCode.ALREADY_EXISTS },
     COMMITMENT_TAKEN: { status: 409, code: ServiceErrorCode.ALREADY_EXISTS },
+    VERTICAL_IN_AGREEMENT: { status: 409, code: ServiceErrorCode.ALREADY_EXISTS },
     PLAN_NOT_FOR_SALE: { status: 422, code: ServiceErrorCode.VALIDATION_ERROR },
     MANUAL_PAYMENT_NOT_AVAILABLE: { status: 422, code: ServiceErrorCode.VALIDATION_ERROR },
     PAYMENT_METHOD_NOT_ACCEPTED: { status: 422, code: ServiceErrorCode.VALIDATION_ERROR },

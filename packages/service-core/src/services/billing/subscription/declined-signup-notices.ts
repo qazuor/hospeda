@@ -20,6 +20,7 @@ import {
     agreementVersions,
     and,
     asc,
+    desc,
     eq,
     getDb,
     inArray,
@@ -186,15 +187,30 @@ export async function readOwnDeclinedSignupNotices(input: {
     return selectDeclinedSignupNotices({ rows: candidates, now: input.now });
 }
 
+/** An agreement whose first charge was declined, named by its trade name and no vertical. */
+export interface DeclinedAgreementNotice {
+    /** The payer of the LAST declined attempt. */
+    readonly subscriptionId: string;
+    readonly tradeName: string;
+    readonly declinedAt: Date;
+}
+
 /**
- * Whether the first charge of the owner's agreement was declined and the agreement still waits
- * for them (`OFFERED`). It answers for the agreement, not per attempt: an owner has at most one
- * offered agreement, and each retry leaves its own declined payer behind. The seven-day window of
- * the signup notices does not apply: it lasts while the agreement is offered (AC-3.21).
+ * The owner's agreement whose first charge was declined and that still waits for them (`OFFERED`),
+ * or `null`. It answers for the agreement, not per attempt nor per vertical: an owner has at most
+ * one offered agreement, and each retry leaves its own declined payer behind. The seven-day window
+ * of the signup notices does not apply: it lasts while the agreement is offered (AC-3.21). It
+ * carries no billing option and no checkout: an agreement is not retried through the plan signup.
  */
-async function hasDeclinedOfferedAgreement(userId: string): Promise<boolean> {
+async function readDeclinedOfferedAgreement(
+    userId: string
+): Promise<DeclinedAgreementNotice | null> {
     const [declined] = await getDb()
-        .select({ id: agreements.id })
+        .select({
+            subscriptionId: subscriptions.id,
+            tradeName: agreements.tradeName,
+            declinedAt: subscriptions.updatedAt
+        })
         .from(agreements)
         .innerJoin(agreementVersions, eq(agreementVersions.agreementId, agreements.id))
         .innerJoin(subscriptions, eq(subscriptions.agreementVersionId, agreementVersions.id))
@@ -207,8 +223,9 @@ async function hasDeclinedOfferedAgreement(userId: string): Promise<boolean> {
                 eq(subscriptions.status, 'CHARGE_DECLINED')
             )
         )
+        .orderBy(desc(subscriptions.createdAt), desc(subscriptions.id))
         .limit(1);
-    return declined !== undefined;
+    return declined ?? null;
 }
 
 /**
@@ -227,7 +244,7 @@ export async function countOverdueForUser(input: {
     const [gracePeriodCount, declinedNotices, declinedAgreement] = await Promise.all([
         subscriptionModel.countGracePeriodForUser({ userId: input.userId }),
         readOwnDeclinedSignupNotices(input),
-        hasDeclinedOfferedAgreement(input.userId)
+        readDeclinedOfferedAgreement(input.userId)
     ]);
     return gracePeriodCount + declinedNotices.length + (declinedAgreement ? 1 : 0);
 }
@@ -238,11 +255,14 @@ export interface OwnDeclinedSignupsForPage {
     readonly retry: DeclinedSignupNotice[];
     /** Declined signups whose retry window has passed (restart path only). */
     readonly expired: ExpiredDeclinedSignupNotice[];
+    /** The agreement whose first charge was declined, once whatever its lines. */
+    readonly agreement: DeclinedAgreementNotice | null;
 }
 
 /**
  * Reads the owner's PRINCIPAL rows ONCE and derives both the retry notices and the expired
- * notices from those rows and the same instant, so a row can never be in both lists.
+ * notices from those rows and the same instant, so a row can never be in both lists. A declined
+ * agreement comes apart, from its payer: it has no plan or vertical to group by.
  *
  * @param input.userId - The owner; only their own rows are read.
  * @param input.now - The caller's clock instant, used for both rules.
@@ -252,8 +272,11 @@ export async function readOwnDeclinedSignupsForPage(input: {
     readonly userId: string;
     readonly now: Date;
 }): Promise<OwnDeclinedSignupsForPage> {
-    const rows = await readOwnPrincipalCandidates(input.userId);
-    return deriveDeclinedSignupsForPage({ rows, now: input.now });
+    const [rows, agreement] = await Promise.all([
+        readOwnPrincipalCandidates(input.userId),
+        readDeclinedOfferedAgreement(input.userId)
+    ]);
+    return { ...deriveDeclinedSignupsForPage({ rows, now: input.now }), agreement };
 }
 
 /**
@@ -267,7 +290,7 @@ export async function readOwnDeclinedSignupsForPage(input: {
 export function deriveDeclinedSignupsForPage(input: {
     readonly rows: readonly DeclinedSignupCandidateRow[];
     readonly now: Date;
-}): OwnDeclinedSignupsForPage {
+}): Pick<OwnDeclinedSignupsForPage, 'retry' | 'expired'> {
     return {
         retry: selectDeclinedSignupNotices(input),
         expired: selectExpiredDeclinedSignups(input)

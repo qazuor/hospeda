@@ -85,7 +85,9 @@ describe('TEST:B3:2 subscription start request', () => {
             'PROVIDER_REJECTED',
             'PLAN_NOT_SELF_SERVICE',
             'PROVIDER_BUSY',
-            'PROVIDER_UNAVAILABLE'
+            'PROVIDER_UNAVAILABLE',
+            'VERTICAL_IN_AGREEMENT',
+            'AGREEMENT_TOURIST_VIP_REDUNDANT'
         ]);
         expect(StartSubscriptionRejectionReasonSchema.safeParse('OTHER').success).toBe(false);
     });

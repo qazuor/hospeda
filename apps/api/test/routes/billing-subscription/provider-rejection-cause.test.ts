@@ -11,7 +11,8 @@
  */
 
 import { PaymentProviderError } from '@repo/payments';
-import { PermissionEnum, RoleEnum } from '@repo/schemas';
+import { PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
+import { ServiceError } from '@repo/service-core';
 import { Hono } from 'hono';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -201,5 +202,28 @@ describe('TEST:2728:6 Mi suscripcion carries the refused creation to the card', 
         // Assert
         expect(response.status).toBe(200);
         expect(body.data.subscriptions[0]?.pendingAuthorization.rejection).toEqual(rejection);
+    });
+});
+
+describe('HOS-3587 the signup says why an agreement refuses it', () => {
+    beforeAll(() => {
+        injectClock({ clock: { now: () => new Date('2026-12-26T12:00:00.000Z') } });
+    });
+    afterEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it.each([
+        ['VERTICAL_IN_AGREEMENT', ServiceErrorCode.ALREADY_EXISTS, 409],
+        ['AGREEMENT_TOURIST_VIP_REDUNDANT', ServiceErrorCode.VALIDATION_ERROR, 422]
+    ] as const)('answers %s as %s %i', async (reason, code, expectedStatus) => {
+        mocks.startSubscription.mockRejectedValue(
+            new ServiceError(code, reason, undefined, reason)
+        );
+
+        const { status, body } = await startSignup();
+
+        expect(status).toBe(expectedStatus);
+        expect(body.error).toMatchObject({ code, reason });
     });
 });

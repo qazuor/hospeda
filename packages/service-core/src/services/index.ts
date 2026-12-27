@@ -116,6 +116,7 @@ export {
     type AgreementAmountVersion,
     type AgreementRefusalReason,
     type AgreementScopeLock,
+    type AgreementStaffSubject,
     type AgreementSubscriptionState,
     type AuthorizationTerms,
     agreementAddonsNotAvailable,
@@ -127,12 +128,14 @@ export {
     agreementPauseNotAvailable,
     agreementPeriodEnd,
     agreementTouristVipRedundant,
+    assertAgreementStaffAccess,
     assertNotAgreementChild,
     type ChildColumns,
     type ChildStep,
     childDisagrees,
     childStepFor,
     emitAgreementCoverageChanges,
+    findLiveAgreementVerticals,
     isAgreementChildRow,
     isTerminalAgreementStatus,
     lockAgreementScope,
@@ -539,6 +542,7 @@ export * from './plan-catalog/plan-publication.service.js';
 export { validatePublication } from './plan-catalog/plan-publication.validation.js';
 export * from './plan-catalog/private-plan.reader.js';
 export * from './plan-catalog/private-plan.service.js';
+export * from './plan-catalog/propagate-additions-to-private-plans.js';
 export * from './platformSettings/index.js';
 export * from './poi-category/point-of-interest-category.service';
 export * from './point-of-interest/point-of-interest.nearby-relevance';

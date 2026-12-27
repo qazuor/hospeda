@@ -53,6 +53,15 @@ export const agreementTouristVipRedundant = (): ServiceError =>
         'AGREEMENT_TOURIST_VIP_REDUNDANT'
     );
 
+/** A staff act on an agreement row without the agreements permission (D25). No details. */
+export const agreementStaffForbidden = (): ServiceError =>
+    new ServiceError(
+        ServiceErrorCode.FORBIDDEN,
+        'Administrative action forbidden',
+        undefined,
+        'ADMINISTRATIVE_ACTION_FORBIDDEN'
+    );
+
 /** Identify children through their dedicated payment method, never their class. */
 export function isAgreementChildRow(row: { readonly paymentMethod: string | null }): boolean {
     return row.paymentMethod === 'AGREEMENT';

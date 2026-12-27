@@ -49,6 +49,7 @@ const confirmation = (
     currentVersionId: plan.currentVersion?.versionId ?? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     anchoredCustomers,
     changes,
+    privatePlans: { affectedPlans: [], additions: [], agreementsToNotify: 0 },
     message: 'La versión afecta a clientes anclados.'
 });
 function renderForm() {

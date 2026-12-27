@@ -92,6 +92,11 @@ describe('TEST:1704:13 PlanCatalogScreen', () => {
                             graceDays: 2,
                             customersReached: 0,
                             effectiveFrom: 'ON_CONFIRMATION',
+                            privatePlans: {
+                                affectedPlans: [],
+                                additions: [],
+                                agreementsToNotify: 0
+                            },
                             message: 'Review'
                         }
                     }
@@ -207,6 +212,11 @@ describe('TEST:1704:13 PlanCatalogScreen', () => {
                             graceDays: 2,
                             customersReached: 0,
                             effectiveFrom: 'ON_CONFIRMATION',
+                            privatePlans: {
+                                affectedPlans: [],
+                                additions: [],
+                                agreementsToNotify: 0
+                            },
                             message: 'Review'
                         }
                     }

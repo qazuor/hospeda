@@ -66,8 +66,17 @@ export function answerPauseRejection(input: {
     if (error instanceof ServiceError && error.reason && error.reason in PAUSE_REJECTION_ANSWERS) {
         const reason = error.reason as PauseRouteReason;
         const mapped = PAUSE_REJECTION_ANSWERS[reason];
+        // The agreement staff gate throws this same reason without details, and its 403 says no
+        // more than that (AC-10.3).
+        const withoutDetails =
+            reason === 'ADMINISTRATIVE_ACTION_FORBIDDEN' && error.details === undefined;
         return createErrorResponse(
-            { code: mapped.code, message: error.message, reason, details: { reason } },
+            {
+                code: mapped.code,
+                message: error.message,
+                reason,
+                ...(withoutDetails ? {} : { details: { reason } })
+            },
             ctx,
             mapped.status
         );
