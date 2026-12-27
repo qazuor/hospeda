@@ -67,7 +67,8 @@ async function startPending(provider: PaymentProvider) {
         .values({
             vertical: 'accommodation',
             slug: `hos1740-${crypto.randomUUID()}`,
-            name: 'Plan HOS-1740'
+            name: 'Plan HOS-1740',
+            family: 'SINGLE'
         })
         .returning();
     if (!plan) throw new Error('Expected plan');

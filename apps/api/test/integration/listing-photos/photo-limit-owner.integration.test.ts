@@ -12,6 +12,7 @@ import {
     accommodationMedia,
     accommodations,
     accommodationUnitGroups,
+    accommodationUnits,
     eq,
     experienceMedia,
     getDb,
@@ -57,7 +58,7 @@ afterAll(async () => {
     await testDb.teardown();
 });
 
-/** A complex with one unit group and one common area, and no photos. */
+/** A complex with one unit group, its only unit and one common area, and no photos. */
 async function createComplex() {
     const accommodationId = await createListing({ ownerId, destinationId, status: DRAFT });
     const db = getDb();
@@ -70,13 +71,23 @@ async function createComplex() {
         .where(eq(accommodations.id, accommodationId));
     const [group] = await db
         .insert(accommodationUnitGroups)
-        .values({ accommodationId, name: 'Cabaña para 4' })
+        .values({
+            accommodationId,
+            name: 'Cabaña para 4',
+            priceMinor: 4_500_000,
+            capacity: 4,
+            bedrooms: 1,
+            bathrooms: 1
+        })
         .returning();
     const [area] = await db
         .insert(accommodationCommonAreas)
         .values({ accommodationId, kind: 'POOL', name: 'Pileta' })
         .returning();
     if (!group || !area) throw new Error('Failed to insert the complex');
+    await db
+        .insert(accommodationUnits)
+        .values({ accommodationId, unitGroupId: group.id, name: 'Cabaña 1' });
     return { accommodationId, unitGroupId: group.id, commonAreaId: area.id };
 }
 
