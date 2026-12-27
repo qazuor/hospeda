@@ -1,9 +1,9 @@
-import { agreementVersions, eq, subscriptions } from '@repo/db';
+import { agreementVersionLines, agreementVersions, eq, subscriptions } from '@repo/db';
 import { getServiceTestDb } from '../helpers.js';
 
 /**
  * A price decrease of a seeded CARD agreement, in one of its states. Its writer belongs to a later
- * phase: this writes the rows it leaves. An `ACTIVE` one supersedes the first version and anchors
+ * phase: this writes the rows it leaves, with the lines of the version it replaces. An `ACTIVE` one supersedes the first version and anchors
  * the payer to itself.
  */
 export async function seedDecrease(input: {
@@ -47,6 +47,17 @@ export async function seedDecrease(input: {
             createdBy: agreement.userId,
             createdAt
         });
+        const lines = await tx
+            .select()
+            .from(agreementVersionLines)
+            .where(eq(agreementVersionLines.agreementVersionId, agreement.versionId));
+        await tx.insert(agreementVersionLines).values(
+            lines.map(({ vertical, planVersionId }) => ({
+                agreementVersionId: versionId,
+                vertical,
+                planVersionId
+            }))
+        );
         if (status === 'ACTIVE')
             await tx
                 .update(subscriptions)

@@ -14,6 +14,8 @@ import {
 } from '@repo/db';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { creditPayment } from '../../../src/services/billing/payment/credit-payment.service.js';
+import { creditedPaymentsFromLedger } from '../../../src/services/billing/payment/payment-ledger.js';
+import { recordChargeFact } from '../../../src/services/billing/payment/record-charge-fact.service.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
     creditedCharge,
@@ -135,26 +137,12 @@ describe('the receipt of an agreement paid by card', () => {
         await creditedCharge(f, ports);
         const [issued] = await snapshotsOf(f.payerId);
         f.clock.advance({ ms: 10 * DAY_MS });
-        const versionId = await seedDecrease({
+        await seedDecrease({
             agreement: f,
             amountMinor: DECREASED,
             status: 'ACTIVE',
             createdAt: f.clock.now()
         });
-        // The writer of the decrease copies the lines of the version it replaces.
-        const lines = await getServiceTestDb()
-            .select()
-            .from(agreementVersionLines)
-            .where(eq(agreementVersionLines.agreementVersionId, f.versionId));
-        await getServiceTestDb()
-            .insert(agreementVersionLines)
-            .values(
-                lines.map(({ vertical, planVersionId }) => ({
-                    agreementVersionId: versionId,
-                    vertical,
-                    planVersionId
-                }))
-            );
         const amount = { amountMinor: DECREASED, currency: 'ARS' as const };
         await f.provider.changeAmount({ authorizationId: f.authorizationId, amount });
         f.clock.advance({ ms: 21 * DAY_MS });
@@ -169,6 +157,33 @@ describe('the receipt of an agreement paid by card', () => {
         expect(first).toEqual(issued);
         expect(second?.amounts).toEqual(amountsOf(DECREASED));
         expect(second?.agreement?.lines).toHaveLength(1);
+    });
+
+    it('a charge made before a decrease and credited after it shows what was charged', async () => {
+        // Arrange
+        const f = await linkedAgreement({ amountMinor: INITIAL });
+        const { chargeId } = await f.provider.charge({
+            authorizationId: f.authorizationId,
+            amount: f.amount,
+            reference: f.payerId
+        });
+        f.clock.advance({ ms: DAY_MS });
+        await seedDecrease({
+            agreement: f,
+            amountMinor: DECREASED,
+            status: 'ACTIVE',
+            createdAt: f.clock.now()
+        });
+
+        // Act
+        await recordChargeFact(
+            { chargeId },
+            { ...recordingPorts(f).ports, payments: creditedPaymentsFromLedger }
+        );
+
+        // Assert
+        const [snapshot] = await snapshotsOf(f.payerId);
+        expect(snapshot?.amounts).toEqual(amountsOf(INITIAL));
     });
 
     it('a charge the version does not explain keeps the names and leaves the breakdown out', async () => {
