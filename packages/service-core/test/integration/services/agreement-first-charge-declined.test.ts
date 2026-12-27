@@ -277,6 +277,29 @@ describe('a rejected charge against a credited one, on two connections', () => {
         expect(await decisionsOf({ payerId: a.f.payerId, reason: 'S16' })).toEqual([]);
     });
 
+    it('two declines that both read it active: one ends it, the other reports the lost race', async () => {
+        // Arrange
+        const a = await unpaidAgreement();
+        let declining: ReturnType<typeof declineFirstCharge>[] = [];
+
+        // Act: both pass their first reads and queue on the agreement before either writes.
+        await getDb().transaction(async (tx) => {
+            const scope = await import(
+                '../../../src/services/billing/agreement/agreement-scope-lock.js'
+            );
+            await scope.lockAgreementScopeForPayer({ tx, payerSubscriptionId: a.f.payerId });
+            declining = [1, 2].map(() => declineFirstCharge({ chargeId: a.chargeId }, a.ports));
+            await waitForLockWaiters(2);
+        });
+        const results = await Promise.all(declining);
+
+        // Assert
+        expect(results.filter(({ outcome }) => outcome === 'DECLINED')).toHaveLength(1);
+        expect(results).toContainEqual({ outcome: 'NOT_APPLICABLE', reason: 'LOST_RACE' });
+        expect(a.cancel).toHaveBeenCalledTimes(1);
+        expect(await statusesOf(a.f)).toEqual(DECLINED);
+    });
+
     it('two rejected notices at once end it once', async () => {
         const a = await unpaidAgreement();
         await Promise.all([a.notice(), a.notice()]);
