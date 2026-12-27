@@ -132,3 +132,28 @@ describe('PromotionCards', () => {
         expect(screen.getAllByRole('link', { name: 'Conocé el plan Explorer' })).toHaveLength(2);
     });
 });
+
+describe('PromotionCards end date (HOS-3259)', () => {
+    it.each([
+        ['venue', 'an end-of-day instant in Argentina time', '2027-02-01T02:59:59.999Z'],
+        ['experience', 'an end-of-day instant in Argentina time', '2027-02-01T02:59:59.999Z'],
+        ['accommodation', 'a calendar date stored as UTC midnight', '2027-01-31T00:00:00.000Z']
+    ] as const)('shows the chosen day of a %s promotion for %s', (entityType, _, stored) => {
+        // Arrange
+        const item = visibleItem({ entityType, validUntil: new Date(stored) });
+
+        // Act
+        render(
+            <PromotionCards
+                locale="es"
+                items={[item]}
+                freeQuota={3}
+                vipPlanName={null}
+                showPlace
+            />
+        );
+
+        // Assert
+        expect(screen.getByText(/31 de enero de 2027/)).toBeVisible();
+    });
+});
