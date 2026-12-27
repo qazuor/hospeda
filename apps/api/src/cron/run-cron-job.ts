@@ -84,8 +84,11 @@ export async function runCronJob(args: {
     readonly dryRun: boolean;
     readonly newCycle?: boolean;
     readonly scheduleExpression?: string;
+    /** Non-session credential that started a manual run; recorded in the run details. */
+    readonly triggeredBy?: string;
 }): Promise<RunCronJobDecision> {
     const { job, executionMode, dryRun } = args;
+    const origin = args.triggeredBy === undefined ? {} : { triggeredBy: args.triggeredBy };
     const runId = randomUUID();
     const correlationId = randomUUID();
     const startedAt = new Date();
@@ -132,7 +135,7 @@ export async function runCronJob(args: {
                     processed: 0,
                     errors: 1,
                     durationMs: Date.now() - startedAt.getTime(),
-                    details: { runId }
+                    details: { runId, ...origin }
                 },
                 error
             });
@@ -162,6 +165,7 @@ export async function runCronJob(args: {
                 durationMs: 0,
                 details: {
                     runId,
+                    ...origin,
                     skipped: 'overlap',
                     holderRunId: lock.holderRunId,
                     holderStartedAt: lock.holderStartedAt
@@ -214,7 +218,7 @@ export async function runCronJob(args: {
             const result = await Promise.race([handlerPromise, timeoutPromise]);
             const recordedResult: CronJobResult = {
                 ...result,
-                details: { ...result.details, runId }
+                details: { ...result.details, runId, ...origin }
             };
             if (executionMode === 'scheduled') {
                 apiLogger.info({
@@ -296,7 +300,7 @@ export async function runCronJob(args: {
                     processed: 0,
                     errors: 1,
                     durationMs: Date.now() - startedAt.getTime(),
-                    details: { runId }
+                    details: { runId, ...origin }
                 },
                 error
             });

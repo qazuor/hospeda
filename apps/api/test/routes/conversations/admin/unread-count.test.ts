@@ -17,12 +17,12 @@ describe('GET /api/v1/admin/conversations/unread-count', () => {
 
     const viewOwnHeaders = actorHeaders({
         role: 'ADMIN',
-        permissions: ['conversation.view.own', 'conversation.reply.own']
+        permissions: ['access.panelAdmin', 'conversation.view.own', 'conversation.reply.own']
     });
 
     const insufficientHeaders = actorHeaders({
         role: 'HOST',
-        permissions: ['accommodation.create']
+        permissions: ['access.panelAdmin', 'accommodation.create']
     });
 
     beforeAll(async () => {

@@ -24,19 +24,19 @@ describe('POST /api/v1/admin/conversations/:id/messages', () => {
 
     const replyAnyHeaders = actorHeaders({
         role: 'ADMIN',
-        permissions: ['conversation.reply.any', 'conversation.view.any'],
+        permissions: ['access.panelAdmin', 'conversation.reply.any', 'conversation.view.any'],
         json: true
     });
 
     const replyOwnHeaders = actorHeaders({
         role: 'HOST',
-        permissions: ['conversation.reply.own', 'conversation.view.own'],
+        permissions: ['access.panelAdmin', 'conversation.reply.own', 'conversation.view.own'],
         json: true
     });
 
     const insufficientHeaders = actorHeaders({
         role: 'HOST',
-        permissions: ['accommodation.create'],
+        permissions: ['access.panelAdmin', 'accommodation.create'],
         json: true
     });
 

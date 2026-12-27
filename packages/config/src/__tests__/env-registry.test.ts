@@ -368,8 +368,9 @@ const REGISTRY: readonly EnvVarDefinition[] = ENV_REGISTRY;
  * HOS-3796 added HOSPEDA_SENTRY_API_TOKEN, HOSPEDA_SENTRY_ORG_SLUG and
  * HOSPEDA_SENTRY_PROJECT_SLUGS (307 + 3 = 310).
  * HOS-3670 removed VITE_DEBUG_ACTOR_ID (310 - 1 = 309).
+ * HOS-4504 added HOSPEDA_OPS_API_TOKEN (309 + 1 = 310).
  */
-const EXPECTED_VAR_COUNT = 309;
+const EXPECTED_VAR_COUNT = 310;
 
 /** Valid type values for an EnvVarDefinition. */
 const VALID_TYPES = ['string', 'url', 'number', 'boolean', 'enum'] as const;

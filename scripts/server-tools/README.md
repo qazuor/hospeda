@@ -164,11 +164,14 @@ A resolution through a fallback is printed as a warning with
 
 **`cron-list` / `cron-trigger` honour `--target`.** prod reads
 `HOSPEDA_API_URL` (default `https://api.hospeda.com.ar`) and
-`HOPS_ADMIN_COOKIE`. staging reads `HOPS_STAGING_API_URL` and
-`HOPS_STAGING_ADMIN_COOKIE`, both required with no default: the repo has no
+`HOPS_OPS_TOKEN`. staging reads `HOPS_STAGING_API_URL` and
+`HOPS_STAGING_OPS_TOKEN`, both required with no default: the repo has no
 single trustworthy source for the staging API host, so a staging run without
-them fails instead of reaching production, and the prod cookie is never sent
-to another host. A staging URL on the prod host is rejected too: hostnames
+them fails instead of reaching production, and a prod credential is never sent
+to another host. Each token must equal `HOSPEDA_OPS_API_TOKEN` of that target's
+API. `HOPS_ADMIN_COOKIE` / `HOPS_STAGING_ADMIN_COOKIE` remain as an optional
+fallback, used when no token is set or when the API answers 401 to it. Only the
+listing is retried with the cookie; a trigger is never sent twice. A staging URL on the prod host is rejected too: hostnames
 are compared lower-cased, without port or trailing dot, against both
 `HOSPEDA_API_URL` and the public prod default.
 
