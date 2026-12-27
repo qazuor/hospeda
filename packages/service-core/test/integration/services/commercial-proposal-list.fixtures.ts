@@ -21,7 +21,7 @@ export const ACTOR: Actor = {
 /** 23:59:59 of 16 March in Argentina. */
 export const LAST_SECOND = new Date('2026-03-17T02:59:59.000Z');
 
-const AT = new Date('2026-03-01T12:00:00.000Z');
+export const AT = new Date('2026-03-01T12:00:00.000Z');
 
 function serviceAt(now: Date): CommercialProposalService {
     const unused = {} as never;
