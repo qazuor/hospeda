@@ -35,7 +35,7 @@ import { Checkbox, Label as ShadLabel } from '@/components/ui-wrapped';
 /**
  * HOS-3884: the fields backed by junction ids of the amenity/feature catalogs.
  * When their value is `undefined` in EDIT, the read response did not carry the
- * ids (an API predating HOS-3889 behind a deploy) — see {@link CATALOG_ID_FIELD_TYPES}.
+ * ids (an API predating HOS-3889 behind a deploy), so the field is locked.
  */
 const CATALOG_ID_FIELD_TYPES = new Set<FieldTypeEnum>([
     FieldTypeEnum.AMENITY_SELECT,

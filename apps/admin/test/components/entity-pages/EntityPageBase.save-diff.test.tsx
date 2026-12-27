@@ -445,4 +445,31 @@ describe('EntityPageBase save omits unchanged amenityIds (HOS-3884)', () => {
         await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
         expect(mutateAsync.mock.calls[0]?.[0]).toStrictEqual({ name: 'Nuevo nombre' });
     });
+
+    it('the edit screen locks the amenities when the response has no ids', () => {
+        const { customRender: _customRender, ...rendered } = amenitySection;
+        const section = {
+            ...rendered,
+            fields: [
+                field('name'),
+                {
+                    id: 'amenityIds',
+                    type: FieldTypeEnum.AMENITY_SELECT,
+                    label: 'Amenities',
+                    typeConfig: {
+                        multiple: true,
+                        searchMode: 'client',
+                        applicableVertical: 'venue'
+                    }
+                }
+            ]
+        } as SectionConfig;
+
+        renderPage(vi.fn(), { section, entity: { id: 'venue-1', name: 'La Casa' } });
+
+        expect(screen.getByRole('combobox', { name: /Amenities/ })).toBeDisabled();
+        expect(
+            screen.getByText('admin-common.entityForm.catalogIdsUnavailable')
+        ).toBeInTheDocument();
+    });
 });
