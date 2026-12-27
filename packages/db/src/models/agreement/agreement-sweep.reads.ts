@@ -70,36 +70,59 @@ export interface AgreementAddonTargetRow {
     readonly ownerId: string;
     readonly scopeType: 'VERTICAL_SUBSCRIPTION' | 'LISTING';
     readonly targetId: string | null;
+    /** The vertical of the anchored subscription (`VERTICAL_SUBSCRIPTION`); `null` for a listing. */
+    readonly targetVertical: string | null;
 }
 
 /**
- * Every live `VERTICAL_SUBSCRIPTION`/`LISTING` add-on instance, unlocked. The check (b) resolver
- * turns each one into the child it targets: a `VERTICAL_SUBSCRIPTION` instance names a subscription,
- * a `LISTING` instance names a listing whose vertical the caller resolves.
+ * Every live `VERTICAL_SUBSCRIPTION`/`LISTING` add-on instance owned by a customer with a live
+ * agreement child, unlocked. The check (b) resolver turns each one into the child it targets: a
+ * `VERTICAL_SUBSCRIPTION` instance names a subscription whose vertical is read here (so an old
+ * title of the same vertical matches too), a `LISTING` instance names a listing whose vertical the
+ * caller resolves. Starting from the live children — the join below drops every add-on whose owner
+ * has none — is what keeps a listing of an unrelated customer from being resolved every run.
  */
 export async function findLiveAgreementAddonTargets(
     input: SweepReadInput = {}
 ): Promise<readonly AgreementAddonTargetRow[]> {
-    const rows = await (input.db ?? getDb())
+    const child = alias(subscriptions, 'agreement_child');
+    const target = alias(subscriptions, 'addon_target');
+    const db = input.db ?? getDb();
+    const rows = await db
         .select({
             addonInstanceId: addonInstances.id,
             ownerId: addonInstances.ownerId,
             scopeType: addonVersions.scopeType,
-            targetId: addonInstances.targetId
+            targetId: addonInstances.targetId,
+            targetVertical: target.vertical
         })
         .from(addonInstances)
         .innerJoin(addonVersions, eq(addonVersions.id, addonInstances.addonVersionId))
+        .leftJoin(target, eq(target.id, addonInstances.targetId))
         .where(
             and(
                 inArray(addonVersions.scopeType, ['VERTICAL_SUBSCRIPTION', 'LISTING']),
-                inArray(addonInstances.status, LIVE_ADDON_INSTANCE_STATUSES)
+                inArray(addonInstances.status, LIVE_ADDON_INSTANCE_STATUSES),
+                exists(
+                    db
+                        .select({ id: child.id })
+                        .from(child)
+                        .where(
+                            and(
+                                eq(child.userId, addonInstances.ownerId),
+                                eq(child.paymentMethod, 'AGREEMENT'),
+                                inArray(child.status, LIVE_SUBSCRIPTION_STATUSES)
+                            )
+                        )
+                )
             )
         );
     return rows.map((row) => ({
         addonInstanceId: row.addonInstanceId,
         ownerId: row.ownerId,
         scopeType: row.scopeType as 'VERTICAL_SUBSCRIPTION' | 'LISTING',
-        targetId: row.targetId
+        targetId: row.targetId,
+        targetVertical: row.targetVertical
     }));
 }
 

@@ -10,7 +10,8 @@ import {
     plans,
     planVersions,
     reconciliationMarks,
-    subscriptions
+    subscriptions,
+    users
 } from '@repo/db';
 import { registerCaptureHook, unregisterCaptureHook } from '@repo/logger';
 import { VerticalEnum } from '@repo/schemas';
@@ -29,7 +30,12 @@ const capture = vi.fn();
 /** A live non-agreement `PRINCIPAL` whose plan version inherits Tourist VIP. */
 async function seedVipPrincipal(
     tx: DrizzleClient,
-    input: { readonly userId: string; readonly vertical: string }
+    input: {
+        readonly userId: string;
+        readonly vertical: string;
+        readonly status?: string;
+        readonly inheritsTouristVip?: boolean;
+    }
 ): Promise<{ readonly subscriptionId: string }> {
     const [plan] = await tx
         .insert(plans)
@@ -49,7 +55,7 @@ async function seedVipPrincipal(
             current: true,
             trialDays: 0,
             allowsPause: false,
-            inheritsTouristVip: true
+            inheritsTouristVip: input.inheritsTouristVip ?? true
         })
         .returning({ id: planVersions.id });
     const [option] = await tx
@@ -69,7 +75,7 @@ async function seedVipPrincipal(
             planVersionId: version?.id ?? '',
             billingOptionId: option?.id ?? '',
             paymentMethod: 'CARD',
-            status: 'ACTIVE',
+            status: input.status ?? 'ACTIVE',
             class: 'PRINCIPAL'
         })
         .returning({ id: subscriptions.id });
@@ -197,6 +203,132 @@ describe('check (b): an add-on targeting a child (AC-6.17)', () => {
             expect(marks[0]?.liftedAt).toBeNull();
         });
     });
+
+    it('marks an add-on anchored to an old title of the same vertical and customer', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({ tx, state: 'ACTIVE' });
+            const childId = f.childIds[0] ?? '';
+            const { subscriptionId: oldTitleId } = await seedVipPrincipal(tx, {
+                userId: f.userId,
+                vertical: 'venue',
+                status: 'CANCELLED'
+            });
+            await seedOrphanInstance(tx, {
+                ownerId: f.userId,
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                compatibleVerticals: ['venue'],
+                status: 'ACTIVE',
+                targetId: oldTitleId
+            });
+            expect(await check({ db: tx, of: f.childIds })).toEqual({ addon: [childId], vip: [] });
+            expect((await marksOf(tx, [childId])).map((mark) => mark.reason)).toEqual([
+                'ADDON_SOBRE_HIJA_DE_ACUERDO'
+            ]);
+        });
+    });
+
+    it('ignores a non-live add-on instance (state filter)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({ tx, state: 'ACTIVE' });
+            const childId = f.childIds[0] ?? '';
+            await seedOrphanInstance(tx, {
+                ownerId: f.userId,
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                compatibleVerticals: ['venue'],
+                status: 'CANCELLED',
+                targetId: childId
+            });
+            expect(await check({ db: tx, of: f.childIds })).toEqual({ addon: [], vip: [] });
+        });
+    });
+
+    it('ignores an add-on when no live child exists for its owner', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({ tx, state: 'ACTIVE' });
+            const childId = f.childIds[0] ?? '';
+            await tx
+                .update(subscriptions)
+                .set({ status: 'CANCELLED' })
+                .where(eq(subscriptions.id, childId));
+            await seedOrphanInstance(tx, {
+                ownerId: f.userId,
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                compatibleVerticals: ['venue'],
+                status: 'ACTIVE',
+                targetId: childId
+            });
+            expect(await check({ db: tx, of: f.childIds })).toEqual({ addon: [], vip: [] });
+        });
+    });
+
+    it('ignores a LISTING add-on whose listing is in a different vertical', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({ tx, state: 'ACTIVE' });
+            const listingId = crypto.randomUUID();
+            await seedOrphanInstance(tx, {
+                ownerId: f.userId,
+                scopeType: 'LISTING',
+                compatibleVerticals: ['venue'],
+                status: 'ACTIVE',
+                targetId: listingId
+            });
+            const listing: VerticalsForBilling['listing'] = async () => ({
+                vertical: VerticalEnum.ACCOMMODATION,
+                ownerId: f.userId,
+                acceptsFeature: false
+            });
+            expect(await check({ db: tx, of: f.childIds, listing })).toEqual({
+                addon: [],
+                vip: []
+            });
+        });
+    });
+
+    it('resolves no listing for an owner without a live child (one query per vertical)', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const otherUser = crypto.randomUUID();
+            await tx.insert(users).values({
+                id: otherUser,
+                slug: otherUser,
+                email: `${otherUser}@example.test`
+            });
+            for (let index = 0; index < 5; index += 1) {
+                await seedOrphanInstance(tx, {
+                    ownerId: otherUser,
+                    scopeType: 'LISTING',
+                    compatibleVerticals: ['venue'],
+                    status: 'ACTIVE',
+                    targetId: crypto.randomUUID()
+                });
+            }
+            const listing = vi.fn<VerticalsForBilling['listing']>(async () => ({
+                vertical: VerticalEnum.VENUE,
+                ownerId: otherUser,
+                acceptsFeature: false
+            }));
+            await check({ db: tx, of: [], listing });
+            expect(listing).not.toHaveBeenCalled();
+        });
+    });
+
+    it('reports on dry run without writing a mark', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({ tx, state: 'ACTIVE' });
+            const childId = f.childIds[0] ?? '';
+            await seedOrphanInstance(tx, {
+                ownerId: f.userId,
+                scopeType: 'VERTICAL_SUBSCRIPTION',
+                compatibleVerticals: ['venue'],
+                status: 'ACTIVE',
+                targetId: childId
+            });
+            expect(await check({ db: tx, of: f.childIds, dryRun: true })).toEqual({
+                addon: [childId],
+                vip: []
+            });
+            expect(await marksOf(tx, [childId])).toHaveLength(0);
+        });
+    });
 });
 
 describe('check (e): a Tourist VIP duplicated by a D26/D18 race (AC-6.18)', () => {
@@ -261,6 +393,72 @@ describe('check (e): a Tourist VIP duplicated by a D26/D18 race (AC-6.18)', () =
             const marks = await marksOf(tx, [principalId]);
             expect(marks).toHaveLength(1);
             expect(marks[0]?.liftedAt).toBeNull();
+        });
+    });
+
+    it('reports on dry run without writing a mark', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({
+                tx,
+                state: 'ACTIVE',
+                lines: [{ vertical: 'tourist' }]
+            });
+            const { subscriptionId: principalId } = await seedVipPrincipal(tx, {
+                userId: f.userId,
+                vertical: 'accommodation'
+            });
+            expect(await check({ db: tx, of: [principalId], dryRun: true })).toEqual({
+                addon: [],
+                vip: [principalId]
+            });
+            expect(await marksOf(tx, [principalId])).toHaveLength(0);
+        });
+    });
+
+    it('ignores a PRINCIPAL whose plan does not inherit Tourist VIP', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({
+                tx,
+                state: 'ACTIVE',
+                lines: [{ vertical: 'tourist' }]
+            });
+            const { subscriptionId: principalId } = await seedVipPrincipal(tx, {
+                userId: f.userId,
+                vertical: 'accommodation',
+                inheritsTouristVip: false
+            });
+            expect(await check({ db: tx, of: [principalId] })).toEqual({ addon: [], vip: [] });
+        });
+    });
+
+    it('ignores a customer whose live agreement child is not in tourist', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({
+                tx,
+                state: 'ACTIVE',
+                lines: [{ vertical: 'venue' }]
+            });
+            const { subscriptionId: principalId } = await seedVipPrincipal(tx, {
+                userId: f.userId,
+                vertical: 'accommodation'
+            });
+            expect(await check({ db: tx, of: [principalId] })).toEqual({ addon: [], vip: [] });
+        });
+    });
+
+    it('ignores a non-live VIP-inheriting PRINCIPAL', async () => {
+        await withServiceTestTransaction(async (tx) => {
+            const f = await seedAgreement({
+                tx,
+                state: 'ACTIVE',
+                lines: [{ vertical: 'tourist' }]
+            });
+            const { subscriptionId: principalId } = await seedVipPrincipal(tx, {
+                userId: f.userId,
+                vertical: 'accommodation',
+                status: 'CANCELLED'
+            });
+            expect(await check({ db: tx, of: [principalId] })).toEqual({ addon: [], vip: [] });
         });
     });
 });
