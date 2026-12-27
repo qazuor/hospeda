@@ -70,13 +70,17 @@ function openAgreementProblems(input: {
  * and no open agreements to search; an email that already has an account lists
  * `AGREEMENT_CUSTOMER_EXISTS`. An EXISTING customer whose account is missing
  * answers 404, and one that is banned or a system account lists
- * `AGREEMENT_CUSTOMER_UNAVAILABLE`.
+ * `AGREEMENT_CUSTOMER_UNAVAILABLE`. A replacement preview (`POST
+ * /:id/versions/preview`) passes `replacingVersionId` so the offered version's
+ * own children are not blockers and `AGREEMENT_ALREADY_OFFERED` never appears
+ * (AC-8.15).
  */
 export async function previewAgreementOffer(input: {
     readonly tx?: DrizzleClient;
     readonly terms: AgreementVersionTerms;
     readonly customer: AgreementCustomer;
     readonly now?: Date;
+    readonly replacingVersionId?: string;
 }): Promise<AdminAgreementPreviewResponse> {
     const db = input.tx ?? getDb();
     const now = input.now ?? new Date();
@@ -114,7 +118,8 @@ export async function previewAgreementOffer(input: {
         tx: db,
         customerUserId,
         terms: input.terms,
-        at: 'OFFER'
+        at: 'OFFER',
+        replacingVersionId: input.replacingVersionId
     });
 
     const blockingProblems: PreviewProblem[] = validated.blocking.map((row) => ({
