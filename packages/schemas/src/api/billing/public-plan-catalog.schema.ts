@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BillingCycleSchema } from '../../catalog/plan-publication.schema.js';
+import { BillingCycleSchema, PlanFamilySchema } from '../../catalog/plan-publication.schema.js';
 
 /** Verticals whose plans can be offered through public pricing. */
 export const PublicPlanCatalogVerticalSchema = z.enum([
@@ -32,6 +32,12 @@ export const PublicPlanCatalogPlanSchema = z.object({
     slug: z.string(),
     name: z.string(),
     description: z.string().nullable(),
+    /**
+     * Category of an ordinary accommodation plan (HOS-55); `null` on every other vertical. It
+     * only groups and labels plans, no authorization reads it. Optional on the wire because the
+     * web and the API are not deployed together.
+     */
+    family: PlanFamilySchema.nullable().optional(),
     pricingOrder: z.number().int(),
     rank: z.number().int(),
     /**
@@ -50,9 +56,13 @@ export const PublicPlanCatalogPlanSchema = z.object({
 });
 export type PublicPlanCatalogPlan = z.infer<typeof PublicPlanCatalogPlanSchema>;
 
-/** Current floor plan presentation, which is never sold through this catalog. */
+/**
+ * Current floor plan presentation, which is never sold through this catalog. The floor holds a
+ * role, so it has no `family`.
+ */
 export const PublicPlanCatalogFloorSchema = PublicPlanCatalogPlanSchema.omit({
     billingOptions: true,
+    family: true,
     inheritsTouristVip: true
 }).strict();
 export type PublicPlanCatalogFloor = z.infer<typeof PublicPlanCatalogFloorSchema>;

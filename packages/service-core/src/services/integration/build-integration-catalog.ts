@@ -15,6 +15,7 @@
 import { createHash } from 'node:crypto';
 import { type IntegrationCatalogModel, integrationCatalogModel } from '@repo/db';
 import {
+    type AccommodationFamily,
     BILLING_CYCLE_MONTHS,
     type IntegrationCatalog,
     IntegrationCatalogSchema,
@@ -38,6 +39,8 @@ export interface IntegrationCatalogSellablePlan {
     readonly slug: string;
     readonly name: string;
     readonly rank: number;
+    /** Category of an accommodation plan (HOS-55); `null` on the other verticals. */
+    readonly family: AccommodationFamily | null;
     readonly billingOptions: readonly {
         readonly id: string;
         readonly cycle: string;
@@ -82,6 +85,7 @@ async function readVertical(input: {
             planName: plan.name,
             planVersionId: plan.planVersionId,
             rank: plan.rank,
+            ...(plan.family ? { family: plan.family } : {}),
             options: plan.billingOptions.map((option) => ({
                 billingOptionId: option.id,
                 billingCycle: option.cycle,

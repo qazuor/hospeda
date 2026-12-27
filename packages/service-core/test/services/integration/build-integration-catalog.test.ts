@@ -31,6 +31,7 @@ function readers(): IntegrationCatalogPlanReaders & {
                           slug: 'basico',
                           name: 'Básico',
                           rank: 1,
+                          family: 'COMPLEX' as const,
                           billingOptions: [
                               { id: OPTION_ID, cycle: 'monthly', amount: 150000, currency: 'ARS' }
                           ]
@@ -85,6 +86,7 @@ describe('buildIntegrationCatalog', () => {
                             planName: 'Básico',
                             planVersionId: VERSION_ID,
                             rank: 1,
+                            family: 'COMPLEX',
                             options: [
                                 {
                                     billingOptionId: OPTION_ID,
@@ -119,6 +121,27 @@ describe('buildIntegrationCatalog', () => {
             vertical: 'partner'
         });
         expect(etag).toBe(integrationCatalogEtag({ catalog }));
+    });
+
+    it('omits the category of a plan without one (HOS-55)', async () => {
+        // Arrange
+        const base = readers();
+        const planReaders: IntegrationCatalogPlanReaders = {
+            ...base,
+            readSellablePlans: async (input) =>
+                (await base.readSellablePlans(input)).map((plan) => ({ ...plan, family: null }))
+        };
+
+        // Act
+        const { catalog } = await buildIntegrationCatalog({
+            now: new Date('2026-12-01T10:00:00.000Z'),
+            readers: planReaders,
+            catalogModel
+        });
+
+        // Assert
+        expect(catalog.verticals[0]?.plans).toHaveLength(1);
+        expect(catalog.verticals[0]?.plans[0]).not.toHaveProperty('family');
     });
 
     it('keeps the ETag when only generatedAt changes', async () => {

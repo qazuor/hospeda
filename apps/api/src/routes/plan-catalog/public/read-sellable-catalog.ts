@@ -78,6 +78,7 @@ export async function readSellablePlans(args: { readonly vertical: string }) {
             slug: plan.slug,
             name: plan.name,
             description: plan.description,
+            family: plan.family,
             pricingOrder: plan.pricingOrder,
             rank: summary.rank,
             trialDays: content.trialDays,
