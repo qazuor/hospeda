@@ -100,4 +100,37 @@ describe('offer and removal race (HOS-3347, AC-18.6)', () => {
             expect(removal).toEqual({ removed: false, blockedBy: 'AGREEMENT' });
         }
     });
+
+    it('the offer commits first: the removal waits for the account, sees it and stops', async () => {
+        const { userId, operatorId } = await seedUnclaimedAccount();
+        let removal: Promise<unknown> = Promise.resolve();
+
+        await withTransaction(async (tx) => {
+            await accountClosureModel.lockAccount({ tx, userId });
+            removal = removeUnclaimedAccount({ userId, now: new Date() });
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            await tx.insert(agreements).values({
+                id: crypto.randomUUID(),
+                customerUserId: userId,
+                tradeName: 'Race agreement',
+                status: 'OFFERED',
+                createdBy: operatorId
+            });
+        });
+
+        expect(await removal).toEqual({ removed: false, blockedBy: 'AGREEMENT' });
+        const [account] = await getDb().select().from(users).where(eq(users.id, userId));
+        expect(account?.deletedAt).toBeNull();
+    });
+
+    it('the removal commits first: the offer finds a closed account and creates nothing', async () => {
+        const { userId, operatorId } = await seedUnclaimedAccount();
+
+        expect(await removeUnclaimedAccount({ userId, now: new Date() })).toEqual({
+            removed: true,
+            blockedBy: null
+        });
+
+        expect(await offerAgreement(userId, operatorId)).toBe(false);
+    });
 });

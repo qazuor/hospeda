@@ -954,4 +954,40 @@ describe('an account with an agreement is a paying customer (HOS-3347, AC-18.6)'
             operatorMails.some((mail) => (mail.payload as { kind?: string }).kind === 'EXPIRING')
         ).toBe(false);
     });
+
+    it('does not take a place in the batch once past day 60, from its exact instant', async () => {
+        const now = new Date();
+        const removalDeadline = new Date(now.getTime() - 60 * DAY);
+        const agreed = await prepared();
+        const plain = await prepared();
+        await seedAgreement({
+            userId: agreed.accountId,
+            createdBy: agreed.op.userId,
+            status: 'ACTIVE'
+        });
+        const provisionedAt = (accountId: string, at: number) =>
+            getDb()
+                .update(users)
+                .set({ provisionedAt: new Date(at) })
+                .where(eq(users.id, accountId));
+        const list = async (limit: number) =>
+            (
+                await accountClaimModel.listUnclaimed({
+                    provisionedUntil: new Date(now.getTime() - 30 * DAY),
+                    removalDeadline,
+                    now,
+                    limit
+                })
+            ).map(({ userId }) => userId);
+
+        // Far older than any other row in this database, so both lead the batch.
+        await provisionedAt(agreed.accountId, now.getTime() - 9000 * DAY);
+        await provisionedAt(plain.accountId, now.getTime() - 8999 * DAY);
+        expect(await list(1)).toEqual([plain.accountId]);
+
+        await provisionedAt(agreed.accountId, removalDeadline.getTime());
+        expect(await list(10_000)).not.toContain(agreed.accountId);
+        await provisionedAt(agreed.accountId, removalDeadline.getTime() + 1);
+        expect(await list(10_000)).toContain(agreed.accountId);
+    });
 });
