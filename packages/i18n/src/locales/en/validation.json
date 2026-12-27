@@ -3099,6 +3099,16 @@
             "max": "You cannot add more than {{max}} what-to-bring items",
             "max_one": "You cannot add more than {{max}} what-to-bring item",
             "max_other": "You cannot add more than {{max}} what-to-bring items"
+        },
+        "guide": {
+            "name": {
+                "required": "The guide name is required",
+                "max": "The guide name cannot exceed 80 characters"
+            },
+            "languages": {
+                "required": "Choose at least one language",
+                "duplicate": "Do not repeat languages"
+            }
         }
     },
     "experienceCertificate": {

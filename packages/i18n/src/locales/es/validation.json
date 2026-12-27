@@ -3099,6 +3099,16 @@
             "max": "No podés cargar más de {{max}} ítems de qué llevar",
             "max_one": "No podés cargar más de {{max}} ítem de qué llevar",
             "max_other": "No podés cargar más de {{max}} ítems de qué llevar"
+        },
+        "guide": {
+            "name": {
+                "required": "El nombre del guía es obligatorio",
+                "max": "El nombre del guía no puede superar los 80 caracteres"
+            },
+            "languages": {
+                "required": "Elegí al menos un idioma",
+                "duplicate": "No repitas idiomas"
+            }
         }
     },
     "experienceCertificate": {
