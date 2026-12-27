@@ -17,16 +17,12 @@
 import {
     type AccommodationConversionModel,
     accommodationConversionModel,
-    accommodations,
     type DrizzleClient,
-    inArray,
     type SelectAccommodationConversion,
     withTransaction
 } from '@repo/db';
 import {
-    type AccommodationFamily,
     PermissionEnum,
-    PublicationStatusEnum,
     RequestConversionInputSchema,
     SaveConversionPlanInputSchema,
     ServiceErrorCode
@@ -39,21 +35,13 @@ import {
     type FlagEvaluator
 } from '../accommodation-unit/accommodation-families-flag';
 import { FeatureFlagService } from '../feature-flags/feature-flags.service';
+import { assertConvertibleState, invalidSources, readListings } from './source-validation';
 import {
     CONVERSION_TRANSITIONS,
     type ConversionTransitionAction,
     canApplyConversionTransition,
     conversionTransitionRefusal
 } from './transitions';
-
-/** The columns the source validation needs from each listing. */
-interface ListingSource {
-    readonly id: string;
-    readonly ownerId: string;
-    readonly family: AccommodationFamily;
-    readonly publicationStatus: string;
-    readonly deletedAt: Date | null;
-}
 
 /** Result of {@link AccommodationConversionService.requestConversion}. */
 export interface RequestConversionResult {
@@ -69,26 +57,6 @@ export interface AccommodationConversionServiceDeps {
     readonly flags?: FlagEvaluator;
     /** The clock. Defaults to `new Date()`. */
     readonly now?: () => Date;
-}
-
-/**
- * Reads the columns of the requested listings in one query.
- *
- * @param db - The transaction client.
- * @param ids - The listing ids (deduplicated by the caller).
- */
-async function readListings(db: DrizzleClient, ids: readonly string[]): Promise<ListingSource[]> {
-    if (ids.length === 0) return [];
-    return db
-        .select({
-            id: accommodations.id,
-            ownerId: accommodations.ownerId,
-            family: accommodations.family,
-            publicationStatus: accommodations.publicationStatus,
-            deletedAt: accommodations.deletedAt
-        })
-        .from(accommodations)
-        .where(inArray(accommodations.id, [...ids]));
 }
 
 /**
@@ -143,17 +111,17 @@ export class AccommodationConversionService {
         }
 
         if (value.kind === 'CONVERT' && value.sourceIds.length !== 0) {
-            throw this.invalidSources('SOURCE_COUNT');
+            throw invalidSources('SOURCE_COUNT');
         }
         if (value.kind === 'MERGE' && (value.sourceIds.length < 1 || value.sourceIds.length > 49)) {
-            throw this.invalidSources('SOURCE_COUNT');
+            throw invalidSources('SOURCE_COUNT');
         }
 
         const allIds = Array.from(new Set([value.targetId, ...value.sourceIds]));
         // A MERGE needs at least two distinct listings: a request that merges a
         // listing with itself collapses to one after deduplication.
         if (value.kind === 'MERGE' && allIds.length < 2) {
-            throw this.invalidSources('SOURCE_COUNT');
+            throw invalidSources('SOURCE_COUNT');
         }
 
         return withTransaction(async (txClient) => {
@@ -180,7 +148,7 @@ export class AccommodationConversionService {
             // `CONVERT` turns a common listing into a multi-unit one; a target
             // that is already a complex or hotel is only valid inside a `MERGE`.
             if (value.kind === 'CONVERT' && target.family !== 'SINGLE') {
-                throw this.invalidSources('NOT_SINGLE');
+                throw invalidSources('NOT_SINGLE');
             }
 
             for (const sourceId of value.sourceIds) {
@@ -192,17 +160,17 @@ export class AccommodationConversionService {
                     if (ownerRequest) {
                         throw new ServiceError(ServiceErrorCode.NOT_FOUND, 'Listing not found');
                     }
-                    throw this.invalidSources('MIXED_OWNERS');
+                    throw invalidSources('MIXED_OWNERS');
                 }
-                this.assertConvertibleState(listing);
+                assertConvertibleState(listing);
                 if (listing.family !== 'SINGLE') {
-                    throw this.invalidSources('NOT_SINGLE');
+                    throw invalidSources('NOT_SINGLE');
                 }
             }
-            this.assertConvertibleState(target);
+            assertConvertibleState(target);
 
             if (existing) {
-                throw this.invalidSources('ALREADY_IN_CONVERSION');
+                throw invalidSources('ALREADY_IN_CONVERSION');
             }
 
             // The target is a participant too, so it is probed alongside the
@@ -212,7 +180,7 @@ export class AccommodationConversionService {
                 txClient
             );
             if (openSources.length > 0) {
-                throw this.invalidSources('ALREADY_IN_CONVERSION');
+                throw invalidSources('ALREADY_IN_CONVERSION');
             }
 
             // The create and the source rows run in a savepoint: when a concurrent
@@ -251,7 +219,7 @@ export class AccommodationConversionService {
                         return { conversion: existing, alreadyExisted: true };
                     }
                     // One of the requested listings is already in another open conversion.
-                    throw this.invalidSources('ALREADY_IN_CONVERSION');
+                    throw invalidSources('ALREADY_IN_CONVERSION');
                 }
                 throw error;
             }
@@ -442,21 +410,6 @@ export class AccommodationConversionService {
     }
 
     /**
-     * Refuses a listing whose state forbids the conversion.
-     */
-    private assertConvertibleState(listing: ListingSource): void {
-        if (listing.deletedAt !== null) {
-            throw this.invalidSources('DELETED');
-        }
-        if (listing.publicationStatus === PublicationStatusEnum.MODERATED) {
-            throw this.invalidSources('MODERATED');
-        }
-        if (listing.publicationStatus === PublicationStatusEnum.ARCHIVED) {
-            throw this.invalidSources('ARCHIVED');
-        }
-    }
-
-    /**
      * Whether the actor carries the staff-only convert permission. The service
      * is the authority: the owner is granted the owner path by identity, everyone
      * else must hold {@link PermissionEnum.ACCOMMODATION_CONVERT}.
@@ -520,18 +473,6 @@ export class AccommodationConversionService {
         return (
             existing.length === requested.length &&
             existing.every((id, index) => id === requested[index])
-        );
-    }
-
-    /**
-     * The `CONVERSION_SOURCES_INVALID` refusal, carrying its stable reason.
-     */
-    private invalidSources(reason: string): ServiceError {
-        return new ServiceError(
-            ServiceErrorCode.CONVERSION_SOURCES_INVALID,
-            'One or more source listings cannot be converted',
-            { reason },
-            'CONVERSION_SOURCES_INVALID'
         );
     }
 }
