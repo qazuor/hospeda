@@ -366,6 +366,17 @@
         "stay": "Keep editing",
         "leave": "Discard and leave"
     },
+    "detailStates": {
+        "loadErrorTitle": "We couldn't load this record.",
+        "notFound": "We couldn't find this record",
+        "usageError": "We couldn't check how many places use it",
+        "accountError": "We couldn't load this account's details",
+        "totalsError": "We couldn't load the totals"
+    },
+    "sessionRead": {
+        "title": "We couldn't reach the server",
+        "description": "Try again in a moment."
+    },
     "listStates": {
         "loadErrorTitle": "We couldn't load the list.",
         "staleError": "We couldn't refresh the list.",

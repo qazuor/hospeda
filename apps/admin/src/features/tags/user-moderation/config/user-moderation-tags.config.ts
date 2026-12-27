@@ -4,6 +4,7 @@ import { createEntityListPage } from '@/components/entity-list';
 import type { EntityConfig } from '@/components/entity-list/types';
 import { EntityType } from '@/components/table/DataTable';
 import type { UserTagWithOwner } from '@/hooks/use-user-tag-moderation';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createUserModerationTagsColumns } from './user-moderation-tags.columns';
 
 /**
@@ -18,8 +19,8 @@ import { createUserModerationTagsColumns } from './user-moderation-tags.columns'
  * is an admin-only view model — it is not part of the canonical entity contract.
  */
 const UserTagWithOwnerSchema = TagSchema.extend({
-    ownerDisplayName: z.string().optional(),
-    ownerEmail: z.string().optional(),
+    ownerDisplayName: z.string().nullish(),
+    ownerEmail: z.string().nullish(),
     // HOS-296: the API emits the owner's FULL role set, not one scalar.
     ownerRoles: z.array(z.string()).optional(),
     usageCount: z.number().int().min(0).optional()
@@ -67,7 +68,7 @@ export const userModerationTagsConfig: EntityConfig<UserTagWithOwner> = {
     },
 
     // Routes
-    basePath: '/tags/user-moderation',
+    basePath: ADMIN_ROUTES.userModerationTags.list,
 
     // Schemas.
     // TYPE-WORKAROUND: UserTagWithOwnerSchema is defined locally (not exported from

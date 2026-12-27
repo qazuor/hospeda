@@ -325,17 +325,36 @@
                 "repeat": "Repeat",
                 "campaigns": "Campaigns by language",
                 "noCampaigns": "No campaigns were created.",
-                "tab": { "editor": "Template", "preview": "Simulation", "history": "History" },
-                "state": { "paused": "Paused", "active": "Active", "ended": "Ended" },
-                "frequency": { "daily": "Daily", "weekly": "Weekly", "monthly": "Monthly" },
+                "tab": {
+                    "editor": "Template",
+                    "preview": "Simulation",
+                    "history": "History"
+                },
+                "state": {
+                    "paused": "Paused",
+                    "active": "Active",
+                    "ended": "Ended"
+                },
+                "frequency": {
+                    "daily": "Daily",
+                    "weekly": "Weekly",
+                    "monthly": "Monthly"
+                },
                 "contentType": {
                     "offers": "Offers",
                     "events": "Events",
                     "guides": "Guides",
                     "productNews": "Product news"
                 },
-                "policy": { "respect": "Respect the limit", "ignore": "Ignore the limit" },
-                "locale": { "es": "Spanish", "en": "English", "pt": "Portuguese" },
+                "policy": {
+                    "respect": "Respect the limit",
+                    "ignore": "Ignore the limit"
+                },
+                "locale": {
+                    "es": "Spanish",
+                    "en": "English",
+                    "pt": "Portuguese"
+                },
                 "runStatus": {
                     "claimed": "Claimed",
                     "generated": "Generated",
@@ -391,17 +410,10 @@
             "dbStatus": "Database Status",
             "dbConnectionPool": "Connection pool",
             "uptime": "Uptime:",
-            "environment": "Environment:",
             "systemInfo": "System Info",
             "nodeVersion": "Node Version",
             "platform": "Platform",
-            "userAgent": "User Agent",
-            "cacheManagement": "Cache Management",
-            "cacheClearDesc": "Clear API metrics cache (development only)",
-            "clearCache": "Clear Cache",
-            "clearing": "Clearing...",
-            "cacheCleared": "Cache cleared successfully",
-            "cacheClearError": "Failed to clear cache"
+            "userAgent": "User Agent"
         },
         "usage": {
             "title": "API Usage Metrics",
@@ -732,15 +744,6 @@
                 "HOST_TRADE": "Host Trade",
                 "PARTNER": "Partners",
                 "ALLIANCE_LEAD": "Alliance Leads",
-                "SOCIAL_POST": "Social Posts",
-                "SOCIAL_HASHTAG": "Hashtags",
-                "SOCIAL_CAMPAIGN": "Social Campaigns",
-                "SOCIAL_BATCH": "Social Batches",
-                "SOCIAL_AUDIENCE": "Social Audiences",
-                "SOCIAL_PLATFORM": "Social Platforms",
-                "SOCIAL_FOOTER": "Social Footers",
-                "SOCIAL_SETTINGS": "Social Settings",
-                "SOCIAL_AUDIT": "Social Audit",
                 "INTEGRATION": "Integrations",
                 "QR_CODE": "QR Codes"
             },
@@ -1003,18 +1006,6 @@
                 "eventsError": "We couldn't load this user's events.",
                 "postsError": "We couldn't load this user's posts."
             },
-            "activity": {
-                "accountCreated": "Account Created",
-                "accountCreatedDesc": "When the user registered",
-                "lastUpdated": "Last Updated",
-                "lastUpdatedDesc": "Most recent profile change",
-                "activityHistory": "Activity History",
-                "activityHistoryDesc": "Recent user actions and events",
-                "noActivity": "No activity history available",
-                "noActivityDesc": "Activity tracking is not yet implemented. When available, this section will display login history, content interactions, and administrative actions performed by this user.",
-                "comingSoon": "Coming Soon:",
-                "comingSoonDesc": "Activity history tracking will include login history, IP addresses, device information, content creation/editing events, permission changes, and administrative actions. This will provide a complete audit trail for user activities."
-            },
             "permissions": {
                 "currentRole": "Current Role",
                 "currentRoleDesc": "Role assigned to this user",
@@ -1212,54 +1203,6 @@
         "localeTabs": "SEO language",
         "translatedLocaleNote": "This title and description only show on the page in this language. If you leave them empty, the page uses the text generated in this language, never the Spanish one."
     },
-    "events": {
-        "attendees": {
-            "managementTitle": "Attendee Management",
-            "eventCapacity": "Event Capacity",
-            "attendeesUnit": "attendees",
-            "underDevelopment": "The attendee registration and tracking system is currently under development.",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "The full attendee management system will be available in a future update. Features will include:",
-            "featureViewManage": "View and manage all registered attendees",
-            "featureCheckin": "Check-in functionality with QR code scanning",
-            "featureExport": "Export attendee lists and reports",
-            "featureNotifications": "Send notifications and updates to attendees",
-            "featureStats": "Track attendance statistics and trends",
-            "featureWaitlists": "Manage waitlists when events reach capacity"
-        },
-        "tickets": {
-            "pricingInfo": "Pricing Information",
-            "eventType": "Event Type",
-            "freeEvent": "Free Event",
-            "paidEvent": "Paid Event",
-            "ticketPrice": "Ticket Price",
-            "capacity": "Capacity",
-            "maxAttendees": "Maximum Attendees",
-            "people": "people",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "Advanced ticket management features will be available in a future update. You will be able to:",
-            "featureTicketTypes": "Create multiple ticket types and tiers",
-            "featureDynamicPricing": "Set dynamic pricing and early bird discounts",
-            "featureAvailability": "Configure ticket availability windows",
-            "featureInventory": "Manage ticket inventory and sales",
-            "featureQr": "Generate QR codes for ticket validation",
-            "featureSalesTracking": "Track ticket sales and revenue"
-        },
-        "locationEvents": {
-            "eventsAt": "Events at",
-            "noEvents": "No events found at this location.",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "This tab will display all events held at this location, including past, current, and upcoming events with quick actions.",
-            "defaultLocationName": "Location"
-        },
-        "organizerEvents": {
-            "eventsBy": "Events by",
-            "noEvents": "No events found for this organizer.",
-            "comingSoon": "Coming Soon",
-            "comingSoonDesc": "This tab will display all events organized by this organizer, including past, current, and upcoming events with quick actions.",
-            "defaultOrganizerName": "Organizer"
-        }
-    },
     "accommodations": {
         "contactInfo": {
             "primaryContact": "Primary Contact",
@@ -1322,9 +1265,6 @@
             "summary": "Reviews Summary",
             "averageRating": "Average Rating",
             "totalReviews": "Total Reviews",
-            "ratingDistribution": "Rating Distribution",
-            "detailedNote": "Detailed review listings will be available in a future update. Currently showing aggregated review statistics only.",
-            "detailedNoteLabel": "Note:",
             "replies": {
                 "title": "Owner replies",
                 "help": "Review and moderate the replies owners posted on this accommodation's reviews.",
@@ -1416,12 +1356,6 @@
             "globalAnnouncements": "Global Announcements",
             "globalAnnouncementsDesc": "Display site-wide announcements to all users",
             "noAnnouncements": "No active announcements",
-            "cacheManagement": "Cache Management",
-            "cacheManagementDesc": "Clear API metrics cache (development only)",
-            "clearCache": "Clear Cache",
-            "clearing": "Clearing...",
-            "cacheCleared": "Cache cleared successfully",
-            "cacheClearError": "Failed to clear cache",
             "dangerZone": "Danger Zone",
             "dangerZoneDesc": "Database reset and other dangerous operations",
             "dangerZoneDevOnly": "Only available in development environment",
@@ -1564,35 +1498,6 @@
         "changePassword": {
             "title": "Change password",
             "subtitle": "Update your password to keep your account secure"
-        },
-        "stubs": {
-            "twoFactorAuth": {
-                "title": "Two-factor authentication",
-                "subtitle": "An extra layer of security at sign-in"
-            },
-            "activeSessions": {
-                "title": "Active sessions",
-                "subtitle": "View and close sessions open on other devices"
-            },
-            "loginHistory": {
-                "title": "Login history",
-                "subtitle": "Record of recent access to your account"
-            },
-            "changeEmail": {
-                "title": "Change email",
-                "subtitle": "Update the address associated with your account"
-            }
-        }
-    },
-    "data": {
-        "title": "My data",
-        "comingSoon": {
-            "title": "You'll soon be able to manage your data from here",
-            "description": "We're preparing the section to export your information, pause your account, and request data deletion in accordance with current regulations."
-        },
-        "supportContact": {
-            "label": "In the meantime, write to us at:",
-            "email": "soporte@hospeda.com.ar"
         }
     },
     "announcements": {

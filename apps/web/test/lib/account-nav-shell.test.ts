@@ -171,14 +171,15 @@ describe('owner inquiries exist only for accommodations', () => {
     it.each([
         PermissionEnum.VENUE_EDIT_OWN,
         PermissionEnum.EXPERIENCE_EDIT_OWN
-    ])('gives a non-host with CONVERSATION_VIEW_OWN and %s no inbox, host group or host zone link', (vertical) => {
+    ])('gives a non-host with CONVERSATION_VIEW_OWN and %s the inbox but no host group', (vertical) => {
         const { model, personal, full } = shellOf({
             permissions: [PermissionEnum.CONVERSATION_VIEW_OWN, vertical]
         });
         for (const groups of [model.groups, personal.groups, full.groups]) {
-            expect(itemIds(groups)).not.toContain('ownerMessages');
             expect(groups.some((entry) => entry.group.id === 'anfitrion')).toBe(false);
         }
+        expect(itemIds(model.groups)).toContain('ownerMessages');
+        expect(itemIds(full.groups)).toContain('ownerMessages');
         expect(personal.zoneLinks.some((link) => link.id === 'anfitrion')).toBe(false);
         expect(personal.zoneLinks.length).toBe(1);
     });

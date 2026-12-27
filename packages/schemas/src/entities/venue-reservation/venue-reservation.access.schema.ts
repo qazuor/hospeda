@@ -165,6 +165,10 @@ export type VenueReservationSettingsOutput = z.infer<typeof VenueReservationSett
 export const VenueReservationDayListOutputSchema = z.object({
     date: VenueReservationDateSchema,
     pendingCount: z.number().int().min(0),
+    /** `REQUESTED` reservations of every date from today (Argentina) on, soonest first. */
+    pendingByDate: z.array(
+        z.object({ date: VenueReservationDateSchema, count: z.number().int().min(1) })
+    ),
     items: z.array(VenueReservationOwnerViewSchema)
 });
 

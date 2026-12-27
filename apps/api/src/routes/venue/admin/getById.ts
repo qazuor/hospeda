@@ -39,7 +39,11 @@ export const adminGetVenueByIdRoute = createAdminRoute({
             throw new ServiceError(result.error.code, result.error.message);
         }
 
-        return result.data ?? null;
+        if (!result.data) return null;
+        // HOS-3889: junction rows are not part of the entity, and the admin form
+        // needs the current selection because its save replaces the whole set.
+        const { amenityIds, featureIds } = await venueService.loadJunctionIds(result.data.id);
+        return { ...result.data, amenityIds, featureIds };
     },
     options: {
         customRateLimit: { requests: 100, windowMs: 60000 }

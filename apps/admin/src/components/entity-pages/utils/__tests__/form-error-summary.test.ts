@@ -52,7 +52,11 @@ describe('buildFormErrorSummaryEntries', () => {
 
         // Assert — dropped is exactly what must never happen.
         expect(entries).toEqual([
-            { field: 'authorId', label: 'authorId', message: 'Tipo de dato inválido' }
+            {
+                field: 'authorId',
+                label: 'El dato "authorId" (no está en esta pantalla)',
+                message: 'Tipo de dato inválido'
+            }
         ]);
     });
 
@@ -136,7 +140,11 @@ describe('buildFormErrorSummaryEntries', () => {
 
         // Assert
         expect(entries).toEqual([
-            { field: 'seo.title', label: 'seo.title', message: 'Demasiado largo' }
+            {
+                field: 'seo.title',
+                label: 'El dato "seo.title" (no está en esta pantalla)',
+                message: 'Demasiado largo'
+            }
         ]);
     });
 

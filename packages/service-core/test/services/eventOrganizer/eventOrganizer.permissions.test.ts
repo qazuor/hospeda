@@ -4,6 +4,7 @@ import {
     checkCanAdminList,
     checkCanCreateEventOrganizer,
     checkCanDeleteEventOrganizer,
+    checkCanRestoreEventOrganizer,
     checkCanUpdateEventOrganizer
 } from '../../../src/services/eventOrganizer/eventOrganizer.permissions';
 import type { Actor } from '../../../src/types';
@@ -14,6 +15,11 @@ const actorWithPerm: Actor = {
     permissions: [PermissionEnum.EVENT_ORGANIZER_MANAGE]
 };
 const actorWithoutPerm: Actor = { id: '2', roles: [RoleEnum.ADMIN], permissions: [] };
+const actorWithRestorePerm: Actor = {
+    id: '5',
+    roles: [RoleEnum.ADMIN],
+    permissions: [PermissionEnum.EVENT_ORGANIZER_RESTORE]
+};
 
 describe('eventOrganizer permissions', () => {
     it('allows create if actor has permission', () => {
@@ -33,6 +39,13 @@ describe('eventOrganizer permissions', () => {
     });
     it('throws if actor lacks permission on delete', () => {
         expect(() => checkCanDeleteEventOrganizer(actorWithoutPerm)).toThrow();
+    });
+    it('allows restore only with EVENT_ORGANIZER_RESTORE (HOS-3810)', () => {
+        expect(() => checkCanRestoreEventOrganizer(actorWithRestorePerm)).not.toThrow();
+        expect(() => checkCanRestoreEventOrganizer(actorWithoutPerm)).toThrow();
+    });
+    it('rejects restore for an actor holding only EVENT_ORGANIZER_MANAGE (HOS-3810)', () => {
+        expect(() => checkCanRestoreEventOrganizer(actorWithPerm)).toThrow();
     });
     it('throws if actor is USER without permission', () => {
         const user: Actor = { id: '3', roles: [RoleEnum.USER], permissions: [] };

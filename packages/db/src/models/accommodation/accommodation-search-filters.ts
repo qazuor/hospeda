@@ -24,7 +24,7 @@
 import type { AccommodationSearchInput } from '@repo/schemas';
 import { AccommodationTypeEnum, PriceCurrencyEnum } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
-import { and, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import { safeIlike } from '../../utils/drizzle-helpers.ts';
 import { buildDestinationSubtreeCondition } from '../destination/destination-subtree.ts';
@@ -133,6 +133,14 @@ export function buildAccommodationSearchConditions({
         );
     } else if (params.type) {
         clauses.push(eq(accommodations.type, params.type));
+    }
+    // HOS-55: `MULTI` groups the complexes and the hotels.
+    if (params.family) {
+        clauses.push(
+            params.family === 'SINGLE'
+                ? eq(accommodations.family, 'SINGLE')
+                : ne(accommodations.family, 'SINGLE')
+        );
     }
     if (params.createdAfter) {
         clauses.push(gte(accommodations.createdAt, params.createdAfter));
@@ -290,6 +298,7 @@ export const ACCOMMODATION_SEARCH_FILTER_HANDLING: Readonly<
     q: { kind: 'builder', sample: { q: 'casa' } },
     type: { kind: 'builder', sample: { type: AccommodationTypeEnum.HOTEL } },
     types: { kind: 'builder', sample: { types: [AccommodationTypeEnum.HOTEL] } },
+    family: { kind: 'builder', sample: { family: 'MULTI' } },
     isFeatured: { kind: 'builder', sample: { isFeatured: true } },
     minPrice: { kind: 'builder', sample: { minPrice: 10 } },
     maxPrice: { kind: 'builder', sample: { maxPrice: 10 } },

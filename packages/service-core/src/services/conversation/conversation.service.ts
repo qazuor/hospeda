@@ -201,6 +201,7 @@ const ListForOwnerInputSchema = z.object({
     pageSize: z.number().int().min(1).max(100).default(DEFAULT_INBOX_PAGE_SIZE),
     status: z.string().optional(),
     search: z.string().optional(),
+    searchGuestEmails: z.boolean().optional(),
     accommodationId: z.string().uuid().optional()
 });
 
@@ -1151,6 +1152,12 @@ export class ConversationService extends BaseService {
             pageSize?: number;
             status?: string;
             search?: string;
+            /**
+             * Admin-only opt-in: also match `search` against the guest emails.
+             * Off by default so the host inbox cannot search guests by email
+             * (HOS-3951); the admin conversations route passes `true`.
+             */
+            searchGuestEmails?: boolean;
             accommodationId?: string;
         },
         ctx?: ServiceContext
@@ -1199,7 +1206,8 @@ export class ConversationService extends BaseService {
                         page: validated.page,
                         pageSize: validated.pageSize,
                         status: validated.status,
-                        search: validated.search
+                        search: validated.search,
+                        searchGuestEmails: validated.searchGuestEmails
                     }
                 );
                 return {

@@ -57,6 +57,7 @@ function QrCodeCreatePage() {
                     onCancel={() => navigate({ to: '/platform/qr-codes' })}
                     isSaving={createMutation.isPending || setTagsMutation.isPending}
                     tagIds={tagIds}
+                    hasTagChanges={() => tagIds.length > 0}
                     onTagIdsChange={setTagIds}
                 />
             </div>

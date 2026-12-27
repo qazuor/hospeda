@@ -37,7 +37,6 @@
         "nothingPending": "Nada pendente neste anúncio",
         "messages": "Mensagens de hóspedes",
         "reviewsToAnswer": "Avaliações para responder",
-        "noInboxNote": "Por enquanto, mensagens e avaliações existem só para hospedagens.",
         "editListing": "Editar o anúncio",
         "allSections_one": "Ver todas as seções ({{count}})",
         "allSections_other": "Ver todas as seções ({{count}})",
@@ -811,6 +810,7 @@
                 "limitReachedTrial": "Você atingiu o limite de interações do seu teste.",
                 "nearLimitMixed": "Você já usou 80% das suas interações.",
                 "limitReachedMixed": "Você atingiu o limite das suas interações.",
+                "addExtraPack": "Adicionar mais interações",
                 "seePlans": "Ver planos"
             },
             "notInPlan": {
@@ -2522,7 +2522,7 @@
         "back": {
             "account": "Voltar para a minha conta",
             "messages": "Voltar para as minhas consultas",
-            "ownerMessages": "Voltar para as consultas das minhas propriedades",
+            "ownerMessages": "Voltar para as consultas das minhas publicações",
             "listings": "Voltar para as minhas publicações",
             "properties": "Voltar para as minhas propriedades",
             "events": "Voltar para os meus eventos",
@@ -2899,6 +2899,7 @@
             "floor": "Andar",
             "apartment": "Apartamento ou loja",
             "venueMapLabel": "Mapa com a localização do seu estabelecimento",
+            "experienceAddressHint": "O endereço é opcional. Se você preencher, ele será publicado no seu anúncio; não informe o da sua casa se não quiser mostrá-lo. A cidade vem do destino que você escolheu em Informações básicas.",
             "meetingPointTitle": "Ponto de encontro",
             "meetingPoint": "Onde a experiência começa",
             "meetingPointHint": "Pode ser um endereço ou uma referência do lugar.",

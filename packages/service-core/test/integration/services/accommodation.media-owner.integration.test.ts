@@ -214,18 +214,20 @@ describe('writes on the general gallery of a listing with units', () => {
 
     it('put a new photo, a restored one and a new cover after the last general photo', async () => {
         const { accommodationId } = ids;
-        const added = await service.addMedia(actor, {
+        // Each new photo stores who loaded it (HOS-4144), so the actor must be a real user.
+        const uploader = { ...actor, id: ids.userId };
+        const added = await service.addMedia(uploader, {
             accommodationId,
             media: { url: url('added') }
         });
         expect(added.data?.media.sortOrder).toBe(6);
 
         const mediaId = await photoId('general');
-        await service.archiveMedia(actor, { accommodationId, mediaId });
-        const restored = await service.restoreMedia(actor, { accommodationId, mediaId });
+        await service.archiveMedia(uploader, { accommodationId, mediaId });
+        const restored = await service.restoreMedia(uploader, { accommodationId, mediaId });
         expect(restored.data?.media.sortOrder).toBe(7);
 
-        const cover = await service.addFeaturedMedia(actor, {
+        const cover = await service.addFeaturedMedia(uploader, {
             accommodationId,
             media: { url: url('new-cover') }
         });

@@ -41,6 +41,48 @@ export const AiCredentialMaskedSchema = z.object({
 export type AiCredentialMasked = z.infer<typeof AiCredentialMaskedSchema>;
 
 // ---------------------------------------------------------------------------
+// Provider address (HOS-4435)
+// ---------------------------------------------------------------------------
+
+/** `error.details.field` of a refused provider address. */
+export const AI_PROVIDER_URL_FIELD = 'metadata.baseURL' as const;
+
+/** `error.reason`: the provider address is not a public HTTPS one. */
+export const AI_PROVIDER_URL_NOT_ALLOWED_REASON = 'AI_PROVIDER_URL_NOT_ALLOWED' as const;
+
+/** `error.reason`: the credential moves to another server and its key did not come. */
+export const AI_KEY_REQUIRED_FOR_NEW_HOST_REASON = 'AI_KEY_REQUIRED_FOR_NEW_HOST' as const;
+
+/**
+ * Address of an AI provider: an http or https URL without a user or a password in
+ * it. Only the SHAPE: whether it is a public HTTPS address depends on DNS and on the
+ * environment, and the API decides it (`apps/api/src/services/ai-provider-url.ts`).
+ */
+export const AiProviderBaseUrlSchema = z
+    .string()
+    .trim()
+    .refine(
+        (value) => {
+            if (!URL.canParse(value)) return false;
+            const { protocol, username, password } = new URL(value);
+            return (
+                (protocol === 'http:' || protocol === 'https:') &&
+                username === '' &&
+                password === ''
+            );
+        },
+        { message: 'zodError.ai.credential.baseURL.invalid' }
+    );
+
+/**
+ * Metadata of a credential: free-form, except for the address. An empty address means
+ * the provider's own one.
+ */
+const AiCredentialMetadataInputSchema = z
+    .object({ baseURL: z.union([z.literal(''), AiProviderBaseUrlSchema]).optional() })
+    .catchall(z.unknown());
+
+// ---------------------------------------------------------------------------
 // Create input
 // ---------------------------------------------------------------------------
 
@@ -58,7 +100,7 @@ export const AiCredentialCreateInputSchema = z
         /** Optional operator label (e.g. "Production OpenAI key"). */
         label: z.string().optional(),
         /** Optional arbitrary metadata (e.g. expiry date, key tier). */
-        metadata: z.record(z.string(), z.unknown()).optional()
+        metadata: AiCredentialMetadataInputSchema.optional()
     })
     .strict();
 
@@ -89,15 +131,18 @@ export type AiCredentialRotateInput = z.infer<typeof AiCredentialRotateInputSche
 /**
  * Input body for `PATCH /api/v1/admin/ai/credentials/{providerId}`.
  *
- * Updates non-sensitive metadata (label, models, baseURL) without touching the
- * encrypted key material.
+ * Updates the label and the metadata (models, baseURL). `plaintextKey` is required
+ * only when the address moves to another server (HOS-4435); it is encrypted and
+ * stored together with it, and NEVER returned.
  */
 export const AiCredentialUpdateInputSchema = z
     .object({
         /** Optional human-readable label. */
         label: z.string().optional(),
         /** Optional arbitrary metadata (e.g. baseURL, models). */
-        metadata: z.record(z.string(), z.unknown()).optional()
+        metadata: AiCredentialMetadataInputSchema.optional(),
+        /** The raw API key, when the address moves to another server. */
+        plaintextKey: z.string().min(1).optional()
     })
     .strict();
 

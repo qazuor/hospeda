@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PlanFamilySchema } from '../catalog/plan-publication.schema.js';
 import {
     IntegrationAddonChargeKindSchema,
     IntegrationAmountMinorSchema,
@@ -32,6 +33,8 @@ export const IntegrationCatalogPlanSchema = z
         planName: z.string().min(1),
         planVersionId: IntegrationIdSchema,
         rank: z.number().int(),
+        /** Category of an accommodation plan (HOS-55); absent on the other verticals. */
+        family: PlanFamilySchema.optional(),
         options: z.array(IntegrationCatalogOptionSchema)
     })
     .strict();

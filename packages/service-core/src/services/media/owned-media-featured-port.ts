@@ -80,8 +80,8 @@ export type BuildOwnedMediaFeaturedPortInput<TRow> = {
      */
     readonly findFeatured: (tx: DrizzleClient) => Promise<TRow | null>;
     /**
-     * Actor performing the upload, stamped on the soft delete of the cover
-     * being replaced. A soft delete must record WHO, not only when — see
+     * Actor performing the upload, stamped on the new cover as `uploadedById`
+     * (HOS-4144) and on the soft delete of the cover being replaced. A soft delete must record WHO, not only when — see
      * `scripts/check-soft-delete-actor.ts`.
      */
     readonly deletedById: string;
@@ -182,7 +182,9 @@ export function buildOwnedMediaFeaturedPort<TRow extends { readonly id: string }
                     // The whole point: featured on arrival, never a gallery row
                     // awaiting a promotion that may never be requested.
                     isFeatured: true,
-                    sortOrder
+                    sortOrder,
+                    // After the spread: the payload never says who uploaded it.
+                    uploadedById: deletedById
                 } as never,
                 tx
             )

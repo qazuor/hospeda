@@ -131,3 +131,30 @@ describe('PromotionFormDialog owner (HOS-3243)', () => {
         expect(dialog).toHaveAttribute('aria-hidden', 'true');
     });
 });
+
+describe('PromotionFormDialog Cancel (HOS-3928)', () => {
+    const cancel = () =>
+        fireEvent.click(screen.getByRole('button', { name: /cancelButton|^Cancelar$/ }));
+
+    it('closes an untouched dialog and asks before dropping a draft', () => {
+        const onOpenChange = vi.fn();
+        render(
+            <PromotionFormDialog
+                open
+                onOpenChange={onOpenChange}
+                promotion={null}
+                mode="create"
+            />
+        );
+        cancel();
+        expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+        onOpenChange.mockClear();
+
+        const title = document.getElementById('title');
+        if (!title) throw new Error('title not found');
+        fireEvent.change(title, { target: { value: 'Summer' } });
+        cancel();
+        expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+});

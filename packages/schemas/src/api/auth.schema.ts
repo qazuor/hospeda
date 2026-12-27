@@ -40,7 +40,7 @@ export const ActorSchema = z.object({
         .boolean()
         .optional()
         .describe(
-            'Whether the account must rotate a server-generated password before using protected routes (SPEC-239 venue/experience owner provisioning). Mirrors `users.must_change_password`. Distinct from `AuthMeResponse.passwordChangeRequired`, which is the admin-panel-only `adminInfo` flag and is computed for a different audience. Carried on the actor since HOS-296 so consumers do not need a second Better Auth `get-session` round-trip to read it.'
+            'Whether the account must rotate a server-generated password before using protected routes (SPEC-239 venue/experience owner provisioning). Mirrors `users.must_change_password`. `AuthMeResponse.passwordChangeRequired` reads the same column, but only for accounts with access to the panel (HOS-4431). Carried on the actor since HOS-296 so consumers do not need a second Better Auth `get-session` round-trip to read it.'
         ),
     _isSystemActor: z
         .boolean()
@@ -148,7 +148,9 @@ export type ChangePasswordInput = z.infer<typeof ChangePasswordInputSchema>;
  */
 export const ChangePasswordResponseSchema = z.object({
     success: z.boolean(),
-    message: z.string()
+    message: z.string(),
+    /** Other sessions of the account closed by the change, of the web and the panel. */
+    otherSessionsClosed: z.number().int().min(0)
 });
 
 export type ChangePasswordResponse = z.infer<typeof ChangePasswordResponseSchema>;

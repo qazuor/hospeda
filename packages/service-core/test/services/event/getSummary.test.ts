@@ -1,10 +1,16 @@
 import { EventModel } from '@repo/db';
-import { PermissionEnum, ServiceErrorCode, VisibilityEnum } from '@repo/schemas';
+import {
+    ModerationStatusEnum,
+    PermissionEnum,
+    ServiceErrorCode,
+    VisibilityEnum
+} from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventService } from '../../../src/services/event/event.service';
 import type { ServiceLogger } from '../../../src/utils/service-logger';
 import { createActor } from '../../factories/actorFactory';
 import { createMockEvent } from '../../factories/eventFactory';
+import { getMockId } from '../../factories/utilsFactory';
 import {
     expectForbiddenError,
     expectInternalError,
@@ -21,7 +27,8 @@ describe('EventService.getSummary', () => {
     let modelMock: EventModel;
     let loggerMock: ServiceLogger;
     const actorWithPerm = createActor({ permissions: [PermissionEnum.EVENT_SOFT_DELETE_VIEW] });
-    const actorNoPerm = createActor();
+    // Explicitly not the author: the factories give actor and author the same default id.
+    const actorNoPerm = createActor({ id: getMockId('user', 'not-the-author') as never });
     const event = createMockEvent({ visibility: VisibilityEnum.PUBLIC });
 
     beforeEach(() => {
@@ -61,7 +68,10 @@ describe('EventService.getSummary', () => {
     });
 
     it('should return FORBIDDEN if actor cannot view the event', async () => {
-        const privateEvent = createMockEvent({ visibility: VisibilityEnum.PRIVATE });
+        const privateEvent = createMockEvent({
+            visibility: VisibilityEnum.PRIVATE,
+            moderationState: ModerationStatusEnum.APPROVED
+        });
         asMock(modelMock.findById).mockResolvedValue(privateEvent);
         const result = await service.getSummary(actorNoPerm, { eventId: privateEvent.id });
         expectForbiddenError(result);

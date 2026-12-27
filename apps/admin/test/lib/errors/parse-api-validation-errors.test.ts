@@ -39,7 +39,14 @@ const identityT = (key: string) => key;
 const prefixT = (key: string) => `[t] ${key}`;
 
 /** Build a minimal valid validation error response */
-function buildValidationError(details: Array<{ field: string; messageKey: string; code: string }>) {
+function buildValidationError(
+    details: Array<{
+        field: string;
+        messageKey: string;
+        code: string;
+        params?: Record<string, unknown>;
+    }>
+) {
     return {
         success: false,
         error: {
@@ -202,7 +209,7 @@ describe('parseApiValidationErrors', () => {
             expect(result.email).toBe('zodError.user.email.invalid');
         });
 
-        it('should keep the last entry when a field has duplicate details', () => {
+        it('keeps both details in API order on the same line', () => {
             // Arrange – two errors for the same field
             const error = buildValidationError([
                 { field: 'name', messageKey: 'zodError.accommodation.name.min', code: 'TOO_SMALL' },
@@ -212,9 +219,28 @@ describe('parseApiValidationErrors', () => {
             // Act
             const result = parseApiValidationErrors({ error, t: identityT });
 
-            // Assert – last entry wins, keeping its original key (see HOS-775
-            // note above on why this is `zodError.*` and not `validation.*`).
-            expect(result.name).toBe('zodError.accommodation.name.max');
+            expect(result.name).toBe(
+                'zodError.accommodation.name.min. zodError.accommodation.name.max'
+            );
+        });
+
+        it('routes root details to the form and lists unrecognized keys', () => {
+            const error = buildValidationError([
+                {
+                    field: '',
+                    messageKey: 'validationError.field.unrecognizedKeys',
+                    code: 'UNRECOGNIZED_KEYS',
+                    params: { keys: ['old', 'extra'] }
+                },
+                { field: '', messageKey: 'zodError.custom', code: 'CUSTOM' }
+            ]);
+            const t = (key: string, params?: Record<string, unknown>) =>
+                key === 'admin-entities.formErrors.unrecognizedKeys'
+                    ? `Unexpected: ${params?.keys}`
+                    : key;
+            expect(parseApiValidationErrors({ error, t })).toEqual({
+                _form: 'Unexpected: old, extra. zodError.custom'
+            });
         });
     });
 

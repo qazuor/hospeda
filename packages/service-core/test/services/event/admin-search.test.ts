@@ -13,7 +13,9 @@
  * EventService defines default relations (organizer + location), so the base class
  * calls model.findAllWithRelations(relations, where, options, extraConditions).
  */
-import { EventAdminSearchSchema, PermissionEnum, RoleEnum } from '@repo/schemas';
+
+import { events } from '@repo/db';
+import { EventAdminSearchSchema, PermissionEnum, RoleEnum, ServiceErrorCode } from '@repo/schemas';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -418,6 +420,46 @@ describe('EventService: _executeAdminSearch override', () => {
 
             // Assert
             expect(result).toEqual(expected);
+        });
+    });
+
+    // --- synthetic sort fields (HOS-3939 / AC-F1-8.7) ---
+
+    describe('synthetic sort fields via adminList', () => {
+        beforeEach(() => {
+            // adminList validates the sort field against the REAL table shape,
+            // so hand it the actual events table like production does.
+            mockModel.getTable.mockReturnValue(events);
+        });
+
+        it('accepts the synthetic startDate sort and forwards it to the model', async () => {
+            const result = await service.adminList(mockAdminActor, {
+                page: 1,
+                pageSize: 20,
+                sort: 'startDate:asc'
+            });
+
+            expect(result.data).toEqual(defaultPaginatedResult);
+            const [, , options] = asMock(mockModel.findAllWithRelations).mock.calls[0] as [
+                unknown,
+                unknown,
+                { sortBy?: string; sortOrder?: string }
+            ];
+            expect(options.sortBy).toBe('startDate');
+            expect(options.sortOrder).toBe('asc');
+        });
+
+        it('still rejects a sort field that is neither a column nor a synthetic field', async () => {
+            const result = await service.adminList(mockAdminActor, {
+                page: 1,
+                pageSize: 20,
+                sort: 'banana:asc'
+            });
+
+            expect(result.data).toBeUndefined();
+            expect(result.error?.code).toBe(ServiceErrorCode.VALIDATION_ERROR);
+            expect(result.error?.message).toContain('banana');
+            expect(mockModel.findAllWithRelations).not.toHaveBeenCalled();
         });
     });
 });

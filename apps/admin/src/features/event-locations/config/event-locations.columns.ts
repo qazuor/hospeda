@@ -2,15 +2,19 @@ import { EditIcon } from '@repo/icons';
 import { LifecycleStatusEnum, PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import {
     type InlineStateOption,
     InlineStateSelectCell
 } from '@/components/entity-list/InlineStateSelectCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, CompoundLayout, EntityType } from '@/components/table/DataTable';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import {
     useDeleteEventLocationMutation,
+    useRestoreEventLocationMutation,
     useUpdateEventLocationMutation
 } from '../hooks/useEventLocationQuery';
 import type { EventLocation } from '../schemas/event-locations.schemas';
@@ -47,7 +51,7 @@ export const createEventLocationsColumns = (
             enableSorting: true,
             columnType: ColumnType.ENTITY,
             entityOptions: { entityType: EntityType.EVENT_LOCATION },
-            linkHandler: (row) => ({ to: `/events/locations/${row.id}` }),
+            linkHandler: (row) => ({ to: `${ADMIN_ROUTES.eventLocations.list}/${row.id}` }),
             startVisibleOnTable: true,
             startVisibleOnGrid: true
         },
@@ -73,38 +77,12 @@ export const createEventLocationsColumns = (
         {
             id: 'city',
             header: t('admin-entities.columns.city'),
-            accessorKey: 'city',
-            enableSorting: true,
+            // Projected from the destination: not a column, so the API cannot sort by it
+            accessorKey: 'cityDestination.name',
+            enableSorting: false,
             columnType: ColumnType.STRING,
             startVisibleOnTable: true,
             startVisibleOnGrid: true
-        },
-        {
-            id: 'department',
-            header: t('admin-entities.columns.department'),
-            accessorKey: 'department',
-            enableSorting: true,
-            columnType: ColumnType.STRING,
-            startVisibleOnTable: false,
-            startVisibleOnGrid: false
-        },
-        {
-            id: 'country',
-            header: t('admin-entities.columns.country'),
-            accessorKey: 'country',
-            enableSorting: true,
-            columnType: ColumnType.STRING,
-            startVisibleOnTable: false,
-            startVisibleOnGrid: false
-        },
-        {
-            id: 'neighborhood',
-            header: t('admin-entities.columns.neighborhood'),
-            accessorKey: 'neighborhood',
-            enableSorting: false,
-            columnType: ColumnType.STRING,
-            startVisibleOnTable: false,
-            startVisibleOnGrid: false
         },
         {
             id: 'coordinates',
@@ -143,19 +121,21 @@ export const createEventLocationsColumns = (
             enableSorting: true,
             columnType: ColumnType.WIDGET,
             widgetRenderer: (row) =>
-                createElement(InlineStateSelectCell<Partial<EventLocation>>, {
-                    entityId: row.id,
-                    entityName: row.placeName ?? '',
-                    entityLabelKey: 'admin-entities.entities.eventLocation.singular',
-                    field: 'lifecycleState',
-                    currentValue: row.lifecycleState,
-                    successMessageKey: 'admin-entities.messages.stateChanged',
-                    options: LIFECYCLE_OPTIONS(t),
-                    permission: PermissionEnum.EVENT_LOCATION_LIFECYCLE_CHANGE,
-                    useUpdateMutation: useUpdateEventLocationMutation,
-                    confirmValues: ['ARCHIVED'],
-                    confirmCopyKey: 'archive'
-                }),
+                row.deletedAt
+                    ? createElement(DeletedRowBadge)
+                    : createElement(InlineStateSelectCell<Partial<EventLocation>>, {
+                          entityId: row.id,
+                          entityName: row.placeName ?? '',
+                          entityLabelKey: 'admin-entities.entities.eventLocation.singular',
+                          field: 'lifecycleState',
+                          currentValue: row.lifecycleState,
+                          successMessageKey: 'admin-entities.messages.stateChanged',
+                          options: LIFECYCLE_OPTIONS(t),
+                          permission: PermissionEnum.EVENT_LOCATION_LIFECYCLE_CHANGE,
+                          useUpdateMutation: useUpdateEventLocationMutation,
+                          confirmValues: ['ARCHIVED'],
+                          confirmCopyKey: 'archive'
+                      }),
             startVisibleOnTable: true,
             startVisibleOnGrid: true
         },
@@ -181,7 +161,7 @@ export const createEventLocationsColumns = (
                     createElement(
                         Link,
                         {
-                            to: '/events/locations/$id/edit' as never,
+                            to: ADMIN_ROUTES.eventLocations.edit as never,
                             params: { id: row.id } as never,
                             className:
                                 'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -189,15 +169,25 @@ export const createEventLocationsColumns = (
                         } as never,
                         createElement(EditIcon, { size: 16 })
                     ),
-                    createElement(DeleteRowButton, {
-                        entityId: row.id,
-                        entityName: row.placeName ?? '',
-                        entityLabel: t('admin-entities.entities.eventLocation.singular'),
-                        permission: PermissionEnum.EVENT_LOCATION_DELETE,
-                        useDeleteMutation: useDeleteEventLocationMutation,
-                        variant: 'icon',
-                        entityGender: 'f'
-                    })
+                    row.deletedAt
+                        ? createElement(RestoreRowButton, {
+                              entityId: row.id,
+                              entityName: row.placeName ?? '',
+                              entityLabel: t('admin-entities.entities.eventLocation.singular'),
+                              permission: PermissionEnum.EVENT_LOCATION_RESTORE,
+                              useRestoreMutation: useRestoreEventLocationMutation,
+                              variant: 'icon',
+                              entityGender: 'f'
+                          })
+                        : createElement(DeleteRowButton, {
+                              entityId: row.id,
+                              entityName: row.placeName ?? '',
+                              entityLabel: t('admin-entities.entities.eventLocation.singular'),
+                              permission: PermissionEnum.EVENT_LOCATION_DELETE,
+                              useDeleteMutation: useDeleteEventLocationMutation,
+                              variant: 'icon',
+                              entityGender: 'f'
+                          })
                 )
         }
     ] as const;

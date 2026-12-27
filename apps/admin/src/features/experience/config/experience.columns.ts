@@ -14,6 +14,7 @@ import { InlineVerifiedCell } from '@/components/entity-list/InlineVerifiedCell'
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { getPublicationStatusBadgeOptions } from '@/features/listing/config/publication-status-options';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { useVerifyExperienceMutation } from '../hooks/useExperienceQuery';
 import type { ExperienceListItem } from './experience.config';
 
@@ -72,7 +73,7 @@ export const createExperienceColumns = (
         linkHandler: (row) =>
             row.id
                 ? {
-                      to: '/experiences/$id',
+                      to: ADMIN_ROUTES.experiences.detail,
                       params: { id: row.id }
                   }
                 : undefined
@@ -180,7 +181,7 @@ export const createExperienceColumns = (
                 createElement(
                     Link,
                     {
-                        to: '/experiences/$id/edit' as never,
+                        to: ADMIN_ROUTES.experiences.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

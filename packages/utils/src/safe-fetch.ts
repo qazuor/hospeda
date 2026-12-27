@@ -29,16 +29,22 @@
  *   e. The original hostname is still used for the `Host` header and TLS SNI
  *      (`servername`), so virtual hosting and certificate validation work.
  *
- * IP-address classification (blocked CIDR tables + helpers) lives in the
- * sibling module `./safe-fetch-ip`.
+ * The URL and address checks live in `./safe-fetch-url-check`, which also
+ * exposes them without a request (`checkExternalUrl`). IP-address classification
+ * (blocked CIDR tables + helpers) lives in `./safe-fetch-ip`.
  *
  * @module utils/safe-fetch
  */
 
-import { lookup } from 'node:dns/promises';
 import type { Dispatcher } from 'undici';
 import { Agent, request as undiciRequest } from 'undici';
-import { isBlockedAddress } from './safe-fetch-ip';
+import { assertNoPrivateAddress, assertSafeUrl, throwBlocked } from './safe-fetch-url-check';
+
+export {
+    type CheckExternalUrlResult,
+    checkExternalUrl,
+    type ExternalUrlRejection
+} from './safe-fetch-url-check';
 
 /**
  * User-Agent sent when the caller supplies none. undici's `request` (unlike the
@@ -157,125 +163,6 @@ export interface SafeFetchInput {
      * @default false
      */
     readonly resolveOnly?: boolean;
-}
-
-// ---------------------------------------------------------------------------
-// Private helpers — SSRF checks
-// ---------------------------------------------------------------------------
-
-/** Parsed safe URL details returned by {@link assertSafeUrl}. */
-interface SafeUrlInfo {
-    readonly host: string;
-    readonly href: string;
-}
-
-/**
- * Validates URL policy synchronously (no network I/O).
- *
- * Checks:
- * - Must be parseable as a URL
- * - Scheme must be `https:`
- * - No userinfo (embedded credentials) in the URL
- *
- * @throws `SafeFetchBlocked` object (not an `Error`) when the URL is unsafe.
- *   Callers `return` the thrown value directly.
- */
-function assertSafeUrl(rawUrl: string): SafeUrlInfo {
-    let parsed: URL;
-    try {
-        parsed = new URL(rawUrl);
-    } catch {
-        return throwBlocked(`Invalid URL: ${rawUrl}`);
-    }
-
-    if (parsed.protocol !== 'https:') {
-        return throwBlocked(`Blocked scheme "${parsed.protocol}" — only HTTPS is allowed`);
-    }
-
-    // URL.username / URL.password are populated when userinfo is present.
-    if (parsed.username !== '' || parsed.password !== '') {
-        return throwBlocked('Embedded credentials in URL are not allowed');
-    }
-
-    return { host: parsed.hostname, href: parsed.href };
-}
-
-/** Construct a blocked result and throw it (used as a non-Error flow-control mechanism). */
-function throwBlocked(error: string): never {
-    // We use `throw` here so TypeScript's control-flow analysis treats callers
-    // as terminated. The `catch` in `safeExternalFetch` re-packages it.
-    throw { ok: false as const, status: 0 as const, error, blocked: true as const };
-}
-
-// ---------------------------------------------------------------------------
-// DNS check + IP pinning
-// ---------------------------------------------------------------------------
-
-/**
- * Result of a successful private-address assertion: the first verified IP
- * that will be used to pin the TCP connection, and its address family.
- */
-interface PinnedAddress {
-    readonly address: string;
-    readonly family: 4 | 6;
-}
-
-/**
- * Resolves `hostname` via DNS and asserts ALL addresses are public.
- * Bracketed IPv6 literals (BUG 2 fix) are validated directly without DNS.
- * Uses `{ all: true }` to catch DNS-rebinding (mixed public+private records).
- *
- * @returns The first verified IP + its family (used to pin the TCP connection).
- * @throws A {@link SafeFetchBlocked} object when any resolved address is blocked.
- */
-async function assertNoPrivateAddress(hostname: string): Promise<PinnedAddress> {
-    // Block bare "localhost" before DNS (it resolves to 127.0.0.1/::1 but an
-    // attacker might configure a wildcard; block the name itself too).
-    if (hostname === 'localhost') {
-        throwBlocked('Hostname "localhost" is not allowed');
-    }
-
-    // --- BUG 2 FIX: IPv6 literal detection ---
-    // URL.hostname for https://[::1]/ returns "[::1]" WITH brackets.
-    // dns.lookup rejects bracketed addresses with ENOTFOUND, which is the
-    // wrong error signal and fails public IPv6 literals like [2606:2800::1].
-    // Instead: strip brackets, validate directly, skip DNS.
-    if (hostname.startsWith('[') && hostname.endsWith(']')) {
-        const addr = hostname.slice(1, -1);
-        if (isBlockedAddress(addr)) {
-            throwBlocked(`IPv6 literal "${hostname}" is a blocked private address: ${addr}`);
-        }
-        // Determine family: all stripped bracket addresses are IPv6
-        return { address: addr, family: 6 };
-    }
-
-    let addresses: { address: string; family: number }[];
-    try {
-        addresses = await lookup(hostname, { all: true });
-    } catch {
-        throwBlocked(`DNS resolution failed for hostname: ${hostname}`);
-    }
-
-    if (addresses.length === 0) {
-        throwBlocked(`No DNS records found for hostname: ${hostname}`);
-    }
-
-    for (const { address } of addresses) {
-        if (isBlockedAddress(address)) {
-            throwBlocked(
-                `Hostname "${hostname}" resolves to a blocked private address: ${address}`
-            );
-        }
-    }
-
-    // Return the first address as the pinned IP. All records were verified
-    // above so any of them is safe; we pin the first to be deterministic.
-    const first = addresses[0];
-    if (first === undefined) {
-        throwBlocked(`No DNS records found for hostname: ${hostname}`);
-    }
-    const family = first.family === 6 ? 6 : 4;
-    return { address: first.address, family };
 }
 
 // ---------------------------------------------------------------------------
@@ -457,7 +344,7 @@ export async function safeExternalFetch(input: SafeFetchInput): Promise<SafeFetc
         // Internal `throwBlocked` calls land here — they are plain objects, not
         // Error instances, shaped as SafeFetchBlocked.
         if (isBlockedShape(err)) {
-            return err;
+            return { ok: false, status: 0, error: err.error, blocked: true };
         }
 
         // Genuine unexpected errors (network failure, etc.)
@@ -499,7 +386,7 @@ export async function safeExternalFetchBuffer(
         })) as SafeFetchBufferResult;
     } catch (err) {
         if (isBlockedShape(err)) {
-            return err;
+            return { ok: false, status: 0, error: err.error, blocked: true };
         }
 
         const message = err instanceof Error ? err.message : String(err);

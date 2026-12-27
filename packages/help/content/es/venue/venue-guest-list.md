@@ -46,7 +46,7 @@ covers:
   - "file:apps/web/src/components/venue/VenueGuestListTable.client.tsx"
   - "file:apps/web/src/components/venue/VenueGuestListSignup.client.tsx"
 entryFor: []
-reviewedAt: "2026-12-25"
+reviewedAt: "2026-12-26"
 ---
 
 ## Qué podés hacer

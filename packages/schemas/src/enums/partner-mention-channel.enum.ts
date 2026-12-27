@@ -7,9 +7,8 @@
  * distinct channels and nothing groups, counts, or gets an icon. Adding a channel
  * later is a one-value addition here plus a matching pg enum value.
  *
- * These are promotion channels, NOT the social-automation publishing targets —
- * see {@link SocialPlatformEnum}, which is a different list for a different
- * pipeline (Make.com dispatch) and must not be conflated with this one.
+ * These name where a person on the team promoted a partner by hand. They are not
+ * the keys of the profile links a listing or a user stores.
  *
  * @module partner-mention-channel.enum
  */
@@ -34,10 +33,8 @@ export enum PartnerMentionChannelEnum {
     /**
      * X / Twitter post mentioning the partner.
      *
-     * Named `TWITTER` on the owner's explicit instruction, diverging from
-     * {@link SocialPlatformEnum}'s `X`. The two enums are independent lists and
-     * do not need to agree; do not "align" them without asking, and map the icon
-     * by this value rather than assuming the social-automation naming.
+     * Named `TWITTER`, not `X`, on the owner's explicit instruction. Do not
+     * rename it without asking, and map the icon by this value.
      */
     TWITTER = 'TWITTER',
 

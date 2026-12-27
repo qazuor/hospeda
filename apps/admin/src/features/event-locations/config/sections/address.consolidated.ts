@@ -8,7 +8,7 @@ import type { ConsolidatedSectionConfig } from '@/features/destinations/types/co
 export const createAddressConsolidatedSection = (): ConsolidatedSectionConfig => ({
     id: 'address',
     title: 'Dirección',
-    description: 'Información de ubicación física',
+    description: 'La ciudad sale del destino que elijas',
     layout: LayoutTypeEnum.GRID,
     modes: ['view', 'edit', 'create'],
     permissions: {
@@ -86,109 +86,36 @@ export const createAddressConsolidatedSection = (): ConsolidatedSectionConfig =>
             }
         },
         {
-            id: 'neighborhood',
+            // The city belongs to the destination (SPEC-095): shown, never typed.
+            id: 'cityDestination.name',
             type: FieldTypeEnum.TEXT,
             required: false,
-            modes: ['view', 'edit', 'create'],
-            label: 'Barrio',
-            description: 'Barrio o zona',
-            placeholder: 'Centro',
-            permissions: {
-                view: [PermissionEnum.EVENT_LOCATION_VIEW],
-                edit: [PermissionEnum.EVENT_LOCATION_UPDATE]
-            },
-            typeConfig: {
-                maxLength: 50,
-                minLength: 2
-            }
-        },
-        {
-            id: 'city',
-            type: FieldTypeEnum.TEXT,
-            required: true,
-            modes: ['view', 'edit', 'create'],
+            modes: ['view'],
             label: 'Ciudad',
-            description: 'Ciudad de la ubicación',
-            placeholder: 'Concepción del Uruguay',
             permissions: {
-                view: [PermissionEnum.EVENT_LOCATION_VIEW],
-                edit: [PermissionEnum.EVENT_LOCATION_UPDATE]
-            },
-            typeConfig: {
-                maxLength: 50,
-                minLength: 2
+                view: [PermissionEnum.EVENT_LOCATION_VIEW]
             }
         },
         {
-            id: 'department',
-            type: FieldTypeEnum.TEXT,
+            id: 'coordinates',
+            type: FieldTypeEnum.COORDINATES,
             required: false,
             modes: ['view', 'edit', 'create'],
-            label: 'Departamento/Provincia',
-            description: 'Departamento o provincia',
-            placeholder: 'Entre Ríos',
+            label: 'Coordenadas',
+            description:
+                'Punto en el mapa. Arrastrá el marcador o hacé click para ubicarlo. También podés ingresar latitud y longitud manualmente.',
             permissions: {
                 view: [PermissionEnum.EVENT_LOCATION_VIEW],
                 edit: [PermissionEnum.EVENT_LOCATION_UPDATE]
             },
             typeConfig: {
-                maxLength: 50,
-                minLength: 2
-            }
-        },
-        {
-            id: 'country',
-            type: FieldTypeEnum.TEXT,
-            required: false,
-            modes: ['view', 'edit', 'create'],
-            label: 'País',
-            description: 'País de la ubicación',
-            placeholder: 'Argentina',
-            permissions: {
-                view: [PermissionEnum.EVENT_LOCATION_VIEW],
-                edit: [PermissionEnum.EVENT_LOCATION_UPDATE]
-            },
-            typeConfig: {
-                maxLength: 50,
-                minLength: 2
-            }
-        },
-        {
-            id: 'coordinates.lat',
-            type: FieldTypeEnum.NUMBER,
-            required: false,
-            modes: ['view', 'edit', 'create'],
-            label: 'Latitud',
-            description: 'Coordenada de latitud',
-            placeholder: '-32.4833',
-            permissions: {
-                view: [PermissionEnum.EVENT_LOCATION_VIEW],
-                edit: [PermissionEnum.EVENT_LOCATION_UPDATE]
-            },
-            typeConfig: {
-                type: 'NUMBER',
-                min: -90,
-                max: 90,
-                step: 0.0001
-            }
-        },
-        {
-            id: 'coordinates.long',
-            type: FieldTypeEnum.NUMBER,
-            required: false,
-            modes: ['view', 'edit', 'create'],
-            label: 'Longitud',
-            description: 'Coordenada de longitud',
-            placeholder: '-58.2333',
-            permissions: {
-                view: [PermissionEnum.EVENT_LOCATION_VIEW],
-                edit: [PermissionEnum.EVENT_LOCATION_UPDATE]
-            },
-            typeConfig: {
-                type: 'NUMBER',
-                min: -180,
-                max: 180,
-                step: 0.0001
+                type: 'COORDINATES',
+                addressFields: {
+                    street: 'street',
+                    number: 'number',
+                    cityContext: 'cityDestination.name'
+                },
+                geocodingCountryCodes: ['ar']
             }
         }
     ]

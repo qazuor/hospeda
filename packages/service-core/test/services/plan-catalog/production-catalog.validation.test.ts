@@ -61,7 +61,9 @@ function contextFor(plan: CatalogEntry): PublicationContext {
     const sameVertical = PRODUCTION_PLAN_CATALOG.filter((item) => item.vertical === plan.vertical);
     const catalog: CatalogPlan[] = sameVertical.map((item) => ({
         id: catalogId(`plan:${item.vertical}:${item.slug}`),
+        name: item.slug,
         role: item.role,
+        entitlementKeys: item.version.entitlements.map(({ key }) => key),
         currentVersion: {
             rank: item.version.rank,
             sellable: item.version.sellable,

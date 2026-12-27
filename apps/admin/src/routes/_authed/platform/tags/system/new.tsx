@@ -32,7 +32,7 @@ function SystemTagNewPage() {
 
     async function handleSubmit(values: Omit<TagCreateInput, 'type' | 'ownerId'>) {
         await createMutation.mutateAsync(values);
-        navigate({ to: '/platform/tags/system' });
+        await navigate({ to: '/platform/tags/system' });
     }
 
     return (

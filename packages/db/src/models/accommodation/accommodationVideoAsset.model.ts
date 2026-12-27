@@ -1,13 +1,27 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { getDb } from '../../client.ts';
+import { accommodations } from '../../schemas/accommodation/accommodation.dbschema.ts';
 import {
     accommodationVideoAssets,
     type SelectAccommodationVideoAsset
 } from '../../schemas/accommodation/accommodation_video_asset.dbschema.ts';
+import { users } from '../../schemas/user/user.dbschema.ts';
 import type { DrizzleClient } from '../../types.ts';
 
 /** Moderation decisions an admin can record on a hosted video. */
 export type VideoModerationDecision = 'APPROVED' | 'REJECTED' | 'PENDING';
+
+/**
+ * What a moderation decision did: it applied, somebody else had already resolved the video, or
+ * there is no live, processed video with that id on that listing.
+ */
+export type VideoModerationOutcome<Row> =
+    | { readonly kind: 'updated'; readonly row: Row }
+    | {
+          readonly kind: 'conflict';
+          readonly currentState: Row extends { moderationState: infer S } ? S : never;
+      }
+    | { readonly kind: 'missing' };
 
 /**
  * Persistence of hosted accommodation videos (HOS-2033).
@@ -169,25 +183,48 @@ export const accommodationVideoAssetModel = {
     async listPendingReview(input: {
         readonly limit: number;
         readonly offset: number;
-    }): Promise<readonly SelectAccommodationVideoAsset[]> {
-        return getDb()
-            .select()
-            .from(accommodationVideoAssets)
-            .where(
-                and(
-                    eq(accommodationVideoAssets.moderationState, 'PENDING'),
-                    eq(accommodationVideoAssets.processingState, 'READY'),
-                    isNull(accommodationVideoAssets.deletedAt)
+        readonly tx?: DrizzleClient;
+    }) {
+        const db = input.tx ?? getDb();
+        const pending = and(
+            eq(accommodationVideoAssets.moderationState, 'PENDING'),
+            eq(accommodationVideoAssets.processingState, 'READY'),
+            isNull(accommodationVideoAssets.deletedAt)
+        );
+        const [rows, totals] = await Promise.all([
+            db
+                .select({
+                    asset: accommodationVideoAssets,
+                    listing: {
+                        id: accommodations.id,
+                        name: accommodations.name,
+                        slug: accommodations.slug
+                    },
+                    owner: { id: users.id, displayName: users.displayName }
+                })
+                .from(accommodationVideoAssets)
+                .innerJoin(
+                    accommodations,
+                    eq(accommodations.id, accommodationVideoAssets.accommodationId)
                 )
-            )
-            .orderBy(asc(accommodationVideoAssets.createdAt))
-            .limit(input.limit)
-            .offset(input.offset);
+                .innerJoin(users, eq(users.id, accommodations.ownerId))
+                .where(pending)
+                .orderBy(asc(accommodationVideoAssets.createdAt), asc(accommodationVideoAssets.id))
+                .limit(input.limit)
+                .offset(input.offset),
+            db.select({ total: count() }).from(accommodationVideoAssets).where(pending)
+        ]);
+        return { rows, total: totals[0]?.total ?? 0 };
     },
 
     /**
-     * Records a review decision. Applies only to a live, ready asset: an in-flight delete
-     * wins the race (the row is already hidden) and the decision is a no-op (`null`).
+     * Records a review decision. Applies only to a live, ready asset of that accommodation: an in-flight delete
+     * wins the race and answers `missing`.
+     *
+     * With `expectedState` it is ONE conditional write: it only matches while the asset still is in
+     * the state the caller saw and differs from the decision. So of N concurrent decisions taken
+     * over the same state exactly one writes, and the others answer `conflict` with the state the
+     * asset is in now (HOS-4143). Without it the last decision applies.
      */
     async recordModeration(input: {
         readonly id: string;
@@ -195,10 +232,18 @@ export const accommodationVideoAssetModel = {
         readonly decision: VideoModerationDecision;
         readonly reviewerId: string;
         readonly rejectionReason: string | null;
+        readonly expectedState?: VideoModerationDecision;
         readonly tx?: DrizzleClient;
-    }): Promise<SelectAccommodationVideoAsset | null> {
+    }): Promise<VideoModerationOutcome<SelectAccommodationVideoAsset>> {
         const now = new Date();
-        const rows = await (input.tx ?? getDb())
+        const db = input.tx ?? getDb();
+        const reviewable = and(
+            eq(accommodationVideoAssets.id, input.id),
+            eq(accommodationVideoAssets.accommodationId, input.accommodationId),
+            eq(accommodationVideoAssets.processingState, 'READY'),
+            isNull(accommodationVideoAssets.deletedAt)
+        );
+        const [updated] = await db
             .update(accommodationVideoAssets)
             .set({
                 moderationState: input.decision,
@@ -208,15 +253,24 @@ export const accommodationVideoAssetModel = {
                 updatedAt: now
             })
             .where(
-                and(
-                    eq(accommodationVideoAssets.id, input.id),
-                    eq(accommodationVideoAssets.accommodationId, input.accommodationId),
-                    eq(accommodationVideoAssets.processingState, 'READY'),
-                    isNull(accommodationVideoAssets.deletedAt)
-                )
+                input.expectedState === undefined
+                    ? reviewable
+                    : and(
+                          reviewable,
+                          eq(accommodationVideoAssets.moderationState, input.expectedState),
+                          ne(accommodationVideoAssets.moderationState, input.decision)
+                      )
             )
             .returning();
-        return rows[0] ?? null;
+        if (updated) return { kind: 'updated', row: updated };
+        const [current] = await db
+            .select({ moderationState: accommodationVideoAssets.moderationState })
+            .from(accommodationVideoAssets)
+            .where(reviewable)
+            .limit(1);
+        return current
+            ? { kind: 'conflict', currentState: current.moderationState }
+            : { kind: 'missing' };
     },
 
     /**

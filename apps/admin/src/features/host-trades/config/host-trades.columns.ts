@@ -2,12 +2,19 @@ import { EditIcon } from '@repo/icons';
 import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { type ComponentProps, createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
+import { BooleanCell } from '@/components/table/cells';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { Badge } from '@/components/ui/badge';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { resolveI18nText } from '@/utils/i18n-text';
-import { useDeleteHostTradeMutation } from '../hooks/useHostTradeQuery';
+import {
+    useDeleteHostTradeMutation,
+    useRestoreHostTradeMutation
+} from '../hooks/useHostTradeQuery';
 import type { HostTradeListItem } from '../schemas/host-trades.schemas';
 
 /**
@@ -59,7 +66,7 @@ export const createHostTradesColumns = (
         linkHandler: (row) =>
             row.id
                 ? {
-                      to: '/platform/host-trades/$id',
+                      to: ADMIN_ROUTES.hostTrades.detail,
                       params: { id: row.id }
                   }
                 : undefined
@@ -87,11 +94,17 @@ export const createHostTradesColumns = (
         columnType: ColumnType.BOOLEAN
     },
     {
+        // HOS-3814 (review M2): a deleted provider is distinguished by the Deleted
+        // badge in place of the active flag, not only by the gray row and the button.
         id: 'isActive',
         header: t('admin-entities.columns.active'),
         accessorKey: 'isActive',
         enableSorting: true,
-        columnType: ColumnType.BOOLEAN
+        columnType: ColumnType.WIDGET,
+        widgetRenderer: (row) =>
+            row.deletedAt
+                ? createElement(DeletedRowBadge)
+                : createElement(BooleanCell, { value: row.isActive })
     },
     {
         id: 'createdAt',
@@ -101,6 +114,8 @@ export const createHostTradesColumns = (
         columnType: ColumnType.TIME_AGO
     },
     {
+        // HOS-3814 — a deleted row offers Restore (the hook existed unused until now)
+        // instead of Delete, gated by HOST_TRADE_RESTORE.
         id: 'actions',
         header: t('admin-entities.columns.actions'),
         accessorKey: 'id',
@@ -113,7 +128,7 @@ export const createHostTradesColumns = (
                 createElement(
                     Link,
                     {
-                        to: '/platform/host-trades/$id/edit' as never,
+                        to: ADMIN_ROUTES.hostTrades.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -121,15 +136,25 @@ export const createHostTradesColumns = (
                     } as never,
                     createElement(EditIcon, { size: 16 })
                 ),
-                createElement(DeleteRowButton, {
-                    entityId: row.id,
-                    entityName: row.name,
-                    entityLabel: t('admin-entities.entities.hostTrade.singular'),
-                    permission: PermissionEnum.HOST_TRADE_DELETE,
-                    useDeleteMutation: useDeleteHostTradeMutation,
-                    variant: 'icon',
-                    entityGender: 'm'
-                })
+                row.deletedAt
+                    ? createElement(RestoreRowButton, {
+                          entityId: row.id,
+                          entityName: row.name,
+                          entityLabel: t('admin-entities.entities.hostTrade.singular'),
+                          permission: PermissionEnum.HOST_TRADE_RESTORE,
+                          useRestoreMutation: useRestoreHostTradeMutation,
+                          variant: 'icon',
+                          entityGender: 'm'
+                      })
+                    : createElement(DeleteRowButton, {
+                          entityId: row.id,
+                          entityName: row.name,
+                          entityLabel: t('admin-entities.entities.hostTrade.singular'),
+                          permission: PermissionEnum.HOST_TRADE_DELETE,
+                          useDeleteMutation: useDeleteHostTradeMutation,
+                          variant: 'icon',
+                          entityGender: 'm'
+                      })
             )
     }
 ];

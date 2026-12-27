@@ -3,6 +3,7 @@ import { PermissionEnum, updateContentModerationTermSchema } from '@repo/schemas
 import { useForm } from '@tanstack/react-form';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { RoutePermissionGuard } from '@/components/auth/RoutePermissionGuard';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -112,12 +113,18 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                 return;
             }
             await updateMutation.mutateAsync({ id, data: validation.data });
-            navigate({ to: `/content/moderation-terms/${id}` });
+            await navigate({ to: `/content/moderation-terms/${id}` });
         }
     });
 
     return (
         <div className="space-y-6">
+            <UnsavedChangesGuard
+                isDirty={() =>
+                    JSON.stringify(form.state.values) !== JSON.stringify(form.options.defaultValues)
+                }
+                isSaving={() => form.state.isSubmitting}
+            />
             <h1 className="font-bold text-2xl">{t('content-moderation.terms.edit')}</h1>
 
             <Card>
@@ -129,7 +136,8 @@ function ModerationTermEditForm({ id, term }: ModerationTermEditFormProps) {
                         onSubmit={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            form.handleSubmit();
+                            // The mutation cache already reports API errors.
+                            void form.handleSubmit().catch(() => undefined);
                         }}
                         className="space-y-4"
                     >

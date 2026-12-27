@@ -176,8 +176,8 @@ vi.mock('../../../../src/utils/ai-usage-metering', () => ({ meterAiUsage: meterS
  * only needs `createRouter` — stub it with a minimal `OpenAPIHono` instance
  * (same pattern as `post-generate.test.ts`).
  */
-vi.mock('../../../../src/utils/create-app', () => {
-    const { OpenAPIHono } = require('@hono/zod-openapi');
+vi.mock('../../../../src/utils/create-app', async () => {
+    const { OpenAPIHono } = await import('@hono/zod-openapi');
     return {
         createRouter: () => new OpenAPIHono()
     };

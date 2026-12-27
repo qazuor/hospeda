@@ -42,52 +42,29 @@ vi.mock('@/hooks/use-auth-context', () => ({
 }));
 
 // ---------------------------------------------------------------------------
-// Mock validatedConfig with a minimal, deterministic config.
-// NOTE: vi.mock is hoisted, so factories must not reference top-level consts
-// defined BELOW the vi.mock call. We inline the fixture objects directly.
-// Key declaration order matters here: ADMIN before SPONSOR before HOST —
-// this is the multi-hat tie-break order the hook resolves against.
+// Real validatedConfig plus one disabled role: the shipped config has none, and
+// the hook still has to answer `undefined` for it.
 // ---------------------------------------------------------------------------
 
-vi.mock('@/config/ia/validate', () => ({
-    validatedConfig: {
-        sections: {},
-        sidebars: {},
-        dashboards: {},
-        tabs: {},
-        createActions: {},
-        roles: {
-            ADMIN: {
-                enabled: true,
-                label: { es: 'Admin', en: 'Admin', pt: 'Admin' },
-                mainMenu: ['inicio'],
-                dashboard: 'adminDashboard',
-                topbar: { showSearch: true, showQuickCreate: null, accountInMenu: false },
-                mobile: { bottomNav: null, fab: null },
-                labelOverrides: {}
-            },
-            SPONSOR: {
-                enabled: false,
-                label: { es: 'Sponsor', en: 'Sponsor', pt: 'Patrocinador' },
-                labelOverrides: {}
-            },
-            HOST: {
-                enabled: true,
-                label: { es: 'Anfitrión', en: 'Host', pt: 'Anfitrião' },
-                mainMenu: ['inicio-host'],
-                dashboard: 'hostDashboard',
-                topbar: { showSearch: false, showQuickCreate: null, accountInMenu: false },
-                mobile: { bottomNav: null, fab: null },
-                labelOverrides: {}
+vi.mock('@/config/ia/validate', async (importOriginal) => {
+    const { validatedConfig } = await importOriginal<typeof import('@/config/ia/validate')>();
+    return {
+        validatedConfig: {
+            ...validatedConfig,
+            roles: {
+                ...validatedConfig.roles,
+                DISABLED_ROLE: { ...validatedConfig.roles.ADMIN, enabled: false }
             }
         }
-    }
-}));
+    };
+});
 
 // ---------------------------------------------------------------------------
 // Import after mocks
 // ---------------------------------------------------------------------------
 
+import { adminRole } from '@/config/ia/roles/admin';
+import { superAdminRole } from '@/config/ia/roles/super-admin';
 import { useCurrentRoleConfig } from '@/hooks/use-current-role-config';
 
 // ---------------------------------------------------------------------------
@@ -133,7 +110,7 @@ describe('useCurrentRoleConfig', () => {
 
     describe('when role is disabled', () => {
         it('returns undefined for a disabled role (enabled: false)', () => {
-            setUser({ roles: ['SPONSOR'], permissions: [] });
+            setUser({ roles: ['DISABLED_ROLE'], permissions: [] });
             const { result } = renderHook(() => useCurrentRoleConfig());
             expect(result.current).toBeUndefined();
         });
@@ -150,7 +127,7 @@ describe('useCurrentRoleConfig', () => {
         it('returned config contains mainMenu from the template', () => {
             setUser({ roles: ['ADMIN'], permissions: [] });
             const { result } = renderHook(() => useCurrentRoleConfig());
-            expect(result.current?.mainMenu).toEqual(['inicio']);
+            expect(result.current?.mainMenu).toEqual(adminRole.mainMenu);
         });
 
         it('returned config contains topbar from the template', () => {
@@ -161,18 +138,28 @@ describe('useCurrentRoleConfig', () => {
     });
 
     describe('HOS-296 — multi-hat tie-break', () => {
-        it('resolves ADMIN over HOST when the user holds both (declaration order)', () => {
+        it('AC-F3-3.1: an account with ADMIN and HOST gets the ADMIN panel', () => {
             setUser({ roles: ['HOST', 'ADMIN'], permissions: [] });
             const { result } = renderHook(() => useCurrentRoleConfig());
-            // ADMIN is declared before HOST in validatedConfig.roles, so it wins
-            // regardless of the order the roles appear in the user's own array.
-            expect(result.current?.mainMenu).toEqual(['inicio']);
+            expect(result.current?.label).toEqual(adminRole.label);
+            expect(result.current?.dashboard).toBe(adminRole.dashboard);
         });
 
-        it('falls through to the next held role when the first-declared one has no config entry', () => {
-            setUser({ roles: ['UNKNOWN_ROLE', 'HOST'], permissions: [] });
+        it('SUPER_ADMIN wins over ADMIN regardless of the order in the account', () => {
+            setUser({ roles: ['ADMIN', 'SUPER_ADMIN'], permissions: [] });
             const { result } = renderHook(() => useCurrentRoleConfig());
-            expect(result.current?.mainMenu).toEqual(['inicio-host']);
+            expect(result.current?.dashboard).toBe(superAdminRole.dashboard);
+        });
+
+        it.each([
+            'HOST',
+            'EDITOR',
+            'SPONSOR',
+            'CLIENT_MANAGER'
+        ])('AC-F3-3.1: %s alone has no panel configuration', (role) => {
+            setUser({ roles: [role], permissions: [] });
+            const { result } = renderHook(() => useCurrentRoleConfig());
+            expect(result.current).toBeUndefined();
         });
     });
 

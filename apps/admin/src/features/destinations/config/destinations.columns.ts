@@ -1,16 +1,23 @@
 import { PermissionEnum } from '@repo/schemas';
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import { AttractionBadgesCell } from '@/components/entity-list/AttractionBadgesCell';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { InlineFeaturedCell } from '@/components/entity-list/InlineFeaturedCell';
 import {
     type InlineStateOption,
     InlineStateSelectCell
 } from '@/components/entity-list/InlineStateSelectCell';
 import { RatingCell, type RatingDimension } from '@/components/entity-list/RatingCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import { ReviewsCell } from '@/components/entity-list/ReviewsCell';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
-import { useDestinationQuery, useUpdateDestinationMutation } from '../hooks/useDestinationQuery';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+import {
+    useDestinationQuery,
+    useRestoreDestinationMutation,
+    useUpdateDestinationMutation
+} from '../hooks/useDestinationQuery';
 import type { Destination } from '../schemas/destinations.schemas';
 
 /** Destination rating breakdown dimensions (18), in display order. */
@@ -121,7 +128,7 @@ export const createDestinationsColumns = (
             color: BadgeColor.GREEN
         },
         linkHandler: (row) => ({
-            to: '/destinations/$id',
+            to: ADMIN_ROUTES.destinations.detail,
             params: { id: row.id }
         })
     },
@@ -232,22 +239,24 @@ export const createDestinationsColumns = (
         accessorKey: 'lifecycleState',
         enableSorting: true,
         columnType: ColumnType.WIDGET,
-        startVisibleOnTable: false,
+        startVisibleOnTable: true,
         startVisibleOnGrid: true,
         widgetRenderer: (row) =>
-            createElement(InlineStateSelectCell, {
-                entityId: row.id,
-                entityName: row.name,
-                entityLabelKey: 'admin-entities.entities.destination.singular',
-                field: 'lifecycleState',
-                currentValue: row.lifecycleState,
-                successMessageKey: 'admin-entities.messages.stateChanged',
-                options: LIFECYCLE_OPTIONS(t),
-                permission: PermissionEnum.DESTINATION_LIFECYCLE_CHANGE,
-                useUpdateMutation: useUpdateDestinationMutation,
-                confirmValues: ['ARCHIVED'],
-                confirmCopyKey: 'archive'
-            })
+            row.deletedAt
+                ? createElement(DeletedRowBadge)
+                : createElement(InlineStateSelectCell, {
+                      entityId: row.id,
+                      entityName: row.name,
+                      entityLabelKey: 'admin-entities.entities.destination.singular',
+                      field: 'lifecycleState',
+                      currentValue: row.lifecycleState,
+                      successMessageKey: 'admin-entities.messages.stateChanged',
+                      options: LIFECYCLE_OPTIONS(t),
+                      permission: PermissionEnum.DESTINATION_LIFECYCLE_CHANGE,
+                      useUpdateMutation: useUpdateDestinationMutation,
+                      confirmValues: ['ARCHIVED'],
+                      confirmCopyKey: 'archive'
+                  })
     },
     {
         id: 'moderationState',
@@ -278,5 +287,30 @@ export const createDestinationsColumns = (
         accessorKey: 'createdAt',
         enableSorting: true,
         columnType: ColumnType.TIME_AGO
+    },
+    {
+        // Destinations offer Restore on a deleted row only: adding Delete to this list
+        // is out of scope (HOS-3811), so a live row shows nothing here.
+        id: 'actions',
+        header: t('admin-entities.columns.actions'),
+        accessorKey: 'id',
+        enableSorting: false,
+        columnType: ColumnType.WIDGET,
+        widgetRenderer: (row) =>
+            row.deletedAt
+                ? createElement(
+                      Fragment,
+                      null,
+                      createElement(RestoreRowButton, {
+                          entityId: row.id,
+                          entityName: row.name,
+                          entityLabel: t('admin-entities.entities.destination.singular'),
+                          permission: PermissionEnum.DESTINATION_RESTORE,
+                          useRestoreMutation: useRestoreDestinationMutation,
+                          variant: 'icon',
+                          entityGender: 'm'
+                      })
+                  )
+                : null
     }
 ];

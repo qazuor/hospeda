@@ -25,6 +25,7 @@ import { SidebarPageLayout } from '@/components/layout/SidebarPageLayout';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from '@/hooks/use-translations';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { LocationExceptionReasonDialog } from './components/LocationExceptionReasonDialog';
 import {
     type LocationExceptionVertical,
@@ -82,7 +83,8 @@ export function LocationExceptionRequestsPage() {
     });
     const rows = data?.items ?? [];
     const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
-    const listingPath = vertical === 'venues' ? '/venues' : '/accommodations';
+    const listingPath =
+        vertical === 'venues' ? ADMIN_ROUTES.venues.list : ADMIN_ROUTES.accommodations.list;
 
     const openDecision = useCallback((next: Decision) => {
         setDialogError(null);

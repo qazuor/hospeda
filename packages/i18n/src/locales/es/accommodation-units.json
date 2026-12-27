@@ -29,5 +29,70 @@
     "all": {
         "feminine": "todas las {{noun}}",
         "masculine": "todos los {{noun}}"
+    },
+    "create": {
+        "question": "¿Qué querés publicar?",
+        "help": "¿Tenés varias propiedades en lugares distintos? Elegí «Un alojamiento» y cargalas de a una.",
+        "kinds": {
+            "SINGLE": {
+                "title": "Un alojamiento",
+                "description": "Una casa, un departamento o una cabaña que se alquila sola."
+            },
+            "COMPLEX": {
+                "title": "Un complejo",
+                "description": "Varias cabañas, departamentos o bungalows en el mismo lugar."
+            },
+            "HOTEL": {
+                "title": "Un hotel o hostel",
+                "description": "Habitaciones o camas en un mismo establecimiento."
+            }
+        },
+        "continue": "Seguir",
+        "chooseToContinue": "Elegí una opción para seguir",
+        "form": {
+            "stepSingle": "Datos de tu alojamiento",
+            "stepComplex": "Datos de tu complejo",
+            "stepHotel": "Datos de tu hotel o hostel",
+            "name": "Nombre",
+            "namePlaceholderComplex": "Ej: Cabañas Los Talas",
+            "namePlaceholderHotel": "Ej: Hostel La Ribera",
+            "whatDoYouRent": "¿Qué alquilás?",
+            "nouns": {
+                "CABIN": "Cabañas",
+                "APARTMENT": "Departamentos",
+                "BUNGALOW": "Bungalows",
+                "HOUSE": "Casas"
+            },
+            "whatIsIt": "¿Qué es?",
+            "unitCount": "¿Cuántas unidades tenés?",
+            "unitCountHint": "Contá todas, también las que son iguales. Después cargás cada una y podés cambiar el número.",
+            "roomCount": "¿Cuántas habitaciones tenés?",
+            "roomCountHint": "Un dormi cuenta como una habitación, no importa cuántas camas tenga. Después las cargás y podés cambiar el número.",
+            "summary": "Descripción corta",
+            "summaryHint": "Una frase de presentación. Después podés ampliar todo en el panel.",
+            "submit": "Crear borrador y seguir",
+            "submitting": "Creando...",
+            "submitError": "No pudimos crear el borrador. Probá de nuevo en un momento."
+        },
+        "done": {
+            "eyebrow": "Borrador creado",
+            "loadUnitsTitle": "Cargás tus unidades",
+            "loadRoomsTitle": "Cargás tus habitaciones",
+            "loadBody": "Cada una con su nombre, capacidad, precio y fotos. Las que son iguales se cargan una sola vez.",
+            "trialTitle_one": "Publicás y arranca tu {{trialDays}} día gratis",
+            "trialTitle_other": "Publicás y arrancan tus {{trialDays}} días gratis",
+            "trialBody": "Sin tarjeta. En la prueba podés publicar todo lo que cargaste.",
+            "publishTitle": "Publicás tu ficha",
+            "publishBody": "La prueba gratis es una sola por cuenta. Si ya la usaste, para publicar necesitás un plan.",
+            "planTitle": "Elegís el plan",
+            "planBody": "Te mostramos cuáles alcanzan para lo que cargaste. Sin un plan, la ficha deja de mostrarse y no se borra nada.",
+            "load": {
+                "CABIN": "Cargar las cabañas",
+                "APARTMENT": "Cargar los departamentos",
+                "BUNGALOW": "Cargar los bungalows",
+                "HOUSE": "Cargar las casas",
+                "ROOM": "Cargar las habitaciones"
+            }
+        }
     }
 }

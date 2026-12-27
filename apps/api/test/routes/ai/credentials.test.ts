@@ -32,6 +32,10 @@ const { capturedAdminHandlers } = vi.hoisted(() => ({
     capturedAdminHandlers: new Map<string, CapturedHandler>()
 }));
 
+const { capturedPatchHandlers } = vi.hoisted(() => ({
+    capturedPatchHandlers: new Map<string, CapturedHandler>()
+}));
+
 const { capturedListHandlers } = vi.hoisted(() => ({
     capturedListHandlers: new Map<string, CapturedHandler>()
 }));
@@ -47,13 +51,17 @@ const {
     mockCreateCredential,
     mockRotateCredential,
     mockDeleteCredential,
-    mockSyncAiProviderModels
+    mockUpdateCredential,
+    mockSyncAiProviderModels,
+    mockSyncPreflight
 } = vi.hoisted(() => ({
     mockListCredentials: vi.fn(),
     mockCreateCredential: vi.fn(),
     mockRotateCredential: vi.fn(),
     mockDeleteCredential: vi.fn(),
-    mockSyncAiProviderModels: vi.fn()
+    mockUpdateCredential: vi.fn(),
+    mockSyncAiProviderModels: vi.fn(),
+    mockSyncPreflight: vi.fn()
 }));
 
 const { mockActor } = vi.hoisted(() => ({
@@ -70,8 +78,14 @@ const { mockActor } = vi.hoisted(() => ({
 
 vi.mock('../../../src/utils/route-factory', () => ({
     createAdminRoute: vi.fn(
-        (config: { path: string; handler: CapturedHandler; requiredPermissions?: string[] }) => {
+        (config: {
+            method: string;
+            path: string;
+            handler: CapturedHandler;
+            requiredPermissions?: string[];
+        }) => {
             capturedAdminHandlers.set(config.path, config.handler);
+            if (config.method === 'patch') capturedPatchHandlers.set(config.path, config.handler);
             if (config.requiredPermissions) {
                 capturedPermissions.set(config.path, config.requiredPermissions);
             }
@@ -102,18 +116,30 @@ vi.mock('../../../src/services/ai-credential-vault.service', () => ({
     listAiProviderCredentials: mockListCredentials,
     createAiProviderCredential: mockCreateCredential,
     rotateAiProviderCredential: mockRotateCredential,
-    deleteAiProviderCredential: mockDeleteCredential
+    deleteAiProviderCredential: mockDeleteCredential,
+    updateCredentialMetadata: mockUpdateCredential
 }));
 
 vi.mock('../../../src/services/ai-sync-models.service', () => ({
-    syncAiProviderModels: mockSyncAiProviderModels
+    syncAiProviderModels: mockSyncAiProviderModels,
+    syncAiProviderModelsPreflight: mockSyncPreflight
+}));
+
+// DNS is not asked: an "internal" name stands for one that resolves to the inside.
+vi.mock('@repo/utils/safe-fetch', () => ({
+    checkExternalUrl: async ({ url }: { url: string }) =>
+        url.startsWith('https://') && !url.includes('internal')
+            ? { ok: true }
+            : { ok: false, reason: 'PRIVATE_ADDRESS' }
 }));
 
 vi.mock('@repo/service-core', () => ({
     ServiceError: class ServiceError extends Error {
         constructor(
             public readonly code: string,
-            message: string
+            message: string,
+            public readonly details?: unknown,
+            public readonly reason?: string
         ) {
             super(message);
             this.name = 'ServiceError';
@@ -351,6 +377,65 @@ describe('admin AI credentials routes (SPEC-173 T-026)', () => {
                 })
             );
             expect(res.providerId).toBe('openai');
+        });
+    });
+
+    // ---- Address of the provider (HOS-4435) ---------------------------------
+
+    describe('the address of the provider (HOS-4435)', () => {
+        const KEY = 'sk-invented-not-a-real-key';
+        const refusal = {
+            code: 'VALIDATION_ERROR',
+            message: 'The provider address must be a public HTTPS address',
+            details: { field: 'metadata.baseURL', reason: 'AI_PROVIDER_URL_NOT_ALLOWED' },
+            reason: 'AI_PROVIDER_URL_NOT_ALLOWED'
+        };
+
+        it('keeps the reason and the field on the preview of the models', async () => {
+            mockSyncPreflight.mockResolvedValue({ error: refusal });
+            const handler = capturedAdminHandlers.get('/sync-models/preview') as CapturedHandler;
+
+            const error = await handler(fakeCtx, undefined, {
+                providerId: 'custom',
+                plaintextKey: KEY,
+                baseURL: 'https://internal.example.com/v1'
+            }).catch((caught: unknown) => caught);
+
+            expect(error).toMatchObject(refusal);
+            expect(JSON.stringify(error)).not.toContain(KEY);
+        });
+
+        it('previews the models of a public address', async () => {
+            const models = { providerId: 'custom', models: [] };
+            mockSyncPreflight.mockResolvedValue({ data: models });
+            const handler = capturedAdminHandlers.get('/sync-models/preview') as CapturedHandler;
+
+            const answer = await handler(fakeCtx, undefined, {
+                providerId: 'custom',
+                plaintextKey: KEY,
+                baseURL: 'https://ai.example.com/v1'
+            });
+
+            expect(answer).toEqual(models);
+        });
+
+        it.each([
+            ['creation', '/', mockCreateCredential, undefined],
+            ['edition', '/{providerId}', mockUpdateCredential, { providerId: 'custom' }]
+        ])('keeps the reason and the field on %s', async (_label, path, service, params) => {
+            service.mockResolvedValue({ error: refusal });
+            // PATCH and DELETE share a path, and the map by path keeps the last one.
+            const handler = (path === '/' ? capturedAdminHandlers : capturedPatchHandlers).get(
+                path
+            ) as CapturedHandler;
+
+            const error = await handler(fakeCtx, params, {
+                ...(params ? {} : { providerId: 'custom' }),
+                plaintextKey: KEY,
+                metadata: { baseURL: 'https://internal.example.com/v1' }
+            }).catch((caught: unknown) => caught);
+
+            expect(error).toMatchObject(refusal);
         });
     });
 });

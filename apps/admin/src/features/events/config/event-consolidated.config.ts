@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { LayoutTypeEnum } from '@/components/entity-form/enums/form-config.enums';
 import { EntityViewStatChips } from '@/components/views/EntityViewStatChips';
 import type { ConsolidatedSectionConfig } from '@/features/destinations/types/consolidated-config.types';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 import { createBasicInfoConsolidatedSection } from './sections/basic-info.consolidated';
 import { createContactMediaConsolidatedSection } from './sections/contact-media.consolidated';
 import { createContentStatesViewSection } from './sections/content-states.view.consolidated';
@@ -71,6 +72,6 @@ export const createEventConsolidatedConfig = (
         entityType: 'event',
         entityName: t('admin-entities.entities.event.singular'),
         entityNamePlural: t('admin-entities.entities.event.plural'),
-        baseRoute: '/events'
+        baseRoute: ADMIN_ROUTES.events.list
     }
 });

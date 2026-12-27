@@ -6,9 +6,8 @@
  * the moderator's job is the opposite of the reply queue's: not to release what
  * is held, but to find the occasional published item that should come down.
  *
- * It therefore shows every moderation state by default. A queue scoped to
- * PENDING would be empty most of the time and would hide exactly the rows worth
- * acting on; one scoped to APPROVED would have nothing left to moderate.
+ * It shows every moderation state unless the route selects a state. The route
+ * owns this filter and persists it in the address for the reviews queue only.
  */
 
 import { useState } from 'react';
@@ -32,10 +31,15 @@ const STATE_OPTIONS = ['all', 'PENDING', 'APPROVED', 'REJECTED'] as const;
  *
  * @returns The section element.
  */
-export function ReviewQueueSection() {
+export function ReviewQueueSection({
+    stateFilter = 'all',
+    onStateChange
+}: {
+    stateFilter?: (typeof STATE_OPTIONS)[number];
+    onStateChange?: (state: (typeof STATE_OPTIONS)[number]) => void;
+}) {
     const { t } = useTranslations();
     const [page, setPage] = useState(1);
-    const [stateFilter, setStateFilter] = useState<(typeof STATE_OPTIONS)[number]>('all');
     const [decidingId, setDecidingId] = useState<string | null>(null);
 
     const { data, isLoading, error } = useHostTradeReviewsQueue({
@@ -72,8 +76,7 @@ export function ReviewQueueSection() {
                     <select
                         className="rounded-md border border-input bg-background px-3 py-2 text-sm"
                         onChange={(event) => {
-                            setStateFilter(event.target.value as (typeof STATE_OPTIONS)[number]);
-                            setPage(1);
+                            onStateChange?.(event.target.value as (typeof STATE_OPTIONS)[number]);
                         }}
                         value={stateFilter}
                     >

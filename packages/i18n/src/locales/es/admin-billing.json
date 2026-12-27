@@ -10,6 +10,7 @@
         "no": "No",
         "columns": {
             "plan": "Plan",
+            "family": "Categoría",
             "role": "Rol",
             "rank": "Rank",
             "sellable": "Vendible",
@@ -28,6 +29,13 @@
             "pre_trial": "Antes de la prueba",
             "floor": "Piso"
         },
+        "families": {
+            "SINGLE": "Alojamiento",
+            "COMPLEX": "Complejo",
+            "HOTEL": "Hotel y hostel",
+            "none": "Sin categoría"
+        },
+        "roleGroup": "Planes con rol",
         "cycles": {
             "monthly": "Mensual",
             "quarterly": "Trimestral",
@@ -81,6 +89,9 @@
             "description": "Descripción",
             "pricingOrder": "Orden en la pricing",
             "role": "Rol",
+            "family": "Categoría",
+            "familyPlaceholder": "Elegí una categoría",
+            "familyRequired": "Elegí la categoría del plan. Después no se puede cambiar.",
             "submit": "Crear el plan",
             "created": "Plan creado."
         },
@@ -846,11 +857,6 @@
             "level": "Crear nivel",
             "package": "Crear paquete"
         },
-        "errors": {
-            "loadSponsorships": "No se pudieron cargar los patrocinios. Verifica que la API esté funcionando.",
-            "loadLevels": "No se pudieron cargar los niveles. Verifica que la API esté funcionando.",
-            "loadPackages": "No se pudieron cargar los paquetes. Verifica que la API esté funcionando."
-        },
         "configured": "Configurado"
     },
     "notificationLogs": {
@@ -1078,7 +1084,6 @@
         "title": "Promociones de Propietarios",
         "description": "Gestiona promociones especiales ofrecidas por propietarios de alojamientos",
         "confirmDelete": "¿Estás seguro de eliminar la promoción",
-        "loadError": "No se pudieron cargar las promociones. Verifica que la API esté funcionando.",
         "columns": {
             "title": "Título",
             "owner": "Propietario",
@@ -2289,6 +2294,10 @@
             }
         }
     },
+    "refundAmountField": {
+        "understood": "Vas a registrar {{amount}}",
+        "howToWrite": "Escribí el importe con coma para los centavos, por ejemplo 1.234,56."
+    },
     "proposedRefunds": {
         "title": "Devoluciones propuestas",
         "description": "Devoluciones que el sistema propuso desde una marca de conciliación y esperan que una persona las confirme o las rechace.",
@@ -2800,8 +2809,6 @@
         "allVerticals": "Todas las verticales",
         "allStatuses": "Todos los estados",
         "loading": "Cargando suscripciones…",
-        "error": "No se pudieron cargar las suscripciones.",
-        "retry": "Reintentar",
         "empty": "No hay suscripciones para estos filtros.",
         "deletedOwner": "Cuenta borrada",
         "unknownValue": "—",

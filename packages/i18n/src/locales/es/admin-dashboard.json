@@ -5,20 +5,6 @@
         "create": "Crear"
     },
     "dashboard": {
-        "host": {
-            "views": {
-                "empty": "Sin vistas en este período.",
-                "locked": {
-                    "description": "Disponible con un plan activo",
-                    "cta": "Ver planes"
-                }
-            }
-        },
-        "editor": {
-            "views": {
-                "empty": "Sin vistas en este período."
-            }
-        },
         "admin": {
             "views": {
                 "title": "Vistas de plataforma",

@@ -53,6 +53,7 @@ import {
     AiPostGenerateRequestSchema,
     PermissionEnum
 } from '@repo/schemas';
+import { adminMutationAudit } from '../../../middlewares/admin-mutation-audit.js';
 import { adminAuthMiddleware } from '../../../middlewares/authorization.js';
 import { createSlidingWindowPerUserRateLimit } from '../../../middlewares/rate-limit.js';
 import { createConfiguredAiService } from '../../../services/ai-service.factory.js';
@@ -117,6 +118,15 @@ adminAiPostGenerateRoute.use(
         windowMs: 60_000,
         max: 20,
         keyPrefix: 'admin:ai:post-generate'
+    })
+);
+
+// Not built with createAdminRoute, so the audit register is mounted here (HOS-3790).
+adminAiPostGenerateRoute.use(
+    '*',
+    adminMutationAudit({
+        audit: { entity: 'ai', action: 'post-generate' },
+        requestBody: AiPostGenerateRequestSchema
     })
 );
 

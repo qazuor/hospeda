@@ -132,6 +132,7 @@
             "example3": "Tours under 20,000 pesos",
             "seeResults": "See results in Experiences"
         },
+        "broadened": "We didn't find exactly that; here are similar results.",
         "unapplied": "I couldn't filter by: {{terms}}",
         "unappliedMore": "and {{count}} more"
     }

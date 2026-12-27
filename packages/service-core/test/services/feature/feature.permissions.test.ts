@@ -10,6 +10,7 @@ import {
     checkCanDeleteFeature,
     checkCanListFeatures,
     checkCanRemoveFeatureFromAccommodation,
+    checkCanRestoreFeature,
     checkCanUpdateFeature,
     checkCanViewFeature
 } from '../../../src/services/feature/feature.permissions';
@@ -22,6 +23,12 @@ describe('feature.permissions', () => {
     });
     const actorNoPerm = createActor({ permissions: [] });
     const dummyFeature: Feature = FeatureFactoryBuilder.create();
+    const actorWithRestorePerm = createActor({
+        permissions: [PermissionEnum.FEATURE_DELETE]
+    });
+    const actorWithUpdatePerm = createActor({
+        permissions: [PermissionEnum.FEATURE_UPDATE]
+    });
 
     function expectForbiddenError(err: unknown) {
         if (typeof err === 'object' && err !== null && 'code' in err) {
@@ -62,7 +69,27 @@ describe('feature.permissions', () => {
         try {
             checkCanDeleteFeature(actorNoPerm, dummyFeature);
             throw new Error('Should have thrown');
-        } catch (err: unknown) {
+        } catch (err) {
+            expectForbiddenError(err);
+        }
+    });
+
+    it('checkCanRestoreFeature allows with FEATURE_DELETE, the permission the admin route asks (HOS-3812)', () => {
+        expect(() => checkCanRestoreFeature(actorWithRestorePerm, dummyFeature)).not.toThrow();
+    });
+    it('checkCanRestoreFeature rejects an actor holding only FEATURE_UPDATE (HOS-3812)', () => {
+        try {
+            checkCanRestoreFeature(actorWithUpdatePerm, dummyFeature);
+            throw new Error('Should have thrown');
+        } catch (err) {
+            expectForbiddenError(err);
+        }
+    });
+    it('checkCanRestoreFeature throws FORBIDDEN without permission', () => {
+        try {
+            checkCanRestoreFeature(actorNoPerm, dummyFeature);
+            throw new Error('Should have thrown');
+        } catch (err) {
             expectForbiddenError(err);
         }
     });

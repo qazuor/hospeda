@@ -1659,6 +1659,12 @@ export interface ExperienceDetailData extends ExperienceCardData {
      */
     readonly meetingPoint: string | null;
     /**
+     * Optional postal address (HOS-806), `null` when the owner set none or it has
+     * no street. Its `lat`/`long` are always empty: the only pin is
+     * `meetingPointLat`/`meetingPointLong`.
+     */
+    readonly location: VenueDetailLocation | null;
+    /**
      * Latitude of the meeting point in decimal degrees, or `null` when the
      * owner described the spot without pinning it.
      *

@@ -18,6 +18,7 @@ import type { TiptapDocument } from '@repo/utils';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { RichTextEditor } from '@/components/newsletter/RichTextEditor';
+import { UnsavedChangesGuard } from '@/components/shared/UnsavedChangesGuard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -183,6 +184,12 @@ export function ComposeForm() {
 
     return (
         <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+            <UnsavedChangesGuard
+                isDirty={() =>
+                    !results && Boolean(subject || bodyJson || recipients.length || templateId)
+                }
+                isSaving={() => sendMutation.isPending}
+            />
             <div className="space-y-5">
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="direct-email-template">

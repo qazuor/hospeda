@@ -178,6 +178,7 @@ export function useCreateInternalTag() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: Omit<TagCreateInput, 'type'>) =>
             createInternalTagRequest({ ...data, type: TagTypeEnum.INTERNAL }),
         onSuccess: () => {
@@ -196,6 +197,7 @@ export function useUpdateInternalTag(id: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (data: TagUpdateInput) => updateInternalTagRequest(id, data),
         onSuccess: (updated) => {
             queryClient.setQueryData(internalTagQueryKeys.detail(id), updated);
@@ -212,6 +214,7 @@ export function useDeleteInternalTag() {
     const queryClient = useQueryClient();
 
     return useMutation({
+        meta: { errorNotice: 'silent' },
         mutationFn: (id: string) => deleteInternalTagRequest(id),
         onSuccess: (_data, id) => {
             queryClient.removeQueries({ queryKey: internalTagQueryKeys.detail(id) });

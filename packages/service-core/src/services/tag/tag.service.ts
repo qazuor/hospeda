@@ -57,6 +57,7 @@ import {
     TagRemoveFromEntityInputSchema,
     TagSearchInputSchema,
     TagTypeEnum,
+    TagTypeSchema,
     TagUpdateInputSchema
 } from '@repo/schemas';
 import { z } from 'zod';
@@ -274,8 +275,14 @@ export class TagService extends BaseCrudRelatedService<
      * Admin search schema for tag list filtering.
      * Uses default _executeAdminSearch() because all entity-specific filter fields
      * map directly to table column names.
+     *
+     * `type` is added here and not in the shared schema: it is the tier each admin list
+     * forces on the server, never a query parameter. Without it the parse dropped the
+     * forced value and every list answered the tags of the three tiers (HOS-4466).
      */
-    protected readonly adminSearchSchema = TagAdminSearchSchema;
+    protected readonly adminSearchSchema = TagAdminSearchSchema.extend({
+        type: TagTypeSchema.optional()
+    });
 
     protected getDefaultListRelations() {
         return undefined;

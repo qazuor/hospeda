@@ -1,10 +1,10 @@
 /**
  * Tests for apps/admin/src/config/ia/sidebars.ts (T-008, T-009, T-010, extended T-039)
  *
- * Verifies that all 11 sidebars (7 original + 4 HOST) parse correctly against
+ * Verifies that all sidebars parse correctly against
  * SidebarSchema, that the inicioSidebar has exactly 2 items with the correct routes,
  * that there are no nested groups, that SUPER_ADMIN-only items carry onMissing:'hide',
- * and that all HOST sidebars use real PermissionEnum keys.
+ * and that miCuentaSidebar uses real PermissionEnum keys.
  */
 
 import { PermissionEnum } from '@repo/schemas';
@@ -13,10 +13,13 @@ import type { z } from 'zod';
 import { type SidebarItemSchema, SidebarSchema } from '@/config/ia/schema';
 import { sidebars } from '@/config/ia/sidebars';
 
+/** A label written once: a plain string with some text in it. */
+const NON_EMPTY_TEXT = expect.stringMatching(/\S/);
+
 /** Input type for sidebar items (fields with .default() are optional). */
 type SidebarItemInput = z.input<typeof SidebarItemSchema>;
 
-// All canonical sidebar IDs (7 original + 3 HOST + 1 Marketing; HOS-1416 removed miFacturacionSidebar)
+// All canonical sidebar IDs (7 original + miCuenta + marketing)
 const CANONICAL_SIDEBAR_IDS = [
     'inicioSidebar',
     'catalogoSidebar',
@@ -26,9 +29,7 @@ const CANONICAL_SIDEBAR_IDS = [
     'comercialSidebar',
     'plataformaSidebar',
     'analisisSidebar',
-    'miCuentaSidebar',
-    'misAlojamientosSidebar',
-    'consultasSidebar'
+    'miCuentaSidebar'
 ] as const;
 
 // All real PermissionEnum keys for gate validation
@@ -98,8 +99,8 @@ function collectHiddenItems(items: SidebarItemInput[]): SidebarItemInput[] {
 
 describe('sidebars', () => {
     describe('registry shape', () => {
-        it('should export exactly 11 sidebars (7 original + 3 HOST + 1 Marketing)', () => {
-            expect(Object.keys(sidebars)).toHaveLength(11);
+        it('should export exactly 9 sidebars (7 original + miCuenta + marketing)', () => {
+            expect(Object.keys(sidebars)).toHaveLength(9);
         });
 
         it('should contain all canonical sidebar IDs', () => {
@@ -175,15 +176,13 @@ describe('sidebars', () => {
             }
         });
 
-        it('should have inbox item containing "(beta)" in all locales', () => {
+        it('should have inbox item containing "(beta)"', () => {
             // Arrange
             const second = sidebars.inicioSidebar.items[1];
 
             // Assert
             if (second?.type === 'link') {
-                expect(second.label.es).toContain('beta');
-                expect(second.label.en).toContain('beta');
-                expect(second.label.pt).toContain('beta');
+                expect(second.label).toContain('beta');
             }
         });
     });
@@ -243,13 +242,17 @@ describe('sidebars', () => {
     });
 
     describe('i18n labels', () => {
-        it('should have non-empty es/en/pt labels on all link and group items', () => {
+        it('should have a non-empty label on all link and group items', () => {
             for (const [sidebarKey, sidebar] of Object.entries(sidebars)) {
-                for (const item of sidebar.items) {
+                const items = sidebar.items.flatMap((item) =>
+                    item.type === 'group' ? [item, ...item.items] : [item]
+                );
+                for (const item of items) {
                     if (item.type === 'link' || item.type === 'group') {
-                        expect(item.label.es, `${sidebarKey}.${item.id} missing es`).toBeTruthy();
-                        expect(item.label.en, `${sidebarKey}.${item.id} missing en`).toBeTruthy();
-                        expect(item.label.pt, `${sidebarKey}.${item.id} missing pt`).toBeTruthy();
+                        expect(
+                            item.label,
+                            `${sidebarKey}.${item.id} needs a plain non-empty label`
+                        ).toEqual(NON_EMPTY_TEXT);
                     }
                 }
             }
@@ -299,12 +302,12 @@ describe('sidebars', () => {
     });
 
     // -------------------------------------------------------------------------
-    // HOST sidebars — T-039
+    // miCuentaSidebar — T-039
     // -------------------------------------------------------------------------
 
     describe('miCuentaSidebar (T-039 / SPEC-156 T-026 + T-033)', () => {
-        it('should have exactly 6 items (profile, preferences, notifications, security, data, tags)', () => {
-            expect(sidebars.miCuentaSidebar.items).toHaveLength(6);
+        it('should have exactly 5 items (profile, preferences, notifications, security, tags) — the data page went away with HOS-4178', () => {
+            expect(sidebars.miCuentaSidebar.items).toHaveLength(5);
         });
 
         it('should parse against SidebarSchema', () => {
@@ -335,11 +338,6 @@ describe('sidebars', () => {
             expect(links.map((l) => l.route)).toContain('/account/security');
         });
 
-        it('should contain /account/data link (SPEC-156 T-017)', () => {
-            const links = collectAllLinks(sidebars.miCuentaSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/account/data');
-        });
-
         it('should contain /account/tags link', () => {
             const links = collectAllLinks(sidebars.miCuentaSidebar.items);
             expect(links.map((l) => l.route)).toContain('/account/tags');
@@ -352,96 +350,6 @@ describe('sidebars', () => {
                         expect(
                             ALL_PERMISSION_KEYS,
                             `miCuentaSidebar references unknown permission key '${perm}'`
-                        ).toContain(perm);
-                    }
-                }
-            }
-        });
-    });
-
-    describe('misAlojamientosSidebar (T-039)', () => {
-        it('should have exactly 2 items', () => {
-            expect(sidebars.misAlojamientosSidebar.items).toHaveLength(2);
-        });
-
-        it('should parse against SidebarSchema', () => {
-            const result = SidebarSchema.safeParse(sidebars.misAlojamientosSidebar);
-            expect(
-                result.success,
-                `misAlojamientosSidebar failed: ${JSON.stringify(result.error?.issues)}`
-            ).toBe(true);
-        });
-
-        it('should contain /me/accommodations link', () => {
-            const links = collectAllLinks(sidebars.misAlojamientosSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/me/accommodations');
-        });
-
-        it('should contain /accommodations/new link', () => {
-            const links = collectAllLinks(sidebars.misAlojamientosSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/accommodations/new');
-        });
-
-        it('should gate /accommodations/new with ACCOMMODATION_CREATE', () => {
-            const links = collectAllLinks(sidebars.misAlojamientosSidebar.items);
-            const newLink = sidebars.misAlojamientosSidebar.items.find(
-                (i) => i.type === 'link' && i.route === '/accommodations/new'
-            );
-            expect(newLink).toBeDefined();
-            if (newLink?.type === 'link' && newLink.permissions) {
-                expect(newLink.permissions).toContain('ACCOMMODATION_CREATE');
-            }
-            // silence unused variable warning
-            void links;
-        });
-
-        it('should have all permission gates using real PermissionEnum keys', () => {
-            for (const item of sidebars.misAlojamientosSidebar.items) {
-                if ('permissions' in item && item.permissions !== undefined) {
-                    for (const perm of item.permissions) {
-                        expect(
-                            ALL_PERMISSION_KEYS,
-                            `misAlojamientosSidebar references unknown permission key '${perm}'`
-                        ).toContain(perm);
-                    }
-                }
-            }
-        });
-    });
-
-    describe('consultasSidebar (T-039)', () => {
-        it('should have exactly 1 item', () => {
-            expect(sidebars.consultasSidebar.items).toHaveLength(1);
-        });
-
-        it('should parse against SidebarSchema', () => {
-            const result = SidebarSchema.safeParse(sidebars.consultasSidebar);
-            expect(
-                result.success,
-                `consultasSidebar failed: ${JSON.stringify(result.error?.issues)}`
-            ).toBe(true);
-        });
-
-        it('should contain /conversations link', () => {
-            const links = collectAllLinks(sidebars.consultasSidebar.items);
-            expect(links.map((l) => l.route)).toContain('/conversations');
-        });
-
-        it('should gate /conversations with CONVERSATION_VIEW_OWN', () => {
-            const first = sidebars.consultasSidebar.items[0];
-            expect(first?.type).toBe('link');
-            if (first?.type === 'link' && first.permissions) {
-                expect(first.permissions).toContain('CONVERSATION_VIEW_OWN');
-            }
-        });
-
-        it('should have all permission gates using real PermissionEnum keys', () => {
-            for (const item of sidebars.consultasSidebar.items) {
-                if ('permissions' in item && item.permissions !== undefined) {
-                    for (const perm of item.permissions) {
-                        expect(
-                            ALL_PERMISSION_KEYS,
-                            `consultasSidebar references unknown permission key '${perm}'`
                         ).toContain(perm);
                     }
                 }

@@ -86,6 +86,31 @@ export async function withVersionlessPlanDiscarded<T>(args: {
     }
 }
 
+/**
+ * The entitlements every ordinary accommodation plan on sale grants, once each.
+ *
+ * Action 18 refuses a publication that leaves the highest-rank plan on sale without an
+ * entitlement another one has (HOS-55, AC-19.5). These fixtures publish above the production
+ * plans, so they grant the whole set and differ only in the limit under test.
+ */
+export async function readSoldEntitlements(): Promise<
+    readonly {
+        readonly key: string;
+        readonly planQuota: number | null;
+        readonly trialQuota: number | null;
+    }[]
+> {
+    return execSQL(
+        `SELECT DISTINCT ON (e.key)
+                e.key, e.plan_quota AS "planQuota", e.trial_quota AS "trialQuota"
+           FROM plan_version_entitlement e
+           JOIN plan_version v ON v.id = e.plan_version_id
+           JOIN plan p ON p.id = v.plan_id
+          WHERE p.vertical = 'accommodation' AND p.role IS NULL AND v.sellable AND v.current
+          ORDER BY e.key, v.rank DESC`
+    );
+}
+
 /** Publish a new immutable version through administrative action 18. */
 export async function publishMigrationVersion(args: {
     readonly page: Page;
@@ -107,7 +132,7 @@ export async function publishMigrationVersion(args: {
                 graceDays: 10,
                 allowsPause: false,
                 inheritsTouristVip: false,
-                entitlements: [],
+                entitlements: await readSoldEntitlements(),
                 limits: [{ key: args.limitKey, value: args.limitValue }],
                 cycles: ['monthly'],
                 confirmed: true

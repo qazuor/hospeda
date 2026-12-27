@@ -18,8 +18,17 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 const namespaces = ['internal', 'system'] as const;
+
+/** The source with each `ADMIN_ROUTES.section.kind` replaced by the address it holds. */
+const withAddresses = (source: string): string =>
+    source.replace(/ADMIN_ROUTES\.(\w+)\.(\w+)/g, (reference, section, kind) => {
+        const routes: Readonly<Record<string, Readonly<Record<string, string>>>> = ADMIN_ROUTES;
+        const address = routes[section]?.[kind];
+        return address === undefined ? reference : `'${address}'`;
+    });
 
 describe('platform/tags/{internal,system} (T-025)', () => {
     for (const ns of namespaces) {
@@ -63,7 +72,7 @@ describe('platform/tags/{internal,system} (T-025)', () => {
             // Combined source for nav assertions (index + config + columns for migrated lists)
             const listNavSrc =
                 ns === 'internal'
-                    ? `${internalConfigSrc ?? ''}\n${internalColumnsSrc ?? ''}`
+                    ? withAddresses(`${internalConfigSrc ?? ''}\n${internalColumnsSrc ?? ''}`)
                     : indexSrc;
 
             it('registers the index route at the new path', () => {

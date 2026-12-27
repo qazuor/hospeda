@@ -34,7 +34,7 @@
  * Each wave fixed the instances it knew about. The sweep after H-129 found
  * fifteen more, every one of them reaching `.partial()` by a path the SPEC-217
  * pass had not walked — owner/self-service schemas derived straight from the
- * entity, and the `social/*` CRUD template. Fixing them one at a time leaves
+ * entity, and a CRUD template since retired. Fixing them one at a time leaves
  * the next path open, which is how this got to three waves. A predicate over
  * every export closes the class instead of the instance.
  *
@@ -104,9 +104,8 @@ const getShape = (value: unknown): Record<string, Parseable> | null => {
  *
  * **`Update`/`Patch` can appear anywhere in the name, not just at the start.**
  * The first draft anchored on `/^(Update|Patch).*Schema$/` and matched 15
- * exports — missing `HostTradeOwnerUpdateSchema`,
- * `SocialPlatformFormatUpdateSchema`, `updatePartnerSchema` and most of the
- * `social/*` family, i.e. nearly every schema it was written to catch. It would
+ * exports — missing `HostTradeOwnerUpdateSchema` and `updatePartnerSchema`,
+ * i.e. nearly every schema it was written to catch. It would
  * have shipped green over live bugs. Keep this permissive: a few extra schemas
  * being checked costs nothing, a missed one costs everything.
  */

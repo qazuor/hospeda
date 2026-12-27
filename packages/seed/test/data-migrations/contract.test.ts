@@ -83,7 +83,6 @@ const EXAMPLE_GROUP_MODULES: readonly string[] = [
  * opt-in that also unblocks the genuinely destructive ones.
  */
 const DESTRUCTIVE_MODULES: readonly string[] = [
-    '0007-remove-legacy-make-webhook-url-setting',
     `0010-remove-panel-admin-from-host-${RETIRED}-owner`,
     '0018-poi-curation-safe-subset',
     '0023-soft-delete-example-data',
@@ -147,7 +146,8 @@ const CONTENT_ONLY_MODULES: readonly string[] = [
     '0246-hos-2281-venue-notification-trial-cap',
     '0247-hos-3170-seo-i18n',
     '0250-hos-3088-serp-curated',
-    '0257-hos55-unit-trial-limits'
+    '0261-hos55-unit-trial-limits',
+    '0263-hos55-unit-plans-hidden'
 ];
 
 /**
@@ -169,7 +169,8 @@ const PRECONDITION_REFUSALS: Readonly<Record<string, RegExp>> = {
     '0205-hos-2709-tourist-vip-drop-whatsapp-perk': /^Missing plan tourist\/tourist-vip/,
     '0225-hos-2730-ai-chat-quota-venue-experience': /^Missing plan venue\/venue-basico/,
     '0213-hos-2940-whats-new-template': /^Newsletter seed requires the system user/,
-    '0214-hos-2961-free-tourist-compare': /^Missing plan tourist\/floor/
+    '0214-hos-2961-free-tourist-compare': /^Missing plan tourist\/floor/,
+    '0263-hos55-unit-plans-hidden': /^Missing plan accommodation\/owner-basico/
 };
 
 const MIGRATIONS = await loadMigrationSources({ dir: MIGRATIONS_DIR });

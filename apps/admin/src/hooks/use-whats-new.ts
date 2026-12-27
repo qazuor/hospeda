@@ -131,7 +131,7 @@ export function useWhatsNew(): UseWhatsNewReturn {
         queryKey,
         queryFn: async (): Promise<WhatsNewGetResponse> => {
             const response = await fetchApi<WhatsNewApiResponse>({
-                path: '/api/v1/protected/whats-new'
+                path: '/api/v1/protected/whats-new?locale=es'
             });
             return response.data.data;
         },

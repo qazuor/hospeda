@@ -7,8 +7,10 @@
  * fed the autosave and produced a PATCH every ~3s forever.
  */
 import { act, render } from '@testing-library/react';
+import type { Editor } from '@tiptap/react';
+import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RichTextEditor, type TiptapDocument } from './RichTextEditor';
+import { RichTextEditor, type RichTextEditorHandle, type TiptapDocument } from './RichTextEditor';
 
 const doc: TiptapDocument = {
     type: 'doc',
@@ -59,5 +61,34 @@ describe('RichTextEditor does not emit onChange without user edits', () => {
 
         // Assert
         expect(onChange).not.toHaveBeenCalled();
+    });
+});
+
+describe('RichTextEditor handle (HOS-3930)', () => {
+    it('reports an edit that has not reached onChange yet, and hands it over on flush', async () => {
+        const onChange = vi.fn();
+        const ref = createRef<RichTextEditorHandle>();
+        const { container } = render(
+            <RichTextEditor
+                ref={ref}
+                value={doc}
+                onChange={onChange}
+            />
+        );
+        expect(ref.current?.hasPendingChanges()).toBe(false);
+
+        // TipTap exposes its editor on the ProseMirror node.
+        const node = container.querySelector('.ProseMirror') as
+            | (Element & { editor: Editor })
+            | null;
+        act(() => {
+            node?.editor.commands.insertContent('More');
+        });
+        expect(ref.current?.hasPendingChanges()).toBe(true);
+        expect(onChange).not.toHaveBeenCalled();
+
+        act(() => ref.current?.flush());
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(ref.current?.hasPendingChanges()).toBe(false);
     });
 });

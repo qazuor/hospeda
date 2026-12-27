@@ -32,6 +32,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { createModelResolver, type ModelTarget, unwrap } from './lib/accommodation-media-receiver';
+import { createObjectReader } from './lib/object-reader';
 
 const SOURCE_FILE = /^(?:apps|packages)\/[^/]+\/src\/.+\.tsx?$/;
 const TEST_FILE = /(?:\.(?:test|spec)\.tsx?$)|(?:^|\/)(?:test|tests|__tests__)\//;
@@ -45,8 +46,6 @@ const COLUMNS: ReadonlySet<string> = new Set(['price', 'extraInfo']);
 const MODEL_WRITES: ReadonlySet<string> = new Set(['update', 'updateById']);
 const SQL_WRITE =
     /\bupdate\s+(?:only\s+)?(?:"?public"?\.)?"?accommodations"?\s[^;]*?\bset\b[^;]*?\b(?:price|extra_info)"?\s*=/i;
-/** How many names may stand between a `set` and its literal. Stops a cycle. */
-const MAX_DEPTH = 8;
 
 /** A file that may write the columns. */
 export type WriterException = {
@@ -77,18 +76,6 @@ export type WriterFinding = {
     readonly what: string;
 };
 
-/** The columns an object names, and whether the whole object could be read. */
-type ObjectKeys = { readonly columns: readonly string[]; readonly readable: boolean };
-
-const UNREADABLE: ObjectKeys = { columns: [], readable: false };
-
-function merge(parts: readonly ObjectKeys[]): ObjectKeys {
-    return {
-        columns: [...new Set(parts.flatMap(({ columns }) => columns))],
-        readable: parts.every(({ readable }) => readable)
-    };
-}
-
 /**
  * Finds the writes of the columns in one file.
  *
@@ -103,43 +90,13 @@ export function findDerivedWrites(args: {
     const sourceFile = ts.createSourceFile(args.file, args.source, ts.ScriptTarget.Latest, true);
     const resolver = createModelResolver({ sourceFile, target: TARGET });
     const findings: WriterFinding[] = [];
-    const constants = new Map<string, ts.Expression[]>();
+    const reader = createObjectReader({ sourceFile });
 
-    function collect(node: ts.Node): void {
-        if (
-            ts.isVariableDeclaration(node) &&
-            ts.isIdentifier(node.name) &&
-            node.initializer &&
-            node.parent.flags & ts.NodeFlags.Const
-        ) {
-            const name = node.name.text;
-            constants.set(name, [...(constants.get(name) ?? []), node.initializer]);
-        }
-        ts.forEachChild(node, collect);
-    }
-    collect(sourceFile);
-
-    function keysOf(expression: ts.Expression, depth = 0): ObjectKeys {
-        if (depth > MAX_DEPTH) return UNREADABLE;
-        const node = unwrap(expression);
-        if (ts.isConditionalExpression(node)) {
-            return merge([keysOf(node.whenTrue, depth + 1), keysOf(node.whenFalse, depth + 1)]);
-        }
-        if (ts.isIdentifier(node)) {
-            const values = constants.get(node.text);
-            return values ? merge(values.map((value) => keysOf(value, depth + 1))) : UNREADABLE;
-        }
-        if (!ts.isObjectLiteralExpression(node)) return UNREADABLE;
-        return merge(
-            node.properties.map((property) => {
-                if (ts.isSpreadAssignment(property)) return keysOf(property.expression, depth + 1);
-                const { name } = property;
-                if (!name || !(ts.isIdentifier(name) || ts.isStringLiteralLike(name))) {
-                    return UNREADABLE;
-                }
-                return { columns: COLUMNS.has(name.text) ? [name.text] : [], readable: true };
-            })
-        );
+    /** The columns an object names, and whether the whole object could be read. */
+    function keysOf(expression: ts.Expression) {
+        const { keys, readable } = reader.read(expression);
+        const columns = [...new Set(keys.map(({ name }) => name).filter((n) => COLUMNS.has(n)))];
+        return { columns, readable };
     }
 
     function add(node: ts.Node, rule: WriterFinding['rule'], what: string): void {

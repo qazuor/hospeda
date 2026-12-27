@@ -25,6 +25,7 @@ import {
 } from '@repo/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import { FieldTypeEnum } from '@/components/entity-form/enums/form-config.enums';
+import { filterSectionsByMode } from '@/components/entity-form/utils/section-filter.utils';
 import { createExperienceConsolidatedConfig } from '../config/experience-consolidated.config';
 
 // ---------------------------------------------------------------------------
@@ -76,65 +77,62 @@ describe('createExperienceConsolidatedConfig — sections', () => {
 });
 
 // ---------------------------------------------------------------------------
-// HOS-1048 — meeting point
+// HOS-1048 / HOS-806 — meeting point, address and map
 // ---------------------------------------------------------------------------
 
-describe('createExperienceConsolidatedConfig — meeting-point section (HOS-1048)', () => {
+describe('createExperienceConsolidatedConfig — meeting point section', () => {
     function getMeetingPointSection() {
         const config = createExperienceConsolidatedConfig(t as never);
         return config.sections.find((s) => s.id === 'experience-meeting-point');
     }
 
-    it('should declare exactly the three meeting-point fields, in order', () => {
-        // Arrange
+    it('should expose the text, the four address members and one map field', () => {
         const section = getMeetingPointSection();
 
-        // Act
-        const ids = section?.fields.map((field) => field.id);
-
-        // Assert
-        expect(ids).toEqual(['meetingPoint', 'meetingPointLat', 'meetingPointLong']);
-    });
-
-    it('should leave every meeting-point field optional', () => {
-        // Arrange
-        const section = getMeetingPointSection();
-
-        // Act
-        const required = (section?.fields ?? []).map((field) => field.required);
-
-        // Assert — an experience may describe where to meet in words and never
-        // pin it, and one that has not filled the address in must stay savable.
-        expect(required).toEqual([false, false, false]);
-    });
-
-    it('should expose the meeting point in view, edit and create modes', () => {
-        // Arrange
-        const section = getMeetingPointSection();
-
-        // Act
-        const fieldModes = (section?.fields ?? []).map((field) => field.modes);
-
-        // Assert
-        expect(section?.modes).toEqual(['view', 'edit', 'create']);
-        expect(fieldModes).toEqual([
-            ['view', 'edit', 'create'],
-            ['view', 'edit', 'create'],
-            ['view', 'edit', 'create']
+        expect(section?.fields.map((field) => field.id)).toEqual([
+            'meetingPoint',
+            'location.street',
+            'location.number',
+            'location.floor',
+            'location.apartment',
+            'meetingPointLat'
         ]);
     });
 
-    it('should clamp the coordinates to the real WGS84 ranges', () => {
-        // Arrange
+    it('should keep every field optional and present in view, edit and create', () => {
+        for (const field of getMeetingPointSection()?.fields ?? []) {
+            expect(field.required).toBeFalsy();
+            expect(field.modes).toEqual(['view', 'edit', 'create']);
+        }
+    });
+
+    it('should store the map point in the two number columns (AC-12)', () => {
+        const map = getMeetingPointSection()?.fields.find(
+            (field) => field.id === 'meetingPointLat'
+        );
+
+        expect(map?.type).toBe(FieldTypeEnum.COORDINATES);
+        expect(map?.typeConfig).toMatchObject({
+            valueMapping: { lat: 'meetingPointLat', long: 'meetingPointLong' },
+            addressFields: {
+                street: 'location.street',
+                number: 'location.number',
+                destinationId: 'destinationId'
+            }
+        });
+    });
+
+    it('should take every label from i18n (AC-14)', () => {
         const section = getMeetingPointSection();
+        const texts = [
+            section?.title,
+            section?.description,
+            ...(section?.fields ?? []).flatMap((field) => [field.label, field.description])
+        ];
 
-        // Act
-        const lat = section?.fields.find((field) => field.id === 'meetingPointLat');
-        const long = section?.fields.find((field) => field.id === 'meetingPointLong');
-
-        // Assert
-        expect(lat?.typeConfig).toMatchObject({ min: -90, max: 90 });
-        expect(long?.typeConfig).toMatchObject({ min: -180, max: 180 });
+        for (const text of texts) {
+            expect(text).toMatch(/^admin-entities\.fields\./);
+        }
     });
 });
 
@@ -354,5 +352,70 @@ describe('createExperienceConsolidatedConfig — additional destinations (HOS-26
         expect(field?.label).toBe('fields.experienceAdditionalDestinationIds.label');
         expect(field?.description).toContain('fields.experienceAdditionalDestinationIds');
         expect(field?.placeholder).toBe('fields.experienceAdditionalDestinationIds.placeholder');
+    });
+});
+
+describe('createExperienceConsolidatedConfig — contact keys (HOS-3881)', () => {
+    const operational = () =>
+        createExperienceConsolidatedConfig(t).sections.find((s) => s.id === 'listing-operational');
+
+    it('phone and email use the schema keys mobilePhone and workEmail', () => {
+        const section = operational();
+        expect(section).toBeDefined();
+        const phone = section?.fields.find((f) => f.id === 'contactInfo.mobilePhone');
+        const email = section?.fields.find((f) => f.id === 'contactInfo.workEmail');
+        expect(phone).toBeDefined();
+        expect(email).toBeDefined();
+        expect(phone?.label).toBe('Teléfono');
+        expect(email?.label).toBe('Email');
+    });
+
+    it('the obsolete keys contactInfo.phone and contactInfo.email are gone', () => {
+        const ids = operational()?.fields.map((f) => f.id) ?? [];
+        expect(ids).not.toContain('contactInfo.phone');
+        expect(ids).not.toContain('contactInfo.email');
+    });
+
+    it('both fields are offered in view, edit and create so the save reaches the API', () => {
+        const config = createExperienceConsolidatedConfig(t);
+        for (const mode of ['view', 'edit', 'create'] as const) {
+            const ids = filterSectionsByMode(config.sections, mode)
+                .find((s) => s.id === 'listing-operational')
+                ?.fields.map((f) => f.id);
+            expect(ids).toContain('contactInfo.mobilePhone');
+            expect(ids).toContain('contactInfo.workEmail');
+        }
+    });
+});
+
+describe('createExperienceConsolidatedConfig — amenity and feature write keys (HOS-3884)', () => {
+    const operational = () =>
+        createExperienceConsolidatedConfig(t).sections.find((s) => s.id === 'listing-operational');
+
+    it('uses the junction write keys amenityIds and featureIds, like accommodations', () => {
+        const section = operational();
+        const amenities = section?.fields.find((f) => f.id === 'amenityIds');
+        const features = section?.fields.find((f) => f.id === 'featureIds');
+        expect(amenities).toBeDefined();
+        expect(features).toBeDefined();
+        expect(amenities?.type).toBe(FieldTypeEnum.AMENITY_SELECT);
+        expect(features?.type).toBe(FieldTypeEnum.FEATURE_SELECT);
+    });
+
+    it('the non-write keys amenities and features are gone', () => {
+        const ids = operational()?.fields.map((f) => f.id) ?? [];
+        expect(ids).not.toContain('amenities');
+        expect(ids).not.toContain('features');
+    });
+
+    it('both are offered in edit and create so the save reaches the API', () => {
+        const config = createExperienceConsolidatedConfig(t);
+        for (const mode of ['edit', 'create'] as const) {
+            const ids = filterSectionsByMode(config.sections, mode)
+                .find((s) => s.id === 'listing-operational')
+                ?.fields.map((f) => f.id);
+            expect(ids).toContain('amenityIds');
+            expect(ids).toContain('featureIds');
+        }
     });
 });

@@ -86,8 +86,7 @@ export const PlanFamilySchema = z.enum(ACCOMMODATION_FAMILIES);
  * Create-plan request; `role` and `family` are accepted only here, never updated.
  *
  * Whether `family` is required or forbidden depends on `vertical` and `role`.
- * `createPlan` enforces it, not this schema: the admin dialog validates with
- * this schema and has no family field yet.
+ * `createPlan` enforces it, not this schema; the admin dialog asks for it too.
  */
 export const CreatePlanRequestSchema = z.object({
     vertical: z.string().min(1).max(32),

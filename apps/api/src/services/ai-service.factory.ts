@@ -48,13 +48,19 @@ import {
     resolveConfig,
     StubProvider
 } from '@repo/ai-core';
+import { ADMIN_PANEL_PATHS } from '@repo/config';
 import { aiProviderCredentials, getDb } from '@repo/db';
 import type { AiProviderId } from '@repo/schemas';
 import { isNull } from 'drizzle-orm';
+import { env } from '../utils/env.js';
 import { apiLogger } from '../utils/logger.js';
 import { createAiCostThresholdAlertHook } from './ai-cost-alert.service.js';
 import { getDecryptedAiProviderCredential } from './ai-credential-vault.service.js';
 import { createAiObservabilityRecordEvent } from './ai-observability.service.js';
+import { assertAiProviderUrl, readAiProviderUrl } from './ai-provider-url.js';
+
+/** Providers whose adapter always calls the vendor's own server. */
+const BUILTIN_ADAPTER_IDS: ReadonlySet<string> = new Set(['openai', 'anthropic', 'stub']);
 
 // ---------------------------------------------------------------------------
 // Testable seam: provider factory from a pre-built key map
@@ -78,11 +84,13 @@ import { createAiObservabilityRecordEvent } from './ai-observability.service.js'
  *
  * @param keyMap - Pre-populated map of provider IDs to plaintext API keys.
  * @param metadataMap - Map of provider IDs to their metadata (containing optional `baseURL`).
+ * @param refusedIds - Providers whose stored address may not receive the key (HOS-4435).
  * @returns A sync provider factory matching `CreateAiEngineInput.getProvider`.
  */
 export function buildGetProvider(
     keyMap: ReadonlyMap<AiProviderId, string>,
-    metadataMap?: ReadonlyMap<AiProviderId, Record<string, unknown>>
+    metadataMap?: ReadonlyMap<AiProviderId, Record<string, unknown>>,
+    refusedIds?: ReadonlySet<AiProviderId>
 ): (
     id: AiProviderId
 ) => InstanceType<typeof OpenAiAdapter | typeof AnthropicAdapter | typeof StubProvider> {
@@ -107,6 +115,13 @@ export function buildGetProvider(
                 throw new AiProviderUnconfiguredError({ providerId: id });
             }
             return new AnthropicAdapter({ apiKey: key });
+        }
+
+        if (refusedIds?.has(id)) {
+            throw new AiProviderUnconfiguredError({
+                providerId: id,
+                detail: `AI provider '${id}' is unavailable: its stored address is not a public HTTPS address. Correct it, with the key, in the admin panel.`
+            });
         }
 
         // Custom provider: use OpenAI-compatible adapter with baseURL from metadata.
@@ -163,34 +178,49 @@ async function loadProviderResolver() {
     // -----------------------------------------------------------------------
     const keyMap = new Map<AiProviderId, string>();
     const metadataMap = new Map<AiProviderId, Record<string, unknown>>();
+    const refusedIds = new Set<AiProviderId>();
 
     // Load ALL active credentials (built-in + custom providers).
     const db = getDb();
     const allProviders = await db
-        .select({
-            providerId: aiProviderCredentials.providerId,
-            metadata: aiProviderCredentials.metadata
-        })
+        .select({ providerId: aiProviderCredentials.providerId })
         .from(aiProviderCredentials)
         .where(isNull(aiProviderCredentials.deletedAt));
 
-    for (const { providerId, metadata } of allProviders) {
-        const result = await getDecryptedAiProviderCredential({ providerId });
-        if (result.data === undefined) {
+    for (const { providerId } of allProviders) {
+        const { data: credential } = await getDecryptedAiProviderCredential({ providerId });
+        if (credential === undefined) {
             apiLogger.debug(
                 { providerId },
                 'ai-service.factory: no active credential for provider (provider unavailable)'
             );
-        } else {
-            keyMap.set(providerId, result.data.plaintextKey);
-            if (metadata && typeof metadata === 'object') {
-                metadataMap.set(providerId, metadata as Record<string, unknown>);
-            }
-            apiLogger.debug({ providerId }, 'ai-service.factory: credential loaded for provider');
+            continue;
         }
+
+        // The key of a custom provider travels to the address of its own row, so that
+        // address is checked at every use: it may predate the rule, or resolve elsewhere
+        // by now. The built-in adapters ignore it.
+        const { plaintextKey, metadata } = credential;
+        const baseURL = readAiProviderUrl({ metadata });
+        if (baseURL !== null && !BUILTIN_ADAPTER_IDS.has(providerId)) {
+            try {
+                await assertAiProviderUrl({ url: baseURL, nodeEnv: env.NODE_ENV });
+            } catch {
+                refusedIds.add(providerId);
+                apiLogger.error(
+                    { providerId },
+                    'ai-service.factory: the stored provider address is not allowed (provider unavailable)'
+                );
+                continue;
+            }
+        }
+
+        keyMap.set(providerId, plaintextKey);
+        if (metadata) metadataMap.set(providerId, metadata);
+        apiLogger.debug({ providerId }, 'ai-service.factory: credential loaded for provider');
     }
 
-    return buildGetProvider(keyMap, metadataMap);
+    return buildGetProvider(keyMap, metadataMap, refusedIds);
 }
 
 type EditorAiFeature = 'text_improve' | 'translate';
@@ -300,7 +330,7 @@ export async function createConfiguredAiService(input?: {
     if (unconfiguredFeatures.length > 0) {
         apiLogger.error(
             { unconfiguredFeatures },
-            'ai-service.factory: ai_settings does not configure every AI feature — those features will be refused until an admin configures them at /ai/settings'
+            `ai-service.factory: ai_settings does not configure every AI feature — those features will be refused until an admin configures them at ${ADMIN_PANEL_PATHS.aiSettings.path()}`
         );
     }
 

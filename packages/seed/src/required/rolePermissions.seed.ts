@@ -502,32 +502,6 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.HOST_TRADE_CATEGORY_DELETE,
         PermissionEnum.HOST_TRADE_CATEGORY_RESTORE,
 
-        // SOCIAL: Social media publish pipeline (SPEC-254) — full access.
-        PermissionEnum.SOCIAL_POST_VIEW,
-        PermissionEnum.SOCIAL_POST_CREATE,
-        PermissionEnum.SOCIAL_POST_UPDATE,
-        PermissionEnum.SOCIAL_POST_APPROVE,
-        PermissionEnum.SOCIAL_POST_SCHEDULE,
-        PermissionEnum.SOCIAL_POST_PAUSE,
-        PermissionEnum.SOCIAL_POST_ARCHIVE,
-        PermissionEnum.SOCIAL_POST_HARD_DELETE,
-        PermissionEnum.SOCIAL_POST_VIEW_LOGS,
-        PermissionEnum.SOCIAL_HASHTAG_VIEW,
-        PermissionEnum.SOCIAL_HASHTAG_MANAGE,
-        PermissionEnum.SOCIAL_HASHTAG_SET_MANAGE,
-        PermissionEnum.SOCIAL_FOOTER_MANAGE,
-        PermissionEnum.SOCIAL_CAMPAIGN_MANAGE,
-        PermissionEnum.SOCIAL_BATCH_MANAGE,
-        PermissionEnum.SOCIAL_AUDIENCE_MANAGE,
-        PermissionEnum.SOCIAL_PLATFORM_MANAGE,
-        PermissionEnum.SOCIAL_PLATFORM_FORMAT_VIEW,
-        PermissionEnum.SOCIAL_ASSET_VIEW,
-        PermissionEnum.SOCIAL_ASSET_MANAGE,
-        PermissionEnum.SOCIAL_SETTINGS_MANAGE,
-        PermissionEnum.SOCIAL_PUBLISH_LOG_VIEW,
-        PermissionEnum.SOCIAL_AUDIT_LOG_VIEW,
-        PermissionEnum.SOCIAL_DISPATCH_MANAGE,
-
         // FEATURE FLAGS: Kill switch + dark launch management (SPEC-276) — SUPER_ADMIN-only.
         PermissionEnum.FEATURE_FLAG_MANAGE
     ],
@@ -581,11 +555,16 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.LISTING_PURGE_ON_REQUEST,
         PermissionEnum.USER_CLOSE_ON_REQUEST,
         // Catalog management (amenities/features)
+        // HOS-4495: the admin lists of the six remaining panels gate on their
+        // own _VIEW permission, which ADMIN did not hold. Live envs get them
+        // from data-migration 0260.
+        PermissionEnum.AMENITY_VIEW,
         PermissionEnum.AMENITY_CREATE,
         PermissionEnum.AMENITY_UPDATE,
         PermissionEnum.AMENITY_DELETE,
         PermissionEnum.AMENITY_FEATURED_TOGGLE,
         PermissionEnum.AMENITY_LIFECYCLE_CHANGE,
+        PermissionEnum.FEATURE_VIEW,
         PermissionEnum.FEATURE_CREATE,
         PermissionEnum.FEATURE_UPDATE,
         PermissionEnum.FEATURE_DELETE,
@@ -612,7 +591,9 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.DESTINATION_VIEW_DRAFT,
         PermissionEnum.DESTINATION_VIEW_ALL,
         PermissionEnum.DESTINATION_ATTRACTION_MANAGE,
+        PermissionEnum.ATTRACTION_VIEW,
         PermissionEnum.ATTRACTION_LIFECYCLE_CHANGE,
+        PermissionEnum.POINT_OF_INTEREST_VIEW,
 
         // EVENT: Most permissions (no hard delete)
         PermissionEnum.EVENT_CREATE,
@@ -645,6 +626,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.EVENT_VIEW_DRAFT,
         PermissionEnum.EVENT_VIEW_ALL,
         PermissionEnum.EVENT_LOCATION_MANAGE,
+        PermissionEnum.EVENT_LOCATION_VIEW,
         PermissionEnum.EVENT_LOCATION_LIFECYCLE_CHANGE,
         PermissionEnum.EVENT_ORGANIZER_LIFECYCLE_CHANGE,
 
@@ -656,6 +638,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.POST_SOFT_DELETE_VIEW,
         PermissionEnum.POST_PUBLISH_TOGGLE,
         PermissionEnum.POST_SPONSOR_MANAGE,
+        PermissionEnum.POST_SPONSOR_VIEW,
         PermissionEnum.POST_SPONSOR_LIFECYCLE_CHANGE,
         PermissionEnum.POST_TAGS_MANAGE,
         PermissionEnum.POST_FEATURED_TOGGLE,
@@ -911,33 +894,7 @@ export const ROLE_PERMISSIONS: Record<RoleEnum, PermissionEnum[]> = {
         PermissionEnum.HOST_TRADE_CATEGORY_CREATE,
         PermissionEnum.HOST_TRADE_CATEGORY_UPDATE,
         PermissionEnum.HOST_TRADE_CATEGORY_DELETE,
-        PermissionEnum.HOST_TRADE_CATEGORY_RESTORE,
-
-        // SOCIAL: Social media publish pipeline (SPEC-254) — full access.
-        PermissionEnum.SOCIAL_POST_VIEW,
-        PermissionEnum.SOCIAL_POST_CREATE,
-        PermissionEnum.SOCIAL_POST_UPDATE,
-        PermissionEnum.SOCIAL_POST_APPROVE,
-        PermissionEnum.SOCIAL_POST_SCHEDULE,
-        PermissionEnum.SOCIAL_POST_PAUSE,
-        PermissionEnum.SOCIAL_POST_ARCHIVE,
-        PermissionEnum.SOCIAL_POST_HARD_DELETE,
-        PermissionEnum.SOCIAL_POST_VIEW_LOGS,
-        PermissionEnum.SOCIAL_HASHTAG_VIEW,
-        PermissionEnum.SOCIAL_HASHTAG_MANAGE,
-        PermissionEnum.SOCIAL_HASHTAG_SET_MANAGE,
-        PermissionEnum.SOCIAL_FOOTER_MANAGE,
-        PermissionEnum.SOCIAL_CAMPAIGN_MANAGE,
-        PermissionEnum.SOCIAL_BATCH_MANAGE,
-        PermissionEnum.SOCIAL_AUDIENCE_MANAGE,
-        PermissionEnum.SOCIAL_PLATFORM_MANAGE,
-        PermissionEnum.SOCIAL_PLATFORM_FORMAT_VIEW,
-        PermissionEnum.SOCIAL_ASSET_VIEW,
-        PermissionEnum.SOCIAL_ASSET_MANAGE,
-        PermissionEnum.SOCIAL_SETTINGS_MANAGE,
-        PermissionEnum.SOCIAL_PUBLISH_LOG_VIEW,
-        PermissionEnum.SOCIAL_AUDIT_LOG_VIEW,
-        PermissionEnum.SOCIAL_DISPATCH_MANAGE
+        PermissionEnum.HOST_TRADE_CATEGORY_RESTORE
     ],
 
     // KNOWN DEBT (SPEC-169): CLIENT_MANAGER broad grants (USER_READ_ALL, ACCOMMODATION_VIEW_ALL,

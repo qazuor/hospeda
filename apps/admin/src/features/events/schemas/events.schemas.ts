@@ -27,6 +27,8 @@ export const EventListItemSchema = EventListItemWithRelationsSchema.extend({
     visibility: VisibilityEnumSchema.optional(),
     lifecycleState: LifecycleStatusEnumSchema.optional(),
     moderationState: ModerationStatusEnumSchema.optional(),
+    // Set on a deleted row, which the list only brings with `includeDeleted` (HOS-3816)
+    deletedAt: z.coerce.date().nullish(),
     // Computed fields for admin display when relations are null
     organizerName: z
         .string()

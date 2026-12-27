@@ -1,4 +1,4 @@
-import { ExchangeRateModel } from '@repo/db';
+import { type CurrentExchangeRateFilters, ExchangeRateModel } from '@repo/db';
 import type {
     ExchangeRate,
     ExchangeRateCreateInput,
@@ -29,6 +29,12 @@ import {
     checkCanUpdateExchangeRate,
     checkCanViewExchangeRate
 } from './exchange-rate.permissions.js';
+
+/** Input of {@link ExchangeRateService.listCurrentRates}. A date range means nothing here. */
+const ListCurrentRatesInputSchema = ExchangeRateSearchInputSchema.omit({
+    fromDate: true,
+    toDate: true
+}).required({ page: true, pageSize: true });
 
 /**
  * Service for managing exchange rates.
@@ -263,6 +269,36 @@ export class ExchangeRateService extends BaseCrudService<
                 checkCanListExchangeRate(actor);
 
                 return this.model.findLatestRates();
+            }
+        });
+    }
+
+    /**
+     * Lists the rate in force of every currency pair and type: the newest non-expired manual
+     * override, or the most recent non-manual rate when there is none.
+     * @param actor - The actor performing the action.
+     * @param params - Filters over the rates in force, and the page to return.
+     * @param ctx - Optional service context carrying transaction and hookState.
+     * @returns ServiceOutput with one row per pair and type, and the total that matches.
+     */
+    public async listCurrentRates(
+        actor: Actor,
+        params: {
+            readonly filters?: CurrentExchangeRateFilters;
+            readonly page: number;
+            readonly pageSize: number;
+        },
+        ctx?: ServiceContext
+    ): Promise<ServiceOutput<{ items: ExchangeRate[]; total: number }>> {
+        return this.runWithLoggingAndValidation({
+            methodName: 'listCurrentRates',
+            input: { actor, ...params.filters, page: params.page, pageSize: params.pageSize },
+            schema: ListCurrentRatesInputSchema,
+            ctx,
+            execute: async ({ page, pageSize, ...filters }) => {
+                checkCanListExchangeRate(actor);
+
+                return this.model.findCurrentRates({ filters, page, pageSize }, ctx?.tx);
             }
         });
     }

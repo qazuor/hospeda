@@ -12,7 +12,8 @@
 
 import { PermissionEnum, ServiceErrorCode } from '@repo/schemas';
 import { ConversationService, createSystemActor } from '@repo/service-core';
-import { getActorFromContext } from '../../../utils/actor';
+import { adminMutationAudit } from '../../../middlewares/admin-mutation-audit';
+import { requireConversationPermission } from '../../../middlewares/require-conversation-permission.middleware';
 import { createRouter } from '../../../utils/create-app';
 import { env } from '../../../utils/env';
 import { apiLogger } from '../../../utils/logger';
@@ -37,29 +38,19 @@ const SYSTEM_ACTOR = createSystemActor({
 
 const router = createRouter();
 
+const requireDeletePermission = requireConversationPermission({
+    anyOf: [PermissionEnum.CONVERSATION_DELETE_ANY],
+    message: 'Permission denied: CONVERSATION_DELETE_ANY required to delete conversations'
+});
+
 /**
  * DELETE /:id
  * Soft-deletes a conversation with full cascade.
  * Returns 204 No Content on success.
  */
-router.delete('/:id', async (c) => {
+router.delete('/:id', requireDeletePermission, adminMutationAudit(), async (c) => {
     try {
         const conversationId = c.req.param('id');
-        const actor = getActorFromContext(c);
-
-        const hasDeleteAny = actor.permissions.includes(PermissionEnum.CONVERSATION_DELETE_ANY);
-
-        if (!hasDeleteAny) {
-            return createErrorResponse(
-                {
-                    code: ServiceErrorCode.FORBIDDEN,
-                    message:
-                        'Permission denied: CONVERSATION_DELETE_ANY required to delete conversations'
-                },
-                c,
-                403
-            );
-        }
 
         const conversationSvc = new ConversationService(
             { logger: apiLogger },

@@ -7,6 +7,7 @@ import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
 import { useDeleteInternalTag } from '@/hooks/use-internal-tags';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
 
 /**
  * Badge options for internal-tag lifecycle state column.
@@ -59,7 +60,7 @@ export const createInternalTagsColumns = (t: ColumnTFunction): readonly ColumnCo
             columnType: ColumnType.ENTITY,
             entityOptions: { entityType: EntityType.TAG },
             linkHandler: (row) => ({
-                to: '/platform/tags/internal/$id/edit',
+                to: ADMIN_ROUTES.internalTags.edit,
                 params: { id: row.id }
             }),
             startVisibleOnTable: true,
@@ -106,7 +107,7 @@ export const createInternalTagsColumns = (t: ColumnTFunction): readonly ColumnCo
                     createElement(
                         Link,
                         {
-                            to: '/platform/tags/internal/$id/edit' as never,
+                            to: ADMIN_ROUTES.internalTags.edit as never,
                             params: { id: row.id } as never,
                             className:
                                 'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',

@@ -19,7 +19,8 @@
  *   Both hang off `meetingPointDirectionsEnabled`, which the API resolves from
  *   the provider's current plan. The coordinates ship on every tier, so they
  *   are NOT the condition: `lat && long` would draw the paid map for a basic
- *   listing. The meeting-point text is free and always renders (HOS-1048).
+ *   listing. The meeting-point text is free and always renders (HOS-1048), and
+ *   so does the postal address (HOS-806).
  * - Coordinates are checked with `typeof === 'number'`, never truthiness: 0 is
  *   a real coordinate.
  *
@@ -171,17 +172,31 @@ export function buildVenueLocation(input: {
     };
 }
 
+/** A text reduced to its words, so casing, accents and punctuation do not differ. */
+function comparable(text: string): string {
+    return text
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+}
+
 /**
- * Location block of an experience: the meeting point (free) and, only when the
- * provider's plan grants it, the exact map and the directions (HOS-1048,
- * HOS-1049).
+ * Location block of an experience: the meeting point and the optional postal
+ * address (both free) and, only when the provider's plan grants it, the exact
+ * map and the directions (HOS-1048, HOS-1049, HOS-806). With an address the
+ * block is headed «Ubicación»; an address that only repeats the meeting-point
+ * text is not listed twice.
  *
  * @param input - The experience and the locale.
- * @returns The block props, or `null` when no meeting point was declared.
+ * @returns The block props, or `null` when there is neither a meeting point nor
+ * a street address.
  */
 export function buildExperienceLocation(input: {
     readonly experience: Pick<
         ExperienceDetailData,
+        | 'location'
         | 'meetingPoint'
         | 'meetingPointLat'
         | 'meetingPointLong'
@@ -193,13 +208,20 @@ export function buildExperienceLocation(input: {
     readonly locale: SupportedLocale;
 }): LocationSectionModel | null {
     const { experience, locale } = input;
-    if (!experience.meetingPoint) return null;
     const { t } = createTranslations(locale);
+    const streetLine = formatVenueStreetLine({
+        location: experience.location,
+        floorLabel: t('experience.detail.address.floor', 'piso'),
+        apartmentLabel: t('experience.detail.address.apartment', 'depto.')
+    });
+    const meetingPoint = experience.meetingPoint;
+    if (!meetingPoint && streetLine === '') return null;
 
     const enabled = experience.meetingPointDirectionsEnabled === true;
     const lat = experience.meetingPointLat;
     const lng = experience.meetingPointLong;
     const hasCoordinates = typeof lat === 'number' && typeof lng === 'number';
+    // The map is the pin, never the address (HOS-806): nothing is geocoded here.
     const directions = enabled ? experience.meetingPointDirections : [];
     const { location } = resolveHeaderLocation({
         name: experience.destinationName,
@@ -209,8 +231,13 @@ export function buildExperienceLocation(input: {
 
     return {
         locale,
-        heading: t('experience.detail.meetingPoint.title', 'Punto de encuentro'),
-        addressLines: [experience.meetingPoint],
+        heading: streetLine
+            ? t('experience.detail.address.title', 'Ubicación')
+            : t('experience.detail.meetingPoint.title', 'Punto de encuentro'),
+        addressLines: [
+            meetingPoint,
+            meetingPoint && comparable(meetingPoint) === comparable(streetLine) ? '' : streetLine
+        ].filter((line): line is string => Boolean(line)),
         destination: location,
         map:
             enabled && hasCoordinates
@@ -219,7 +246,7 @@ export function buildExperienceLocation(input: {
                       lat,
                       lng,
                       zoom: 15,
-                      label: experience.meetingPoint,
+                      label: meetingPoint ?? streetLine,
                       ariaLabel: t(
                           'experience.detail.meetingPoint.mapAriaLabel',
                           'Mapa del punto de encuentro'

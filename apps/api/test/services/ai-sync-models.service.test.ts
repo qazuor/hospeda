@@ -31,29 +31,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Hoisted mock state (vi.hoisted runs before vi.mock factories)
 // ---------------------------------------------------------------------------
 
-const {
-    mockListProviderModels,
-    mockGetDecryptedAiProviderCredential,
-    mockApiLogger,
-    mockDbSelectLimit
-} = vi.hoisted(() => {
-    const mockDbSelectLimit = vi.fn().mockResolvedValue([]);
-    const mockListProviderModels = vi.fn();
-    const mockGetDecryptedAiProviderCredential = vi.fn();
-    const mockApiLogger = {
-        info: vi.fn(),
-        warn: vi.fn(),
-        debug: vi.fn(),
-        error: vi.fn()
-    };
+const { mockListProviderModels, mockGetDecryptedAiProviderCredential, mockApiLogger } = vi.hoisted(
+    () => {
+        const mockListProviderModels = vi.fn();
+        const mockGetDecryptedAiProviderCredential = vi.fn();
+        const mockApiLogger = {
+            info: vi.fn(),
+            warn: vi.fn(),
+            debug: vi.fn(),
+            error: vi.fn()
+        };
 
-    return {
-        mockListProviderModels,
-        mockGetDecryptedAiProviderCredential,
-        mockApiLogger,
-        mockDbSelectLimit
-    };
-});
+        return {
+            mockListProviderModels,
+            mockGetDecryptedAiProviderCredential,
+            mockApiLogger
+        };
+    }
+);
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -70,35 +65,26 @@ vi.mock('@repo/ai-core', async (importOriginal) => {
     };
 });
 
-vi.mock('@repo/db', () => ({
-    getDb: vi.fn().mockReturnValue({
-        select: vi.fn().mockReturnValue({
-            from: vi.fn().mockReturnValue({
-                where: vi.fn().mockReturnValue({
-                    limit: mockDbSelectLimit
-                })
-            })
-        })
-    }),
-    aiProviderCredentials: {
-        providerId: 'providerId',
-        metadata: 'metadata',
-        deletedAt: 'deletedAt'
-    }
-}));
-
-vi.mock('drizzle-orm', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('drizzle-orm')>();
-    return {
-        ...actual,
-        and: vi.fn((...args: unknown[]) => ({ _and: args })),
-        eq: vi.fn((col: unknown, val: unknown) => ({ _eq: { col, val } })),
-        isNull: vi.fn((col: unknown) => ({ _isNull: col }))
-    };
-});
+// The address comes with the key: a second read could belong to another credential.
+const mockGetDb = vi.hoisted(() => vi.fn());
+vi.mock('@repo/db', () => ({ getDb: mockGetDb }));
 
 vi.mock('../../src/services/ai-credential-vault.service.js', () => ({
     getDecryptedAiProviderCredential: mockGetDecryptedAiProviderCredential
+}));
+
+// The global setup replaces the package with a mock whose `ServiceError` keeps no reason.
+vi.mock('@repo/service-core', async (importOriginal) =>
+    importOriginal<typeof import('@repo/service-core')>()
+);
+
+// The address checks have their own suite; here only which addresses reach them.
+vi.mock('@repo/utils/safe-fetch', () => ({
+    checkExternalUrl: async ({ url }: { url: string }) =>
+        url.startsWith('https://') && !url.includes('internal')
+            ? { ok: true }
+            : { ok: false, reason: 'PRIVATE_ADDRESS' },
+    safeExternalFetch: vi.fn()
 }));
 
 vi.mock('../../src/utils/logger.js', () => ({
@@ -110,6 +96,7 @@ vi.mock('../../src/utils/logger.js', () => ({
 // ---------------------------------------------------------------------------
 
 import { AiProviderModelSchema, AiSyncModelsResultSchema, ServiceErrorCode } from '@repo/schemas';
+import { fetchAiProviderModels } from '../../src/services/ai-provider-fetch';
 import {
     syncAiProviderModels,
     syncAiProviderModelsPreflight
@@ -124,8 +111,6 @@ const PLAINTEXT_KEY = 'sk-live-test-key-do-not-log-or-return';
 
 function resetAllMocks(): void {
     vi.clearAllMocks();
-
-    mockDbSelectLimit.mockResolvedValue([]);
 
     mockGetDecryptedAiProviderCredential.mockResolvedValue({
         data: { providerId: PROVIDER_ID, plaintextKey: PLAINTEXT_KEY }
@@ -201,9 +186,13 @@ describe('syncAiProviderModels', () => {
 
         it('should forward metadata.baseURL from the stored credential to listProviderModels', async () => {
             // Arrange
-            mockDbSelectLimit.mockResolvedValue([
-                { metadata: { baseURL: 'https://custom.example.com/v1' } }
-            ]);
+            mockGetDecryptedAiProviderCredential.mockResolvedValue({
+                data: {
+                    providerId: PROVIDER_ID,
+                    plaintextKey: PLAINTEXT_KEY,
+                    metadata: { baseURL: 'https://custom.example.com/v1' }
+                }
+            });
 
             // Act
             await syncAiProviderModels({ providerId: PROVIDER_ID });
@@ -215,8 +204,6 @@ describe('syncAiProviderModels', () => {
         });
 
         it('should omit baseURL from the fetch input when metadata has none', async () => {
-            // Arrange — mockDbSelectLimit resolves [] by default (no row).
-
             // Act
             await syncAiProviderModels({ providerId: PROVIDER_ID });
 
@@ -382,13 +369,13 @@ describe('syncAiProviderModelsPreflight', () => {
         await syncAiProviderModelsPreflight({
             providerId: 'ollama',
             plaintextKey: PLAINTEXT_KEY,
-            baseURL: 'http://localhost:11434'
+            baseURL: 'https://ollama.example.com'
         });
 
         // Assert
-        expect(mockDbSelectLimit).not.toHaveBeenCalled();
+        expect(mockGetDb).not.toHaveBeenCalled();
         expect(mockListProviderModels).toHaveBeenCalledWith(
-            expect.objectContaining({ baseURL: 'http://localhost:11434' })
+            expect.objectContaining({ baseURL: 'https://ollama.example.com' })
         );
     });
 
@@ -475,5 +462,79 @@ describe('syncAiProviderModelsPreflight', () => {
             ...mockApiLogger.error.mock.calls
         ];
         expect(JSON.stringify(allCalls)).not.toContain(PLAINTEXT_KEY);
+    });
+});
+
+describe('the address is checked again before the key is sent (HOS-4435)', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockListProviderModels.mockResolvedValue({ ids: ['gpt-4o'] });
+    });
+
+    const storeAt = (baseURL: string) =>
+        mockGetDecryptedAiProviderCredential.mockResolvedValue({
+            data: { providerId: 'custom', plaintextKey: PLAINTEXT_KEY, metadata: { baseURL } }
+        });
+
+    it.each([
+        'http://ai.example.com/v1',
+        'https://internal.example.com/v1',
+        'http://localhost:11434'
+    ])('refuses %s, stored or just typed, and requests nothing', async (baseURL) => {
+        storeAt(baseURL);
+
+        const results = [
+            await syncAiProviderModels({ providerId: 'custom' }),
+            await syncAiProviderModelsPreflight({
+                providerId: 'custom',
+                plaintextKey: PLAINTEXT_KEY,
+                baseURL
+            })
+        ];
+
+        for (const { error } of results) {
+            expect(error).toMatchObject({
+                code: ServiceErrorCode.VALIDATION_ERROR,
+                reason: 'AI_PROVIDER_URL_NOT_ALLOWED'
+            });
+        }
+        expect(mockListProviderModels).not.toHaveBeenCalled();
+        const exposed = JSON.stringify([
+            results,
+            Object.values(mockApiLogger).map((log) => log.mock.calls)
+        ]);
+        expect(exposed).not.toContain(PLAINTEXT_KEY);
+    });
+
+    it('lists the models of an operator address through the pinned request', async () => {
+        storeAt('https://ai.example.com/v1');
+
+        await syncAiProviderModels({ providerId: 'custom' });
+
+        expect(mockListProviderModels.mock.calls[0]?.[0].fetch).toBe(fetchAiProviderModels);
+    });
+
+    it('sends the key only to the address of its own row, even if the credential changes', async () => {
+        storeAt('https://ai.example.com/v1');
+        // Whoever reads again finds the credential already moved to another server.
+        mockGetDb.mockReturnValue({
+            select: () => ({
+                from: () => ({
+                    where: () => ({
+                        limit: async () => [{ metadata: { baseURL: 'https://other.example.com' } }]
+                    })
+                })
+            })
+        });
+
+        await syncAiProviderModels({ providerId: 'custom' });
+
+        expect(mockListProviderModels).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+                apiKey: PLAINTEXT_KEY,
+                baseURL: 'https://ai.example.com/v1'
+            })
+        );
+        expect(mockGetDecryptedAiProviderCredential).toHaveBeenCalledOnce();
     });
 });

@@ -2,7 +2,7 @@
  * KpiWidget — Pilot renderer for dashboard widget system (SPEC-155 T-023).
  *
  * This is the reference implementation that T-024 (ListWidget), T-025
- * (ChartWidget), T-026 (ChecklistWidget), and T-027 (StatusWidget) must follow.
+ * (ChartWidget) and T-027 (StatusWidget) must follow.
  *
  * ## Renderer pattern (canonical, copy verbatim for T-024..T-027)
  *
@@ -32,6 +32,7 @@
 
 import { TrendingDownIcon, TrendingUpIcon } from '@repo/icons';
 import { useQuery } from '@tanstack/react-query';
+import { resolveLabel } from '@/config/ia/primitives';
 import type { I18nLabel, Widget } from '@/config/ia/schema';
 import { useDashboardResolver } from '@/contexts/dashboard-resolver-context';
 import { cn } from '@/lib/utils';
@@ -120,15 +121,13 @@ export interface KpiCompanionItem {
 /**
  * A single mini-KPI entry rendered in GRID MODE (see {@link KpiData.kpis}).
  *
- * The label is a tri-locale {@link I18nLabel}; the renderer displays the `es`
- * locale (consistent with the rest of the dashboard until T-034 threads the
- * active locale through). When `href` is set the whole tile is a navigation
+ * The label is read with `resolveLabel`. When `href` is set the whole tile is a navigation
  * link to the matching admin list.
  */
 export interface KpiGridItem {
     /** Stable key used for the React list key (e.g. the entity name). */
     readonly key: string;
-    /** Tri-locale display label for this metric. */
+    /** Display label for this metric. */
     readonly label: I18nLabel;
     /**
      * Numeric value for this metric. When `undefined`, the tile renders a
@@ -285,7 +284,7 @@ interface KpiGridTileProps {
 }
 
 function KpiGridTile({ item }: KpiGridTileProps) {
-    const itemLabel = typeof item.label === 'string' ? item.label : item.label.es;
+    const itemLabel = resolveLabel({ label: item.label });
     const itemValue = typeof item.value === 'number' ? item.value.toLocaleString('es-AR') : '—';
     const vars = accentVars(item.accent);
     const ItemIcon = resolveDashboardIcon(item.icon);
@@ -533,9 +532,7 @@ export function KpiWidget({ widget }: KpiWidgetProps) {
     // -- 3. Fetch with TanStack Query ----------------------------------------
     const { data, isLoading, error, refetch } = useQuery(options);
 
-    // Derive display label from the widget's i18n label (admin locale = 'es').
-    // T-034 (page renderer) will pass the active locale; for now we default to 'es'.
-    const displayLabel = widget.label.es;
+    const displayLabel = resolveLabel({ label: widget.label });
 
     // -- 4. Unavailable (source not registered) ------------------------------
     if (!found) {

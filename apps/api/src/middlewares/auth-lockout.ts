@@ -1,6 +1,7 @@
 /**
  * Account lockout store for brute-force protection.
- * Tracks failed login attempts per email and enforces temporary lockouts.
+ * Tracks failed attempts per key and enforces temporary lockouts. Sign-in counts
+ * per app and email, both from one connection and from anywhere.
  * Uses Redis when available, falls back to in-memory Map.
  *
  * Follows the same dual-store pattern as rate-limit.ts.
@@ -8,6 +9,8 @@
  * @module auth-lockout
  */
 
+import type { AuthSurface } from '@repo/config';
+import { describeErrorSafely } from '../utils/describe-error-safely.js';
 import { env } from '../utils/env.js';
 import { apiLogger } from '../utils/logger.js';
 import { getRedisClient } from '../utils/redis.js';
@@ -145,7 +148,7 @@ const createRedisStore = (): LockoutStore & {
             return newCount;
         } catch (error) {
             apiLogger.warn(
-                { error },
+                { error: describeErrorSafely(error) },
                 'Redis unavailable for lockout INCR, falling back to in-memory'
             );
             return undefined;
@@ -167,7 +170,7 @@ const createRedisStore = (): LockoutStore & {
             return value === null ? 0 : Number(value);
         } catch (error) {
             apiLogger.warn(
-                { error },
+                { error: describeErrorSafely(error) },
                 'Redis unavailable for lockout GET, falling back to in-memory'
             );
             return undefined;
@@ -187,7 +190,7 @@ const createRedisStore = (): LockoutStore & {
             return redis.ttl(redisKey(key));
         } catch (error) {
             apiLogger.warn(
-                { error },
+                { error: describeErrorSafely(error) },
                 'Redis unavailable for lockout TTL, falling back to in-memory'
             );
             return -2;
@@ -214,7 +217,10 @@ const createRedisStore = (): LockoutStore & {
             const firstAttempt = Date.now() - (windowMs - remainingTtl * 1000);
             return { count, firstAttempt };
         } catch (error) {
-            apiLogger.warn({ error }, 'Redis unavailable for lockout, falling back to in-memory');
+            apiLogger.warn(
+                { error: describeErrorSafely(error) },
+                'Redis unavailable for lockout, falling back to in-memory'
+            );
             return inMemoryStore.get(key);
         }
     },
@@ -230,7 +236,10 @@ const createRedisStore = (): LockoutStore & {
             const ttlSeconds = Math.ceil(windowMs / 1000);
             await redis.set(redisKey(key), String(entry.count), 'EX', ttlSeconds);
         } catch (error) {
-            apiLogger.warn({ error }, 'Redis unavailable for lockout, falling back to in-memory');
+            apiLogger.warn(
+                { error: describeErrorSafely(error) },
+                'Redis unavailable for lockout, falling back to in-memory'
+            );
             await inMemoryStore.set(key, entry, windowMs);
         }
     },
@@ -245,7 +254,10 @@ const createRedisStore = (): LockoutStore & {
 
             await redis.del(redisKey(key));
         } catch (error) {
-            apiLogger.warn({ error }, 'Redis unavailable for lockout, falling back to in-memory');
+            apiLogger.warn(
+                { error: describeErrorSafely(error) },
+                'Redis unavailable for lockout, falling back to in-memory'
+            );
             await inMemoryStore.delete(key);
         }
     },
@@ -273,7 +285,10 @@ const createRedisStore = (): LockoutStore & {
                 }
             } while (cursor !== '0');
         } catch (error) {
-            apiLogger.warn({ error }, 'Redis unavailable for lockout, falling back to in-memory');
+            apiLogger.warn(
+                { error: describeErrorSafely(error) },
+                'Redis unavailable for lockout, falling back to in-memory'
+            );
             await inMemoryStore.clear();
         }
     }
@@ -529,44 +544,94 @@ export async function resetLockoutByKey({ key }: { key: string }): Promise<void>
     await store.delete(key);
 }
 
-// ─── Public API ──────────────────────────────────────────────────────────────
+// ─── Sign-in lockout ─────────────────────────────────────────────────────────
 
 /**
- * Check if an email is currently locked out.
+ * How many times higher the account-wide threshold is than the one for a
+ * single connection (HOS-4424).
+ */
+export const SIGN_IN_ACCOUNT_LOCKOUT_FACTOR = 10;
+
+/** Who is signing in, where and from which connection. */
+export interface SignInAttempt {
+    /** App the sign-in is for. Each app counts on its own. */
+    readonly surface: AuthSurface;
+    readonly email: string;
+    /** Client address from `getClientIp({ c })`, never from a raw header. */
+    readonly ip: string;
+}
+
+/**
+ * The two counters of a sign-in: one for the account from this connection, with
+ * the configured threshold, and one for the account from anywhere, ten times
+ * higher. The first keeps a stranger's failures from locking the owner out; the
+ * second still stops an attack spread over many connections.
+ *
+ * The email is what the caller typed, so its `:` is escaped: otherwise the
+ * "email" `owner@example.com:203.0.113.7` would write on the owner's own
+ * counter from that address.
+ */
+function signInCounters({ surface, email, ip }: SignInAttempt) {
+    const { maxAttempts, windowMs } = getConfig();
+    const account = `signin:${surface}:${email.trim().toLowerCase().replaceAll(':', '%3A')}`;
+    return {
+        connection: { key: `${account}:${ip}`, config: { maxAttempts, windowMs } },
+        account: {
+            key: account,
+            config: { maxAttempts: maxAttempts * SIGN_IN_ACCOUNT_LOCKOUT_FACTOR, windowMs }
+        }
+    } as const;
+}
+
+/**
+ * Check if a sign-in is currently locked out, by connection or by account.
  *
  * @returns locked=true and retryAfter (remaining seconds) if locked, otherwise locked=false
  */
-export async function checkLockout({
-    email
-}: {
-    email: string;
-}): Promise<{ locked: boolean; retryAfter: number }> {
-    const config = getConfig();
-    const normalizedEmail = email.trim().toLowerCase();
-    return checkLockoutByKey({ key: normalizedEmail, config });
+export async function checkLockout(
+    attempt: SignInAttempt
+): Promise<{ locked: boolean; retryAfter: number }> {
+    const counters = signInCounters(attempt);
+    const [connection, account] = await Promise.all([
+        checkLockoutByKey(counters.connection),
+        checkLockoutByKey(counters.account)
+    ]);
+    return {
+        locked: connection.locked || account.locked,
+        retryAfter: Math.max(connection.retryAfter, account.retryAfter)
+    };
 }
 
 /**
- * Record a failed login attempt for an email.
+ * Record a failed sign-in on both counters.
  *
- * @returns Whether the account is now locked, the attempt number, and retryAfter seconds
+ * @returns Whether the sign-in is now locked, the attempt number of this
+ *   connection, and retryAfter seconds
  */
-export async function recordFailedAttempt({
-    email
-}: {
-    email: string;
-}): Promise<{ locked: boolean; attemptNumber: number; retryAfter: number }> {
-    const config = getConfig();
-    const normalizedEmail = email.trim().toLowerCase();
-    return recordFailedAttemptByKey({ key: normalizedEmail, config });
+export async function recordFailedAttempt(
+    attempt: SignInAttempt
+): Promise<{ locked: boolean; attemptNumber: number; retryAfter: number }> {
+    const counters = signInCounters(attempt);
+    const [connection, account] = await Promise.all([
+        recordFailedAttemptByKey(counters.connection),
+        recordFailedAttemptByKey(counters.account)
+    ]);
+    return {
+        locked: connection.locked || account.locked,
+        attemptNumber: connection.attemptNumber,
+        retryAfter: Math.max(connection.retryAfter, account.retryAfter)
+    };
 }
 
 /**
- * Reset the lockout counter for an email (call on successful login).
+ * Reset both counters of a sign-in (call on successful login).
  */
-export async function resetLockout({ email }: { email: string }): Promise<void> {
-    const normalizedEmail = email.trim().toLowerCase();
-    return resetLockoutByKey({ key: normalizedEmail });
+export async function resetLockout(attempt: SignInAttempt): Promise<void> {
+    const counters = signInCounters(attempt);
+    await Promise.all([
+        resetLockoutByKey({ key: counters.connection.key }),
+        resetLockoutByKey({ key: counters.account.key })
+    ]);
 }
 
 /**

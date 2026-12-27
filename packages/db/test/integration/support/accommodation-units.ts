@@ -1,10 +1,13 @@
 /**
  * Fixtures shared by the multi-unit accommodation suites (HOS-55).
  */
-import type { AccommodationFamily, UnitNoun } from '@repo/schemas';
+import type { AccommodationFamily, AccommodationSearchInput, UnitNoun } from '@repo/schemas';
 import { PublicationStatusEnum } from '@repo/schemas';
+import { eq } from 'drizzle-orm';
 import { expect } from 'vitest';
+import { AccommodationModel } from '../../../src/models/accommodation/accommodation.model.ts';
 import {
+    accommodationOccupancy,
     accommodations,
     accommodationUnitGroups,
     accommodationUnits,
@@ -147,4 +150,119 @@ export async function seedUnit({
         .returning({ id: accommodationUnits.id });
     if (!row) throw new Error('Failed to insert unit');
     return row.id;
+}
+
+/** A group and how many identical units it gets. */
+export type GroupSeed = Omit<Partial<Parameters<typeof seedGroup>[0]>, 'db' | 'accommodationId'> & {
+    readonly units?: number;
+    readonly unit?: Omit<
+        Partial<Parameters<typeof seedUnit>[0]>,
+        'db' | 'accommodationId' | 'unitGroupId'
+    >;
+};
+
+/** Ids of a seeded group. */
+export interface SeededGroup {
+    readonly groupId: string;
+    readonly unitIds: readonly string[];
+}
+
+/** Inserts a complex (published by default) with its groups and units. */
+export async function seedComplex({
+    tx,
+    owner,
+    groups,
+    status = PublicationStatusEnum.PUBLISHED,
+    family = 'COMPLEX'
+}: {
+    readonly tx: DrizzleClient;
+    readonly owner: SeededOwner;
+    readonly groups: readonly GroupSeed[];
+    readonly status?: PublicationStatusEnum;
+    readonly family?: 'COMPLEX' | 'HOTEL';
+}): Promise<{ readonly id: string; readonly groups: readonly SeededGroup[] }> {
+    const id = await seedListing({ db: tx, owner, family });
+    await tx
+        .update(accommodations)
+        .set({ publicationStatus: status })
+        .where(eq(accommodations.id, id));
+    const seeded: SeededGroup[] = [];
+    for (const { units = 1, unit, ...values } of groups) {
+        const groupId = await seedGroup({
+            db: tx,
+            accommodationId: id,
+            priceMinor: 5_000_000,
+            ...values
+        });
+        const unitIds: string[] = [];
+        for (let index = 0; index < units; index += 1) {
+            unitIds.push(
+                await seedUnit({
+                    db: tx,
+                    accommodationId: id,
+                    unitGroupId: groupId,
+                    status: 'PUBLISHED',
+                    ...unit
+                })
+            );
+        }
+        seeded.push({ groupId, unitIds });
+    }
+    return { id, groups: seeded };
+}
+
+/** Blocks the given days of a unit. */
+export async function block({
+    tx,
+    owner,
+    accommodationId,
+    unitId,
+    days
+}: {
+    readonly tx: DrizzleClient;
+    readonly owner: SeededOwner;
+    readonly accommodationId: string;
+    readonly unitId: string | undefined;
+    readonly days: readonly string[];
+}): Promise<void> {
+    if (!unitId) throw new Error('missing unit');
+    await tx.insert(accommodationOccupancy).values(
+        days.map((date) => ({
+            accommodationId,
+            unitId,
+            date,
+            source: 'MANUAL' as const,
+            createdById: owner.ownerId
+        }))
+    );
+}
+
+const model = new AccommodationModel();
+
+/** Runs the three readers, checks that they agree, and returns the ids in order. */
+export async function searchIds({
+    tx,
+    owner,
+    params,
+    publishedOnly = true
+}: {
+    readonly tx: DrizzleClient;
+    readonly owner: SeededOwner;
+    readonly params: Partial<AccommodationSearchInput>;
+    readonly publishedOnly?: boolean;
+}): Promise<readonly string[]> {
+    const input = {
+        ...params,
+        destinationId: owner.destinationId,
+        page: 1,
+        pageSize: 50,
+        publishedOnly
+    } as AccommodationSearchInput & { publishedOnly: boolean };
+    const plain = await model.search(input, tx);
+    const related = await model.searchWithRelations(input, tx);
+    const { count } = await model.countByFilters(input, tx);
+    const ids = plain.items.map((item) => item.id);
+    expect(related.items.map((item) => item.id)).toEqual(ids);
+    expect([plain.total, related.total, count]).toEqual([ids.length, ids.length, ids.length]);
+    return ids;
 }

@@ -224,8 +224,8 @@ describe('createVenueConsolidatedConfig', () => {
 
     it('listing-operational section contains contact and social fields', () => {
         const ids = config.sections[4]?.fields.map((f) => f.id) ?? [];
-        expect(ids).toContain('contactInfo.phone');
-        expect(ids).toContain('contactInfo.email');
+        expect(ids).toContain('contactInfo.mobilePhone');
+        expect(ids).toContain('contactInfo.workEmail');
         expect(ids).toContain('socialNetworks.instagram');
     });
 

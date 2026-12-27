@@ -136,6 +136,9 @@ export * from './billing/grant/permanent-grant-preview.js';
 export * from './billing/grant/permanent-grant-revoke.js';
 export * from './billing/grant/permanent-grant-s13.js';
 export * from './billing/grant/permanent-grant-s20.js';
+export * from './billing/insights/manual-installment-due-at.js';
+export * from './billing/insights/price-subscriptions.js';
+export * from './billing/insights/resolve-manual-payment-amounts.js';
 export * from './billing/notice/complement-authorized.js';
 export * from './billing/notice/live-preapproval-on-closed-row.js';
 export * from './billing/notice/mirror-cancelled-on-grace.js';
@@ -485,6 +488,9 @@ export * from './partner/partner-stats.service';
 export * from './partner-type';
 // Pending items for the mobile Menú (HOS-2756)
 export * from './pending-items/index.js';
+export * from './pending-work/pending-work.service.js';
+export * from './pending-work/queue-provider.js';
+export * from './pending-work/queue-registry.js';
 export * from './permission/permission.effects';
 export * from './permission/permission.service';
 export * from './plan-catalog/addon-version-creation.service.js';
@@ -508,16 +514,27 @@ export * from './publicStats/index.js';
 export * from './qr-code';
 export * from './recommendation';
 export * from './slug-redirect/index.js';
-export * from './social';
 export * from './sponsorship';
 export * from './stats';
 export * from './tag/post-tag.permissions';
 export * from './tag/post-tag.service';
 export * from './tag/tag.service';
 export * from './trial';
-export type { ReadTargetPermissions } from './user/user.ban';
-export { CANNOT_BAN_SELF, TARGET_REQUIRES_USER_BLOCK_PRIVILEGED } from './user/user.ban';
+export { CANNOT_BAN_SELF } from './user/user.ban';
+export { ACCOUNT_CLOSED } from './user/user.closed-account';
+export {
+    assertNotLastSuperAdmin,
+    CANNOT_BAN_LAST_SUPER_ADMIN,
+    CANNOT_DELETE_LAST_SUPER_ADMIN,
+    lockActiveSuperAdminIds
+} from './user/user.last-super-admin';
+export type { ReadTargetPermissions } from './user/user.privileged-target';
+export {
+    CANNOT_DELETE_SELF,
+    TARGET_REQUIRES_USER_BLOCK_PRIVILEGED
+} from './user/user.privileged-target';
 export * from './user/user.service';
+export { revokeUserSessions } from './user/user.session-revocation';
 // HOS-296: grant/revoke primitives for the multi-role capability set
 export * from './user-role/index.js';
 export * from './userBookmark/userBookmark.service';

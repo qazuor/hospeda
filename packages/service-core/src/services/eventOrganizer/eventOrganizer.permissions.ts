@@ -46,6 +46,21 @@ export function checkCanDeleteEventOrganizer(actor: Actor): void {
 }
 
 /**
+ * Checks if the actor can restore a deleted event organizer (HOS-3810).
+ * The admin route and the list button ask for the same EVENT_ORGANIZER_RESTORE permission.
+ * Throws ServiceError if not permitted.
+ */
+export function checkCanRestoreEventOrganizer(actor: Actor): void {
+    if (!actor) throw new ServiceError(ServiceErrorCode.FORBIDDEN, 'Forbidden: no actor');
+    if (!actor.permissions?.includes(PermissionEnum.EVENT_ORGANIZER_RESTORE)) {
+        throw new ServiceError(
+            ServiceErrorCode.FORBIDDEN,
+            'Permission denied to restore event organizer'
+        );
+    }
+}
+
+/**
  * Checks if an actor has permission to admin-list this entity type.
  * @throws {ServiceError} If the permission check fails.
  */

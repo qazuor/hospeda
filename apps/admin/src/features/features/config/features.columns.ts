@@ -4,6 +4,7 @@ import type { ApplicableVertical } from '@repo/schemas';
 import { PermissionEnum } from '@repo/schemas';
 import { Link } from '@tanstack/react-router';
 import { createElement, Fragment } from 'react';
+import { DeletedRowBadge } from '@/components/entity-list/DeletedRowBadge';
 import { DeleteRowButton } from '@/components/entity-list/DeleteRowButton';
 import { IconNameCell } from '@/components/entity-list/IconNameCell';
 import { InlineFeaturedCell } from '@/components/entity-list/InlineFeaturedCell';
@@ -11,10 +12,16 @@ import {
     type InlineStateOption,
     InlineStateSelectCell
 } from '@/components/entity-list/InlineStateSelectCell';
+import { RestoreRowButton } from '@/components/entity-list/RestoreRowButton';
 import type { ColumnConfig, ColumnTFunction } from '@/components/entity-list/types';
 import { WeightBarCell } from '@/components/entity-list/WeightBarCell';
 import { BadgeColor, ColumnType, EntityType } from '@/components/table/DataTable';
-import { useDeleteFeatureMutation, useUpdateFeatureMutation } from '../hooks/useFeatureQuery';
+import { ADMIN_ROUTES } from '@/lib/nav/entity-paths';
+import {
+    useDeleteFeatureMutation,
+    useRestoreFeatureMutation,
+    useUpdateFeatureMutation
+} from '../hooks/useFeatureQuery';
 import type { Feature } from '../schemas/features.schemas';
 
 /**
@@ -101,13 +108,13 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
             entityType: EntityType.FEATURE,
             color: BadgeColor.INDIGO
         },
-        linkHandler: (row) => ({ to: `/content/accommodation-features/${row.id}` }),
+        linkHandler: (row) => ({ to: `${ADMIN_ROUTES.features.list}/${row.id}` }),
         widgetRenderer: (row) => {
             const displayName = resolveFeatureLabel(row.slug, row.id);
             return createElement(
                 Link,
                 {
-                    to: '/content/accommodation-features/$id' as never,
+                    to: ADMIN_ROUTES.features.detail as never,
                     params: { id: row.id } as never,
                     className:
                         'inline-flex max-w-xs items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium text-sm ring-1 ring-inset bg-indigo-50 text-indigo-700 ring-indigo-700/20 hover:bg-indigo-100 dark:bg-indigo-900/20 dark:text-indigo-400 dark:ring-indigo-400/30 dark:hover:bg-indigo-900/30 truncate'
@@ -226,19 +233,21 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
         enableSorting: true,
         columnType: ColumnType.WIDGET,
         widgetRenderer: (row) =>
-            createElement(InlineStateSelectCell<Partial<Feature>>, {
-                entityId: row.id,
-                entityName: resolveFeatureLabel(row.slug, row.id),
-                entityLabelKey: 'admin-entities.entities.feature.singular',
-                field: 'lifecycleState',
-                currentValue: row.lifecycleState,
-                successMessageKey: 'admin-entities.messages.stateChanged',
-                options: LIFECYCLE_OPTIONS(t),
-                permission: PermissionEnum.FEATURE_LIFECYCLE_CHANGE,
-                useUpdateMutation: useUpdateFeatureMutation,
-                confirmValues: ['ARCHIVED'],
-                confirmCopyKey: 'archive'
-            })
+            row.deletedAt
+                ? createElement(DeletedRowBadge)
+                : createElement(InlineStateSelectCell<Partial<Feature>>, {
+                      entityId: row.id,
+                      entityName: resolveFeatureLabel(row.slug, row.id),
+                      entityLabelKey: 'admin-entities.entities.feature.singular',
+                      field: 'lifecycleState',
+                      currentValue: row.lifecycleState,
+                      successMessageKey: 'admin-entities.messages.stateChanged',
+                      options: LIFECYCLE_OPTIONS(t),
+                      permission: PermissionEnum.FEATURE_LIFECYCLE_CHANGE,
+                      useUpdateMutation: useUpdateFeatureMutation,
+                      confirmValues: ['ARCHIVED'],
+                      confirmCopyKey: 'archive'
+                  })
     },
     {
         id: 'createdAt',
@@ -249,6 +258,9 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
     },
     {
         // SPEC-117 D-CONTENT.1 — Row actions: Edit + Delete with confirmation.
+        // HOS-3812 — a deleted row offers Restore instead of Delete. There is no
+        // FEATURE_RESTORE permission: the restore route (and so this button) asks
+        // for FEATURE_DELETE, the very same permission Delete uses.
         id: 'actions',
         header: t('admin-entities.columns.actions'),
         accessorKey: 'id',
@@ -261,7 +273,7 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
                 createElement(
                     Link,
                     {
-                        to: '/content/accommodation-features/$id/edit' as never,
+                        to: ADMIN_ROUTES.features.edit as never,
                         params: { id: row.id } as never,
                         className:
                             'inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -269,15 +281,25 @@ export const createFeaturesColumns = (t: ColumnTFunction): readonly ColumnConfig
                     } as never,
                     createElement(EditIcon, { size: 16 })
                 ),
-                createElement(DeleteRowButton, {
-                    entityId: row.id,
-                    entityName: resolveFeatureLabel(row.slug, row.id),
-                    entityLabel: t('admin-entities.entities.feature.singular'),
-                    permission: PermissionEnum.FEATURE_DELETE,
-                    useDeleteMutation: useDeleteFeatureMutation,
-                    variant: 'icon',
-                    entityGender: 'f'
-                })
+                row.deletedAt
+                    ? createElement(RestoreRowButton, {
+                          entityId: row.id,
+                          entityName: resolveFeatureLabel(row.slug, row.id),
+                          entityLabel: t('admin-entities.entities.feature.singular'),
+                          permission: PermissionEnum.FEATURE_DELETE,
+                          useRestoreMutation: useRestoreFeatureMutation,
+                          variant: 'icon',
+                          entityGender: 'f'
+                      })
+                    : createElement(DeleteRowButton, {
+                          entityId: row.id,
+                          entityName: resolveFeatureLabel(row.slug, row.id),
+                          entityLabel: t('admin-entities.entities.feature.singular'),
+                          permission: PermissionEnum.FEATURE_DELETE,
+                          useDeleteMutation: useDeleteFeatureMutation,
+                          variant: 'icon',
+                          entityGender: 'f'
+                      })
             )
     }
 ];

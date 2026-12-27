@@ -55,7 +55,6 @@ vi.mock('@/config/ia/validate', () => {
             },
             sidebars: {},
             dashboards: {},
-            tabs: {},
             createActions: {},
             roles: {},
             tours: {
@@ -141,7 +140,7 @@ vi.mock('@/hooks/use-auth-context', () => ({
 vi.mock('@/hooks/use-admin-tour-state', () => ({
     useAdminTourState: () => ({
         isLoading: mockTourStateLoading,
-        error: null,
+        readError: null,
         hasSeen: () => mockHasSeenResult,
         markSeen: () => undefined
     })

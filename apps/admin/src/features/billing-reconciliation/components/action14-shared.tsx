@@ -70,13 +70,11 @@ export function readAction14Rejection({ error }: { readonly error: unknown }): T
 export function Action14Field({
     label,
     value,
-    onChange,
-    type = 'text'
+    onChange
 }: {
     readonly label: string;
     readonly value: string;
     readonly onChange: (value: string) => void;
-    readonly type?: string;
 }) {
     const id = useId();
     return (
@@ -84,7 +82,7 @@ export function Action14Field({
             <Label htmlFor={id}>{label}</Label>
             <Input
                 id={id}
-                type={type}
+                type="text"
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
             />

@@ -2,7 +2,7 @@
  * widget-states.tsx — Shared loading / error / empty / unavailable states
  * for all dashboard widget renderers (SPEC-155 T-028).
  *
- * Every widget renderer (KpiWidget, ListWidget, ChartWidget, ChecklistWidget,
+ * Every widget renderer (KpiWidget, ListWidget, ChartWidget,
  * StatusWidget) was implemented with identical inline state components. This
  * module extracts them into a single shared location so changes propagate to
  * all renderers at once and there is no duplicated source.
@@ -44,7 +44,6 @@
  * variant="kpi"       → data-testid="kpi-widget-skeleton"
  * variant="list"      → data-testid="list-widget-skeleton"
  * variant="chart"     → data-testid="chart-widget-skeleton"
- * variant="checklist" → data-testid="checklist-widget-skeleton"
  * variant="status"    → data-testid="status-widget-skeleton"
  * ```
  *
@@ -58,14 +57,12 @@
  * | `kpi`        | Large value + small delta line |
  * | `list`       | 4 two-line list rows |
  * | `chart`      | 7 variable-height bars + 7 label ticks |
- * | `checklist`  | Progress hint + 5 icon-label rows |
  * | `status`     | Pill badge + description line |
  *
  * @module widget-states
  * @see apps/admin/src/components/dashboards/widgets/KpiWidget.tsx
  * @see apps/admin/src/components/dashboards/widgets/ListWidget.tsx
  * @see apps/admin/src/components/dashboards/widgets/ChartWidget.tsx
- * @see apps/admin/src/components/dashboards/widgets/ChecklistWidget.tsx
  * @see apps/admin/src/components/dashboards/widgets/StatusWidget.tsx
  */
 
@@ -81,7 +78,7 @@ import { accentVars, resolveDashboardIcon } from '../dashboard-accents';
  * Widget type variants. Used to derive per-widget `data-testid` strings so
  * the existing per-renderer tests continue to match without modification.
  */
-export type WidgetVariant = 'kpi' | 'list' | 'chart' | 'checklist' | 'status';
+export type WidgetVariant = 'kpi' | 'list' | 'chart' | 'status';
 
 // ============================================================================
 // SHARED PROPS
@@ -299,26 +296,6 @@ function ChartSkeletonInner() {
     );
 }
 
-/** Checklist skeleton body: progress hint + 5 icon-label rows. */
-function ChecklistSkeletonInner() {
-    return (
-        <>
-            <div className="mb-3 h-3 w-24 rounded bg-muted" />
-            <div className="flex flex-col gap-2">
-                {(['c1', 'c2', 'c3', 'c4', 'c5'] as const).map((skeletonId) => (
-                    <div
-                        key={skeletonId}
-                        className="flex items-center gap-2"
-                    >
-                        <div className="h-4 w-4 rounded-full bg-muted" />
-                        <div className="h-3 flex-1 rounded bg-muted" />
-                    </div>
-                ))}
-            </div>
-        </>
-    );
-}
-
 /** Status skeleton body: pill badge + description line. */
 function StatusSkeletonInner() {
     return (
@@ -366,7 +343,6 @@ export function WidgetSkeletonBody({ variant }: WidgetSkeletonBodyProps) {
             {variant === 'kpi' && <KpiSkeletonInner />}
             {variant === 'list' && <ListSkeletonInner />}
             {variant === 'chart' && <ChartSkeletonInner />}
-            {variant === 'checklist' && <ChecklistSkeletonInner />}
             {variant === 'status' && <StatusSkeletonInner />}
         </div>
     );
@@ -410,7 +386,6 @@ export function WidgetSkeleton({ variant }: WidgetSkeletonProps) {
             {variant === 'kpi' && <KpiSkeletonInner />}
             {variant === 'list' && <ListSkeletonInner />}
             {variant === 'chart' && <ChartSkeletonInner />}
-            {variant === 'checklist' && <ChecklistSkeletonInner />}
             {variant === 'status' && <StatusSkeletonInner />}
         </div>
     );

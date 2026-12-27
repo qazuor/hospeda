@@ -25,6 +25,9 @@ export const PLAN_PUBLICATION_REJECTIONS = {
     activationIff: 'activación fuera del si y sólo si',
     vipInheritance: 'herencia de VIP fuera de una versión vendible',
     duplicateRank: 'rank repetido entre las versiones vendibles y vigentes de la vertical',
+    // HOS-55 (AC-19.5): the free trial takes its entitlements from the highest-rank plan on sale.
+    topRankMissingEntitlements:
+        'el plan de alojamiento de mayor rank a la venta tiene que incluir todos los permisos de los demás, porque la prueba gratis los toma de ahí: a «[plan]» le falta [claves]',
     planWithoutCurrent: 'el plan no queda con exactamente una versión vigente',
     trialDaysFlip: 'los días de prueba de la vertical no pueden pasar de cero a más, ni al revés',
     graceNotShorter: 'la gracia debe ser menor que el ciclo más corto que la versión ofrece'

@@ -23,13 +23,17 @@ describe('PATCH /api/v1/admin/conversations/:id/archive', () => {
 
     const updateStatusHeaders = actorHeaders({
         role: 'ADMIN',
-        permissions: ['conversation.updateStatus.own', 'conversation.view.own'],
+        permissions: [
+            'access.panelAdmin',
+            'conversation.updateStatus.own',
+            'conversation.view.own'
+        ],
         json: true
     });
 
     const insufficientHeaders = actorHeaders({
         role: 'HOST',
-        permissions: ['accommodation.create'],
+        permissions: ['access.panelAdmin', 'accommodation.create'],
         json: true
     });
 

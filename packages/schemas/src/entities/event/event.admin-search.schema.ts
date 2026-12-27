@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import { AdminSearchBaseSchema } from '../../common/admin-search.schema.js';
 import { createBooleanQueryParam } from '../../common/boolean-params.js';
-import { EventCategoryEnumSchema } from '../../enums/index.js';
+import { EventCategoryEnumSchema, ModerationStatusEnumSchema } from '../../enums/index.js';
 
 /**
  * Admin search schema for events.
@@ -25,6 +25,7 @@ import { EventCategoryEnumSchema } from '../../enums/index.js';
  * ```
  */
 export const EventAdminSearchSchema = AdminSearchBaseSchema.extend({
+    moderationState: ModerationStatusEnumSchema.optional(),
     /** Filter by event category */
     category: EventCategoryEnumSchema.optional().describe('Filter by event category'),
 
