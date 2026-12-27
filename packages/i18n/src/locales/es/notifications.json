@@ -402,6 +402,12 @@
         "paymentManual": "Medio de pago: transferencia o efectivo.",
         "nextInstallment": "La próxima cuota se abre el {{opensOn}} y se puede pagar hasta el {{lastPayableDay}}."
     },
+    "agreementLinkUsed": {
+        "subject": "Se usó el link de tu acuerdo {{tradeName}}",
+        "heading": "Se usó el link de tu acuerdo",
+        "intro": "El {{date}} se usó el link de tu acuerdo {{tradeName}} para autorizar el pago.",
+        "notRecognized": "Si no reconocés esta acción, escribinos."
+    },
     "agreementFeaturesAdded": {
         "subject": "Tu acuerdo de {{tradeName}} sumó funciones",
         "heading": "Tu plan sumó funciones",

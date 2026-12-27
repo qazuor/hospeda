@@ -129,3 +129,58 @@ describe('HOS-3551 agreement confirmation', () => {
         );
     });
 });
+
+describe('HOS-3354 agreement link used', () => {
+    const linkTemplate = 'billing.agreement-link-used';
+    const linkRenderer = createBillingAgreementRenderers({ siteUrl: 'https://hospeda.test/' })[
+        linkTemplate
+    ]!;
+
+    function linkPayload(extra: Record<string, unknown> = {}) {
+        return {
+            subscriptionId: 'payer-id',
+            locale: 'es',
+            agreement,
+            accountUnclaimed: false,
+            authorizedOn: '2026-12-26',
+            ...extra
+        };
+    }
+
+    async function renderLink(data: Record<string, unknown>) {
+        const result = await linkRenderer({
+            row: row({ template: linkTemplate, payload: data })
+        });
+        return { subject: result.subject, html: renderToStaticMarkup(result.react) };
+    }
+
+    it.each([
+        ['es', 'Se usó el link de tu acuerdo Acuerdo Costa', 'escribinos'],
+        ['en', 'The link of your Acuerdo Costa agreement was used', 'contact us'],
+        ['pt', 'O link do seu acordo Acuerdo Costa foi usado', 'fale conosco']
+    ] as const)('states the date, the name and the contact line in %s', async (locale, subject, contact) => {
+        const result = await renderLink(linkPayload({ locale }));
+
+        expect(result.subject).toBe(subject);
+        expect(result.html).toContain('Acuerdo Costa');
+        expect(result.html).toContain(contact);
+    });
+
+    it('never carries a token, a payer email or who paid', async () => {
+        const result = await renderLink(linkPayload());
+
+        expect(result.html).not.toContain('token');
+        expect(result.html).not.toContain('payer@');
+        expect(result.html).not.toContain('Mercado Pago');
+        expect(result.html).not.toContain('/mi-cuenta/');
+    });
+
+    it('rejects a payload with a token or a payer email', async () => {
+        await expect(renderLink(linkPayload({ token: 'secret-token' }))).rejects.toThrow(
+            'Invalid agreement link used payload'
+        );
+        await expect(renderLink(linkPayload({ payerEmail: 'x@y.test' }))).rejects.toThrow(
+            'Invalid agreement link used payload'
+        );
+    });
+});
