@@ -145,6 +145,14 @@ const ApiEnvSchema = ApiEnvBaseSchema.superRefine((data, ctx) => {
             message: 'HOSPEDA_INTERNAL_REQUEST_SECRET must be at least 32 characters when set'
         });
     }
+    // HOS-4504: same floor for the ops token. Empty means the feature is disabled.
+    if (data.HOSPEDA_OPS_API_TOKEN && data.HOSPEDA_OPS_API_TOKEN.length < 32) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['HOSPEDA_OPS_API_TOKEN'],
+            message: 'HOSPEDA_OPS_API_TOKEN must be at least 32 characters when set'
+        });
+    }
     // MCP server (HOS-2184): the resource URL is the OAuth token audience, so
     // enabling the feature without it must fail fast at startup.
     if (data.HOSPEDA_MCP_ENABLED === true && !data.HOSPEDA_MCP_RESOURCE_URL) {
