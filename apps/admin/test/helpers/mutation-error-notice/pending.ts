@@ -7,29 +7,6 @@
  */
 
 export const PENDING_SILENT_MUTATIONS = {
-    'F1.34d': [
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useChangeAddonProductRetirement',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useCreateAddon',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useCreateAddonProduct',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#useCreateAddonVersion',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#usePreviewAddonVersion',
-        'features/billing-addon-catalog/hooks/useAddonCatalog.ts#usePublishAddonVersion',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#useCreatePlan',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#usePreviewCyclePrice',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#usePreviewPlanVersion',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#usePublishPlanVersion',
-        'features/billing-plan-catalog/hooks/usePlanCatalog.ts#useSetCyclePrice',
-        'features/billing-provider-watch/hooks.ts#useAcceptProviderWatchShape',
-        'features/billing-provider-watch/hooks.ts#useAuthorizeProviderWatch',
-        'features/billing-reconciliation/hooks/useSettleExternal.ts#useSettleExternalCharge',
-        'features/billing-reconciliation/hooks/useSettleExternal.ts#useSettleExternalRefund',
-        'features/billing-refunds/hooks/useSettleRefundRemainder.ts#useSettleRefundRemainder',
-        'features/integrations/hooks/useIntegrations.ts#useCreateIntegrationClient',
-        'features/integrations/hooks/useIntegrations.ts#useIntegrationBackfill',
-        'features/integrations/hooks/useIntegrations.ts#useRequeueIntegrationDeliveries',
-        'features/integrations/hooks/useIntegrations.ts#useRotateIntegrationCredential',
-        'features/integrations/hooks/useIntegrations.ts#useUpdateIntegrationClient'
-    ],
     'F1.34e': [
         'features/session-recording/hooks/use-purge-session-recordings.ts#usePurgeSessionRecordings',
         'hooks/newsletter/use-newsletter-schedules.ts#useScheduleSimulationTestSend',
