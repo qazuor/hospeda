@@ -30,3 +30,16 @@ export const UnitInputSchema = z
     })
     .strict();
 export type UnitInput = z.infer<typeof UnitInputSchema>;
+
+/**
+ * An edit of one unit: only what is sent changes. Written apart from
+ * `UnitInputSchema.partial()`, whose default would put back in service a unit
+ * the owner is only renaming.
+ */
+export const UnitUpdateSchema = z
+    .object({
+        name: UnitNameSchema.optional(),
+        outOfService: z.boolean().optional()
+    })
+    .strict();
+export type UnitUpdateInput = z.infer<typeof UnitUpdateSchema>;

@@ -4,6 +4,10 @@ export {
     type FlagEvaluator
 } from './accommodation-families-flag';
 export {
+    AccommodationUnitService,
+    type AccommodationUnitServiceModels
+} from './accommodation-unit.service';
+export {
     AccommodationUnitGroupService,
     type AccommodationUnitGroupServiceModels,
     type CreatedUnitGroup,

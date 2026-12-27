@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     UnitCountSchema,
     UnitInputSchema,
-    UnitNameSchema
+    UnitNameSchema,
+    UnitUpdateSchema
 } from '../../../src/entities/accommodation-unit/unit.schema.js';
 
 describe('UnitInputSchema', () => {
@@ -27,6 +28,18 @@ describe('UnitInputSchema', () => {
     it('rejects a name made only of spaces', () => {
         const result = UnitInputSchema.safeParse({ name: '   ' });
         expect(result.success).toBe(false);
+    });
+});
+
+describe('UnitUpdateSchema', () => {
+    it('fills nothing in: renaming does not put a unit back in service', () => {
+        expect(UnitUpdateSchema.parse({ name: ' Cabaña 1 ' })).toEqual({ name: 'Cabaña 1' });
+        expect(UnitUpdateSchema.parse({})).toEqual({});
+    });
+
+    it('rejects a status and an empty name', () => {
+        expect(UnitUpdateSchema.safeParse({ status: 'PUBLISHED' }).success).toBe(false);
+        expect(UnitUpdateSchema.safeParse({ name: ' ' }).success).toBe(false);
     });
 });
 
