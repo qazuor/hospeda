@@ -2,6 +2,9 @@
 import { CancellationReasonEnum } from '@repo/schemas';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { cancelDirectSubscription } from '../../../src/services/billing/subscription/cancel-direct-subscription.service.js';
+import { resolveChargesStopped } from '../../../src/services/billing/subscription/charges-stopped.js';
+import { providerLinkCancellationSeen } from '../../../src/services/billing/subscription/provider-link-cancellation-seen.js';
+import { readOwnEndedSubscriptions } from '../../../src/services/billing/subscription/read-own-ended-subscriptions.js';
 import { driftChild, seedAgreement } from './agreement-fixtures.js';
 import { closeServiceTestPool, getServiceTestDb } from './helpers.js';
 import {
@@ -53,7 +56,7 @@ describe('S23/S24 on an agreement payer', () => {
                 subscriptionId: f.payerId,
                 reason: CancellationReasonEnum.TOO_EXPENSIVE
             },
-            ports
+            { ...ports, cancellationSeen: providerLinkCancellationSeen }
         );
 
         // Assert
@@ -67,7 +70,8 @@ describe('S23/S24 on an agreement payer', () => {
             cancelCall: 'SENT',
             successionClosed: false,
             orphanedAddonIds: [],
-            addonCancelCalls: []
+            addonCancelCalls: [],
+            chargesStopped: true
         });
         expect(await statusesOf(f)).toEqual(ENDED);
         const end = await readAgreementEnd(getServiceTestDb(), f);
@@ -165,7 +169,11 @@ describe('S23/S24 on an agreement payer', () => {
             { actor: ownerActor(manual.userId), subscriptionId: manual.payerId },
             ports
         );
-        expect(result).toMatchObject({ outcome: 'CANCELLED', cancelCall: 'NOT_APPLICABLE' });
+        expect(result).toMatchObject({
+            outcome: 'CANCELLED',
+            cancelCall: 'NOT_APPLICABLE',
+            chargesStopped: true
+        });
         expect(cancel).not.toHaveBeenCalled();
         expect((await readAgreementEnd(db, manual)).agreement.endReason).toBe('CUSTOMER_CANCELLED');
         expect(await mailsOf({ userId: manual.userId, template })).toHaveLength(1);
@@ -182,6 +190,46 @@ describe('S23/S24 on an agreement payer', () => {
         expect(result).toMatchObject({ outcome: 'CANCELLED', cancelCall: 'FAILED' });
         expect(await statusesOf(f)).toEqual(ENDED);
         expect(await decisionsOf({ payerId: f.payerId, reason: 'S24' })).toHaveLength(1);
+    });
+
+    it('an unconfirmed cancellation leaves every line vertical chargeable until it is seen', async () => {
+        // Arrange
+        const { f, ports } = await endableAgreement({ state: 'GRACE' });
+        vi.spyOn(f.provider, 'cancel').mockRejectedValue(new Error('provider down'));
+        const stopped = () =>
+            Promise.all(
+                lineVerticals.map((vertical) =>
+                    resolveChargesStopped({ userId: f.userId, vertical })
+                )
+            );
+
+        // Act
+        const result = await cancelDirectSubscription(
+            { actor: ownerActor(f.userId), subscriptionId: f.payerId },
+            { ...ports, cancellationSeen: providerLinkCancellationSeen }
+        );
+
+        // Assert
+        expect(result).toMatchObject({ outcome: 'CANCELLED', chargesStopped: false });
+        expect(await stopped()).toEqual([false, false, false]);
+        expect(await resolveChargesStopped({ userId: f.userId, vertical: 'experience' })).toBe(
+            true
+        );
+        await providerLinkCancellationSeen.annotateCancellationSeen({
+            subscriptionId: f.payerId,
+            seenAt: f.clock.now()
+        });
+        expect(await stopped()).toEqual([true, true, true]);
+    });
+
+    it('a child is never told as an ended subscription to sign up for again', async () => {
+        const { f, ports } = await endableAgreement({ state: 'SUSPENDED' });
+        await cancelDirectSubscription(
+            { actor: ownerActor(f.userId), subscriptionId: f.payerId },
+            ports
+        );
+        expect(await statusesOf(f)).toEqual(ENDED);
+        expect(await readOwnEndedSubscriptions({ userId: f.userId })).toEqual([]);
     });
 
     it('waits for another end of the same agreement and then writes nothing', async () => {

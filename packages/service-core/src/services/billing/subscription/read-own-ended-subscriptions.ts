@@ -9,6 +9,7 @@ import {
     LIVE_SUBSCRIPTION_STATUSES,
     plans,
     planVersions,
+    sql,
     subscriptions
 } from '@repo/db';
 import { readUnstoppedChargeVerticals } from './charges-stopped.js';
@@ -48,7 +49,9 @@ export function selectEndedSubscriptions<Row extends { readonly vertical: string
 
 /**
  * Reads the subscriptions the owner had and no longer has: the last one per vertical without a
- * live commitment. A row replaced by a plan change is not an ended subscription.
+ * live commitment. A row replaced by a plan change is not an ended subscription, and neither is a
+ * child of an agreement: its private plan cannot be signed up for again, and the agreement tells
+ * its own end. A live child does occupy its vertical.
  *
  * `chargesStopped` follows {@link readUnstoppedChargeVerticals}, the rule of the cancellation act.
  *
@@ -79,6 +82,7 @@ export async function readOwnEndedSubscriptions(input: {
             .where(
                 and(
                     own,
+                    sql`${subscriptions.paymentMethod} IS DISTINCT FROM 'AGREEMENT'`,
                     eq(subscriptions.status, 'CANCELLED'),
                     isNull(subscriptions.succeededById),
                     isNotNull(subscriptions.serviceEndsAt)

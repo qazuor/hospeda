@@ -452,7 +452,8 @@ export async function cancelDirectSubscription(
         addonCancelCalls,
         chargesStopped: await resolveChargesStopped({
             userId: reading.userId,
-            vertical: reading.vertical
+            vertical: reading.vertical,
+            agreementVerticals: reading.agreement?.lines.agreementVerticals
         }),
         ...(provider.escalated ? { escalated: provider.escalated } : {})
     };
