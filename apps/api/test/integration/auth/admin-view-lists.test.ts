@@ -2,10 +2,14 @@
  * HOS-4495: ADMIN reads the six admin lists it already manages.
  *
  * The grants live in `role_permission` (baseline seed and data-migration 0260
- * both write them). The actor permissions here are resolved from the test
- * database through the same resolver the API uses, so the chain
- * seed row → permission resolver → route gate is exercised end to end. A plain
- * USER (no ACCESS_PANEL_ADMIN / ACCESS_API_ADMIN) keeps getting 403.
+ * both write them). This file does NOT exercise the seed write: the
+ * integration database ships migrations only, so the test inserts its own
+ * mirror of the grants and then resolves the actor permissions from the test
+ * database through the same resolver the API uses — the chain exercised here
+ * is granted row → permission resolver → route gate. A baseline seed that
+ * drops one of these grants is caught by the @repo/seed tests, not by this
+ * file. A plain USER (no ACCESS_PANEL_ADMIN / ACCESS_API_ADMIN) keeps
+ * getting 403.
  */
 import { getDb, rolePermission } from '@repo/db';
 import { PermissionEnum, RoleEnum } from '@repo/schemas';
@@ -38,8 +42,9 @@ const USER_ACTOR_ID = '22222222-2222-4222-8222-222222222222';
  * Grants mirrored from the baseline for the actor resolution: the six view
  * permissions plus the two admin access gates every admin route requires and
  * the POST_SPONSOR_MANAGE gate the post-sponsor service checks for its list.
- * The integration database ships migrations only — no seed — so the mirror is
- * what the test deletes afterwards.
+ * The mirror is deliberately self-contained (not imported from @repo/seed,
+ * which this app does not depend on): these rows are what the test inserts
+ * and deletes afterwards.
  */
 const MIRRORED_ADMIN_GRANTS: ReadonlyArray<PermissionEnum> = [
     ...ADMIN_LIST_ROUTES.map(({ permission }) => permission),
