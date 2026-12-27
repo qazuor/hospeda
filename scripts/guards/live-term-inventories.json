@@ -405,6 +405,13 @@
             "row": null,
             "subject": "addon_instance",
             "why": "HOS-3397: findAgreementBlockers reads the customer live complement addon instances to block by their addon scope, never by subscription.vertical."
+        },
+        {
+            "file": "packages/db/src/models/referral/referral-eligibility.reads.ts",
+            "symbol": "readFacts",
+            "row": null,
+            "subject": "subscription",
+            "why": "HOS-3434: readFacts reports hasAgreement from a live AGREEMENT child (LIVE_SUBSCRIPTION_STATUSES); an agreement child alone never makes the referrer eligible."
         }
     ],
     "grant_vivo_ancla_viva": [

@@ -132,7 +132,6 @@ describe('HOS-3443 pricing situation reports a live agreement child', () => {
         validateApiEnv();
         injectClock({ clock });
         await ensurePublicationCatalog(VerticalEnum.ACCOMMODATION);
-        await ensurePublicationCatalog(VerticalEnum.TOURIST);
     });
 
     afterAll(async () => {
