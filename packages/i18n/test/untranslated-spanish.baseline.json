@@ -2853,7 +2853,6 @@
         "destination.json:climate.title",
         "destination.json:climate.units.celsius",
         "destination.json:climate.units.mm",
-        "destination.json:detail.relatedPosts.emptyTitle",
         "destination.json:detail.sidebarCtas.events",
         "destination.json:detail.stats.events_one",
         "destination.json:detail.stats.events_other",
