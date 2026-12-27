@@ -1,7 +1,10 @@
 import { AuditLogEntryModel } from '@repo/db';
 import { PermissionEnum } from '@repo/schemas';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuditLogEntryService } from '../../../src/services/auditLog/auditLogEntry.service.js';
+import {
+    ADMIN_MUTATION_PURGE_BATCH_SIZE,
+    AuditLogEntryService
+} from '../../../src/services/auditLog/auditLogEntry.service.js';
 import type { Actor } from '../../../src/types/index.js';
 import { createActor } from '../../factories/actorFactory.js';
 import { expectForbiddenError, expectSuccess } from '../../helpers/assertions.js';
@@ -88,6 +91,29 @@ describe('AuditLogEntryService', () => {
         it('refuses without AUDIT_LOG_VIEW, the list and the facets', async () => {
             expectForbiddenError(await service.listAuditEntries({ actor: securityActor }));
             expectForbiddenError(await service.getAuditFacets({ actor: securityActor }));
+        });
+    });
+
+    describe('purgeAdminMutations (HOS-3789)', () => {
+        const NOW = new Date('2026-12-27T07:40:00.000Z');
+
+        it('asks for one bounded batch of admin changes at a time, and of nothing else', async () => {
+            asMock(modelMock.purgeOlderThan)
+                .mockResolvedValueOnce(ADMIN_MUTATION_PURGE_BATCH_SIZE)
+                .mockResolvedValueOnce(7);
+
+            const result = await service.purgeAdminMutations({ now: NOW });
+
+            expect(result).toMatchObject({
+                deleted: ADMIN_MUTATION_PURGE_BATCH_SIZE + 7,
+                stoppedEarly: false
+            });
+            const batch = {
+                before: new Date('2025-12-27T07:40:00.000Z'),
+                eventType: 'admin.mutation',
+                limit: ADMIN_MUTATION_PURGE_BATCH_SIZE
+            };
+            expect(asMock(modelMock.purgeOlderThan).mock.calls).toEqual([[batch], [batch]]);
         });
     });
 

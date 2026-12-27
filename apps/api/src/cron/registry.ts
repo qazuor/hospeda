@@ -7,6 +7,7 @@
 import {
     accommodationVideoCleanupJob,
     accountWriteAuditRetentionJob,
+    adminMutationAuditRetentionJob,
     aiListingQuestionsRetentionJob,
     aiQuestionsWeeklyDigestJob,
     alertsDigestJob,
@@ -170,6 +171,8 @@ export const cronJobs: CronJobDefinition[] = [
     mcpAuditRetentionJob,
     // HOS-354: 12-month retention of the account write register.
     accountWriteAuditRetentionJob,
+    // HOS-3789: the changes made from the admin panel are kept 12 months.
+    adminMutationAuditRetentionJob,
     // HOS-354: accounts created for a customer who never claimed them.
     unclaimedAccountSweepJob,
     // HOS-2347: Umami replays and heatmaps are purged after the configured retention.

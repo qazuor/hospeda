@@ -422,6 +422,14 @@ export const CRON_SCHEDULES: ReadonlyArray<CronScheduleEntry> = [
             'Hard-delete account.write audit rows older than 12 months; every other family is untouched (HOS-354).'
     },
     {
+        name: 'admin-mutation-audit-retention',
+        displayName: 'Purga del registro de cambios del panel',
+        category: 'system',
+        schedule: '40 4 * * *',
+        description:
+            'Hard-delete admin.mutation audit rows older than 12 months; every other family is untouched (HOS-3789).'
+    },
+    {
         name: 'public-stats-snapshot',
         displayName: 'Snapshot de estadísticas públicas',
         category: 'system',

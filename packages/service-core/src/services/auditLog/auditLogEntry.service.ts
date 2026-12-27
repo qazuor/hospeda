@@ -24,6 +24,22 @@ const DEFAULT_RETENTION_DAYS = 90;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+/** Months an admin change is kept (HOS-3789). */
+export const ADMIN_MUTATION_RETENTION_MONTHS = 12;
+
+/** Most rows one statement of {@link AuditLogEntryService.purgeAdminMutations} deletes. */
+export const ADMIN_MUTATION_PURGE_BATCH_SIZE = 1000;
+
+/** Outcome of {@link AuditLogEntryService.purgeAdminMutations}. */
+export interface PurgeAdminMutationsOutput {
+    readonly cutoff: Date;
+    readonly deleted: number;
+    /** Rows a dry run would delete; `0` on a real run. */
+    readonly wouldDelete: number;
+    /** The run stopped before the end; the rows left go on the next run. */
+    readonly stoppedEarly: boolean;
+}
+
 /** Input schema for listEntries (logType + filter + optional sort; actor handled by wrapper). */
 const ListEntriesInputSchema = z.object({
     logType: AuditLogTypeEnum,
@@ -251,5 +267,53 @@ export class AuditLogEntryService extends BaseService {
         const deleted = await this.model.purgeOlderThan({ before });
         this.logger.info({ deleted, retentionDays }, 'audit_log_entries purge completed');
         return deleted;
+    }
+    /**
+     * Deletes the `admin.mutation` rows older than {@link ADMIN_MUTATION_RETENTION_MONTHS}
+     * months, in batches, and nothing of any other event type: money, permissions, accounts
+     * and security are never purged here (HOS-3789). System operation, with no actor.
+     *
+     * @param input.now - Reference instant (the run's start).
+     * @param input.dryRun - Count only.
+     * @param input.signal - Stops the run between statements.
+     * @param input.deadlineAt - No statement starts after this instant.
+     * @returns The cutoff, the counts and whether it stopped early.
+     */
+    public async purgeAdminMutations(input: {
+        readonly now: Date;
+        readonly dryRun?: boolean;
+        readonly signal?: AbortSignal;
+        readonly deadlineAt?: Date;
+    }): Promise<PurgeAdminMutationsOutput> {
+        const cutoff = new Date(input.now.getTime());
+        cutoff.setUTCMonth(cutoff.getUTCMonth() - ADMIN_MUTATION_RETENTION_MONTHS);
+        // Without `eventType` the model would delete every family.
+        const scope = { before: cutoff, eventType: AuditEventType.ADMIN_MUTATION };
+        if (input.dryRun) {
+            const wouldDelete = await this.model.countOlderThan(scope);
+            return { cutoff, deleted: 0, wouldDelete, stoppedEarly: false };
+        }
+        let deleted = 0;
+        let stoppedEarly = false;
+        for (;;) {
+            if (
+                input.signal?.aborted ||
+                (input.deadlineAt && Date.now() >= input.deadlineAt.getTime())
+            ) {
+                stoppedEarly = true;
+                break;
+            }
+            const batch = await this.model.purgeOlderThan({
+                ...scope,
+                limit: ADMIN_MUTATION_PURGE_BATCH_SIZE
+            });
+            deleted += batch;
+            if (batch < ADMIN_MUTATION_PURGE_BATCH_SIZE) break;
+        }
+        this.logger.info(
+            { deleted, stoppedEarly, cutoff: cutoff.toISOString() },
+            'Admin change register purged'
+        );
+        return { cutoff, deleted, wouldDelete: 0, stoppedEarly };
     }
 }
