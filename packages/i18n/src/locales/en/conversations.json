@@ -67,8 +67,8 @@
     "filters": {
         "all": "All",
         "clear": "Clear filters",
-        "guestEmail": "Guest email",
-        "guestEmailPlaceholder": "Filter by email...",
+        "guestEmail": "Search by guest email or name",
+        "guestEmailPlaceholder": "Search by email or name...",
         "status": "Status"
     },
     "form": {

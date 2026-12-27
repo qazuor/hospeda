@@ -67,8 +67,8 @@
     "filters": {
         "all": "Todos",
         "clear": "Limpiar filtros",
-        "guestEmail": "Email del huésped",
-        "guestEmailPlaceholder": "Filtrar por email...",
+        "guestEmail": "Buscar por email o nombre del huésped",
+        "guestEmailPlaceholder": "Buscar por email o nombre...",
         "status": "Estado"
     },
     "form": {
