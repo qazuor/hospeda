@@ -5,7 +5,9 @@
  * Permission requirements depend on the target status:
  * - CLOSED or OPEN (non-blocked): CONVERSATION_UPDATE_STATUS_OWN or _ANY
  * - BLOCKED:                      CONVERSATION_BLOCK_OWN or _ANY
- * - Transition FROM BLOCKED:      CONVERSATION_UPDATE_STATUS_ANY only (admin override)
+ *
+ * No permission takes a conversation out of BLOCKED: the service allows no transition from it,
+ * and the answer is a 400.
  *
  * Passes `ownerAccommodationIds` to the service for the OWN scope check.
  * Actors with _ANY permissions bypass the accommodation scope check.
@@ -20,6 +22,7 @@ import {
     UpdateConversationStatusSchema
 } from '@repo/schemas';
 import { ConversationService } from '@repo/service-core';
+import type { Context } from 'hono';
 import { adminMutationAudit } from '../../../middlewares/admin-mutation-audit';
 import { requireConversationPermission } from '../../../middlewares/require-conversation-permission.middleware';
 import { getActorFromContext } from '../../../utils/actor';
@@ -39,24 +42,33 @@ const BLOCK_PERMISSION_MESSAGE =
 const UPDATE_PERMISSION_MESSAGE =
     'Permission denied: conversation update-status permission required';
 
+const BLOCK_PERMISSIONS = [
+    PermissionEnum.CONVERSATION_BLOCK_OWN,
+    PermissionEnum.CONVERSATION_BLOCK_ANY
+] as const;
+const UPDATE_PERMISSIONS = [
+    PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN,
+    PermissionEnum.CONVERSATION_UPDATE_STATUS_ANY
+] as const;
+
+/** The status the body asks for, or `undefined` when the body is not valid. */
+const readTargetStatus = async (c: Context): Promise<ConversationStatusEnum | undefined> =>
+    UpdateConversationStatusSchema.safeParse(await c.req.json().catch(() => null)).data?.status;
+
 /**
- * Which permission is needed depends on the body, so this only asks for one that serves some
- * transition. The handler still decides the rest: the 403 of somebody who may block and not
- * close, or the reverse, comes from there and does leave its audit rows.
+ * Asks for the permission the requested status needs, before the audit writes its intent. An
+ * invalid body names no status, so any of the four goes on to the 400 of the handler.
  */
-const requireSomeStatusPermission = requireConversationPermission({
-    anyOf: [
-        PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN,
-        PermissionEnum.CONVERSATION_UPDATE_STATUS_ANY,
-        PermissionEnum.CONVERSATION_BLOCK_OWN,
-        PermissionEnum.CONVERSATION_BLOCK_ANY
-    ],
-    message: async (c) => {
-        const body = UpdateConversationStatusSchema.safeParse(await c.req.json().catch(() => null));
-        return body.data?.status === ConversationStatusEnum.BLOCKED
+const requireStatusPermission = requireConversationPermission({
+    anyOf: async (c) => {
+        const status = await readTargetStatus(c);
+        if (status === undefined) return [...BLOCK_PERMISSIONS, ...UPDATE_PERMISSIONS];
+        return status === ConversationStatusEnum.BLOCKED ? BLOCK_PERMISSIONS : UPDATE_PERMISSIONS;
+    },
+    message: async (c) =>
+        (await readTargetStatus(c)) === ConversationStatusEnum.BLOCKED
             ? BLOCK_PERMISSION_MESSAGE
-            : UPDATE_PERMISSION_MESSAGE;
-    }
+            : UPDATE_PERMISSION_MESSAGE
 });
 const auditStatus = adminMutationAudit({ requestBody: UpdateConversationStatusSchema });
 
@@ -65,7 +77,7 @@ const auditStatus = adminMutationAudit({ requestBody: UpdateConversationStatusSc
  * Transitions a conversation to the requested status.
  * Returns the updated conversation row.
  */
-router.patch('/:id/status', requireSomeStatusPermission, auditStatus, async (c) => {
+router.patch('/:id/status', requireStatusPermission, auditStatus, async (c) => {
     try {
         const conversationId = c.req.param('id');
         const actor = getActorFromContext(c);
@@ -91,50 +103,13 @@ router.patch('/:id/status', requireSomeStatusPermission, auditStatus, async (c) 
         const body = parseResult.data;
         const targetStatus = body.status;
 
-        // Conditional permission check based on target status
-        const hasUpdateOwn = actor.permissions.includes(
-            PermissionEnum.CONVERSATION_UPDATE_STATUS_OWN
-        );
-        const hasUpdateAny = actor.permissions.includes(
-            PermissionEnum.CONVERSATION_UPDATE_STATUS_ANY
-        );
-        const hasBlockOwn = actor.permissions.includes(PermissionEnum.CONVERSATION_BLOCK_OWN);
-        const hasBlockAny = actor.permissions.includes(PermissionEnum.CONVERSATION_BLOCK_ANY);
-
-        // Determine if this is a transition FROM BLOCKED (admin-only override)
-        // We cannot check current status here without fetching the conversation,
-        // so we delegate the BLOCKED-origin check to service layer permission logic.
-        // However, we still gate at the route level:
-        if (targetStatus === ConversationStatusEnum.BLOCKED) {
-            if (!hasBlockOwn && !hasBlockAny) {
-                return createErrorResponse(
-                    {
-                        code: ServiceErrorCode.FORBIDDEN,
-                        message: BLOCK_PERMISSION_MESSAGE
-                    },
-                    c,
-                    403
-                );
-            }
-        } else {
-            // CLOSED, OPEN, PENDING_OWNER, etc.
-            if (!hasUpdateOwn && !hasUpdateAny) {
-                return createErrorResponse(
-                    {
-                        code: ServiceErrorCode.FORBIDDEN,
-                        message: UPDATE_PERMISSION_MESSAGE
-                    },
-                    c,
-                    403
-                );
-            }
-        }
-
         // Resolve ownerAccommodationIds for service-layer scope check.
         // Actors with ANY permission pass empty array (bypass scope check).
         let ownerAccommodationIds: string[] = [];
 
-        const hasAnyPermission = hasUpdateAny || hasBlockAny;
+        const hasAnyPermission =
+            actor.permissions.includes(PermissionEnum.CONVERSATION_UPDATE_STATUS_ANY) ||
+            actor.permissions.includes(PermissionEnum.CONVERSATION_BLOCK_ANY);
         if (!hasAnyPermission) {
             // HOS-2186: every vertical's listings, not only accommodations.
             ownerAccommodationIds = await listOwnedConversationListingIds({ ownerId: actor.id });

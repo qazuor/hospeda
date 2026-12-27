@@ -23,7 +23,8 @@ const PRECHECK_KEY = Symbol.for('hospeda.api.permissionPrecheck');
 /**
  * Builds the check.
  *
- * @param input.anyOf - Holding one of them is enough to go on.
+ * @param input.anyOf - Holding one of them is enough to go on. A function when they depend on
+ *   what the request asks for.
  * @param input.message - Message of the 403, or how to choose it.
  * @returns The middleware, to mount right before `adminMutationAudit`.
  */
@@ -31,12 +32,15 @@ export const requireConversationPermission = ({
     anyOf,
     message
 }: {
-    readonly anyOf: readonly PermissionEnum[];
+    readonly anyOf:
+        | readonly PermissionEnum[]
+        | ((c: Context) => Promise<readonly PermissionEnum[]>);
     readonly message: string | ((c: Context) => Promise<string>);
 }): MiddlewareHandler => {
     const middleware: MiddlewareHandler = async (c, next) => {
         const { permissions } = getActorFromContext(c);
-        if (anyOf.some((permission) => permissions.includes(permission))) {
+        const accepted = typeof anyOf === 'function' ? await anyOf(c) : anyOf;
+        if (accepted.some((permission) => permissions.includes(permission))) {
             await next();
             return;
         }

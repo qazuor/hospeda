@@ -112,13 +112,34 @@ describe('admin conversations reach the audit register (HOS-3790)', () => {
         expect(rows()).toEqual([]);
     });
 
-    it('records the finer 403 of the status handler', async () => {
-        const response = await send('PATCH', '/status', { status: 'CLOSED' }, [
-            'conversation.block.own'
+    it.each([
+        ['block', 'CLOSED', 'conversation.block', 'conversation update-status permission'],
+        ['update-status', 'BLOCKED', 'conversation.updateStatus', 'block permission required']
+    ])('who may only %s gets a 403 with no row for %s', async (_only, status, family, text) => {
+        const response = await send('PATCH', '/status', { status, blockReason: TEXT }, [
+            `${family}.own`,
+            `${family}.any`
         ]);
 
         expect(response.status).toBe(403);
-        expect(rows()).toMatchObject([{ statusCode: null }, { statusCode: 403 }]);
+        const { error } = await response.json();
+        expect(error).toMatchObject({ code: 'FORBIDDEN', message: expect.stringContaining(text) });
+        expect(rows()).toEqual([]);
+    });
+
+    it.each([
+        'conversation.block.own',
+        'conversation.block.any',
+        'conversation.updateStatus.own',
+        'conversation.updateStatus.any'
+    ])('an invalid status is a recorded 400 for who holds %s', async (permission) => {
+        const response = await send('PATCH', '/status', { status: 'NOPE' }, [permission]);
+
+        expect(response.status).toBe(400);
+        expect(rows()).toMatchObject([
+            { statusCode: null, changedFields: ['status'] },
+            { statusCode: 400 }
+        ]);
     });
 
     it('records a change the service refused, with its code', async () => {
