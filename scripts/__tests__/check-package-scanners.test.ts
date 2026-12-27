@@ -212,3 +212,73 @@ describe('branches with no fixture of their own', () => {
         expect(violations).toEqual([`${file}: activates an agreement without running afterCommit`]);
     });
 });
+
+describe('agreement-child-emits-no-fact catches each bypass', () => {
+    const planted = (name: string, content: string): OverlayEdit => ({
+        path: `${BILLING}/${name}.ts`,
+        add: content
+    });
+
+    it('a second emitter without a skip in a file that already skips', () => {
+        const violations = violationsOf('agreement-child-emits-no-fact', [
+            planted(
+                'zz-second-emitter',
+                [
+                    'import { isAgreementChild } from "./agreement-facts";',
+                    'function guarded(row) { if (!isAgreementChild(row)) emitBillingFact({ sink: {}, fact: {} }); }',
+                    'function unguarded() { emitBillingFact({ sink: {}, fact: {} }); }'
+                ].join('\n')
+            )
+        ]);
+        expect(violations).toContain(
+            `${BILLING}/zz-second-emitter.ts:3: emits a billing fact without an agreement-child skip`
+        );
+    });
+
+    it('an import alias of emitBillingFact', () => {
+        const violations = violationsOf('agreement-child-emits-no-fact', [
+            planted(
+                'zz-alias',
+                [
+                    'import { emitBillingFact as sendFact } from "./billing-fact-sink";',
+                    'sendFact({ sink: {}, fact: {} });'
+                ].join('\n')
+            )
+        ]);
+        expect(violations).toContain(
+            `${BILLING}/zz-alias.ts:2: emits a billing fact without an agreement-child skip`
+        );
+    });
+
+    it('a direct sink emit through billingFacts?.emit', () => {
+        const violations = violationsOf('agreement-child-emits-no-fact', [
+            planted(
+                'zz-sink-emit',
+                [
+                    'type Sink = { emit(fact: unknown): void };',
+                    'const ports: { billingFacts?: Sink } = {};',
+                    'ports.billingFacts?.emit({ kind: "RECOVERED" });'
+                ].join('\n')
+            )
+        ]);
+        expect(violations).toContain(
+            `${BILLING}/zz-sink-emit.ts:3: emits a billing fact without an agreement-child skip`
+        );
+    });
+
+    it('an isAgreementChild call whose result is ignored', () => {
+        const violations = violationsOf('agreement-child-emits-no-fact', [
+            planted(
+                'zz-ignored-skip',
+                [
+                    'const row = {} as { paymentMethod: string };',
+                    'isAgreementChild(row);',
+                    'emitBillingFact({ sink: {}, fact: {} });'
+                ].join('\n')
+            )
+        ]);
+        expect(violations).toContain(
+            `${BILLING}/zz-ignored-skip.ts:3: emits a billing fact without an agreement-child skip`
+        );
+    });
+});
