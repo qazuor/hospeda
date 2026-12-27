@@ -28,7 +28,13 @@ vi.mock('../../../src/lib/email-open-analytics', () => ({ captureEmailOpen: vi.f
 vi.mock('../../../src/routes/direct-email/_singletons', () => ({
     getDirectEmailMessageService: () => ({ applyProviderEvent: mocks.applyProviderEvent })
 }));
-vi.mock('@repo/db', () => ({ notificationLogModel: {} }));
+vi.mock('@repo/db', async () => {
+    // Same inventory the global setup uses (brevo.ts pulls @repo/notifications,
+    // whose modules read the outbox markers from here; HOS-3775 moved the
+    // constant to @repo/db), with the notification log model swapped in.
+    const { createDbMock } = await import('../../helpers/mocks/db-mock');
+    return { ...createDbMock(), notificationLogModel: {} };
+});
 vi.mock('@repo/notifications', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@repo/notifications')>()),
     recordProviderHardBounce: mocks.recordBounce
