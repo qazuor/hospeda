@@ -334,11 +334,9 @@ export function resolveCell({
         case 'limit': {
             const val = plan.limits[cell.key];
             if (typeof val !== 'number' || val === 0) {
-                return hasLimitAddon({ cell, plan })
-                    ? 'addon'
-                    : typeof val === 'number'
-                      ? val
-                      : 'no';
+                // A cap of 0 is «not included», the same as no cap at all: a bare 0 next to
+                // the dashes of the other rows reads like a different thing.
+                return hasLimitAddon({ cell, plan }) ? 'addon' : 'no';
             }
             return isUnlimitedLimit({ value: val }) ? 'unlimited' : val;
         }

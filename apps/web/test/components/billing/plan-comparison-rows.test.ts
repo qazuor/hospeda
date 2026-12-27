@@ -515,6 +515,13 @@ describe('resolveRowCells — limit cells', () => {
         expect(resolveRowCells({ cell: row('favorites').cell, plans })).toEqual(['unlimited']);
     });
 
+    it('renders a cap of 0 as not-included, never as a bare 0', () => {
+        const plans: readonly PlanCellSource[] = [
+            { slug: 'owner-basico', limits: { max_accommodations: 0 }, entitlements: [] }
+        ];
+        expect(resolveRowCells({ cell: row('publish').cell, plans })).toEqual(['no']);
+    });
+
     it('falls back to not-included when the plan does not carry the limit key', () => {
         const plans: readonly PlanCellSource[] = [
             { slug: 'owner-basico', limits: {}, entitlements: [] }
