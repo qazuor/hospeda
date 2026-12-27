@@ -14,9 +14,13 @@
  */
 
 import type { EntityInteractionKind, StoredInteractionEntityType } from '@repo/schemas';
-import { EntityInteractionKindEnum } from '@repo/schemas';
+import {
+    CONTACT_INTERACTION_KINDS,
+    EntityInteractionKindEnum,
+    EntityTypeEnum
+} from '@repo/schemas';
 import { getLocalDayWindow, getLocalMonthWindow } from '@repo/utils';
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 import { getDb, withTransaction } from '../../client.ts';
 import type {
     InsertEntityInteraction,
@@ -29,6 +33,14 @@ import { marketTimezoneSql } from '../../utils/drizzle-helpers.ts';
 import { DbError, toSafeDbError } from '../../utils/error.ts';
 import { logError, logQuery } from '../../utils/logger.ts';
 
+/** `kind` is one of the contact kinds: the filter of every contact total in this file. */
+function isContactKindSql(): SQL {
+    return sql`kind IN (${sql.join(
+        CONTACT_INTERACTION_KINDS.map((kind) => sql`${kind}::entity_interaction_kind_enum`),
+        sql`, `
+    )})`;
+}
+
 /** Input to record a single interaction. */
 export interface InsertInteractionInput {
     /** Entity type the interaction happened on. */
@@ -39,6 +51,8 @@ export interface InsertInteractionInput {
     readonly kind: EntityInteractionKind;
     /** Venue event the interaction refers to, for event kinds only. */
     readonly eventId?: string | undefined;
+    /** Unit group of a complex or hotel the interaction came from (HOS-55). */
+    readonly unitGroupId?: string | undefined;
     /** Salted daily hash of the visitor fingerprint. Never a raw IP. */
     readonly visitorHash: string;
 }
@@ -86,6 +100,16 @@ export interface InsertEventImpressionsInput {
     readonly entityId: string;
     /** Event ids to record an impression for. Foreign ids are dropped by the venue filter. */
     readonly eventIds: readonly string[];
+    /** Salted daily hash of the visitor fingerprint. */
+    readonly visitorHash: string;
+}
+
+/** Input to record that a visitor opened one unit group of a listing (HOS-4128). */
+export interface InsertUnitGroupViewInput {
+    /** UUID of the accommodation the group belongs to. */
+    readonly accommodationId: string;
+    /** The group opened. One of another listing, or a deleted one, writes nothing. */
+    readonly unitGroupId: string;
     /** Salted daily hash of the visitor fingerprint. */
     readonly visitorHash: string;
 }
@@ -153,8 +177,7 @@ export class EntityInteractionModel {
                 FROM entity_interactions
                 WHERE entity_type = ${input.entityType}::entity_type_enum
                   AND entity_id = ${input.entityId}::uuid
-                  -- Event impressions (HOS-2265) are not contact clicks.
-                  AND kind::text <> 'EVENT_IMPRESSION'
+                  AND ${isContactKindSql()}
                   AND occurred_at > ${windowStart}
                 GROUP BY kind, event_id
             `);
@@ -175,7 +198,7 @@ export class EntityInteractionModel {
                 FROM entity_interactions
                 WHERE entity_type = ${input.entityType}::entity_type_enum
                   AND entity_id = ${input.entityId}::uuid
-                  AND kind::text <> 'EVENT_IMPRESSION'
+                  AND ${isContactKindSql()}
                   AND occurred_at > ${windowStart}
             `);
             const rawVisitRows = visitRows.rows;
@@ -210,7 +233,7 @@ export class EntityInteractionModel {
      * The window starts at a LOCAL midnight (`getLocalDayWindow`), the same rule
      * `entity_views` uses, so the clicks line up with the views of the same
      * period. Deduplication is the established one: one attempt per
-     * (kind, visitor, 30-minute bucket). `EVENT_IMPRESSION` is never a contact.
+     * (kind, visitor, 30-minute bucket). Only `CONTACT_INTERACTION_KINDS` count.
      *
      * @param input - Listing identity, window and an optional instant (tests).
      * @param tx - Optional transaction client.
@@ -253,7 +276,7 @@ export class EntityInteractionModel {
                 FROM entity_interactions
                 WHERE entity_type = ${input.entityType}::entity_type_enum
                   AND entity_id = ${input.entityId}::uuid
-                  AND kind::text <> 'EVENT_IMPRESSION'
+                  AND ${isContactKindSql()}
                   AND occurred_at >= ${windowStart}
                 GROUP BY kind
             `);
@@ -270,7 +293,7 @@ export class EntityInteractionModel {
                 FROM entity_interactions
                 WHERE entity_type = ${input.entityType}::entity_type_enum
                   AND entity_id = ${input.entityId}::uuid
-                  AND kind::text <> 'EVENT_IMPRESSION'
+                  AND ${isContactKindSql()}
                   AND occurred_at >= ${windowStart}
                 GROUP BY DATE_TRUNC('day', occurred_at AT TIME ZONE ${marketTimezoneSql()})
                 ORDER BY "date" ASC
@@ -324,7 +347,7 @@ export class EntityInteractionModel {
         try {
             const kindFilter = input.kind
                 ? sql`AND kind = ${input.kind}::entity_interaction_kind_enum`
-                : sql`AND kind::text <> 'EVENT_IMPRESSION'`;
+                : sql`AND ${isContactKindSql()}`;
             const rows = await this.getClient(tx).execute<
                 { first: string | Date | null } & Record<string, unknown>
             >(sql`
@@ -462,6 +485,7 @@ export class EntityInteractionModel {
                 entityId: input.entityId,
                 kind: input.kind,
                 eventId: input.eventId ?? null,
+                unitGroupId: input.unitGroupId ?? null,
                 visitorHash: input.visitorHash
             };
 
@@ -560,6 +584,63 @@ export class EntityInteractionModel {
                 logContext,
                 err.message
             );
+        }
+    }
+
+    /**
+     * Records one `UNIT_GROUP_VIEW`, deduplicated per (visitor, unit group,
+     * Argentina calendar day) in ONE statement, like
+     * {@link EntityInteractionModel.insertEventImpressions} (HOS-4128).
+     *
+     * @param input - The listing, the group and the visitor hash.
+     * @param tx - Optional transaction client.
+     * @returns The number of rows inserted: 0 or 1.
+     * @throws {DbError} If the statement fails.
+     */
+    async insertUnitGroupView(
+        input: InsertUnitGroupViewInput,
+        tx?: DrizzleClient
+    ): Promise<number> {
+        const { accommodationId, unitGroupId, visitorHash } = input;
+        const logContext = { accommodationId, unitGroupId };
+        try {
+            const result = await this.getClient(tx).execute(sql`
+                INSERT INTO entity_interactions
+                    (entity_type, entity_id, kind, unit_group_id, visitor_hash, occurred_at)
+                SELECT
+                    ${EntityTypeEnum.ACCOMMODATION}::entity_type_enum,
+                    g.accommodation_id,
+                    ${EntityInteractionKindEnum.UNIT_GROUP_VIEW}::entity_interaction_kind_enum,
+                    g.id,
+                    ${visitorHash},
+                    now()
+                FROM accommodation_unit_group g
+                WHERE g.id = ${unitGroupId}::uuid
+                  AND g.accommodation_id = ${accommodationId}::uuid
+                  AND g.deleted_at IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM entity_interactions ei
+                      WHERE ei.entity_type = ${EntityTypeEnum.ACCOMMODATION}::entity_type_enum
+                        AND ei.entity_id = g.accommodation_id
+                        AND ei.kind = ${EntityInteractionKindEnum.UNIT_GROUP_VIEW}::entity_interaction_kind_enum
+                        AND ei.unit_group_id = g.id
+                        AND ei.visitor_hash = ${visitorHash}
+                        AND DATE_TRUNC('day', ei.occurred_at AT TIME ZONE ${marketTimezoneSql()})
+                            = DATE_TRUNC('day', now() AT TIME ZONE ${marketTimezoneSql()})
+                  )
+            `);
+            const written = (result as { rowCount?: number | null }).rowCount ?? 0;
+            try {
+                logQuery('entityInteractions', 'insertUnitGroupView', logContext, { written });
+            } catch {}
+            return written;
+        } catch (error) {
+            const err = toSafeDbError(error);
+            try {
+                logError('entityInteractions', 'insertUnitGroupView', logContext, err);
+            } catch {}
+            throw new DbError('entityInteractions', 'insertUnitGroupView', logContext, err.message);
         }
     }
 
@@ -677,7 +758,8 @@ export class EntityInteractionModel {
 
     /**
      * Aggregates one calendar month of interactions into
-     * `entity_interaction_monthly_rollups`, for every (entity, kind, event) that has any.
+     * `entity_interaction_monthly_rollups`, for every (entity, kind, event, unit
+     * group) that has any.
      *
      * A `DELETE` of the month plus an `INSERT ... SELECT ... ON CONFLICT DO
      * UPDATE` in one transaction, so a re-run over a month whose source rows
@@ -688,8 +770,13 @@ export class EntityInteractionModel {
      * (the statement could not execute, and it was not sargable).
      *
      * `total` uses the same 30-minute bucket rule as the live views window.
-     * The conflict target repeats the `coalesce(event_id, nil)` expression of
-     * the unique index, because a plain unique index treats NULLs as distinct.
+     * The conflict target repeats the `coalesce(event_id, nil)` and
+     * `coalesce(unit_group_id, nil)` expressions of the unique index, because a
+     * plain unique index treats NULLs as distinct.
+     *
+     * Until U14.9 drops the older key (the same one without the unit group), two
+     * unit groups, or a group and the listing, cannot hold the same (entity, kind,
+     * event, month). Complexes and hotels must stay switched off until then.
      *
      * @param input.month - Any date inside the month to roll up.
      * @param tx - Optional transaction client.
@@ -712,11 +799,12 @@ export class EntityInteractionModel {
         const finalizedAt = writtenAt.getTime() >= nextMonthStart.getTime() ? writtenAt : null;
 
         try {
-            const nilEvent = sql.raw(`'${NIL_EVENT_ID_SQL}'::uuid`);
+            const nilId = sql.raw(`'${NIL_EVENT_ID_SQL}'::uuid`);
             // One transaction: the month is cleared and rewritten as a unit, so a
             // reader never sees it half-written and a failure keeps the old rows.
             const result = await withTransaction(async (client) => {
-                // WHY the DELETE. The unique key is (entity, kind, coalesce(event_id), month).
+                // WHY the DELETE. The unique key is (entity, kind, coalesce(event_id),
+                // coalesce(unit_group_id), month).
                 // When an event is deleted its raw rows become `event_id = NULL`
                 // (FK `SET NULL`), so the next run would INSERT a (NULL, month) row
                 // and leave the old (E, month) row standing: the month would count
@@ -734,12 +822,13 @@ export class EntityInteractionModel {
                 `);
                 return client.execute(sql`
                 INSERT INTO entity_interaction_monthly_rollups
-                    (entity_type, entity_id, kind, event_id, month, total, unique_visitors, first_event_at, finalized_at)
+                    (entity_type, entity_id, kind, event_id, unit_group_id, month, total, unique_visitors, first_event_at, finalized_at)
                 SELECT
                     entity_type,
                     entity_id,
                     kind,
                     event_id,
+                    unit_group_id,
                     ${monthLabel}::date,
                     COUNT(DISTINCT (
                         visitor_hash,
@@ -756,12 +845,16 @@ export class EntityInteractionModel {
                     WHERE f.entity_type = ei.entity_type
                       AND f.entity_id = ei.entity_id
                       AND f.kind = ei.kind
+                      AND f.unit_group_id IS NOT DISTINCT FROM ei.unit_group_id
                       AND f.month = ${monthLabel}::date
                       AND f.finalized_at IS NOT NULL
                   )
                 GROUP BY
-                    entity_type, entity_id, kind, event_id
-                ON CONFLICT (entity_type, entity_id, kind, (coalesce(event_id, ${nilEvent})), month)
+                    entity_type, entity_id, kind, event_id, unit_group_id
+                ON CONFLICT (
+                    entity_type, entity_id, kind,
+                    (coalesce(event_id, ${nilId})), (coalesce(unit_group_id, ${nilId})), month
+                )
                 DO UPDATE SET
                     total = EXCLUDED.total,
                     unique_visitors = EXCLUDED.unique_visitors,
@@ -790,7 +883,7 @@ export class EntityInteractionModel {
     /**
      * Hard-deletes rows older than `days` days whose calendar month is ALREADY
      * rolled up AND FINALIZED (written after the month closed), per (entity, kind,
-     * month). A month-to-date snapshot does not count: purging against it would
+     * unit group, month). A month-to-date snapshot does not count: purging against it would
      * make its undercount permanent.
      *
      * Called by the same TTL cron that purges `entity_views`: `visitor_hash` is
@@ -828,6 +921,7 @@ export class EntityInteractionModel {
                     WHERE r.entity_type = ei.entity_type
                       AND r.entity_id = ei.entity_id
                       AND r.kind = ei.kind
+                      AND r.unit_group_id IS NOT DISTINCT FROM ei.unit_group_id
                       AND r.month = (DATE_TRUNC('month', ei.occurred_at AT TIME ZONE ${marketTimezoneSql()}))::date
                       AND r.month < ${currentMonthLabel}::date
                       AND r.finalized_at IS NOT NULL
@@ -885,6 +979,7 @@ export class EntityInteractionModel {
                     WHERE r.entity_type = ei.entity_type
                       AND r.entity_id = ei.entity_id
                       AND r.kind = ei.kind
+                      AND r.unit_group_id IS NOT DISTINCT FROM ei.unit_group_id
                       AND r.month = (DATE_TRUNC('month', ei.occurred_at AT TIME ZONE ${marketTimezoneSql()}))::date
                       AND r.finalized_at IS NOT NULL
                   )
